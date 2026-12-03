@@ -20,9 +20,9 @@ export function signedArea(ring: readonly Pt[]): number {
   return a / 2;
 }
 
-type V = [number, number, number];
+export type V = [number, number, number];
 
-function vert(m: MeshData, p: V, n: V, uv: [number, number], rgba?: readonly number[]): number {
+export function vert(m: MeshData, p: V, n: V, uv: [number, number], rgba?: readonly number[]): number {
   m.positions.push(...p);
   m.normals.push(...n);
   m.uvs.push(...uv);
@@ -31,7 +31,7 @@ function vert(m: MeshData, p: V, n: V, uv: [number, number], rgba?: readonly num
 }
 
 /** Push a triangle, swapping two indices if needed so its front face looks along n. */
-function tri(m: MeshData, a: number, b: number, c: number, n: V): void {
+export function tri(m: MeshData, a: number, b: number, c: number, n: V): void {
   const p = m.positions;
   const ax = p[b * 3]! - p[a * 3]!, ay = p[b * 3 + 1]! - p[a * 3 + 1]!, az = p[b * 3 + 2]! - p[a * 3 + 2]!;
   const bx = p[c * 3]! - p[a * 3]!, by = p[c * 3 + 1]! - p[a * 3 + 1]!, bz = p[c * 3 + 2]! - p[a * 3 + 2]!;

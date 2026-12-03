@@ -3,15 +3,17 @@ import earcut from "earcut";
 import { CONFIG } from "../core/config";
 import { buildingBase, type HeightAt } from "./buildingBase";
 import { groupByChunk } from "./buildingChunks";
-import { addFlatRoof, addGableRoof, addWalls, emptyMesh, planGable, type MeshData } from "./buildingGeometry";
+import { addFlatRoof, addGableRoof, addWalls, emptyMesh, planGable, signedArea, type MeshData } from "./buildingGeometry";
+import { addChimney, addClockTower, addColonnade, addDomeOnDrum, addMechanical, addParapet, addPlinthAndBands } from "./buildingParts";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
 import { FacadeMaterials, facadeId, facadeKey, type FacadeKey } from "./facade";
 
 export interface BuildingJson { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
-interface SpecJson { id: string; wall: string; trim: string; roof: string; floorHeight: number }
+interface SpecJson { id: string; wall: string; trim: string; roof: string; floorHeight: number; parts?: string[] }
 
 const F = CONFIG.facade;
+const K = CONFIG.landmarkParts;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 async function fetchSpecs(): Promise<Map<string, SpecJson>> {
@@ -22,6 +24,23 @@ async function fetchSpecs(): Promise<Map<string, SpecJson>> {
   } catch {
     return new Map(); // no specs yet: every building falls back to red brick with a flat roof
   }
+}
+
+interface Heights { baseY: number; topY: number; eaveY: number; floorH: number; gable: boolean }
+
+// Landmark-style parts, driven by the spec's part ids. They share the roof mesh (vertex colored), so they cost no draw calls.
+function addParts(m: MeshData, b: BuildingJson, parts: readonly string[], h: Heights): void {
+  const has = (p: string) => parts.includes(p);
+  const obb = planGable(b.footprint);
+  if (has("P05") || has("P06")) addPlinthAndBands(m, b.footprint, h.baseY, h.eaveY, h.floorH, K.stone, has("P05"), has("P06"));
+  if (!obb) return;
+  if (!h.gable) {
+    if (has("P04")) addParapet(m, b.footprint, h.eaveY, K.stone);
+    if (has("P20")) addClockTower(m, obb, h.eaveY, b.height, K.brick, K.stone, K.white, K.slate);
+    if (has("P13")) addDomeOnDrum(m, obb, h.eaveY, K.stone, K.copper);
+    if (has("P30") && !has("P20")) addMechanical(m, b.footprint, obb, Math.abs(signedArea(b.footprint)), h.eaveY, b.id, K.mechGray);
+  } else if (has("P34")) addChimney(m, obb, h.topY, K.brick);
+  if ((has("P10") || has("P11")) && obb.rectangularity > 0.6) addColonnade(m, obb, h.baseY, b.height, K.white, K.stone, has("P11"));
 }
 
 function toMesh(name: string, d: MeshData, scene: Scene): Mesh {
@@ -79,6 +98,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         b.holes?.forEach((h) => addWalls(w.data, h, baseY - CONFIG.terrain.buildingSkirt, eaveY, F.bayWidth, floorH, true));
         if (gable && plan) addGableRoof(roofs, plan, eaveY, ridge, F.roofSlate);
         else addFlatRoof(roofs, b.footprint, b.holes ?? [], eaveY, F.roofFlat, earcut);
+        addParts(roofs, b, spec?.parts ?? [], { baseY, topY, eaveY, floorH, gable });
       }
       const made: Mesh[] = [];
       for (const [id, w] of walls) {
