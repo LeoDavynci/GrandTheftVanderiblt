@@ -61,9 +61,13 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
   const normals = new Float32Array(VERTS * VERTS * 3);
   const uvs = new Float32Array(VERTS * VERTS * 2);
   const colors = new Float32Array(VERTS * VERTS * 4);
+  // Edge chunks overlap the data boundary, where heights are NaN. A NaN vertex breaks picking and collisions, so fill with the chunk mean.
+  let sum = 0, n = 0;
+  for (let iz = 0; iz < VERTS; iz++) for (let ix = 0; ix < VERTS; ix++) { const h = heights.heightAt(x0 + ix * d, z0 + iz * d); if (!Number.isNaN(h)) { sum += h; n++; } }
+  const fallback = n ? sum / n : 0;
   for (let iz = 0; iz < VERTS; iz++) for (let ix = 0; ix < VERTS; ix++) {
-    const x = x0 + ix * d, z = z0 + iz * d, o = (iz * VERTS + ix) * 3;
-    positions.set([x, heights.heightAt(x, z), z], o);
+    const x = x0 + ix * d, z = z0 + iz * d, o = (iz * VERTS + ix) * 3, h0 = heights.heightAt(x, z);
+    positions.set([x, Number.isNaN(h0) ? fallback : h0, z], o);
     const vi = iz * VERTS + ix;
     uvs.set([x / CONFIG.ground.grassTile, z / CONFIG.ground.grassTile], vi * 2);
     const patch = 0.82 + 0.3 * patchNoise(x * CONFIG.ground.patchScale, z * CONFIG.ground.patchScale); // big dry and lush patches

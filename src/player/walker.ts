@@ -307,7 +307,7 @@ export class Walker implements System {
     // Pull the camera in front of any wall between the head and where it wants to be.
     if (dist > 0) {
       const hit = this.scene.pickWithRay(new Ray(head, look.scale(-1), dist + 0.3), (m) => m.checkCollisions && m !== this.body);
-      if (hit?.hit) dist = Math.min(dist, Math.max(hit.distance - 0.3, 0.3));
+      if (hit?.hit && Number.isFinite(hit.distance)) dist = Math.min(dist, Math.max(hit.distance - 0.3, 0.3));
     }
     this.camera.position.copyFrom(head.subtract(look.scale(dist)));
     this.camera.fov = blendedFov(C.fovThirdDeg, C.fovFirstDeg, this.blend) * DEG;
