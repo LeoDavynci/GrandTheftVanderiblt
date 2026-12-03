@@ -9,6 +9,7 @@ const b = `${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}`;
 const query = `[out:json][timeout:180];
 (
   way["building"](${b});
+  relation["building"](${b}); // multi-part buildings with courtyards (residential colleges, law school), ways alone miss them
   way["highway"~"footway|path|pedestrian|steps|service|residential|tertiary|secondary|primary|cycleway|living_street"](${b});
   way["leisure"~"park|pitch|garden|playground"](${b});
   way["landuse"~"grass|forest|recreation_ground|meadow"](${b});

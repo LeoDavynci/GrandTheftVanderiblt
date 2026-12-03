@@ -3,28 +3,55 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toLocal } from "../../shared/coords";
 
-export interface BuildingOut { id: string; name?: string; footprint: [number, number][]; height: number }
-interface OsmWay { type: string; id: number; tags?: Record<string, string>; geometry?: { lat: number; lon: number }[] }
+export interface BuildingOut { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
+type Pt = { lat: number; lon: number };
+interface OsmEl { type: string; id: number; tags?: Record<string, string>; geometry?: Pt[]; members?: { role: string; geometry?: Pt[] }[] }
 
-const area2 = (p: [number, number][]) => p.reduce((s, [x, z], i) => { const [x2, z2] = p[(i + 1) % p.length]!; return s + (x * z2 - x2 * z); }, 0);
+type Ring = [number, number][];
+const area2 = (p: Ring) => p.reduce((s, [x, z], i) => { const [x2, z2] = p[(i + 1) % p.length]!; return s + (x * z2 - x2 * z); }, 0);
+const toRing = (g: Pt[]): Ring => g.slice(0, -1).map((q) => { const p = toLocal(q); return [+p.x.toFixed(2), +p.z.toFixed(2)] as [number, number]; });
+const ccw = (r: Ring): Ring => (area2(r) < 0 ? [...r].reverse() : r);
+const cw = (r: Ring): Ring => (area2(r) > 0 ? [...r].reverse() : r);
+const inside = ([x, z]: [number, number], poly: Ring): boolean => {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i]!, [xj, zj] = poly[j]!;
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+};
 
-export function osmToBuildings(els: OsmWay[], lidar: Record<string, number> = {}): BuildingOut[] {
+function heightOf(e: OsmEl, id: string, lidar: Record<string, number>): number {
+  const tagH = parseFloat(e.tags?.height ?? "");
+  const levels = parseFloat(e.tags?.["building:levels"] ?? "");
+  const h = Number.isFinite(tagH) ? tagH : Number.isFinite(levels) ? levels * 3.5 : (lidar[id] ?? 10.5);
+  return +h.toFixed(1);
+}
+
+// Ways are single footprints. Relations (multipolygons) give one building per outer ring, with courtyard holes.
+// shortcut: assumes each outer ring is one closed member way, true for all 20 relations here; join split rings if a new area needs it.
+export function osmToBuildings(els: OsmEl[], lidar: Record<string, number> = {}): BuildingOut[] {
   const out: BuildingOut[] = [];
   for (const e of els) {
-    if (e.type !== "way" || !e.tags?.building || !e.geometry || e.geometry.length < 4) continue;
-    let fp = e.geometry.slice(0, -1).map((g) => { const p = toLocal(g); return [+p.x.toFixed(2), +p.z.toFixed(2)] as [number, number]; });
-    if (area2(fp) < 0) fp = fp.reverse(); // enforce counter-clockwise
-    const id = `way/${e.id}`;
-    const tagH = parseFloat(e.tags.height ?? "");
-    const levels = parseFloat(e.tags["building:levels"] ?? "");
-    const height = Number.isFinite(tagH) ? tagH : Number.isFinite(levels) ? levels * 3.5 : (lidar[id] ?? 10.5);
-    out.push({ id, name: e.tags.name, footprint: fp, height: +height.toFixed(1) });
+    if (!e.tags?.building) continue;
+    if (e.type === "way" && e.geometry && e.geometry.length >= 4) {
+      const id = `way/${e.id}`;
+      out.push({ id, name: e.tags.name, footprint: ccw(toRing(e.geometry)), height: heightOf(e, id, lidar) });
+    } else if (e.type === "relation" && e.members) {
+      const outers = e.members.filter((m) => m.role === "outer" && (m.geometry?.length ?? 0) >= 4).map((m) => ccw(toRing(m.geometry!)));
+      const inners = e.members.filter((m) => m.role === "inner" && (m.geometry?.length ?? 0) >= 4).map((m) => cw(toRing(m.geometry!)));
+      const id = `relation/${e.id}`;
+      outers.forEach((fp, i) => {
+        const holes = inners.filter((h) => inside(h[0]!, fp));
+        out.push({ id: outers.length > 1 ? `${id}#${i}` : id, name: e.tags!.name, footprint: fp, ...(holes.length ? { holes } : {}), height: heightOf(e, id, lidar) });
+      });
+    }
   }
   return out;
 }
 
 if (process.argv[1]?.endsWith("buildings.ts")) {
-  const els = JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements as OsmWay[];
+  const els = JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements as OsmEl[];
   const hp = "data/lidar/out/building-heights.json";
   const lidar = existsSync(hp) ? (JSON.parse(readFileSync(hp, "utf8")).heights as Record<string, number>) : {};
   const b = osmToBuildings(els, lidar);

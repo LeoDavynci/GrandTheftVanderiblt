@@ -77,19 +77,37 @@ for r, c in zip(rows, cols):
 json.dump({"count": len(trees), "trees": trees}, open(f"{OUT}/trees.json", "w"))
 print("trees", len(trees))
 
-# Building heights: 90th percentile of DSM - DTM inside each OSM footprint (ignores chimneys and sags).
+# Building heights: median of DSM - DTM over the built pixels (above 2 m) inside each OSM footprint. That is the body height, so a
+# podium with a tower is not extruded to tower height. Tower height (90th percentile) is kept separately for a later tower feature,
+# and footprints that are mostly open (plaza or courtyard, under half built) are listed for a hand-fix.
 osm = json.load(open("data/osm/campus.json"))["elements"]
-heights = {}
+heights, towers, openFootprints = {}, {}, []
 for e in osm:
-    if e["type"] != "way" or "building" not in e.get("tags", {}) or len(e.get("geometry", [])) < 4:
+    if "building" not in e.get("tags", {}):
         continue
-    ring = [to_utm.transform(g["lon"], g["lat"]) for g in e["geometry"]]
+    if e["type"] == "relation":  # multipolygon: use the outer ring(s), courtyards stay in the mask
+        outers = [m["geometry"] for m in e.get("members", []) if m.get("role") == "outer" and len(m.get("geometry", [])) >= 4]
+        if not outers:
+            continue
+        geom = max(outers, key=len)
+        key = f"relation/{e['id']}"
+    elif e["type"] == "way" and len(e.get("geometry", [])) >= 4:
+        geom, key = e["geometry"], f"way/{e['id']}"
+    else:
+        continue
+    ring = [to_utm.transform(g["lon"], g["lat"]) for g in geom]
     mask = features.geometry_mask([{"type": "Polygon", "coordinates": [ring]}], dsm.shape, tf, invert=True)
     d = (dsm - dtm)[mask]; d = d[~np.isnan(d)]
     if d.size >= 4:
-        heights[f"way/{e['id']}"] = round(float(np.percentile(d, 90)), 1)
-json.dump({"originElevation": origin_elev, "heights": heights}, open(f"{OUT}/building-heights.json", "w"))
-print("building heights", len(heights))
+        built = d[d > 2]
+        p90 = float(np.percentile(d, 90))
+        heights[key] = round(float(np.median(built)) if built.size >= 4 else p90, 1)
+        if p90 - heights[key] > 10:
+            towers[key] = round(p90, 1)
+        if built.size / d.size < 0.5 and d.size >= 200:
+            openFootprints.append(key)
+json.dump({"originElevation": origin_elev, "heights": heights, "towers": towers, "openFootprints": openFootprints}, open(f"{OUT}/building-heights.json", "w"))
+print("building heights", len(heights), "| with tower", len(towers), "| mostly open", len(openFootprints))
 
 # Report for tools/validate (npm run data:validate): units, coverage, and how many buildings have no lidar height.
 valid = ~np.isnan(dsm)
