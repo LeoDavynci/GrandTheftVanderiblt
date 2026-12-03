@@ -1,0 +1,51 @@
+// Pure CPU bucketing for thin-instance LOD. No Babylon imports so Vitest can run it.
+// Matrices are Babylon row-major 4x4 (16 floats, translation at 12..14). Colors are RGBA (4 floats).
+export interface Vec3 { x: number; y: number; z: number }
+export interface Buckets { matrices: Float32Array[]; colors: Float32Array[]; counts: number[] }
+
+/** Preallocate one packed buffer per level, each big enough for every instance (no overflow possible). */
+export function allocBuckets(instanceCount: number, levels: number): Buckets {
+  return {
+    matrices: Array.from({ length: levels }, () => new Float32Array(instanceCount * 16)),
+    colors: Array.from({ length: levels }, () => new Float32Array(instanceCount * 4)),
+    counts: new Array<number>(levels).fill(0),
+  };
+}
+
+/** Yaw (radians about +y) plus per-axis scale plus translation, written into out at instance index i. */
+export function writeMatrix(out: Float32Array, i: number, x: number, y: number, z: number, yaw: number, sx: number, sy: number, sz: number): void {
+  const o = i * 16, c = Math.cos(yaw), s = Math.sin(yaw);
+  out.fill(0, o, o + 16);
+  out[o] = c * sx; out[o + 2] = -s * sx;
+  out[o + 5] = sy;
+  out[o + 8] = s * sz; out[o + 10] = c * sz;
+  out[o + 12] = x; out[o + 13] = y; out[o + 14] = z; out[o + 15] = 1;
+}
+
+/**
+ * Sort instances into LOD levels. Level k takes instances with dist <= farDist[k] (first match wins).
+ * Skipped: beyond the last far distance, or beyond nearRadius and outside the view cone
+ * (dot(toInstance, forward) < cosHalf * dist). Instances within nearRadius are always kept.
+ * `forward` must be unit length. Returns out.counts.
+ */
+export function bucketInstances(
+  matrices: Float32Array, colors: Float32Array, cam: Vec3, forward: Vec3,
+  farDist: readonly number[], nearRadius: number, cosHalf: number, out: Buckets,
+): number[] {
+  const n = matrices.length / 16, levels = farDist.length;
+  const far2 = farDist.map((d) => d * d), near2 = nearRadius * nearRadius, maxFar2 = far2[levels - 1] ?? 0;
+  out.counts.fill(0);
+  for (let i = 0; i < n; i++) {
+    const m = i * 16;
+    const dx = matrices[m + 12]! - cam.x, dy = matrices[m + 13]! - cam.y, dz = matrices[m + 14]! - cam.z;
+    const d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 > maxFar2) continue;
+    if (d2 > near2 && dx * forward.x + dy * forward.y + dz * forward.z < cosHalf * Math.sqrt(d2)) continue;
+    let k = 0;
+    while (far2[k]! < d2) k++; // terminates: d2 <= maxFar2
+    const c = out.counts[k]!++;
+    out.matrices[k]!.set(matrices.subarray(m, m + 16), c * 16);
+    out.colors[k]!.set(colors.subarray(i * 4, i * 4 + 4), c * 4);
+  }
+  return out.counts;
+}

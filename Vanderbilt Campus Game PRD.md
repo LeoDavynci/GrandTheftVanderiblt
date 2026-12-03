@@ -593,14 +593,14 @@ Each task is one commit. Do not start a task until the previous one's acceptance
 
 **Phase 0: Prototype**
 
-- [ ] **P0-1 Scaffold.** Vite, TypeScript, Babylon scene with flat ground, sky, and render loop. *Done when* `npm run dev` shows the scene, `npm run build` passes, and `npm test` runs.
-- [ ] **P0-2 Coordinates module.** lat/long to local meters and back, plus chunk id helpers, in `shared/`. *Done when* tests show 5 known campus points land within 0.5 m of reference values and round trips are under 1 cm.
-- [ ] **P0-3 OSM fetch.** The script and cache from section 5, plus a report of counts. *Done when* `data/osm/campus.json` exists and the report prints.
-- [ ] **P0-4 Building extrusion.** Footprints become meshes using height tags or the default. *Done when* an aerial screenshot shows the main quad layout recognizable against a map.
-- [ ] **P0-5 Walker controller.** WASD, mouse look, sprint, jump, third person camera, capsule collision against ground and buildings. *Done when* you can walk 400 m with no clipping through walls, and the perf check shows 60 fps on your laptop.
-- [ ] **P0-6 View toggle.** V switches first and third person with a 0.2 s blend. *Done when* there is no camera pop.
-- [ ] **P0-7 Debug overlay.** The F3 overlay from section 10. *Done when* all listed values display.
-- [ ] **P0-8 Screenshot harness.** Playwright preset views. *Done when* `npm run e2e` produces the PNGs.
+- [x] **P0-1 Scaffold.** Vite, TypeScript, Babylon scene with flat ground, sky, and render loop. *Done when* `npm run dev` shows the scene, `npm run build` passes, and `npm test` runs.
+- [x] **P0-2 Coordinates module.** lat/long to local meters and back, plus chunk id helpers, in `shared/`. *Done when* tests show 5 known campus points land within 0.5 m of reference values and round trips are under 1 cm.
+- [x] **P0-3 OSM fetch.** The script and cache from section 5, plus a report of counts. *Done when* `data/osm/campus.json` exists and the report prints.
+- [x] **P0-4 Building extrusion.** Footprints become meshes using height tags or the default. *Done when* an aerial screenshot shows the main quad layout recognizable against a map.
+- [x] **P0-5 Walker controller.** WASD, mouse look, sprint, jump, third person camera, capsule collision against ground and buildings. *Done when* you can walk 400 m with no clipping through walls, and the perf check shows 60 fps on your laptop.
+- [x] **P0-6 View toggle.** V switches first and third person with a 0.2 s blend. *Done when* there is no camera pop.
+- [x] **P0-7 Debug overlay.** The F3 overlay from section 10. *Done when* all listed values display.
+- [x] **P0-8 Screenshot harness.** Playwright preset views. *Done when* `npm run e2e` produces the PNGs.
 
 **Gate:** the layout is recognizable from above and walking feels good at 60 fps.
 

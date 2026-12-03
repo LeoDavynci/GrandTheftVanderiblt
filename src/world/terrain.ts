@@ -1,0 +1,63 @@
+import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
+import { CHUNK_SIZE, TERRAIN_SPACING } from "../../shared/world";
+import { chunkName } from "../../shared/coords";
+import { CONFIG } from "../core/config";
+import { CELLS, decodeChunk, TerrainHeights, VERTS } from "./terrainMath";
+
+interface Manifest { chunks: { cx: number; cz: number; terrain: string }[] }
+
+export interface Terrain {
+  /** Meters above origin ground. 0 where no chunk is loaded. */
+  heightAt(x: number, z: number): number;
+}
+
+// Loads every baked chunk (P1-4 will stream them). Returns null if the bake is missing, so the caller keeps its placeholder.
+export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
+  let manifest: Manifest;
+  const heights = new TerrainHeights();
+  try {
+    manifest = (await (await fetch(CONFIG.terrain.manifest)).json()) as Manifest;
+    await Promise.all(manifest.chunks.map(async (c) => {
+      const res = await fetch(`/world/${c.terrain}`);
+      if (!res.ok) throw new Error(`${c.terrain}: ${res.status}`);
+      heights.set(c.cx, c.cz, decodeChunk(await res.arrayBuffer()));
+    }));
+  } catch (e) {
+    console.warn("terrain missing, run npm run data:terrain", e); // missing data must never blank the screen
+    return null;
+  }
+  const mat = new StandardMaterial("terrainMat", scene);
+  mat.diffuseColor = new Color3(...CONFIG.terrain.color);
+  mat.specularColor = Color3.Black();
+  for (const { cx, cz } of manifest.chunks) buildChunk(scene, heights, cx, cz, mat);
+  return { heightAt: (x, z) => { const h = heights.heightAt(x, z); return Number.isNaN(h) ? 0 : h; } };
+}
+
+function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial): void {
+  const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, d = TERRAIN_SPACING;
+  const positions = new Float32Array(VERTS * VERTS * 3);
+  const normals = new Float32Array(VERTS * VERTS * 3);
+  for (let iz = 0; iz < VERTS; iz++) for (let ix = 0; ix < VERTS; ix++) {
+    const x = x0 + ix * d, z = z0 + iz * d, o = (iz * VERTS + ix) * 3;
+    positions.set([x, heights.heightAt(x, z), z], o);
+    // Normals from the global sampler so lighting is continuous across chunk seams.
+    const nx = heights.heightAt(x - d, z) - heights.heightAt(x + d, z);
+    const nz = heights.heightAt(x, z - d) - heights.heightAt(x, z + d);
+    const len = Math.hypot(nx, 2 * d, nz);
+    normals.set(Number.isNaN(len) ? [0, 1, 0] : [nx / len, (2 * d) / len, nz / len], o);
+  }
+  const indices = new Uint32Array(CELLS * CELLS * 6);
+  let k = 0;
+  for (let iz = 0; iz < CELLS; iz++) for (let ix = 0; ix < CELLS; ix++) {
+    const a = iz * VERTS + ix, b = a + 1, c = a + VERTS, e = c + 1;
+    indices.set([a, b, c, b, e, c], k); // faces up in Babylon, checked in terrain.test.ts
+    k += 6;
+  }
+  const mesh = new Mesh(chunkName({ cx, cz }) + "_terrain", scene);
+  const vd = new VertexData();
+  vd.positions = positions; vd.normals = normals; vd.indices = indices;
+  vd.applyToMesh(mesh);
+  mesh.material = mat;
+  mesh.checkCollisions = true;
+  mesh.freezeWorldMatrix();
+}

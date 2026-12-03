@@ -18,6 +18,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript("window.__name = (f) => f;"); // tsx wraps named functions, the page has no such helper
   await page.goto(`http://localhost:${PORT}/`);
   // The page exposes game and walker in dev builds. Wait until buildings.json has produced the big merged mesh.
   await page.waitForFunction(() => {
@@ -25,12 +26,22 @@ try {
     return !!g && g.scene.meshes.some((m) => m.getTotalVertices() > 1000);
   }, undefined, { timeout: 60_000 });
 
+  // Terrain, paths and trees load after buildings, so wait for their meshes (they may legitimately be absent).
+  await page.waitForFunction(() => {
+    const g = (window as unknown as { game: { scene: { meshes: { name: string }[] } } }).game;
+    return g.scene.meshes.some((m) => m.name.startsWith("treeL0")) && g.scene.meshes.some((m) => m.name.startsWith("paths_"));
+  }, undefined, { timeout: 30_000 }).catch(() => console.warn("paths or trees did not load, shooting anyway"));
+
   for (const v of VIEWS) {
     await page.evaluate(
-      (view) => (window as unknown as { walker: { setFixedView(v: unknown): void } }).walker.setFixedView(view),
+      (view) => {
+        const w = window as unknown as { walker: { setFixedView(v: unknown): void }; heightAt?: (x: number, z: number) => number };
+        const up = (p: number[]): number[] => [p[0]!, p[1]! + (w.heightAt?.(p[0]!, p[2]!) ?? 0), p[2]!];
+        w.walker.setFixedView({ pos: up(view.pos), target: up(view.target) });
+      },
       { pos: v.pos, target: v.target },
     );
-    await page.waitForTimeout(500); // a few software-rendered frames
+    await page.waitForTimeout(1500); // a few software-rendered frames
     const file = `${OUT}/${v.name}.png`;
     await page.locator("#game").screenshot({ path: file });
     console.log("wrote", file);

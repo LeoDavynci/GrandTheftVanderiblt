@@ -11,7 +11,11 @@
     "data:osm": "tsx tools/fetch/osm.ts",
     "data:lidar": "tools/python/.venv/bin/python tools/python/lidar.py",
     "build:world": "tsx tools/build/buildings.ts",
-    "e2e": "tsx tests/e2e/screenshots.ts"
+    "e2e": "tsx tests/e2e/screenshots.ts",
+    "data:validate": "tsx tools/validate/index.ts",
+    "build:paths": "tsx tools/build/paths.ts",
+    "build:trees": "tsx tools/build/trees.ts",
+    "data:terrain": "tools/python/.venv/bin/python tools/python/terrain.py"
   },
   "dependencies": {
     "@babylonjs/core": "9.38.1",

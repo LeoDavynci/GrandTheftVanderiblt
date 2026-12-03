@@ -1,0 +1,67 @@
+// OSM ways -> public/world/paths.json (local meters). Run: npm run build:paths
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { toLocal } from "../../shared/coords";
+import { CONFIG } from "../../src/core/config";
+
+export type PathKind = "road" | "sidewalk" | "steps" | "lawn" | "plaza";
+export interface PathOut { id: string; kind: PathKind; width: number; points: [number, number][]; area?: true }
+interface OsmWay { type: string; id: number; tags?: Record<string, string>; geometry?: { lat: number; lon: number }[] }
+
+const ROADS = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "living_street", "service"]);
+const WALKS = new Set(["footway", "path", "pedestrian", "cycleway", "track"]);
+const LAWN = new Set(["park", "garden", "dog_park"]);
+const LAWN_LANDUSE = new Set(["grass", "recreation_ground", "meadow"]);
+const PLAZA = new Set(["pitch", "playground"]);
+
+const C = CONFIG.paths;
+
+// Width: explicit OSM width, else lanes, else the per-highway default.
+export function widthFor(tags: Record<string, string>): number {
+  const w = parseFloat(tags.width ?? "");
+  if (Number.isFinite(w) && w > 0) return w;
+  const hw = tags.highway ?? "";
+  const lanes = parseFloat(tags.lanes ?? "");
+  if (ROADS.has(hw) && Number.isFinite(lanes) && lanes > 0) return lanes * C.laneWidth;
+  return C.widths[hw] ?? (ROADS.has(hw) ? C.defaultRoadWidth : C.defaultPathWidth);
+}
+
+// Returns null for ways that should not be drawn (tunnels, buildings, unknown tags).
+// Steps are a flat ribbon stub. shortcut: no stair geometry or slope, upgrade when terrain lands.
+export function classify(tags: Record<string, string>, closed: boolean): { kind: PathKind; area: boolean } | null {
+  const hw = tags.highway;
+  if (hw) {
+    if (tags.tunnel && tags.tunnel !== "no" && tags.tunnel !== "building_passage") return null;
+    if (hw === "steps") return { kind: "steps", area: false };
+    if (ROADS.has(hw)) return { kind: "road", area: false };
+    if (WALKS.has(hw)) return { kind: "sidewalk", area: false };
+    return null;
+  }
+  if (!closed) return null;
+  if ((tags.leisure && LAWN.has(tags.leisure)) || (tags.landuse && LAWN_LANDUSE.has(tags.landuse))) return { kind: "lawn", area: true };
+  if (tags.leisure && PLAZA.has(tags.leisure)) return { kind: "plaza", area: true };
+  return null;
+}
+
+export function osmToPaths(els: OsmWay[]): PathOut[] {
+  const out: PathOut[] = [];
+  for (const e of els) {
+    if (e.type !== "way" || !e.tags || !e.geometry || e.geometry.length < 2) continue;
+    const g = e.geometry;
+    const closed = g.length >= 4 && g[0]!.lat === g[g.length - 1]!.lat && g[0]!.lon === g[g.length - 1]!.lon;
+    const c = classify(e.tags, closed);
+    if (!c) continue;
+    const points = g.map((p) => { const l = toLocal(p); return [+l.x.toFixed(2), +l.z.toFixed(2)] as [number, number]; });
+    out.push({ id: `way/${e.id}`, kind: c.kind, width: c.area ? 0 : +widthFor(e.tags).toFixed(2), points, ...(c.area ? { area: true as const } : {}) });
+  }
+  return out;
+}
+
+if (process.argv[1]?.endsWith("paths.ts")) {
+  const els = JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements as OsmWay[];
+  const paths = osmToPaths(els);
+  mkdirSync("public/world", { recursive: true });
+  writeFileSync("public/world/paths.json", JSON.stringify(paths));
+  const counts: Record<string, number> = {};
+  for (const p of paths) counts[p.kind] = (counts[p.kind] ?? 0) + 1;
+  console.log(`${paths.length} paths written`, counts);
+}

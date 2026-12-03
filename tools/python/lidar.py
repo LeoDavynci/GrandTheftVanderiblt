@@ -12,6 +12,7 @@ from scipy import ndimage
 BBOX = dict(s=36.133, w=-86.812, n=36.151, e=-86.794)  # keep in sync with tools/fetch/osm.ts
 ORIGIN = (36.1482, -86.8028)                            # keep in sync with shared/world.ts
 OUT = "data/lidar/out"
+FT_US_TO_M = 1200 / 3937  # US survey foot, exact
 os.makedirs(OUT, exist_ok=True)
 
 to_utm = Transformer.from_crs(4326, 32616, always_xy=True)
@@ -29,6 +30,11 @@ def pdal_raster(name, extra_filters):
     pipe = [{"type": "readers.las", "filename": f} for f in laz]
     pipe += [{"type": "filters.merge"},
              {"type": "filters.reprojection", "out_srs": "EPSG:32616"},
+             {"type": "filters.assign", "value": "Z = Z * 0.3048006096012192"},  # tiles are NAD83(2011) TN ftUS, NAVD88 ftUS vertical
+             # The LAZ tiles are NAD83(2011) Tennessee ftUS horizontally and NAVD88 ftUS vertically. Reprojection
+             # converts x and y to meters but leaves Z in US survey feet, so convert Z here to match the DEM.
+             {"type": "filters.assign", "value": f"Z = Z * {FT_US_TO_M}"},
+             {"type": "filters.range", "limits": "Z[50:400]"},  # drops stray noise returns far above or below Nashville
              {"type": "filters.crop", "bounds": f"([{x0},{x1}],[{y0},{y1}])"}]
     pipe += extra_filters
     pipe += [{"type": "writers.gdal", "filename": f"{OUT}/{name}.tif", "resolution": 1, "output_type": "max",
@@ -85,3 +91,19 @@ for e in osm:
         heights[f"way/{e['id']}"] = round(float(np.percentile(d, 90)), 1)
 json.dump({"originElevation": origin_elev, "heights": heights}, open(f"{OUT}/building-heights.json", "w"))
 print("building heights", len(heights))
+
+# Report for tools/validate (npm run data:validate): units, coverage, and how many buildings have no lidar height.
+valid = ~np.isnan(dsm)
+r_o, c_o = int(y1 - on), int(oe - x0)  # grid row and column of the origin (rows run north to south)
+core = valid[max(r_o - 500, 0):r_o + 500, max(c_o - 500, 0):c_o + 500]
+diff = (dsm - dtm)[valid]
+bldg_ids = [f"way/{e['id']}" for e in osm if e["type"] == "way" and "building" in e.get("tags", {}) and len(e.get("geometry", [])) >= 4]
+tree_h = np.array([t["height"] for t in trees]) if trees else np.zeros(1)
+json.dump({
+    "gridCells": int(valid.size), "dsmValidFrac": round(float(valid.mean()), 3), "coreValidFrac": round(float(core.mean()), 3),
+    "dtmNodataFrac": round(float(np.isnan(dtm).mean()), 3), "originElevation": origin_elev,
+    "dsmMinusDtmMedian": round(float(np.median(diff)), 2), "dsmMinusDtmMax": round(float(diff.max()), 1),
+    "treeCount": len(trees), "treeHeightMin": float(tree_h.min()), "treeHeightMedian": round(float(np.median(tree_h)), 1), "treeHeightMax": float(tree_h.max()),
+    "buildingCount": len(bldg_ids), "buildingsWithHeight": sum(1 for i in bldg_ids if i in heights),
+    "maxBuildingHeight": max(heights.values()) if heights else 0,
+}, open(f"{OUT}/report.json", "w"), indent=1)

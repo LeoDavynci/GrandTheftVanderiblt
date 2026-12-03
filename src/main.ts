@@ -6,6 +6,9 @@ import { Input } from "./core/input";
 import { Walker } from "./player/walker";
 import { DebugOverlay } from "./ui/debugOverlay";
 import { loadBuildings } from "./world/buildings";
+import { loadPaths } from "./world/paths";
+import { loadTerrain } from "./world/terrain";
+import { loadTrees } from "./world/trees";
 import { loadSave } from "./core/save";
 import { Hud } from "./ui/hud";
 import { LoadingScreen } from "./ui/loading";
@@ -44,5 +47,13 @@ walker.setFirstPerson(save.settings.firstPerson, true);
 game.events.on("settingsChanged", (s) => { walker.sensitivityScale = s.sensitivity; });
 game.events.emit("modeChanged", { mode: "student" });
 game.events.emit("loadProgress", { done: 0, total: 1 });
-void loadBuildings(scene, (b) => discovery.setBuildings(b)).finally(() => game.events.emit("loadProgress", { done: 1, total: 1 }));
+// Terrain first, so paths and trees can be draped on it. Without a baked terrain everything stays on the flat placeholder.
+void loadTerrain(scene).then((terrain) => {
+  const heightAt = terrain?.heightAt;
+  if (import.meta.env.DEV) Object.assign(window, { heightAt: heightAt ?? (() => 0) }); // screenshot harness places cameras relative to ground
+  if (terrain) { ground.dispose(); walker.body.position.y += terrain.heightAt(SPAWN.x, SPAWN.z); } // lift spawn onto the terrain
+  void loadBuildings(scene, (b) => discovery.setBuildings(b), heightAt).finally(() => game.events.emit("loadProgress", { done: 1, total: 1 }));
+  void loadPaths(scene, heightAt);
+  void loadTrees(scene, heightAt).then((t) => { if (t) game.add(t); });
+});
 game.start();
