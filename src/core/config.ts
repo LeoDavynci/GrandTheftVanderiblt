@@ -50,7 +50,7 @@ export const CONFIG = {
     gothic: { size: 4, shaft: 20, bandAt: 0.75, bandH: 0.5, slotW: 0.6, slotH: 2.2, cap: 7 },
     tan: [0.72, 0.6, 0.42, 1] as const, dark: [0.12, 0.12, 0.14, 1] as const,
   },
-  trees: { coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.07, lightFrac: 0.1, darkFrac: 0.1 }, // conifer when height/crownRadius and height pass these; color variant fractions
+  trees: { coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.07, lightFrac: 0.1, darkFrac: 0.1, buildingClearFrac: 0.9 }, // conifer when height/crownRadius and height pass these; color variant fractions
   // Window architecture per building family (src/world/facade.ts). Sizes in meters inside one bay by one floor cell.
   facadeStyles: {
     byFamily: { F1: "gothic", F5: "gothic", F11: "gothic", F2: "arch", F7: "house", F3: "ribbon", F4: "ribbon", F6: "ribbon" } as Readonly<Record<string, string>>,
@@ -117,11 +117,6 @@ export const CONFIG = {
     shirts: [[0.8, 0.25, 0.2], [0.25, 0.45, 0.8], [0.9, 0.8, 0.25], [0.3, 0.65, 0.4], [0.85, 0.85, 0.85], [0.55, 0.3, 0.7], [0.15, 0.15, 0.18], [0.9, 0.5, 0.2]] as const,
     pants: [[0.2, 0.23, 0.32], [0.12, 0.12, 0.14], [0.45, 0.38, 0.28], [0.55, 0.58, 0.65]] as const,
     skins: [[1.0, 0.85, 0.72], [0.95, 0.72, 0.55], [0.78, 0.55, 0.38], [0.55, 0.37, 0.25], [0.38, 0.25, 0.17]] as const,
-  },
-  grass: {
-    seed: 7715, radius: 25, cell: 0.65, keep: 0.9, flowerChance: 0.05, maxTufts: 6000, maxFlowers: 500, fadeBand: 6,
-    heightMin: 0.1, heightMax: 0.2, widthMin: 0.07, widthMax: 0.12, flowerSize: 0.05, flowerHeight: 0.15,
-    rebuildDist: 1.5, pathMargin: 0.3, windAmp: 0.22, windSpeed: 1.6,
   },
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },

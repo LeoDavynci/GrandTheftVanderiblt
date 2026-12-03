@@ -3,6 +3,7 @@ import type { System } from "../core/game";
 import { CONFIG } from "../core/config";
 import { InstanceSet } from "../props/instanceSet";
 import { writeMatrix } from "../props/instanceLod";
+import { treeHitsBuilding } from "../props/treeClearance";
 import { inPlayZone } from "../../shared/playZone";
 
 export interface TreesJson {
@@ -162,7 +163,9 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt): Promise<Syst
     console.warn("trees.json missing, run npm run build:trees", e); // missing data must never blank the screen
     return null;
   }
-  data = { trees: data.trees.filter((t) => inPlayZone(t.x, t.z)), benches: data.benches.filter((b) => inPlayZone(b.x, b.z)) }; // nothing is built outside the play zone
+  let footprints: [number, number][][] = [];
+  try { footprints = ((await (await fetch("/world/buildings.json")).json()) as { footprint: [number, number][] }[]).map((b) => b.footprint); } catch { /* optional, trees then ignore buildings */ }
+  data = { trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, CONFIG.trees.buildingClearFrac)), benches: data.benches.filter((b) => inPlayZone(b.x, b.z)) }; // nothing is built outside the play zone
   const p = CONFIG.props, mat = levelMaterial(scene);
   const sets: InstanceSet[] = [];
   const opts = { farDist: p.treeLodFar, nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
