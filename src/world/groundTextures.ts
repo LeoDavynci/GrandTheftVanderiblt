@@ -51,6 +51,20 @@ export function grassTexture(scene: Scene, base: readonly [number, number, numbe
   }, 11);
 }
 
+/** Fine neutral-grey blade noise for the terrain detail map. Mid grey (red channel 0.5) leaves the base color unchanged. */
+export function detailTexture(scene: Scene): DynamicTexture {
+  return make(scene, "grassDetail", (ctx, size, r) => {
+    ctx.fillStyle = "rgb(128,128,128)";
+    ctx.fillRect(0, 0, size, size);
+    ctx.lineWidth = 1;
+    for (let i = 0; i < G.grassBlades; i++) {
+      const x = r() * size, y = r() * size, len = 2 + r() * 4, v = Math.round(70 + r() * 120);
+      ctx.strokeStyle = `rgba(${v},${v},${v},0.7)`;
+      wrapped(size, x, y, len, (px, py) => { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (r() - 0.5) * 2, py - len); ctx.stroke(); });
+    }
+  }, 37);
+}
+
 /** Neutral grey speckle for pavement and asphalt. Multiplied by the vertex color of each path kind. */
 export function speckleTexture(scene: Scene): DynamicTexture {
   return make(scene, "speckle", (ctx, size, r) => {

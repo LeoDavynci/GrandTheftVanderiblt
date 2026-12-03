@@ -1,11 +1,11 @@
-import { grassTexture, patchNoise } from "./groundTextures";
+import { detailTexture, grassTexture, patchNoise } from "./groundTextures";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CHUNK_SIZE, TERRAIN_SPACING } from "../../shared/world";
 import { chunkName } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
-import { CELLS, decodeChunk, TerrainHeights, VERTS } from "./terrainMath";
+import { CELLS, decodeChunk, TerrainHeights, terrainColor, VERTS } from "./terrainMath";
 
 interface Manifest { chunks: { cx: number; cz: number; terrain: string }[] }
 
@@ -37,6 +37,12 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
   mat.diffuseTexture = grassTexture(scene, CONFIG.terrain.color);
   mat.diffuseColor = Color3.White();
   mat.specularColor = Color3.Black();
+  const look = CONFIG.terrainLook;
+  const detail = detailTexture(scene); // second, finer grass layer: one extra texture sample, no extra draw
+  detail.uScale = detail.vScale = CONFIG.ground.grassTile / look.detailTile;
+  mat.detailMap.texture = detail;
+  mat.detailMap.diffuseBlendLevel = look.detailBlend;
+  mat.detailMap.isEnabled = true;
   const meshes = new Map<string, Mesh>();
   const layer: ChunkLayer = {
     name: "terrain",
@@ -56,6 +62,7 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
 }
 
 function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial): Mesh {
+  const L = CONFIG.terrainLook;
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, d = TERRAIN_SPACING;
   const positions = new Float32Array(VERTS * VERTS * 3);
   const normals = new Float32Array(VERTS * VERTS * 3);
@@ -70,13 +77,15 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
     positions.set([x, Number.isNaN(h0) ? fallback : h0, z], o);
     const vi = iz * VERTS + ix;
     uvs.set([x / CONFIG.ground.grassTile, z / CONFIG.ground.grassTile], vi * 2);
-    const patch = 0.82 + 0.3 * patchNoise(x * CONFIG.ground.patchScale, z * CONFIG.ground.patchScale); // big dry and lush patches
-    colors.set([patch, patch, patch * 0.96, 1], vi * 4);
     // Normals from the global sampler so lighting is continuous across chunk seams.
     const nx = heights.heightAt(x - d, z) - heights.heightAt(x + d, z);
     const nz = heights.heightAt(x, z - d) - heights.heightAt(x, z + d);
     const len = Math.hypot(nx, 2 * d, nz);
-    normals.set(Number.isNaN(len) ? [0, 1, 0] : [nx / len, (2 * d) / len, nz / len], o);
+    const ny = Number.isNaN(len) ? 1 : (2 * d) / len;
+    const patch = 0.82 + 0.3 * patchNoise(x * CONFIG.ground.patchScale, z * CONFIG.ground.patchScale); // big dry and lush patches
+    const dirtN = patchNoise(x * L.dirtScale + 37.5, z * L.dirtScale - 91.25);
+    colors.set([...terrainColor(patch, ny, dirtN, L, CONFIG.terrain.color), 1], vi * 4);
+    normals.set(Number.isNaN(len) ? [0, 1, 0] : [nx / len, ny, nz / len], o);
   }
   const indices = new Uint32Array(CELLS * CELLS * 6);
   let k = 0;

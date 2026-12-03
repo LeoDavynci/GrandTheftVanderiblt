@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { VertexData } from "@babylonjs/core";
-import { CELLS, decodeChunk, TerrainHeights, VERTS } from "../../src/world/terrainMath";
+import { CELLS, decodeChunk, dirtAmount, slopeTint, TerrainHeights, terrainColor, VERTS } from "../../src/world/terrainMath";
+import { CONFIG } from "../../src/core/config";
 import { CHUNK_SIZE, TERRAIN_SPACING } from "../../shared/world";
 
 const f = (x: number, z: number): number => 0.01 * x + 0.02 * z - 3; // planar, so bilinear is exact
@@ -44,5 +45,25 @@ describe("terrain", () => {
     const n: number[] = [];
     VertexData.ComputeNormals([0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1], [0, 1, 2, 1, 3, 2], n);
     expect(n[1]).toBeGreaterThan(0.9);
+  });
+});
+
+describe("terrain look", () => {
+  const look = CONFIG.terrainLook;
+  it("slope tint is 0 flat, 1 steep, monotonic", () => {
+    expect(slopeTint(1, look.grassNy, look.rockNy)).toBe(0);
+    expect(slopeTint(0.5, look.grassNy, look.rockNy)).toBe(1);
+    expect(slopeTint(0.86, look.grassNy, look.rockNy)).toBeGreaterThan(slopeTint(0.9, look.grassNy, look.rockNy));
+  });
+  it("dirt only above the noise threshold", () => {
+    expect(dirtAmount(look.dirtThreshold - 0.01, look.dirtThreshold, look.dirtMax)).toBe(0);
+    expect(dirtAmount(1, look.dirtThreshold, look.dirtMax)).toBeCloseTo(look.dirtMax);
+  });
+  it("flat clean ground keeps the lawn patch color, steep ground turns to rock", () => {
+    const base = CONFIG.terrain.color;
+    expect(terrainColor(1, 1, 0, look, base)).toEqual([1, 1, 0.96]);
+    const rock = terrainColor(1, 0.5, 0, look, base);
+    expect(rock[0] * base[0]).toBeCloseTo(look.rockColor[0]);
+    expect(rock[1] * base[1]).toBeCloseTo(look.rockColor[1]);
   });
 });

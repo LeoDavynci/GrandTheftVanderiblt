@@ -1,11 +1,13 @@
-import { Color3, DirectionalLight, HemisphericLight, Mesh, type AbstractMesh, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
+import { CascadedShadowGenerator, Color3, DirectionalLight, DynamicTexture, HemisphericLight, Mesh, MeshBuilder, type AbstractMesh, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
+import { isShadowCaster, isShadowReceiver } from "./shadowRules";
 import { cloudLook, skyState } from "../world/sky";
 import { SkyDome } from "../world/skyDome";
 import type { TimeOfDay } from "./timeOfDay";
 
 const L = CONFIG.lighting;
+const F = CONFIG.shadowFx;
 const REFRESH_SEC = 0.5; // sky colors change slowly, no need to touch them every frame
 
 // Sun and moon by time of day, ambient fill, sky and fog color, and a shadow map that follows the player.
@@ -13,6 +15,8 @@ export class Lighting implements System {
   readonly sun: DirectionalLight;
   private ambient: HemisphericLight;
   private shadows: ShadowGenerator;
+  private cascaded = false;
+  private blob: Mesh;
   private since = REFRESH_SEC;
   private dome: SkyDome;
   private elapsed = 0;
@@ -27,11 +31,25 @@ export class Lighting implements System {
     this.sun.shadowMinZ = 1;
     this.sun.shadowMaxZ = L.sunDistance * 2;
 
-    const sg = new ShadowGenerator(L.shadowMapSize, this.sun);
+    // Cascades follow the active camera; with no camera yet (or cascades off) use the single follow-player map.
+    let sg: ShadowGenerator;
+    if (F.cascades && scene.activeCamera) {
+      const c = new CascadedShadowGenerator(F.cascadeMapSize, this.sun);
+      c.numCascades = F.cascadeCount;
+      c.lambda = F.cascadeLambda;
+      c.shadowMaxZ = F.cascadeDistance;
+      c.stabilizeCascades = true; // stops shimmer when the camera turns
+      c.bias = F.cascadeBias;
+      c.normalBias = F.cascadeNormalBias;
+      sg = c;
+      this.cascaded = true;
+    } else {
+      sg = new ShadowGenerator(L.shadowMapSize, this.sun);
+      sg.bias = L.shadowBias;
+      sg.normalBias = L.normalBias;
+    }
     sg.usePercentageCloserFiltering = true;
     sg.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
-    sg.bias = L.shadowBias;
-    sg.normalBias = L.normalBias;
     sg.transparencyShadow = false;
     this.shadows = sg;
 
@@ -40,18 +58,45 @@ export class Lighting implements System {
     scene.fogStart = CONFIG.fog.start;
     scene.fogEnd = CONFIG.fog.end;
     scene.meshes.forEach((m) => this.register(m));
-    scene.onNewMeshAddedObservable.add((m) => this.register(m));
+    // Merged meshes are renamed after creation, so read the name on the next frame.
+    scene.onNewMeshAddedObservable.add((m) => scene.onBeforeRenderObservable.addOnce(() => { if (!m.isDisposed()) this.register(m); }));
+    this.blob = this.makeBlob();
     this.apply();
   }
 
   /** Streamed chunk meshes announce themselves by name. Casters leave the shadow map when they dispose. */
   private register(m: AbstractMesh): void {
-    const n = m.name;
-    if (n.startsWith("buildings_") || n.startsWith("treeL0_") || n.startsWith("treeL1_") || n.startsWith("benchL0_")) {
+    if (isShadowCaster(m.name)) {
       this.shadows.addShadowCaster(m as Mesh);
-      m.receiveShadows = true;
       m.onDisposeObservable.addOnce(() => this.shadows.removeShadowCaster(m as Mesh));
-    } else if (n.endsWith("_terrain") || n.startsWith("paths_")) m.receiveShadows = true;
+    }
+    if (isShadowReceiver(m.name)) m.receiveShadows = true;
+  }
+
+  /** Soft dark disc under the player, a cheap contact shadow that the shadow map is too coarse to give. */
+  private makeBlob(): Mesh {
+    const tex = new DynamicTexture("blobTex", 64, this.scene, true);
+    const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, `rgba(0,0,0,${F.blobAlpha})`);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    tex.hasAlpha = true;
+    tex.update(true);
+    const mat = new StandardMaterial("blobMat", this.scene);
+    mat.diffuseTexture = tex;
+    mat.useAlphaFromDiffuseTexture = true;
+    mat.disableLighting = true;
+    mat.emissiveColor = Color3.Black();
+    mat.specularColor = Color3.Black();
+    mat.backFaceCulling = false;
+    mat.zOffset = -2; // wins the depth fight with the ground
+    const m = MeshBuilder.CreateDisc("playerBlob", { radius: F.blobRadius, tessellation: 16 }, this.scene);
+    m.rotation.x = Math.PI / 2;
+    m.material = mat;
+    m.isPickable = false;
+    return m;
   }
 
   private apply(): void {
@@ -80,6 +125,8 @@ export class Lighting implements System {
     this.dome.setTime((this.elapsed += dt) % 100000); // wrapped so float precision holds in long sessions
     // The shadow volume rides along with the player, snapped to a coarse grid so shadows do not crawl.
     const f = this.focus();
+    this.blob.position.set(f.x, f.y - CONFIG.student.height / 2 + 0.03, f.z);
+    if (this.cascaded) { if ((this.since += dt) >= REFRESH_SEC) { this.since = 0; this.apply(); } return; } // cascades follow the camera on their own
     const snap = (L.shadowHalfExtent * 2) / L.shadowMapSize * 8;
     const c = new Vector3(Math.round(f.x / snap) * snap, f.y, Math.round(f.z / snap) * snap);
     this.sun.position = c.subtract(this.sun.direction.scale(L.sunDistance));

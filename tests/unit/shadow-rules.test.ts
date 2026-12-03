@@ -1,0 +1,17 @@
+import { describe, expect, it } from "vitest";
+import { isShadowCaster, isShadowReceiver } from "../../src/systems/shadowRules";
+
+describe("shadow rules", () => {
+  it("casts from near LODs, props and the avatar", () => {
+    for (const n of ["buildings_0_0", "treeL0_12", "coniferL1_3", "benchL0_1", "street_post_0", "street_rack_0", "lamp_sidewalk_0", "avatarTorsoMesh", "avatarLegMesh"]) expect(isShadowCaster(n), n).toBe(true);
+  });
+  it("skips far LODs and ground", () => {
+    for (const n of ["treeL2_4", "coniferL2_1", "street_rack_1", "lamp_sidewalk_1", "0_0_terrain", "paths_0_0"]) expect(isShadowCaster(n), n).toBe(false);
+  });
+  it("receives on ground and buildings but not the avatar", () => {
+    expect(isShadowReceiver("3_-1_terrain")).toBe(true);
+    expect(isShadowReceiver("paths_1_1")).toBe(true);
+    expect(isShadowReceiver("buildings_1_1")).toBe(true);
+    expect(isShadowReceiver("avatarArmMesh")).toBe(false);
+  });
+});

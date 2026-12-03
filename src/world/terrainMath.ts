@@ -43,3 +43,31 @@ export class TerrainHeights {
     return (h00 * (1 - fx) + h10 * fx) * (1 - fz) + (h01 * (1 - fx) + h11 * fx) * fz;
   }
 }
+
+const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** 0 on flat ground, 1 on steep slopes. normalY is the unit surface normal's up component. */
+export function slopeTint(normalY: number, grassNy: number, rockNy: number): number {
+  return 1 - smooth(rockNy, grassNy, normalY);
+}
+
+/** 0 below the threshold, ramping up to max for noise (0..1) near 1. */
+export function dirtAmount(noise: number, threshold: number, max: number): number {
+  return max * smooth(threshold, 1, noise);
+}
+
+/** Vertex color multiplier for the green grass texture. patch is the lawn brightness, tints are target colors so we divide out the grass base. */
+export function terrainColor(
+  patch: number, normalY: number, dirtNoise: number,
+  look: { grassNy: number; rockNy: number; rockColor: readonly number[]; dirtThreshold: number; dirtMax: number; dirtColor: readonly number[] },
+  base: readonly number[],
+): [number, number, number] {
+  const rock = slopeTint(normalY, look.grassNy, look.rockNy);
+  const dirt = dirtAmount(dirtNoise, look.dirtThreshold, look.dirtMax) * (1 - rock);
+  const out: [number, number, number] = [patch, patch, patch * 0.96];
+  for (let i = 0; i < 3; i++) {
+    const b = base[i] || 1;
+    out[i] = out[i]! * (1 - rock - dirt) + (rock * look.rockColor[i]! + dirt * look.dirtColor[i]!) / b;
+  }
+  return out;
+}

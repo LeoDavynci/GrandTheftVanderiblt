@@ -93,6 +93,36 @@ export const CONFIG = {
     sidewalk: { edgeInset: 0.12, edgeMul: 0.86, joint: 2, jointHalf: 0.03, jointMul: 0.72, tint: 0.04 },
     steps: { joint: 0.32, jointHalf: 0.03, jointMul: 0.6 }, // treads as dark nosing lines, not real risers
   },
+  // Ground-level entrance parts (src/world/buildingParts3.ts): doors, P32 canopy, P33 loading dock, P36 steeple.
+  entrances: {
+    door: { w: 1.8, h: 2.6, proud: 0.1, surround: 0.35, lintel: 0.4, houseW: 1.0, houseH: 2.1, houseOffset: 0.2, minWallH: 2.8 },
+    canopy: { depth: 2.5, overhang: 0.8, thick: 0.14, clear: 3.1, post: 0.14, minWallH: 3.6 },
+    dock: { bayW: 3.2, bayH: 3.0, platformH: 1.1, platformDepth: 1.2, bumper: 0.25, minWallH: 4.2, sideOffset: 0.25 },
+    steeple: { minH: 3, maxH: 8, hFrac: 0.4, maxRadius: 1.5, radiusFrac: 0.3, drumFrac: 0.35, seg: 8 },
+    wood: [0.36, 0.22, 0.12, 1] as const, glass: [0.45, 0.62, 0.7, 1] as const, steel: [0.22, 0.24, 0.27, 1] as const,
+    houseDoor: [0.5, 0.18, 0.15, 1] as const, rollDoor: [0.62, 0.64, 0.66, 1] as const, bumper: [0.08, 0.08, 0.08, 1] as const,
+    slab: [0.62, 0.6, 0.56, 1] as const, cap: [0.3, 0.42, 0.38, 1] as const,
+  },
+  // Terrain look: normalY above grassNy is pure grass, below rockNy full rock. Dirt noise above dirtThreshold ramps in worn bare patches. Tints are target colors.
+  terrainLook: { grassNy: 0.94, rockNy: 0.78, rockColor: [0.46, 0.4, 0.32] as const, dirtScale: 0.11, dirtThreshold: 0.68, dirtMax: 0.75, dirtColor: [0.5, 0.39, 0.27] as const, detailTile: 1.4, detailBlend: 0.45 },
+  // Shadows: cascades false falls back to the single follow-player map. Blob is the soft contact shadow under the player.
+  shadowFx: { cascades: true, cascadeCount: 2, cascadeMapSize: 1024, cascadeDistance: 200, cascadeLambda: 0.6, cascadeBias: 0.0004, cascadeNormalBias: 0.03, blobRadius: 0.75, blobAlpha: 0.4 },
+  crowd: {
+    count: 60, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, nearLod: 35, // meters from the player
+    speedMin: 1.2, speedMax: 1.6, heightVar: 0.07, hipY: 0.8, legX: 0.09, torsoH: 0.6, farWidth: 1.3, // far LOD stretches the torso box to the full height
+    polyRadius: 130, polyRefreshSec: 2, joinDist: 6, sidewalkKinds: ["sidewalk"] as readonly string[],
+    sepRadius: 0.9, sepStrength: 1.2, offsetMax: 1.4, offsetRate: 4, // separation push and its smoothing, meters and 1/s
+    sidestep: { radius: 7, minSpeed: 3.5, offset: 1.6 }, // step aside when the player or a ride comes at speed
+    chat: { dist: 2.2, chancePerSec: 0.25, minSec: 4, maxSec: 9, cooldownSec: 15 },
+    shirts: [[0.8, 0.25, 0.2], [0.25, 0.45, 0.8], [0.9, 0.8, 0.25], [0.3, 0.65, 0.4], [0.85, 0.85, 0.85], [0.55, 0.3, 0.7], [0.15, 0.15, 0.18], [0.9, 0.5, 0.2]] as const,
+    pants: [[0.2, 0.23, 0.32], [0.12, 0.12, 0.14], [0.45, 0.38, 0.28], [0.55, 0.58, 0.65]] as const,
+    skins: [[1.0, 0.85, 0.72], [0.95, 0.72, 0.55], [0.78, 0.55, 0.38], [0.55, 0.37, 0.25], [0.38, 0.25, 0.17]] as const,
+  },
+  grass: {
+    seed: 7715, radius: 25, cell: 0.65, keep: 0.9, flowerChance: 0.05, maxTufts: 6000, maxFlowers: 500, fadeBand: 6,
+    heightMin: 0.22, heightMax: 0.42, widthMin: 0.18, widthMax: 0.3, flowerSize: 0.09, flowerHeight: 0.3,
+    rebuildDist: 1.5, pathMargin: 0.3, windAmp: 0.22, windSpeed: 1.6,
+  },
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   snow: { durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
