@@ -5,6 +5,7 @@ import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet } from "../props/instanceSet";
 import { lampPoints, type LampPoint } from "../props/lampPoints";
 import type { PathJson } from "./paths";
+import { inPlayZone } from "../../shared/playZone";
 
 const L = CONFIG.lamps;
 type HeightAt = (x: number, z: number) => number;
@@ -58,7 +59,7 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0): Pro
   } catch {
     return null; // paths.json is optional, no lamps without it
   }
-  const lamps = allLamps(paths);
+  const lamps = allLamps(paths).filter((l) => inPlayZone(l.x, l.z));
   if (!lamps.length) return null;
   const m = new Float32Array(lamps.length * 16);
   lamps.forEach((l, i) => writeMatrix(m, i, l.x, heightAt(l.x, l.z), l.z, 0, L.height, L.height, L.height));

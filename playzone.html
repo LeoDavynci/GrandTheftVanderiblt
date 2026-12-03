@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Play zone editor</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1d20; color: #ddd; font: 13px system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+  #bar { position: fixed; top: 10px; left: 10px; background: #000b; padding: 10px 12px; border-radius: 8px; max-width: 360px; line-height: 1.5; }
+  button { margin: 4px 4px 0 0; padding: 5px 10px; border-radius: 6px; border: 1px solid #666; background: #2c3036; color: #eee; cursor: pointer; }
+  button:hover { background: #3a4048; }
+  #out { position: fixed; bottom: 10px; left: 10px; right: 10px; height: 70px; background: #000c; color: #9f9; border: 1px solid #444; border-radius: 6px; font: 11px monospace; padding: 6px; resize: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="bar">
+  <b>Play zone editor</b><br />
+  Click to add corners around the area players can go. Click the first dot (or press Enter) to close it.<br />
+  Drag = pan, wheel = zoom, Backspace = undo a corner.<br />
+  <button id="close">Close shape</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="copy">Copy JSON</button>
+  <div id="info"></div>
+</div>
+<textarea id="out" readonly placeholder="JSON appears here once you have 3 or more corners"></textarea>
+<script>
+// Dev tool only. Local meters: +x east (right), +z north (up). Origin is Kirkland Hall.
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+const out = document.getElementById("out"), info = document.getElementById("info");
+let roads = [], blds = [], poly = [], closed = false;
+let view = { x: 0, z: 0, s: 0.5 }; // center in meters, pixels per meter
+const dpr = devicePixelRatio || 1;
+
+const toScreen = (x, z) => [(x - view.x) * view.s + cv.width / 2 / dpr, cv.height / 2 / dpr - (z - view.z) * view.s];
+const toWorld = (px, py) => [(px - cv.width / 2 / dpr) / view.s + view.x, -(py - cv.height / 2 / dpr) / view.s + view.z];
+
+function resize() { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; draw(); }
+addEventListener("resize", resize);
+
+function path(pts, close) {
+  g.beginPath();
+  pts.forEach((p, i) => { const [sx, sy] = toScreen(p[0], p[1]); i ? g.lineTo(sx, sy) : g.moveTo(sx, sy); });
+  if (close) g.closePath();
+}
+
+function draw() {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, innerWidth, innerHeight);
+  // 100 m grid
+  g.strokeStyle = "#ffffff12"; g.fillStyle = "#ffffff50"; g.lineWidth = 1; g.font = "10px sans-serif";
+  const [x0, z1] = toWorld(0, 0), [x1, z0] = toWorld(innerWidth, innerHeight);
+  for (let x = Math.ceil(x0 / 100) * 100; x <= x1; x += 100) { const [sx] = toScreen(x, 0); g.beginPath(); g.moveTo(sx, 0); g.lineTo(sx, innerHeight); g.stroke(); g.fillText(x + "", sx + 2, 10); }
+  for (let z = Math.ceil(z0 / 100) * 100; z <= z1; z += 100) { const [, sy] = toScreen(0, z); g.beginPath(); g.moveTo(0, sy); g.lineTo(innerWidth, sy); g.stroke(); g.fillText(z + "", 2, sy - 2); }
+  // buildings
+  g.fillStyle = "#8a5a4a"; g.strokeStyle = "#b9826c";
+  for (const b of blds) { path(b, true); g.fill(); }
+  // roads and paths
+  const col = { road: "#777", sidewalk: "#a0a090", steps: "#c9b36a", plaza: "#6a7a6a", lawn: "#3d5a3d" };
+  for (const r of roads) {
+    g.strokeStyle = col[r.kind] || "#666"; g.lineWidth = Math.max(1, (r.width || 2) * view.s);
+    path(r.points, false); g.stroke();
+  }
+  // origin marker
+  const [ox, oy] = toScreen(0, 0); g.fillStyle = "#fc3"; g.beginPath(); g.arc(ox, oy, 5, 0, 7); g.fill(); g.fillText("Kirkland", ox + 8, oy + 4);
+  // zone
+  if (poly.length) {
+    g.lineWidth = 2; g.strokeStyle = "#4fd"; g.fillStyle = "#4fd2";
+    path(poly, closed); if (closed) g.fill(); g.stroke();
+    poly.forEach((p, i) => { const [sx, sy] = toScreen(p[0], p[1]); g.fillStyle = i === 0 ? "#f55" : "#4fd"; g.beginPath(); g.arc(sx, sy, i === 0 ? 6 : 4, 0, 7); g.fill(); });
+  }
+  const area = poly.length > 2 ? Math.abs(poly.reduce((a, p, i) => { const q = poly[(i + 1) % poly.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2) : 0;
+  info.textContent = `${poly.length} corners${closed ? ", closed" : ""}${area ? `, about ${(area / 1e6).toFixed(2)} km²` : ""}`;
+  out.value = poly.length > 2 ? JSON.stringify({ polygon: poly.map((p) => [Math.round(p[0]), Math.round(p[1])]) }) : "";
+}
+
+// pan and click
+let drag = null;
+cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, vx: view.x, vz: view.z, moved: false }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.hypot(dx, dy) > 4) drag.moved = true;
+  if (drag.moved) { view.x = drag.vx - dx / view.s; view.z = drag.vz + dy / view.s; draw(); }
+});
+cv.addEventListener("pointerup", (e) => {
+  if (drag && !drag.moved && !closed) {
+    const [wx, wz] = toWorld(e.clientX, e.clientY);
+    if (poly.length > 2) { const [sx, sy] = toScreen(poly[0][0], poly[0][1]); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 10) { closed = true; draw(); drag = null; return; } }
+    poly.push([wx, wz]); draw();
+  }
+  drag = null;
+});
+cv.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const [wx, wz] = toWorld(e.clientX, e.clientY), k = Math.exp(-e.deltaY * 0.0015);
+  view.s = Math.min(8, Math.max(0.08, view.s * k));
+  const [nx, nz] = toWorld(e.clientX, e.clientY); view.x += wx - nx; view.z += wz - nz; draw();
+}, { passive: false });
+
+const undo = () => { if (closed) closed = false; else poly.pop(); draw(); };
+addEventListener("keydown", (e) => { if (e.key === "Backspace") undo(); if (e.key === "Enter" && poly.length > 2) { closed = true; draw(); } });
+document.getElementById("undo").onclick = undo;
+document.getElementById("close").onclick = () => { if (poly.length > 2) { closed = true; draw(); } };
+document.getElementById("clear").onclick = () => { poly = []; closed = false; draw(); };
+document.getElementById("copy").onclick = () => { out.select(); navigator.clipboard?.writeText(out.value); };
+
+(async () => {
+  try { roads = await (await fetch("/world/paths.json")).json(); } catch {}
+  try { blds = (await (await fetch("/world/buildings.json")).json()).map((b) => b.footprint); } catch {}
+  try { const z = await (await fetch("/world/playzone.json")).json(); if (z.polygon) { poly = z.polygon; closed = true; } } catch {}
+  resize();
+})();
+</script>
+</body>
+</html>

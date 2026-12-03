@@ -1,3 +1,4 @@
+import { inPlayZone } from "../../shared/playZone";
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, VertexBuffer } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
@@ -84,7 +85,9 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   } catch {
     return null; // optional data, no street props without it
   }
-  const r = placeStreetProps(buildings.map((b) => b.footprint), paths, S);
+  const raw = placeStreetProps(buildings.map((b) => b.footprint), paths, S);
+  const keep = <T extends { x: number; z: number }>(l: readonly T[]) => l.filter((p) => inPlayZone(p.x, p.z)); // nothing is built outside the play zone
+  const r = { ...raw, hedges: keep(raw.hedges), flowers: keep(raw.flowers), bins: keep(raw.bins), bollards: keep(raw.bollards), racks: keep(raw.racks) };
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();
   const blobs: Item[] = [
