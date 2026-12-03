@@ -15,8 +15,10 @@ type HeightAt = (x: number, z: number) => number;
 const TRUNK: [number, number, number] = [0.4, 0.28, 0.18];
 const LEAF: [number, number, number][] = [[0.22, 0.45, 0.2], [0.3, 0.52, 0.22], [0.18, 0.38, 0.18], [0.45, 0.5, 0.2]]; // color variants
 const CONIFER: [number, number, number] = [0.1, 0.27, 0.15];
-// Instance color multipliers relative to LEAF[0] (spring light, deep dark, autumn gold, orange, red) picked by deterministic hash.
-const SPECIAL: [number, number, number][] = [[1.25, 1.2, 1.1], [0.7, 0.75, 0.8], [1.7, 1.2, 0.7], [1.9, 0.95, 0.5], [1.9, 0.6, 0.5]];
+// Instance color multipliers relative to LEAF[0] (spring light, deep dark) picked by deterministic hash. Autumn colors are separate meshes.
+const SPECIAL: [number, number, number][] = [[1.25, 1.2, 1.1], [0.7, 0.75, 0.8]];
+type Rgb = [number, number, number];
+const AUTUMN: Record<Exclude<Variant, "green">, Rgb> = { gold: [0.62, 0.5, 0.14], orange: [0.7, 0.36, 0.1], red: [0.6, 0.2, 0.13] }; // baked into separate meshes so trunks stay brown
 const WOOD: [number, number, number] = [0.5, 0.36, 0.2];
 
 const hash = (i: number) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -43,7 +45,7 @@ function levelMaterial(scene: Scene): StandardMaterial {
 }
 
 // A crown blob: a sphere with rough, deterministic radial lumps and a baked light-to-dark gradient from top to bottom.
-function crownBlob(scene: Scene, dx: number, dy: number, dz: number, w: number, h: number, seg: number, seed: number, rough: number): Mesh {
+function crownBlob(scene: Scene, dx: number, dy: number, dz: number, w: number, h: number, seg: number, seed: number, rough: number, leaf: Rgb): Mesh {
   const c = MeshBuilder.CreateSphere("c", { diameterX: w, diameterZ: w, diameterY: h, segments: seg }, scene);
   const pos = c.getVerticesData(VertexBuffer.PositionKind)!;
   const col: number[] = [];
@@ -51,8 +53,8 @@ function crownBlob(scene: Scene, dx: number, dy: number, dz: number, w: number, 
     const k = 1 + rough * (hash(seed + pos[i]! * 31 + pos[i + 1]! * 17 + pos[i + 2]! * 13) - 0.5);
     pos[i] = pos[i]! * k + dx; pos[i + 1] = pos[i + 1]! * k + dy; pos[i + 2] = pos[i + 2]! * k + dz;
     const t = Math.min(1, Math.max(0, (pos[i + 1]! - (dy - h / 2)) / h)); // 0 at the underside, 1 at the top
-    const shade = 0.5 + 0.65 * Math.sqrt(t) + 0.1 * (hash(seed * 5 + pos[i]! * 7 + pos[i + 2]! * 3) - 0.5); // dark underside, lit top, light clumping
-    col.push(LEAF[0]![0] * shade, LEAF[0]![1] * shade, LEAF[0]![2] * shade, 1);
+    const shade = 0.72 + 0.5 * Math.sqrt(t) + 0.1 * (hash(seed * 5 + pos[i]! * 7 + pos[i + 2]! * 3) - 0.5); // dark underside, lit top, light clumping
+    col.push(leaf[0] * shade, leaf[1] * shade, leaf[2] * shade, 1);
   }
   c.setVerticesData(VertexBuffer.PositionKind, pos);
   c.setVerticesData(VertexBuffer.ColorKind, col);
@@ -100,20 +102,20 @@ function coniferLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
   ];
 }
 
-function treeLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
+function treeLevels(scene: Scene, mat: StandardMaterial, leaf: Rgb = LEAF[0]!, tag = ""): Mesh[] {
   const part = (tess: number, seg: number) => {
     const t = MeshBuilder.CreateCylinder("t", { height: 0.45, diameterTop: 0.05, diameterBottom: 0.09, tessellation: tess, subdivisions: seg > 4 ? 4 : 1 }, scene);
     t.position.y = 0.225; t.bakeCurrentTransformIntoVertices();
     // Three overlapping lumps read as a crown, a single ellipsoid reads as a balloon.
     const blobs = seg > 4
-      ? [crownBlob(scene, 0, 0.68, 0, 1.5, 0.62, seg, 1, 0.3), crownBlob(scene, 0.45, 0.6, 0.25, 1.1, 0.5, seg, 2, 0.35), crownBlob(scene, -0.4, 0.62, -0.3, 1.2, 0.52, seg, 3, 0.35)]
-      : [paint(MeshBuilder.CreateSphere("c", { diameterX: 2, diameterZ: 2, diameterY: 0.7, segments: seg }, scene), LEAF[0]!)];
+      ? [crownBlob(scene, 0, 0.68, 0, 1.5, 0.62, seg, 1, 0.3, leaf), crownBlob(scene, 0.45, 0.6, 0.25, 1.1, 0.5, seg, 2, 0.35, leaf), crownBlob(scene, -0.4, 0.62, -0.3, 1.2, 0.52, seg, 3, 0.35, leaf)]
+      : [paint(MeshBuilder.CreateSphere("c", { diameterX: 2, diameterZ: 2, diameterY: 0.7, segments: seg }, scene), leaf)];
     if (seg <= 4) { blobs[0]!.position.y = 0.65; blobs[0]!.bakeCurrentTransformIntoVertices(); }
     return [seg > 4 ? paintBark(t) : paint(t, TRUNK), ...blobs];
   };
   const cone = MeshBuilder.CreateCylinder("k", { height: 0.8, diameterTop: 0, diameterBottom: 2, tessellation: 5 }, scene);
   cone.position.y = 0.5; cone.bakeCurrentTransformIntoVertices();
-  return [merged(part(6, 8), "treeL0_", mat), merged(part(4, 4), "treeL1_", mat), merged([paint(cone, LEAF[0]!)], "treeL2_", mat)];
+  return [merged(part(6, 8), "treeL0_" + tag, mat), merged(part(4, 4), "treeL1_" + tag, mat), merged([paint(cone, leaf)], "treeL2_" + tag, mat)];
 }
 
 function benchLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
@@ -128,6 +130,12 @@ function benchLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
 
 
 export type Species = "broad" | "conifer";
+export type Variant = "green" | "gold" | "orange" | "red";
+/** Pure: autumn trees are picked by position, so the choice does not depend on list order. */
+export function treeVariant(t: { x: number; z: number }): Variant {
+  const q = hash(t.x * 0.731 + t.z * 1.377), A = CONFIG.trees.autumnFrac;
+  return q >= A ? "green" : q < A / 3 ? "gold" : q < (2 * A) / 3 ? "orange" : "red";
+}
 /** Pure: tall narrow crowns are conifers (aspect = height over crown radius). */
 export function treeSpecies(t: TreesJson["trees"][number]): Species {
   const T = CONFIG.trees;
@@ -135,7 +143,7 @@ export function treeSpecies(t: TreesJson["trees"][number]): Species {
 }
 
 /** Pure: instance matrices and colors for a tree list of one species (ground via heightAt, default flat). */
-export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = () => 0, species: Species = "broad") {
+export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = () => 0, species: Species = "broad", variant: Variant = "green") {
   const m = new Float32Array(trees.length * 16), c = new Float32Array(trees.length * 4);
   const T = CONFIG.trees;
   trees.forEach((t, i) => {
@@ -144,10 +152,10 @@ export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = ()
     const k = 0.85 + 0.3 * hash(i + 7); // brightness variant
     if (species === "conifer") { c.set([k * (0.9 + 0.2 * hash(i + 3)), k, k * (0.9 + 0.2 * hash(i + 5)), 1], i * 4); return; }
     const [lr, lg, lb] = LEAF[i % LEAF.length]!, q = hash(i * 3 + 1);
+    if (variant !== "green") { c.set([k, k, k, 1], i * 4); return; } // autumn color is baked into the mesh
     let mult: [number, number, number] = [lr / LEAF[0]![0]!, lg / LEAF[0]![1]!, lb / LEAF[0]![2]!];
-    if (q < T.autumnFrac) mult = SPECIAL[2 + Math.floor((q / T.autumnFrac) * 3)]!;
-    else if (q < T.autumnFrac + T.lightFrac) mult = SPECIAL[0]!;
-    else if (q < T.autumnFrac + T.lightFrac + T.darkFrac) mult = SPECIAL[1]!;
+    if (q < T.lightFrac) mult = SPECIAL[0]!;
+    else if (q < T.lightFrac + T.darkFrac) mult = SPECIAL[1]!;
     c.set([mult[0] * k, mult[1] * k, mult[2] * k, 1], i * 4);
   });
   return { matrices: m, colors: c };
@@ -169,11 +177,15 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt): Promise<Syst
   const p = CONFIG.props, mat = levelMaterial(scene);
   const sets: InstanceSet[] = [];
   const opts = { farDist: p.treeLodFar, nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
-  const broad = data.trees.filter((t) => treeSpecies(t) === "broad"), conifer = data.trees.filter((t) => treeSpecies(t) === "conifer");
-  for (const [list, species, levels] of [[broad, "broad", treeLevels], [conifer, "conifer", coniferLevels]] as const) {
+  const conifer = data.trees.filter((t) => treeSpecies(t) === "conifer");
+  const broad = data.trees.filter((t) => treeSpecies(t) === "broad");
+  const groups: [typeof broad, Species, Variant][] = [[conifer, "conifer", "green"]];
+  for (const v of ["green", "gold", "orange", "red"] as const) groups.push([broad.filter((t) => treeVariant(t) === v), "broad", v]);
+  for (const [list, species, variant] of groups) {
     if (!list.length) continue;
-    const { matrices, colors } = treeInstances(list, heightAt, species);
-    sets.push(new InstanceSet(scene, levels(scene, mat), matrices, colors, opts));
+    const { matrices, colors } = treeInstances(list, heightAt, species, variant);
+    const levels = species === "conifer" ? coniferLevels(scene, mat) : variant === "green" ? treeLevels(scene, mat) : treeLevels(scene, mat, AUTUMN[variant], variant + "_");
+    sets.push(new InstanceSet(scene, levels, matrices, colors, opts));
   }
   if (data.benches.length) {
     const m = new Float32Array(data.benches.length * 16), c = new Float32Array(data.benches.length * 4).fill(1);

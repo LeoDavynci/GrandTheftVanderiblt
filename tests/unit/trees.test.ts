@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { treeInstances, treeSpecies } from "../../src/world/trees";
+import { treeInstances, treeSpecies, treeVariant } from "../../src/world/trees";
 
 const tree = (height: number, crownRadius: number) => ({ x: 1, z: 2, height, crownRadius });
 
@@ -21,11 +21,15 @@ describe("treeInstances", () => {
     expect(a.colors.length).toBe(list.length * 4);
     expect(Array.from(a.colors)).toEqual(Array.from(b.colors));
   });
-  it("includes autumn and varied tints among broadleaf trees", () => {
-    const { colors } = treeInstances(list);
-    const reddish = Array.from({ length: list.length }, (_, i) => colors[i * 4]! > 3.4 * colors[i * 4 + 2]!).filter(Boolean).length;
-    expect(reddish).toBeGreaterThan(0);
-    expect(reddish).toBeLessThan(list.length / 4);
+  it("picks autumn variants for a minority of broadleaf trees", () => {
+    const trees = Array.from({ length: 2000 }, (_, i) => ({ x: i * 7.3, z: i * 3.1, height: 10, crownRadius: 3 }));
+    const autumn = trees.filter((t) => treeVariant(t) !== "green").length;
+    expect(autumn).toBeGreaterThan(0);
+    expect(autumn).toBeLessThan(trees.length / 4);
+  });
+  it("leaves autumn instance colors neutral so trunks stay brown", () => {
+    const { colors } = treeInstances(list, undefined, "broad", "red");
+    for (let i = 0; i < list.length; i++) expect(Math.abs(colors[i * 4]! - colors[i * 4 + 2]!)).toBeLessThan(1e-6);
   });
   it("keeps conifer tints near neutral", () => {
     const { colors } = treeInstances(list, undefined, "conifer");
