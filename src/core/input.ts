@@ -7,6 +7,7 @@ export class Input {
 
   constructor(canvas: HTMLCanvasElement) {
     window.addEventListener("keydown", (e) => { if (!e.repeat) { this.down.add(e.code); this.taps.add(e.code); } });
+    window.addEventListener("mousedown", (e) => { if (e.button === 0 && document.pointerLockElement === canvas) this.taps.add("Mouse0"); });
     window.addEventListener("keyup", (e) => this.down.delete(e.code));
     window.addEventListener("blur", () => this.down.clear());
     canvas.addEventListener("click", () => { if (document.pointerLockElement !== canvas) void canvas.requestPointerLock(); });

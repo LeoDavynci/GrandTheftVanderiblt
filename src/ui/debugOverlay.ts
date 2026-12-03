@@ -18,13 +18,11 @@ export class DebugOverlay implements System {
   private inst: SceneInstrumentation;
   private visible = false;
   private since = REFRESH_SEC;
-  private heat = 0;
 
-  constructor(private engine: Engine, private scene: Scene, private input: Input, events: EventBus, private src: DebugSources) {
+  constructor(private engine: Engine, private scene: Scene, private input: Input, _events: EventBus, private src: DebugSources) {
     this.inst = new SceneInstrumentation(scene);
     this.inst.captureFrameTime = true;
     this.inst.captureRenderTime = false;
-    events.on("heatChanged", ({ level }) => { this.heat = level; });
     this.el = document.createElement("pre");
     Object.assign(this.el.style, {
       position: "fixed", top: "8px", left: "8px", margin: "0", padding: "6px 8px", display: "none",
@@ -54,7 +52,6 @@ export class DebugOverlay implements System {
       textureBytes: estimateTextureBytes(textures),
       npcs: this.src.npcs?.() ?? null,
       chunks: this.src.chunks?.() ?? null,
-      heat: this.heat,
       ...p,
     }).join("\n");
   }

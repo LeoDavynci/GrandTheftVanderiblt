@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clamp, formatClock, heatInfo, loadPercent } from "../../src/ui/format";
+import { clamp, formatClock, loadPercent } from "../../src/ui/format";
 
 describe("ui format", () => {
   it("formats the clock and wraps", () => {
@@ -14,8 +14,7 @@ describe("ui format", () => {
     expect(loadPercent(9, 14)).toBe(64);
     expect(loadPercent(20, 14)).toBe(100);
   });
-  it("names heat levels and clamps", () => {
-    expect(heatInfo(2).name).toBe("Reported");
+  it("clamps", () => {
     expect(clamp(5, [0.2, 3])).toBe(3);
   });
 });

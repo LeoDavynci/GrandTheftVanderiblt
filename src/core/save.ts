@@ -6,6 +6,8 @@ export interface SaveData {
   mode: string;
   timeOfDay: number;
   discovered: string[];
+  bestRunSec?: number;
+  bestSnowScore?: number;
   settings: { sensitivity: number; volume: number; firstPerson: boolean };
 }
 

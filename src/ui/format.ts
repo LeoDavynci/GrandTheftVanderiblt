@@ -1,15 +1,4 @@
 // Pure helpers for the UI so they can be unit tested without a DOM.
-export type HeatLevel = 0 | 1 | 2 | 3;
-
-const HEAT: Record<HeatLevel, { name: string; note: string }> = {
-  0: { name: "Clear", note: "" },
-  1: { name: "Noticed", note: "Someone is filming" },
-  2: { name: "Reported", note: "Campus safety dispatched" },
-  3: { name: "Chased", note: "Break line of sight" },
-};
-
-export const heatInfo = (level: HeatLevel) => HEAT[level];
-
 // hour is 0..24 (fractional). Wraps so 24.5 reads as 12:30 AM.
 export function formatClock(hour: number): string {
   const h = ((hour % 24) + 24) % 24;

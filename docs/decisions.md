@@ -7,3 +7,6 @@
 - Named in OSM: Kirkland Hall, Kissam Center, Rand Hall, Alumni Hall, Sarratt, Commons Center, Heard Library. Not found by name: Zeppos, Roth, Carmichael, EBI. Need the exact names or they are untagged.
 - Toolchain: Node 24, Python 3.15 present. GDAL, PDAL, rasterio, pyproj missing (Homebrew is available).
 - Not done: baseline perf (needs the real laptop), per-asset license checks (nothing sourced yet).
+
+## 2026-12-03 chunk streaming without a worker
+- P1-4 says "in a worker". Skipped: chunk parse plus mesh build costs at most 10.1 ms per operation on the main thread, with 2 loads per frame cap. The 292 s walk (perf:stream) had p99 19.6 ms, max 38.9 ms, 0 frames over 50 ms, and meshes and heap flat. Revisit if chunk content grows (per-chunk trees, interiors).

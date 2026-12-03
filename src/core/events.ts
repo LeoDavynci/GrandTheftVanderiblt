@@ -2,12 +2,13 @@
 export interface GameEvents {
   modeChanged: { mode: "student" | "scooter" | "squirrel" | "drone" };
   hijack: { by: "player"; victimId: string };
-  heatChanged: { level: 0 | 1 | 2 | 3 };
   timeChanged: { hour: number };
   hijackProgress: { t: number }; // 0 hides the ring, 1 is complete
   landmarkFound: { id: string; name: string };
   loadProgress: { done: number; total: number };
-  busted: Record<string, never>;
+  modeStatus: { text: string }; // solo mode line for the HUD, empty hides it
+  modeStarted: { kind: string }; // solo modes are exclusive: starting one stops the others
+  toast: { title: string; body: string };
   pauseChanged: { paused: boolean };
   settingsChanged: { sensitivity: number; volume: number; firstPerson: boolean };
 }

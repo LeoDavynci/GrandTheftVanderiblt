@@ -1,9 +1,13 @@
-import { Color3, Color4, HemisphericLight, MeshBuilder, StandardMaterial, Vector3 } from "@babylonjs/core";
+import { Color3, Color4, HemisphericLight, Scene, MeshBuilder, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { SPAWN } from "../shared/world";
 import { CONFIG } from "./core/config";
 import { Game } from "./core/game";
 import { Input } from "./core/input";
 import { Walker } from "./player/walker";
+import { SafeGround } from "./systems/safeGround";
+import { SoloModes } from "./systems/soloModes";
+import { SnowFight } from "./systems/snowFight";
+import { Rides } from "./systems/rides";
 import { DebugOverlay } from "./ui/debugOverlay";
 import { loadBuildingChunks } from "./world/buildings";
 import { loadPathChunks } from "./world/paths";
@@ -23,6 +27,10 @@ const { scene } = game;
 
 // Placeholder world until terrain chunks land (P1-2): flat ground, sky color, light.
 scene.clearColor = new Color4(0.55, 0.75, 0.95, 1);
+scene.fogMode = Scene.FOGMODE_LINEAR;
+scene.fogColor = new Color3(0.55, 0.75, 0.95);
+scene.fogStart = CONFIG.fog.start;
+scene.fogEnd = CONFIG.fog.end;
 new HemisphericLight("sun", new Vector3(0.3, 1, 0.2), scene);
 
 const ground = MeshBuilder.CreateGround("ground", { width: 2000, height: 2000 }, scene);
@@ -44,6 +52,7 @@ game.add(new Hud(game.events));
 const save = loadSave();
 game.add(new Menus(game.events, save, canvas));
 const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
+game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
 game.add(new TimeOfDay(game.events, save.timeOfDay));
 walker.sensitivityScale = save.settings.sensitivity;
 walker.setFirstPerson(save.settings.firstPerson, true);
@@ -60,8 +69,11 @@ void loadTerrain(scene).then((terrain) => {
     streamer.prime(1);
     game.add(streamer);
     ground.dispose();
+    game.add(new SafeGround(walker, terrain.available, terrain.heightAt));
     walker.body.position.y += terrain.heightAt(SPAWN.x, SPAWN.z); // lift spawn onto the terrain
   }
+  game.add(new SnowFight(scene, game.events, input, walker, save, heightAt ?? (() => 0)));
+  game.add(new Rides(scene, input, walker, SPAWN, heightAt ?? (() => 0)));
   void loadBuildingChunks(scene, heightAt ?? (() => 0), (b) => discovery.setBuildings(b))
     .then((layer) => { if (layer) streamer?.addLayer(layer); })
     .finally(() => game.events.emit("loadProgress", { done: 1, total: 1 }));

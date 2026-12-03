@@ -14,9 +14,6 @@
 .u-val { font-size: 16px; }
 .u-abs { position: absolute; }
 .u-kbd { font-size: 11px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; background: var(--surface); }
-.u-heat { display: flex; gap: 4px; margin-top: 4px; justify-content: flex-end; }
-.u-heat i { width: 26px; height: 8px; border-radius: 2px; background: var(--border); }
-.u-heat i.on { background: var(--warn); } .u-heat i.hot { background: var(--danger); }
 .u-ring { --t: 0; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center;
   background: conic-gradient(var(--accent) calc(var(--t) * 360deg), var(--border) 0); }
 .u-ring b { width: 68px; height: 68px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; font-size: 20px; }
@@ -33,5 +30,4 @@
 .u-found { color: var(--success); font-size: 11px; } .u-lost { color: var(--muted); font-size: 11px; }
 .u-credits { white-space: pre-wrap; max-height: 50vh; overflow: auto; font-size: 12px; color: var(--fg-2); }
 .u-fade { transition: opacity var(--fade, .4s); } .u-fade.out { opacity: 0; pointer-events: none; }
-.u-busted { font-size: 56px; color: var(--danger); letter-spacing: -.02em; }
 @media (prefers-reduced-motion: reduce) { #ui * { transition: none !important; } }

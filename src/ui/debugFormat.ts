@@ -9,7 +9,6 @@ export interface DebugStats {
   textureBytes: number;
   npcs: number | null; // null until the crowd system exists
   chunks: number | null; // null until chunk streaming exists
-  heat: number;
   x: number;
   y: number;
   z: number;
@@ -28,7 +27,7 @@ export function formatDebug(s: DebugStats): string[] {
     `fps ${s.fps.toFixed(0)}   frame ${s.frameMs.toFixed(1)} ms`,
     `draw calls ${s.drawCalls}   triangles ${s.triangles.toLocaleString("en-US")}`,
     `texture mem ~${mb(s.textureBytes)} MB`,
-    `npcs ${na(s.npcs)}   chunks ${na(s.chunks)}   heat ${s.heat}`,
+    `npcs ${na(s.npcs)}   chunks ${na(s.chunks)}`,
     `pos ${s.x.toFixed(1)}, ${s.y.toFixed(1)}, ${s.z.toFixed(1)} m`,
     `lat/lon ${ll.lat.toFixed(6)}, ${ll.lon.toFixed(6)}`,
     `chunk ${chunkName(chunkOf({ x: s.x, z: s.z }))}`,

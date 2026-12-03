@@ -50,6 +50,11 @@ export class LandmarkDiscovery implements System {
     }
   }
 
+  /** Footprints of landmarks that matched a building. */
+  get targets(): ReadonlyMap<string, readonly Pt[]> { return this.footprints; }
+
+  isFound(id: string): boolean { return this.found.has(id); }
+
   update(dt: number): void {
     if ((this.timer -= dt) > 0 || this.footprints.size === 0) return;
     this.timer = CONFIG.ui.discoverCheckSec;
