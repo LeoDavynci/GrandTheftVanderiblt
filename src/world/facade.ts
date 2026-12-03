@@ -23,13 +23,27 @@ function rng(seed: number): () => number {
   return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
 }
 
+function windowRect(k: FacadeKey, size: number): { modern: boolean; ww: number; wh: number; wx: number; wy: number } {
+  const modern = k.trim === "glass";
+  const ww = (size * (modern ? 3.0 : 1.3)) / F.bayWidth, wh = (size * (modern ? 1.5 : 1.9)) / F.floorHeight;
+  // Canvas y grows downward; the tile's floor line is at the bottom. Window bottom 0.9 m above it.
+  return { modern, ww, wh, wx: (size - ww) / 2, wy: size - (size * (modern ? 1.1 : 0.9)) / F.floorHeight - wh };
+}
+
+/** Night glow: black except a warm window pane. */
+function drawGlow(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number): void {
+  const { ww, wh, wx, wy } = windowRect(k, size);
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = "rgb(255,214,140)";
+  ctx.fillRect(wx, wy, ww, wh);
+}
+
 /** Draw one tile: one window bay on one floor (bayWidth by floorHeight meters). */
 function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number): void {
   const pal = F.palette[k.wall];
   const trim = F.palette.trim[k.trim];
   const r = rng(k.wall.length * 977 + k.trim.length * 131);
-  const px = (m: number) => (m / F.bayWidth) * size; // meters across the bay to pixels
-  const py = (m: number) => (m / F.floorHeight) * size; // meters up the floor to pixels
 
   if (k.wall.startsWith("brick")) {
     ctx.fillStyle = css(pal.line);
@@ -52,10 +66,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number): void {
     for (let x = 0; x <= size; x += step * 2) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, size); ctx.stroke(); }
   }
 
-  // Canvas y grows downward; the tile's floor line is at the bottom. Window bottom 0.9 m above it.
-  const modern = k.trim === "glass";
-  const ww = px(modern ? 3.0 : 1.3), wh = py(modern ? 1.5 : 1.9);
-  const wx = (size - ww) / 2, wy = size - py(modern ? 1.1 : 0.9) - wh;
+  const { modern, ww, wh, wx, wy } = windowRect(k, size);
   const fr = Math.max(3, size / 40);
   ctx.fillStyle = css(trim);
   ctx.fillRect(wx - fr, wy - fr, ww + fr * 2, wh + fr * 2);
@@ -90,6 +101,12 @@ export class FacadeMaterials {
     tex.anisotropicFilteringLevel = 8;
     m = new StandardMaterial(`facadeMat_${id}`, this.scene);
     m.diffuseTexture = tex;
+    const glow = new DynamicTexture(`glow_${id}`, size, this.scene, true);
+    drawGlow(glow.getContext() as unknown as CanvasRenderingContext2D, k, size);
+    glow.update(true);
+    glow.wrapU = glow.wrapV = Texture.WRAP_ADDRESSMODE;
+    m.emissiveTexture = glow;
+    m.emissiveColor = new Color3(0, 0, 0); // Lighting raises this after dark
     m.specularColor = new Color3(0.05, 0.05, 0.05);
     this.cache.set(id, m);
     return m;

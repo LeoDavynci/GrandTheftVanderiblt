@@ -27,6 +27,11 @@ export const CONFIG = {
     mech: { areaPer: 500, min: 2, max: 4 },
     chimney: { size: 0.8, rise: 1.5 },
   },
+  ground: {
+    grassTile: 8, speckleTile: 3, texSize: 256, patchScale: 0.045, // meters per texture tile, noise frequency for big grass patches
+    grassBlades: 1800, speckles: 2200,
+  },
+  sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.3 },
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   snow: { durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },

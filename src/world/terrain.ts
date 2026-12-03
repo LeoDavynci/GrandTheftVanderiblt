@@ -1,3 +1,4 @@
+import { grassTexture, patchNoise } from "./groundTextures";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CHUNK_SIZE, TERRAIN_SPACING } from "../../shared/world";
 import { chunkName } from "../../shared/coords";
@@ -33,7 +34,8 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
     return null;
   }
   const mat = new StandardMaterial("terrainMat", scene);
-  mat.diffuseColor = new Color3(...CONFIG.terrain.color);
+  mat.diffuseTexture = grassTexture(scene, CONFIG.terrain.color);
+  mat.diffuseColor = Color3.White();
   mat.specularColor = Color3.Black();
   const meshes = new Map<string, Mesh>();
   const layer: ChunkLayer = {
@@ -57,9 +59,15 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, d = TERRAIN_SPACING;
   const positions = new Float32Array(VERTS * VERTS * 3);
   const normals = new Float32Array(VERTS * VERTS * 3);
+  const uvs = new Float32Array(VERTS * VERTS * 2);
+  const colors = new Float32Array(VERTS * VERTS * 4);
   for (let iz = 0; iz < VERTS; iz++) for (let ix = 0; ix < VERTS; ix++) {
     const x = x0 + ix * d, z = z0 + iz * d, o = (iz * VERTS + ix) * 3;
     positions.set([x, heights.heightAt(x, z), z], o);
+    const vi = iz * VERTS + ix;
+    uvs.set([x / CONFIG.ground.grassTile, z / CONFIG.ground.grassTile], vi * 2);
+    const patch = 0.82 + 0.3 * patchNoise(x * CONFIG.ground.patchScale, z * CONFIG.ground.patchScale); // big dry and lush patches
+    colors.set([patch, patch, patch * 0.96, 1], vi * 4);
     // Normals from the global sampler so lighting is continuous across chunk seams.
     const nx = heights.heightAt(x - d, z) - heights.heightAt(x + d, z);
     const nz = heights.heightAt(x, z - d) - heights.heightAt(x, z + d);
@@ -75,7 +83,7 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
   }
   const mesh = new Mesh(chunkName({ cx, cz }) + "_terrain", scene);
   const vd = new VertexData();
-  vd.positions = positions; vd.normals = normals; vd.indices = indices;
+  vd.positions = positions; vd.normals = normals; vd.indices = indices; vd.uvs = uvs; vd.colors = colors;
   vd.applyToMesh(mesh);
   mesh.material = mat;
   mesh.checkCollisions = true;

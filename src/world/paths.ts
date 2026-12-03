@@ -1,3 +1,4 @@
+import { speckleTexture } from "./groundTextures";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CHUNK_SIZE } from "../../shared/world";
 import { CONFIG } from "../core/config";
@@ -56,6 +57,8 @@ function buildChunkMesh(scene: Scene, items: Item[], cx: number, cz: number, mat
   vd.positions = d.positions;
   vd.indices = d.indices;
   vd.colors = colors;
+  vd.uvs = [];
+  for (let i = 0; i < d.positions.length; i += 3) vd.uvs.push(d.positions[i]! / CONFIG.ground.speckleTile, d.positions[i + 2]! / CONFIG.ground.speckleTile);
   vd.normals = [];
   VertexData.ComputeNormals(d.positions, d.indices, vd.normals);
   vd.applyToMesh(mesh);
@@ -76,6 +79,7 @@ export async function loadPathChunks(scene: Scene, heightAt?: HeightAt): Promise
     return null;
   }
   const mat = new StandardMaterial("paths", scene);
+  mat.diffuseTexture = speckleTexture(scene);
   mat.diffuseColor = Color3.White();
   mat.specularColor = Color3.Black();
   // Polygon offset so the thin layers (3 to 16 cm above terrain) win the depth test at distance. One material, so one value (the highest layer's).

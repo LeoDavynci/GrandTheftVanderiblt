@@ -1,7 +1,8 @@
-import { Color3, DirectionalLight, HemisphericLight, Mesh, type AbstractMesh, Scene, ShadowGenerator, Vector3 } from "@babylonjs/core";
+import { Color3, DirectionalLight, HemisphericLight, Mesh, type AbstractMesh, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { skyState } from "../world/sky";
+import { SkyDome } from "../world/skyDome";
 import type { TimeOfDay } from "./timeOfDay";
 
 const L = CONFIG.lighting;
@@ -13,6 +14,7 @@ export class Lighting implements System {
   private ambient: HemisphericLight;
   private shadows: ShadowGenerator;
   private since = REFRESH_SEC;
+  private dome: SkyDome;
 
   constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3) {
     this.ambient = new HemisphericLight("ambient", new Vector3(0, 1, 0), scene);
@@ -32,6 +34,7 @@ export class Lighting implements System {
     sg.transparencyShadow = false;
     this.shadows = sg;
 
+    this.dome = new SkyDome(scene);
     scene.fogMode = Scene.FOGMODE_LINEAR;
     scene.fogStart = CONFIG.fog.start;
     scene.fogEnd = CONFIG.fog.end;
@@ -62,6 +65,10 @@ export class Lighting implements System {
     const sky = new Color3(...s.sky);
     this.scene.clearColor.set(sky.r, sky.g, sky.b, 1);
     this.scene.fogColor = sky;
+    // Windows glow once the sun is low. Facade materials are few, so a scan is cheap.
+    const night = 1 - Math.min(1, Math.max(0, (s.elevationDeg + 3) / 9));
+    for (const m of this.scene.materials) if (m.name.startsWith("facadeMat_")) (m as StandardMaterial).emissiveColor.set(night, night, night);
+    this.dome.set(s.sky, s.zenith, s.toSun, s.sunColor, s.elevationDeg > -2);
   }
 
   update(dt: number): void {

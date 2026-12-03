@@ -7,7 +7,8 @@ export interface SkyState {
   sunIntensity: number;
   sunColor: Rgb;
   ambient: number; // hemispheric light intensity
-  sky: Rgb; // clear and fog color
+  sky: Rgb; // clear and fog color, also the horizon color
+  zenith: Rgb; // color straight overhead
 }
 
 const SUNRISE = 6, SUNSET = 19.5, MAX_ELEV = 68;
@@ -16,6 +17,7 @@ const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const smooth = (a: number, b: number, v: number): number => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 const DAY_SKY: Rgb = [0.53, 0.74, 0.95], DUSK_SKY: Rgb = [0.92, 0.55, 0.38], NIGHT_SKY: Rgb = [0.025, 0.035, 0.09];
+const DAY_ZENITH: Rgb = [0.2, 0.42, 0.82], DUSK_ZENITH: Rgb = [0.28, 0.3, 0.58], NIGHT_ZENITH: Rgb = [0.008, 0.012, 0.04];
 const DAY_SUN: Rgb = [1, 0.96, 0.88], LOW_SUN: Rgb = [1, 0.6, 0.32], MOON: Rgb = [0.45, 0.55, 0.85];
 
 export function skyState(hour: number): SkyState {
@@ -34,9 +36,10 @@ export function skyState(hour: number): SkyState {
   return {
     elevationDeg: elev,
     toSun: sunUp ? dir : moonDir,
-    sunIntensity: sunUp ? 0.25 + 1.15 * smooth(0, 25, elev) : 0.18,
+    sunIntensity: sunUp ? 0.25 + 1.15 * smooth(0, 25, elev) : 0.28,
     sunColor: sunUp ? mix(LOW_SUN, DAY_SUN, 1 - low) : MOON,
-    ambient: 0.25 + 0.4 * day,
+    ambient: 0.38 + 0.3 * day,
     sky: mix(NIGHT_SKY, warmSky, day),
+    zenith: mix(NIGHT_ZENITH, mix(DAY_ZENITH, DUSK_ZENITH, low * 0.7), day),
   };
 }
