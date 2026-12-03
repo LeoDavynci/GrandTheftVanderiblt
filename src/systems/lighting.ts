@@ -101,13 +101,13 @@ export class Lighting implements System {
 
   private apply(): void {
     const s = skyState(this.time.hour);
-    const d = new Vector3(-s.toSun[0], -s.toSun[1], -s.toSun[2]);
+    const d = new Vector3(-s.toLight[0], -s.toLight[1], -s.toLight[2]);
     this.sun.direction.copyFrom(d);
     this.sun.intensity = s.sunIntensity;
     this.sun.diffuse = new Color3(...s.sunColor);
     this.sun.specular = new Color3(0, 0, 0);
     this.ambient.intensity = s.ambient;
-    this.ambient.diffuse = new Color3(...s.sky).scale(0.6).add(new Color3(0.4, 0.4, 0.4));
+    this.ambient.diffuse = new Color3(...s.ambientColor);
     const sky = new Color3(...s.sky);
     this.scene.clearColor.set(sky.r, sky.g, sky.b, 1);
     this.scene.fogColor = sky;
@@ -115,7 +115,11 @@ export class Lighting implements System {
     const night = 1 - Math.min(1, Math.max(0, (s.elevationDeg + 3) / 9));
     for (const m of this.scene.materials) {
       const g = (m.metadata as { glow?: number[] } | null)?.glow;
-      if (g) (m as StandardMaterial).emissiveColor.set(g[0]! * night, g[1]! * night, g[2]! * night);
+      if (!g) continue;
+      const sm = m as StandardMaterial;
+      // A glow texture is black except the lit windows, so fade its level. A flat emissive color would light the whole wall.
+      if (sm.emissiveTexture) sm.emissiveTexture.level = night;
+      else sm.emissiveColor.set(g[0]! * night, g[1]! * night, g[2]! * night);
     }
     this.dome.setClouds(cloudLook(s, CONFIG.clouds.nightOpacity, CONFIG.clouds.sunsetTint));
     this.dome.set(s.sky, s.zenith, s.toSun, s.sunColor, s.elevationDeg > -2);

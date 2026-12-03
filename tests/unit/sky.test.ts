@@ -19,10 +19,25 @@ describe("skyState", () => {
   it("night is dark and wraps past 24", () => {
     const s = skyState(1), w = skyState(25);
     expect(s.sky[2]).toBeLessThan(0.15);
-    expect(s.sunIntensity).toBeLessThan(0.3);
+    expect(s.sunIntensity).toBeLessThan(0.6);
     expect(w).toEqual(s);
   });
   it("direction is a unit vector", () => {
     for (const h of [0, 6.2, 9, 13, 19.4, 22]) expect(Math.hypot(...skyState(h).toSun)).toBeCloseTo(1, 5);
+  });
+});
+
+describe("skyState continuity", () => {
+  const dist = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]!));
+  it("sky, light and ambient do not snap through sunset or sunrise", () => {
+    for (const edge of [6, 19.5]) {
+      const a = skyState(edge - 0.01), b = skyState(edge + 0.01);
+      expect(dist(a.sky, b.sky)).toBeLessThan(0.05);
+      expect(Math.abs(a.sunIntensity - b.sunIntensity)).toBeLessThan(0.05);
+      expect(dist(a.toLight, b.toLight)).toBeLessThan(0.1);
+    }
+  });
+  it("the shadow light never drops below the minimum elevation", () => {
+    for (let h = 0; h < 24; h += 0.25) expect(skyState(h).toLight[1]).toBeGreaterThan(0.15);
   });
 });

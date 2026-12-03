@@ -1,4 +1,4 @@
-import { detailTexture, grassTexture, patchNoise } from "./groundTextures";
+import { grassTexture, patchNoise } from "./groundTextures";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CHUNK_SIZE, TERRAIN_SPACING } from "../../shared/world";
 import { chunkName } from "../../shared/coords";
@@ -37,12 +37,6 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
   mat.diffuseTexture = grassTexture(scene, CONFIG.terrain.color);
   mat.diffuseColor = Color3.White();
   mat.specularColor = Color3.Black();
-  const look = CONFIG.terrainLook;
-  const detail = detailTexture(scene); // second, finer grass layer: one extra texture sample, no extra draw
-  detail.uScale = detail.vScale = CONFIG.ground.grassTile / look.detailTile;
-  mat.detailMap.texture = detail;
-  mat.detailMap.diffuseBlendLevel = look.detailBlend;
-  mat.detailMap.isEnabled = true;
   const meshes = new Map<string, Mesh>();
   const layer: ChunkLayer = {
     name: "terrain",

@@ -16,7 +16,7 @@ const TRUNK: [number, number, number] = [0.4, 0.28, 0.18];
 const LEAF: [number, number, number][] = [[0.22, 0.45, 0.2], [0.3, 0.52, 0.22], [0.18, 0.38, 0.18], [0.45, 0.5, 0.2]]; // color variants
 const CONIFER: [number, number, number] = [0.1, 0.27, 0.15];
 // Instance color multipliers relative to LEAF[0] (spring light, deep dark, autumn gold, orange, red) picked by deterministic hash.
-const SPECIAL: [number, number, number][] = [[1.25, 1.2, 1.1], [0.7, 0.75, 0.8], [2.1, 1.3, 0.6], [2.5, 1.0, 0.35], [2.6, 0.55, 0.4]];
+const SPECIAL: [number, number, number][] = [[1.25, 1.2, 1.1], [0.7, 0.75, 0.8], [1.7, 1.2, 0.7], [1.9, 0.95, 0.5], [1.9, 0.6, 0.5]];
 const WOOD: [number, number, number] = [0.5, 0.36, 0.2];
 
 const hash = (i: number) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
