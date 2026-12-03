@@ -30,7 +30,6 @@ def pdal_raster(name, extra_filters):
     pipe = [{"type": "readers.las", "filename": f} for f in laz]
     pipe += [{"type": "filters.merge"},
              {"type": "filters.reprojection", "out_srs": "EPSG:32616"},
-             {"type": "filters.assign", "value": "Z = Z * 0.3048006096012192"},  # tiles are NAD83(2011) TN ftUS, NAVD88 ftUS vertical
              # The LAZ tiles are NAD83(2011) Tennessee ftUS horizontally and NAVD88 ftUS vertically. Reprojection
              # converts x and y to meters but leaves Z in US survey feet, so convert Z here to match the DEM.
              {"type": "filters.assign", "value": f"Z = Z * {FT_US_TO_M}"},

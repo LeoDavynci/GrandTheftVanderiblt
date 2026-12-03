@@ -606,7 +606,7 @@ Each task is one commit. Do not start a task until the previous one's acceptance
 
 **Phase 1: Terrain and world data**
 
-- [ ] **P1-1 Lidar pipeline.** DEM, DSM, CHM, trees, building height estimates. *Done when* `trees.json` and heights exist and the validate report is clean.
+- [x] **P1-1 Lidar pipeline.** DEM, DSM, CHM, trees, building height estimates. *Done when* `trees.json` and heights exist and the validate report is clean.
 - [ ] **P1-2 Terrain chunks.** Height grids with path flattening. *Done when* walking on paths has no bumps and slopes match reality in screenshots.
 - [ ] **P1-3 Paths, roads, and ground materials.** Buffered meshes with curbs, stairs, and a splat map. *Done when* sidewalks, roads, and lawns are visually distinct.
 - [ ] **P1-4 Chunk streaming.** Load and unload by distance in a worker, with hysteresis. *Done when* walking across the whole slice causes no hitches over 50 ms and memory stays flat.
