@@ -43,3 +43,21 @@ export function skyState(hour: number): SkyState {
     zenith: mix(NIGHT_ZENITH, mix(DAY_ZENITH, DUSK_ZENITH, low * 0.7), day),
   };
 }
+
+export interface CloudLook {
+  light: Rgb; // sunlit tops
+  shade: Rgb; // darker bases
+  opacity: number; // 0..1, nearly zero at night
+}
+
+/** Cloud colors and visibility for a sky state. Tops take the sun color, bases fall toward the sky, sunset tints both. */
+export function cloudLook(s: SkyState, nightOpacity: number, sunsetTint: number): CloudLook {
+  const day = smooth(-4, 8, s.elevationDeg);
+  const low = (1 - smooth(5, 35, s.elevationDeg)) * day * sunsetTint; // 0 at noon and at night
+  const white: Rgb = [1, 1, 1];
+  const top = mix(white, s.sunColor, 0.35 + low * 0.5);
+  const bright = 0.18 + 0.82 * day; // moon-lit clouds are dim
+  const light: Rgb = [top[0] * bright, top[1] * bright, top[2] * bright];
+  const shade = mix(light, s.zenith, 0.55).map((v) => v * (0.75 - 0.15 * low)) as Rgb;
+  return { light, shade, opacity: nightOpacity + (1 - nightOpacity) * day };
+}

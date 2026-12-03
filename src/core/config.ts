@@ -5,7 +5,7 @@ export const CONFIG = {
   moves: { coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 1.5, slideMinSpeed: 4 },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.28, 0.26, 0.22] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius
   facade: {
-    bayWidth: 3.6, floorHeight: 4, texSize: 256, minFloor: 2.8, maxFloor: 6,
+    bayWidth: 3.6, floorHeight: 4, texSize: 512, tileBays: 2, litFraction: 0.55, minFloor: 2.8, maxFloor: 6,
     gableMinRect: 0.8, ridgeFrac: 0.3, ridgeMax: 4.5, ridgeMinHeight: 3, // gable only when the footprint is box-like and the wall is tall enough
     roofSlate: [0.27, 0.29, 0.33, 1] as const, roofFlat: [0.4, 0.4, 0.39, 1] as const,
     // base, mortar or panel line, trim, glass
@@ -33,6 +33,24 @@ export const CONFIG = {
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.3 },
   lamps: { spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], glow: [1, 0.85, 0.5] as const },
+  clouds: { scale: 1.6, wind: [0.006, 0.0025] as const, coverage: 0.5, softness: 0.28, horizonFade: [0.02, 0.28] as const, nightOpacity: 0.06, sunsetTint: 0.6 },
+  postProcess: { enabled: true, fxaa: true, bloom: { threshold: 0.95, weight: 0.25, kernel: 48, scale: 0.5 }, exposure: 1.1, contrast: 1.05, vignette: { weight: 1.5, stretch: 0.4 }, warmGrade: { enabled: true, globalHue: 30, globalDensity: 8, globalSaturation: 6 } },
+  streetProps: {
+    seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
+    binSpacing: 70, rackSpacing: 110, bollardSpacing: 5, sideGap: 0.7, pathMargin: 0.4, maxInstances: 3000,
+    lodFar: [70, 150] as readonly number[], hedgeSize: [1.8, 0.8, 0.9] as const, flowerSize: [1.1, 0.25, 0.7] as const,
+    binSize: [0.5, 0.9, 0.5] as const, bollardSize: [0.16, 0.85, 0.16] as const, rackSize: [0.8, 0.8, 0.8] as const,
+  },
+  // Extra landmark parts (src/world/buildingParts2.ts): P01 stair, P03 porch, P21 mansard, P22 bell tower, P23 Gothic tower.
+  landmarkParts2: {
+    stair: { rise: 0.16, tread: 0.3, maxRise: 2, minWidth: 2.6, maxWidth: 6, landing: 2, cheekW: 0.5, cheekTop: 0.9 },
+    porch: { width: 2.4, depth: 1.6, deckH: 0.45, steps: 3, post: 0.12, roofH: 2.6, roofT: 0.12 },
+    mansard: { lowerH: 2.4, lowerAngleDeg: 70, upperRun: 1.6, upperH: 0.9, dormerEvery: 3.5, dormerSize: 1.2, minTopHalf: 0.8, dormerCap: 0.9 },
+    bell: { size: 3.2, shaft: 12, ventGrid: 4, ventSize: 0.4, ventPitch: 0.6, spire: 6 },
+    gothic: { size: 4, shaft: 20, bandAt: 0.75, bandH: 0.5, slotW: 0.6, slotH: 2.2, cap: 7 },
+    tan: [0.72, 0.6, 0.42, 1] as const, dark: [0.12, 0.12, 0.14, 1] as const,
+  },
+  trees: { coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.07, lightFrac: 0.1, darkFrac: 0.1 }, // conifer when height/crownRadius and height pass these; color variant fractions
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   snow: { durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },

@@ -8,7 +8,9 @@ import { SafeGround } from "./systems/safeGround";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
 import { Lighting } from "./systems/lighting";
+import { PostProcess } from "./systems/postProcess";
 import { loadLamps } from "./world/lamps";
+import { loadStreetProps } from "./world/streetProps";
 import { Rides } from "./systems/rides";
 import { Drone } from "./systems/drone";
 import { DebugOverlay } from "./ui/debugOverlay";
@@ -53,6 +55,9 @@ const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, (
 game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
 const time = game.add(new TimeOfDay(game.events, save.timeOfDay));
 game.add(new Lighting(scene, time, () => walker.body.position));
+// Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
+const post = new PostProcess(scene, walker.camera);
+if (import.meta.env.DEV) Object.assign(window, { postFx: (on?: boolean) => post.setEnabled(on ?? !post.enabled) });
 walker.sensitivityScale = save.settings.sensitivity;
 walker.setFirstPerson(save.settings.firstPerson, true);
 game.events.on("settingsChanged", (s) => { walker.sensitivityScale = s.sensitivity; });
@@ -79,6 +84,7 @@ void loadTerrain(scene).then((terrain) => {
     .finally(() => game.events.emit("loadProgress", { done: 1, total: 1 }));
   void loadPathChunks(scene, heightAt).then((layer) => { if (layer) streamer?.addLayer(layer); });
   void loadLamps(scene, heightAt).then((l) => { if (l) game.add(l.system); });
+  void loadStreetProps(scene, heightAt).then((s) => { if (s) game.add(s); });
   void loadTrees(scene, heightAt).then((t) => { if (t) game.add(t); });
 });
 game.start();

@@ -11,3 +11,16 @@ describe("facadeKey", () => {
     expect(facadeId(facadeKey("weird", "thing"))).toBe("brick_red/stone");
   });
 });
+
+import { bayStyles } from "../../src/world/facade";
+describe("bayStyles", () => {
+  it("is deterministic and covers every bay cell", () => {
+    expect(bayStyles(5)).toEqual(bayStyles(5));
+    expect(bayStyles(5)).toHaveLength(4);
+  });
+  it("lights only some windows across many tiles", () => {
+    const lit = Array.from({ length: 200 }, (_, i) => bayStyles(i)).flat().filter((s) => s.lit).length;
+    expect(lit).toBeGreaterThan(200 * 4 * 0.4);
+    expect(lit).toBeLessThan(200 * 4 * 0.7);
+  });
+});

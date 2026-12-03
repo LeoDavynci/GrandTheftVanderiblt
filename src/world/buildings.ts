@@ -5,6 +5,7 @@ import { buildingBase, type HeightAt } from "./buildingBase";
 import { groupByChunk } from "./buildingChunks";
 import { addFlatRoof, addGableRoof, addWalls, emptyMesh, planGable, signedArea, type MeshData } from "./buildingGeometry";
 import { addChimney, addClockTower, addColonnade, addDomeOnDrum, addMechanical, addParapet, addPlinthAndBands } from "./buildingParts";
+import { addBellTower, addEntranceStair, addGothicTower, addMansard, addPorch } from "./buildingParts2";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
 import { FacadeMaterials, facadeId, facadeKey, type FacadeKey } from "./facade";
@@ -14,6 +15,7 @@ interface SpecJson { id: string; wall: string; trim: string; roof: string; floor
 
 const F = CONFIG.facade;
 const K = CONFIG.landmarkParts;
+const K2 = CONFIG.landmarkParts2;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 async function fetchSpecs(): Promise<Map<string, SpecJson>> {
@@ -36,10 +38,17 @@ function addParts(m: MeshData, b: BuildingJson, parts: readonly string[], h: Hei
   if (!obb) return;
   if (!h.gable) {
     if (has("P04")) addParapet(m, b.footprint, h.eaveY, K.stone);
+    if (has("P21") && obb.rectangularity > 0.6) addMansard(m, obb, h.eaveY, K.slate, K.white);
+    if (has("P23")) addGothicTower(m, obb, h.eaveY, K.brick, K.stone, K2.dark, K.slate);
     if (has("P20")) addClockTower(m, obb, h.eaveY, b.height, K.brick, K.stone, K.white, K.slate);
     if (has("P13")) addDomeOnDrum(m, obb, h.eaveY, K.stone, K.copper);
     if (has("P30") && !has("P20")) addMechanical(m, b.footprint, obb, Math.abs(signedArea(b.footprint)), h.eaveY, b.id, K.mechGray);
-  } else if (has("P34")) addChimney(m, obb, h.topY, K.brick);
+  } else {
+    if (has("P34")) addChimney(m, obb, h.topY, K.brick);
+    if (has("P03") && obb.rectangularity > 0.6) addPorch(m, obb, h.baseY, h.eaveY - h.baseY, K.white, K.slate);
+    if (has("P22")) addBellTower(m, obb, h.eaveY, K2.tan, K2.dark, K.stone, K.copper);
+  }
+  if (has("P01") && !has("P03") && obb.rectangularity > 0.6) addEntranceStair(m, obb, h.baseY, has("P05") ? K.plinthH : 0.8, K.stone);
   if ((has("P10") || has("P11")) && obb.rectangularity > 0.6) addColonnade(m, obb, h.baseY, b.height, K.white, K.stone, has("P11"));
 }
 
@@ -90,7 +99,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         const topY = baseY + b.height;
         const plan = spec && spec.roof !== "flat" ? planGable(b.footprint) : null;
         const ridge = plan ? Math.min(F.ridgeFrac * 2 * plan.halfAcross, F.ridgeMax) : 0;
-        const gable = plan !== null && plan.rectangularity >= F.gableMinRect && b.height > ridge + F.ridgeMinHeight && !b.holes?.length;
+        const gable = plan !== null && plan.rectangularity >= F.gableMinRect && !spec?.parts?.includes("P21") && b.height > ridge + F.ridgeMinHeight && !b.holes?.length;
         const eaveY = gable ? topY - ridge : topY;
         const floors = Math.max(1, Math.round((eaveY - baseY) / (spec?.floorHeight ?? F.floorHeight)));
         const floorH = clamp((eaveY - baseY) / floors, F.minFloor, F.maxFloor);

@@ -1,0 +1,138 @@
+// More pure landmark parts (guide section 3: P01, P03, P21, P22, P23). Like buildingParts.ts they write into one vertex-colored MeshData.
+import { CONFIG } from "../core/config";
+import { tri, vert, type GablePlan, type MeshData, type V } from "./buildingGeometry";
+import { addBox, addPyramid, frontOf } from "./buildingParts";
+
+const K = CONFIG.landmarkParts2;
+type Rgba = readonly number[];
+
+/** Front frame: point at distance d out from the front wall and o along it. Boxes use yaw f.yaw with local x across (sx) and local z along (sz). */
+function frame(plan: GablePlan) {
+  const f = frontOf(plan);
+  const tx = -f.nz, tz = f.nx;
+  return { f, at: (d: number, o: number): [number, number] => [f.cx + f.nx * d + tx * o, f.cz + f.nz * d + tz * o] };
+}
+
+/** Entrance stair (P01): landing, solid steps down to grade, and cheek walls that step down with the flight. Returns the step count. */
+export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, riseTotal: number, stone: Rgba): number {
+  const k = K.stair;
+  const n = Math.max(1, Math.round(Math.min(riseTotal, k.maxRise) / k.rise));
+  const { f, at } = frame(plan);
+  const w = Math.min(k.maxWidth, Math.max(k.minWidth, f.width * 0.25));
+  const top = n * k.rise, y0 = baseY - 0.3; // dip under the base so sloped ground shows no gap
+  const place = (d0: number, d1: number, o: number, sx: number, h: number, sz: number, c: Rgba) => {
+    const [x, z] = at((d0 + d1) / 2, o);
+    addBox(m, x, y0, z, sx, h + 0.3, sz, f.yaw, c);
+  };
+  place(0, k.landing, 0, k.landing, top, w, stone);
+  for (let i = 1; i < n; i++) {
+    const d = k.landing + (i - 1) * k.tread; // step i is one riser lower than the one before it
+    place(d, d + k.tread, 0, k.tread, top - i * k.rise, w, stone);
+  }
+  const reach = k.landing + (n - 1) * k.tread;
+  for (const side of [-1, 1]) {
+    const o = side * (w / 2 + k.cheekW / 2);
+    place(0, k.landing, o, k.landing, top + k.cheekTop, k.cheekW, stone);
+    for (let i = 1; i < n; i += 2) { // every second step keeps the count down
+      const d = k.landing + (i - 1) * k.tread;
+      place(d, Math.min(d + 2 * k.tread, reach + k.tread), o, Math.min(2 * k.tread, reach + k.tread - d), top - i * k.rise + k.cheekTop, k.cheekW, stone);
+    }
+  }
+  return n;
+}
+
+/** Small shed porch (P03): deck, steps, two thin posts and a dark roof slab. Roof stays under eaveH. */
+export function addPorch(m: MeshData, plan: GablePlan, baseY: number, eaveH: number, white: Rgba, roof: Rgba): void {
+  const k = K.porch;
+  const { f, at } = frame(plan);
+  const h = Math.min(k.roofH, eaveH - 0.4), y0 = baseY - 0.3;
+  const box = (d: number, o: number, sx: number, yb: number, sy: number, sz: number, c: Rgba) => { const [x, z] = at(d, o); addBox(m, x, yb, z, sx, sy, sz, f.yaw, c); };
+  box(k.depth / 2, 0, k.depth, y0, k.deckH + 0.3, k.width, white);
+  const sd = 0.3;
+  for (let i = 0; i < k.steps; i++) box(k.depth + sd * (i + 0.5), 0, sd, y0, k.deckH * (1 - (i + 1) / (k.steps + 1)) + 0.3, k.width * 0.6, white);
+  for (const o of [-1, 1]) box(k.depth - k.post, o * (k.width / 2 - k.post), k.post, baseY + k.deckH, h - k.deckH, k.post, white);
+  box(k.depth / 2 + 0.1, 0, k.depth + 0.2, baseY + h, k.roofT, k.width + 0.2, roof);
+}
+
+/** Frustum from one rectangle to a smaller one on the plan axes, with outward normals. */
+function addRectFrustum(m: MeshData, plan: GablePlan, y0: number, hu0: number, hw0: number, y1: number, hu1: number, hw1: number, c: Rgba): void {
+  const pt = (u: number, w: number, y: number): V => [plan.cx + plan.ax * u - plan.az * w, y, plan.cz + plan.az * u + plan.ax * w];
+  const sides = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const; // outward (u, w) directions
+  for (const [du, dw] of sides) {
+    const run = du !== 0 ? hu0 - hu1 : hw0 - hw1, rise = y1 - y0, len = Math.hypot(run, rise);
+    const ou = du, ow = dw; // outward horizontal dir in (u, w)
+    const n: V = [(plan.ax * ou - plan.az * ow) * (rise / len), run / len, (plan.az * ou + plan.ax * ow) * (rise / len)];
+    const cor = (hu: number, hw: number, y: number, s: number): V => pt(du !== 0 ? du * hu : s * hu, dw !== 0 ? dw * hw : s * hw, y);
+    const q = [cor(hu0, hw0, y0, -1), cor(hu0, hw0, y0, 1), cor(hu1, hw1, y1, 1), cor(hu1, hw1, y1, -1)].map((p) => vert(m, p, n, [0, 0], c));
+    tri(m, q[0]!, q[1]!, q[2]!, n);
+    tri(m, q[0]!, q[2]!, q[3]!, n);
+  }
+  const top: V = [0, 1, 0];
+  const t = [pt(-hu1, -hw1, y1), pt(hu1, -hw1, y1), pt(hu1, hw1, y1), pt(-hu1, hw1, y1)].map((p) => vert(m, p, top, [0, 0], c));
+  tri(m, t[0]!, t[1]!, t[2]!, top);
+  tri(m, t[0]!, t[2]!, t[3]!, top);
+}
+
+/** Mansard roof (P21): steep lower slope, shallow upper slope, slate, with dormers along both long sides. Returns the dormer count. */
+export function addMansard(m: MeshData, plan: GablePlan, eaveY: number, slate: Rgba, trim: Rgba): number {
+  const k = K.mansard;
+  const lowerRun = k.lowerH / Math.tan((k.lowerAngleDeg * Math.PI) / 180);
+  const run2 = Math.max(0, Math.min(k.upperRun, plan.halfAcross - lowerRun - k.minTopHalf));
+  const hu0 = plan.half, hw0 = plan.halfAcross, hu1 = hu0 - lowerRun, hw1 = hw0 - lowerRun;
+  const y1 = eaveY + k.lowerH;
+  addRectFrustum(m, plan, eaveY, hu0, hw0, y1, hu1, hw1, slate);
+  addRectFrustum(m, plan, y1, hu1, hw1, y1 + k.upperH, hu1 - run2, hw1 - run2, slate);
+  const yaw = Math.atan2(plan.ax, plan.az), s = k.dormerSize;
+  const count = Math.max(0, Math.floor((plan.half * 2 - 2) / k.dormerEvery));
+  let made = 0;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < count; i++) {
+      const u = (i - (count - 1) / 2) * k.dormerEvery;
+      const w = side * (hw0 - lowerRun * 0.45);
+      const x = plan.cx + plan.ax * u - plan.az * w, z = plan.cz + plan.az * u + plan.ax * w;
+      addBox(m, x, eaveY + k.lowerH * 0.2, z, s, s, s, yaw, trim);
+      addPyramid(m, x, eaveY + k.lowerH * 0.2 + s, z, s / 2 + 0.1, k.dormerCap, yaw, slate);
+      made++;
+    }
+  }
+  return made;
+}
+
+/** Square tower base position: toward the front center (centered) or at the front corner. */
+function towerSpot(plan: GablePlan, size: number, corner: boolean): { x: number; z: number; yaw: number } {
+  const f = frontOf(plan);
+  const tx = -f.nz, tz = f.nx;
+  const d = plan.halfAcross - size / 2 - 0.2, o = corner ? plan.half - size / 2 - 0.2 : 0;
+  return { x: plan.cx + f.nx * d + tx * o, z: plan.cz + f.nz * d + tz * o, yaw: f.yaw };
+}
+
+/** Bell tower (P22): tan shaft, 4x4 grid of dark vents under the cap, stone cap and a thin copper spire. */
+export function addBellTower(m: MeshData, plan: GablePlan, baseY: number, tan: Rgba, vent: Rgba, stone: Rgba, copper: Rgba): void {
+  const k = K.bell;
+  const { x, z, yaw } = towerSpot(plan, k.size, false);
+  addBox(m, x, baseY, z, k.size, k.shaft, k.size, yaw, tan);
+  const s = Math.sin(yaw), co = Math.cos(yaw), off = k.size / 2 + 0.03, vy = baseY + k.shaft - 0.5 - k.ventGrid * k.ventPitch;
+  for (const [lx, lz] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
+    for (let r = 0; r < k.ventGrid; r++) for (let c = 0; c < k.ventGrid; c++) {
+      const a = (c - (k.ventGrid - 1) / 2) * k.ventPitch;
+      const lxp = lx === 0 ? a : lx * off, lzp = lz === 0 ? a : lz * off;
+      addBox(m, x + lxp * co + lzp * s, vy + r * k.ventPitch, z - lxp * s + lzp * co, lx === 0 ? k.ventSize : 0.08, k.ventSize, lx === 0 ? 0.08 : k.ventSize, yaw, vent);
+    }
+  }
+  addBox(m, x, baseY + k.shaft, z, k.size + 0.4, 0.4, k.size + 0.4, yaw, stone);
+  addPyramid(m, x, baseY + k.shaft + 0.4, z, 0.7, k.spire, yaw, copper);
+}
+
+/** Gothic tower (P23): tall brick shaft at the front corner, limestone band, narrow window slots, steep pyramidal cap. */
+export function addGothicTower(m: MeshData, plan: GablePlan, baseY: number, brick: Rgba, stone: Rgba, slot: Rgba, cap: Rgba): void {
+  const k = K.gothic;
+  const { x, z, yaw } = towerSpot(plan, k.size, true);
+  addBox(m, x, baseY, z, k.size, k.shaft, k.size, yaw, brick);
+  addBox(m, x, baseY + k.shaft * k.bandAt, z, k.size + 0.3, k.bandH, k.size + 0.3, yaw, stone);
+  const s = Math.sin(yaw), co = Math.cos(yaw), off = k.size / 2 + 0.03, sy = baseY + k.shaft * k.bandAt + k.bandH + 0.4;
+  for (const [lx, lz] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
+    addBox(m, x + (lx * co + lz * s) * off, sy, z + (-lx * s + lz * co) * off, lx === 0 ? k.slotW : 0.08, k.slotH, lx === 0 ? 0.08 : k.slotW, yaw, slot);
+  }
+  addBox(m, x, baseY + k.shaft, z, k.size + 0.6, 0.4, k.size + 0.6, yaw, stone);
+  addPyramid(m, x, baseY + k.shaft + 0.4, z, (k.size + 0.6) / 2, k.cap, yaw, cap);
+}

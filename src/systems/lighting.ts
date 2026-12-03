@@ -1,7 +1,7 @@
 import { Color3, DirectionalLight, HemisphericLight, Mesh, type AbstractMesh, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
-import { skyState } from "../world/sky";
+import { cloudLook, skyState } from "../world/sky";
 import { SkyDome } from "../world/skyDome";
 import type { TimeOfDay } from "./timeOfDay";
 
@@ -15,6 +15,7 @@ export class Lighting implements System {
   private shadows: ShadowGenerator;
   private since = REFRESH_SEC;
   private dome: SkyDome;
+  private elapsed = 0;
 
   constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3) {
     this.ambient = new HemisphericLight("ambient", new Vector3(0, 1, 0), scene);
@@ -71,10 +72,12 @@ export class Lighting implements System {
       const g = (m.metadata as { glow?: number[] } | null)?.glow;
       if (g) (m as StandardMaterial).emissiveColor.set(g[0]! * night, g[1]! * night, g[2]! * night);
     }
+    this.dome.setClouds(cloudLook(s, CONFIG.clouds.nightOpacity, CONFIG.clouds.sunsetTint));
     this.dome.set(s.sky, s.zenith, s.toSun, s.sunColor, s.elevationDeg > -2);
   }
 
   update(dt: number): void {
+    this.dome.setTime((this.elapsed += dt) % 100000); // wrapped so float precision holds in long sessions
     // The shadow volume rides along with the player, snapped to a coarse grid so shadows do not crawl.
     const f = this.focus();
     const snap = (L.shadowHalfExtent * 2) / L.shadowMapSize * 8;
