@@ -2,17 +2,25 @@ import { DynamicTexture, Scene, StandardMaterial, Texture, Color3 } from "@babyl
 import { CONFIG } from "../core/config";
 
 const F = CONFIG.facade;
+const FS = CONFIG.facadeStyles;
 export type WallKind = "brick_red" | "brick_red_dark" | "concrete" | "limestone";
 export type TrimKind = "white" | "stone" | "glass";
-export interface FacadeKey { wall: WallKind; trim: TrimKind }
+export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon";
+export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
-/** Collapse the spec vocabulary into the few facade textures we draw. */
-export function facadeKey(wall: string, trim: string): FacadeKey {
+/** Collapse the spec vocabulary into the few facade textures we draw. Family picks the window style; trim is normalised per style to keep the material count small. */
+export function facadeKey(wall: string, trim: string, family?: string): FacadeKey {
   const w: WallKind = wall === "brick_red_dark" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
-  const t: TrimKind = trim === "white_column" ? "white" : trim === "glass" ? "glass" : "stone";
-  return { wall: w, trim: t };
+  let t: TrimKind = trim === "white_column" ? "white" : trim === "glass" ? "glass" : "stone";
+  const fam = family ? FS.byFamily[family] : undefined;
+  const style: WindowStyle = fam === "gothic" || fam === "arch" || fam === "house" || fam === "ribbon" ? fam : t === "glass" ? "ribbon" : "punched";
+  if (style === "gothic" || style === "arch") t = "stone";
+  else if (style === "house") t = "white";
+  else if (style === "ribbon" && t === "white") t = "stone";
+  return { wall: w, trim: t, style };
 }
-export const facadeId = (k: FacadeKey): string => `${k.wall}/${k.trim}`;
+/** Punched keeps the original id so older ids stay stable. */
+export const facadeId = (k: FacadeKey): string => `${k.wall}/${k.trim}${k.style === "punched" ? "" : "/" + k.style}`;
 
 type C3 = readonly [number, number, number];
 const css = (c: C3, k = 1): string => `rgb(${Math.round(Math.min(1, c[0] * k) * 255)},${Math.round(Math.min(1, c[1] * k) * 255)},${Math.round(Math.min(1, c[2] * k) * 255)})`;
@@ -25,10 +33,26 @@ function rng(seed: number): () => number {
 
 /** Window rect inside one bay cell (cell = size of one bay by one floor in pixels). */
 function windowRect(k: FacadeKey, cell: number): { modern: boolean; ww: number; wh: number; wx: number; wy: number } {
-  const modern = k.trim === "glass";
-  const ww = (cell * (modern ? 3.0 : 1.3)) / F.bayWidth, wh = (cell * (modern ? 1.5 : 1.9)) / F.floorHeight;
-  // Canvas y grows downward; the cell's floor line is at the bottom. Window bottom 0.9 m above it.
-  return { modern, ww, wh, wx: (cell - ww) / 2, wy: cell - (cell * (modern ? 1.1 : 0.9)) / F.floorHeight - wh };
+  const d = FS.window[k.style];
+  const ww = (cell * d.w) / F.bayWidth, wh = (cell * d.h) / F.floorHeight;
+  // Canvas y grows downward; the cell's floor line is at the bottom. Window bottom sits d.sill above it.
+  return { modern: k.style === "ribbon", ww, wh, wx: (cell - ww) / 2, wy: cell - (cell * d.sill) / F.floorHeight - wh };
+}
+
+/** Window outline: pointed (two arcs), segmental arch, or plain rectangle. */
+function winPath(ctx: CanvasRenderingContext2D, style: WindowStyle, x: number, y: number, w: number, h: number): void {
+  ctx.beginPath();
+  if (style === "gothic") {
+    const rise = w * Math.sin(Math.PI / 3);
+    ctx.moveTo(x, y + h); ctx.lineTo(x, y + rise);
+    ctx.arc(x + w, y + rise, w, Math.PI, (4 * Math.PI) / 3);
+    ctx.arc(x, y + rise, w, (5 * Math.PI) / 3, 2 * Math.PI);
+    ctx.lineTo(x + w, y + h);
+  } else if (style === "arch") {
+    const r = w * 0.28;
+    ctx.moveTo(x, y + h); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x + w / 2, y - r, x + w, y + r); ctx.lineTo(x + w, y + h);
+  } else ctx.rect(x, y, w, h);
+  ctx.closePath();
 }
 
 export interface BayStyle {
@@ -59,7 +83,8 @@ function drawGlow(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, sty
     if (!s.lit) return;
     const ox = (i % n) * cell, oy = Math.floor(i / n) * cell;
     ctx.fillStyle = `rgb(255,${Math.round(185 + 45 * s.warm)},${Math.round(105 + 70 * s.warm)})`;
-    ctx.fillRect(ox + wx, oy + wy, ww, wh);
+    winPath(ctx, k.style, ox + wx, oy + wy, ww, wh);
+    ctx.fill();
     if (s.blind > 0) { ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(ox + wx, oy + wy, ww, wh * s.blind); }
   });
 }
@@ -94,7 +119,7 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
 function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles: BayStyle[]): void {
   const trim = F.palette.trim[k.trim];
   const n = F.tileBays, cell = size / n;
-  drawWall(ctx, k, size, rng(k.wall.length * 977 + k.trim.length * 131));
+  drawWall(ctx, k, size, rng(k.wall.length * 977 + k.trim.length * 131 + k.style.length * 17));
   const { modern, ww, wh, wx, wy } = windowRect(k, cell);
   const fr = Math.max(3, cell / 40);
   styles.forEach((s, i) => {
@@ -107,23 +132,46 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       ctx.fillStyle = sg;
       ctx.fillRect(ox + wx - fr, oy + wy + wh + fr, ww + fr * 2, cell * 0.3);
     }
-    ctx.fillStyle = css(trim);
-    ctx.fillRect(ox + wx - fr, oy + wy - fr, ww + fr * 2, wh + fr * 2);
+    const arched = k.style === "gothic" || k.style === "arch";
+    if (k.style === "ribbon") { // spandrel panel under the glass band
+      ctx.fillStyle = css(FS.spandrel);
+      ctx.fillRect(ox, oy + wy + wh, cell, cell - wy - wh);
+    }
+    if (k.style === "house") { // shutters
+      ctx.fillStyle = css(FS.shutter);
+      ctx.fillRect(ox + wx - ww * 0.5 - fr, oy + wy, ww * 0.5, wh);
+      ctx.fillRect(ox + wx + ww + fr, oy + wy, ww * 0.5, wh);
+    }
+    ctx.fillStyle = css(trim, arched ? 0.92 : 1);
+    if (arched) { // stone surround with voussoir joints
+      const e = fr * 2.2;
+      winPath(ctx, k.style, ox + wx - e, oy + wy - e, ww + e * 2, wh + e);
+      ctx.fill();
+      ctx.strokeStyle = css(trim, 0.6); ctx.lineWidth = e * 0.9; ctx.setLineDash([fr * 1.4, fr * 1.6]);
+      ctx.stroke(); ctx.setLineDash([]);
+    } else ctx.fillRect(ox + wx - fr, oy + wy - fr, ww + fr * 2, wh + fr * 2);
     const g = ctx.createLinearGradient(0, oy + wy, 0, oy + wy + wh);
     const dk = s.dark ? 0.45 : 1;
     g.addColorStop(0, css(F.palette.glassDay, 1.15 * dk));
     g.addColorStop(1, css(F.palette.glassDay, 0.7 * dk));
     ctx.fillStyle = g;
-    ctx.fillRect(ox + wx, oy + wy, ww, wh);
+    winPath(ctx, k.style, ox + wx, oy + wy, ww, wh);
+    ctx.fill();
+    ctx.save();
+    winPath(ctx, k.style, ox + wx, oy + wy, ww, wh);
+    ctx.clip();
     if (s.blind > 0) { ctx.fillStyle = "rgb(222,214,192)"; ctx.fillRect(ox + wx, oy + wy, ww, wh * s.blind); }
     if (s.curtain) { ctx.fillStyle = "rgba(150,70,70,0.75)"; ctx.fillRect(ox + wx, oy + wy, ww * 0.28, wh); ctx.fillRect(ox + wx + ww * 0.72, oy + wy, ww * 0.28, wh); }
     ctx.fillStyle = css(trim);
-    if (!modern) { // double-hung mullions
-      ctx.fillRect(ox + wx + ww / 2 - 1.5, oy + wy, 3, wh);
-      ctx.fillRect(ox + wx, oy + wy + wh / 2 - 1.5, ww, 3);
-      ctx.fillRect(ox + wx - fr * 1.6, oy + wy + wh + fr, ww + fr * 3.2, fr * 1.4); // sill
-      ctx.fillRect(ox + wx - fr * 1.6, oy + wy - fr * 2.4, ww + fr * 3.2, fr * 1.4); // lintel
-    } else ctx.fillRect(ox + wx + ww / 2 - 1.5, oy + wy, 3, wh);
+    if (k.style === "ribbon") for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx + (ww * m) / 4 - 1.5, oy + wy, 3, wh);
+    else {
+      ctx.fillRect(ox + wx + ww / 2 - 1.5, oy + wy, 3, wh); // center mullion
+      ctx.fillRect(ox + wx, oy + wy + wh * (arched ? FS.tracery : 0.5) - 1.5, ww, 3); // transom or meeting rail
+      if (k.style === "gothic") { ctx.fillRect(ox + wx + ww / 4 - 1, oy + wy + wh * 0.1, 2, wh * 0.3); ctx.fillRect(ox + wx + (ww * 3) / 4 - 1, oy + wy + wh * 0.1, 2, wh * 0.3); } // tracery lights
+    }
+    ctx.restore();
+    if (k.style !== "ribbon") ctx.fillRect(ox + wx - fr * 1.6, oy + wy + wh + fr, ww + fr * 3.2, fr * 1.4); // sill
+    if (k.style === "punched" || k.style === "house") ctx.fillRect(ox + wx - fr * 1.6, oy + wy - fr * 2.4, ww + fr * 3.2, fr * 1.4); // lintel
   });
 }
 

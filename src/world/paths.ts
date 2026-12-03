@@ -5,11 +5,13 @@ import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
 import { appendMesh, bufferPolyline, clipPolygonToChunk, clipPolylineToChunks, polygonMesh, ribbonMesh, type MeshData, type Pt } from "./pathsGeometry";
+import { crossSection, findCrossings, roadMarkings, styledStrip, zebraMesh, type RoadRef, type Strip } from "./pathsStyle";
 
 export interface PathJson { id: string; kind: string; width: number; points: Pt[]; area?: true }
 type HeightAt = (x: number, z: number) => number;
 
 const C = CONFIG.paths;
+const S = CONFIG.pathStyle;
 
 interface Item { kind: string; width: number; points: Pt[]; area: boolean }
 
@@ -40,16 +42,47 @@ function buildChunkMesh(scene: Scene, items: Item[], cx: number, cz: number, mat
     for (let i = 0; i < m.positions.length / 3; i++) colors.push(r, g, b, 1);
     appendMesh(d, m);
   };
+  const addColors = (m: MeshData, c: number[]) => { appendMesh(d, m); for (const v of c) colors.push(v); };
+  const flat = (m: MeshData, [r, g, b]: readonly [number, number, number]) => { for (let i = 0; i < m.positions.length / 3; i++) colors.push(r, g, b, 1); appendMesh(d, m); };
+  const strip = (p: Item, y: number, s: Strip): boolean => {
+    const st = styledStrip(p.points, p.width, C.maxMitre, s, C.colors[p.kind] ?? [1, 0, 1], y, heightAt);
+    if (st) addColors(st.mesh, st.colors);
+    return !!st;
+  };
+  const roads: RoadRef[] = [];
+  const foot: Pt[][] = [];
   for (const p of items) {
     const y = C.heights[p.kind as keyof typeof C.heights] ?? 0;
     if (p.area) { add(p.kind, polygonMesh(p.points, y, heightAt)); continue; }
     const r = bufferPolyline(p.points, p.width, C.maxMitre);
     if (!r) continue;
-    add(p.kind, ribbonMesh(r, y, heightAt));
+    const base = { jointHalf: 0, jointMul: 1, joint: 0, step: 0, tint: 0 };
+    let done = false;
+    if (p.kind === "road") {
+      const R = S.road;
+      roads.push({ points: p.points, width: p.width });
+      done = strip(p, y, { ...base, step: R.step, tint: R.tint, cols: crossSection(p.width, R.edgeInset, R.edgeMul, p.width >= S.marks.centerMinWidth ? R.wornHalf : 0, R.wornMul) });
+    } else if (p.kind === "sidewalk") {
+      const W = S.sidewalk;
+      foot.push(p.points);
+      done = strip(p, y, { ...base, joint: W.joint, jointHalf: W.jointHalf, jointMul: W.jointMul, tint: W.tint, cols: crossSection(p.width, W.edgeInset, W.edgeMul) });
+    } else if (p.kind === "steps") {
+      const T = S.steps;
+      done = strip(p, y, { ...base, joint: T.joint, jointHalf: T.jointHalf, jointMul: T.jointMul, cols: [{ t: -1, mul: 1 }, { t: 1, mul: 1 }] });
+    }
+    if (!done) add(p.kind, ribbonMesh(r, y, heightAt));
     if (p.kind === "road") for (const edge of [r.left, r.right]) {
       const c = bufferPolyline(edge, C.curbWidth, C.maxMitre);
       if (c) add("curb", ribbonMesh(c, C.heights.curb, heightAt));
     }
+  }
+  // Markings and crosswalks (flat quads above the road layer, same mesh).
+  const cross = findCrossings(foot, roads, S.cross);
+  for (const c of cross) flat(zebraMesh(c, S.zebra, S.crosswalkY, heightAt), S.white);
+  for (const road of roads) {
+    const m = roadMarkings(road, roads, cross, S.marks);
+    for (const [pieces, col] of [[m.white, S.white], [m.yellow, S.yellow]] as const)
+      for (const seg of pieces) { const b = bufferPolyline(seg, S.lineWidth, C.maxMitre); if (b) flat(ribbonMesh(b, S.markY, heightAt), col); }
   }
   if (!d.indices.length) return null;
   const mesh = new Mesh(`paths_${cx}_${cz}`, scene);

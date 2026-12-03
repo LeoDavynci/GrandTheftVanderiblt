@@ -19,6 +19,7 @@ import { loadPathChunks } from "./world/paths";
 import { loadTerrain } from "./world/terrain";
 import { ChunkManager } from "./world/chunkManager";
 import { loadTrees } from "./world/trees";
+import { loadAmbientLife } from "./systems/ambientLife";
 import { loadSave } from "./core/save";
 import { Hud } from "./ui/hud";
 import { LoadingScreen } from "./ui/loading";
@@ -86,5 +87,6 @@ void loadTerrain(scene).then((terrain) => {
   void loadLamps(scene, heightAt).then((l) => { if (l) game.add(l.system); });
   void loadStreetProps(scene, heightAt).then((s) => { if (s) game.add(s); });
   void loadTrees(scene, heightAt).then((t) => { if (t) game.add(t); });
+  void loadAmbientLife(scene, heightAt ?? (() => 0), () => walker.body.position, () => time.hour).then((a) => game.add(a));
 });
 game.start();

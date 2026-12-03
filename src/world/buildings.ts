@@ -11,7 +11,7 @@ import { chunkKey } from "./chunkStreamer";
 import { FacadeMaterials, facadeId, facadeKey, type FacadeKey } from "./facade";
 
 export interface BuildingJson { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
-interface SpecJson { id: string; wall: string; trim: string; roof: string; floorHeight: number; parts?: string[] }
+interface SpecJson { id: string; family?: string; wall: string; trim: string; roof: string; floorHeight: number; parts?: string[] }
 
 const F = CONFIG.facade;
 const K = CONFIG.landmarkParts;
@@ -91,7 +91,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       const roofs = emptyMesh();
       for (const b of list) {
         const spec = specs.get(b.id);
-        const key = facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone");
+        const key = facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family);
         const id = facadeId(key);
         let w = walls.get(id);
         if (!w) walls.set(id, (w = { key, data: emptyMesh() }));

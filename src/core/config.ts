@@ -51,6 +51,48 @@ export const CONFIG = {
     tan: [0.72, 0.6, 0.42, 1] as const, dark: [0.12, 0.12, 0.14, 1] as const,
   },
   trees: { coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.07, lightFrac: 0.1, darkFrac: 0.1 }, // conifer when height/crownRadius and height pass these; color variant fractions
+  // Window architecture per building family (src/world/facade.ts). Sizes in meters inside one bay by one floor cell.
+  facadeStyles: {
+    byFamily: { F1: "gothic", F5: "gothic", F11: "gothic", F2: "arch", F7: "house", F3: "ribbon", F4: "ribbon", F6: "ribbon" } as Readonly<Record<string, string>>,
+    window: {
+      punched: { w: 1.3, h: 1.9, sill: 0.9 }, gothic: { w: 1.3, h: 2.5, sill: 0.8 }, arch: { w: 1.4, h: 2.5, sill: 0.7 },
+      house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 },
+    },
+    shutter: [0.2, 0.3, 0.24] as const, spandrel: [0.36, 0.4, 0.42] as const, tracery: 0.42, // tracery is the fraction of window height where the transom sits
+  },
+  ambient: {
+    radius: 60, treeSearch: 25, seed: 1851, // everything lives within radius of the player
+    squirrelCount: 12, speed: 1.2, fleeSpeed: 5.5, freezeDist: 6, boltDist: 2.5, trunkReach: 0.4, climbSpeed: 2.5, climbMax: 3.5,
+    respawnMin: 3, respawnMax: 8, spawnMin: 20, spawnMax: 55, leash: 70, idleMin: 1, idleMax: 3, forageMin: 1, forageMax: 3, noTreeFleeSec: 2,
+    hopHz: 6, hopHeight: 0.08, squirrelScale: 1,
+    birdCount: 20, radiusMin: 25, radiusMax: 70, speedMin: 0.1, speedMax: 0.25, altMin: 35, altMax: 65, flapHz: 3, minElevDeg: 3, birdSize: 1.2,
+    leafCount: 40, leafRadius: 30, fallSpeed: 0.7, sway: 0.6, leafSize: 0.12,
+  },
+  // Procedural student avatar and ride models. Angles in radians, swing is positive forward.
+  avatar: {
+    strideM: 1.5, walkSwing: 0.6, runSwing: 1.0, armScale: 0.8, leanRun: 0.2, stepBob: 0.03, breathHz: 0.3, breathAmp: 0.008,
+    yawRate: 14, turnMinSpeed: 0.3, vyRef: 6, airArm: 1.0, airArmRise: 1.2, airArmOut: 0.5, airLeg: 0.5,
+    slideDrop: 0.45, slideLean: -0.5, slideLeg: 1.2, slideArm: -0.6, hangArm: 2.9, climbArm: 2.4, climbSwing: 0.5, hangSway: 0.1,
+    ride: {
+      bike: { lean: 0.3, arm: 0.8, legL: 0.5, legR: 0.5, pedal: 0.4, shiftZ: -0.15, drop: -0.08 },
+      scooter: { lean: 0.2, arm: 0.8, legL: 0.1, legR: -0.35, pedal: 0, shiftZ: -0.15, drop: 0.14 },
+    },
+  },
+  rideModel: {
+    scooter: { wheelR: 0.1, frontZ: 0.5, rearZ: -0.5, deckY: 0.12, barY: 1.0, barZ: 0.45 },
+    bike: { wheelR: 0.34, frontZ: 0.7, rearZ: -0.55, seatY: 0.8, seatZ: -0.15, barY: 0.98, barZ: 0.56 },
+  },
+  pathStyle: {
+    markY: 0.08, crosswalkY: 0.14, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline
+    marks: { edgeMinWidth: 5, centerMinWidth: 6, laneMinWidth: 12, edgeInset: 0.45, dash: 3, gap: 6, edgeLen: 3, clear: 0.5, zebraDepth: 3 },
+    lineWidth: 0.12,
+    yellow: [0.9, 0.72, 0.15] as const, white: [0.9, 0.9, 0.88] as const,
+    zebra: { bar: 0.5, pitch: 1, depth: 3, margin: 0.8 },
+    cross: { minRoad: 5, maxCos: 0.6, tol: 1, dedupe: 5 }, // maxCos: reject footways that run along the road
+    road: { edgeInset: 0.5, edgeMul: 0.8, wornHalf: 0.9, wornMul: 1.15, step: 6, tint: 0.12 },
+    sidewalk: { edgeInset: 0.12, edgeMul: 0.86, joint: 2, jointHalf: 0.03, jointMul: 0.72, tint: 0.04 },
+    steps: { joint: 0.32, jointHalf: 0.03, jointMul: 0.6 }, // treads as dark nosing lines, not real risers
+  },
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   snow: { durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
@@ -77,7 +119,7 @@ export const CONFIG = {
     heights: { lawn: 0.03, plaza: 0.04, road: 0.06, sidewalk: 0.12, steps: 0.13, curb: 0.16 },
     curbWidth: 0.25,
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled
-    colors: { lawn: [0.3, 0.52, 0.24], plaza: [0.72, 0.66, 0.55], road: [0.2, 0.2, 0.22], sidewalk: [0.78, 0.78, 0.76], steps: [0.6, 0.6, 0.58], curb: [0.5, 0.5, 0.5] } as Record<string, readonly [number, number, number]>,
+    colors: { lawn: [0.3, 0.52, 0.24], plaza: [0.72, 0.66, 0.55], road: [0.12, 0.12, 0.14], sidewalk: [0.78, 0.78, 0.76], steps: [0.6, 0.6, 0.58], curb: [0.5, 0.5, 0.5] } as Record<string, readonly [number, number, number]>,
   },
   terrain: { manifest: "/world/terrain.json", color: [0.3, 0.5, 0.25], buildingSkirt: 4 },
   save: { key: "vandy-game-save-v1", intervalSec: 30 },

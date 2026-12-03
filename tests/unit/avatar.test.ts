@@ -1,0 +1,71 @@
+import { NullEngine, Scene, TransformNode } from "@babylonjs/core";
+import { describe, expect, it } from "vitest";
+import { CONFIG } from "../../src/core/config";
+import { Avatar } from "../../src/player/avatar";
+import { advancePhase, avatarPose, smoothYaw, wheelSpin, type AvatarState } from "../../src/player/avatarAnim";
+
+const base: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
+const S = CONFIG.student;
+
+describe("avatar animation", () => {
+  it("phase advances by distance and wraps", () => {
+    expect(advancePhase(0, 0, 1)).toBe(0);
+    expect(advancePhase(0, CONFIG.avatar.strideM, 1)).toBeCloseTo(0, 6); // one full stride wraps to zero
+    expect(advancePhase(0, CONFIG.avatar.strideM / 4, 1)).toBeCloseTo(Math.PI / 2, 6);
+  });
+  it("legs and arms swing in opposition, larger when running", () => {
+    const w = avatarPose({ ...base, speed: S.walk, phase: Math.PI / 2 });
+    expect(w.legL).toBeCloseTo(-w.legR, 6);
+    expect(w.armL).toBeCloseTo(-w.legL * CONFIG.avatar.armScale, 6);
+    const r = avatarPose({ ...base, speed: S.sprint, phase: Math.PI / 2 });
+    expect(r.legL).toBeGreaterThan(w.legL);
+    expect(r.lean).toBeGreaterThan(w.lean);
+  });
+  it("idle stands still apart from a tiny breathing bob", () => {
+    const p = avatarPose({ ...base, time: 0.8 });
+    expect(p.legL).toBe(0);
+    expect(Math.abs(p.drop)).toBeLessThanOrEqual(CONFIG.avatar.breathAmp);
+  });
+  it("rising raises the arms more than falling", () => {
+    const up = avatarPose({ ...base, grounded: false, vy: 6 }), down = avatarPose({ ...base, grounded: false, vy: -6 });
+    expect(up.armL).toBeGreaterThan(down.armL);
+    expect(up.armOut).toBeGreaterThan(0);
+  });
+  it("slide crouches and leans back, hang reaches up, riding puts hands forward", () => {
+    const sl = avatarPose({ ...base, slide: true });
+    expect(sl.drop).toBeLessThan(0);
+    expect(sl.lean).toBeLessThan(0);
+    expect(avatarPose({ ...base, mode: "hang" }).armL).toBeGreaterThan(2.5);
+    const bike = avatarPose({ ...base, ride: "bike", phase: 0 });
+    expect(bike.armL).toBeGreaterThan(0);
+    expect(bike.legL).toBeGreaterThan(0);
+    const a = avatarPose({ ...base, ride: "bike", phase: Math.PI / 2 });
+    expect(a.legL).not.toBeCloseTo(a.legR, 3); // pedaling
+  });
+  it("climb swings arms in opposition", () => {
+    const c = avatarPose({ ...base, mode: "climb", climbT: 0.125 });
+    expect(c.armL - CONFIG.avatar.climbArm).toBeCloseTo(CONFIG.avatar.climbArm - c.armR, 6);
+  });
+  it("smoothYaw takes the short way around", () => {
+    const y = smoothYaw(3, -3, 0.05); // -3 is just past pi from 3, so the short arc goes up through pi
+    expect(y).toBeGreaterThan(3);
+    expect(smoothYaw(1, 1, 0.1)).toBe(1);
+  });
+  it("wheel spin is distance over radius, wrapped", () => {
+    expect(wheelSpin(0, 0.34, 0.34)).toBeCloseTo(1, 6);
+    expect(wheelSpin(6, 1, 1)).toBeCloseTo(7 - 2 * Math.PI, 6);
+  });
+});
+
+describe("avatar mesh", () => {
+  it("stays in the triangle budget with 5 draw calls and one material", () => {
+    const scene = new Scene(new NullEngine());
+    const a = new Avatar(scene);
+    expect(a.triangles).toBeGreaterThanOrEqual(600);
+    expect(a.triangles).toBeLessThanOrEqual(900);
+    expect(a.meshes).toHaveLength(5);
+    expect(new Set(a.meshes.map((m) => m.material)).size).toBe(1);
+    a.apply(avatarPose({ ...base, speed: S.sprint, phase: 1 }));
+    expect(a.root).toBeInstanceOf(TransformNode);
+  });
+});

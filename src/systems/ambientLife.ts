@@ -1,0 +1,112 @@
+import type { Mesh, Scene } from "@babylonjs/core";
+import { CONFIG } from "../core/config";
+import type { System } from "../core/game";
+import {
+  birdPose, birdsAbroad, mulberry32, nearbyTrees, nearestTree, newSquirrel, spawnLeaf, stepLeaf, stepSquirrel,
+  type Leaf, type Squirrel, type TreeLite,
+} from "../props/ambientMath";
+import { writeMatrix } from "../props/instanceLod";
+import { skyState } from "../world/sky";
+import { buildAmbientMeshes } from "../world/ambientMeshes";
+
+const A = CONFIG.ambient;
+type HeightAt = (x: number, z: number) => number;
+const FAR = -1000; // parked leaves sit far below the world with zero scale
+
+// Squirrels, birds and falling leaves around the player. Three thin-instance meshes, so three draw calls.
+export class AmbientLife implements System {
+  private rng = mulberry32(A.seed);
+  private squirrels: Squirrel[] = Array.from({ length: A.squirrelCount }, () => newSquirrel(this.rng));
+  private leaves: (Leaf | null)[] = new Array<Leaf | null>(A.leafCount).fill(null);
+  private near: TreeLite[] = [];
+  private nearTimer = 10;
+  private t = 0;
+  private meshes: { squirrel: Mesh; bird: Mesh; leaf: Mesh };
+  private sBuf = new Float32Array(16 * A.squirrelCount);
+  private bBuf = new Float32Array(16 * A.birdCount);
+  private lBuf = new Float32Array(16 * A.leafCount);
+  private center = { x: 0, z: 0 };
+  private started = false;
+
+  constructor(
+    scene: Scene, private trees: readonly TreeLite[], private heightAt: HeightAt,
+    private player: () => { x: number; z: number }, private hour: () => number,
+  ) {
+    this.meshes = buildAmbientMeshes(scene);
+    ([[this.meshes.squirrel, this.sBuf], [this.meshes.bird, this.bBuf], [this.meshes.leaf, this.lBuf]] as const)
+      .forEach(([m, b]) => m.thinInstanceSetBuffer("matrix", b, 16, false));
+  }
+
+  update(dt: number): void {
+    dt = Math.min(dt, 0.1);
+    this.t += dt;
+    const p = this.player();
+    if (!this.started) { this.started = true; this.center = { ...p }; }
+    this.nearTimer += dt;
+    if (this.nearTimer >= 1) { this.nearTimer = 0; this.near = nearbyTrees(this.trees, p.x, p.z, A.radius); }
+    this.updateSquirrels(dt, p);
+    this.updateBirds(dt, p);
+    this.updateLeaves(dt);
+  }
+
+  private updateSquirrels(dt: number, p: { x: number; z: number }): void {
+    const ctx = { px: p.x, pz: p.z, rng: this.rng, findTree: (x: number, z: number) => nearestTree(this.near, x, z, A.treeSearch) };
+    this.squirrels.forEach((s0, i) => {
+      const s = (this.squirrels[i] = stepSquirrel(s0, dt, ctx, A));
+      if (s.state === "gone") { writeMatrix(this.sBuf, i, 0, FAR, 0, 0, 0, 0, 0); return; }
+      const moving = s.state === "forage" || s.state === "flee";
+      const hop = moving ? Math.abs(Math.sin(this.t * A.hopHz * Math.PI + i)) * A.hopHeight : 0;
+      writeMatrix(this.sBuf, i, s.x, this.heightAt(s.x, s.z) + hop + s.climbY, s.z, s.heading, A.squirrelScale, A.squirrelScale, A.squirrelScale);
+    });
+    this.meshes.squirrel.thinInstanceBufferUpdated("matrix");
+    this.meshes.squirrel.isVisible = true;
+  }
+
+  private updateBirds(dt: number, p: { x: number; z: number }): void {
+    const on = birdsAbroad(skyState(this.hour()).elevationDeg, A);
+    const m = this.meshes.bird;
+    if (m.isVisible !== on) m.isVisible = on;
+    if (!on) return;
+    const k = Math.min(1, dt * 0.5); // the flock center lags the player so it drifts rather than snaps
+    this.center.x += (p.x - this.center.x) * k;
+    this.center.z += (p.z - this.center.z) * k;
+    for (let i = 0; i < A.birdCount; i++) {
+      const b = birdPose(i, this.t, this.center.x, this.center.z, A);
+      writeMatrix(this.bBuf, i, b.x, b.y, b.z, b.yaw, A.birdSize, A.birdSize * b.flap, A.birdSize);
+    }
+    m.thinInstanceBufferUpdated("matrix");
+  }
+
+  private updateLeaves(dt: number): void {
+    const p = this.player();
+    const pool = this.near.filter((t) => Math.hypot(t.x - p.x, t.z - p.z) <= A.leafRadius);
+    const spawn = (stagger: boolean): Leaf | null => {
+      const tree = pool[Math.floor(this.rng() * pool.length)];
+      return tree ? spawnLeaf(tree, this.heightAt(tree.x, tree.z), this.rng, stagger ? this.rng() : 1) : null;
+    };
+    this.leaves.forEach((l0, i) => {
+      let l = l0 ?? (this.t < 1 || this.rng() < 0.02 ? spawn(this.t < 1) : null); // idle slots refill slowly so leaves stay sparse
+      if (l && l0) {
+        const r = stepLeaf(l, dt, this.heightAt(l.x, l.z), A);
+        l = r.landed || Math.hypot(r.leaf.x - p.x, r.leaf.z - p.z) > A.radius ? null : r.leaf;
+      }
+      this.leaves[i] = l;
+      if (l) writeMatrix(this.lBuf, i, l.x, l.y, l.z, l.phase, A.leafSize, 1, A.leafSize);
+      else writeMatrix(this.lBuf, i, 0, FAR, 0, 0, 0, 0, 0);
+    });
+    this.meshes.leaf.thinInstanceBufferUpdated("matrix");
+  }
+
+  dispose(): void { Object.values(this.meshes).forEach((m) => m.dispose()); }
+}
+
+export async function loadAmbientLife(
+  scene: Scene, heightAt: HeightAt, player: () => { x: number; z: number }, hour: () => number,
+): Promise<AmbientLife> {
+  let trees: TreeLite[] = [];
+  try {
+    const res = await fetch("/world/trees.json");
+    if (res.ok) trees = ((await res.json()) as { trees: TreeLite[] }).trees;
+  } catch { /* no trees: squirrels just run off, no leaves */ }
+  return new AmbientLife(scene, trees, heightAt, player, hour);
+}

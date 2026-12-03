@@ -3,9 +3,17 @@ import { facadeId, facadeKey } from "../../src/world/facade";
 
 describe("facadeKey", () => {
   it("maps the spec vocabulary onto drawn textures", () => {
-    expect(facadeKey("brick_red", "white_column")).toEqual({ wall: "brick_red", trim: "white" });
-    expect(facadeKey("concrete", "glass")).toEqual({ wall: "concrete", trim: "glass" });
-    expect(facadeKey("brick_red_dark", "limestone")).toEqual({ wall: "brick_red_dark", trim: "stone" });
+    expect(facadeKey("brick_red", "white_column")).toEqual({ wall: "brick_red", trim: "white", style: "punched" });
+    expect(facadeKey("concrete", "glass")).toEqual({ wall: "concrete", trim: "glass", style: "ribbon" });
+    expect(facadeKey("brick_red_dark", "limestone")).toEqual({ wall: "brick_red_dark", trim: "stone", style: "punched" });
+  });
+  it("picks the window style from the family and normalises trim", () => {
+    expect(facadeKey("brick_red_dark", "limestone", "F1").style).toBe("gothic");
+    expect(facadeKey("brick_red", "white_column", "F2")).toEqual({ wall: "brick_red", trim: "stone", style: "arch" });
+    expect(facadeKey("brick_red", "brick_red", "F7")).toEqual({ wall: "brick_red", trim: "white", style: "house" });
+    expect(facadeKey("concrete", "white_column", "F6").trim).toBe("stone");
+    expect(facadeKey("brick_red", "concrete", "F9").style).toBe("punched");
+    expect(facadeId(facadeKey("concrete", "glass", "F4"))).toBe("concrete/glass/ribbon");
   });
   it("falls back to red brick with stone trim for unknown values", () => {
     expect(facadeId(facadeKey("weird", "thing"))).toBe("brick_red/stone");

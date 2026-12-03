@@ -1,7 +1,9 @@
-import { Color3, Mesh, MeshBuilder, Ray, Scene, StandardMaterial, UniversalCamera, Vector3 } from "@babylonjs/core";
+import { Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
+import { Avatar } from "./avatar";
+import { advancePhase, avatarPose, smoothYaw } from "./avatarAnim";
 import { approach, jumpSpeed, moveDir } from "./math";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
@@ -9,6 +11,7 @@ import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 const S = CONFIG.student;
 const M = CONFIG.moves;
 const C = CONFIG.camera;
+const A = CONFIG.avatar;
 const DEG = Math.PI / 180;
 
 // On-foot player: WASD, shift sprint, space jump, mouse look, third-person camera that does not clip walls.
@@ -39,13 +42,16 @@ export class Walker implements System {
   private firstPerson = false;
   private blend = 0; // 0 third person, 1 first person
   private fixedView: { pos: Vector3; target: Vector3 } | null = null;
+  private avatar: Avatar;
+  private avatarYaw = 0;
+  private phase = 0;
+  private time = 0;
 
   constructor(private scene: Scene, private input: Input, spawn: { x: number; y: number; z: number }) {
-    // One capsule is both the visible placeholder and the collider (ellipsoid), center is half the height above the feet.
+    // The capsule is an invisible collider (ellipsoid), center is half the height above the feet. The avatar is the visual.
     this.body = MeshBuilder.CreateCapsule("player", { height: S.height, radius: S.radius }, scene);
-    const mat = new StandardMaterial("player", scene);
-    mat.diffuseColor = new Color3(0.9, 0.8, 0.2);
-    this.body.material = mat;
+    this.body.isVisible = false;
+    this.avatar = new Avatar(scene);
     this.body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
     this.body.checkCollisions = false; // never collide with ourselves in ray picks
     this.body.isPickable = false;
@@ -75,7 +81,24 @@ export class Walker implements System {
     else if (this.mode === "climb") this.updateClimb(dt);
     else if (this.ride) this.updateRide(dt);
     else this.updateWalk(dt);
+    this.updateAvatar(dt);
     this.placeCamera();
+  }
+
+  private updateAvatar(dt: number): void {
+    const hs = this.mode === "walk" ? (this.ride ? this.rideV : Math.hypot(this.vx, this.vz)) : 0;
+    this.phase = advancePhase(this.phase, hs, dt);
+    this.time += dt;
+    // Face the heading while riding, hanging and climbing; otherwise face where we are moving.
+    if (this.mode !== "walk" || this.ride) this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
+    else if (hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
+    const pose = avatarPose({
+      mode: this.mode, speed: hs, grounded: this.grounded, vy: this.vy, slide: this.slideT > 0,
+      ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
+      phase: this.phase, time: this.time, climbT: this.climbT,
+    });
+    this.avatar.apply(pose);
+    this.avatar.place(this.body.position.x, this.feetY(), this.body.position.z, this.avatarYaw);
   }
 
   private updateWalk(dt: number): void {
@@ -274,7 +297,7 @@ export class Walker implements System {
     if (this.fixedView) {
       this.camera.position.copyFrom(this.fixedView.pos);
       this.camera.setTarget(this.fixedView.target);
-      this.body.isVisible = true;
+      this.avatar.setVisible(true);
       return;
     }
     const head = this.body.position.add(new Vector3(0, S.eyeHeight - S.height / 2, 0));
@@ -288,8 +311,8 @@ export class Walker implements System {
     }
     this.camera.position.copyFrom(head.subtract(look.scale(dist)));
     this.camera.fov = blendedFov(C.fovThirdDeg, C.fovFirstDeg, this.blend) * DEG;
-    // Hide the capsule once the camera is inside it, so it never fills the screen.
-    this.body.isVisible = dist > S.radius + 0.3;
+    // Hide the avatar once the camera is inside it, so it never fills the screen.
+    this.avatar.setVisible(dist > S.radius + 0.3);
     this.camera.setTarget(this.camera.position.add(look)); // aim along the look vector, valid even at distance 0
   }
 }
