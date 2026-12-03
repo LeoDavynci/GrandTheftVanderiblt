@@ -147,7 +147,9 @@ export class Walker implements System {
     this.body.moveWithCollisions(new Vector3(this.vx * dt, this.vy * dt, this.vz * dt));
     const moved = this.body.position.y - before;
     // Falling but moved less than asked means something stopped us: that is the ground.
-    this.grounded = this.vy <= 0 && moved > this.vy * dt + 1e-4;
+    // At high frame rates one frame of gravity is smaller than the collision skin, so stay grounded through tiny falls.
+    const wasGrounded = this.grounded;
+    this.grounded = this.vy <= 0 && (moved > this.vy * dt + 1e-4 || (wasGrounded && this.vy * dt > -M.groundGraceM));
     if (this.grounded || (this.vy > 0 && moved < this.vy * dt - 1e-4)) this.vy = 0; // also bonk on ceilings
   }
 

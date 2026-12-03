@@ -8,7 +8,7 @@ import type { TimeOfDay } from "./timeOfDay";
 
 const L = CONFIG.lighting;
 const F = CONFIG.shadowFx;
-const REFRESH_SEC = 0.5; // sky colors change slowly, no need to touch them every frame
+const REFRESH_SEC = 0; // every frame: the sun direction drives shadows, and stepping it twice a second made them jump
 
 // Sun and moon by time of day, ambient fill, sky and fog color, and a shadow map that follows the player.
 export class Lighting implements System {

@@ -2,7 +2,7 @@
 export const CONFIG = {
   student: { walk: 2.0, sprint: 5.5, jumpHeight: 0.9, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20, accel: 40 },
   // Parkour and air feel, values borrowed from the reference game's tuning (meters, seconds).
-  moves: { coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 1.5, slideMinSpeed: 4 },
+  moves: { coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 1.5, slideMinSpeed: 4, groundGraceM: 0.01 },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.28, 0.26, 0.22] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius
   facade: {
     bayWidth: 3.6, floorHeight: 4, texSize: 512, tileBays: 2, litFraction: 0.55, minFloor: 2.8, maxFloor: 6,
@@ -120,7 +120,7 @@ export const CONFIG = {
   },
   grass: {
     seed: 7715, radius: 25, cell: 0.65, keep: 0.9, flowerChance: 0.05, maxTufts: 6000, maxFlowers: 500, fadeBand: 6,
-    heightMin: 0.22, heightMax: 0.42, widthMin: 0.18, widthMax: 0.3, flowerSize: 0.09, flowerHeight: 0.3,
+    heightMin: 0.1, heightMax: 0.2, widthMin: 0.07, widthMax: 0.12, flowerSize: 0.05, flowerHeight: 0.15,
     rebuildDist: 1.5, pathMargin: 0.3, windAmp: 0.22, windSpeed: 1.6,
   },
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
