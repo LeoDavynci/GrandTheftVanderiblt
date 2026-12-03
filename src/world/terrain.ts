@@ -2,16 +2,22 @@ import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylon
 import { CHUNK_SIZE, TERRAIN_SPACING } from "../../shared/world";
 import { chunkName } from "../../shared/coords";
 import { CONFIG } from "../core/config";
+import type { ChunkLayer } from "./chunkManager";
+import { chunkKey } from "./chunkStreamer";
 import { CELLS, decodeChunk, TerrainHeights, VERTS } from "./terrainMath";
 
 interface Manifest { chunks: { cx: number; cz: number; terrain: string }[] }
 
 export interface Terrain {
-  /** Meters above origin ground. 0 where no chunk is loaded. */
+  /** Meters above origin ground. 0 outside the baked area. Height grids are all in memory (about 4 MB), only meshes stream. */
   heightAt(x: number, z: number): number;
+  /** Keys ("cx,cz") of every baked chunk, the extent of the world. */
+  available: ReadonlySet<string>;
+  /** Builds a chunk's ground mesh on load and disposes it on unload. */
+  layer: ChunkLayer;
 }
 
-// Loads every baked chunk (P1-4 will stream them). Returns null if the bake is missing, so the caller keeps its placeholder.
+// Loads every height grid up front (small) so heightAt works everywhere, meshes are built per chunk by the layer. Returns null if the bake is missing, so the caller keeps its placeholder.
 export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
   let manifest: Manifest;
   const heights = new TerrainHeights();
@@ -29,11 +35,25 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
   const mat = new StandardMaterial("terrainMat", scene);
   mat.diffuseColor = new Color3(...CONFIG.terrain.color);
   mat.specularColor = Color3.Black();
-  for (const { cx, cz } of manifest.chunks) buildChunk(scene, heights, cx, cz, mat);
-  return { heightAt: (x, z) => { const h = heights.heightAt(x, z); return Number.isNaN(h) ? 0 : h; } };
+  const meshes = new Map<string, Mesh>();
+  const layer: ChunkLayer = {
+    name: "terrain",
+    load: (cx, cz) => {
+      const k = chunkKey(cx, cz);
+      if (meshes.has(k) || !available.has(k)) return;
+      meshes.set(k, buildChunk(scene, heights, cx, cz, mat));
+    },
+    unload: (cx, cz) => {
+      const k = chunkKey(cx, cz);
+      meshes.get(k)?.dispose(); // frees the vertex buffers too
+      meshes.delete(k);
+    },
+  };
+  const available = new Set(manifest.chunks.map((c) => chunkKey(c.cx, c.cz)));
+  return { heightAt: (x, z) => { const h = heights.heightAt(x, z); return Number.isNaN(h) ? 0 : h; }, available, layer };
 }
 
-function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial): void {
+function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial): Mesh {
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, d = TERRAIN_SPACING;
   const positions = new Float32Array(VERTS * VERTS * 3);
   const normals = new Float32Array(VERTS * VERTS * 3);
@@ -60,4 +80,5 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
   mesh.material = mat;
   mesh.checkCollisions = true;
   mesh.freezeWorldMatrix();
+  return mesh;
 }

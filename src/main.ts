@@ -5,9 +5,10 @@ import { Game } from "./core/game";
 import { Input } from "./core/input";
 import { Walker } from "./player/walker";
 import { DebugOverlay } from "./ui/debugOverlay";
-import { loadBuildings } from "./world/buildings";
-import { loadPaths } from "./world/paths";
+import { loadBuildingChunks } from "./world/buildings";
+import { loadPathChunks } from "./world/paths";
 import { loadTerrain } from "./world/terrain";
+import { ChunkManager } from "./world/chunkManager";
 import { loadTrees } from "./world/trees";
 import { loadSave } from "./core/save";
 import { Hud } from "./ui/hud";
@@ -30,12 +31,14 @@ mat.diffuseColor = new Color3(0.3, 0.5, 0.25);
 ground.material = mat;
 ground.checkCollisions = true;
 
+let streamer: ChunkManager | null = null; // set once terrain is loaded
 const input = new Input(canvas);
 const walker = game.add(new Walker(scene, input, { x: SPAWN.x, y: 0, z: SPAWN.z }));
 game.add(new DebugOverlay(game.engine, scene, input, game.events, {
+  chunks: () => streamer?.loadedCount ?? 0,
   position: () => ({ x: walker.body.position.x, y: walker.body.position.y - CONFIG.student.height / 2, z: walker.body.position.z }),
 }));
-if (import.meta.env.DEV) Object.assign(window, { game, walker }); // console debugging only
+if (import.meta.env.DEV) Object.assign(window, { game, walker, streamerStats: () => streamer && { loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs } }); // console debugging only
 new LoadingScreen(game.events);
 game.add(new Hud(game.events));
 const save = loadSave();
@@ -51,9 +54,18 @@ game.events.emit("loadProgress", { done: 0, total: 1 });
 void loadTerrain(scene).then((terrain) => {
   const heightAt = terrain?.heightAt;
   if (import.meta.env.DEV) Object.assign(window, { heightAt: heightAt ?? (() => 0) }); // screenshot harness places cameras relative to ground
-  if (terrain) { ground.dispose(); walker.body.position.y += terrain.heightAt(SPAWN.x, SPAWN.z); } // lift spawn onto the terrain
-  void loadBuildings(scene, (b) => discovery.setBuildings(b), heightAt).finally(() => game.events.emit("loadProgress", { done: 1, total: 1 }));
-  void loadPaths(scene, heightAt);
+  if (terrain) {
+    // Stream terrain meshes by distance. The first ring is built now so there is ground under the player on frame one.
+    streamer = new ChunkManager(() => walker.body.position, terrain.available, [terrain.layer]);
+    streamer.prime(1);
+    game.add(streamer);
+    ground.dispose();
+    walker.body.position.y += terrain.heightAt(SPAWN.x, SPAWN.z); // lift spawn onto the terrain
+  }
+  void loadBuildingChunks(scene, heightAt ?? (() => 0), (b) => discovery.setBuildings(b))
+    .then((layer) => { if (layer) streamer?.addLayer(layer); })
+    .finally(() => game.events.emit("loadProgress", { done: 1, total: 1 }));
+  void loadPathChunks(scene, heightAt).then((layer) => { if (layer) streamer?.addLayer(layer); });
   void loadTrees(scene, heightAt).then((t) => { if (t) game.add(t); });
 });
 game.start();

@@ -1,18 +1,45 @@
-import { Color3, Mesh, Scene, StandardMaterial, VertexData } from "@babylonjs/core";
+import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
+import { CHUNK_SIZE } from "../../shared/world";
 import { CONFIG } from "../core/config";
-import { appendMesh, bufferPolyline, polygonMesh, ribbonMesh, type MeshData, type Pt } from "./pathsGeometry";
+import type { ChunkLayer } from "./chunkManager";
+import { chunkKey } from "./chunkStreamer";
+import { appendMesh, bufferPolyline, clipPolygonToChunk, clipPolylineToChunks, polygonMesh, ribbonMesh, type MeshData, type Pt } from "./pathsGeometry";
 
 export interface PathJson { id: string; kind: string; width: number; points: Pt[]; area?: true }
 type HeightAt = (x: number, z: number) => number;
 
 const C = CONFIG.paths;
 
-// One merged mesh per kind (one draw call each), plus "curb" strips along road edges.
-// shortcut: flat y offsets, curbs are raised flat strips with no vertical face; pass heightAt to drape on terrain.
-export function buildPathMeshes(scene: Scene, data: PathJson[], heightAt?: HeightAt): Record<string, Mesh> {
-  const buckets: Record<string, MeshData> = {};
-  const add = (kind: string, m: MeshData) => appendMesh((buckets[kind] ??= { positions: [], indices: [] }), m);
+interface Item { kind: string; width: number; points: Pt[]; area: boolean }
+
+// Clips every way into per-chunk items once at load (about 1500 ways, cheap).
+function indexByChunk(data: PathJson[]): Map<string, Item[]> {
+  const map = new Map<string, Item[]>();
+  const put = (cx: number, cz: number, it: Item) => { const k = chunkKey(cx, cz); (map.get(k) ?? map.set(k, []).get(k)!).push(it); };
   for (const p of data) {
+    if (p.area) {
+      const xs = p.points.map((q) => q[0]), zs = p.points.map((q) => q[1]);
+      for (let cx = Math.floor(Math.min(...xs) / CHUNK_SIZE); cx <= Math.floor(Math.max(...xs) / CHUNK_SIZE); cx++)
+        for (let cz = Math.floor(Math.min(...zs) / CHUNK_SIZE); cz <= Math.floor(Math.max(...zs) / CHUNK_SIZE); cz++) {
+          const ring = clipPolygonToChunk(p.points, cx, cz, CHUNK_SIZE);
+          if (ring.length) put(cx, cz, { kind: p.kind, width: 0, points: ring, area: true });
+        }
+    } else for (const s of clipPolylineToChunks(p.points, CHUNK_SIZE)) put(s.cx, s.cz, { kind: p.kind, width: p.width, points: s.points, area: false });
+  }
+  return map;
+}
+
+// One mesh per chunk with per-vertex colors (one draw call per chunk). Curbs run along road edges.
+// shortcut: flat y offsets, curbs are raised flat strips with no vertical face; heightAt drapes on terrain.
+function buildChunkMesh(scene: Scene, items: Item[], cx: number, cz: number, mat: StandardMaterial, heightAt?: HeightAt): Mesh | null {
+  const d: MeshData = { positions: [], indices: [] };
+  const colors: number[] = [];
+  const add = (kind: string, m: MeshData) => {
+    const [r, g, b] = C.colors[kind] ?? [1, 0, 1];
+    for (let i = 0; i < m.positions.length / 3; i++) colors.push(r, g, b, 1);
+    appendMesh(d, m);
+  };
+  for (const p of items) {
     const y = C.heights[p.kind as keyof typeof C.heights] ?? 0;
     if (p.area) { add(p.kind, polygonMesh(p.points, y, heightAt)); continue; }
     const r = bufferPolyline(p.points, p.width, C.maxMitre);
@@ -23,39 +50,51 @@ export function buildPathMeshes(scene: Scene, data: PathJson[], heightAt?: Heigh
       if (c) add("curb", ribbonMesh(c, C.heights.curb, heightAt));
     }
   }
-  const meshes: Record<string, Mesh> = {};
-  for (const [kind, d] of Object.entries(buckets)) {
-    if (!d.indices.length) continue;
-    const mesh = new Mesh(`paths_${kind}`, scene);
-    const vd = new VertexData();
-    vd.positions = d.positions;
-    vd.indices = d.indices;
-    vd.normals = [];
-    VertexData.ComputeNormals(d.positions, d.indices, vd.normals);
-    vd.applyToMesh(mesh);
-    const mat = new StandardMaterial(`paths_${kind}`, scene);
-    const [r, g, b] = C.colors[kind] ?? [1, 0, 1];
-    mat.diffuseColor = new Color3(r, g, b);
-    mat.specularColor = Color3.Black();
-    // Polygon offset so the thin layers (3 to 16 cm above terrain) win the depth test at distance, higher layers win over lower ones.
-    mat.zOffset = -1;
-    mat.zOffsetUnits = -Math.max(1, Math.round((CONFIG.paths.heights as Record<string, number>)[kind]! * 100));
-    mat.backFaceCulling = false; // winding differs per strip direction, flat surfaces so both sides are fine
-    mesh.material = mat;
-    mesh.checkCollisions = false;
-    mesh.isPickable = false;
-    meshes[kind] = mesh;
-  }
-  return meshes;
+  if (!d.indices.length) return null;
+  const mesh = new Mesh(`paths_${cx}_${cz}`, scene);
+  const vd = new VertexData();
+  vd.positions = d.positions;
+  vd.indices = d.indices;
+  vd.colors = colors;
+  vd.normals = [];
+  VertexData.ComputeNormals(d.positions, d.indices, vd.normals);
+  vd.applyToMesh(mesh);
+  mesh.material = mat;
+  mesh.checkCollisions = false;
+  mesh.isPickable = false;
+  return mesh;
 }
 
-export async function loadPaths(scene: Scene, heightAt?: HeightAt): Promise<Record<string, Mesh> | null> {
+export async function loadPathChunks(scene: Scene, heightAt?: HeightAt): Promise<ChunkLayer | null> {
+  let byChunk: Map<string, Item[]>;
   try {
     const res = await fetch("/world/paths.json");
     if (!res.ok) throw new Error(String(res.status));
-    return buildPathMeshes(scene, (await res.json()) as PathJson[], heightAt);
+    byChunk = indexByChunk((await res.json()) as PathJson[]);
   } catch (e) {
-    console.warn("paths.json missing, run npm run build:paths", e); // missing data must never blank the screen
+    console.warn("paths.json missing, run npx tsx tools/build/paths.ts", e); // missing data must never blank the screen
     return null;
   }
+  const mat = new StandardMaterial("paths", scene);
+  mat.diffuseColor = Color3.White();
+  mat.specularColor = Color3.Black();
+  // Polygon offset so the thin layers (3 to 16 cm above terrain) win the depth test at distance. One material, so one value (the highest layer's).
+  mat.zOffset = -1;
+  mat.zOffsetUnits = -Math.max(1, Math.round(Math.max(...Object.values(C.heights)) * 100));
+  mat.backFaceCulling = false; // winding differs per strip direction, flat surfaces so both sides are fine
+  const meshes = new Map<string, Mesh>();
+  return {
+    name: "paths",
+    load: (cx, cz) => {
+      const k = chunkKey(cx, cz), items = byChunk.get(k);
+      if (!items || meshes.has(k)) return;
+      const m = buildChunkMesh(scene, items, cx, cz, mat, heightAt);
+      if (m) meshes.set(k, m);
+    },
+    unload: (cx, cz) => {
+      const k = chunkKey(cx, cz);
+      meshes.get(k)?.dispose();
+      meshes.delete(k);
+    },
+  };
 }

@@ -15,7 +15,8 @@
     "data:validate": "tsx tools/validate/index.ts",
     "build:paths": "tsx tools/build/paths.ts",
     "build:trees": "tsx tools/build/trees.ts",
-    "data:terrain": "tools/python/.venv/bin/python tools/python/terrain.py"
+    "data:terrain": "tools/python/.venv/bin/python tools/python/terrain.py",
+    "perf:stream": "tsx tests/e2e/streaming-perf.ts"
   },
   "dependencies": {
     "@babylonjs/core": "9.38.1",

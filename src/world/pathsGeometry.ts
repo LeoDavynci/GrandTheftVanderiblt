@@ -74,3 +74,64 @@ export function appendMesh(a: MeshData, b: MeshData): void {
   for (const v of b.positions) a.positions.push(v);
   for (const i of b.indices) a.indices.push(i + base);
 }
+
+export interface ChunkPiece { cx: number; cz: number; points: Pt[] }
+
+// Splits a polyline at chunk boundaries (size S). Cut points are exact, so neighbours share the same end point and
+// the offset ribbons meet edge to edge. A segment lying on a boundary goes to the higher chunk (floor rule).
+export function clipPolylineToChunks(points: Pt[], S: number): ChunkPiece[] {
+  const out: ChunkPiece[] = [];
+  let cur: ChunkPiece | null = null;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const [ax, az] = points[i]!, [bx, bz] = points[i + 1]!;
+    const ts = [0, 1];
+    for (const [a, b] of [[ax, bx], [az, bz]] as const) {
+      if (a === b) continue;
+      const lo = Math.min(a, b), hi = Math.max(a, b);
+      for (let k = Math.floor(lo / S) + 1; k * S < hi; k++) ts.push((k * S - a) / (b - a));
+    }
+    ts.sort((p, q) => p - q);
+    let prev: Pt = [ax, az];
+    for (let j = 1; j < ts.length; j++) {
+      if (ts[j]! <= ts[j - 1]!) continue;
+      const t = ts[j]!;
+      let nx = ax + (bx - ax) * t, nz = az + (bz - az) * t;
+      if (t === 1) { nx = bx; nz = bz; }
+      else { // snap the crossed axis to the exact boundary
+        const rx = Math.round(nx / S) * S, rz = Math.round(nz / S) * S;
+        if (Math.abs(nx - rx) < 1e-9 * Math.max(1, Math.abs(rx))) nx = rx;
+        if (Math.abs(nz - rz) < 1e-9 * Math.max(1, Math.abs(rz))) nz = rz;
+      }
+      const cx = Math.floor((prev[0] + nx) / 2 / S), cz = Math.floor((prev[1] + nz) / 2 / S);
+      if (!cur || cur.cx !== cx || cur.cz !== cz) { cur = { cx, cz, points: [prev] }; out.push(cur); }
+      cur.points.push([nx, nz]);
+      prev = [nx, nz];
+    }
+  }
+  return out;
+}
+
+// Sutherland-Hodgman against the chunk square. Open ring in, open ring out (empty if fully outside).
+// shortcut: concave polygons can leave zero-width bridges along the cut, harmless for area and earcut.
+export function clipPolygonToChunk(ring: Pt[], cx: number, cz: number, S: number): Pt[] {
+  let p = dedupe(ring);
+  if (p.length > 1 && p[0]![0] === p[p.length - 1]![0] && p[0]![1] === p[p.length - 1]![1]) p.pop();
+  const x0 = cx * S, z0 = cz * S;
+  const edges: { in: (q: Pt) => boolean; at: (a: Pt, b: Pt) => Pt }[] = [
+    { in: (q) => q[0] >= x0, at: (a, b) => [x0, a[1] + (b[1] - a[1]) * (x0 - a[0]) / (b[0] - a[0])] },
+    { in: (q) => q[0] <= x0 + S, at: (a, b) => [x0 + S, a[1] + (b[1] - a[1]) * (x0 + S - a[0]) / (b[0] - a[0])] },
+    { in: (q) => q[1] >= z0, at: (a, b) => [a[0] + (b[0] - a[0]) * (z0 - a[1]) / (b[1] - a[1]), z0] },
+    { in: (q) => q[1] <= z0 + S, at: (a, b) => [a[0] + (b[0] - a[0]) * (z0 + S - a[1]) / (b[1] - a[1]), z0 + S] },
+  ];
+  for (const e of edges) {
+    const next: Pt[] = [];
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i]!, b = p[(i + 1) % p.length]!;
+      if (e.in(b)) { if (!e.in(a)) next.push(e.at(a, b)); next.push(b); }
+      else if (e.in(a)) next.push(e.at(a, b));
+    }
+    p = next;
+    if (!p.length) break;
+  }
+  return p.length >= 3 ? p : [];
+}

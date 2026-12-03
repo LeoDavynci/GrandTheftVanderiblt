@@ -22,5 +22,5 @@ export const CONFIG = {
   },
   terrain: { manifest: "/world/terrain.json", color: [0.3, 0.5, 0.25], buildingSkirt: 4 },
   save: { key: "vandy-game-save-v1", intervalSec: 30 },
-  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [120, 300, 700], benchLodFar: [60, 150] },
+  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [120, 260, 380], benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
 } as const;
