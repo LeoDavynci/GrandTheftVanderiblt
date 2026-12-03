@@ -1,0 +1,9 @@
+node_modules
+dist
+data/*
+!data/.gitkeep
+public/world/*
+!public/world/.gitkeep
+tests/e2e/out
+.DS_Store
+tools/python/.venv

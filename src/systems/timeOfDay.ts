@@ -1,0 +1,20 @@
+import { CONFIG } from "../core/config";
+import type { EventBus } from "../core/events";
+import type { System } from "../core/game";
+
+/** Advance an hour-of-day (0..24) by dt real seconds, wrapping at 24. */
+export const advanceHour = (hour: number, dt: number, dayMinutes: number): number =>
+  (hour + (dt * 24) / (dayMinutes * 60)) % 24;
+
+// Owns the game clock and tells the UI about it. Lighting (P2-1) will read the same hour later.
+export class TimeOfDay implements System {
+  private lastMinute = -1;
+
+  constructor(private events: EventBus, public hour: number = CONFIG.time.startHour) {}
+
+  update(dt: number): void {
+    this.hour = advanceHour(this.hour, dt, CONFIG.time.dayLengthMinutes);
+    const minute = Math.floor(this.hour * 60);
+    if (minute !== this.lastMinute) { this.lastMinute = minute; this.events.emit("timeChanged", { hour: this.hour }); }
+  }
+}

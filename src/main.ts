@@ -1,0 +1,48 @@
+import { Color3, Color4, HemisphericLight, MeshBuilder, StandardMaterial, Vector3 } from "@babylonjs/core";
+import { SPAWN } from "../shared/world";
+import { CONFIG } from "./core/config";
+import { Game } from "./core/game";
+import { Input } from "./core/input";
+import { Walker } from "./player/walker";
+import { DebugOverlay } from "./ui/debugOverlay";
+import { loadBuildings } from "./world/buildings";
+import { loadSave } from "./core/save";
+import { Hud } from "./ui/hud";
+import { LoadingScreen } from "./ui/loading";
+import { Menus } from "./ui/menus";
+import { LandmarkDiscovery } from "./systems/landmarks";
+import { TimeOfDay } from "./systems/timeOfDay";
+
+const canvas = document.getElementById("game") as HTMLCanvasElement;
+const game = new Game(canvas);
+const { scene } = game;
+
+// Placeholder world until terrain chunks land (P1-2): flat ground, sky color, light.
+scene.clearColor = new Color4(0.55, 0.75, 0.95, 1);
+new HemisphericLight("sun", new Vector3(0.3, 1, 0.2), scene);
+
+const ground = MeshBuilder.CreateGround("ground", { width: 2000, height: 2000 }, scene);
+const mat = new StandardMaterial("grass", scene);
+mat.diffuseColor = new Color3(0.3, 0.5, 0.25);
+ground.material = mat;
+ground.checkCollisions = true;
+
+const input = new Input(canvas);
+const walker = game.add(new Walker(scene, input, { x: SPAWN.x, y: 0, z: SPAWN.z }));
+game.add(new DebugOverlay(game.engine, scene, input, game.events, {
+  position: () => ({ x: walker.body.position.x, y: walker.body.position.y - CONFIG.student.height / 2, z: walker.body.position.z }),
+}));
+if (import.meta.env.DEV) Object.assign(window, { game, walker }); // console debugging only
+new LoadingScreen(game.events);
+game.add(new Hud(game.events));
+const save = loadSave();
+game.add(new Menus(game.events, save, canvas));
+const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
+game.add(new TimeOfDay(game.events, save.timeOfDay));
+walker.sensitivityScale = save.settings.sensitivity;
+walker.setFirstPerson(save.settings.firstPerson, true);
+game.events.on("settingsChanged", (s) => { walker.sensitivityScale = s.sensitivity; });
+game.events.emit("modeChanged", { mode: "student" });
+game.events.emit("loadProgress", { done: 0, total: 1 });
+void loadBuildings(scene, (b) => discovery.setBuildings(b)).finally(() => game.events.emit("loadProgress", { done: 1, total: 1 }));
+game.start();

@@ -1,0 +1,30 @@
+// Typed event bus so systems never import each other. Add events to GameEvents as systems appear.
+export interface GameEvents {
+  modeChanged: { mode: "student" | "scooter" | "squirrel" | "drone" };
+  hijack: { by: "player"; victimId: string };
+  heatChanged: { level: 0 | 1 | 2 | 3 };
+  timeChanged: { hour: number };
+  hijackProgress: { t: number }; // 0 hides the ring, 1 is complete
+  landmarkFound: { id: string; name: string };
+  loadProgress: { done: number; total: number };
+  busted: Record<string, never>;
+  pauseChanged: { paused: boolean };
+  settingsChanged: { sensitivity: number; volume: number; firstPerson: boolean };
+}
+
+type Handler<T> = (payload: T) => void;
+
+export class EventBus {
+  private handlers = new Map<keyof GameEvents, Handler<never>[]>();
+
+  on<K extends keyof GameEvents>(type: K, fn: Handler<GameEvents[K]>): () => void {
+    const list = this.handlers.get(type) ?? [];
+    this.handlers.set(type, list);
+    list.push(fn as Handler<never>);
+    return () => { list.splice(list.indexOf(fn as Handler<never>), 1); };
+  }
+
+  emit<K extends keyof GameEvents>(type: K, payload: GameEvents[K]): void {
+    this.handlers.get(type)?.slice().forEach((fn) => (fn as Handler<GameEvents[K]>)(payload));
+  }
+}

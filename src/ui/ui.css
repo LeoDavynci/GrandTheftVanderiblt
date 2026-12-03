@@ -1,0 +1,37 @@
+/* Tokens come from the open-design "hud" system, darkened. Mockup: docs/ui/ui-mockup.html */
+#ui {
+  --bg: #040509; --surface: #0a0d14; --fg: #e8edf5; --fg-2: #aeb8c8; --muted: #7a8599;
+  --border: #1a2030; --border-soft: #121722; --accent: #4f86d6; --accent-on: #030610;
+  --warn: #e0a820; --danger: #e5566b; --success: #2fae5e;
+  --font: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --panel: color-mix(in oklab, var(--bg), transparent 15%);
+  position: fixed; inset: 0; pointer-events: none; font: 14px/1.45 var(--font); color: var(--fg);
+}
+#ui * { box-sizing: border-box; }
+#ui [hidden] { display: none !important; }
+.u-panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; backdrop-filter: blur(6px); }
+.u-lbl { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.u-val { font-size: 16px; }
+.u-abs { position: absolute; }
+.u-kbd { font-size: 11px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; background: var(--surface); }
+.u-heat { display: flex; gap: 4px; margin-top: 4px; justify-content: flex-end; }
+.u-heat i { width: 26px; height: 8px; border-radius: 2px; background: var(--border); }
+.u-heat i.on { background: var(--warn); } .u-heat i.hot { background: var(--danger); }
+.u-ring { --t: 0; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--accent) calc(var(--t) * 360deg), var(--border) 0); }
+.u-ring b { width: 68px; height: 68px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; font-size: 20px; }
+.u-toast { transition: opacity .25s, transform .25s; } .u-toast.out { opacity: 0; transform: translateY(8px); }
+.u-screen { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: auto; background: color-mix(in oklab, var(--bg), transparent 30%); }
+.u-screen.solid { background: var(--bg); }
+.u-card { width: min(460px, 90vw); padding: 24px; }
+.u-btn { display: block; width: 100%; text-align: left; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin-top: 8px; cursor: pointer; }
+.u-btn:hover, .u-btn:focus-visible { background: var(--accent); color: var(--accent-on); border-color: var(--accent); outline: none; font-weight: 700; }
+.u-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border-soft); }
+.u-row input[type=range] { width: 180px; accent-color: var(--accent); }
+.u-bar { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.u-bar b { display: block; height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+.u-found { color: var(--success); font-size: 11px; } .u-lost { color: var(--muted); font-size: 11px; }
+.u-credits { white-space: pre-wrap; max-height: 50vh; overflow: auto; font-size: 12px; color: var(--fg-2); }
+.u-fade { transition: opacity var(--fade, .4s); } .u-fade.out { opacity: 0; pointer-events: none; }
+.u-busted { font-size: 56px; color: var(--danger); letter-spacing: -.02em; }
+@media (prefers-reduced-motion: reduce) { #ui * { transition: none !important; } }

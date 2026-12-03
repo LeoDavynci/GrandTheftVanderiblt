@@ -1,0 +1,137 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Vandy Game UI</title><style>
+/* design-systems/hud/tokens.css
+ * Structured token bindings for HUD.
+ * HUD interface language with dark transparent panels, cyan telemetry, and compact status readouts.
+ */
+
+:root {
+  --bg: #040509;
+  --surface: #0a0d14;
+  --surface-warm: #1b2233;
+  --fg: #e8edf5;
+  --fg-2: #aeb8c8;
+  --muted: #7a8599;
+  --meta: #60a5fa;
+  --border: #1a2030;
+  --border-soft: #121722;
+  --accent: #4f86d6;
+  --accent-on: #06101d;
+  --accent-hover: color-mix(in oklab, var(--accent), black 8%);
+  --accent-active: color-mix(in oklab, var(--accent), black 14%);
+  --success: #2fae5e;
+  --warn: #e0a820;
+  --danger: #e5566b;
+  --font-display: "IBM Plex Mono", ui-monospace, monospace;
+  --font-body: "IBM Plex Mono", ui-monospace, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 28px;
+  --text-3xl: 40px;
+  --text-4xl: 56px;
+  --leading-body: 1.45;
+  --leading-tight: 1.06;
+  --tracking-display: -0.025em;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --section-y-desktop: 80px;
+  --section-y-tablet: 60px;
+  --section-y-phone: 42px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 9999px;
+  --elev-flat: none;
+  --elev-ring: 0 0 0 1px var(--border);
+  --elev-raised: 0 24px 72px rgba(0, 0, 0, 0.42);
+  --focus-ring: 0 0 0 4px rgba(96, 165, 250, 0.28);
+  --motion-fast: 100ms;
+  --motion-base: 180ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --container-max: 1280px;
+  --container-gutter-desktop: 36px;
+  --container-gutter-tablet: 24px;
+  --container-gutter-phone: 16px;
+}
+</style></head><body>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--text-base)/var(--leading-body) var(--font-body);padding:var(--space-8)}
+h1{font-size:var(--text-2xl);margin:0 0 var(--space-1);letter-spacing:var(--tracking-display)}
+.sub{color:var(--muted);margin:0 0 var(--space-8)}
+h2{font-size:var(--text-sm);letter-spacing:.14em;text-transform:uppercase;color:var(--meta);margin:var(--space-8) 0 var(--space-3)}
+.screen{position:relative;aspect-ratio:16/9;max-width:1100px;border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;background:linear-gradient(180deg,color-mix(in oklab,var(--meta),var(--bg) 55%) 0%,color-mix(in oklab,var(--success),var(--bg) 70%) 62%,color-mix(in oklab,var(--success),var(--bg) 85%) 100%)}
+.panel{background:color-mix(in oklab,var(--bg),transparent 25%);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);backdrop-filter:blur(6px)}
+.lbl{font-size:var(--text-xs);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.val{font-size:var(--text-lg);color:var(--fg)}
+.abs{position:absolute}
+kbd{font:inherit;font-size:var(--text-xs);border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;padding:1px 6px;background:var(--surface);color:var(--fg)}
+.heat{display:flex;gap:var(--space-1);margin-top:var(--space-1)}
+.heat i{width:26px;height:8px;border-radius:2px;background:var(--border)}
+.heat i.on{background:var(--warn)} .heat i.hot{background:var(--danger)}
+.ring{width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--accent) 0 62%,var(--border) 0);display:grid;place-items:center}
+.ring b{width:68px;height:68px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:var(--text-xl)}
+.btn{display:block;width:100%;text-align:left;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-2)}
+.btn.on{background:var(--accent);color:var(--accent-on);border-color:var(--accent);font-weight:700}
+.center{display:grid;place-items:center;height:100%}
+.bar{height:6px;border-radius:3px;background:var(--border);overflow:hidden}.bar>b{display:block;height:100%;width:64%;background:var(--accent)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:var(--space-4);padding:var(--space-3) 0;border-bottom:1px solid var(--border-soft)}
+.tag{font-size:var(--text-xs);color:var(--success)}.tag.no{color:var(--muted)}
+.focus{outline:none;box-shadow:var(--focus-ring)}
+</style>
+<h1>Vandy Game UI</h1>
+<p class="sub">HUD, pause menu, loading screen, landmark log. Dark translucent panels, mono type, one accent. Heat uses --warn then --danger. Placeholder sky only; no Vanderbilt marks.</p>
+
+<h2>1 · In-game HUD (student, third person)</h2>
+<div class="screen">
+  <div class="abs panel" style="top:16px;left:16px"><div class="lbl">Mode</div><div class="val">STUDENT</div></div>
+  <div class="abs panel" style="top:16px;right:16px;text-align:right"><div class="lbl">Heat 2 · Reported</div><div class="heat" style="justify-content:flex-end"><i class="on"></i><i class="on"></i><i></i></div><div class="lbl" style="margin-top:6px;color:var(--warn)">Campus safety dispatched</div></div>
+  <div class="abs panel" style="top:16px;left:50%;transform:translateX(-50%);text-align:center"><div class="lbl">4:12 PM</div></div>
+  <div class="abs" style="left:50%;top:46%;transform:translate(-50%,-50%)"><div class="ring"><b>E</b></div><div class="lbl" style="text-align:center;margin-top:6px">Hijacking scooter</div></div>
+  <div class="abs panel" style="bottom:16px;left:16px"><div class="lbl">Controls</div><div style="font-size:var(--text-sm)"><kbd>WASD</kbd> move &nbsp;<kbd>Shift</kbd> sprint &nbsp;<kbd>V</kbd> view &nbsp;<kbd>E</kbd> interact</div></div>
+  <div class="abs panel" style="bottom:16px;right:16px;max-width:300px"><div class="lbl">New landmark</div><div class="val">Kirkland Hall</div><div style="font-size:var(--text-sm);color:var(--fg-2)">Discovered. Open the log with L.</div></div>
+</div>
+
+<h2>2 · Pause menu</h2>
+<div class="screen"><div class="center" style="background:color-mix(in oklab,var(--bg),transparent 35%)"><div class="panel" style="width:340px;padding:var(--space-6)">
+  <div class="lbl" style="margin-bottom:var(--space-3)">Paused</div>
+  <button class="btn on">Resume</button><button class="btn">Landmark log</button><button class="btn">Settings</button><button class="btn">Credits</button>
+  <div class="lbl" style="margin-top:var(--space-3)">Esc to resume</div></div></div></div>
+
+<h2>2b · Settings</h2>
+<div class="screen"><div class="center" style="background:color-mix(in oklab,var(--bg),transparent 35%)"><div class="panel" style="width:460px;padding:var(--space-6)">
+  <div class="lbl">Settings</div>
+  <div class="row"><span>Look sensitivity</span><div class="bar" style="width:180px"><b style="width:50%"></b></div></div>
+  <div class="row"><span>Volume</span><div class="bar" style="width:180px"><b style="width:70%"></b></div></div>
+  <div class="row"><span>Default view</span><kbd>Third person</kbd></div>
+  <button class="btn on" style="margin-top:var(--space-4)">Back</button></div></div></div>
+
+<h2>3 · Loading screen</h2>
+<div class="screen"><div class="center" style="background:var(--bg)"><div style="width:420px">
+  <div style="font-size:var(--text-3xl);letter-spacing:var(--tracking-display);line-height:var(--leading-tight)">Vandy Game</div>
+  <div class="lbl" style="margin:var(--space-2) 0 var(--space-6)">Unofficial fan project</div>
+  <div class="bar"><b></b></div>
+  <div class="row" style="border:0"><span class="lbl">Loading chunks 9 / 14</span><span class="lbl">64%</span></div>
+  <div style="color:var(--fg-2);font-size:var(--text-sm)">Tip: squirrels have the right of way.</div></div></div></div>
+
+<h2>4 · Landmark log</h2>
+<div class="screen"><div class="center" style="background:color-mix(in oklab,var(--bg),transparent 35%)"><div class="panel" style="width:560px;padding:var(--space-6)">
+  <div class="lbl">Landmark log · 3 / 7</div>
+  <div class="row"><div><div class="val">Kirkland Hall</div><div style="font-size:var(--text-sm);color:var(--fg-2)">One short fact appears here once found.</div></div><span class="tag">Found</span></div>
+  <div class="row"><div><div class="val">Heard Library</div><div style="font-size:var(--text-sm);color:var(--fg-2)">One short fact appears here once found.</div></div><span class="tag">Found</span></div>
+  <div class="row"><div><div class="val">Rand Hall</div><div style="font-size:var(--text-sm);color:var(--fg-2)">One short fact appears here once found.</div></div><span class="tag">Found</span></div>
+  <div class="row"><div class="val" style="color:var(--muted)">???</div><span class="tag no">Undiscovered</span></div>
+  <button class="btn on" style="margin-top:var(--space-4)">Back</button></div></div></div>
+
+<h2>5 · Busted (fade card)</h2>
+<div class="screen"><div class="center" style="background:var(--bg)"><div style="text-align:center"><div style="font-size:var(--text-4xl);color:var(--danger);letter-spacing:var(--tracking-display)">BUSTED</div><div class="lbl">Scooter returned. Heat cleared.</div></div></div></div>
+</body></html>
