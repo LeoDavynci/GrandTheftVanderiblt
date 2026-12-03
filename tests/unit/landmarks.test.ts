@@ -15,7 +15,10 @@ describe("distToFootprint", () => {
 });
 
 describe("landmarksInRange", () => {
-  const fps = new Map([["kirkland", square], ["rand", square.map(([x, z]) => [x + 100, z] as const)]]);
+  const fps = new Map<string, readonly (readonly [number, number])[]>([
+    ["kirkland", square],
+    ["rand", [[100, 0], [110, 0], [110, 10], [100, 10]]],
+  ]);
   it("returns only near, undiscovered landmarks", () => {
     expect(landmarksInRange(12, 5, 15, fps, new Set())).toEqual(["kirkland"]);
     expect(landmarksInRange(12, 5, 15, fps, new Set(["kirkland"]))).toEqual([]);
