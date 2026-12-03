@@ -1,8 +1,10 @@
-import { Effect, Mesh, MeshBuilder, Scene, ShaderMaterial, Vector2, Vector3 } from "@babylonjs/core";
+import { Effect, Mesh, MeshBuilder, Scene, ShaderMaterial, Vector2, Vector3, Vector4 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { CloudLook, Rgb } from "./sky";
+import { starVisibility } from "./nightMath";
 
 const K = CONFIG.sky;
+const N = CONFIG.night;
 
 Effect.ShadersStore["skyDomeVertexShader"] = `
 precision highp float;
@@ -33,6 +35,12 @@ uniform vec2 cloudWind;
 uniform float cloudCoverage;
 uniform float cloudSoft;
 uniform vec2 cloudFade;
+uniform float starAmt;
+uniform vec4 starCfg; // cell, density, brightness, twinkle speed
+uniform vec3 moonDir;
+uniform vec3 moonColor;
+uniform vec3 moonCfg; // disc cosine, halo power, halo strength
+uniform float moonAmt;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -44,12 +52,33 @@ float fbm(vec2 p) {
   for (int i = 0; i < 4; i++) { v += a * vnoise(p); p = p * 2.03 + 17.0; a *= 0.5; }
   return v;
 }
+float hash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 void main() {
   vec3 d = normalize(vDir);
   float h = max(d.y, 0.0);
   vec3 col = mix(horizon, zenith, pow(h, 0.55));
   float s = max(dot(d, sunDir), 0.0);
   col += sunColor * (pow(s, discPower) * 3.0 + pow(s, haloPower) * haloStrength);
+  if (starAmt > 0.01 && d.y > ${N.starMinY.toFixed(3)}) {
+    // Stars: one jittered point per cell of a grid over the direction, stretched flatter toward the horizon.
+    vec3 g = d * starCfg.x;
+    vec3 id = floor(g);
+    vec3 f = fract(g) - 0.5;
+    float r = hash3(id);
+    if (r < starCfg.y) {
+      vec3 off = (vec3(hash3(id + 1.7), hash3(id + 5.3), hash3(id + 9.1)) - 0.5) * 0.6;
+      float dist = length(f - off);
+      float tw = 0.65 + 0.35 * sin(time * starCfg.w + r * 80.0);
+      float b = smoothstep(0.16, 0.0, dist) * tw * (0.5 + r / starCfg.y * 0.5);
+      col += vec3(0.85, 0.9, 1.0) * b * starCfg.z * starAmt * smoothstep(0.03, 0.25, d.y);
+    }
+  }
+  if (moonAmt > 0.01) {
+    float m = max(dot(d, moonDir), 0.0);
+    float disc = smoothstep(moonCfg.x, moonCfg.x + 0.00015, m);
+    col = mix(col, moonColor * 1.6, disc * moonAmt);
+    col += moonColor * pow(m, moonCfg.y) * moonCfg.z * moonAmt;
+  }
   if (cloudOpacity > 0.01 && d.y > cloudFade.x) {
     vec2 p = d.xz / (d.y + 0.15) * cloudScale + cloudWind * time;
     float n = fbm(p);
@@ -77,7 +106,7 @@ export class SkyDome {
     this.mesh.alwaysSelectAsActiveMesh = true;
     this.mat = new ShaderMaterial("skyDome", scene, "skyDome", {
       attributes: ["position"],
-      uniforms: ["worldViewProjection", "horizon", "zenith", "sunDir", "sunColor", "discPower", "haloPower", "haloStrength", "time", "cloudLight", "cloudShade", "cloudOpacity", "cloudScale", "cloudWind", "cloudCoverage", "cloudSoft", "cloudFade"],
+      uniforms: ["worldViewProjection", "horizon", "zenith", "sunDir", "sunColor", "discPower", "haloPower", "haloStrength", "time", "cloudLight", "cloudShade", "cloudOpacity", "cloudScale", "cloudWind", "cloudCoverage", "cloudSoft", "cloudFade", "starAmt", "starCfg", "moonDir", "moonColor", "moonCfg", "moonAmt"],
     });
     this.mat.backFaceCulling = false;
     this.mat.fogEnabled = false;
@@ -90,6 +119,11 @@ export class SkyDome {
     this.mat.setFloat("cloudCoverage", C.coverage);
     this.mat.setFloat("cloudSoft", C.softness);
     this.mat.setVector2("cloudFade", new Vector2(...C.horizonFade));
+    this.mat.setVector4("starCfg", new Vector4(N.starCell, N.starDensity, N.starBright, N.starTwinkle));
+    this.mat.setVector3("moonColor", new Vector3(...N.moonColor));
+    this.mat.setVector3("moonCfg", new Vector3(N.moonSize, N.moonHalo, N.moonHaloStrength));
+    this.mat.setFloat("starAmt", 0);
+    this.mat.setFloat("moonAmt", 0);
     this.mesh.material = this.mat;
   }
 
@@ -106,5 +140,10 @@ export class SkyDome {
     this.mat.setVector3("zenith", new Vector3(...zenith));
     this.mat.setVector3("sunDir", new Vector3(...toSun));
     this.mat.setVector3("sunColor", sunVisible ? new Vector3(...sunColor) : Vector3.Zero());
+    // Night extras are derived here, so no new call is needed: stars from zenith darkness, moon when the sun is hidden.
+    const stars = starVisibility(zenith);
+    this.mat.setFloat("starAmt", stars);
+    this.mat.setVector3("moonDir", new Vector3(...toSun));
+    this.mat.setFloat("moonAmt", sunVisible ? 0 : stars);
   }
 }

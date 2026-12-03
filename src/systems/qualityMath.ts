@@ -1,0 +1,18 @@
+// Pure quality tier picking. The browser reads happen in systems/quality.ts.
+import { CONFIG } from "../core/config";
+
+export type Tier = "low" | "medium" | "high";
+export const TIERS: readonly Tier[] = ["low", "medium", "high"];
+const Q = CONFIG.quality;
+
+export const parseTier = (v: unknown): Tier | null => (typeof v === "string" && (TIERS as readonly string[]).includes(v) ? (v as Tier) : null);
+
+/** URL override beats the saved choice, which beats the hardware guess. Unknown memory is not held against the machine. */
+export function pickTier(o: { urlParam?: string | null; saved?: string | null; cores?: number; memGb?: number }): Tier {
+  const forced = parseTier(o.urlParam) ?? parseTier(o.saved);
+  if (forced) return forced;
+  const cores = o.cores ?? Q.highCores, mem = o.memGb ?? Q.highMemGb;
+  if (cores <= Q.lowCores || mem <= Q.lowMemGb) return "low";
+  if (cores >= Q.highCores && mem >= Q.highMemGb) return "high";
+  return "medium";
+}

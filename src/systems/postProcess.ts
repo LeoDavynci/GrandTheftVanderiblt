@@ -1,5 +1,6 @@
 import { Camera, Color4, ColorCurves, DefaultRenderingPipeline, ImageProcessingConfiguration, Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { bloomFor, exposureFor } from "../world/nightMath";
 
 const P = CONFIG.postProcess;
 const NAME = "defaultPipeline";
@@ -8,6 +9,7 @@ const NAME = "defaultPipeline";
 export class PostProcess {
   enabled = false;
   private pipeline: DefaultRenderingPipeline | null = null;
+  private night = 0;
 
   constructor(private scene: Scene, private camera: Camera) {
     this.setEnabled(P.enabled);
@@ -45,5 +47,17 @@ export class PostProcess {
       ip.colorCurves = c;
     }
     this.pipeline = p;
+    this.setNight(this.night);
+  }
+
+  /** 0 by day, 1 at full night: lowers the bloom threshold, raises bloom weight and exposure. */
+  setNight(amount: number): void {
+    this.night = amount;
+    const p = this.pipeline;
+    if (!p) return;
+    const b = bloomFor(amount);
+    p.bloomThreshold = b.threshold;
+    p.bloomWeight = b.weight;
+    p.imageProcessing.exposure = exposureFor(amount);
   }
 }

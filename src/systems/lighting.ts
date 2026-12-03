@@ -3,6 +3,7 @@ import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { isShadowCaster, isShadowReceiver } from "./shadowRules";
 import { cloudLook, skyState } from "../world/sky";
+import { hazeColor, NEUTRAL_EFFECTS, sunFacing, type WeatherEffects } from "../world/weatherMath";
 import { SkyDome } from "../world/skyDome";
 import type { TimeOfDay } from "./timeOfDay";
 
@@ -20,8 +21,10 @@ export class Lighting implements System {
   private since = REFRESH_SEC;
   private dome: SkyDome;
   private elapsed = 0;
+  private wx: WeatherEffects = NEUTRAL_EFFECTS;
 
-  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3) {
+  /** shadowScale and cascades come from the quality tier and only apply at construction. */
+  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, shadowScale = 1, cascades: number = F.cascadeCount) {
     this.ambient = new HemisphericLight("ambient", new Vector3(0, 1, 0), scene);
     this.ambient.groundColor = new Color3(...L.groundColor);
     this.sun = new DirectionalLight("sun", new Vector3(0, -1, 0), scene);
@@ -34,8 +37,8 @@ export class Lighting implements System {
     // Cascades follow the active camera; with no camera yet (or cascades off) use the single follow-player map.
     let sg: ShadowGenerator;
     if (F.cascades && scene.activeCamera) {
-      const c = new CascadedShadowGenerator(F.cascadeMapSize, this.sun);
-      c.numCascades = F.cascadeCount;
+      const c = new CascadedShadowGenerator(Math.round(F.cascadeMapSize * shadowScale), this.sun);
+      c.numCascades = Math.max(2, cascades); // Babylon needs at least 2 cascades
       c.lambda = F.cascadeLambda;
       c.shadowMaxZ = F.cascadeDistance;
       c.stabilizeCascades = true; // stops shimmer when the camera turns
@@ -44,7 +47,7 @@ export class Lighting implements System {
       sg = c;
       this.cascaded = true;
     } else {
-      sg = new ShadowGenerator(L.shadowMapSize, this.sun);
+      sg = new ShadowGenerator(Math.round(L.shadowMapSize * shadowScale), this.sun);
       sg.bias = L.shadowBias;
       sg.normalBias = L.normalBias;
     }
@@ -99,18 +102,29 @@ export class Lighting implements System {
     return m;
   }
 
+  /** Weather multipliers from the Weather system; they take effect on the next apply (every frame). */
+  setWeather(w: WeatherEffects): void { this.wx = w; }
+
   private apply(): void {
     const s = skyState(this.time.hour);
     const d = new Vector3(-s.toLight[0], -s.toLight[1], -s.toLight[2]);
     this.sun.direction.copyFrom(d);
-    this.sun.intensity = s.sunIntensity;
+    const wx = this.wx;
+    this.sun.intensity = s.sunIntensity * wx.sunMul;
     this.sun.diffuse = new Color3(...s.sunColor);
     this.sun.specular = new Color3(0, 0, 0);
-    this.ambient.intensity = s.ambient;
+    this.ambient.intensity = s.ambient * wx.ambientMul;
     this.ambient.diffuse = new Color3(...s.ambientColor);
-    const sky = new Color3(...s.sky);
-    this.scene.clearColor.set(sky.r, sky.g, sky.b, 1);
-    this.scene.fogColor = sky;
+    // Fog matches the dome horizon so far buildings fade into the sky; looking toward the sun it lifts and warms.
+    const horizon = hazeColor(s.sky, s.sunColor, 0, wx.fogGrey);
+    const zenith = hazeColor(s.zenith, s.sunColor, 0, wx.fogGrey * 0.7);
+    const fwd = this.scene.activeCamera?.getForwardRay(1).direction;
+    const facing = fwd ? sunFacing([fwd.x, fwd.y, fwd.z], s.toSun, s.elevationDeg) : 0;
+    const fog = hazeColor(s.sky, s.sunColor, facing, wx.fogGrey);
+    this.scene.clearColor.set(horizon[0], horizon[1], horizon[2], 1);
+    this.scene.fogColor.set(fog[0], fog[1], fog[2]);
+    this.scene.fogStart = CONFIG.fog.start * wx.fogDistMul;
+    this.scene.fogEnd = CONFIG.fog.end * wx.fogDistMul;
     // Windows and lamp heads glow once the sun is low. Materials with metadata.glow opt in; there are only a handful.
     const night = 1 - Math.min(1, Math.max(0, (s.elevationDeg + 3) / 9));
     for (const m of this.scene.materials) {
@@ -121,8 +135,11 @@ export class Lighting implements System {
       if (sm.emissiveTexture) sm.emissiveTexture.level = night;
       else sm.emissiveColor.set(g[0]! * night, g[1]! * night, g[2]! * night);
     }
-    this.dome.setClouds(cloudLook(s, CONFIG.clouds.nightOpacity, CONFIG.clouds.sunsetTint));
-    this.dome.set(s.sky, s.zenith, s.toSun, s.sunColor, s.elevationDeg > -2);
+    const cl = cloudLook(s, CONFIG.clouds.nightOpacity, CONFIG.clouds.sunsetTint);
+    // Overcast: clouds go grey and dense (shortcut: tint and opacity only, the dome has no coverage setter).
+    const dull = (c: [number, number, number], k: number): [number, number, number] => hazeColor(c, c, 0, wx.cloud * k);
+    this.dome.setClouds({ light: dull(cl.light, 0.7), shade: dull(cl.shade, 0.5), opacity: Math.min(1, cl.opacity * (1 + wx.cloud * 0.5)) });
+    this.dome.set(horizon, zenith, s.toSun, s.sunColor, s.elevationDeg > -2 && wx.cloud < 0.9);
   }
 
   update(dt: number): void {

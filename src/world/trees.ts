@@ -5,6 +5,7 @@ import { InstanceSet } from "../props/instanceSet";
 import { writeMatrix } from "../props/instanceLod";
 import { treeHitsBuilding } from "../props/treeClearance";
 import { inPlayZone } from "../../shared/playZone";
+import { createFoliageMaterial } from "./foliageMaterial";
 
 export interface TreesJson {
   trees: { x: number; z: number; height: number; crownRadius: number }[];
@@ -12,8 +13,8 @@ export interface TreesJson {
 }
 type HeightAt = (x: number, z: number) => number;
 
-const TRUNK: [number, number, number] = [0.4, 0.28, 0.18];
-const LEAF: [number, number, number][] = [[0.22, 0.45, 0.2], [0.3, 0.52, 0.22], [0.18, 0.38, 0.18], [0.45, 0.5, 0.2]]; // color variants
+const TRUNK: [number, number, number] = [0.36, 0.28, 0.22];
+const LEAF: [number, number, number][] = [[0.22, 0.45, 0.2], [0.26, 0.5, 0.22], [0.2, 0.4, 0.18], [0.29, 0.5, 0.2]]; // color variants, kept close in red so tinting does not turn trunks red
 const CONIFER: [number, number, number] = [0.1, 0.27, 0.15];
 // Instance color multipliers relative to LEAF[0] (spring light, deep dark) picked by deterministic hash. Autumn colors are separate meshes.
 const SPECIAL: [number, number, number][] = [[1.25, 1.2, 1.1], [0.7, 0.75, 0.8]];
@@ -161,7 +162,7 @@ export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = ()
   return { matrices: m, colors: c };
 }
 
-export async function loadTrees(scene: Scene, heightAt?: HeightAt): Promise<System | null> {
+export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1): Promise<System | null> {
   let data: TreesJson;
   try {
     const res = await fetch("/world/trees.json");
@@ -174,9 +175,10 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt): Promise<Syst
   let footprints: [number, number][][] = [];
   try { footprints = ((await (await fetch("/world/buildings.json")).json()) as { footprint: [number, number][] }[]).map((b) => b.footprint); } catch { /* optional, trees then ignore buildings */ }
   data = { trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, CONFIG.trees.buildingClearFrac)), benches: data.benches.filter((b) => inPlayZone(b.x, b.z)) }; // nothing is built outside the play zone
-  const p = CONFIG.props, mat = levelMaterial(scene);
+  const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage"), benchMat = levelMaterial(scene);
+  let clock = 0;
   const sets: InstanceSet[] = [];
-  const opts = { farDist: p.treeLodFar, nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
+  const opts = { farDist: p.treeLodFar.map((d) => d * lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
   const conifer = data.trees.filter((t) => treeSpecies(t) === "conifer");
   const broad = data.trees.filter((t) => treeSpecies(t) === "broad");
   const groups: [typeof broad, Species, Variant][] = [[conifer, "conifer", "green"]];
@@ -190,7 +192,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt): Promise<Syst
   if (data.benches.length) {
     const m = new Float32Array(data.benches.length * 16), c = new Float32Array(data.benches.length * 4).fill(1);
     data.benches.forEach((b, i) => writeMatrix(m, i, b.x, heightAt?.(b.x, b.z) ?? 0, b.z, b.yaw, 1, 1, 1));
-    sets.push(new InstanceSet(scene, benchLevels(scene, mat), m, c, { farDist: p.benchLodFar, nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec }));
+    sets.push(new InstanceSet(scene, benchLevels(scene, benchMat), m, c, { farDist: p.benchLodFar.map((d) => d * lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec }));
   }
-  return { update: (dt) => sets.forEach((s) => s.update(dt)), dispose: () => sets.forEach((s) => s.dispose()) };
+  return { update: (dt) => { clock += dt; setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => sets.forEach((s) => s.dispose()) };
 }

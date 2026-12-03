@@ -9,6 +9,10 @@ import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
 import { Lighting } from "./systems/lighting";
 import { PostProcess } from "./systems/postProcess";
+import { nightAmount } from "./world/nightMath";
+import { skyState } from "./world/sky";
+import { Quality, resolveTier, tierSettings } from "./systems/quality";
+import { Weather } from "./systems/weather";
 import { loadLamps } from "./world/lamps";
 import { loadStreetProps } from "./world/streetProps";
 import { Rides } from "./systems/rides";
@@ -56,13 +60,19 @@ game.add(new Menus(game.events, save, canvas));
 const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
 game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
 const time = game.add(new TimeOfDay(game.events, save.timeOfDay));
-game.add(new Lighting(scene, time, () => walker.body.position));
+const tier = resolveTier(save.settings.quality);
+const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierSettings(tier).shadowMapMul, tierSettings(tier).cascades));
+const weather = game.add(new Weather(scene, lighting));
+if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | null) => weather.setWeather(k) });
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
 const post = new PostProcess(scene, walker.camera);
 if (import.meta.env.DEV) Object.assign(window, { postFx: (on?: boolean) => post.setEnabled(on ?? !post.enabled) });
+game.add({ update: () => post.setNight(nightAmount(skyState(time.hour).elevationDeg)) }); // bloom and exposure rise after dark
+const quality = new Quality(game.engine, post);
+quality.apply(tier);
 walker.sensitivityScale = save.settings.sensitivity;
 walker.setFirstPerson(save.settings.firstPerson, true);
-game.events.on("settingsChanged", (s) => { walker.sensitivityScale = s.sensitivity; });
+game.events.on("settingsChanged", (s) => { walker.sensitivityScale = s.sensitivity; quality.apply(resolveTier(save.settings.quality)); });
 game.events.emit("modeChanged", { mode: "student" });
 game.events.emit("loadProgress", { done: 0, total: 1 });
 // Terrain first, so paths and trees can be draped on it. Without a baked terrain everything stays on the flat placeholder.
@@ -87,7 +97,7 @@ void loadTerrain(scene).then((terrain) => {
   void loadPathChunks(scene, heightAt).then((layer) => { if (layer) streamer?.addLayer(layer); });
   void loadLamps(scene, heightAt).then((l) => { if (l) game.add(l.system); });
   void loadStreetProps(scene, heightAt).then((s) => { if (s) game.add(s); });
-  void loadTrees(scene, heightAt).then((t) => { if (t) game.add(t); });
+  void loadTrees(scene, heightAt, tierSettings(tier).lodMul).then((t) => { if (t) game.add(t); });
   void loadAmbientLife(scene, heightAt ?? (() => 0), () => walker.body.position, () => time.hour).then((a) => game.add(a));
   void loadCrowd(scene, heightAt ?? (() => 0), () => walker.body.position).then((c) => { if (c) game.add(c); });
 });

@@ -1,4 +1,5 @@
 import { CONFIG } from "./config";
+import type { Tier } from "../systems/qualityMath";
 
 export interface SaveData {
   version: 1;
@@ -8,7 +9,7 @@ export interface SaveData {
   discovered: string[];
   bestRunSec?: number;
   bestSnowScore?: number;
-  settings: { sensitivity: number; volume: number; firstPerson: boolean };
+  settings: { sensitivity: number; volume: number; firstPerson: boolean; quality?: Tier }; // quality unset means pick from hardware
 }
 
 export const defaultSave = (): SaveData => ({

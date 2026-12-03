@@ -1,13 +1,14 @@
-import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, VertexBuffer } from "@babylonjs/core";
+import { Color3, DynamicTexture, Mesh, MeshBuilder, Scene, StandardMaterial, VertexBuffer, Constants } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet } from "../props/instanceSet";
 import { lampPoints, type LampPoint } from "../props/lampPoints";
 import type { PathJson } from "./paths";
+import { poolAlpha } from "./nightMath";
 import { inPlayZone } from "../../shared/playZone";
 
-const L = CONFIG.lamps;
+const L = CONFIG.lamps, N = CONFIG.night;
 type HeightAt = (x: number, z: number) => number;
 
 function paint(m: Mesh, [r, g, b]: readonly [number, number, number]): Mesh {
@@ -75,6 +76,35 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0): Pro
   const poles = levels(scene, "pole"), heads = levels(scene, "head");
   poles.forEach((p) => (p.material = poleMat));
   heads.forEach((h) => (h.material = glow));
+  // One flat disc, thin-instanced under every lamp. Its alpha follows the lamp head emissive level that Lighting already drives.
+  const tex = new DynamicTexture("lampPoolTex", 64, scene, false);
+  const ctx = tex.getContext();
+  const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, "rgba(255,255,255,1)"); grad.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 64, 64); tex.hasAlpha = true; tex.update();
+  const poolMat = new StandardMaterial("lampPool", scene);
+  poolMat.disableLighting = true;
+  poolMat.emissiveColor = new Color3(...N.poolColor);
+  poolMat.opacityTexture = tex;
+  poolMat.alphaMode = Constants.ALPHA_ADD;
+  poolMat.alpha = 0;
+  poolMat.backFaceCulling = false;
+  poolMat.disableDepthWrite = true;
+  poolMat.zOffset = -2;
+  const pool = MeshBuilder.CreateDisc("lampPool", { radius: 1, tessellation: 24 }, scene);
+  pool.rotation.x = Math.PI / 2; pool.bakeCurrentTransformIntoVertices(); // face up
+  pool.material = poolMat; pool.isPickable = false; pool.alwaysSelectAsActiveMesh = true;
+  const pm = new Float32Array(lamps.length * 16);
+  lamps.forEach((l, i) => writeMatrix(pm, i, l.x, heightAt(l.x, l.z) + N.poolLift, l.z, 0, N.poolRadius, 1, N.poolRadius));
+  pool.thinInstanceSetBuffer("matrix", pm, 16, true);
+  pool.setEnabled(false);
+
   const sets = [new InstanceSet(scene, poles, m, colors, opts), new InstanceSet(scene, heads, m, colors, opts)];
-  return { system: { update: (dt) => sets.forEach((s) => s.update(dt)), dispose: () => sets.forEach((s) => s.dispose()) }, glow };
+  const update = (dt: number): void => {
+    sets.forEach((s) => s.update(dt));
+    const a = poolAlpha(glow.emissiveColor.r, L.glow[0]);
+    poolMat.alpha = a;
+    pool.setEnabled(a > 0.01);
+  };
+  return { system: { update, dispose: () => { sets.forEach((s) => s.dispose()); pool.dispose(); poolMat.dispose(); tex.dispose(); } }, glow };
 }

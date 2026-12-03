@@ -4,6 +4,8 @@ import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { writeSave, type SaveData } from "../core/save";
+import { resolveTier } from "../systems/quality";
+import { TIERS, type Tier } from "../systems/qualityMath";
 import { el, uiRoot } from "./dom";
 import { LANDMARKS } from "./landmarks";
 
@@ -73,6 +75,12 @@ export class Menus implements System {
       const cb = el("input", "", "", row);
       cb.type = "checkbox"; cb.checked = this.save.settings.firstPerson;
       cb.onchange = () => { this.save.settings.firstPerson = cb.checked; this.commit(); };
+      const q = el("div", "u-row", "", card);
+      el("span", "", "Quality (shadows and crowd apply on reload)", q);
+      const sel = el("select", "", "", q);
+      for (const t of TIERS) { const o = el("option", "", t, sel); o.value = t; }
+      sel.value = resolveTier(this.save.settings.quality);
+      sel.onchange = () => { this.save.settings.quality = sel.value as Tier; this.commit(); };
       btn("Back", "pause");
     } else if (s === "log") {
       el("div", "u-lbl", `Landmark log · ${this.found.size} / ${LANDMARKS.length}`, card);

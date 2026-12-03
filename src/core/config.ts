@@ -118,6 +118,35 @@ export const CONFIG = {
     pants: [[0.2, 0.23, 0.32], [0.12, 0.12, 0.14], [0.45, 0.38, 0.28], [0.55, 0.58, 0.65]] as const,
     skins: [[1.0, 0.85, 0.72], [0.95, 0.72, 0.55], [0.78, 0.55, 0.38], [0.55, 0.37, 0.25], [0.38, 0.25, 0.17]] as const,
   },
+  weather: {
+    seed: 7, blockHours: 6, rainChance: 0.14, fogChance: 0.08, cloudyChance: 0.2, startHour: 0, // one weather roll per block of game hours
+    transitionSec: 25, // real seconds to blend between kinds
+    sunMul: { cloudy: 0.6, rain: 0.35, fog: 0.5 }, ambientMul: { cloudy: 0.9, rain: 0.8, fog: 0.9 },
+    fogGrey: [0.55, 0.58, 0.62] as const, fogGreyBlend: { cloudy: 0.2, rain: 0.6, fog: 0.75 }, fogDistMul: { cloudy: 0.9, rain: 0.55, fog: 0.3 },
+    cloud: { cloudy: 0.75, rain: 1, fog: 0.8 }, wetRate: 0.05, dryRate: 0.01, wetDarken: 0.25, // wetness moves per second
+    rain: { streaks: 1500, boxXZ: 24, boxY: 18, fall: 22, slant: 4, length: 0.9, width: 0.012, alpha: 0.35 },
+  },
+  quality: {
+    tiers: {
+      low: { shadowMapMul: 0.5, cascades: 1, lodMul: 0.6, post: false, crowdMul: 0.5, scaling: 1.5 },
+      medium: { shadowMapMul: 1, cascades: 2, lodMul: 0.85, post: true, crowdMul: 0.8, scaling: 1.15 },
+      high: { shadowMapMul: 1, cascades: 2, lodMul: 1, post: true, crowdMul: 1, scaling: 1 },
+    },
+    lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
+  },
+  night: {
+    nightFromDeg: 2, nightFullDeg: -8, // sun elevation where night starts and is complete
+    starZenithLum: [0.02, 0.12] as const, // zenith luminance: stars full below the first, gone above the second
+    starCell: 38, starDensity: 0.22, starBright: 1.6, starTwinkle: 2.5, starMinY: 0.03,
+    moonSize: 0.9996, moonHalo: 24, moonHaloStrength: 0.22, moonColor: [0.85, 0.9, 1] as const,
+    bloom: { threshold: 0.55, weight: 0.65 }, exposureBoost: 0.18,
+    poolRadius: 3.2, poolLift: 0.06, poolAlpha: 0.55, poolColor: [1, 0.78, 0.4] as const,
+  },
+  foliage: {
+    texSize: 64, texSeed: 7, texMin: 0.82, texMax: 1, uvScale: 5, // leaf speckle texture, tiles across each crown mesh uvScale times
+    windAmp: 0.02, windSpeed: 1.6, windStart: 0.4, windFull: 1.0, // sway as a fraction of tree height, rad/s, local height (0..1) where bending starts and peaks
+    charShadeLow: 0.8, charShadeHigh: 1.1, // baked per-part vertex shade, bottom to top of each body part
+  },
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   snow: { durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
