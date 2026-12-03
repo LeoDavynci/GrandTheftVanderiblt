@@ -1,0 +1,128 @@
+// Pure building mesh generation: textured walls, flat roofs, and gable roofs from a footprint. No Babylon imports.
+// Axes: +x east, +y up, +z north. Front faces are those where (b-a)x(c-a) points against the normal (Babylon, left handed, front is clockwise).
+export type Pt = readonly [number, number];
+export type Earcut = (data: number[], holes?: number[]) => number[];
+
+export interface MeshData {
+  positions: number[];
+  normals: number[];
+  uvs: number[];
+  colors: number[]; // rgba, only used by roofs
+  indices: number[];
+}
+
+export const emptyMesh = (): MeshData => ({ positions: [], normals: [], uvs: [], colors: [], indices: [] });
+
+/** Signed area in the x,z plane. Positive when the ring runs counter-clockwise seen from +y looking down with +x right, +z up. */
+export function signedArea(ring: readonly Pt[]): number {
+  let a = 0;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) a += (ring[j]![0] * ring[i]![1]) - (ring[i]![0] * ring[j]![1]);
+  return a / 2;
+}
+
+type V = [number, number, number];
+
+function vert(m: MeshData, p: V, n: V, uv: [number, number], rgba?: readonly number[]): number {
+  m.positions.push(...p);
+  m.normals.push(...n);
+  m.uvs.push(...uv);
+  if (rgba) m.colors.push(...rgba);
+  return m.positions.length / 3 - 1;
+}
+
+/** Push a triangle, swapping two indices if needed so its front face looks along n. */
+function tri(m: MeshData, a: number, b: number, c: number, n: V): void {
+  const p = m.positions;
+  const ax = p[b * 3]! - p[a * 3]!, ay = p[b * 3 + 1]! - p[a * 3 + 1]!, az = p[b * 3 + 2]! - p[a * 3 + 2]!;
+  const bx = p[c * 3]! - p[a * 3]!, by = p[c * 3 + 1]! - p[a * 3 + 1]!, bz = p[c * 3 + 2]! - p[a * 3 + 2]!;
+  const cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx;
+  if (cx * n[0] + cy * n[1] + cz * n[2] <= 0) m.indices.push(a, b, c);
+  else m.indices.push(a, c, b);
+}
+
+/**
+ * Vertical walls around a ring from baseY up to topY. u runs along the wall in bays, v up in floors, so one
+ * repeating texture tile is one window bay on one floor. `hole` rings face into the hole.
+ */
+export function addWalls(m: MeshData, ring: readonly Pt[], baseY: number, topY: number, bayWidth: number, floorHeight: number, hole = false): void {
+  const sgn = (signedArea(ring) > 0 ? 1 : -1) * (hole ? -1 : 1);
+  let along = 0;
+  const v0 = 0, v1 = (topY - baseY) / floorHeight;
+  for (let i = 0; i < ring.length; i++) {
+    const [x0, z0] = ring[i]!, [x1, z1] = ring[(i + 1) % ring.length]!;
+    const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
+    if (len < 1e-6) continue;
+    const n: V = [(sgn * dz) / len, 0, (-sgn * dx) / len];
+    const u0 = along / bayWidth, u1 = (along + len) / bayWidth;
+    along += len;
+    const a = vert(m, [x0, baseY, z0], n, [u0, v0]);
+    const b = vert(m, [x1, baseY, z1], n, [u1, v0]);
+    const c = vert(m, [x1, topY, z1], n, [u1, v1]);
+    const d = vert(m, [x0, topY, z0], n, [u0, v1]);
+    tri(m, a, b, c, n);
+    tri(m, a, c, d, n);
+  }
+}
+
+/** Flat roof polygon (with courtyard holes) at height y. */
+export function addFlatRoof(m: MeshData, ring: readonly Pt[], holes: readonly (readonly Pt[])[], y: number, rgba: readonly number[], earcut: Earcut): void {
+  const flat: number[] = [];
+  const holeIdx: number[] = [];
+  const push = (r: readonly Pt[]) => r.forEach(([x, z]) => flat.push(x, z));
+  push(ring);
+  for (const h of holes) { holeIdx.push(flat.length / 2); push(h); }
+  const base = m.positions.length / 3;
+  const n: V = [0, 1, 0];
+  for (let i = 0; i < flat.length; i += 2) vert(m, [flat[i]!, y, flat[i + 1]!], n, [flat[i]! / 4, flat[i + 1]! / 4], rgba);
+  const idx = earcut(flat, holeIdx);
+  for (let i = 0; i < idx.length; i += 3) tri(m, base + idx[i]!, base + idx[i + 1]!, base + idx[i + 2]!, n);
+}
+
+export interface GablePlan { cx: number; cz: number; ax: number; az: number; half: number; halfAcross: number; rectangularity: number } // ridge runs along (ax, az)
+
+/** Oriented bounding box of the outer ring, aligned with its longest edge. rectangularity is area over box area. */
+export function planGable(ring: readonly Pt[]): GablePlan | null {
+  if (ring.length < 3) return null;
+  let best = 0, ax = 1, az = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const [x0, z0] = ring[i]!, [x1, z1] = ring[(i + 1) % ring.length]!;
+    const l = Math.hypot(x1 - x0, z1 - z0);
+    if (l > best) { best = l; ax = (x1 - x0) / l; az = (z1 - z0) / l; }
+  }
+  let uMin = Infinity, uMax = -Infinity, wMin = Infinity, wMax = -Infinity;
+  for (const [x, z] of ring) {
+    const u = x * ax + z * az, w = -x * az + z * ax;
+    uMin = Math.min(uMin, u); uMax = Math.max(uMax, u); wMin = Math.min(wMin, w); wMax = Math.max(wMax, w);
+  }
+  const du = uMax - uMin, dw = wMax - wMin;
+  if (du <= 0 || dw <= 0) return null;
+  const uc = (uMin + uMax) / 2, wc = (wMin + wMax) / 2;
+  const plan: GablePlan = { cx: uc * ax - wc * az, cz: uc * az + wc * ax, ax, az, half: du / 2, halfAcross: dw / 2, rectangularity: Math.abs(signedArea(ring)) / (du * dw) };
+  // Ridge along the long side.
+  if (plan.halfAcross > plan.half) return { ...plan, ax: -az, az: ax, half: plan.halfAcross, halfAcross: plan.half };
+  return plan;
+}
+
+/** Gable roof over a planned box: two slopes and two end triangles. eaveY is the wall top. */
+export function addGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], overhang = 0.3): void {
+  const px = -p.az, pz = p.ax; // across the ridge
+  const L = p.half + overhang, W = p.halfAcross + overhang;
+  const corner = (s: number, t: number, y: number): V => [p.cx + p.ax * L * s + px * W * t, y, p.cz + p.az * L * s + pz * W * t];
+  const ridgeY = eaveY + ridgeH;
+  const slopeN = (t: number): V => {
+    const l = Math.hypot(ridgeH, W);
+    return [(px * ridgeH * t) / l, W / l, (pz * ridgeH * t) / l];
+  };
+  for (const t of [-1, 1]) {
+    const n = slopeN(t);
+    const a = vert(m, corner(-1, t, eaveY), n, [0, 0], rgba), b = vert(m, corner(1, t, eaveY), n, [0, 0], rgba);
+    const c = vert(m, corner(1, 0, ridgeY), n, [0, 0], rgba), d = vert(m, corner(-1, 0, ridgeY), n, [0, 0], rgba);
+    tri(m, a, b, c, n);
+    tri(m, a, c, d, n);
+  }
+  for (const s of [-1, 1]) {
+    const n: V = [p.ax * s, 0, p.az * s];
+    const a = vert(m, corner(s, -1, eaveY), n, [0, 0], rgba), b = vert(m, corner(s, 1, eaveY), n, [0, 0], rgba), c = vert(m, corner(s, 0, ridgeY), n, [0, 0], rgba);
+    tri(m, a, b, c, n);
+  }
+}

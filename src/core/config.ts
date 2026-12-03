@@ -3,6 +3,21 @@ export const CONFIG = {
   student: { walk: 2.0, sprint: 5.5, jumpHeight: 0.9, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20, accel: 40 },
   // Parkour and air feel, values borrowed from the reference game's tuning (meters, seconds).
   moves: { coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 1.5, slideMinSpeed: 4 },
+  lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.28, 0.26, 0.22] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius
+  facade: {
+    bayWidth: 3.6, floorHeight: 4, texSize: 256, minFloor: 2.8, maxFloor: 6,
+    gableMinRect: 0.8, ridgeFrac: 0.3, ridgeMax: 4.5, ridgeMinHeight: 3, // gable only when the footprint is box-like and the wall is tall enough
+    roofSlate: [0.27, 0.29, 0.33, 1] as const, roofFlat: [0.4, 0.4, 0.39, 1] as const,
+    // base, mortar or panel line, trim, glass
+    palette: {
+      brick_red: { base: [0.58, 0.27, 0.2], line: [0.72, 0.68, 0.6] },
+      brick_red_dark: { base: [0.42, 0.18, 0.14], line: [0.6, 0.56, 0.5] },
+      concrete: { base: [0.66, 0.65, 0.62], line: [0.5, 0.5, 0.48] },
+      limestone: { base: [0.82, 0.76, 0.62], line: [0.68, 0.62, 0.5] },
+      trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.3, 0.33, 0.36] },
+      glassDay: [0.35, 0.48, 0.6],
+    },
+  },
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   snow: { durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },

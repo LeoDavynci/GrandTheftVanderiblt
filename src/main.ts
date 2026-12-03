@@ -1,4 +1,4 @@
-import { Color3, Color4, HemisphericLight, Scene, MeshBuilder, StandardMaterial, Vector3 } from "@babylonjs/core";
+import { Color3, Color4, MeshBuilder, StandardMaterial } from "@babylonjs/core";
 import { SPAWN } from "../shared/world";
 import { CONFIG } from "./core/config";
 import { Game } from "./core/game";
@@ -7,6 +7,7 @@ import { Walker } from "./player/walker";
 import { SafeGround } from "./systems/safeGround";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
+import { Lighting } from "./systems/lighting";
 import { Rides } from "./systems/rides";
 import { DebugOverlay } from "./ui/debugOverlay";
 import { loadBuildingChunks } from "./world/buildings";
@@ -27,11 +28,6 @@ const { scene } = game;
 
 // Placeholder world until terrain chunks land (P1-2): flat ground, sky color, light.
 scene.clearColor = new Color4(0.55, 0.75, 0.95, 1);
-scene.fogMode = Scene.FOGMODE_LINEAR;
-scene.fogColor = new Color3(0.55, 0.75, 0.95);
-scene.fogStart = CONFIG.fog.start;
-scene.fogEnd = CONFIG.fog.end;
-new HemisphericLight("sun", new Vector3(0.3, 1, 0.2), scene);
 
 const ground = MeshBuilder.CreateGround("ground", { width: 2000, height: 2000 }, scene);
 const mat = new StandardMaterial("grass", scene);
@@ -53,7 +49,8 @@ const save = loadSave();
 game.add(new Menus(game.events, save, canvas));
 const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
 game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
-game.add(new TimeOfDay(game.events, save.timeOfDay));
+const time = game.add(new TimeOfDay(game.events, save.timeOfDay));
+game.add(new Lighting(scene, time, () => walker.body.position));
 walker.sensitivityScale = save.settings.sensitivity;
 walker.setFirstPerson(save.settings.firstPerson, true);
 game.events.on("settingsChanged", (s) => { walker.sensitivityScale = s.sensitivity; });
