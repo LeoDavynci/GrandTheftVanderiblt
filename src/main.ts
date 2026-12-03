@@ -8,7 +8,9 @@ import { SafeGround } from "./systems/safeGround";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
 import { Lighting } from "./systems/lighting";
+import { loadLamps } from "./world/lamps";
 import { Rides } from "./systems/rides";
+import { Drone } from "./systems/drone";
 import { DebugOverlay } from "./ui/debugOverlay";
 import { loadBuildingChunks } from "./world/buildings";
 import { loadPathChunks } from "./world/paths";
@@ -70,11 +72,13 @@ void loadTerrain(scene).then((terrain) => {
     walker.body.position.y += terrain.heightAt(SPAWN.x, SPAWN.z); // lift spawn onto the terrain
   }
   game.add(new SnowFight(scene, game.events, input, walker, save, heightAt ?? (() => 0)));
+  game.add(new Drone(scene, game.events, input, walker, heightAt ?? (() => 0)));
   game.add(new Rides(scene, input, walker, SPAWN, heightAt ?? (() => 0)));
   void loadBuildingChunks(scene, heightAt ?? (() => 0), (b) => discovery.setBuildings(b))
     .then((layer) => { if (layer) streamer?.addLayer(layer); })
     .finally(() => game.events.emit("loadProgress", { done: 1, total: 1 }));
   void loadPathChunks(scene, heightAt).then((layer) => { if (layer) streamer?.addLayer(layer); });
+  void loadLamps(scene, heightAt).then((l) => { if (l) game.add(l.system); });
   void loadTrees(scene, heightAt).then((t) => { if (t) game.add(t); });
 });
 game.start();

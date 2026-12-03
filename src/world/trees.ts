@@ -14,6 +14,8 @@ const TRUNK: [number, number, number] = [0.4, 0.28, 0.18];
 const LEAF: [number, number, number][] = [[0.22, 0.45, 0.2], [0.3, 0.52, 0.22], [0.18, 0.38, 0.18], [0.45, 0.5, 0.2]]; // color variants
 const WOOD: [number, number, number] = [0.5, 0.36, 0.2];
 
+const hash = (i: number) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
 // Meshes are built unit sized (tree: height 1, crown radius 1) and scaled per instance.
 let uid = 0;
 function paint(m: Mesh, [r, g, b]: [number, number, number]): Mesh {
@@ -35,13 +37,33 @@ function levelMaterial(scene: Scene): StandardMaterial {
   return mat; // diffuse stays white: vertex color times instance color gives the final tint
 }
 
+// A crown blob: a sphere with rough, deterministic radial lumps and a baked light-to-dark gradient from top to bottom.
+function crownBlob(scene: Scene, dx: number, dy: number, dz: number, w: number, h: number, seg: number, seed: number, rough: number): Mesh {
+  const c = MeshBuilder.CreateSphere("c", { diameterX: w, diameterZ: w, diameterY: h, segments: seg }, scene);
+  const pos = c.getVerticesData(VertexBuffer.PositionKind)!;
+  const col: number[] = [];
+  for (let i = 0; i < pos.length; i += 3) {
+    const k = 1 + rough * (hash(seed + pos[i]! * 31 + pos[i + 1]! * 17 + pos[i + 2]! * 13) - 0.5);
+    pos[i] = pos[i]! * k + dx; pos[i + 1] = pos[i + 1]! * k + dy; pos[i + 2] = pos[i + 2]! * k + dz;
+    const t = Math.min(1, Math.max(0, (pos[i + 1]! - (dy - h / 2)) / h)); // 0 at the underside, 1 at the top
+    const shade = 0.62 + 0.5 * t;
+    col.push(LEAF[0]![0] * shade, LEAF[0]![1] * shade, LEAF[0]![2] * shade, 1);
+  }
+  c.setVerticesData(VertexBuffer.PositionKind, pos);
+  c.setVerticesData(VertexBuffer.ColorKind, col);
+  return c;
+}
+
 function treeLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
   const part = (tess: number, seg: number) => {
     const t = MeshBuilder.CreateCylinder("t", { height: 0.45, diameterTop: 0.05, diameterBottom: 0.09, tessellation: tess }, scene);
     t.position.y = 0.225; t.bakeCurrentTransformIntoVertices();
-    const c = MeshBuilder.CreateSphere("c", { diameterX: 2, diameterZ: 2, diameterY: 0.7, segments: seg }, scene);
-    c.position.y = 0.65; c.bakeCurrentTransformIntoVertices();
-    return [paint(t, TRUNK), paint(c, LEAF[0]!)];
+    // Three overlapping lumps read as a crown, a single ellipsoid reads as a balloon.
+    const blobs = seg > 4
+      ? [crownBlob(scene, 0, 0.68, 0, 1.5, 0.62, seg, 1, 0.3), crownBlob(scene, 0.45, 0.6, 0.25, 1.1, 0.5, seg, 2, 0.35), crownBlob(scene, -0.4, 0.62, -0.3, 1.2, 0.52, seg, 3, 0.35)]
+      : [paint(MeshBuilder.CreateSphere("c", { diameterX: 2, diameterZ: 2, diameterY: 0.7, segments: seg }, scene), LEAF[0]!)];
+    if (seg <= 4) { blobs[0]!.position.y = 0.65; blobs[0]!.bakeCurrentTransformIntoVertices(); }
+    return [paint(t, TRUNK), ...blobs];
   };
   const cone = MeshBuilder.CreateCylinder("k", { height: 0.8, diameterTop: 0, diameterBottom: 2, tessellation: 5 }, scene);
   cone.position.y = 0.5; cone.bakeCurrentTransformIntoVertices();
@@ -58,7 +80,6 @@ function benchLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
   return [merged(full, "benchL0_", mat), merged([box(1.6, 0.9, 0.5, 0.45, 0)], "benchL1_", mat)];
 }
 
-const hash = (i: number) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
 /** Pure: instance matrices and colors for the tree list (ground via heightAt, default flat). */
 export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = () => 0) {

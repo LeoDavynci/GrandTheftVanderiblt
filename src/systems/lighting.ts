@@ -65,9 +65,12 @@ export class Lighting implements System {
     const sky = new Color3(...s.sky);
     this.scene.clearColor.set(sky.r, sky.g, sky.b, 1);
     this.scene.fogColor = sky;
-    // Windows glow once the sun is low. Facade materials are few, so a scan is cheap.
+    // Windows and lamp heads glow once the sun is low. Materials with metadata.glow opt in; there are only a handful.
     const night = 1 - Math.min(1, Math.max(0, (s.elevationDeg + 3) / 9));
-    for (const m of this.scene.materials) if (m.name.startsWith("facadeMat_")) (m as StandardMaterial).emissiveColor.set(night, night, night);
+    for (const m of this.scene.materials) {
+      const g = (m.metadata as { glow?: number[] } | null)?.glow;
+      if (g) (m as StandardMaterial).emissiveColor.set(g[0]! * night, g[1]! * night, g[2]! * night);
+    }
     this.dome.set(s.sky, s.zenith, s.toSun, s.sunColor, s.elevationDeg > -2);
   }
 

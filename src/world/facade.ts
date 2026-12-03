@@ -107,6 +107,7 @@ export class FacadeMaterials {
     glow.wrapU = glow.wrapV = Texture.WRAP_ADDRESSMODE;
     m.emissiveTexture = glow;
     m.emissiveColor = new Color3(0, 0, 0); // Lighting raises this after dark
+    m.metadata = { glow: [1, 1, 1] };
     m.specularColor = new Color3(0.05, 0.05, 0.05);
     this.cache.set(id, m);
     return m;

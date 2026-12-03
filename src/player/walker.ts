@@ -35,6 +35,7 @@ export class Walker implements System {
   private climbFrom: [number, number, number] = [0, 0, 0];
   private climbTo: [number, number, number] = [0, 0, 0];
   sensitivityScale = 1; // from the settings menu
+  enabled = true; // false while another system (the drone) owns input and camera
   private firstPerson = false;
   private blend = 0; // 0 third person, 1 first person
   private fixedView: { pos: Vector3; target: Vector3 } | null = null;
@@ -63,6 +64,7 @@ export class Walker implements System {
   }
 
   update(dt: number): void {
+    if (!this.enabled) return;
     if (this.input.pressed("KeyV")) this.firstPerson = !this.firstPerson;
     this.blend = stepBlend(this.blend, this.firstPerson ? 1 : 0, dt, C.blendSec);
     const { dx, dy } = this.input.look();
