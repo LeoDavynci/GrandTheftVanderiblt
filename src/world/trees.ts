@@ -4,6 +4,7 @@ import { CONFIG } from "../core/config";
 import { InstanceSet } from "../props/instanceSet";
 import { writeMatrix } from "../props/instanceLod";
 import { treeHitsBuilding } from "../props/treeClearance";
+import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
 import { createFoliageMaterial } from "./foliageMaterial";
 
@@ -19,7 +20,7 @@ const CONIFER: [number, number, number] = [0.1, 0.27, 0.15];
 // Instance color multipliers relative to LEAF[0] (spring light, deep dark) picked by deterministic hash. Autumn colors are separate meshes.
 const SPECIAL: [number, number, number][] = [[1.25, 1.2, 1.1], [0.7, 0.75, 0.8]];
 type Rgb = [number, number, number];
-const AUTUMN: Record<Exclude<Variant, "green">, Rgb> = { gold: [0.62, 0.5, 0.14], orange: [0.7, 0.36, 0.1], red: [0.6, 0.2, 0.13] }; // baked into separate meshes so trunks stay brown
+const AUTUMN: Record<Exclude<Variant, "green">, Rgb> = { yellow: [0.72, 0.64, 0.16], gold: [0.62, 0.5, 0.14], orange: [0.7, 0.36, 0.1], red: [0.6, 0.2, 0.13] }; // baked into separate meshes so trunks stay brown
 const WOOD: [number, number, number] = [0.5, 0.36, 0.2];
 
 const hash = (i: number) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -131,11 +132,11 @@ function benchLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
 
 
 export type Species = "broad" | "conifer";
-export type Variant = "green" | "gold" | "orange" | "red";
+export type Variant = "green" | "yellow" | "gold" | "orange" | "red";
 /** Pure: autumn trees are picked by position, so the choice does not depend on list order. */
 export function treeVariant(t: { x: number; z: number }): Variant {
   const q = hash(t.x * 0.731 + t.z * 1.377), A = CONFIG.trees.autumnFrac;
-  return q >= A ? "green" : q < A / 3 ? "gold" : q < (2 * A) / 3 ? "orange" : "red";
+  return q >= A ? "green" : q < A / 4 ? "yellow" : q < A / 2 ? "gold" : q < (3 * A) / 4 ? "orange" : "red";
 }
 /** Pure: tall narrow crowns are conifers (aspect = height over crown radius). */
 export function treeSpecies(t: TreesJson["trees"][number]): Species {
@@ -162,7 +163,7 @@ export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = ()
   return { matrices: m, colors: c };
 }
 
-export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1): Promise<System | null> {
+export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, colliders?: Colliders): Promise<System | null> {
   let data: TreesJson;
   try {
     const res = await fetch("/world/trees.json");
@@ -175,6 +176,12 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1): 
   let footprints: [number, number][][] = [];
   try { footprints = ((await (await fetch("/world/buildings.json")).json()) as { footprint: [number, number][] }[]).map((b) => b.footprint); } catch { /* optional, trees then ignore buildings */ }
   data = { trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, CONFIG.trees.buildingClearFrac)), benches: data.benches.filter((b) => inPlayZone(b.x, b.z)) }; // nothing is built outside the play zone
+  const CC = CONFIG.colliders;
+  for (const t of data.trees) { // trunks block the player, crowns do not
+    const y0 = heightAt?.(t.x, t.z) ?? 0;
+    colliders?.add({ x: t.x, z: t.z, r: Math.min(CC.trunkMax, Math.max(CC.trunkMin, t.crownRadius * CC.trunkFrac)), y0, h: Math.max(t.height, 2) });
+  }
+  for (const b of data.benches) colliders?.add({ x: b.x, z: b.z, r: CC.benchR, y0: heightAt?.(b.x, b.z) ?? 0, h: CC.benchH });
   const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage"), benchMat = levelMaterial(scene);
   let clock = 0;
   const sets: InstanceSet[] = [];
@@ -182,7 +189,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1): 
   const conifer = data.trees.filter((t) => treeSpecies(t) === "conifer");
   const broad = data.trees.filter((t) => treeSpecies(t) === "broad");
   const groups: [typeof broad, Species, Variant][] = [[conifer, "conifer", "green"]];
-  for (const v of ["green", "gold", "orange", "red"] as const) groups.push([broad.filter((t) => treeVariant(t) === v), "broad", v]);
+  for (const v of ["green", "yellow", "gold", "orange", "red"] as const) groups.push([broad.filter((t) => treeVariant(t) === v), "broad", v]);
   for (const [list, species, variant] of groups) {
     if (!list.length) continue;
     const { matrices, colors } = treeInstances(list, heightAt, species, variant);

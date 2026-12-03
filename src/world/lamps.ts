@@ -6,6 +6,7 @@ import { InstanceSet } from "../props/instanceSet";
 import { lampPoints, type LampPoint } from "../props/lampPoints";
 import type { PathJson } from "./paths";
 import { poolAlpha } from "./nightMath";
+import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
 
 const L = CONFIG.lamps, N = CONFIG.night;
@@ -51,7 +52,7 @@ export function allLamps(paths: readonly PathJson[]): LampPoint[] {
   return out;
 }
 
-export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0): Promise<{ system: System; glow: StandardMaterial } | null> {
+export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders): Promise<{ system: System; glow: StandardMaterial } | null> {
   let paths: PathJson[];
   try {
     const res = await fetch("/world/paths.json");
@@ -62,6 +63,7 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0): Pro
   }
   const lamps = allLamps(paths).filter((l) => inPlayZone(l.x, l.z));
   if (!lamps.length) return null;
+  for (const l of lamps) colliders?.add({ x: l.x, z: l.z, r: CONFIG.colliders.lampR, y0: heightAt(l.x, l.z), h: L.height });
   const m = new Float32Array(lamps.length * 16);
   lamps.forEach((l, i) => writeMatrix(m, i, l.x, heightAt(l.x, l.z), l.z, 0, L.height, L.height, L.height));
   const colors = new Float32Array(lamps.length * 4).fill(1);

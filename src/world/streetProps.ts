@@ -1,3 +1,4 @@
+import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, VertexBuffer } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -76,7 +77,7 @@ function makeSet(scene: Scene, levels: Mesh[], items: Item[], heightAt: HeightAt
 const vary = (size: readonly number[], t: number): readonly number[] => size.map((v) => v * (0.8 + 0.4 * t));
 const pick = <T>(a: readonly T[], t: number): T => a[Math.min(a.length - 1, Math.floor(t * a.length))]!;
 
-export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0): Promise<System | null> {
+export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders): Promise<System | null> {
   let paths: PathJson[], buildings: { footprint: [number, number][] }[];
   try {
     const [pr, br] = await Promise.all([fetch("/world/paths.json"), fetch("/world/buildings.json")]);
@@ -88,6 +89,9 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const raw = placeStreetProps(buildings.map((b) => b.footprint), paths, S);
   const keep = <T extends { x: number; z: number }>(l: readonly T[]) => l.filter((p) => inPlayZone(p.x, p.z)); // nothing is built outside the play zone
   const r = { ...raw, hedges: keep(raw.hedges), flowers: keep(raw.flowers), bins: keep(raw.bins), bollards: keep(raw.bollards), racks: keep(raw.racks) };
+  const CC = CONFIG.colliders;
+  for (const [list, rad, h] of [[r.bins, CC.binR, S.binSize[1]], [r.bollards, CC.bollardR, S.bollardSize[1]], [r.racks, CC.rackR, S.rackSize[1]]] as const)
+    for (const q of list) colliders?.add({ x: q.x, z: q.z, r: rad, y0: heightAt(q.x, q.z), h });
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();
   const blobs: Item[] = [

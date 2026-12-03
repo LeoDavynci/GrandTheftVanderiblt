@@ -8,6 +8,7 @@ import { SafeGround } from "./systems/safeGround";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
 import { Lighting } from "./systems/lighting";
+import { Colliders } from "./props/colliders";
 import { PostProcess } from "./systems/postProcess";
 import { nightAmount } from "./world/nightMath";
 import { skyState } from "./world/sky";
@@ -68,6 +69,8 @@ if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "clou
 const post = new PostProcess(scene, walker.camera);
 if (import.meta.env.DEV) Object.assign(window, { postFx: (on?: boolean) => post.setEnabled(on ?? !post.enabled) });
 game.add({ update: () => post.setNight(nightAmount(skyState(time.hour).elevationDeg)) }); // bloom and exposure rise after dark
+const colliders = new Colliders();
+walker.colliders = colliders;
 const quality = new Quality(game.engine, post);
 quality.apply(tier);
 walker.sensitivityScale = save.settings.sensitivity;
@@ -95,10 +98,10 @@ void loadTerrain(scene).then((terrain) => {
     .then((layer) => { if (layer) streamer?.addLayer(layer); })
     .finally(() => game.events.emit("loadProgress", { done: 1, total: 1 }));
   void loadPathChunks(scene, heightAt).then((layer) => { if (layer) streamer?.addLayer(layer); });
-  void loadLamps(scene, heightAt).then((l) => { if (l) game.add(l.system); });
-  void loadStreetProps(scene, heightAt).then((s) => { if (s) game.add(s); });
-  void loadTrees(scene, heightAt, tierSettings(tier).lodMul).then((t) => { if (t) game.add(t); });
+  void loadLamps(scene, heightAt, colliders).then((l) => { if (l) game.add(l.system); });
+  void loadStreetProps(scene, heightAt, colliders).then((s) => { if (s) game.add(s); });
+  void loadTrees(scene, heightAt, tierSettings(tier).lodMul, colliders).then((t) => { if (t) game.add(t); });
   void loadAmbientLife(scene, heightAt ?? (() => 0), () => walker.body.position, () => time.hour).then((a) => game.add(a));
-  void loadCrowd(scene, heightAt ?? (() => 0), () => walker.body.position).then((c) => { if (c) game.add(c); });
+  void loadCrowd(scene, heightAt ?? (() => 0), () => walker.body.position, colliders).then((c) => { if (c) game.add(c); });
 });
 game.start();

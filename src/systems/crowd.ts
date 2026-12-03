@@ -1,3 +1,4 @@
+import type { Circle, Colliders } from "../props/colliders";
 import type { Mesh, Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
@@ -56,6 +57,14 @@ export class Crowd implements System {
     leg.thinInstanceSetBuffer("matrix", this.lBuf, 16, false); leg.thinInstanceSetBuffer("color", this.lCol, 4, false);
     for (const m of [torso, head, leg]) { m.alwaysSelectAsActiveMesh = true; m.isPickable = false; } // matrices rewritten each frame
   }
+
+  /** Feeds the live students to the player collision as moving circles. */
+  colliderSource = (visit: (c: Circle) => void): void => {
+    for (let i = 0; i < this.st.length; i++) {
+      const q = this.st[i]!;
+      if (q.live) visit({ x: q.x, z: q.z, r: CONFIG.colliders.personR, y0: this.heightAt(q.x, q.z), h: CONFIG.colliders.personH });
+    }
+  };
 
   /** Counts for the report and the debug overlay. */
   get stats(): { live: number; triangles: number; drawCalls: number } {
@@ -182,12 +191,14 @@ export class Crowd implements System {
   dispose(): void { Object.values(this.meshes).forEach((m) => m.dispose()); }
 }
 
-export async function loadCrowd(scene: Scene, heightAt: HeightAt, player: () => { x: number; z: number }): Promise<Crowd | null> {
+export async function loadCrowd(scene: Scene, heightAt: HeightAt, player: () => { x: number; z: number }, colliders?: Colliders): Promise<Crowd | null> {
   try {
     const res = await fetch("/world/paths.json");
     if (!res.ok) return null;
     const ways = (await res.json()) as { kind: string; points: Pt[]; area?: true }[];
     const walk = ways.filter((w) => !w.area && K.sidewalkKinds.includes(w.kind)).map((w) => w.points);
-    return walk.length ? new Crowd(scene, walk, heightAt, player) : null;
+    const crowd = walk.length ? new Crowd(scene, walk, heightAt, player) : null;
+    if (crowd) colliders?.addDynamic(crowd.colliderSource);
+    return crowd;
   } catch { return null; } // no baked paths: no crowd
 }

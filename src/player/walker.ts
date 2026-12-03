@@ -1,3 +1,4 @@
+import type { Colliders } from "../props/colliders";
 import { Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
@@ -146,6 +147,10 @@ export class Walker implements System {
     const before = this.body.position.y;
     this.body.moveWithCollisions(new Vector3(this.vx * dt, this.vy * dt, this.vz * dt));
     const moved = this.body.position.y - before;
+    if (this.colliders) { // thin-instanced props and the crowd are not meshes, so push out of their circles by hand
+      const r = this.colliders.resolve(this.body.position.x, this.body.position.z, S.radius, this.feetY());
+      this.body.position.x = r.x; this.body.position.z = r.z;
+    }
     // Falling but moved less than asked means something stopped us: that is the ground.
     // At high frame rates one frame of gravity is smaller than the collision skin, so stay grounded through tiny falls.
     const wasGrounded = this.grounded;
@@ -216,6 +221,7 @@ export class Walker implements System {
     this.lastZ = this.body.position.z;
   }
 
+  colliders: Colliders | null = null;
   private solid = (m: { checkCollisions: boolean }): boolean => m.checkCollisions && m !== this.body;
 
   private feetY(): number {
