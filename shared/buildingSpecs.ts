@@ -22,7 +22,7 @@ export interface BuildingInput {
 // Photo-fit massing: boxes in a rotated grid, replacing the extruded footprint. u runs along bearing `grid` (degrees, 0 = north,
 // clockwise), w runs 90 degrees clockwise from u. Meters. Heights are above the building base. Fitted from reference photos, see docs/photo-fit.md.
 export interface Volume { u: [number, number]; w: [number, number]; eave: number; roof: "flat" | "gable"; ridge?: number; ridgeAlong?: "u" | "w"; parapet?: boolean }
-export interface Massing { grid: number; volumes: Volume[]; tower?: { u: number; w: number; top: number }; stair?: { u: number; w: number; width: number } } // stair faces +u
+export interface Massing { grid: number; volumes: Volume[]; tower?: { u: number; w: number; top: number }; stair?: { u: number; w: number; width: number }; portal?: boolean; arc?: { u: number; w: number; radius: number } } // stair and portal face +u; arc bulges toward +u
 
 export interface BuildingSpec {
   id: string;
@@ -101,6 +101,8 @@ const KIRKLAND: Massing = {
   ],
   tower: { u: 16, w: -1.5, top: 40 },
   stair: { u: 19.2, w: -1.5, width: 6 },
+  portal: true,
+  arc: { u: 33, w: -1.5, radius: 6 }, // placement estimated from the Google aerial, check against a ground photo
 };
 
 // Exact OSM names. Recipes are in the guide, section 5. Anything marked needsPhoto still has a plan, but only a family default.

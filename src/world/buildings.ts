@@ -108,7 +108,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         if (!w) walls.set(id, (w = { key, data: emptyMesh() }));
         const baseY = buildingBase(b.footprint, heightAt).baseY;
         if (spec?.massing) { // photo-fit building: its own boxes replace the extruded footprint
-          addMassing(w.data, roofs, spec.massing, baseY, spec.floorHeight, earcut);
+          addMassing(w.data, roofs, spec.massing, baseY, spec.floorHeight, earcut, heightAt);
           continue;
         }
         const topY = baseY + b.height;

@@ -136,3 +136,36 @@ export function addGothicTower(m: MeshData, plan: GablePlan, baseY: number, bric
   addBox(m, x, baseY + k.shaft, z, k.size + 0.6, 0.4, k.size + 0.6, yaw, stone);
   addPyramid(m, x, baseY + k.shaft + 0.4, z, (k.size + 0.6) / 2, k.cap, yaw, cap);
 }
+
+/** Pointed-arch portal (guide P01 note, Kirkland): stone frame and dark opening as flat pointed polygons on the front wall, flanked by piers with pinnacles. sill is the height of the door floor above baseY. */
+export function addPortal(m: MeshData, plan: GablePlan, baseY: number, sill: number, stone: Rgba): void {
+  const k = K.portal;
+  const { f, at } = frame(plan);
+  const n: V = [f.nx, 0, f.nz];
+  const pointed = (d: number, w: number, side: number, apex: number, c: Rgba) => {
+    const hw = w / 2, y0 = baseY + sill - 0.3;
+    const pts: [number, number][] = [[-hw, 0], [hw, 0], [hw, side], [0, apex], [-hw, side]];
+    const ids = pts.map(([o, h]) => { const [x, z] = at(d, o); return vert(m, [x, y0 + h, z], n, [0, 0], c); });
+    tri(m, ids[0]!, ids[1]!, ids[2]!, n); tri(m, ids[0]!, ids[2]!, ids[3]!, n); tri(m, ids[0]!, ids[3]!, ids[4]!, n);
+  };
+  pointed(k.out, k.width, k.sideH, k.apexH, stone);
+  pointed(k.out * 2, k.openW, k.openSide, k.openApex, K.dark);
+  for (const side of [-1, 1]) {
+    const o = side * (k.width / 2 + k.pierW / 2 - 0.1), [x, z] = at(k.pierW / 2, o);
+    addBox(m, x, baseY + sill - 0.3, z, k.pierW, k.pierH, k.pierW, f.yaw, stone);
+    addPyramid(m, x, baseY + sill - 0.3 + k.pierH, z, k.pierW / 2, k.pinnacle, f.yaw, stone);
+  }
+}
+
+/** Low semicircular wall bulging toward (nx, nz), centered on (cx, cz). groundAt keeps each block on the terrain. */
+export function addArcWall(m: MeshData, cx: number, cz: number, nx: number, nz: number, radius: number, groundAt: (x: number, z: number) => number, stone: Rgba): void {
+  const k = K.arcWall;
+  const tx = -nz, tz = nx;
+  const pt = (a: number): [number, number] => [cx + radius * (Math.cos(a) * nx + Math.sin(a) * tx), cz + radius * (Math.cos(a) * nz + Math.sin(a) * tz)];
+  for (let i = 0; i < k.segs; i++) {
+    const [x0, z0] = pt(-Math.PI / 2 + (Math.PI * i) / k.segs), [x1, z1] = pt(-Math.PI / 2 + (Math.PI * (i + 1)) / k.segs);
+    const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, len = Math.hypot(x1 - x0, z1 - z0) + 0.05;
+    const g = groundAt(mx, mz);
+    addBox(m, mx, g - 0.3, mz, k.thick, k.height + 0.3, len, Math.atan2(x1 - x0, z1 - z0), stone);
+  }
+}

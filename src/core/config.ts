@@ -51,6 +51,9 @@ export const CONFIG = {
     bell: { size: 3.2, shaft: 12, ventGrid: 4, ventSize: 0.4, ventPitch: 0.6, spire: 6 },
     gothic: { size: 4, shaft: 20, bandAt: 0.75, bandH: 0.5, slotW: 0.6, slotH: 2.2, cap: 7 },
     tan: [0.72, 0.6, 0.42, 1] as const, dark: [0.12, 0.12, 0.14, 1] as const,
+    // Pointed-arch portal (stone frame, dark opening, side piers with pinnacles) and the low semicircular seat wall. Meters.
+    portal: { width: 4.6, sideH: 5.5, apexH: 8.8, openW: 2.6, openSide: 3.0, openApex: 5.0, pierW: 0.9, pierH: 6.5, pinnacle: 1.7, out: 0.18 },
+    arcWall: { height: 0.9, thick: 0.5, segs: 16 },
   },
   trees: { coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.7, lightFrac: 0.1, darkFrac: 0.1, buildingClearFrac: 0.9 }, // conifer when height/crownRadius and height pass these; color variant fractions
   // Window architecture per building family (src/world/facade.ts). Sizes in meters inside one bay by one floor cell.

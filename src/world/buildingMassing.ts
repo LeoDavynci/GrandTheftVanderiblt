@@ -2,7 +2,7 @@
 import { CONFIG } from "../core/config";
 import type { Massing, Volume } from "../../shared/buildingSpecs";
 import { addFlatRoof, addGableRoof, addWalls, type Earcut, type GablePlan, type MeshData, type Pt } from "./buildingGeometry";
-import { addEntranceStair } from "./buildingParts2";
+import { addArcWall, addEntranceStair, addPortal } from "./buildingParts2";
 import { addClockTower, addParapet, addPlinthAndBands } from "./buildingParts";
 
 const F = CONFIG.facade;
@@ -28,7 +28,7 @@ export function volumePlan(grid: number, v: Volume): GablePlan {
   return { cx, cz, ax, az, half: alongU ? du : dw, halfAcross: alongU ? dw : du, rectangularity: 1 };
 }
 
-export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, baseY: number, floorHeight: number, earcut: Earcut): void {
+export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, baseY: number, floorHeight: number, earcut: Earcut, groundAt: (x: number, z: number) => number = () => baseY): void {
   for (const v of mass.volumes) {
     const ring = volumeRing(mass.grid, v);
     const eaveY = baseY + v.eave;
@@ -43,7 +43,13 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   const st = mass.stair;
   if (st) { // front wall faces +u, so the front normal is the u axis and the wall runs along w
     const [cx, cz] = gridPoint(mass.grid, st.u, st.w), [nx, nz] = gridPoint(mass.grid, 1, 0), [ax, az] = gridPoint(mass.grid, 0, 1);
-    addEntranceStair(roofs, { cx, cz, ax, az, half: st.width * 2 /* stair width is a quarter of the wall width */, halfAcross: 0, rectangularity: 1, front: [nx, nz] }, baseY, K.plinthH, K.stone);
+    const plan: GablePlan = { cx, cz, ax, az, half: st.width * 2 /* stair width is a quarter of the wall width */, halfAcross: 0, rectangularity: 1, front: [nx, nz] };
+    const steps = addEntranceStair(roofs, plan, baseY, K.plinthH, K.stone);
+    if (mass.portal) addPortal(roofs, plan, baseY, steps * CONFIG.landmarkParts2.stair.rise, K.stone);
+  }
+  if (mass.arc) {
+    const [cx, cz] = gridPoint(mass.grid, mass.arc.u, mass.arc.w), [nx, nz] = gridPoint(mass.grid, 1, 0);
+    addArcWall(roofs, cx, cz, nx, nz, mass.arc.radius, groundAt, K.stone);
   }
   const t = mass.tower;
   if (t) {
