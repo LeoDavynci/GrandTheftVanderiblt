@@ -9,6 +9,7 @@ describe("facadeKey", () => {
   });
   it("picks the window style from the family and normalises trim", () => {
     expect(facadeKey("brick_red_dark", "limestone", "F1").style).toBe("gothic");
+    expect(facadeKey("brick_rect", "limestone", "F1")).toEqual({ wall: "brick_rect", trim: "white", style: "rect" });
     expect(facadeKey("brick_red", "white_column", "F2")).toEqual({ wall: "brick_red", trim: "stone", style: "arch" });
     expect(facadeKey("brick_red", "brick_red", "F7")).toEqual({ wall: "brick_red", trim: "white", style: "house" });
     expect(facadeKey("concrete", "white_column", "F6").trim).toBe("stone");

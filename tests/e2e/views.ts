@@ -18,5 +18,20 @@ export const VIEWS: View[] = [
   { name: "fit-kirkland-bird-back", pos: [-55, 55, -35], target: [0, 8, 0] },
   { name: "fit-kirkland-bird-top", pos: [0, 110, -1], target: [0, 0, 0] },
   { name: "fit-kirkland-aerial", pos: [-40, 70, -70], target: [0, 8, 0] },
+  // Alumni Hall fit views: eye level 42 m out from the building center on each compass heading (name = side the camera is on).
+  { name: "fit-alumni-n", pos: [-47.8, 2.5, 13.5], target: [-47.8, 8, -28.5] },
+  { name: "fit-alumni-ne", pos: [-18.1, 2.5, 1.2], target: [-47.8, 8, -28.5] },
+  { name: "fit-alumni-e", pos: [-5.8, 2.5, -28.5], target: [-47.8, 8, -28.5] },
+  { name: "fit-alumni-se", pos: [-18.1, 2.5, -58.2], target: [-47.8, 8, -28.5] },
+  { name: "fit-alumni-s", pos: [-47.8, 2.5, -70.5], target: [-47.8, 8, -28.5] },
+  { name: "fit-alumni-sw", pos: [-77.5, 2.5, -58.2], target: [-47.8, 8, -28.5] },
+  { name: "fit-alumni-w", pos: [-89.8, 2.5, -28.5], target: [-47.8, 8, -28.5] },
+  { name: "fit-alumni-nw", pos: [-77.5, 2.5, 1.2], target: [-47.8, 8, -28.5] },
+  { name: "fit-alumni-bird-front", pos: [-90, 55, -75], target: [-47.8, 6, -28.5] },
+  { name: "fit-alumni-bird-top", pos: [-48, 110, -29], target: [-47.8, 0, -28.5] },
+  // Alumni Hall oblique views matching the two Google 3D references (camera at bearing 285 and 112 degrees from the building center local (-47.8, -28.5)).
+  { name: "fit-alumni-oblique-wsw", pos: [-77.7, 21, -20.5], target: [-47.8, 5, -26] },
+  { name: "fit-alumni-stair-rear", pos: [-21, 6, -22], target: [-31.6, 0.5, -33.6] },
+  { name: "fit-alumni-oblique-ene", pos: [-19.1, 21, -40.1], target: [-47.8, 5, -28.5] },
   // shortcut: no scooter view yet, add it when the scooter lands in Phase 3.
 ];

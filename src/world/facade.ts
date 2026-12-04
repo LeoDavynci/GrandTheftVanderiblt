@@ -3,17 +3,18 @@ import { CONFIG } from "../core/config";
 
 const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
-export type WallKind = "brick_red" | "brick_red_dark" | "concrete" | "limestone";
+export type WallKind = "brick_red" | "brick_warm" | "brick_rect" | "brick_red_dark" | "concrete" | "limestone";
 export type TrimKind = "white" | "stone" | "glass";
-export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon";
+export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 /** Collapse the spec vocabulary into the few facade textures we draw. Family picks the window style; trim is normalised per style to keep the material count small. */
 export function facadeKey(wall: string, trim: string, family?: string): FacadeKey {
-  const w: WallKind = wall === "brick_red_dark" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
+  const w: WallKind = wall === "brick_red_dark" || wall === "brick_warm" || wall === "brick_rect" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
   let t: TrimKind = trim === "white_column" ? "white" : trim === "glass" ? "glass" : "stone";
   const fam = family ? FS.byFamily[family] : undefined;
   const style: WindowStyle = fam === "gothic" || fam === "arch" || fam === "house" || fam === "ribbon" ? fam : t === "glass" ? "ribbon" : "punched";
+  if (w === "brick_rect") return { wall: w, trim: "white", style: "rect" }; // opt-in: Alumni Hall rectangular 3 x 4 pane windows, cream stone surround
   if (style === "gothic" || style === "arch") t = "stone";
   else if (style === "house") t = "white";
   else if (style === "ribbon" && t === "white") t = "stone";
@@ -149,7 +150,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       ctx.fill();
       ctx.strokeStyle = css(trim, 0.6); ctx.lineWidth = e * 0.9; ctx.setLineDash([fr * 1.4, fr * 1.6]);
       ctx.stroke(); ctx.setLineDash([]);
-    } else ctx.fillRect(ox + wx - fr, oy + wy - fr, ww + fr * 2, wh + fr * 2);
+    } else { const sr = k.style === "rect" ? fr * 2 : fr; ctx.fillRect(ox + wx - sr, oy + wy - sr, ww + sr * 2, wh + sr * 2); } // rect: wider cream surround
     const g = ctx.createLinearGradient(0, oy + wy, 0, oy + wy + wh);
     const dk = s.dark ? 0.45 : 1;
     g.addColorStop(0, css(F.palette.glassDay, 1.15 * dk));
@@ -164,14 +165,17 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     if (s.curtain) { ctx.fillStyle = "rgba(150,70,70,0.75)"; ctx.fillRect(ox + wx, oy + wy, ww * 0.28, wh); ctx.fillRect(ox + wx + ww * 0.72, oy + wy, ww * 0.28, wh); }
     ctx.fillStyle = css(trim);
     if (k.style === "ribbon") for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx + (ww * m) / 4 - 1.5, oy + wy, 3, wh);
-    else {
+    else if (k.style === "rect") { // 3 columns by 4 rows of panes
+      for (let m = 1; m < 3; m++) ctx.fillRect(ox + wx + (ww * m) / 3 - 1, oy + wy, 2, wh);
+      for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx, oy + wy + (wh * m) / 4 - 1, ww, 2);
+    } else {
       ctx.fillRect(ox + wx + ww / 2 - 1.5, oy + wy, 3, wh); // center mullion
       ctx.fillRect(ox + wx, oy + wy + wh * (arched ? FS.tracery : 0.5) - 1.5, ww, 3); // transom or meeting rail
       if (k.style === "gothic") { ctx.fillRect(ox + wx + ww / 4 - 1, oy + wy + wh * 0.1, 2, wh * 0.3); ctx.fillRect(ox + wx + (ww * 3) / 4 - 1, oy + wy + wh * 0.1, 2, wh * 0.3); } // tracery lights
     }
     ctx.restore();
     if (k.style !== "ribbon") ctx.fillRect(ox + wx - fr * 1.6, oy + wy + wh + fr, ww + fr * 3.2, fr * 1.4); // sill
-    if (k.style === "punched" || k.style === "house") ctx.fillRect(ox + wx - fr * 1.6, oy + wy - fr * 2.4, ww + fr * 3.2, fr * 1.4); // lintel
+    if (k.style === "punched" || k.style === "house" || k.style === "rect") ctx.fillRect(ox + wx - fr * 1.6, oy + wy - fr * 2.4, ww + fr * 3.2, fr * 1.4); // lintel
   });
 }
 

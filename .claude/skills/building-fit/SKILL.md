@@ -23,7 +23,7 @@ Rules from the user:
 - Private reference only. Never copy into assets or textures, never extract geometry (PRD data licensing).
 
 ## 2. Fit (builder agent)
-Spawn the `builder` agent with: the building name, the reference folder, the file list it may touch (only that building's `Massing` const in `shared/buildingSpecs.ts`, plus new part functions in `src/world/buildingParts2.ts` if a part type is missing), and the acceptance rule below. The brief must tell it to model, not just box: every stair, ramp, patio, fence, retaining wall, level change and distinct roof, using existing parts (`stair`, `portal`, `arc`, `tower`, volumes with flat, gable or hip roofs) and adding a data-driven part only when none fits. Heights from lidar when available, else from photo angles, and mark estimates in a code comment.
+Spawn a `general-purpose` agent (not `builder`: that one runs in an isolated worktree that lacks the gitignored references and generated `public/world`, so it cannot render) with: the building name, the reference folder, the file list it may touch (only that building's `Massing` const in `shared/buildingSpecs.ts`, plus new part functions in `src/world/buildingParts2.ts` if a part type is missing), and the acceptance rule below. The brief must tell it to model, not just box: every stair, ramp, patio, fence, retaining wall, level change and distinct roof, using existing parts (`stair`, `portal`, `arc`, `tower`, volumes with flat, gable or hip roofs) and adding a data-driven part only when none fits. Heights from lidar when available, else from photo angles, and mark estimates in a code comment.
 It must also add fixed camera views to `tests/e2e/views.ts` named `fit-<slug>-<angle>`: 8 headings at 2.5 m eye height plus 2 birds-eye, positioned from the reference photo coordinates via `toLocal`.
 
 ## 3. Render
@@ -47,6 +47,12 @@ It must also list per item MATCH, CLOSE or OFF with a concrete numeric fix (for 
 - Keep unit tests passing, set `needsPhoto` false for the building, update the building's status in `docs/photo-fit.md`, add any new asset or reference source to `CREDITS.md` if something shipped.
 - Commit per building: message names the building and final score, no em dashes, mention any new dependency (should be none).
 - Never push unless the user says so.
+
+## Lessons from Alumni Hall (9 rounds, 55 to 91.6)
+- Get two Google Photorealistic 3D obliques before fitting (the user can supply them; the URL tilt params are rewritten, so the browser pane cannot reliably capture them). Add camera views that match them (place by bearing and distance from the building center) and have the builder compare those renders side by side every pass.
+- Keep the validator scale identical across rounds and state it up front, or scores are not comparable. Have it check PNG modification times, because partial renders leave stale images.
+- The 3-round cap is a default; the user may lift it. Plan on about 6 to 9 rounds for a complex building.
+- Per-building facade needs go in opt-in wall kinds (like `brick_rect`), never the shared textures.
 
 ## Parallel runs
 Several buildings at once is fine when each builder edits only its own `Massing` const and its own views. Run builders in separate worktrees and merge sequentially; `shared/buildingSpecs.ts` conflicts are the usual problem, so resolve them by keeping both consts. Validators can all run at once. Run `npm test` once on the merged result.

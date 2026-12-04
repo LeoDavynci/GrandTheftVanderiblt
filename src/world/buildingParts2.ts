@@ -14,15 +14,17 @@ function frame(plan: GablePlan) {
 }
 
 /** Entrance stair (P01): landing, solid steps down to grade, and cheek walls that step down with the flight. Returns the step count. */
-export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, riseTotal: number, stone: Rgba): number {
-  const k = K.stair;
+export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, riseTotal: number, stone: Rgba, cheek?: { color: Rgba; cap: Rgba; capH: number; over: number; top?: number }, minWidth: number = K.stair.minWidth, tread: number = K.stair.tread): number {
+  const k = { ...K.stair, tread };
   const n = Math.max(1, Math.round(Math.min(riseTotal, k.maxRise) / k.rise));
   const { f, at } = frame(plan);
-  const w = Math.min(k.maxWidth, Math.max(k.minWidth, f.width * 0.25));
+  const w = Math.min(k.maxWidth, Math.max(minWidth, f.width * 0.25));
   const top = n * k.rise, y0 = baseY - 0.3; // dip under the base so sloped ground shows no gap
-  const place = (d0: number, d1: number, o: number, sx: number, h: number, sz: number, c: Rgba) => {
+  const place = (d0: number, d1: number, o: number, sx: number, h: number, sz: number, c: Rgba, capped = false) => {
     const [x, z] = at((d0 + d1) / 2, o);
-    addBox(m, x, y0, z, sx, h + 0.3, sz, f.yaw, c);
+    if (!capped || !cheek) { addBox(m, x, y0, z, sx, h + 0.3, sz, f.yaw, c); return; }
+    addBox(m, x, y0, z, sx, h + 0.3 - cheek.capH, sz, f.yaw, cheek.color); // brick body, stone cap on top
+    addBox(m, x, y0 + h + 0.3 - cheek.capH, z, sx + 2 * cheek.over, cheek.capH, sz + 2 * cheek.over, f.yaw, cheek.cap);
   };
   place(0, k.landing, 0, k.landing, top, w, stone);
   for (let i = 1; i < n; i++) {
@@ -32,10 +34,10 @@ export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, ri
   const reach = k.landing + (n - 1) * k.tread;
   for (const side of [-1, 1]) {
     const o = side * (w / 2 + k.cheekW / 2);
-    place(0, k.landing, o, k.landing, top + k.cheekTop, k.cheekW, stone);
+    place(0, k.landing, o, k.landing, top + (cheek?.top ?? k.cheekTop), k.cheekW, stone, true);
     for (let i = 1; i < n; i += 2) { // every second step keeps the count down
       const d = k.landing + (i - 1) * k.tread;
-      place(d, Math.min(d + 2 * k.tread, reach + k.tread), o, Math.min(2 * k.tread, reach + k.tread - d), top - i * k.rise + k.cheekTop, k.cheekW, stone);
+      place(d, Math.min(d + 2 * k.tread, reach + k.tread), o, Math.min(2 * k.tread, reach + k.tread - d), top - i * k.rise + (cheek?.top ?? k.cheekTop), k.cheekW, stone, true);
     }
   }
   return n;
@@ -158,14 +160,16 @@ export function addPortal(m: MeshData, plan: GablePlan, baseY: number, sill: num
 }
 
 /** Low semicircular wall bulging toward (nx, nz), centered on (cx, cz). groundAt keeps each block on the terrain. */
-export function addArcWall(m: MeshData, cx: number, cz: number, nx: number, nz: number, radius: number, groundAt: (x: number, z: number) => number, stone: Rgba): void {
-  const k = K.arcWall;
+export function addArcWall(m: MeshData, cx: number, cz: number, nx: number, nz: number, radius: number, groundAt: (x: number, z: number) => number, stone: Rgba, cap?: { height: number; cap: Rgba; capH: number; over: number }, depth = 1): void {
+  const k = K.arcWall, h = cap?.height ?? k.height;
   const tx = -nz, tz = nx;
-  const pt = (a: number): [number, number] => [cx + radius * (Math.cos(a) * nx + Math.sin(a) * tx), cz + radius * (Math.cos(a) * nz + Math.sin(a) * tz)];
+  const pt = (a: number): [number, number] => [cx + radius * (depth * Math.cos(a) * nx + Math.sin(a) * tx), cz + radius * (depth * Math.cos(a) * nz + Math.sin(a) * tz)];
   for (let i = 0; i < k.segs; i++) {
     const [x0, z0] = pt(-Math.PI / 2 + (Math.PI * i) / k.segs), [x1, z1] = pt(-Math.PI / 2 + (Math.PI * (i + 1)) / k.segs);
     const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, len = Math.hypot(x1 - x0, z1 - z0) + 0.05;
     const g = groundAt(mx, mz);
-    addBox(m, mx, g - 0.3, mz, k.thick, k.height + 0.3, len, Math.atan2(x1 - x0, z1 - z0), stone);
+    const yaw = Math.atan2(x1 - x0, z1 - z0);
+    addBox(m, mx, g - 0.3, mz, k.thick, h + 0.3 - (cap?.capH ?? 0), len, yaw, stone);
+    if (cap) addBox(m, mx, g + h - cap.capH, mz, k.thick + 2 * cap.over, cap.capH, len, yaw, cap.cap); // stone cap
   }
 }
