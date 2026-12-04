@@ -32,7 +32,19 @@ try {
     return g.scene.meshes.some((m) => m.name.startsWith("treeL0")) && g.scene.meshes.some((m) => m.name.startsWith("paths_"));
   }, undefined, { timeout: 30_000 }).catch(() => console.warn("paths or trees did not load, shooting anyway"));
 
-  const only = process.argv[2]; // optional name prefix, e.g. fit-kirkland
+  const args = process.argv.slice(2);
+  const only = args.find((a) => !a.startsWith("--")); // optional name prefix, e.g. fit-kirkland
+  const clean = args.includes("--clean"); // hide trees, props, people, weather and the HUD so only buildings, ground and sky show
+  const suffix = clean ? "-clean" : "";
+  if (clean) {
+    await page.evaluate(() => {
+      const hide = /^(treeL|coniferL|benchL|lamp|crowd|ambient|rain|player|avatar|scooter|bike|wheel)/;
+      const g = (window as unknown as { game: { scene: { meshes: { name: string; setEnabled(b: boolean): void }[] } } }).game;
+      for (const m of g.scene.meshes) if (hide.test(m.name)) m.setEnabled(false);
+      const ui = document.getElementById("ui");
+      if (ui) ui.style.display = "none";
+    });
+  }
   for (const v of VIEWS.filter((x) => !only || x.name.startsWith(only))) {
     await page.evaluate(
       (view) => {
@@ -43,7 +55,7 @@ try {
       { pos: v.pos, target: v.target },
     );
     await page.waitForTimeout(1500); // a few software-rendered frames
-    const file = `${OUT}/${v.name}.png`;
+    const file = `${OUT}/${v.name}${suffix}.png`;
     await page.locator("#game").screenshot({ path: file });
     console.log("wrote", file);
   }

@@ -1,0 +1,55 @@
+---
+name: building-fit
+description: Photo-fit one or more campus buildings so the game model matches real photos. Collects references, has a builder agent write the massing, renders fixed camera angles, has a separate validator agent score it against a rubric, and loops until the score is 90 or 3 rounds pass. Use when asked to fit, fix, redo or validate a building's look (stairs, ramps, patios, fences, roofs, elevation), or to fit a list of buildings.
+---
+
+# Building fit loop
+
+Input: one or more building names exactly as in `LANDMARKS` / OSM (for example "Kirkland Hall"). For a list, run the loop per building, in parallel only when each builder touches its own massing const (see Parallel runs).
+
+Background: `docs/photo-fit.md` (workflow and Kirkland status), `src/world/buildingMassing.ts` (renderer), `shared/buildingSpecs.ts` (`Massing` data), `tests/e2e/views.ts` and `tests/e2e/screenshots.ts` (render harness). Google imagery is private reference only. Never copy it into assets or textures (PRD data licensing).
+
+## 0. Pre-flight
+- `git status` must be clean. Work on a branch or worktree per building when running more than one.
+- Find the building's footprint, lidar height and any OSM tags (steps, ramp, fence, wall, patio, level). Seed the first draft from these before looking at photos.
+
+## 1. Collect (you, main session)
+Rules from the user:
+- Never use anything already in `data/reference/`. It is old and out of date.
+- If `data/reference/<slug>/` exists for this building, delete everything in it first (list the files to the user in one line, then `rm`), then capture fresh.
+- Fresh captures come only from Google Maps Photorealistic 3D (the 3D view in the Google Maps tab) or Google Street View. No other sources.
+- Save 8 to 12 shots in `data/reference/<slug>/` (gitignored) with a README line per file (angle, source, capture date): four sides at eye level, two or more obliques from 3D view (high and low), one top-down, and a close shot of each stair, ramp, patio, fence or level change.
+- Street View URL: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=<lat>,<lon>&heading=<deg>&pitch=10&fov=90`, wait about 18 s for it to sharpen. Note which sides trees block instead of guessing.
+- Private reference only. Never copy into assets or textures, never extract geometry (PRD data licensing).
+
+## 2. Fit (builder agent)
+Spawn the `builder` agent with: the building name, the reference folder, the file list it may touch (only that building's `Massing` const in `shared/buildingSpecs.ts`, plus new part functions in `src/world/buildingParts2.ts` if a part type is missing), and the acceptance rule below. The brief must tell it to model, not just box: every stair, ramp, patio, fence, retaining wall, level change and distinct roof, using existing parts (`stair`, `portal`, `arc`, `tower`, volumes with flat, gable or hip roofs) and adding a data-driven part only when none fits. Heights from lidar when available, else from photo angles, and mark estimates in a code comment.
+It must also add fixed camera views to `tests/e2e/views.ts` named `fit-<slug>-<angle>`: 8 headings at 2.5 m eye height plus 2 birds-eye, positioned from the reference photo coordinates via `toLocal`.
+
+## 3. Render
+```bash
+npm run build:specs && npx tsx tests/e2e/screenshots.ts fit-<slug> && npx tsx tests/e2e/screenshots.ts fit-<slug> --clean
+```
+Output: `tests/e2e/out/fit-<slug>-*.png` (normal, with trees and HUD) and `fit-<slug>-*-clean.png` (trees, props, people, weather and HUD hidden, so only buildings, ground and sky). The validator judges the `-clean` set first and uses the normal set only for context.
+
+## 4. Validate (validator agent, separate from the builder)
+Spawn `validator` fresh each round. It never sees the builder's reasoning and never edits code. Give it the reference folder, the render folder and the rubric in `.claude/skills/building-fit/rubric.md`; tell it to read that file. It writes `docs/fit-reports/<slug>.md` and returns a score out of 100.
+
+It must also list per item MATCH, CLOSE or OFF with a concrete numeric fix (for example "tower top 44 to 47 m"), say what it could not judge from blurry or blocked photos, and run `npm test` and `npm run build`. If `tools/fit/score.ts` exists, run it and include the silhouette and edge scores; if it does not, say the score is rubric-only.
+
+## 5. Loop
+- Score 90 or more and tests plus build pass: go to Lock.
+- Otherwise send the ranked fixes back to a builder, re-render, re-validate. Maximum 3 rounds.
+- After round 3 under 90: stop, report the score, the remaining mismatches and what reference imagery would unblock them (usually phone photos). Do not keep looping.
+- Items the validator marks "could not judge" do not count against the score but go in the report.
+
+## 6. Lock
+- Keep unit tests passing, set `needsPhoto` false for the building, update the building's status in `docs/photo-fit.md`, add any new asset or reference source to `CREDITS.md` if something shipped.
+- Commit per building: message names the building and final score, no em dashes, mention any new dependency (should be none).
+- Never push unless the user says so.
+
+## Parallel runs
+Several buildings at once is fine when each builder edits only its own `Massing` const and its own views. Run builders in separate worktrees and merge sequentially; `shared/buildingSpecs.ts` conflicts are the usual problem, so resolve them by keeping both consts. Validators can all run at once. Run `npm test` once on the merged result.
+
+## Report to the user
+One table: building, rounds, score, biggest remaining mismatch, what is blocked. Frame rate is not judged here; the user runs the perf check on the laptop.
