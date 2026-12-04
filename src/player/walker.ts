@@ -46,6 +46,7 @@ export class Walker implements System {
   private climbTo: [number, number, number] = [0, 0, 0];
   fun: FunSettings = defaultFun();
   private jumpsLeft = 0;
+  private airT = 0; // seconds since last grounded
   private chargeT = 0;
   private gliding = false;
   private wallRunning = false;
@@ -105,8 +106,10 @@ export class Walker implements System {
   }
 
   update(dt: number): void {
-    // With double jump on, a second Space in the air is a jump, so only a grounded double tap (or leaving flight) toggles flight.
-    const airJump = !this.flying && !this.grounded && !this.indoors && this.toy("doubleJump");
+    // With double jump on, an air Space is a jump. The exception is the second tap of a double tap that began with a ground jump (airborne under the tap window, no air jump used), which toggles flight.
+    this.airT = this.grounded ? 0 : this.airT + dt;
+    const flightTap = this.airT * 1000 < F.doubleTapMs && this.jumpsLeft === FM.doubleJump.count;
+    const airJump = !this.flying && !this.grounded && !this.indoors && this.toy("doubleJump") && !flightTap;
     const toggleFlight = this.input.doubleSpace(F.doubleTapMs) && !airJump;
     if (!this.enabled) return;
     if (toggleFlight && !this.indoors && !this.ride) {
