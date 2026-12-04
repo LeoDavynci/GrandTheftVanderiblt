@@ -91,7 +91,7 @@ export function addDome(m: MeshData, cx: number, y0: number, cz: number, r: numb
     for (let si = 0; si < seg; si++) {
       const q = [at(ri, si), at(ri + 1, si), at(ri + 1, si + 1), at(ri, si + 1)].map((v) => ({ id: vert(m, v.p, v.n, [0, 0], c), n: v.n }));
       tri(m, q[0]!.id, q[1]!.id, q[2]!.id, q[0]!.n);
-      tri(m, q[0]!.id, q[2]!.id, q[3]!.id, q[0]!.n);
+      if (ri > 0) tri(m, q[0]!.id, q[2]!.id, q[3]!.id, q[0]!.n);
     }
   }
 }

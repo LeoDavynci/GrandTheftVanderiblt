@@ -3,17 +3,18 @@ import { CONFIG } from "../core/config";
 
 const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
-export type WallKind = "brick_red" | "brick_warm" | "brick_rect" | "brick_red_dark" | "concrete" | "limestone";
+export type WallKind = "brick_red" | "brick_warm" | "brick_rect" | "brick_college" | "brick_ebi" | "brick_red_dark" | "concrete" | "limestone";
 export type TrimKind = "white" | "stone" | "glass";
 export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 /** Collapse the spec vocabulary into the few facade textures we draw. Family picks the window style; trim is normalised per style to keep the material count small. */
 export function facadeKey(wall: string, trim: string, family?: string): FacadeKey {
-  const w: WallKind = wall === "brick_red_dark" || wall === "brick_warm" || wall === "brick_rect" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
+  const w: WallKind = wall === "brick_red_dark" || wall === "brick_warm" || wall === "brick_rect" || wall === "brick_college" || wall === "brick_ebi" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
   let t: TrimKind = trim === "white_column" ? "white" : trim === "glass" ? "glass" : "stone";
   const fam = family ? FS.byFamily[family] : undefined;
   const style: WindowStyle = fam === "gothic" || fam === "arch" || fam === "house" || fam === "ribbon" ? fam : t === "glass" ? "ribbon" : "punched";
+  if (w === "brick_college" || w === "brick_ebi") return { wall: w, trim: "stone", style: "punched" };
   if (w === "brick_rect") return { wall: w, trim: "white", style: "rect" }; // opt-in: Alumni Hall rectangular 3 x 4 pane windows, cream stone surround
   if (style === "gothic" || style === "arch") t = "stone";
   else if (style === "house") t = "white";
@@ -92,28 +93,25 @@ function drawGlow(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, sty
 
 function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: () => number): void {
   const pal = F.palette[k.wall], cell = size / F.tileBays;
-  if (k.wall.startsWith("brick")) {
-    ctx.fillStyle = css(pal.line);
-    ctx.fillRect(0, 0, size, size);
-    const ch = cell / 40, bw = cell / 16; // course height and brick length (about 22 cm bricks)
-    for (let row = 0; row < size / ch; row++) {
-      const off = row % 2 ? bw / 2 : 0;
-      for (let x = -bw; x < size + bw; x += bw) {
-        ctx.fillStyle = css(pal.line, 0.88 + r() * 0.2); // mortar variance
-        ctx.fillRect(x + off, row * ch, bw, ch);
-        ctx.fillStyle = css(pal.base, 0.85 + r() * 0.3);
-        ctx.fillRect(x + off + 1, row * ch + 1, bw - 2, ch - 2);
-      }
+  // Simple flat wall: one color, faint horizontal courses, no per-brick noise. The window cell tiles cleanly.
+  ctx.fillStyle = css(pal.base);
+  ctx.fillRect(0, 0, size, size);
+  if (!F.flat && (k.wall === "brick_rect" || k.wall === "brick_ebi")) { // flat style skips per-brick joints and uses the faint courses below
+    const masonry = k.wall === "brick_ebi" ? F.ebiMasonry : F.alumniMasonry;
+    const course = cell / masonry.courses, brick = cell / masonry.bricksPerBay;
+    const joint = Math.max(1, course * masonry.mortarSize);
+    ctx.fillStyle = css(pal.base, masonry.mortarScale);
+    for (let row = 0; row < F.tileBays * masonry.courses; row++) {
+      const y = row * course;
+      ctx.fillRect(0, y, size, joint);
+      for (let x = row % 2 * brick / 2; x < size; x += brick) ctx.fillRect(x, y, joint, course);
     }
-  } else {
-    ctx.fillStyle = css(pal.base);
-    ctx.fillRect(0, 0, size, size);
-    ctx.strokeStyle = css(pal.line);
-    ctx.lineWidth = 2;
-    const step = k.wall === "limestone" ? cell / 8 : cell / 2; // ashlar blocks or big panels
-    for (let y = 0; y <= size; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y); ctx.stroke(); }
-    for (let x = 0; x <= size; x += step * 2) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, size); ctx.stroke(); }
+    return;
   }
+  ctx.fillStyle = css(pal.base, F.courseShade); // course lines a shade darker than the wall
+  const step = cell / F.courses;
+  for (let y = 0; y < size; y += step) ctx.fillRect(0, y, size, Math.max(1, step * 0.12));
+  void r;
 }
 
 /** Draw one tile: tileBays by tileBays cells, each one window bay on one floor (bayWidth by floorHeight meters). */
@@ -121,18 +119,10 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
   const trim = F.palette.trim[k.trim];
   const n = F.tileBays, cell = size / n;
   drawWall(ctx, k, size, rng(k.wall.length * 977 + k.trim.length * 131 + k.style.length * 17));
-  const { modern, ww, wh, wx, wy } = windowRect(k, cell);
+  const { ww, wh, wx, wy } = windowRect(k, cell);
   const fr = Math.max(3, cell / 40);
   styles.forEach((s, i) => {
     const ox = (i % n) * cell, oy = Math.floor(i / n) * cell;
-    ctx.fillStyle = s.tint < 1 ? `rgba(0,0,0,${(1 - s.tint) * 1.2})` : `rgba(255,240,220,${(s.tint - 1) * 0.8})`; // per-bay brightness
-    ctx.fillRect(ox, oy, cell, cell);
-    if (!modern) { // weathering streak under the sill
-      const sg = ctx.createLinearGradient(0, oy + wy + wh, 0, oy + wy + wh + cell * 0.3);
-      sg.addColorStop(0, "rgba(20,15,10,0.3)"); sg.addColorStop(1, "rgba(20,15,10,0)");
-      ctx.fillStyle = sg;
-      ctx.fillRect(ox + wx - fr, oy + wy + wh + fr, ww + fr * 2, cell * 0.3);
-    }
     const arched = k.style === "gothic" || k.style === "arch";
     if (k.style === "ribbon") { // spandrel panel under the glass band
       ctx.fillStyle = css(FS.spandrel);
@@ -148,23 +138,24 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       const e = fr * 2.2;
       winPath(ctx, k.style, ox + wx - e, oy + wy - e, ww + e * 2, wh + e);
       ctx.fill();
-      ctx.strokeStyle = css(trim, 0.6); ctx.lineWidth = e * 0.9; ctx.setLineDash([fr * 1.4, fr * 1.6]);
-      ctx.stroke(); ctx.setLineDash([]);
+      if (!F.flat) { ctx.strokeStyle = css(trim, 0.6); ctx.lineWidth = e * 0.9; ctx.setLineDash([fr * 1.4, fr * 1.6]); ctx.stroke(); ctx.setLineDash([]); }
     } else { const sr = k.style === "rect" ? fr * 2 : fr; ctx.fillRect(ox + wx - sr, oy + wy - sr, ww + sr * 2, wh + sr * 2); } // rect: wider cream surround
     const g = ctx.createLinearGradient(0, oy + wy, 0, oy + wy + wh);
-    const dk = s.dark ? 0.45 : 1;
-    g.addColorStop(0, css(F.palette.glassDay, 1.15 * dk));
-    g.addColorStop(1, css(F.palette.glassDay, 0.7 * dk));
+    const gl = k.wall === "brick_college" || k.wall === "brick_rect" || k.wall === "brick_ebi" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
+    g.addColorStop(0, css(gl, F.flat ? 0.9 : 1.1));
+    g.addColorStop(1, css(gl, F.flat ? 0.9 : 0.75));
     ctx.fillStyle = g;
     winPath(ctx, k.style, ox + wx, oy + wy, ww, wh);
     ctx.fill();
     ctx.save();
     winPath(ctx, k.style, ox + wx, oy + wy, ww, wh);
     ctx.clip();
-    if (s.blind > 0) { ctx.fillStyle = "rgb(222,214,192)"; ctx.fillRect(ox + wx, oy + wy, ww, wh * s.blind); }
-    if (s.curtain) { ctx.fillStyle = "rgba(150,70,70,0.75)"; ctx.fillRect(ox + wx, oy + wy, ww * 0.28, wh); ctx.fillRect(ox + wx + ww * 0.72, oy + wy, ww * 0.28, wh); }
+    if (F.flat) { // storybook glass: a darker top band and one light diagonal glint, no gradient
+      ctx.fillStyle = "rgba(0,10,30,0.28)"; ctx.fillRect(ox + wx, oy + wy, ww, wh * 0.3);
+      ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.beginPath(); ctx.moveTo(ox + wx + ww * 0.15, oy + wy + wh); ctx.lineTo(ox + wx + ww * 0.55, oy + wy + wh); ctx.lineTo(ox + wx + ww * 0.95, oy + wy + wh * 0.3); ctx.lineTo(ox + wx + ww * 0.55, oy + wy + wh * 0.3); ctx.closePath(); ctx.fill();
+    }
     ctx.fillStyle = css(trim);
-    if (k.style === "ribbon") for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx + (ww * m) / 4 - 1.5, oy + wy, 3, wh);
+    if (F.flat) { /* plain pane, no mullions */ } else if (k.style === "ribbon") for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx + (ww * m) / 4 - 1.5, oy + wy, 3, wh);
     else if (k.style === "rect") { // 3 columns by 4 rows of panes
       for (let m = 1; m < 3; m++) ctx.fillRect(ox + wx + (ww * m) / 3 - 1, oy + wy, 2, wh);
       for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx, oy + wy + (wh * m) / 4 - 1, ww, 2);
@@ -174,6 +165,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       if (k.style === "gothic") { ctx.fillRect(ox + wx + ww / 4 - 1, oy + wy + wh * 0.1, 2, wh * 0.3); ctx.fillRect(ox + wx + (ww * 3) / 4 - 1, oy + wy + wh * 0.1, 2, wh * 0.3); } // tracery lights
     }
     ctx.restore();
+    if (F.flat) return;
     if (k.style !== "ribbon") ctx.fillRect(ox + wx - fr * 1.6, oy + wy + wh + fr, ww + fr * 3.2, fr * 1.4); // sill
     if (k.style === "punched" || k.style === "house" || k.style === "rect") ctx.fillRect(ox + wx - fr * 1.6, oy + wy - fr * 2.4, ww + fr * 3.2, fr * 1.4); // lintel
   });

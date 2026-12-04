@@ -92,17 +92,24 @@ export function capList<T>(list: readonly T[], max: number): T[] {
   return out;
 }
 
-export function placeStreetProps(footprints: readonly (readonly Pt[])[], paths: readonly PathLike[], c: StreetPropCfg): StreetProps {
+/** Ground tests shared by street props and grass: inside a building, and free of buildings, line edges and plazas by `margin` m. */
+export function makeGroundTest(footprints: readonly (readonly Pt[])[], paths: readonly PathLike[], margin: number) {
   const boxes = footprints.map((f) => {
     const xs = f.map((p) => p[0]), zs = f.map((p) => p[1]);
     return { f, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
   });
   const inBuilding = (x: number, z: number): boolean => boxes.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && pointInPolygon(x, z, b.f));
   const lines = paths.filter((p) => !p.area && p.kind !== "lawn");
-  const walk = buildSegIndex(lines.filter((p) => p.kind === "sidewalk").map((p) => ({ points: p.points, half: p.width / 2 })));
   const all = buildSegIndex(lines.map((p) => ({ points: p.points, half: p.width / 2 })));
   const plazas = paths.filter((p) => p.area && p.kind === "plaza");
-  const free = (x: number, z: number): boolean => !inBuilding(x, z) && clearance(all, x, z) >= c.pathMargin && !plazas.some((p) => pointInPolygon(x, z, p.points));
+  const free = (x: number, z: number): boolean => !inBuilding(x, z) && clearance(all, x, z) >= margin && !plazas.some((p) => pointInPolygon(x, z, p.points));
+  return { boxes, inBuilding, lines, all, plazas, free };
+}
+
+export function placeStreetProps(footprints: readonly (readonly Pt[])[], paths: readonly PathLike[], c: StreetPropCfg): StreetProps {
+  const { boxes, inBuilding, lines, all: _all, plazas, free } = makeGroundTest(footprints, paths, c.pathMargin);
+  void _all;
+  const walk = buildSegIndex(lines.filter((p) => p.kind === "sidewalk").map((p) => ({ points: p.points, half: p.width / 2 })));
 
   const hedges: PropPoint[] = [], flowers: PropPoint[] = [];
   let n = 0;

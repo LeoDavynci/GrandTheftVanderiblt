@@ -1,4 +1,32 @@
-# Alumni Hall fit report (round 9 validation)
+# Alumni Hall fit report
+
+## December 2026 refit
+
+The comparison uses the fresh captures in `data/reference/alumni-hall/`. Four Google Maps 3D obliques and an overhead view establish the plan. Two March 2026 Street View framings cover the Kirkland side. The older February 2025 panorama has strong glare. All seven `fit-alumni-site-*-clean.png` renders came from the regenerated specs.
+
+The rubric compares 85 judgeable points across all three rounds. The photos do not support the 15-point check for heights within 10 percent. USGS lidar supplies separate height evidence for the roof ridges and tower parapets. Tree cover limits the view of the lawn-side south approach and the adjacent grade.
+
+The first review scored 66/85 (77.6%). The second scored 73/85 (85.9%) after the north stair turn, planter path correction, rear arch, lower stone-capped piers and ramp rails. The third round shortened the approach paths at the rear apron, rounded the red plaza, added angled oriel returns and the south tower's tall window, and cleaned up the north roof junction.
+
+The final independent review scored **69/85 (81.2%)**, below the 90% target. The historical round 2 score came from a different reviewer. The regression check compared the six matching cameras in the baseline, round 1 and final renders.
+
+| Rubric item | Score |
+|---|---:|
+| Plan and silhouette | 19/20 |
+| Heights within 10% | Excluded |
+| Roof shapes and colors | 8.5/10 |
+| Facade | 11.5/15 |
+| Site parts | 19/25 |
+| Colors and materials | 7.5/10 |
+| No regressions | 3.5/5 |
+
+The final visual review found that the two terraces and their approaches are distinct and the rear service stair correctly sits below the tall divided window. Its remaining corrections are to align the main rear flight to the arch, shorten the ramp's projection into the red paving, form the curved planter beside the north lawn return, and give the upper rear wall five compact paired window openings. The apron also lacks the clear tan border and concrete joints seen in Street View.
+
+Compared with the baseline and round 1, the final north roof lost visible standing seams and the rear apron lost most of the warm-toned transition beside the terrace. A clear lawn-side ground view would establish the obscured south edge and grade.
+
+The player controller reached all six stair landings and the ramp from grade. The production build, all 265 unit tests and the 1,117-record campus mesh check passed.
+
+## Historical round 9 validation
 
 History: R1 55, R2 70, R3 75, R4 unscored, R5 74, R6 78, R7 85, R8 89.6 (all FAIL).
 

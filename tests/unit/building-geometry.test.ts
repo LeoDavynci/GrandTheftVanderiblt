@@ -35,11 +35,11 @@ describe("building geometry", () => {
       }
     }
   });
-  it("tiles one bay per bayWidth along and one floor per floorHeight up", () => {
+  it("tiles whole bays per wall (rounded) and whole floors up", () => {
     const m = emptyMesh();
     addWalls(m, sq, 2, 10, 4, 4);
     expect(Math.max(...m.uvs.filter((_, k) => k % 2 === 1))).toBeCloseTo(2);
-    expect(Math.max(...m.uvs.filter((_, k) => k % 2 === 0))).toBeCloseTo(10 / 4 + 6 / 4 + 10 / 4 + 6 / 4 - 0, 5); // last edge ends at the full perimeter
+    expect(Math.max(...m.uvs.filter((_, k) => k % 2 === 0))).toBeCloseTo(3 + 2 + 3 + 2, 5); // 10 m and 6 m walls at 4 m bays round to 3 and 2 whole bays
   });
   it("flat roof triangulates a courtyard and faces up", () => {
     const hole: Pt[] = [[3, 2], [7, 2], [7, 4], [3, 4]];

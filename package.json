@@ -12,10 +12,13 @@
     "data:lidar": "tools/python/.venv/bin/python tools/python/lidar.py",
     "build:world": "tsx tools/build/buildings.ts",
     "build:specs": "tsx tools/build/specs.ts",
+    "build:lidar-massing": "tsx tools/build/lidarMassing.ts",
+    "validate:buildings": "node --import tsx tools/validate/buildingMeshes.ts",
     "e2e": "tsx tests/e2e/screenshots.ts",
     "data:validate": "tsx tools/validate/index.ts",
     "build:paths": "tsx tools/build/paths.ts",
     "build:trees": "tsx tools/build/trees.ts",
+    "data:roofs": "tools/python/.venv/bin/python tools/python/roofs.py",
     "data:terrain": "tools/python/.venv/bin/python tools/python/terrain.py",
     "perf:stream": "tsx tests/e2e/streaming-perf.ts"
   },

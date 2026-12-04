@@ -11,7 +11,7 @@ Background: `docs/photo-fit.md` (workflow and Kirkland status), `src/world/build
 
 ## 0. Pre-flight
 - `git status` must be clean. Work on a branch or worktree per building when running more than one.
-- Find the building's footprint, lidar height and any OSM tags (steps, ramp, fence, wall, patio, level). Seed the first draft from these before looking at photos.
+- Start from the lidar massing: `public/world/lidar-massing.json` has a fitted box-and-roof massing and fit quality for the building (`npm run data:roofs`, `npm run build:lidar-massing`). Copy it into the builder's brief as the first draft, then add stairs, patios, doors and trim from photos. Lidar heights beat photo estimates; do not lower them without evidence.
 
 ## 1. Collect (you, main session)
 Rules from the user:

@@ -1,24 +1,31 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
 export const CONFIG = {
+  flight: { doubleTapMs: 275, speed: 65, verticalSpeed: 20 },
   student: { walk: 2.0, sprint: 5.5, jumpHeight: 0.9, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20, accel: 40 },
   // Parkour and air feel, values borrowed from the reference game's tuning (meters, seconds).
-  moves: { coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 1.5, slideMinSpeed: 4, groundGraceM: 0.01 },
-  lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.28, 0.26, 0.22] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius
+  moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 1.5, slideMinSpeed: 4 },
+  lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius
   facade: {
-    bayWidth: 3.6, floorHeight: 4, texSize: 512, tileBays: 2, litFraction: 0.55, minFloor: 2.8, maxFloor: 6,
+    bayWidth: 3.6, floorHeight: 4, texSize: 512, tileBays: 2, courses: 10, litFraction: 0.55, minFloor: 2.8, maxFloor: 6,
+    gradeClearance: 0.25, gradeProbe: 0.06, minWindowBand: 1.25, windowTrimFraction: 0.065,
     gableMinRect: 0.8, ridgeFrac: 0.3, ridgeMax: 4.5, ridgeMinHeight: 3, // gable only when the footprint is box-like and the wall is tall enough
-    roofSlate: [0.27, 0.29, 0.33, 1] as const, roofFlat: [0.4, 0.4, 0.39, 1] as const,
+    roofSlate: [0.4, 0.42, 0.47, 1] as const, roofFlat: [0.56, 0.54, 0.5, 1] as const,
+    flat: true, courseShade: 0.96, // storybook walls: one flat color, barely visible courses, plain dark windows without glass gradient, mullions, sills or lintels
     // base, mortar or panel line, trim, glass
     palette: {
-      brick_red: { base: [0.58, 0.27, 0.2], line: [0.72, 0.68, 0.6] },
+      brick_red: { base: [0.66, 0.44, 0.27], line: [0.4, 0.26, 0.16] }, // flat tan-brown like the reference game
       brick_warm: { base: [0.66, 0.31, 0.22], line: [0.72, 0.68, 0.6] }, // brighter orange-red than brick_red, matches the Alumni Hall photos
-      brick_rect: { base: [0.8, 0.37, 0.26], line: [0.72, 0.68, 0.6] }, // same brick, rectangular multi-pane windows (Alumni Hall)
+      brick_college: { base: [0.69, 0.36, 0.28], line: [0.61, 0.55, 0.48] },
+      brick_ebi: { base: [0.61, 0.36, 0.29], line: [0.72, 0.63, 0.53] },
+      brick_rect: { base: [0.61, 0.37, 0.29], line: [0.72, 0.68, 0.6] }, // muted brick at Alumni Hall
       brick_red_dark: { base: [0.42, 0.18, 0.14], line: [0.6, 0.56, 0.5] },
       concrete: { base: [0.66, 0.65, 0.62], line: [0.5, 0.5, 0.48] },
       limestone: { base: [0.82, 0.76, 0.62], line: [0.68, 0.62, 0.5] },
       trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.3, 0.33, 0.36] },
-      glassDay: [0.35, 0.48, 0.6],
+      glassDay: [0.35, 0.48, 0.6], glassCollege: [0.3, 0.37, 0.42], glassPale: [0.68, 0.66, 0.56], // pale = sky reflection
     },
+    alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
+    ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
   },
   landmarkParts: {
     stone: [0.82, 0.77, 0.66, 1] as const, copper: [0.42, 0.56, 0.5, 1] as const, brick: [0.45, 0.2, 0.15, 1] as const, mechGray: [0.5, 0.5, 0.5, 1] as const, white: [0.94, 0.93, 0.9, 1] as const, slate: [0.25, 0.27, 0.3, 1] as const,
@@ -30,22 +37,37 @@ export const CONFIG = {
     chimney: { size: 0.8, rise: 1.5 },
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
-  massing: { baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
-    tones: { slate: [0.42, 0.44, 0.48, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, plaza: [0.54, 0.25, 0.18, 1] as const },
+  massing: { baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
+    tones: { deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18 }, // pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
+    masonry: { capDepth: 0.35, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, archSegments: 12, archSpring: 0.4, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
+    collegiate: {
+      window: { trim: 0.18, depth: 0.12, mullion: 0.105, tallPaneH: 2.5, reveal: 0.025, wallClearance: 0.72 },
+      tower: { upperSill: 0.4, upperTop: 0.95, lowerSill: 0.09, lowerTop: 0.36, lightWidth: 0.78, pointedRise: 0.2, trim: 0.28 },
+      lantern: { spring: 0.51, apex: 0.86, sill: 0.2, opening: 0.72, inset: 0.16 },
+      dormer: { width: 2.14, height: 2.05, depth: 1.95, rise: 0.62, margin: 2.4, across: 0.63, sink: 0.1, capOver: 0.13 },
+      door: { ironBars: 9, barWidth: 0.045, barDepth: 0.025, crossbars: [0.26, 0.71], hoodOver: 0.53, hoodRise: 0.92, hoodWidth: 0.13 },
+      ashlar: { course: 0.44, block: 1.02, joint: 0.028, face: 0.116, mortar: 0.93, variation: [0.96, 1, 0.98, 1, 0.97] },
+      quoins: { rise: 0.52, short: 0.26, long: 0.51, depth: 0.065 },
+      pavers: { color: [0.49, 0.46, 0.43, 1] as const, length: 0.53, width: 0.27, variation: [0.94, 1, 0.97, 1.04, 1.06, 0.98, 1.02] },
+    },
+    ramp: { skirt: 0.3, railHeight: 0.95, railSize: 0.055, postSpacing: 1.3 },
+    archDoor: { samples: 10, frame: 0.23, projection: 0.08, leafOffset: 0.025, glazing: { span: 0.6, sill: 0.38, paneH: 0.13, gap: 0.035, rows: 3, columns: 2, depth: 0.01 } },
     plazaLift: 0.18, plazaSegs: 14, // brick plaza half disc: lift over terrain (above the 0.16 curb so roads never cover it), arc segments
     planting: [0.12, 0.28, 0.12, 1] as const, gableBrick: [0.5, 0.27, 0.21, 1] as const,  // brick gable ends, 90 percent of the brick tone so they sit with the lit wall brick
     checkerH: 0.012, arcWallInset: 0.3, arcFillY: 0.7, capH: 0.15, capOver: 0.1, cheekTop: 1, arcHeight: 1.2, // cheek wall height over the top step, curved wall height
      // stone cap on cheek walls and retaining walls: height and overhang per side
+    patioTable: { legRadius: 0.045, height: 0.73, radius: 0.42, top: 0.05, chairOffset: 0.76, seatSize: 0.39, seatHeight: 0.45, backHeight: 0.36, backThickness: 0.045 },
     umbrella: { poleH: 2.4, poleR: 0.08, capR: 1.2, capH: 0.1 }, newel: 0.5, newelH: 1.6, railW: 0.08, railH: 0.1 },
   ground: {
     grassTile: 8, speckleTile: 3, texSize: 256, patchScale: 0.045, // meters per texture tile, noise frequency for big grass patches
-    grassBlades: 1800, speckles: 2200,
+    grassBlades: 0, speckles: 0, patchContrast: 0.12, slabJoints: false, // flat bright lawn with soft patches, plain pavement
   },
-  sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.3 },
+  sky: { hills: { farBase: 0.02, farAmp: 0.07, farMix: 0.8, nearBase: 0.01, nearAmp: 0.04, nearMix: 0.95 }, domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
   lamps: { spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], glow: [1, 0.85, 0.5] as const },
-  clouds: { scale: 1.6, wind: [0.006, 0.0025] as const, coverage: 0.5, softness: 0.28, horizonFade: [0.02, 0.28] as const, nightOpacity: 0.06, sunsetTint: 0.6 },
-  postProcess: { enabled: true, fxaa: true, bloom: { threshold: 0.95, weight: 0.25, kernel: 48, scale: 0.5 }, exposure: 1.1, contrast: 1.05, vignette: { weight: 1.5, stretch: 0.4 }, warmGrade: { enabled: true, globalHue: 30, globalDensity: 8, globalSaturation: 6 } },
+  clouds: { scale: 1.1, wind: [0.006, 0.0025] as const, coverage: 0.58, softness: 0.025, toon: true, toonDrift: 2, horizonFade: [0.02, 0.28] as const, nightOpacity: 0.06, sunsetTint: 0.6 },
+  pixel: { enabled: true, level: 2 }, // low-res pixel look: render at 1/level of the screen size and upscale with nearest-neighbor, never finer than the tier's own scaling
+  postProcess: { enabled: true, fxaa: false, toneMap: false, bloom: { threshold: 1.0, weight: 0.12, kernel: 48, scale: 0.5 }, exposure: 1.0, contrast: 1.08, vignette: { weight: 0.25, stretch: 0.4 }, warmGrade: { enabled: true, globalHue: 30, globalDensity: 0, globalSaturation: 24 } }, // storybook look: no filmic tone map, little vignette, saturated color
   streetProps: {
     seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
     binSpacing: 70, rackSpacing: 110, bollardSpacing: 5, sideGap: 0.7, pathMargin: 0.4, maxInstances: 3000,
@@ -64,7 +86,8 @@ export const CONFIG = {
     portal: { width: 4.6, sideH: 5.5, apexH: 8.8, openW: 2.6, openSide: 3.0, openApex: 5.0, pierW: 0.9, pierH: 6.5, pinnacle: 1.7, out: 0.18 },
     arcWall: { height: 0.9, thick: 0.5, segs: 16 },
   },
-  trees: { coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.7, lightFrac: 0.1, darkFrac: 0.1, buildingClearFrac: 0.9 }, // conifer when height/crownRadius and height pass these; color variant fractions
+  trees: { flat: true, clumps: { near: 700, mid: 230, rx: 0.8, ry: 0.45, cy: 0.62 }, leaves: { perNear: 8, perMid: 6, len: 0.14, roll: 1.4, squash: 0.4, tones: [0.62, 0.82, 1.0, 1.22] as const }, // leaf-card crowns: cluster counts and crown ellipsoid; leaves per cluster, leaf length in unit-tree space, vertical squash of each ball, flat shade tones // volumetric crowns: many small faceted leaf clumps; near and mid counts, crown ellipsoid and clump radius in unit-tree space
+    coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.2, lightFrac: 0.1, darkFrac: 0.1, buildingClearFrac: 0.9 }, // conifer when height/crownRadius and height pass these; color variant fractions
   // Window architecture per building family (src/world/facade.ts). Sizes in meters inside one bay by one floor cell.
   facadeStyles: {
     byFamily: { F1: "gothic", F5: "gothic", F11: "gothic", F2: "arch", F7: "house", F3: "ribbon", F4: "ribbon", F6: "ribbon" } as Readonly<Record<string, string>>,
@@ -103,8 +126,8 @@ export const CONFIG = {
     yellow: [0.9, 0.72, 0.15] as const, white: [0.9, 0.9, 0.88] as const,
     zebra: { bar: 0.5, pitch: 1, depth: 3, margin: 0.8 },
     cross: { minRoad: 5, maxCos: 0.6, tol: 1, dedupe: 5 }, // maxCos: reject footways that run along the road
-    road: { edgeInset: 0.5, edgeMul: 0.8, wornHalf: 0.9, wornMul: 1.15, step: 6, tint: 0.12 },
-    sidewalk: { edgeInset: 0.12, edgeMul: 0.86, joint: 2, jointHalf: 0.03, jointMul: 0.72, tint: 0.04 },
+    road: { edgeInset: 0.5, edgeMul: 0.8, wornHalf: 0, wornMul: 1, step: 6, tint: 0.03 },
+    sidewalk: { edgeInset: 0.12, edgeMul: 0.92, joint: 0, jointHalf: 0.03, jointMul: 0.72, tint: 0.015 },
     steps: { joint: 0.32, jointHalf: 0.03, jointMul: 0.6 }, // treads as dark nosing lines, not real risers
   },
   // Ground-level entrance parts (src/world/buildingParts3.ts): doors, P32 canopy, P33 loading dock, P36 steeple.
@@ -116,15 +139,20 @@ export const CONFIG = {
     wood: [0.36, 0.22, 0.12, 1] as const, glass: [0.45, 0.62, 0.7, 1] as const, steel: [0.22, 0.24, 0.27, 1] as const,
     houseDoor: [0.5, 0.18, 0.15, 1] as const, rollDoor: [0.62, 0.64, 0.66, 1] as const, bumper: [0.08, 0.08, 0.08, 1] as const,
     slab: [0.62, 0.6, 0.56, 1] as const, cap: [0.3, 0.42, 0.38, 1] as const,
+    siting: { approach: 0.85, approachFar: 1.65, minimumWidth: 0.68, minimumHeight: 1.1, minimumShellHeight: 2.35, jambMargin: 0.16, lintelMargin: 0.18, alignment: 0.3, slopeCost: 6 },
+    interaction: { key: "KeyB", reach: 1.65, sideReach: 0.35, heightReach: 0.55 },
+    room: { elevation: 600, width: 7, depth: 9, height: 3.4, wall: 0.18, spawnInset: 1.5,
+      plaster: [0.78, 0.76, 0.67, 1] as const, floor: [0.45, 0.46, 0.44, 1] as const,
+    },
   },
   // Terrain look: normalY above grassNy is pure grass, below rockNy full rock. Dirt noise above dirtThreshold ramps in worn bare patches. Tints are target colors.
-  terrainLook: { grassNy: 0.94, rockNy: 0.78, rockColor: [0.46, 0.4, 0.32] as const, dirtScale: 0.11, dirtThreshold: 0.68, dirtMax: 0.75, dirtColor: [0.5, 0.39, 0.27] as const },
+  terrainLook: { grassNy: 0.94, rockNy: 0.78, rockColor: [0.6, 0.52, 0.38] as const, dirtScale: 0.11, dirtThreshold: 0.68, dirtMax: 0.5, dirtColor: [0.72, 0.58, 0.38] as const },
   // Shadows: cascades false falls back to the single follow-player map. Blob is the soft contact shadow under the player.
   shadowFx: { cascades: true, cascadeCount: 2, cascadeMapSize: 1024, cascadeDistance: 200, cascadeLambda: 0.6, cascadeBias: 0.0004, cascadeNormalBias: 0.03, blobRadius: 0.75, blobAlpha: 0.4 },
   crowd: {
     count: 60, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, nearLod: 35, // meters from the player
     speedMin: 1.2, speedMax: 1.6, heightVar: 0.07, hipY: 0.8, legX: 0.09, torsoH: 0.6, farWidth: 1.3, // far LOD stretches the torso box to the full height
-    polyRadius: 130, polyRefreshSec: 2, joinDist: 6, sidewalkKinds: ["sidewalk"] as readonly string[],
+    roamMinSec: 5, roamMaxSec: 15, spawnAttempts: 8,
     sepRadius: 0.9, sepStrength: 1.2, offsetMax: 1.4, offsetRate: 4, // separation push and its smoothing, meters and 1/s
     sidestep: { radius: 7, minSpeed: 3.5, offset: 1.6 }, // step aside when the player or a ride comes at speed
     chat: { dist: 2.2, chancePerSec: 0.25, minSec: 4, maxSec: 9, cooldownSec: 15 },
@@ -157,12 +185,15 @@ export const CONFIG = {
     poolRadius: 3.2, poolLift: 0.06, poolAlpha: 0.55, poolColor: [1, 0.78, 0.4] as const,
   },
   foliage: {
-    texSize: 64, texSeed: 7, texMin: 0.82, texMax: 1, uvScale: 5, // leaf speckle texture, tiles across each crown mesh uvScale times
+    texSize: 64, texSeed: 7, texMin: 1, texMax: 1, uvScale: 5, // leaf speckle texture, tiles across each crown mesh uvScale times
+    fadeNear: 0.9, fadeFar: 4.5, // meters from the camera: foliage is fully dithered away inside fadeNear and solid beyond fadeFar
     windAmp: 0.02, windSpeed: 1.6, windStart: 0.4, windFull: 1.0, // sway as a fraction of tree height, rad/s, local height (0..1) where bending starts and peaks
     charShadeLow: 0.8, charShadeHigh: 1.1, // baked per-part vertex shade, bottom to top of each body part
   },
   // Hand-made circle colliders (meters). Trunk radius is a fraction of crown radius, clamped.
   colliders: { trunkFrac: 0.06, trunkMin: 0.15, trunkMax: 0.5, lampR: 0.15, benchR: 0.55, binR: 0.3, bollardR: 0.12, rackR: 0.45, personR: 0.3, personH: 1.8, benchH: 0.5 },
+  // Grass tufts around the camera (src/world/grass.ts): grid cell and spacing in meters, kept fraction, cells loaded each way, instance cap, blade size.
+  grass: { cell: 12, spacing: 0.6, keep: 0.8, seed: 9117, radiusCells: 3, max: 26000, pathMargin: 0.5, height: 0.34, width: 0.09, blades: 5, cellsPerFrame: 2, colors: [[0.32, 0.56, 0.2], [0.38, 0.62, 0.22], [0.28, 0.5, 0.18], [0.46, 0.6, 0.22], [0.72, 0.64, 0.32]] as const },
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   snow: { durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
@@ -189,9 +220,9 @@ export const CONFIG = {
     heights: { lawn: 0.03, plaza: 0.04, road: 0.06, sidewalk: 0.12, steps: 0.13, curb: 0.16 },
     curbWidth: 0.25,
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled
-    colors: { lawn: [0.3, 0.52, 0.24], plaza: [0.72, 0.66, 0.55], road: [0.12, 0.12, 0.14], sidewalk: [0.78, 0.78, 0.76], steps: [0.6, 0.6, 0.58], curb: [0.5, 0.5, 0.5] } as Record<string, readonly [number, number, number]>,
+    colors: { lawn: [0.4, 0.58, 0.25], plaza: [0.8, 0.7, 0.52], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
   },
-  terrain: { manifest: "/world/terrain.json", color: [0.3, 0.5, 0.25], buildingSkirt: 4 },
+  terrain: { manifest: "/world/terrain.json", color: [0.4, 0.58, 0.25], buildingSkirt: 4 },
   save: { key: "vandy-game-save-v1", intervalSec: 30 },
   props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [120, 260, 380], benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
 } as const;

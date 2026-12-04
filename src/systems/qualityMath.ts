@@ -5,6 +5,9 @@ export type Tier = "low" | "medium" | "high";
 export const TIERS: readonly Tier[] = ["low", "medium", "high"];
 const Q = CONFIG.quality;
 
+/** Hardware scaling level: the tier's own, or the pixel look's coarser one when on. */
+export const renderScale = (tierScaling: number, pixel: { enabled: boolean; level: number }): number => (pixel.enabled ? Math.max(tierScaling, pixel.level) : tierScaling);
+
 export const parseTier = (v: unknown): Tier | null => (typeof v === "string" && (TIERS as readonly string[]).includes(v) ? (v as Tier) : null);
 
 /** URL override beats the saved choice, which beats the hardware guess. Unknown memory is not held against the machine. */

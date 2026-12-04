@@ -15,6 +15,8 @@ export class Hud implements System {
   private readonly ring = el("div", "u-ring");
   private readonly toast = el("div", "u-panel u-abs u-toast out");
   private toastLeft = 0;
+  private readonly fps = el("div", "u-val", "-- fps");
+  private fpsAvg = 60;
   private offs: Array<() => void> = [];
 
   constructor(events: EventBus) {
@@ -28,7 +30,10 @@ export class Hud implements System {
     box("top:16px;left:50%;transform:translateX(-50%)", this.clock);
     const statusBox = box("top:64px;left:50%;transform:translateX(-50%)", this.status);
     statusBox.hidden = true;
-    box("bottom:16px;left:16px", el("div", "u-lbl", "Controls"), el("div", "", "WASD move  Shift sprint  V view  E ride  C slide  T speedrun  G hunt  H snowballs  Esc menu  L log"));
+    box("bottom:16px;left:16px", el("div", "u-lbl", "Controls"), el("div", "", "WASD move  Shift sprint  V view  B door  E ride  C slide  T speedrun  G hunt  H snowballs  Esc menu  L log"));
+    box("bottom:16px;right:16px", this.fps);
+    const doorHint = box("bottom:72px;left:50%;transform:translateX(-50%)", el("div", "u-lbl"));
+    doorHint.hidden = true;
 
     const ringBox = el("div", "u-abs", "", this.root);
     ringBox.style.cssText = "left:50%;top:46%;transform:translate(-50%,-50%)";
@@ -36,7 +41,7 @@ export class Hud implements System {
     ringBox.append(this.ring, el("div", "u-lbl", "Hijacking"));
     ringBox.hidden = true;
 
-    this.toast.style.cssText = "bottom:16px;right:16px;max-width:300px";
+    this.toast.style.cssText = "bottom:72px;right:16px;max-width:300px";
     this.root.appendChild(this.toast);
 
     this.clock.textContent = formatClock(CONFIG.time.startHour);
@@ -50,6 +55,7 @@ export class Hud implements System {
       events.on("landmarkFound", ({ name }) => this.showToast("New landmark", name, "Open the log with L.")),
       events.on("toast", ({ title, body }) => this.showToast(title, body, "")),
       events.on("modeStatus", ({ text }) => { this.status.textContent = text; statusBox.hidden = text === ""; }),
+      events.on("doorPrompt", ({ text }) => { doorHint.firstElementChild!.textContent = text; doorHint.hidden = !text; }),
     );
   }
 
@@ -60,6 +66,7 @@ export class Hud implements System {
   }
 
   update(dt: number): void {
+    if (dt > 0) { this.fpsAvg += (1 / dt - this.fpsAvg) * 0.05; this.fps.textContent = `${Math.round(this.fpsAvg)} fps`; } // smoothed so the number is readable
     if (this.toastLeft > 0 && (this.toastLeft -= dt) <= 0) this.toast.classList.add("out");
   }
 

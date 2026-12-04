@@ -13,13 +13,13 @@ export interface SkyState {
   zenith: Rgb; // color straight overhead
 }
 
-const SUNRISE = 6, SUNSET = 19.5, MAX_ELEV = 68, SUN_MAX = 1.5, MOON_I = 0.55, AMBIENT_DAY = 0.7, AMBIENT_NIGHT = 0.85;
+const SUNRISE = 6, SUNSET = 19.5, MAX_ELEV = 68, SUN_MAX = 1.0, MOON_I = 0.55, AMBIENT_DAY = 0.78, AMBIENT_NIGHT = 0.85;
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const smooth = (a: number, b: number, v: number): number => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-const DAY_SKY: Rgb = [0.53, 0.74, 0.95], DUSK_SKY: Rgb = [0.92, 0.55, 0.38], NIGHT_SKY: Rgb = [0.025, 0.035, 0.09];
-const DAY_ZENITH: Rgb = [0.2, 0.42, 0.82], DUSK_ZENITH: Rgb = [0.28, 0.3, 0.58], NIGHT_ZENITH: Rgb = [0.008, 0.012, 0.04];
+const DAY_SKY: Rgb = [0.55, 0.8, 0.98], DUSK_SKY: Rgb = [0.92, 0.55, 0.38], NIGHT_SKY: Rgb = [0.025, 0.035, 0.09];
+const DAY_ZENITH: Rgb = [0.12, 0.4, 0.9], DUSK_ZENITH: Rgb = [0.28, 0.3, 0.58], NIGHT_ZENITH: Rgb = [0.008, 0.012, 0.04];
 const DAY_SUN: Rgb = [1, 0.96, 0.88], LOW_SUN: Rgb = [1, 0.6, 0.32], MOON: Rgb = [0.45, 0.55, 0.85];
 
 const MOON_DIR: [number, number, number] = (() => { const l = Math.hypot(-0.4, 0.75, 0.5); return [-0.4 / l, 0.75 / l, 0.5 / l]; })();
@@ -73,6 +73,6 @@ export function cloudLook(s: SkyState, nightOpacity: number, sunsetTint: number)
   const top = mix(white, s.sunColor, 0.35 + low * 0.5);
   const bright = 0.18 + 0.82 * day; // moon-lit clouds are dim
   const light: Rgb = [top[0] * bright, top[1] * bright, top[2] * bright];
-  const shade = mix(light, s.zenith, 0.55).map((v) => v * (0.75 - 0.15 * low)) as Rgb;
+  const shade = mix(light, s.zenith, 0.35).map((v) => v * (0.92 - 0.12 * low)) as Rgb;
   return { light, shade, opacity: nightOpacity + (1 - nightOpacity) * day };
 }

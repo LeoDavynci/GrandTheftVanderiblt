@@ -13,6 +13,7 @@ export class SafeGround implements System {
   constructor(private walker: Walker, private available: ReadonlySet<string>, private heightAt: (x: number, z: number) => number) {}
 
   update(): void {
+    if (this.walker.indoors) return;
     const p = this.walker.pose;
     const c = chunkOf({ x: p.x, z: p.z });
     if (!this.available.has(chunkKey(c.cx, c.cz))) {

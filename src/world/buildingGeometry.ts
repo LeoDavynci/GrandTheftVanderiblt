@@ -21,6 +21,8 @@ export function signedArea(ring: readonly Pt[]): number {
 }
 
 export type V = [number, number, number];
+export interface RoofSlope { normal: V; offset(x: number, z: number): number }
+interface WallSurface { slope?: RoofSlope; slopeBase?: boolean; color?: readonly number[] }
 
 export function vert(m: MeshData, p: V, n: V, uv: [number, number], rgba?: readonly number[]): number {
   m.positions.push(...p);
@@ -44,36 +46,41 @@ export function tri(m: MeshData, a: number, b: number, c: number, n: V): void {
  * Vertical walls around a ring from baseY up to topY. u runs along the wall in bays, v up in floors, so one
  * repeating texture tile is one window bay on one floor. `hole` rings face into the hole.
  */
-export function addWalls(m: MeshData, ring: readonly Pt[], baseY: number, topY: number, bayWidth: number, floorHeight: number, hole = false): void {
+export function addWalls(m: MeshData, ring: readonly Pt[], baseY: number, topY: number, bayWidth: number, floorHeight: number, hole = false, surface?: WallSurface): void {
   const sgn = (signedArea(ring) > 0 ? 1 : -1) * (hole ? -1 : 1);
   let along = 0;
-  const v0 = 0, v1 = (topY - baseY) / floorHeight;
+  const v0 = 0, v1 = Math.max(1, Math.round((topY - baseY) / floorHeight)); // whole floors, so no window is cut by the roof line
   for (let i = 0; i < ring.length; i++) {
     const [x0, z0] = ring[i]!, [x1, z1] = ring[(i + 1) % ring.length]!;
     const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
     if (len < 1e-6) continue;
     const n: V = [(sgn * dz) / len, 0, (-sgn * dx) / len];
-    const u0 = along / bayWidth, u1 = (along + len) / bayWidth;
-    along += len;
-    const a = vert(m, [x0, baseY, z0], n, [u0, v0]);
-    const b = vert(m, [x1, baseY, z1], n, [u1, v0]);
-    const c = vert(m, [x1, topY, z1], n, [u1, v1]);
-    const d = vert(m, [x0, topY, z0], n, [u0, v1]);
+    const u0 = along, u1 = along + Math.max(1, Math.round(len / bayWidth)); // whole bays per wall, stretched to fit, so no window is cut at a corner
+    along = u1;
+    const y0 = surface?.slope?.offset(x0, z0) ?? 0, y1 = surface?.slope?.offset(x1, z1) ?? 0;
+    const color = surface?.color;
+    const a = vert(m, [x0, baseY + (surface?.slopeBase ? y0 : 0), z0], n, [u0, v0], color);
+    const b = vert(m, [x1, baseY + (surface?.slopeBase ? y1 : 0), z1], n, [u1, v0], color);
+    const c = vert(m, [x1, topY + y1, z1], n, [u1, v1], color);
+    const d = vert(m, [x0, topY + y0, z0], n, [u0, v1], color);
     tri(m, a, b, c, n);
     tri(m, a, c, d, n);
   }
 }
 
 /** Flat roof polygon (with courtyard holes) at height y. */
-export function addFlatRoof(m: MeshData, ring: readonly Pt[], holes: readonly (readonly Pt[])[], y: number, rgba: readonly number[], earcut: Earcut): void {
+export function addFlatRoof(m: MeshData, ring: readonly Pt[], holes: readonly (readonly Pt[])[], y: number, rgba: readonly number[], earcut: Earcut, slope?: RoofSlope): void {
   const flat: number[] = [];
   const holeIdx: number[] = [];
   const push = (r: readonly Pt[]) => r.forEach(([x, z]) => flat.push(x, z));
   push(ring);
   for (const h of holes) { holeIdx.push(flat.length / 2); push(h); }
   const base = m.positions.length / 3;
-  const n: V = [0, 1, 0];
-  for (let i = 0; i < flat.length; i += 2) vert(m, [flat[i]!, y, flat[i + 1]!], n, [flat[i]! / 4, flat[i + 1]! / 4], rgba);
+  const n: V = slope?.normal ?? [0, 1, 0];
+  for (let i = 0; i < flat.length; i += 2) {
+    const x = flat[i]!, z = flat[i + 1]!;
+    vert(m, [x, y + (slope?.offset(x, z) ?? 0), z], n, [x / 4, z / 4], rgba);
+  }
   const idx = earcut(flat, holeIdx);
   for (let i = 0; i < idx.length; i += 3) tri(m, base + idx[i]!, base + idx[i + 1]!, base + idx[i + 2]!, n);
 }

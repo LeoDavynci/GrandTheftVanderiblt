@@ -1,0 +1,247 @@
+import type { Massing } from "./buildingSpecs";
+
+export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
+  // E. Bronson Ingram College. Grid 58.9 follows the OSM outer and four inner rings.
+  // 2022 USGS class 6 CHM datum 162.23 m, baked footprint low vertex 162.28 m.
+  "relation/10625821": {
+    grid: 58.9,
+    baseTone: "stone",
+    closedEaves: true,
+    volumes: [
+      // West End spine, refs 04/06/07. Separate the flanking cross roofs and the projecting oriel gables.
+      { u: [-92.41, -62.83], w: [-110.64, -98.17], eave: 20.5, roof: "gable", ridge: 5.45, ridgeAlong: "u", dormers: 3 },
+      { u: [-62.83, -29.5], w: [-108.14, -94.85], eave: 20.4, roof: "gable", ridge: 5.55, ridgeAlong: "u", dormers: 3 },
+      { u: [-29.5, -17.08], w: [-108.14, -94.85], eave: 20.4, roof: "gable", ridge: 5.75, ridgeAlong: "w" },
+      { u: [-17.08, 10.49], w: [-106.38, -94.5], eave: 19.6, roof: "gable", ridge: 4.25, ridgeAlong: "u", dormers: 4 },
+      { u: [-58.22, -48.38], w: [-110.78, -103.85], eave: 20.65, roof: "gable", ridge: 4.7, ridgeAlong: "w", quoins: true },
+      { u: [-26.83, -16.71], w: [-110.98, -104.6], eave: 20.65, roof: "gable", ridge: 4.9, ridgeAlong: "w", quoins: true },
+      // The 23rd Avenue wing breaks at the raised residence roof and projecting stone oriel gables, refs 05/10/11.
+      { u: [-92.36, -80.14], w: [-98.17, -56.48], eave: 15.4, roof: "gable", ridge: 3.8, ridgeAlong: "w", dormers: 3, dormerRun: [0.81, 0.99] },
+      { u: [-95.03, -86.25], w: [-82.77, -58.23], eave: 15.2, roof: "gable", ridge: 2.9, ridgeAlong: "w", dormers: 3 },
+      { u: [-95.15, -86.25], w: [-73.1, -64.3], eave: 15.55, roof: "gable", ridge: 3.55, ridgeAlong: "u", quoins: true },
+      { u: [-92.47, -82.55], w: [-107.65, -99.6], eave: 20.25, roof: "gable", ridge: 5.7, ridgeAlong: "u" },
+      { u: [-80.14, -75.25], w: [-98.17, -96.34], eave: 19.1, roof: "flat", roofColor: "slate" },
+      { u: [-80.14, -78.44], w: [-87.35, -64.47], eave: 16.15, roof: "flat", roofColor: "slate" },
+      { u: [-80.14, -75.79], w: [-64.47, -57.92], eave: 10.55, roof: "flat", roofColor: "membrane" },
+      // The cross wings meet the long roofs at the interior gables. The main court-side wing rises toward West End.
+      { u: [-62.83, -50.7], w: [-98.17, -86.07], eave: 15.1, roof: "gable", ridge: 4.4, ridgeAlong: "w" },
+      { u: [-64.72, -50.7], w: [-86.07, -45.49], eave: 15.1, roof: "gable", ridge: 5.35, ridgeAlong: "w", dormers: 5 },
+      { u: [-66.29, -64.72], w: [-68.62, -64.01], eave: 14.9, roof: "flat", roofColor: "slate", chamfer: 0.45 },
+      { u: [-29.5, -17.08], w: [-94.85, -44.94], eave: 20.45, roof: "gable", ridge: 5.75, ridgeAlong: "w", dormers: 6 },
+      // The long Kirkland wall owns the whole exposed 22.45 line between its two stepped corner bays.
+      // Ref 03 shows transverse gables at the ends. The inside cross wing meets u=10.49, clear of the flank.
+      { u: [10.49, 23.43], w: [-107.4, -95.67], eave: 20.55, roof: "gable", ridge: 6.3, ridgeAlong: "u" },
+      { u: [10.49, 22.45], w: [-95.67, -70.55], eave: 20.45, roof: "gable", ridge: 6.55, ridgeAlong: "w", dormers: 3, plainBase: 7.95, bands: [3.9, 7.9, 12.2, 16.35] },
+      { u: [10.49, 23.57], w: [-70.55, -61.37], eave: 20.45, roof: "gable", ridge: 6.55, ridgeAlong: "u" },
+      { u: [-17.08, 10.49], w: [-73.35, -61.37], eave: 19.15, roof: "gable", ridge: 4.4, ridgeAlong: "u", dormers: 4 },
+      { u: [9.37, 10.49], w: [-87.7, -80.41], eave: 18.0, roof: "flat", roofColor: "slate" },
+      { u: [7.8, 10.49], w: [-75.17, -73.35], eave: 18.0, roof: "flat", roofColor: "slate" },
+      { u: [10.52, 16.47], w: [-73.35, -61.62], y0: 19.15, eave: 19.35, roof: "gable", ridge: 4.2, ridgeAlong: "u", solidWall: "brick" },
+      // Campus frontage, ref 02. The low dining ridge is 19.5 m and the tall end gable is 26.7 m.
+      { u: [-88.66, -64.09], w: [-57.92, -42.52], eave: 14.6, roof: "gable", ridge: 4.85, ridgeAlong: "u", dormers: 3 },
+      { u: [-64.09, -50.7], w: [-45.49, -45.17], eave: 14.1, roof: "flat", roofColor: "slate" },
+      { u: [-50.7, -29.5], w: [-59, -45.46], eave: 14.5, roof: "gable", ridge: 6, ridgeAlong: "u" },
+      { u: [-60.31, -53.08], w: [-54.1, -44], eave: 18.15, roof: "gable", ridge: 5.9, ridgeAlong: "w" },
+      { u: [-28.3, -18.01], w: [-52.2, -43.62], eave: 21.0, roof: "gable", ridge: 5.65, ridgeAlong: "w" },
+      { u: [-17.08, -13.54], w: [-61.38, -44.94], eave: 19.1, roof: "gable", ridge: 3.4, ridgeAlong: "w" },
+      // The 9 m roofs follow the inner rings. The narrow arcade between the 23rd courts is visible in refs 01/02/05.
+      { u: [-78.44, -64.72], w: [-84.78, -82.27], eave: 8.95, roof: "flat", roofColor: "membrane", solidWall: "brick" },
+      { u: [-64.72, -62.83], w: [-86.07, -84.78], eave: 12.9, roof: "flat", roofColor: "slate" },
+      { u: [-50.7, -47.74], w: [-94.85, -59], eave: 8.95, roof: "flat", roofColor: "membrane", solidWall: "brick" },
+      { u: [-32.11, -29.5], w: [-94.85, -59], eave: 8.95, roof: "flat", roofColor: "membrane", solidWall: "brick" },
+      { u: [-47.74, -32.11], w: [-94.85, -93.08], eave: 8.95, roof: "flat", roofColor: "membrane", solidWall: "brick" },
+      { u: [-47.74, -32.11], w: [-62.69, -59], eave: 8.95, roof: "flat", roofColor: "membrane", solidWall: "brick" },
+      // Local CHM maxima on the roof grid. These are brick caps/chimneys, separate from the West End oriels and octagon.
+      { u: [-88.2, -84.65], w: [-105.5, -102.9], y0: 21.0, eave: 26, roof: "flat", solidWall: "brick", roofColor: "membrane", bands: [25.7] },
+      { u: [-76.3, -73.0], w: [-105.7, -101.9], y0: 23.1, eave: 29.25, roof: "flat", solidWall: "brick", roofColor: "membrane", bands: [28.95] },
+      { u: [-35.1, -32.35], w: [-103, -100.1], y0: 24, eave: 28.85, roof: "flat", solidWall: "brick", roofColor: "membrane", bands: [28.55] },
+      { u: [-12.55, -10.15], w: [-100.5, -98.35], y0: 22.0, eave: 26.65, roof: "flat", solidWall: "brick", roofColor: "membrane", bands: [26.35] },
+      { u: [-25.45, -22.45], w: [-85.15, -82.8], y0: 24, eave: 28.95, roof: "flat", solidWall: "brick", roofColor: "membrane", bands: [28.65] },
+      { u: [-88.2, -84.9], w: [-83, -80.7], y0: 17.1, eave: 22.65, roof: "flat", solidWall: "brick", roofColor: "membrane", bands: [22.35] },
+      { u: [-87.4, -83.7], w: [-65.1, -62.85], y0: 17.0, eave: 21.75, roof: "flat", solidWall: "brick", roofColor: "membrane", bands: [21.45] },
+      { u: [14.4, 17.9], w: [-100.8, -98], y0: 24, eave: 30.95, roof: "flat", solidWall: "brick", roofColor: "membrane", bands: [30.65] },
+      { u: [14.4, 18.2], w: [-67.8, -65.4], y0: 24, eave: 30.35, roof: "flat", solidWall: "brick", roofColor: "membrane", bands: [30.05] },
+      // OSM octagon, centered (-90.45, -52.04). Class 6 CHM is void at the collar.
+      // Full-return DSM (UTM16) sees the ~33.7 m rim, 32-33 m well and 34.6 m pinnacles.
+      // Refs 02/05/12 distinguish the open stone lantern and ~27 m break from the brick shaft.
+      { u: [-94.72, -86.18], w: [-56.5, -47.58], chamfer: 2.47, eave: 27.4, roof: "flat", solidWall: "brick", stoneRibs: true, towerLights: true, bands: [4.5, 12.6, 26.95] },
+      { u: [-94.55, -86.35], w: [-56.33, -47.75], chamfer: 2.36, y0: 27.4, eave: 33.5, roof: "flat", crown: true, openCrown: true },
+    ],
+    featureWindows: [
+      // Ref 13 shows three pairs of ground-floor lancets between the stairs and corner bays.
+      ...[-91.1, -89.7, -81.2, -80.05, -74.78, -73.59].map((w) => ({ u: 22.45, w, y: 4.2, width: 0.76, height: 2.35, arch: 0.48, columns: 1 })),
+      ...[-92.2, -77.55].flatMap((w) => [8.3, 12.5, 16.7].map((y) => ({ u: 23.01, w, y, width: 1.85, height: 2.65, columns: 2 }))),
+      // Ref 02 shows the dining lights along +w and a tall mullioned bay at each campus gable.
+      { u: -85.2, w: -42.52, y: 6.3, width: 3.4, height: 5.35, axis: "w", arch: 1.35, columns: 3 },
+      { u: -80.05, w: -42.52, y: 6.3, width: 3.4, height: 5.35, axis: "w", arch: 1.35, columns: 3 },
+      { u: -74.9, w: -42.52, y: 6.3, width: 3.4, height: 5.35, axis: "w", arch: 1.35, columns: 3 },
+      { u: -69.75, w: -42.52, y: 6.3, width: 3.4, height: 5.35, axis: "w", arch: 1.35, columns: 3 },
+      { u: -56.7, w: -44, y: 8.45, width: 3.75, height: 3.15, axis: "w", depth: 0.65, columns: 3 },
+      { u: -23.15, w: -43.62, y: 9.3, width: 4.6, height: 7.0, axis: "w", depth: 0.65, columns: 3 },
+      // 23rd stone-framed oriels project from the gables; the pointed pair beside the tower sits flush, refs 10/11/12.
+      { u: -95.15, w: -68.7, y: 5.35, width: 3.6, height: 7.0, flip: true, depth: 0.78, columns: 2 },
+      { u: -95.03, w: -63.1, y: 6.0, width: 2.35, height: 4.0, flip: true, arch: 1.05, columns: 2 },
+      { u: -95.03, w: -60.45, y: 6.0, width: 2.35, height: 4.0, flip: true, arch: 1.05, columns: 2 },
+      { u: -92.47, w: -103.6, y: 6.05, width: 2.8, height: 7.2, flip: true, depth: 0.62, columns: 3 },
+      // West End oriels have flat stone heads, refs 06/07.
+      ...[4.7, 8.7, 12.9].map((y) => ({ u: -53.35, w: -110.78, y, width: 3.3, height: 2.85, axis: "w" as const, flip: true, depth: 0.68, columns: 3 })),
+      ...[4.6, 8.7, 12.8].map((y) => ({ u: -33.9, w: -108.14, y, width: 2.65, height: 2.85, axis: "w" as const, flip: true, depth: 0.52, columns: 3 })),
+      ...[5.15, 9.25, 13.45].map((y) => ({ u: -21.75, w: -110.98, y, width: 3.6, height: 2.9, axis: "w" as const, flip: true, depth: 0.72, columns: 3 })),
+      // Ref 02 shows a sequence of pointed arcade panels on the bridge. They are modeled as glazing.
+      { u: -76.75, w: -82.27, y: 5.15, width: 2.28, height: 2.8, axis: "w", arch: 0.65 },
+      { u: -74.15, w: -82.27, y: 5.15, width: 2.28, height: 2.8, axis: "w", arch: 0.65 },
+      { u: -71.55, w: -82.27, y: 5.15, width: 2.28, height: 2.8, axis: "w", arch: 0.65 },
+      { u: -68.95, w: -82.27, y: 5.15, width: 2.28, height: 2.8, axis: "w", arch: 0.65 },
+      { u: -66.35, w: -82.27, y: 5.15, width: 2.28, height: 2.8, axis: "w", arch: 0.65 },
+    ],
+    doors: [
+      // Refs 08/09: camera (32.94, -78.95), bearing ~264 to the timber door on the +u wall.
+      { u: 22.45, w: -83.95, y: 3.65, width: 1.85, height: 3.25, arch: 0.78, pointed: true, hood: true, glazed: true },
+      // Ref 13 separates the timber door from this taller iron screen and its six-riser flight.
+      { u: 22.45, w: -77.55, y: 3.65, width: 2.05, height: 3.75, arch: 0.94, pointed: true, iron: true },
+      // Alumni-facing entrance under the dining wing's projecting oriel.
+      { u: -56.7, w: -44, y: 5.13, width: 2.75, height: 3.15, axis: "w", arch: 0.85, pointed: true, glazed: true },
+      // Ref 02: pointed campus entrance below the tall end gable at the end of the diagonal walk.
+      { u: -23.15, w: -43.62, y: 5.15, width: 2.0, height: 3.15, axis: "w", arch: 0.8, pointed: true },
+      // Ref 10: the recessed outer 23rd door at the north end, beyond the tall stone window bays.
+      { u: -92.47, w: -101.0, y: 0.59, width: 2.25, height: 3.85, flip: true, arch: 1.05, pointed: true },
+    ],
+    stairs: [
+      // Refs 08/09: eight risers on a straight flight. Baked grade at the toe (26.41, -83.95) is +2.37 m.
+      { u: 22.45, w: -83.95, width: 2.15, minW: 2.15, y0: 2.37, rise: 1.28, tread: 0.28, light: true, brickCheeks: true, slopedCheeks: true, cheekHeight: 0.1, cheekWidth: 0.22, rails: true, railSpacing: 0.23 },
+      { u: 22.45, w: -77.55, width: 2.05, minW: 2.05, y0: 2.68, rise: 0.97, tread: 0.28, light: true, brickCheeks: true, slopedCheeks: true, cheekHeight: 0.1, cheekWidth: 0.22, rails: true, railSpacing: 0.23 },
+    ],
+    slabs: [
+      // The explicit landing grade sits just under the stair mesh top at 3.65 m.
+      { u: [22.43, 24.45], w: [-85.02, -82.88], y0: 3.51, h: 0.12, tone: "stone", facadeGrade: true },
+      { u: [22.43, 24.45], w: [-78.57, -76.53], y0: 3.51, h: 0.12, tone: "stone", facadeGrade: true },
+      ...[-92.2, -77.55].flatMap((w): NonNullable<Massing["slabs"]> => [
+        { u: [22.42, 23.01], w: [w - 1.25, w + 1.25], y0: 7.78, h: 12.67, tone: "brick" },
+        { u: [22.42, 23.13], w: [w - 1.33, w + 1.33], y0: 7.82, h: 0.16, tone: "stone" },
+        { u: [22.42, 22.91], w: [w - 1.17, w + 1.17], y0: 7.60, h: 0.22, tone: "brick" },
+      ]),
+      // Ref 09: the separate raised walk at the stepped corner has a stone cap, brick retaining wall and iron rail.
+      { u: [23.41, 26.33], w: [-98.25, -95.67], y0: 0.8, h: 1.77, tone: "brick" },
+      { u: [23.41, 26.33], w: [-98.25, -95.67], y0: 2.57, h: 0.12, tone: "patio", facadeGrade: true },
+      { u: [23.45, 26.3], w: [-101.05, -98.25], y0: 0.8, h: 1.26, tone: "brick" },
+      { u: [23.45, 26.3], w: [-104, -101.05], y0: 0.8, h: 0.72, tone: "brick" },
+      // The dining terrace is level along the wing, with a capped retaining wall on the lawn side.
+      { u: [-88.69, -65.55], w: [-42.54, -38.35], y0: 3.25, h: 1.05, tone: "brick" },
+      { u: [-88.69, -65.55], w: [-42.54, -38.35], y0: 4.30, h: 0.13, tone: "paving", facadeGrade: true },
+      { u: [-88.69, -65.55], w: [-38.67, -38.29], y0: 4.30, h: 0.64, tone: "brick" },
+      { u: [-88.76, -65.50], w: [-38.73, -38.23], y0: 4.94, h: 0.14, tone: "stone" },
+      { u: [-88.69, -88.26], w: [-42.54, -38.67], y0: 4.30, h: 0.64, tone: "brick" },
+      { u: [-88.75, -88.20], w: [-42.54, -38.65], y0: 4.94, h: 0.14, tone: "stone" },
+      ...[-88.4, -82.75, -77.12, -71.49, -65.84].flatMap((u): NonNullable<Massing["slabs"]> => [
+        { u: [u - 0.27, u + 0.27], w: [-38.83, -38.15], y0: 4.30, h: 0.83, tone: "brick" },
+        { u: [u - 0.33, u + 0.33], w: [-38.89, -38.09], y0: 5.13, h: 0.13, tone: "stone" },
+      ]),
+      // Pale coping delineates the flat bridge deck in ref 05.
+      { u: [-78.44, -64.72], w: [-84.78, -84.55], y0: 8.95, h: 0.32, tone: "stone" },
+      { u: [-78.44, -64.72], w: [-82.5, -82.27], y0: 8.95, h: 0.32, tone: "stone" },
+    ],
+    ramps: [
+      // Grade next to the retaining wall drops toward West End, from ~2.4 to ~1.5 m in the baked surface.
+      { u: [23.42, 26.32], w: [-104, -98.25], y: [1.55, 2.7], axis: "w", rails: true },
+      { u: [23.42, 26.32], w: [-98.25, -95.67], y: [2.7, 2.7], axis: "w", rails: true },
+      { u: [-65.55, -61.85], w: [-41.67, -39.18], y: [4.43, 5.14] },
+    ],
+    pavements: [
+      // Ref 08: the stair approach and sidewalk meet on the uphill side of Kirkland Circle.
+      { points: [[26.32, -85.08], [30.55, -85.08], [30.65, -82.82], [26.32, -82.82]], tone: "flagstone" },
+      { points: [[25.84, -78.65], [30.65, -78.65], [30.70, -76.45], [25.84, -76.45]], tone: "flagstone" },
+      { points: [[30.72, -97.2], [32.16, -94.4], [32.84, -73.3], [30.75, -73.3], [30.16, -94.3], [29.28, -96.75]], tone: "flagstone" },
+      { points: [[23.42, -104], [23.42, -105.45], [27.25, -105.1], [31.76, -97.2], [30.15, -96.8], [26.35, -104]], tone: "flagstone" },
+      // One continuous surface joins the existing cross-campus sidewalk, front door, and terrace ramp.
+      { points: [[-58.09, -44.05], [-55.33, -44.05], [-55.45, -32.82], [-58.0, -32.82], [-58.0, -39.18], [-61.92, -39.18], [-61.92, -41.67], [-58.09, -41.67]], tone: "paving" },
+    ],
+    walks: [
+      { points: [[-23.15, -43.62], [-21.05, -39.3], [-18.1, -36.7], [-15.25, -33.0]], width: 2.0 },
+      { points: [[-92.47, -101.0], [-94.42, -101.0], [-95.9, -100.7]], width: 1.65 },
+      // Pale walkway outside the 23rd Avenue turnaround and grass island.
+      { points: [[-100.28, -51.95], [-102.2, -63.6], [-106.3, -63.5], [-110.5, -63.8], [-114.3, -65.2], [-117.4, -69.0], [-118.7, -73.5], [-118.0, -77.2]], width: 1.4 },
+    ],
+  },
+  // The smaller OSM ring cuts across the west wing and first courtyard return.
+  "relation/14057334#0": {
+    grid: 58.9,
+    volumes: [
+      { u: [-382.5, -369.5], w: [-92, -67.3], eave: 18, roof: "gable", ridge: 5.5, ridgeAlong: "w" },
+      { u: [-371.5, -351.5], w: [-85.8, -71.5], eave: 16, roof: "gable", ridge: 3.5, ridgeAlong: "u" },
+    ],
+  },
+  // The larger OSM ring spans the courts. The roof grid separates the wings and caps.
+  "relation/14057334#1": {
+    grid: 58.9,
+    volumes: [
+      { u: [-382.5, -369.5], w: [-114.6, -92], eave: 17.5, roof: "gable", ridge: 5.5, ridgeAlong: "w" },
+      { u: [-382.5, -348], w: [-114.6, -102.4], eave: 17.8, roof: "gable", ridge: 5.5, ridgeAlong: "u" },
+      { u: [-348, -301.1], w: [-114.6, -102.4], eave: 17.8, roof: "gable", ridge: 5.5, ridgeAlong: "u" },
+      { u: [-352.5, -338], w: [-114.6, -81], eave: 17.5, roof: "gable", ridge: 5, ridgeAlong: "w" },
+      { u: [-353.5, -341], w: [-81, -53], eave: 17.5, roof: "gable", ridge: 4, ridgeAlong: "w" },
+      { u: [-317.5, -304], w: [-114.6, -81], eave: 17.5, roof: "gable", ridge: 5.5, ridgeAlong: "w" },
+      { u: [-319, -306], w: [-81, -46.5], eave: 17.5, roof: "gable", ridge: 5, ridgeAlong: "w" },
+      { u: [-348.5, -301.2], w: [-86, -73.5], eave: 18, roof: "gable", ridge: 5, ridgeAlong: "u" },
+      { u: [-353, -301.2], w: [-57.5, -45], eave: 14.5, roof: "gable", ridge: 5, ridgeAlong: "u" },
+      { u: [-369.5, -352.5], w: [-101, -98.8], eave: 17.5, roof: "flat" },
+      { u: [-351.6, -341], w: [-57.3, -43], eave: 16.5, roof: "gable", ridge: 3, ridgeAlong: "w" },
+      // Compact rises at the street, courtyard cross-wing, and south return.
+      { u: [-352.4, -344.5], w: [-115, -105.6], y0: 20.5, eave: 24.5, roof: "flat", roofColor: "membrane", parapet: true },
+      { u: [-349.5, -345], w: [-80, -76.8], y0: 21, eave: 25.5, roof: "flat", roofColor: "membrane", parapet: true },
+      { u: [-345.4, -338.2], w: [-59.5, -54.3], chamfer: 0.65, eave: 24, roof: "flat", roofColor: "membrane", parapet: true, bands: [4, 8, 12, 16, 20, 23.4] },
+    ],
+    walks: [
+      { points: [[-366, -96.9], [-359.3, -90.4], [-354.2, -87.8]], width: 1.6 },
+      { points: [[-336.4, -101], [-328.2, -94.6], [-320.1, -89.2]], width: 1.7 },
+      { points: [[-343, -53.6], [-342.8, -45.7], [-340.9, -41.4]], width: 3 },
+    ],
+  },
+  // Old Gym. The low main ridge and taller entrance turret are distinct in the roof grid.
+  "way/544597264": {
+    grid: 62.3,
+    volumes: [
+      { u: [-147.8, -121], w: [-100.4, -86.4], eave: 10.4, roof: "gable", ridge: 1.8, ridgeAlong: "u", roofColor: "membrane" },
+      { u: [-124.7, -118.4], w: [-91, -84.7], eave: 17.5, roof: "hip", ridge: 4.7, chamfer: 1.35 },
+      { u: [-125.7, -119.6], w: [-103.3, -97.2], eave: 10.7, roof: "hip", ridge: 1.6, chamfer: 1.2 },
+      { u: [-150.1, -144.4], w: [-101.9, -96.3], eave: 10, roof: "hip", ridge: 1.4, chamfer: 1.2 },
+      { u: [-149.3, -143.5], w: [-89.4, -84], eave: 10, roof: "hip", ridge: 1.4, chamfer: 1.2 },
+      { u: [-121.1, -119.5], w: [-96.6, -92.2], eave: 9.5, roof: "flat" },
+    ],
+  },
+  // Kappa Kappa Gamma. Retain the recessed side and the lower offset wing.
+  "way/544597217": {
+    grid: 60.4,
+    volumes: [
+      { u: [-449.3, -436.1], w: [-29.5, -14.5], eave: 6.4, roof: "gable", ridge: 2.7, ridgeAlong: "u" },
+      { u: [-457.2, -449.3], w: [-29.5, -11.2], eave: 6.7, roof: "hip", ridge: 1.8, ridgeAlong: "w" },
+      { u: [-441.5, -436.1], w: [-14.5, -13.1], eave: 5.7, roof: "flat" },
+    ],
+  },
+  // Alpha Delta Pi. Two roof ridges meet above the L-shaped footprint.
+  "way/544597241": {
+    grid: 58.4,
+    volumes: [
+      { u: [-402.9, -386.1], w: [91, 102.1], eave: 7.7, roof: "hip", ridge: 2.6, ridgeAlong: "u" },
+      { u: [-396.1, -386.1], w: [89.5, 106.9], eave: 7.5, roof: "gable", ridge: 2.7, ridgeAlong: "w" },
+      { u: [-396.1, -386.1], w: [106.9, 109.9], eave: 5.3, roof: "gable", ridge: 1.7, ridgeAlong: "w" },
+      { u: [-403.5, -402.9], w: [92.6, 98.2], eave: 7.8, roof: "flat" },
+    ],
+  },
+  // Cumberland House. The surrounding roof returns are 8 to 11 m; the isolated 66 m return is rejected.
+  "way/544662560": {
+    grid: 59.2,
+    volumes: [
+      { u: [-222.2, -210.5], w: [-55.8, -45.6], eave: 8.5, roof: "hip", ridge: 2.7, ridgeAlong: "u" },
+      { u: [-210.5, -210.1], w: [-51.8, -49.1], eave: 8.4, roof: "flat" },
+    ],
+  },
+  // Margaret Cuninggim Women's Center. The main hip is higher than the narrow rear wing.
+  "way/544662570": {
+    grid: 60.2,
+    volumes: [
+      { u: [-221, -209.4], w: [20.4, 32], eave: 8.6, roof: "hip", ridge: 2.5, ridgeAlong: "u" },
+      { u: [-218.4, -211.4], w: [32, 39], eave: 8.2, roof: "hip", ridge: 1.9, ridgeAlong: "w" },
+      { u: [-209.4, -208.5], w: [25, 28.8], eave: 8.9, roof: "flat" },
+    ],
+  },
+};

@@ -18,7 +18,60 @@ How a building goes from reference photos to a fitted model. Done so far: Kirkla
 - Not fixed here: campus brick texture is darker and less orange than the real brick.
 
 ## Alumni Hall status
-- Validator score 91.6/100 after 9 rounds (55, 70, 75, 74, 78, 85, 89.6, 91.6), rubric-only, report in docs/fit-reports/alumni-hall.md. The two Google Photorealistic 3D obliques were the decisive reference; camera views `fit-alumni-oblique-wsw` and `fit-alumni-oblique-ene` match their angles.
-- Done: footprint decomposed into boxes (grid 59), teal standing-seam gables with brick gable ends, two stepped flat-roof tower blocks with skylights and units, raised patio with two stairs and umbrellas, capped curved wall, oriel bays, NNW entrance, rear plaza and stair, opt-in `brick_rect` wall with rectangular multi-pane windows.
-- Estimated or unverified: rear stair and plaza position (south end blurry), tower heights 13.5 m (OSM 12.7), gable brick is a flat color, curved wall is elliptical where the photo shows a rectangular recess, apron reads as a stray slab.
-- Lesson for the loop: camera-matched views of the 3D photos moved the score faster than any other change. Capture 3D obliques first.
+
+The December 2026 refit uses fresh 3D obliques, an overhead view, and two March 2026 Street View framings of the Kirkland side. The lawn terrace has a straight planted recess, a central flight, and two side approaches. The north flight runs along the terrace edge. The Kirkland terrace sits between the towers and has a main stair, an arched door, a railed ramp, and a separate short stair to the south tower doors. The red plaza and concrete apron follow the baked terrain.
+
+USGS roof returns put the wing ridges near 13.2 m, the spine ridge near 15.9 m, and the two tower parapets near 17.6 m above the building base. New oriels and a lighter patinated metal roof distinguish the two elevations. The current review and the historical round 9 score are in the [Alumni Hall fit report](fit-reports/alumni-hall.md).
+
+Use `fit-alumni-site` in the screenshot harness for seven clean comparison angles, including the overhead view. A headless player check reached all six stair landings and the ramp from grade. Trees obscure part of the lawn-side south approach, so its exact placement and the grade of the surrounding landscaping remain approximate.
+
+The entrance pass adds the glazed lawn door and two recessed tower doors, continuous stone-capped patio walls with three stair openings, and window sills raised above the walkable deck. The fresh Google Street View comparison uses the September 2013 lawn panorama and March 2026 Kirkland imagery. The outer lawn openings are partly obscured, so their positions are approximate. Render the `fit-alumni-entrances` views to inspect the thresholds and wall returns.
+
+Every baked building has a playable door. Hand-fitted sites use their configured entrances. Other doors are placed on exterior walls using local terrain and neighboring shells, so their positions are estimates. Press **B** at a door to enter or leave a small generated lobby. Facade windows use the rendered terrain and fitted deck heights, with solid wall where a complete window cannot fit. The campus mesh check verifies entrance coverage and checks for approaches blocked by neighboring shells.
+
+## Lidar massing pipeline (free, all buildings)
+1. `npm run data:roofs` (needs `data:lidar` first): PDAL rasters the USGS lidar building returns (class 6) at 0.5 m and cuts a roof height grid per OSM building into `data/lidar/out/building-chm.json`, heights relative to the building base (lowest terrain at the footprint vertices, same as `src/world/buildingBase.ts`). About 35 s.
+2. `npm run build:lidar-massing`: `shared/lidarMassing.ts` fits boxes with flat, gable or hip roofs per building (rotated grid from the footprint, roof regions, greedy rectangles, roof shape from height profiles). Writes `public/world/lidar-massing.json` and `docs/lidar-massing-report.md` with fit quality. Under 2 s for the whole campus.
+3. `npm run build:specs`: copies a lidar massing into the spec of any building that has no hand-fitted one, when the fit is trusted (coverage 0.8+, height RMSE 1.5 m or less, footprint cover 0.75+). Hand fits always win. `-- --no-lidar` skips it.
+- Not captured: doors, stairs, patios, windows, anything under 2.5 m or under about 1 m wide. Those still need photos and the building-fit loop.
+- Lidar heights were higher than the original hand fits. Kirkland wings measured about 20 m and its tower about 52 m above the lowest footprint vertex, compared with the earlier 15.5 m and 44 m estimates. The Alumni Hall refit now uses lidar heights for the wings, spine and towers.
+
+## Zeppos College
+
+The exterior fit keeps the two courtyard voids and puts West End Tower at the Rothschild end. OSM anchors the plan, lidar anchors the height envelope, and the four supplied views guide the roof and stone details. The approximately 94 m tower has a chamfered brick shaft, a stone-trimmed upper stage, and a recessed octagonal crown with pinnacles. The 25th Avenue end has a smaller turret and an open, two-sided gateway. The court paths, smaller cross-gables, dormer spacing and masonry details are approximate.
+
+Use the `fit-zeppos-` screenshot views to review the tower, courts and gateway. The render tests check the geometry and appearance. A laptop walk-through is still needed for the gateway and performance.
+
+The final independent review scored 83 of 95 judgeable points (87.4 of 100). The earlier rounds scored 45 of 80 and 79 of 95. The final review found the courtyard layout, tower height, recessed crown and two gateway arches convincing at game scale. The main remaining differences are the intersecting gateway roof, depth and variation of masonry trim, and the size, grades and details of the tower forecourt. The photos do not establish exact threshold levels or courtyard path alignment.
+
+## E. Bronson Ingram College
+
+The building fit uses the OpenStreetMap footprint and four court rings, a USGS roof grid for the main wings, and fresh Google Maps 3D and Street View captures for the exterior details. The full-return USGS surface shows the octagonal tower's rim near 33.7 m and the pinnacles near 34.6 m above the lowest footprint vertex. The tower's upper returns are missing from the building-class raster. They are distinct from the 30 to 31 m chimneys along the Kirkland flank.
+
+Run the screenshot harness with `fit-ebi` for matched roof, plan and street views. The Kirkland Circle frames show the timber door and iron gate, their separate railed stairs, and the raised walkway beside them. Trees and glare obscure some of the low West End openings, and the older pedestrian panoramas inside the block predate the college. The third independent review scored 83.5/100. See the [EBI fit report](fit-reports/e-bronson-ingram-college.md) for the remaining differences and in-game checks.
+
+## Campus-wide building pass
+
+Regenerate with `npm run build:lidar-massing`, followed by `npm run build:specs` and `npm run validate:buildings`. The mesh check calls the same geometry generator as chunk streaming for every record, using a level test surface. It checks spec IDs, finite vertices, mesh attributes and triangle indices. The `campus-fit-` camera views sample the merged result on the game terrain.
+
+The district overrides cover both Rothschild records, E. Bronson Ingram, Rand, Sarratt, Heard Library, Kissam, Moore, Warren, Commons Center, Peabody Library and Wyatt. The generator prefers existing landmark massing, then these reviewed OpenStreetMap and USGS LiDAR drafts, then automatic fits that pass the quality gates. The report lists the largest named footprint fallbacks. At the end of this pass, Carmichael still used a courtyard placeholder because the LiDAR predates its opening. The later browser reference pass supersedes that placeholder. Geometry checks and sample renders leave exact façades, entrances and site details to a later reference review.
+
+The independent review checked all 1,117 mesh records and eight scene views. It found that the Commons Center portico disappeared when LiDAR replaced the shell. The renderer now retains configured colonnades for LiDAR-derived massing. A regression test and a fresh Commons render confirmed the portico restoration.
+
+## Browser reference pass
+
+For a targeted capture, open the building in Maps, collapse the place panel, and select Layers, More, Globe view, and Satellite. The map's 3D control tilts the camera. Capture an oblique for wing heights and roof shape, an overhead view for courtyards, and Street View for entrances and façade details where available. Keep the attribution visible and save reference captures under the ignored `data/reference/` directory.
+
+Carmichael's 3D, overhead and January 2025 Street View captures show a two-court complex, a cross wing and projecting window bays. Rothschild's 3D and overhead views show the roof breaks and enclosed courts between its attached wings. Footprints and available LiDAR anchor the dimensions. Roof and façade details estimated from visual inspection remain approximate.
+
+Carmichael now uses an individual massing spec with two courts, a connecting wing, projecting West End bays, paved approaches and distinct roof sections. Rothschild retains its OSM and LiDAR fit and gains a continuous west-wing gable, a cross-gabled courtyard return, and three raised roof caps. Generate the clean views with the `fit-carmichael` and `fit-rothschild` screenshot prefixes.
+
+## Main-campus expansion
+
+This pass adds or refines 30 building records across the academic, athletics, medical and West End housing areas. Fresh Google Maps 3D views informed the visible roof and courtyard features at Memorial Gymnasium, Vanderbilt Law School, Owen, Furman, Stevenson, Bryan, Schulman and Old Gym. OSM and USGS LiDAR supplied plan and height measurements. Several buildings, including McGugin and Blair, still have LiDAR-based drafts because the obliques did not show them.
+
+Memorial's arena roof uses joined slopes at its upturned ends and blank brick on the tall arena walls. Owen retains its mapped curved walls and open courtyard below the higher street-facing wings. Furman has two front turrets and a low return in its U-shaped roof. The medical fits keep the mapped courtyards and service lanes between staggered roof plates. Three new hospital obliques show the red rooftop pads. The model approximates their placement and shape. The hospital entrances, glazing, terraces and exact heights still need closer views. Garland's newer wing lacks adequate height evidence for a detailed fit.
+
+The independent visual review found an overlap in Memorial's lower roof, uniform roof and wall materials where the references show differences, and a hospital camera that centered the clinic. The follow-up separates the overlapping roofs, adds panel seams, varies Stevenson and Owen's materials, and centers the hospital. A mesh regression test covers the zero-area faces the review found in the small pointed roof caps.
+
+Render the in-game sample with `node --import tsx tests/e2e/screenshots.ts main-fit --clean`. These views cover roof massing and courtyard openings. The photo set lacks enough matched street-level views to score complete buildings. The [coverage report](building-plan-coverage.md) lists the remaining large footprint fallbacks for the full map.

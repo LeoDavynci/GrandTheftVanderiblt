@@ -1,4 +1,4 @@
-import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, VertexBuffer } from "@babylonjs/core";
+import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
 import type { System } from "../core/game";
 import { CONFIG } from "../core/config";
 import { InstanceSet } from "../props/instanceSet";
@@ -15,8 +15,8 @@ export interface TreesJson {
 type HeightAt = (x: number, z: number) => number;
 
 const TRUNK: [number, number, number] = [0.36, 0.28, 0.22];
-const LEAF: [number, number, number][] = [[0.22, 0.45, 0.2], [0.26, 0.5, 0.22], [0.2, 0.4, 0.18], [0.29, 0.5, 0.2]]; // color variants, kept close in red so tinting does not turn trunks red
-const CONIFER: [number, number, number] = [0.1, 0.27, 0.15];
+const LEAF: [number, number, number][] = [[0.2, 0.5, 0.18], [0.24, 0.55, 0.2], [0.18, 0.45, 0.17], [0.27, 0.55, 0.18]]; // color variants, kept close in red so tinting does not turn trunks red
+const CONIFER: [number, number, number] = [0.1, 0.34, 0.17];
 // Instance color multipliers relative to LEAF[0] (spring light, deep dark) picked by deterministic hash. Autumn colors are separate meshes.
 const SPECIAL: [number, number, number][] = [[1.25, 1.2, 1.1], [0.7, 0.75, 0.8]];
 type Rgb = [number, number, number];
@@ -38,6 +38,7 @@ function merged(parts: Mesh[], name: string, mat: StandardMaterial): Mesh {
   const m = Mesh.MergeMeshes(parts, true, true, undefined, false, false) as Mesh;
   m.name = name + uid++;
   m.material = mat;
+  if (CONFIG.trees.flat) m.convertToFlatShadedMesh(); // faceted, painterly crowns
   return m;
 }
 function levelMaterial(scene: Scene): StandardMaterial {
@@ -55,7 +56,7 @@ function crownBlob(scene: Scene, dx: number, dy: number, dz: number, w: number, 
     const k = 1 + rough * (hash(seed + pos[i]! * 31 + pos[i + 1]! * 17 + pos[i + 2]! * 13) - 0.5);
     pos[i] = pos[i]! * k + dx; pos[i + 1] = pos[i + 1]! * k + dy; pos[i + 2] = pos[i + 2]! * k + dz;
     const t = Math.min(1, Math.max(0, (pos[i + 1]! - (dy - h / 2)) / h)); // 0 at the underside, 1 at the top
-    const shade = 0.72 + 0.5 * Math.sqrt(t) + 0.1 * (hash(seed * 5 + pos[i]! * 7 + pos[i + 2]! * 3) - 0.5); // dark underside, lit top, light clumping
+    const shade = CONFIG.trees.flat ? (t > 0.5 ? 1.12 : 0.8) : 0.68 + 0.52 * Math.sqrt(t) + 0.04 * (hash(seed * 5 + pos[i]! * 7 + pos[i + 2]! * 3) - 0.5); // flat: two tones, lit top and shaded underside // dark underside, lit top, light clumping
     col.push(leaf[0] * shade, leaf[1] * shade, leaf[2] * shade, 1);
   }
   c.setVerticesData(VertexBuffer.PositionKind, pos);
@@ -63,12 +64,61 @@ function crownBlob(scene: Scene, dx: number, dy: number, dz: number, w: number, 
   return c;
 }
 
+/** Leaf crown: `n` rosette clusters spread through the crown ellipsoid, each a fan of flat pointed leaf cards. Clusters differ in size (0.6x to 1.7x) and in shade (four flat tones, lighter toward the top, dark inside). One mesh, normals up so leaves light as a flat tone. */
+function leafCrown(scene: Scene, n: number, per: number, seed: number, leaf: Rgb): Mesh {
+  const K = CONFIG.trees.clumps, Lf = CONFIG.trees.leaves;
+  const pos: number[] = [], col: number[] = [], nor: number[] = [], idx: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const ny = ((i + 0.5) / n) * 2 - 1, ring = Math.sqrt(1 - ny * ny), phi = i * 2.39996 + seed, f = 0.4 + 0.6 * hash(seed + i * 7.3);
+    const cx = Math.cos(phi) * ring * K.rx * f, cz = Math.sin(phi) * ring * K.rx * f, cy = K.cy + ny * K.ry * f;
+    const size = Lf.len * (0.6 + 1.1 * hash(seed + i * 3.1) ** 1.4); // different size per cluster
+    const t = (ny + 1) / 2, ti = Math.floor(Math.min(0.999, Math.max(0, t * 0.8 + 0.1 + (hash(seed + i * 5.9) - 0.5) * 0.9)) * Lf.tones.length); // different shade per cluster
+    const tone = Lf.tones[ti]!;
+    const m = Math.max(4, per);
+    for (let j = 0; j < m; j++) {
+      // Leaves radiate over a ball (not a flat fan): directions spiral over the sphere, upper hemisphere weighted, so each cluster reads as a round lump.
+      const yy = -0.35 + 1.35 * ((j + 0.5) / m), ring2 = Math.sqrt(Math.max(0, 1 - yy * yy)), th = j * 2.39996 + hash(seed + i * 13 + j) * 0.9 + hash(seed + i * 31.7) * 6.2832; // each clump spins by its own random yaw
+      const dx = Math.cos(th) * ring2, dy = yy, dz = Math.sin(th) * ring2;
+      const hl = Math.hypot(dx, dz) || 1, w0x = -dz / hl, w0z = dx / hl; // base width axis: horizontal, perpendicular to the leaf direction
+      const roll = (hash(seed + i * 41 + j * 17) - 0.5) * 2 * Lf.roll, cr = Math.cos(roll), sr = Math.sin(roll); // random roll about the leaf axis tilts the card out of the horizontal
+      const wx = cr * w0x + sr * (-dy * w0z), wy = sr * (dz * w0x - dx * w0z), wz = cr * w0z + sr * (dy * w0x); // w = cr*w0 + sr*(d x w0)
+      const s = (0.85 + 0.3 * hash(seed + i * 19 + j * 7)) * size, ys = Lf.squash; // ys: the tree is stretched vertically at draw time, so squash the ball to stay round
+      const shade = tone * (0.72 + 0.32 * (yy + 0.35) / 1.35 + 0.1 * (hash(seed + i * 23 + j * 11) - 0.5)); // lit top, shaded underside inside every cluster
+      const base = pos.length / 3;
+      for (const [u, v] of [[0, 0], [0.28, -0.5], [0.28, 0.5], [0.72, -0.5], [0.72, 0.5], [1, 0]] as const) {
+        pos.push(cx + dx * u * s + wx * v * s, cy + (dy * u * s + wy * v * s) * ys, cz + dz * u * s + wz * v * s);
+        col.push(leaf[0] * shade, leaf[1] * shade, leaf[2] * shade, 1);
+        nor.push(0, 1, 0);
+      }
+      idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2, base + 2, base + 3, base + 4, base + 3, base + 5, base + 4);
+    }
+  }
+  const mesh = new Mesh("leafCrown", scene), vd = new VertexData();
+  vd.positions = pos; vd.colors = col; vd.normals = nor; vd.indices = idx; vd.uvs = new Array((pos.length / 3) * 2).fill(0.5); // same attributes as the trunk cylinders so the parts merge
+  vd.applyToMesh(mesh);
+  return mesh;
+}
+
+/** A trunk with three short branches that reach up into the crown. */
+function branchedTrunk(scene: Scene): Mesh[] {
+  const t = MeshBuilder.CreateCylinder("t", { height: 0.5, diameterTop: 0.045, diameterBottom: 0.09, tessellation: 6 }, scene);
+  t.position.y = 0.25; t.bakeCurrentTransformIntoVertices();
+  const out = [paintBark(t)];
+  for (let b = 0; b < 3; b++) {
+    const br = MeshBuilder.CreateCylinder("b", { height: 0.34, diameterTop: 0.012, diameterBottom: 0.03, tessellation: 4 }, scene);
+    br.rotation.z = 0.7; br.rotation.y = b * 2.1 + 0.4; br.position.y = 0.34; br.bakeCurrentTransformIntoVertices(); // bakes the tilt, then lift
+    br.position.y = 0.3; br.bakeCurrentTransformIntoVertices();
+    out.push(paint(br, TRUNK));
+  }
+  return out;
+}
+
 /** Bark: vertical ridge stripes in bands along the trunk, darker toward the root. */
 function paintBark(m: Mesh): Mesh {
   const pos = m.getVerticesData(VertexBuffer.PositionKind)!, col: number[] = [];
   for (let i = 0; i < pos.length; i += 3) {
     const ridge = Math.round((Math.atan2(pos[i + 2]!, pos[i]!) + Math.PI) * 2), band = Math.floor(pos[i + 1]! * 14);
-    const k = (0.72 + 0.4 * hash(ridge * 13 + band * 7)) * (0.8 + 0.3 * Math.min(1, pos[i + 1]! / 0.3));
+    const k = (0.88 + 0.12 * hash(ridge * 13 + band * 7)) * (0.8 + 0.3 * Math.min(1, pos[i + 1]! / 0.3));
     col.push(TRUNK[0] * k, TRUNK[1] * k, TRUNK[2] * k, 1);
   }
   m.setVerticesData(VertexBuffer.ColorKind, col);
@@ -81,7 +131,7 @@ function coneTier(scene: Scene, baseY: number, h: number, d: number, tess: numbe
   c.position.y = baseY + h / 2; c.bakeCurrentTransformIntoVertices();
   const pos = c.getVerticesData(VertexBuffer.PositionKind)!, col: number[] = [];
   for (let i = 0; i < pos.length; i += 3) {
-    const k = 0.55 + 0.55 * Math.min(1, Math.max(0, (pos[i + 1]! - baseY) / h));
+    const u = Math.min(1, Math.max(0, (pos[i + 1]! - baseY) / h)), k = CONFIG.trees.flat ? (u > 0.5 ? 1.08 : 0.78) : 0.55 + 0.55 * u;
     col.push(r * k, g * k, b * k, 1);
   }
   c.setVerticesData(VertexBuffer.ColorKind, col);
@@ -110,13 +160,17 @@ function treeLevels(scene: Scene, mat: StandardMaterial, leaf: Rgb = LEAF[0]!, t
     t.position.y = 0.225; t.bakeCurrentTransformIntoVertices();
     // Three overlapping lumps read as a crown, a single ellipsoid reads as a balloon.
     const blobs = seg > 4
-      ? [crownBlob(scene, 0, 0.68, 0, 1.5, 0.62, seg, 1, 0.3, leaf), crownBlob(scene, 0.45, 0.6, 0.25, 1.1, 0.5, seg, 2, 0.35, leaf), crownBlob(scene, -0.4, 0.62, -0.3, 1.2, 0.52, seg, 3, 0.35, leaf)]
+      ? [crownBlob(scene, 0, 0.68, 0, 1.5, 0.62, seg, 1, 0.16, leaf), crownBlob(scene, 0.45, 0.6, 0.25, 1.1, 0.5, seg, 2, 0.18, leaf), crownBlob(scene, -0.4, 0.62, -0.3, 1.2, 0.52, seg, 3, 0.18, leaf)]
       : [paint(MeshBuilder.CreateSphere("c", { diameterX: 2, diameterZ: 2, diameterY: 0.7, segments: seg }, scene), leaf)];
     if (seg <= 4) { blobs[0]!.position.y = 0.65; blobs[0]!.bakeCurrentTransformIntoVertices(); }
     return [seg > 4 ? paintBark(t) : paint(t, TRUNK), ...blobs];
   };
   const cone = MeshBuilder.CreateCylinder("k", { height: 0.8, diameterTop: 0, diameterBottom: 2, tessellation: 5 }, scene);
   cone.position.y = 0.5; cone.bakeCurrentTransformIntoVertices();
+  if (CONFIG.trees.flat) { // volumetric: leaf clumps in the near and mid levels, the cone stays as the far impostor
+    const K = CONFIG.trees.clumps, seed = tag.length * 5 + 1;
+    return [merged([...branchedTrunk(scene), leafCrown(scene, K.near, CONFIG.trees.leaves.perNear, seed, leaf)], "treeL0_" + tag, mat), merged([paint(Object.assign(MeshBuilder.CreateCylinder("t", { height: 0.45, diameter: 0.07, tessellation: 4 }, scene), { position: new Vector3(0, 0.225, 0) }), TRUNK), leafCrown(scene, K.mid, CONFIG.trees.leaves.perMid, seed, leaf)], "treeL1_" + tag, mat), merged([paint(cone, leaf)], "treeL2_" + tag, mat)];
+  }
   return [merged(part(6, 8), "treeL0_" + tag, mat), merged(part(4, 4), "treeL1_" + tag, mat), merged([paint(cone, leaf)], "treeL2_" + tag, mat)];
 }
 

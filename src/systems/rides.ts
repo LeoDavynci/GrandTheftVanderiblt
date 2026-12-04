@@ -86,7 +86,7 @@ export class Rides implements System {
       Object.assign(c, { x: p.x, y: p.y, z: p.z });
       this.place(c, p.yaw);
     }
-    if (!this.input.pressed("KeyE")) return;
+    if (!this.input.pressed("KeyE") || w.indoors || w.flying) return;
     if (this.current) {
       // Step off to the right of the ride, then leave it where it stands.
       const p = w.pose;

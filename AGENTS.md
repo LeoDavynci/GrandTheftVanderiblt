@@ -1,0 +1,45 @@
+# Vanderbilt Campus Game
+
+Browser open-world game, GTA-style comedy, on a 1:1 Vanderbilt campus.
+Private, friends only, laptops only. Solo dev. Full product spec is in
+docs/PRD.md.
+
+## Commands
+- npm run dev: start the Vite dev server
+- npm run build: type check and production build
+- npm test: unit tests (Vitest)
+- Not yet wired: npm run e2e, data:osm, data:lidar, build:world, data:validate
+
+## Conventions
+- TypeScript strict, no any. One system per file.
+- Math and generation code is pure functions so it can be unit tested.
+- Units are meters and seconds. Axes: +x east, +y up, +z north.
+  Yaw 0 faces north, positive turns clockwise toward east.
+- All tunable numbers live in src/core/config.ts, never inline.
+- src must not import from tools. Shared types and math live in shared/.
+- Use thin instances for anything repeated (trees, people, lamps, benches).
+- Generated data goes in public/world and is gitignored. Raw downloads go
+  in data/ and are gitignored.
+- Every asset needs an entry in CREDITS.md with source and license.
+- Do not add a dependency without saying why in the commit message.
+
+## Architecture
+- src/core/game.ts: owns the engine, scene, and an ordered list of Systems
+  (anything with update(dt)). New features are Systems registered in main.ts.
+- src/core/events.ts: typed event bus so systems do not import each other.
+- shared/: coordinates and world constants used by game and tools.
+
+## Working agreement
+- Work one task at a time from the PRD task list. Do not start the next task
+  or phase until the acceptance test passes.
+- Before saying a task is done: run npm test and npm run build.
+- Frame rate cannot be judged in headless Chrome. Ask the user to run the
+  perf check on the real laptop and report the numbers.
+- If data is missing or a decision is not in the PRD, stop and ask.
+- Tone is comedic. NPCs are generic. No weapons, no injuries, no real people,
+  no Vanderbilt logos or marks.
+- Do not use em dashes in code comments, docs, or commit messages.
+
+## Budgets
+Draw calls under 500. Triangles on screen under 2M. Initial download under
+40 MB. Texture memory under 512 MB. 60 fps on the user's laptop, 30 fps floor.

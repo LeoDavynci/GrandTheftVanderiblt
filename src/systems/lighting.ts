@@ -3,7 +3,7 @@ import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { isShadowCaster, isShadowReceiver } from "./shadowRules";
 import { cloudLook, skyState } from "../world/sky";
-import { hazeColor, NEUTRAL_EFFECTS, sunFacing, type WeatherEffects } from "../world/weatherMath";
+import { fogAltitudeMul, hazeColor, NEUTRAL_EFFECTS, sunFacing, type WeatherEffects } from "../world/weatherMath";
 import { SkyDome } from "../world/skyDome";
 import type { TimeOfDay } from "./timeOfDay";
 
@@ -123,8 +123,10 @@ export class Lighting implements System {
     const fog = hazeColor(s.sky, s.sunColor, facing, wx.fogGrey);
     this.scene.clearColor.set(horizon[0], horizon[1], horizon[2], 1);
     this.scene.fogColor.set(fog[0], fog[1], fog[2]);
-    this.scene.fogStart = CONFIG.fog.start * wx.fogDistMul;
-    this.scene.fogEnd = CONFIG.fog.end * wx.fogDistMul;
+    const cam = this.scene.activeCamera, height = cam ? cam.globalPosition.y - this.focus().y : 0;
+    const lift = fogAltitudeMul(height, CONFIG.fog.end); // from a drone or aerial view the world edge is farther away, so the fog lifts
+    this.scene.fogStart = CONFIG.fog.start * wx.fogDistMul * lift * lift; // start lifts twice as fast, so the near field is clear from above
+    this.scene.fogEnd = CONFIG.fog.end * wx.fogDistMul * lift;
     // Windows and lamp heads glow once the sun is low. Materials with metadata.glow opt in; there are only a handful.
     const night = 1 - Math.min(1, Math.max(0, (s.elevationDeg + 3) / 9));
     for (const m of this.scene.materials) {

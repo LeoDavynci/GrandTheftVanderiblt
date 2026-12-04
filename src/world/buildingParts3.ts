@@ -3,6 +3,8 @@
 import { CONFIG } from "../core/config";
 import { tri, vert, type GablePlan, type MeshData, type V } from "./buildingGeometry";
 import { addBox, frontOf, seeded } from "./buildingParts";
+import type { BuildingEntrance } from "./buildingEntrances";
+import { gothicArch } from "./buildingMasonry";
 
 const K = CONFIG.entrances;
 const stone = CONFIG.landmarkParts.stone;
@@ -29,14 +31,14 @@ function frame(plan: GablePlan, back: boolean) {
 }
 
 /** Door set into the front wall, slabs slightly proud of the facade. sill is the door threshold above baseY. Centered unless a house. */
-export function addEntranceDoor(m: MeshData, plan: GablePlan, family: string | undefined, baseY: number, sill: number, wallH: number, seed: string): void {
+export function addEntranceDoor(m: MeshData, plan: GablePlan, family: string | undefined, baseY: number, sill: number, wallH: number, seed: string, size?: { width: number; height: number }): void {
   const k = K.door, style = doorStyle(family);
   const { box, width } = frame(plan, false);
   const y = baseY + sill, avail = wallH - sill;
-  if (avail < k.minWallH) return;
+  if (!size && avail < k.minWallH) return;
   const house = style === "house";
-  const dw = house ? k.houseW : k.w, dh = Math.min(house ? k.houseH : k.h, avail - 0.4);
-  const o = house ? (seeded(seed)() * 2 - 1) * Math.max(0, width / 2 - dw - 0.5) * k.houseOffset * 2 : 0;
+  const dw = size?.width ?? (house ? k.houseW : k.w), dh = size?.height ?? Math.min(house ? k.houseH : k.h, avail - 0.4);
+  const o = house && !size ? (seeded(seed)() * 2 - 1) * Math.max(0, width / 2 - dw - 0.5) * k.houseOffset * 2 : 0;
   const p = k.proud, e = -0.02; // inner faces sink into the wall so no gap shows
   if (style === "wood") {
     const sw = k.surround;
@@ -49,6 +51,68 @@ export function addEntranceDoor(m: MeshData, plan: GablePlan, family: string | u
   } else {
     box(m, e, p * 0.4, o, dw, y, dh, K.houseDoor);
     box(m, e, p * 0.7, o, dw + 0.3, y + dh, 0.15, CONFIG.landmarkParts.white); // simple trim over the door
+  }
+}
+
+export function doorPlan(door: BuildingEntrance): GablePlan {
+  return { cx: door.x, cz: door.z, ax: -door.nz, az: door.nx, half: door.width / 2, halfAcross: 0, rectangularity: 1, front: [door.nx, door.nz] };
+}
+
+export function addSitedEntranceDoor(mesh: MeshData, door: BuildingEntrance, family?: string): void {
+  if (door.visual === false) return;
+  if (!door.arch) {
+    addEntranceDoor(mesh, doorPlan(door), family, door.y, 0, door.height, door.building, door);
+    return;
+  }
+  const { nx, nz, x, z, y, arch } = door;
+  const { frame: trim, projection, leafOffset, samples } = CONFIG.massing.archDoor;
+  const normal: V = [nx, 0, nz];
+  const face = (width: number, height: number, d: number, color: readonly number[]): void => {
+    const half = width / 2;
+    const top = Array.from({ length: samples + 1 }, (_, i) => {
+      const a = i * Math.PI / samples;
+      const t = door.pointed ? 1 - (2 * i) / samples : Math.cos(a);
+      return [half * t, height - arch + arch * (door.pointed ? gothicArch(t) : Math.sin(a))];
+    });
+    const points = [[-half, 0], [half, 0], ...top];
+    const indices = points.map(([s, h]) => vert(mesh, [x + nx * d - nz * s!, y + h!, z + nz * d + nx * s!], normal, [0, 0], color));
+    for (let i = 1; i < indices.length - 1; i++) tri(mesh, indices[0]!, indices[i]!, indices[i + 1]!, normal);
+  };
+  face(door.width + trim * 2, door.height + trim, projection, stone);
+  face(door.width, door.height, projection + leafOffset, door.iron ? CONFIG.landmarkParts2.dark : K.wood);
+  const { box } = frame(doorPlan(door), false);
+  const { door: detail } = CONFIG.massing.collegiate;
+  const depth = projection + leafOffset;
+  if (door.iron) {
+    const barColor = CONFIG.massing.tones.slate;
+    for (let i = 1; i <= detail.ironBars; i++) {
+      const t = (2 * i) / (detail.ironBars + 1) - 1;
+      const height = door.height - arch + arch * gothicArch(t);
+      const barWidth = t === 0 ? 2.4 * detail.barWidth : detail.barWidth;
+      box(mesh, depth, depth + detail.barDepth, door.width * t / 2, barWidth, y, height, barColor);
+    }
+    for (const level of detail.crossbars) box(mesh, depth, depth + detail.barDepth * 2, 0, door.width, y + door.height * level, detail.barWidth * 2, barColor);
+  } else if (door.glazed) {
+    const g = CONFIG.massing.archDoor.glazing;
+    const span = door.width * g.span, width = span / g.columns;
+    for (let row = 0; row < g.rows; row++) for (let col = 0; col < g.columns; col++) {
+      box(mesh, depth, depth + g.depth, -span / 2 + width * (col + 0.5), width - g.gap,
+        y + door.height * (g.sill + row * g.paneH), door.height * g.paneH - g.gap, CONFIG.massing.tones.glass);
+    }
+  }
+  if (door.hood) {
+    const { hoodOver, hoodRise, hoodWidth } = detail;
+    const length = door.width / 2 + trim + hoodOver;
+    const at = (s: number, h: number): V => [x + nx * depth - nz * s, y + h, z + nz * depth + nx * s];
+    const spring = door.height - arch / 2, peak = door.height + hoodRise;
+    for (const side of [-1, 1]) {
+      const start = side * length;
+      box(mesh, 0, projection, start, hoodWidth * 2, y, spring, stone);
+      const points = [at(start, spring), at(0, peak), at(0, peak + hoodWidth), at(start, spring + hoodWidth)];
+      const ids = points.map((p) => vert(mesh, p, normal, [0, 0], stone));
+      tri(mesh, ids[0]!, ids[1]!, ids[2]!, normal);
+      tri(mesh, ids[0]!, ids[2]!, ids[3]!, normal);
+    }
   }
 }
 

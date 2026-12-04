@@ -1,4 +1,6 @@
 import type { Colliders } from "../props/colliders";
+import { CAMPUS_FITS_CORE } from "../../shared/campusFitsCore";
+import { toGrid } from "../../shared/grid";
 import { inPlayZone } from "../../shared/playZone";
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, VertexBuffer } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -6,7 +8,7 @@ import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet } from "../props/instanceSet";
 import { placeStreetProps, type PropPoint } from "../props/streetProps";
-import type { PathJson } from "./paths";
+import { fittedTerracePaths, type PathJson } from "./paths";
 
 const S = CONFIG.streetProps;
 type HeightAt = (x: number, z: number) => number;
@@ -86,8 +88,15 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   } catch {
     return null; // optional data, no street props without it
   }
-  const raw = placeStreetProps(buildings.map((b) => b.footprint), paths, S);
-  const keep = <T extends { x: number; z: number }>(l: readonly T[]) => l.filter((p) => inPlayZone(p.x, p.z)); // nothing is built outside the play zone
+  const raw = placeStreetProps(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S);
+  const rand = CAMPUS_FITS_CORE["way/1465205768"];
+  const deck = rand?.slabs?.filter((slab) => slab.facadeGrade) ?? [];
+  const keep = <T extends { x: number; z: number }>(list: readonly T[]) => list.filter((p) => {
+    if (!inPlayZone(p.x, p.z)) return false;
+    if (!rand) return true;
+    const [u, w] = toGrid(rand.grid, p.x, p.z);
+    return !deck.some((slab) => u >= slab.u[0] && u <= slab.u[1] && w >= slab.w[0] && w <= slab.w[1]);
+  });
   const r = { ...raw, hedges: keep(raw.hedges), flowers: keep(raw.flowers), bins: keep(raw.bins), bollards: keep(raw.bollards), racks: keep(raw.racks) };
   const CC = CONFIG.colliders;
   for (const [list, rad, h] of [[r.bins, CC.binR, S.binSize[1]], [r.bollards, CC.bollardR, S.bollardSize[1]], [r.racks, CC.rackR, S.rackSize[1]]] as const)

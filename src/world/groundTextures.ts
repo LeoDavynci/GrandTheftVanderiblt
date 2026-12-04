@@ -33,7 +33,7 @@ export function grassTexture(scene: Scene, base: readonly [number, number, numbe
     ctx.fillStyle = c(1);
     ctx.fillRect(0, 0, size, size);
     for (let i = 0; i < 40; i++) {
-      const x = r() * size, y = r() * size, rad = 14 + r() * 40, k = 0.85 + r() * 0.3;
+      const x = r() * size, y = r() * size, rad = 14 + r() * 40, k = 1 - G.patchContrast / 2 + r() * G.patchContrast;
       wrapped(size, x, y, rad, (px, py) => {
         const g = ctx.createRadialGradient(px, py, 0, px, py, rad);
         g.addColorStop(0, c(k, 0.5));
@@ -64,7 +64,7 @@ export function speckleTexture(scene: Scene): DynamicTexture {
     }
     ctx.strokeStyle = "rgba(150,150,150,0.5)"; // slab joints about every 2 m at the speckle tile size
     ctx.lineWidth = 2;
-    for (const p of [0, size / 2]) {
+    for (const p of G.slabJoints ? [0, size / 2] : []) {
       ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size, p); ctx.stroke();
     }

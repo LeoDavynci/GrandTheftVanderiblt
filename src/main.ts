@@ -1,10 +1,13 @@
 import { Color3, Color4, MeshBuilder, StandardMaterial } from "@babylonjs/core";
+import { chunkOf } from "../shared/coords";
+import { chunkKey } from "./world/chunkStreamer";
 import { SPAWN } from "../shared/world";
 import { CONFIG } from "./core/config";
 import { Game } from "./core/game";
 import { Input } from "./core/input";
 import { Walker } from "./player/walker";
 import { SafeGround } from "./systems/safeGround";
+import { BuildingAccess } from "./systems/buildingAccess";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
 import { Lighting } from "./systems/lighting";
@@ -24,8 +27,9 @@ import { loadPathChunks } from "./world/paths";
 import { loadTerrain } from "./world/terrain";
 import { ChunkManager } from "./world/chunkManager";
 import { loadTrees } from "./world/trees";
+import { loadGrass } from "./world/grass";
 import { loadAmbientLife } from "./systems/ambientLife";
-import { loadCrowd } from "./systems/crowd";
+import { Crowd } from "./systems/crowd";
 import { loadSave } from "./core/save";
 import { Hud } from "./ui/hud";
 import { LoadingScreen } from "./ui/loading";
@@ -56,6 +60,7 @@ game.add(new DebugOverlay(game.engine, scene, input, game.events, {
 if (import.meta.env.DEV) Object.assign(window, { game, walker, streamerStats: () => streamer && { loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs } }); // console debugging only
 new LoadingScreen(game.events);
 game.add(new Hud(game.events));
+const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events));
 const save = loadSave();
 game.add(new Menus(game.events, save, canvas));
 const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
@@ -94,14 +99,25 @@ void loadTerrain(scene).then((terrain) => {
   game.add(new SnowFight(scene, game.events, input, walker, save, heightAt ?? (() => 0)));
   game.add(new Drone(scene, game.events, input, walker, heightAt ?? (() => 0)));
   game.add(new Rides(scene, input, walker, SPAWN, heightAt ?? (() => 0)));
-  void loadBuildingChunks(scene, heightAt ?? (() => 0), (b) => discovery.setBuildings(b))
-    .then((layer) => { if (layer) streamer?.addLayer(layer); })
+  const groundHeight = heightAt ?? (() => 0);
+  let blocked = (_x: number, _z: number, _y: number) => false;
+  void loadBuildingChunks(scene, groundHeight, (b) => discovery.setBuildings(b), (key, doors) => buildingAccess.setChunk(key, doors),
+    (obstacles) => { blocked = obstacles; })
+    .then((layer) => {
+      if (layer) streamer?.addLayer(layer);
+      const crowd = game.add(new Crowd(scene, groundHeight, () => walker.body.position, colliders, (x, z) => {
+        if (!terrain) return true;
+        const { cx, cz } = chunkOf({ x, z });
+        return terrain.available.has(chunkKey(cx, cz));
+      }, blocked));
+      colliders.addDynamic(crowd.colliderSource);
+    })
     .finally(() => game.events.emit("loadProgress", { done: 1, total: 1 }));
   void loadPathChunks(scene, heightAt).then((layer) => { if (layer) streamer?.addLayer(layer); });
   void loadLamps(scene, heightAt, colliders).then((l) => { if (l) game.add(l.system); });
   void loadStreetProps(scene, heightAt, colliders).then((s) => { if (s) game.add(s); });
   void loadTrees(scene, heightAt, tierSettings(tier).lodMul, colliders).then((t) => { if (t) game.add(t); });
+  void loadGrass(scene, heightAt).then((g) => { if (g) game.add(g); });
   void loadAmbientLife(scene, heightAt ?? (() => 0), () => walker.body.position, () => time.hour).then((a) => game.add(a));
-  void loadCrowd(scene, heightAt ?? (() => 0), () => walker.body.position, colliders).then((c) => { if (c) game.add(c); });
 });
 game.start();

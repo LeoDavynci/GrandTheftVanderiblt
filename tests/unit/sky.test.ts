@@ -6,7 +6,7 @@ describe("skyState", () => {
     const s = skyState(12.75);
     expect(s.elevationDeg).toBeGreaterThan(60);
     expect(s.toSun[2]).toBeLessThan(0); // south is -z
-    expect(s.sunIntensity).toBeGreaterThan(1.2);
+    expect(s.sunIntensity).toBeGreaterThan(0.9);
   });
   it("morning sun rises in the east, evening sets in the west", () => {
     expect(skyState(7.5).toSun[0]).toBeGreaterThan(0.5);

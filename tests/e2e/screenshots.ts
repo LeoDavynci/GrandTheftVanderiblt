@@ -46,15 +46,26 @@ try {
     });
   }
   for (const v of VIEWS.filter((x) => !only || x.name.startsWith(only))) {
-    await page.evaluate(
+    const frame = await page.evaluate(
       (view) => {
-        const w = window as unknown as { walker: { setFixedView(v: unknown): void }; heightAt?: (x: number, z: number) => number };
+        const w = window as unknown as { game: { scene: { getFrameId(): number } }; walker: { setFixedView(v: unknown): void; rescue(x: number, y: number, z: number): void }; heightAt?: (x: number, z: number) => number };
         const up = (p: number[]): number[] => [p[0]!, p[1]! + (w.heightAt?.(p[0]!, p[2]!) ?? 0), p[2]!];
-        w.walker.setFixedView({ pos: up(view.pos), target: up(view.target) });
+        const t = up(view.target);
+        w.walker.rescue(t[0]!, t[1]!, t[2]!); // chunks stream around the player, so stand at the target
+        w.walker.setFixedView({ pos: up(view.pos), target: t });
+        return w.game.scene.getFrameId();
       },
       { pos: v.pos, target: v.target },
     );
-    await page.waitForTimeout(1500); // a few software-rendered frames
+    // Time alone does not guarantee a rendered frame after a long jump on software WebGL.
+    await page.waitForFunction(({ x, z, frame }) => {
+      const w = window as unknown as { game: { scene: {
+        activeCamera: { position: { x: number; z: number } } | null;
+        getFrameId(): number;
+      } } };
+      const scene = w.game.scene, camera = scene.activeCamera;
+      return camera && Math.hypot(camera.position.x - x, camera.position.z - z) < 0.01 && scene.getFrameId() >= frame + 8;
+    }, { x: v.pos[0], z: v.pos[2], frame }, { timeout: 60000 });
     const file = `${OUT}/${v.name}${suffix}.png`;
     await page.locator("#game").screenshot({ path: file });
     console.log("wrote", file);

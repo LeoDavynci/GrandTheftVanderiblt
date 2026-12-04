@@ -42,7 +42,18 @@ class WindPlugin extends MaterialPluginBase {
   getClassName() { return "WindPlugin"; }
   getUniforms() { return { ubo: [{ name: "windTime", size: 1, type: "float" }], vertex: "uniform float windTime;" }; }
   bindForSubMesh(ub: UniformBuffer) { ub.updateFloat("windTime", this.time); }
-  getCustomCode(shaderType: string) {
+  getCustomCode(shaderType: string): { [point: string]: string } | null {
+    if (shaderType === "fragment") {
+      // Screen-door dither: fragments close to the camera are discarded on a 4x4 Bayer pattern, so walking into a crown does not blind the view.
+      return {
+        CUSTOM_FRAGMENT_DEFINITIONS: `const float bayer4[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);`,
+        CUSTOM_FRAGMENT_MAIN_BEGIN: `
+          float camDist = length(vPositionW - vEyePosition.xyz);
+          float keep = clamp((camDist - ${F.fadeNear.toFixed(2)}) / ${(F.fadeFar - F.fadeNear).toFixed(2)}, 0.0, 1.0);
+          ivec2 fc = ivec2(gl_FragCoord.xy) & 3;
+          if (keep < (bayer4[fc.y * 4 + fc.x] + 0.5) / 16.0) discard;`,
+      };
+    }
     if (shaderType !== "vertex") return null;
     return {
       CUSTOM_VERTEX_UPDATE_WORLDPOS: `
@@ -59,6 +70,7 @@ class WindPlugin extends MaterialPluginBase {
 export function createFoliageMaterial(scene: Scene, name: string): { mat: StandardMaterial; setTime: (t: number) => void } {
   const mat = new StandardMaterial(name, scene);
   mat.specularColor.set(0, 0, 0);
+  mat.backFaceCulling = false; // leaf cards are flat and seen from both sides
   const tex = RawTexture.CreateRGBATexture(leafTextureData(F.texSize, F.texSeed), F.texSize, F.texSize, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
   tex.uScale = tex.vScale = F.uvScale;
   mat.diffuseTexture = tex;

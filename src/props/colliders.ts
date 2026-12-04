@@ -23,7 +23,7 @@ export class Colliders {
   }
 
   /** Pushes a moving circle of radius pr out of everything it overlaps. Things whose top is below feetY are stepped over. */
-  resolve(x: number, z: number, pr: number, feetY: number): { x: number; z: number } {
+  resolve(x: number, z: number, pr: number, feetY: number, includeDynamic = true): { x: number; z: number } {
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
     let px = x, pz = z;
     const push = (c: Circle): void => {
@@ -37,7 +37,7 @@ export class Colliders {
     };
     for (let pass = 0; pass < 2; pass++) { // a second pass settles a push that shoved us into a neighbor
       for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iz = cz - 1; iz <= cz + 1; iz++) this.cells.get(key(ix, iz))?.forEach(push);
-      for (const d of this.dynamic) d(push);
+      if (includeDynamic) for (const d of this.dynamic) d(push);
     }
     return { x: px, z: pz };
   }

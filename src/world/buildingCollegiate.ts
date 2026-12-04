@@ -1,0 +1,165 @@
+// Collegiate Gothic trim, dormers and the open stone lantern over a fitted tower.
+import type { FeatureWindow } from "../../shared/buildingSpecs";
+import { gridPoint } from "../../shared/grid";
+import { CONFIG } from "../core/config";
+import { addFlatRoof, signedArea, type Earcut, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
+import { face, gothicArch } from "./buildingMasonry";
+import { addBand, addBox, addPyramid } from "./buildingParts";
+
+const M = CONFIG.massing;
+const C = M.collegiate;
+const S = M.tones;
+const K = M.masonry;
+
+export interface WindowFace { x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number }
+
+export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
+  const { x, z, y, nx, nz, width, height } = w;
+  const k = C.window, normal: V = [nx, 0, nz], yaw = Math.atan2(nx, nz);
+  const depth = Math.max(k.reveal, w.depth ?? k.depth);
+  const trim = Math.min(w.trim ?? k.trim, width / 5, height / 5);
+  const arch = Math.min(w.arch ?? 0, height / 2);
+  const panel = (across: number, bottom: number, span: number, h: number, d: number, color: readonly number[]) =>
+    addBox(mesh, x + nx * d / 2 + nz * across, bottom, z + nz * d / 2 - nx * across, span, h, d, yaw, color);
+  const outline = (span: number, h: number, low: number, d: number, color: readonly number[]): void => {
+    const half = span / 2;
+    const at = (u: number, m: number): V => [x + nx * d + nz * u, low + m, z + nz * d - nx * u];
+    const top = arch ? Array.from({ length: K.archSegments + 1 }, (_, i) => {
+      const t = 1 - 2 * i / K.archSegments;
+      return at(half * t, h - arch + arch * gothicArch(t));
+    }) : [at(half, h), at(-half, h)];
+    face(mesh, [at(-half, 0), at(half, 0), ...top], normal, color);
+  };
+  // The projected body stops at the spring so it keeps the arched silhouette.
+  panel(0, y, width, height - arch, depth, S.stone);
+  outline(width, height, y, depth + k.reveal, S.stone);
+  outline(width - trim * 2, height - trim * 2, y + trim, depth + 2 * k.reveal, S.glass);
+  const cols = Math.max(1, w.columns ?? 2), span = width - 2 * trim;
+  for (let i = 1; i < cols; i++) {
+    const t = (2 * i) / cols - 1;
+    const usable = height - trim * 2 - arch * (1 - gothicArch(t));
+    panel(span * t / 2, y + trim, k.mullion, usable, depth + 3 * k.reveal, S.stone);
+  }
+  const rows = Math.max(2, Math.round((height - arch) / k.tallPaneH));
+  for (let row = 1; row < rows; row++) panel(0, y + (height - arch) * row / rows, span, k.mullion, depth + 3 * k.reveal, S.stone);
+  if (!arch && depth > trim * 2 + k.depth) {
+    for (const side of [-1, 1]) {
+      const edge = side * (width + k.reveal) / 2;
+      addBox(mesh, x + nx * depth / 2 + nz * edge, y + trim, z + nz * depth / 2 - nx * edge,
+        k.reveal, height - 2 * trim, depth - 2 * trim, yaw, S.glass);
+    }
+    panel(0, y - k.reveal, width + trim, k.mullion, depth + k.reveal, S.stone);
+  }
+}
+
+export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number): WindowFace {
+  const [x, z] = gridPoint(grid, w.u, w.w), sign = w.flip ? -1 : 1;
+  const [nx, nz] = w.axis === "w" ? gridPoint(grid, 0, sign) : gridPoint(grid, sign, 0);
+  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns };
+}
+export function addTowerLights(mesh: MeshData, ring: Pt[], bottom: number, top: number): void {
+  const sign = Math.sign(signedArea(ring)), height = top - bottom, settings = C.tower;
+  for (let i = 0; i < ring.length; i++) {
+    const [x, z] = ring[i]!, [tx, tz] = ring[(i + 1) % ring.length]!;
+    const dx = tx - x, dz = tz - z, length = Math.hypot(dx, dz);
+    const mid = { x: (x + tx) / 2, z: (z + tz) / 2, nx: sign * dz / length, nz: -sign * dx / length,
+      width: length * settings.lightWidth, trim: settings.trim };
+    const upper = height * (settings.upperTop - settings.upperSill);
+    addFeatureWindow(mesh, { ...mid, y: bottom + height * settings.upperSill, height: upper, arch: upper * settings.pointedRise });
+    addFeatureWindow(mesh, { ...mid, y: bottom + height * settings.lowerSill, height: height * (settings.lowerTop - settings.lowerSill) });
+  }
+}
+
+/** Limestone courses sit over the foundation strip. Upper wall tiles retain their independent window geometry. */
+export function addAshlarPlinth(mesh: MeshData, ring: Pt[], bottom: number, top: number): void {
+  const k = C.ashlar, sign = Math.sign(signedArea(ring)), courses = Math.max(1, Math.round((top - bottom) / k.course));
+  const step = (top - bottom) / courses;
+  const tint = (n: number) => [S.stone[0] * n, S.stone[1] * n, S.stone[2] * n, 1];
+  addBand(mesh, ring, bottom, top, k.face - k.joint / 2, tint(k.mortar));
+  for (let i = 0; i < ring.length; i++) {
+    const [x, z] = ring[i]!, [a, b] = ring[(i + 1) % ring.length]!;
+    const dx = a - x, dz = b - z, length = Math.hypot(dx, dz);
+    const n: V = [sign * dz / length, 0, -sign * dx / length];
+    const at = (d: number, y: number): V => [x + dx * d / length + n[0] * k.face, y, z + dz * d / length + n[2] * k.face];
+    for (let row = 0; row < courses; row++) for (let d = -(row % 2) * k.block / 2, col = 0; d < length; d += k.block, col++) {
+      const lo = Math.max(0, d + k.joint / 2), hi = Math.min(length, d + k.block - k.joint / 2);
+      if (hi <= lo) continue;
+      const y = bottom + row * step, y1 = y + step - k.joint;
+      face(mesh, [at(lo, y), at(hi, y), at(hi, y1), at(lo, y1)], n, tint(k.variation[(i + row * 2 + col) % k.variation.length]!));
+    }
+  }
+}
+
+export function addQuoins(mesh: MeshData, ring: Pt[], bottom: number, top: number): void {
+  const k = C.quoins, sign = Math.sign(signedArea(ring));
+  for (let i = 0; i < ring.length; i++) {
+    const [x, z] = ring[i]!, [a, b] = ring[(i + 1) % ring.length]!;
+    const dx = a - x, dz = b - z, length = Math.hypot(dx, dz);
+    if (length < k.long * 2) continue;
+    const n: V = [sign * dz / length, 0, -sign * dx / length];
+    const at = (d: number, y: number): V => [x + dx * d / length + n[0] * k.depth, y, z + dz * d / length + n[2] * k.depth];
+    for (let row = 0, y = bottom; y < top; row++, y += k.rise) {
+      const span = row % 2 ? k.long : k.short, y1 = Math.min(top, y + k.rise);
+      for (const [lo, hi] of [[0, span], [length - span, length]] as const) {
+        face(mesh, [at(lo, y), at(hi, y), at(hi, y1), at(lo, y1)], n, S.stone);
+      }
+    }
+  }
+}
+
+/** Recessed roof with open pointed bays and pinnacles in the surrounding lantern. */
+export function addOpenLantern(mesh: MeshData, ring: Pt[], base: number, top: number, earcut: Earcut): void {
+  const k = C.lantern, height = top - base, sign = Math.sign(signedArea(ring)), sill = base + height * k.sill;
+  const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length, cz = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+  const inner = ring.map(([x, z]): Pt => [x + (cx - x) * k.inset, z + (cz - z) * k.inset]);
+  addBand(mesh, ring, base, sill, 0, S.stone);
+  addFlatRoof(mesh, ring, [], sill, S.iron, earcut);
+  addFlatRoof(mesh, ring, [[...inner].reverse()], top, S.stone, earcut);
+  for (let i = 0; i < ring.length; i++) {
+    const j = (i + 1) % ring.length;
+    const [x, z] = ring[i]!, [tx, tz] = ring[j]!;
+    const dx = tx - x, dz = tz - z, length = Math.hypot(dx, dz);
+    const n: V = [sign * dz / length, 0, -sign * dx / length];
+    const at = (r: readonly Pt[], t: number, y: number): V => {
+      const a = r[i]!, b = r[j]!;
+      return [a[0] + (b[0] - a[0]) * t, y, a[1] + (b[1] - a[1]) * t];
+    };
+    const lo = (1 - k.opening) / 2, hi = 1 - lo;
+    const spring = base + height * k.spring;
+    const arch = Array.from({ length: K.archSegments + 1 }, (_, i): Pt => {
+      const t = i / K.archSegments;
+      return [lo + (hi - lo) * t, spring + height * (k.apex - k.spring) * gothicArch(2 * t - 1)];
+    });
+    const strips: Pt[] = [[0, sill], [lo, sill], ...arch, [hi, sill], [1, sill]];
+    for (let m = 1; m < strips.length; m++) {
+      const [a, ya] = strips[m - 1]!, [b, yb] = strips[m]!;
+      if (a !== b) for (const r of [ring, inner]) {
+        const normal: V = r === ring ? n : [-n[0], 0, -n[2]];
+        face(mesh, [at(r, a, ya), at(r, b, yb), at(r, b, top), at(r, a, top)], normal, S.stone);
+      }
+      const d = Math.hypot((b - a) * length, yb - ya);
+      const normal: V = [dx * (yb - ya) / (d * length), -(b - a) * length / d, dz * (yb - ya) / (d * length)];
+      face(mesh, [at(ring, a, ya), at(inner, a, ya), at(inner, b, yb), at(ring, b, yb)], normal, S.stone);
+    }
+    const size = height * K.pinnacleScale, yaw = Math.atan2(dx, dz);
+    addBox(mesh, x, top - size, z, size, 2 * size, size, yaw, S.stone);
+    addPyramid(mesh, x, top + size, z, size / 2, size, yaw, S.white);
+  }
+}
+
+export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number]): void {
+  const k = C.dormer, across = p.halfAcross * k.across;
+  const lo = run ? (2 * run[0] - 1) * p.half : Math.min(0, k.margin - p.half);
+  const hi = run ? (2 * run[1] - 1) * p.half : Math.max(0, p.half - k.margin);
+  const span = hi - lo;
+  const panelCount = Math.min(count, Math.floor(span / (k.width + k.capOver * 2)));
+  const base = eave + rise * Math.max(0, 1 - (across + k.depth / 2) / p.halfAcross) - k.sink;
+  for (const side of [-1, 1]) for (let i = 0; i < panelCount; i++) {
+    const nx = -p.az * side, nz = p.ax * side, along = lo + span * (i + 0.5) / panelCount;
+    const x = p.cx + p.ax * along + nx * across, z = p.cz + p.az * along + nz * across;
+    addBox(mesh, x, base, z, k.width, k.height, k.depth, Math.atan2(nx, nz), color);
+    addPyramid(mesh, x, base + k.height, z, Math.max(k.width, k.depth) / 2 + k.capOver, k.rise, Math.atan2(nx, nz), color);
+    addFeatureWindow(mesh, { x: x + nx * k.depth / 2, z: z + nz * k.depth / 2, nx, nz, y: base + k.height / 9,
+      width: k.width * 0.59, height: k.height * 0.83, columns: 1 });
+  }
+}

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { gridPoint, plazaRing, seamPanels, slabSpan, volumePlan, volumeRing } from "../../src/world/buildingMassing";
+import { emptyMesh } from "../../src/world/buildingGeometry";
+import { addPassage } from "../../src/world/buildingMasonry";
+import { stairProfile } from "../../src/world/buildingParts2";
+import { addHipRoof, gridPoint, plazaRing, seamPanels, slabSpan, volumePlan, volumeRing } from "../../src/world/buildingMassing";
 
 describe("building massing grid", () => {
   it("maps u to the grid bearing and w 90 degrees clockwise", () => {
@@ -13,13 +16,37 @@ describe("building massing grid", () => {
     expect(Math.hypot(r[1]![0] - r[0]![0], r[1]![1] - r[0]![1])).toBeCloseTo(10);
     expect(Math.hypot(r[2]![0] - r[1]![0], r[2]![1] - r[1]![1])).toBeCloseTo(4);
   });
+  it("cuts the four corners of a chamfered volume", () => {
+    const r = volumeRing(90, { u: [0, 10], w: [0, 8], eave: 12, roof: "flat", chamfer: 2 });
+    expect(r).toHaveLength(8);
+    expect(r[0]![0]).toBeCloseTo(2);
+    expect(r[1]![0]).toBeCloseTo(8);
+    expect(r[2]![0]).toBeCloseTo(10);
+    expect(r[2]![1]).toBeCloseTo(-2);
+  });
   it("puts the ridge along the chosen axis", () => {
     const p = volumePlan(0, { u: [0, 4], w: [0, 20], eave: 10, roof: "gable", ridgeAlong: "w" });
     expect(p.half).toBeCloseTo(10); expect(p.halfAcross).toBeCloseTo(2);
   });
 });
 
+describe("hip roofs", () => {
+  it("uses four triangles when a square roof converges to one apex", () => {
+    const roof = emptyMesh();
+    const plan = volumePlan(90, { u: [0, 6], w: [0, 6], eave: 12, roof: "hip" });
+    addHipRoof(roof, plan, 12, 3, [1, 1, 1, 1]);
+    expect(roof.indices).toHaveLength(12);
+  });
+});
+
 describe("massing stair", () => {
+  it("meets a specified landing height with equal fitted risers", () => {
+    const { n, rise, top } = stairProfile(0.9, true);
+    expect(n).toBe(6);
+    expect(rise).toBeCloseTo(0.15);
+    expect(top).toBeCloseTo(0.9);
+  });
+
   it("faces the plan's explicit front, not south", async () => {
     const { frontOf } = await import("../../src/world/buildingParts");
     const f = frontOf({ cx: 0, cz: 0, ax: 0, az: 1, half: 5, halfAcross: 0, rectangularity: 1, front: [0.86, 0.51] });
@@ -61,5 +88,24 @@ describe("stairBase", () => {
     expect(stairBaseFn(59, { u: 0, w: 0, width: 2, lift: 0.2, follow: [1, 1] }, 5, () => 6)).toBeCloseTo(6.2);
     expect(stairBaseFn(59, { u: 0, w: 0, width: 2, follow: [1, 1] }, 5, () => 4)).toBe(5);
     expect(stairBaseFn(59, { u: 0, w: 0, width: 2, lift: 0.1 }, 5, () => 9)).toBeCloseTo(5.1);
+  });
+});
+
+
+describe("arched passage", () => {
+  it("keeps the center open below the springline", () => {
+    const m = emptyMesh();
+    addPassage(m, 90, [-7, 7], [0, 8], 0, 7);
+    let archFaces = 0;
+    for (let i = 0; i < m.indices.length; i += 3) {
+      const triangle = m.indices.slice(i, i + 3).map((index) => m.positions.slice(index * 3, index * 3 + 3));
+      const xs = triangle.map(([x]) => x!);
+      const ys = triangle.map(([, y]) => y!);
+      if (Math.min(...xs) < 0.5 && Math.max(...xs) > 0.5) {
+        archFaces++;
+        expect(Math.min(...ys)).toBeGreaterThan(2);
+      }
+    }
+    expect(archFaces).toBeGreaterThan(0);
   });
 });

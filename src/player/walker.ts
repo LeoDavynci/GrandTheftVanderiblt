@@ -9,6 +9,7 @@ import { approach, jumpSpeed, moveDir } from "./math";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 
+const F = CONFIG.flight;
 const S = CONFIG.student;
 const M = CONFIG.moves;
 const C = CONFIG.camera;
@@ -25,6 +26,8 @@ export class Walker implements System {
   private vz = 0;
   private vy = 0;
   private grounded = false;
+  private collided = false;
+  private groundT = 0; // time since the last real ground hit
   private coyote = 0;
   private buffer = 0;
   private regrab = 0;
@@ -40,6 +43,8 @@ export class Walker implements System {
   private climbTo: [number, number, number] = [0, 0, 0];
   sensitivityScale = 1; // from the settings menu
   enabled = true; // false while another system (the drone) owns input and camera
+  indoors = false;
+  flying = false;
   private firstPerson = false;
   private blend = 0; // 0 third person, 1 first person
   private fixedView: { pos: Vector3; target: Vector3 } | null = null;
@@ -56,6 +61,7 @@ export class Walker implements System {
     this.body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
     this.body.checkCollisions = false; // never collide with ourselves in ray picks
     this.body.isPickable = false;
+    this.body.onCollideObservable.add(() => { this.collided = true; });
     this.body.position.set(spawn.x, spawn.y + S.height / 2, spawn.z);
 
     this.camera = new UniversalCamera("walkerCam", Vector3.Zero(), scene);
@@ -71,19 +77,37 @@ export class Walker implements System {
   }
 
   update(dt: number): void {
+    const toggleFlight = this.input.doubleSpace(F.doubleTapMs);
     if (!this.enabled) return;
+    if (toggleFlight && !this.indoors && !this.ride) {
+      this.input.pressed("Space");
+      this.flying = !this.flying;
+      this.mode = "walk";
+      this.vx = this.vy = this.vz = 0;
+      this.coyote = this.buffer = this.slideT = 0;
+      this.grounded = false;
+    }
     if (this.input.pressed("KeyV")) this.firstPerson = !this.firstPerson;
     this.blend = stepBlend(this.blend, this.firstPerson ? 1 : 0, dt, C.blendSec);
     const { dx, dy } = this.input.look();
     this.yaw += dx * C.sensitivity * this.sensitivityScale;
     this.pitch = Math.min(Math.max(this.pitch - dy * C.sensitivity * this.sensitivityScale, C.pitchMinDeg * DEG), C.pitchMaxDeg * DEG);
 
-    if (this.mode === "hang") this.updateHang(dt);
+    if (this.flying) this.updateFlight(dt);
+    else if (this.mode === "hang") this.updateHang(dt);
     else if (this.mode === "climb") this.updateClimb(dt);
     else if (this.ride) this.updateRide(dt);
     else this.updateWalk(dt);
     this.updateAvatar(dt);
     this.placeCamera();
+  }
+
+  private updateFlight(dt: number): void {
+    const i = this.input;
+    i.pressed("Space");
+    const dir = moveDir(this.yaw, +i.held("KeyW") - +i.held("KeyS"), +i.held("KeyD") - +i.held("KeyA"));
+    const up = +i.held("Space") - +i.held("KeyC");
+    this.body.moveWithCollisions(new Vector3(dir.x * F.speed * dt, up * F.verticalSpeed * dt, dir.z * F.speed * dt));
   }
 
   private updateAvatar(dt: number): void {
@@ -145,17 +169,19 @@ export class Walker implements System {
     this.vy -= S.gravity * dt;
 
     const before = this.body.position.y;
+    this.collided = false;
     this.body.moveWithCollisions(new Vector3(this.vx * dt, this.vy * dt, this.vz * dt));
     const moved = this.body.position.y - before;
     if (this.colliders) { // thin-instanced props and the crowd are not meshes, so push out of their circles by hand
       const r = this.colliders.resolve(this.body.position.x, this.body.position.z, S.radius, this.feetY());
       this.body.position.x = r.x; this.body.position.z = r.z;
     }
-    // Falling but moved less than asked means something stopped us: that is the ground.
-    // At high frame rates one frame of gravity is smaller than the collision skin, so stay grounded through tiny falls.
-    const wasGrounded = this.grounded;
-    this.grounded = this.vy <= 0 && (moved > this.vy * dt + 1e-4 || (wasGrounded && this.vy * dt > -M.groundGraceM));
-    if (this.grounded || (this.vy > 0 && moved < this.vy * dt - 1e-4)) this.vy = 0; // also bonk on ceilings
+    // Babylon discards tiny moves even in midair. Only an actual collision can stop vertical velocity.
+    const hit = this.collided && this.vy < 0 && moved > this.vy * dt + 1e-4;
+    this.groundT = hit ? 0 : this.groundT + dt;
+    // At high frame rates one frame of gravity is under the collision skin, so contact reports every other frame. Hold grounded through that gap so the pose does not flicker.
+    this.grounded = hit || (this.grounded && this.vy <= 0 && this.groundT < M.groundGraceSec);
+    if (hit || (this.collided && this.vy > 0 && moved < this.vy * dt - 1e-4)) this.vy = 0;
   }
 
 
@@ -164,6 +190,18 @@ export class Walker implements System {
     this.body.position.set(x, feetY + S.height / 2, z);
     this.vx = this.vy = this.vz = this.rideV = 0;
     if (this.mode !== "walk") this.mode = "walk";
+  }
+
+  /** Arrive on a door threshold facing into the new space. */
+  placeAt(x: number, y: number, z: number, yaw: number): void {
+    this.rescue(x, y, z);
+    this.yaw = this.avatarYaw = yaw;
+    this.pitch = -10 * DEG;
+    this.coyote = this.buffer = this.slideT = 0;
+    this.grounded = false;
+    this.body.computeWorldMatrix(true);
+    this.updateAvatar(0);
+    this.placeCamera();
   }
 
   /** Eye position and unit look direction, for throwing. */

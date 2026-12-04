@@ -30,7 +30,7 @@ export class PostProcess {
     p.bloomScale = P.bloom.scale;
     const ip = p.imageProcessing;
     p.imageProcessingEnabled = true;
-    ip.toneMappingEnabled = true;
+    ip.toneMappingEnabled = P.toneMap;
     ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
     ip.exposure = P.exposure;
     ip.contrast = P.contrast;

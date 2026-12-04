@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import { addSitedWalls, facadeGround, terrainStations, terrainSurfaceAt, windowBand } from "../../src/world/buildingFacadeGrade";
+import { emptyMesh } from "../../src/world/buildingGeometry";
+import { planBuildingEntrances, walkingDoor, type EntranceWall } from "../../src/world/buildingEntrances";
+import { appendBuildingGeometry } from "../../src/world/buildings";
+
+const rectangle: [number, number][] = [[0, 0], [12, 0], [12, 8], [0, 8]];
+const wall: EntranceWall = { ring: rectangle, foot: 0, top: 12 };
+
+describe("terrain and terrace facades", () => {
+  it("checks the terrain diagonal where bilinear height can miss the rendered ridge", () => {
+    const heightAt = (x: number, z: number) => (x === 2 && z === 0) || (x === 0 && z === 2) ? 2 : 0;
+    expect(terrainSurfaceAt(heightAt, 1, 1)).toBe(2);
+    expect([...terrainStations([0, 0], [2, 2])]).toContain(0.5);
+  });
+
+  it("uses the patio slab instead of the grass height and keeps the higher window rows in place", () => {
+    const deck = facadeGround({
+      grid: 90, volumes: [], slabs: [
+        { u: [0, 6], w: [0, 4], y0: 2, h: 0.24, facadeGrade: true },
+        { u: [0, 6], w: [0, 4], y0: 2.24, h: 0.9, tone: "iron" },
+      ],
+    }, 0, () => 0);
+    expect(deck(3, -2)).toBe(2.24);
+    expect(deck(7, -2)).toBe(0);
+    const covered = windowBand(0, 12, 3, deck(3, -2) + 0.25, 0.16);
+    expect(covered).toMatchObject({ floor: 0, raised: true });
+    expect(covered.bottom + (4 - covered.bottom) * 0.16).toBeCloseTo(2.49);
+    expect(windowBand(0, 12, 3, 3.9, 0.16)).toEqual({ bottom: 4, floor: 1, raised: false });
+    expect(windowBand(0, 12, 3, 0.25, 0.16)).toEqual({ bottom: 0, floor: 0, raised: false });
+  });
+
+  it("pushes the real textured geometry above a deck and emits solid wall beneath", () => {
+    const windows = emptyMesh(), roofs = emptyMesh();
+    appendBuildingGeometry(windows, roofs, { id: "test", footprint: rectangle, height: 12 }, {
+      id: "test", roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_rect",
+      massing: { grid: 90, baseH: 0, volumes: [{ u: [0, 12], w: [-8, 0], eave: 12, roof: "flat" }],
+        doors: [{ u: 6, w: 0, axis: "w", y: 2.24, width: 1.5, height: 2.6 }],
+        slabs: [{ u: [0, 12], w: [0, 4], y0: 2, h: 0.24, facadeGrade: true }] },
+    }, () => 0);
+    const frontWindowY = [];
+    for (let i = 0; i < windows.positions.length; i += 3) {
+      if (windows.normals[i + 2]! < -0.99) frontWindowY.push(windows.positions[i + 1]!);
+    }
+    expect(frontWindowY.length).toBeGreaterThan(0);
+    expect(Math.min(...frontWindowY)).toBeGreaterThan(2);
+    expect(frontWindowY).toContain(4);
+  });
+
+  it("keeps the neighboring window tiles while hiding a stock pane behind a fitted oriel", () => {
+    const windows = emptyMesh(), plain = emptyMesh();
+    addSitedWalls(windows, plain, rectangle, {
+      start: 0, bottom: 0, top: 12, floors: 3, bayWidth: 4, groundAt: () => 0,
+      foundation: [0.6, 0.3, 0.2, 1], entrances: [], window: { w: 1.3, h: 1.9, sill: 0.9 },
+      panels: [{ x: 6, z: 0, y: 4.5, nx: 0, nz: -1, width: 2, height: 2.5 }],
+    });
+    const southQuads = (mesh: typeof windows) => Array.from({ length: mesh.positions.length / 12 }, (_, i) => i * 12)
+      .filter((i) => mesh.normals[i + 2] === -1).map((i) => [mesh.positions[i], mesh.positions[i + 1], mesh.positions[i + 3]]);
+    expect(southQuads(plain)).toContainEqual([4, 4, 8]);
+    expect(southQuads(windows)).toContainEqual([0, 4, 4]);
+    expect(southQuads(windows)).toContainEqual([4, 8, 8]);
+    expect(southQuads(windows)).not.toContainEqual([4, 4, 8]);
+  });
+});
+
+describe("building entrances", () => {
+  it("uses a fitted door's terrace level and facing direction", () => {
+    const [door] = planBuildingEntrances({ id: "alumni", massing: {
+      grid: 90, volumes: [], doors: [{ u: 0, w: -4, flip: true, y: 2.24, width: 1.4, height: 2.6 }],
+    } }, 3, [wall], () => 3);
+    expect(door).toMatchObject({ y: 5.24, nx: -1, building: "alumni" });
+    expect(walkingDoor([door!], { x: -0.8, y: 5.24, z: 4 })).toBe(door);
+    expect(walkingDoor([door!], { x: 0.8, y: 5.24, z: 4 })).toBeUndefined();
+    expect(walkingDoor([door!], { x: -0.8, y: 3, z: 4 })).toBeUndefined();
+  });
+
+  it("finds an approach clear of an adjacent footprint", () => {
+    const [door] = planBuildingEntrances({ id: "test" }, 0, [wall], () => 0, undefined, (_x, z) => z < 0);
+    expect(door?.nz).not.toBe(-1);
+    expect(door?.y).toBe(0);
+  });
+});

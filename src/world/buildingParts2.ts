@@ -1,10 +1,11 @@
 // More pure landmark parts (guide section 3: P01, P03, P21, P22, P23). Like buildingParts.ts they write into one vertex-colored MeshData.
 import { CONFIG } from "../core/config";
-import { tri, vert, type GablePlan, type MeshData, type V } from "./buildingGeometry";
+import { addFlatRoof, addWalls, tri, vert, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import { addBox, addPyramid, frontOf } from "./buildingParts";
 
 const K = CONFIG.landmarkParts2;
 type Rgba = readonly number[];
+interface StairCheek { color: Rgba; cap: Rgba; capH: number; over: number; top?: number; sloped?: boolean; width?: number }
 
 /** Front frame: point at distance d out from the front wall and o along it. Boxes use yaw f.yaw with local x across (sx) and local z along (sz). */
 function frame(plan: GablePlan) {
@@ -13,13 +14,22 @@ function frame(plan: GablePlan) {
   return { f, at: (d: number, o: number): [number, number] => [f.cx + f.nx * d + tx * o, f.cz + f.nz * d + tz * o] };
 }
 
+/** Fitted flights split the exact rise into equal steps. Default stairs keep the standard riser. */
+export function stairProfile(riseTotal: number, exact: boolean): { n: number; rise: number; top: number } {
+  const total = Math.min(riseTotal, K.stair.maxRise);
+  const n = Math.max(1, Math.round(total / K.stair.rise));
+  const rise = exact ? total / n : K.stair.rise;
+  return { n, rise, top: n * rise };
+}
+
 /** Entrance stair (P01): landing, solid steps down to grade, and cheek walls that step down with the flight. Returns the step count. */
-export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, riseTotal: number, stone: Rgba, cheek?: { color: Rgba; cap: Rgba; capH: number; over: number; top?: number }, minWidth: number = K.stair.minWidth, tread: number = K.stair.tread): number {
+export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, riseTotal: number, stone: Rgba, cheek?: StairCheek, minWidth: number = K.stair.minWidth, tread: number = K.stair.tread, exactRise = false): number {
   const k = { ...K.stair, tread };
-  const n = Math.max(1, Math.round(Math.min(riseTotal, k.maxRise) / k.rise));
+  const { n, rise, top } = stairProfile(riseTotal, exactRise);
   const { f, at } = frame(plan);
   const w = Math.min(k.maxWidth, Math.max(minWidth, f.width * 0.25));
-  const top = n * k.rise, y0 = baseY - 0.3; // dip under the base so sloped ground shows no gap
+  const cheekW = cheek?.width ?? k.cheekW;
+  const y0 = baseY - 0.3; // dip under the base so sloped ground shows no gap
   const place = (d0: number, d1: number, o: number, sx: number, h: number, sz: number, c: Rgba, capped = false) => {
     const [x, z] = at((d0 + d1) / 2, o);
     if (!capped || !cheek) { addBox(m, x, y0, z, sx, h + 0.3, sz, f.yaw, c); return; }
@@ -29,15 +39,29 @@ export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, ri
   place(0, k.landing, 0, k.landing, top, w, stone);
   for (let i = 1; i < n; i++) {
     const d = k.landing + (i - 1) * k.tread; // step i is one riser lower than the one before it
-    place(d, d + k.tread, 0, k.tread, top - i * k.rise, w, stone);
+    place(d, d + k.tread, 0, k.tread, top - i * rise, w, stone);
   }
   const reach = k.landing + (n - 1) * k.tread;
   for (const side of [-1, 1]) {
-    const o = side * (w / 2 + k.cheekW / 2);
-    place(0, k.landing, o, k.landing, top + (cheek?.top ?? k.cheekTop), k.cheekW, stone, true);
+    const o = side * (w / 2 + cheekW / 2);
+    place(0, k.landing, o, k.landing, top + (cheek?.top ?? k.cheekTop), cheekW, stone, true);
+    if (cheek?.sloped && n > 1) {
+      const [sx, sz] = at(k.landing, o), grade = -rise / k.tread, norm = Math.hypot(grade, 1);
+      const slope: RoofSlope = {
+        normal: [-grade * f.nx / norm, 1 / norm, -grade * f.nz / norm],
+        offset: (x, z) => grade * ((x - sx) * f.nx + (z - sz) * f.nz),
+      };
+      const slab = (half: number): Pt[] => [at(k.landing, o - half), at(reach, o - half), at(reach, o + half), at(k.landing, o + half)];
+      const y = baseY + top + (cheek.top ?? k.cheekTop);
+      addWalls(m, slab(cheekW / 2), y0, y - cheek.capH, cheekW, top, false, { color: cheek.color, slope });
+      const cap = slab(cheekW / 2 + cheek.over);
+      addWalls(m, cap, y - cheek.capH, y, cheekW, top, false, { color: cheek.cap, slope, slopeBase: true });
+      addFlatRoof(m, cap, [], y, cheek.cap, () => [0, 1, 2, 0, 2, 3], slope);
+      continue;
+    }
     for (let i = 1; i < n; i += 2) { // every second step keeps the count down
       const d = k.landing + (i - 1) * k.tread;
-      place(d, Math.min(d + 2 * k.tread, reach + k.tread), o, Math.min(2 * k.tread, reach + k.tread - d), top - i * k.rise + (cheek?.top ?? k.cheekTop), k.cheekW, stone, true);
+      place(d, Math.min(d + 2 * k.tread, reach + k.tread), o, Math.min(2 * k.tread, reach + k.tread - d), top - i * rise + (cheek?.top ?? k.cheekTop), cheekW, stone, true);
     }
   }
   return n;

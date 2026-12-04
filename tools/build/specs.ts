@@ -1,9 +1,16 @@
 // OSM buildings -> public/world/building-specs.json (one reconstruction spec per building)
 // and docs/building-plan-coverage.md (counts, plus the buildings that still need photos).
 // Run: npm run build:specs
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
+import { CAMPUS_FITS_ATHLETICS } from "../../shared/campusFitsAthletics";
+import { CAMPUS_FITS_CORE } from "../../shared/campusFitsCore";
+import { CAMPUS_FITS_MEDICAL } from "../../shared/campusFitsMedical";
+import { CAMPUS_FITS_SOUTH } from "../../shared/campusFitsSouth";
+import { CAMPUS_FITS_WEST } from "../../shared/campusFitsWest";
 import { toLocal } from "../../shared/coords";
-import { coverage, specFor, type BuildingInput, type BuildingSpec } from "../../shared/buildingSpecs";
+import { trusted, type LidarEntry } from "./lidarMassing";
+import { coverage, specFor, type BuildingInput, type BuildingSpec, type Massing } from "../../shared/buildingSpecs";
 
 interface Pt { lat: number; lon: number }
 interface OsmWay { type: string; id: number; tags?: Record<string, string>; geometry?: Pt[]; members?: { role?: string; geometry?: Pt[] }[] }
@@ -38,7 +45,9 @@ export function osmToInputs(els: OsmWay[]): BuildingInput[] {
   return out;
 }
 
-function report(specs: BuildingSpec[], cov: ReturnType<typeof coverage>): string {
+interface FitCounts { existing: number; reviewed: number; automatic: number; fallback: number }
+
+function report(specs: BuildingSpec[], cov: ReturnType<typeof coverage>, fits: FitCounts, fallback: BuildingInput[]): string {
   const rows = (xs: BuildingSpec[]) => xs.map((s) => `| ${s.name ?? "(unnamed)"} | ${s.id} | ${s.family} | ${s.recipe ?? "family default"} |`).join("\n");
   const named = specs.filter((s) => s.needsPhoto && s.name).sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
   return [
@@ -48,6 +57,15 @@ function report(specs: BuildingSpec[], cov: ReturnType<typeof coverage>): string
     "",
     `Every one of the ${cov.total} OSM buildings has a spec. Buildings missing a spec: ${cov.missingSpec.length}.`,
     "",
+    "| Geometry source | Count |",
+    "|---|---|",
+    `| Existing landmark massing | ${fits.existing} |`,
+    `| Individually reviewed LiDAR drafts | ${fits.reviewed} |`,
+    `| Automatic LiDAR fit | ${fits.automatic} |`,
+    `| OSM footprint fallback | ${fits.fallback} |`,
+    "",
+    "Geometry coverage counts generated models. It does not certify reference-photo similarity.",
+    "",
     "| Family | Count |", "|---|---|",
     ...Object.entries(cov.byFamily).sort().map(([k, v]) => `| ${k} | ${v} |`),
     "",
@@ -55,6 +73,15 @@ function report(specs: BuildingSpec[], cov: ReturnType<typeof coverage>): string
     ...Object.entries(cov.bySource).sort().map(([k, v]) => `| ${k} | ${v} |`),
     "",
     `Landmark recipes: ${cov.landmarks}. Buildings flagged needsPhoto: ${cov.needsPhoto}.`,
+    "",
+    "## Largest named footprint fallbacks",
+    "",
+    "These buildings have a playable outline but need stronger exterior evidence for a more detailed fit.",
+    "",
+    "| Name | OSM id | Footprint area (m²) |",
+    "|---|---|---|",
+    ...fallback.filter((b) => b.name).sort((a, b) => b.area - a.area).slice(0, 20)
+      .map((b) => `| ${b.name} | ${b.id} | ${Math.round(b.area)} |`),
     "",
     "## Named buildings that still need a reference photo before detailed modeling",
     "",
@@ -68,10 +95,40 @@ if (process.argv[1]?.endsWith("specs.ts")) {
   const els = JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements as OsmWay[];
   const inputs = osmToInputs(els);
   const specs = inputs.map(specFor);
+  const fits: FitCounts = { existing: specs.filter((spec) => spec.massing).length, reviewed: 0, automatic: 0, fallback: 0 };
+  const lidarFile = "public/world/lidar-massing.json";
+  const useLidar = !process.argv.includes("--no-lidar");
+  const lidar = useLidar && existsSync(lidarFile) ? JSON.parse(readFileSync(lidarFile, "utf8")) as Record<string, LidarEntry> : {};
+  const reviewed: Readonly<Partial<Record<string, Massing>>> = {
+    ...CAMPUS_FITS_ACADEMIC,
+    ...CAMPUS_FITS_ATHLETICS,
+    ...CAMPUS_FITS_CORE,
+    ...CAMPUS_FITS_MEDICAL,
+    ...CAMPUS_FITS_SOUTH,
+    ...CAMPUS_FITS_WEST,
+  };
+  for (const spec of specs) {
+    if (spec.massing) continue;
+    const draft = useLidar ? reviewed[spec.id] : undefined;
+    const fit = lidar[spec.id];
+    const massing = draft ?? (fit && trusted(fit) ? fit.massing : undefined);
+    if (!massing) {
+      fits.fallback++;
+      continue;
+    }
+    spec.lidarMassing = true;
+    spec.massing = {
+      ...massing,
+      volumes: massing.volumes.map((volume) => volume.roof === "gable" ? { ...volume, smoothRoof: true } : volume),
+    };
+    if (draft) fits.reviewed++;
+    else fits.automatic++;
+  }
+  console.log("Building geometry sources", fits);
   const cov = coverage(inputs, specs);
   mkdirSync("public/world", { recursive: true });
   writeFileSync("public/world/building-specs.json", JSON.stringify(specs));
-  writeFileSync("docs/building-plan-coverage.md", report(specs, cov));
+  writeFileSync("docs/building-plan-coverage.md", report(specs, cov, fits, inputs.filter((_, i) => !specs[i]!.massing)));
   console.log(cov);
   if (cov.missingSpec.length) process.exit(1);
 }

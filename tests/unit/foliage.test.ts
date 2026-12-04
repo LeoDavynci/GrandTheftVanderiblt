@@ -13,7 +13,7 @@ describe("foliage", () => {
     const g = Array.from({ length: 256 }, (_, i) => d[i * 4]!);
     expect(Math.min(...g)).toBeGreaterThanOrEqual(Math.floor(255 * F.texMin) - 1);
     expect(Math.max(...g)).toBeLessThanOrEqual(Math.ceil(255 * F.texMax));
-    expect(Math.max(...g)).toBeGreaterThan(Math.min(...g));
+    expect(Math.max(...g)).toBeGreaterThanOrEqual(Math.min(...g)); // storybook look: texMin = texMax gives a flat texture
     expect(d[1]).toBe(d[0]);
   });
   it("wind leaves the trunk still and bends crowns, scaled by tree height", () => {

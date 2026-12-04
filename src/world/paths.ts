@@ -1,6 +1,7 @@
 import { speckleTexture } from "./groundTextures";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CHUNK_SIZE } from "../../shared/world";
+import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
@@ -14,6 +15,37 @@ const C = CONFIG.paths;
 const S = CONFIG.pathStyle;
 
 interface Item { kind: string; width: number; points: Pt[]; area: boolean }
+
+export function fittedTerracePaths(path: PathJson): PathJson[] {
+  if (path.points.length < 2) return [path];
+  const at = (u: number, w: number): Pt => gridPoint(59, u, w);
+  if (path.id === "way/766471510" && path.kind === "sidewalk" && path.points.length === 4) {
+    // On Alumni Lawn this footway connects through the raised terrace's two side stairs.
+    const [north, bend, , south] = path.points;
+    return [
+      { ...path, id: path.id + "#north", points: [north!, bend!, at(-68.9, -18.2), at(-66.85, -13.45)] },
+      { ...path, id: path.id + "#south", points: [at(-69.1, 10), at(-70, 15), south!] },
+    ];
+  }
+  if (path.id === "way/766471505" && path.kind === "sidewalk" && path.points.length === 3) {
+    return [{ ...path, points: [at(-72.8, -1.4), ...path.points.slice(1)] }];
+  }
+  // Rand’s fitted service court supplies the surface for its short loading spur.
+  if (path.id === "way/1120485797" && path.kind === "road") return [];
+  // End the Kirkland approaches at the apron so their strokes do not bisect it.
+  switch (path.id) {
+    case "way/711248725":
+      return path.points.length === 8 ? [{ ...path, points: [...path.points.slice(0, 6), at(-30.64, -11.28)] }] : [path];
+    case "way/722827989":
+      return [{ ...path, points: [path.points[0]!, at(-31.08, 14.64)] }];
+    case "way/722827990":
+      return path.points.length === 6 ? [{ ...path, points: [...path.points.slice(0, 5), at(-36.04, -18.11)] }] : [path];
+    case "way/722827991":
+      return [{ ...path, points: [at(-43.60, 23.68), path.points.at(-1)!] }];
+    default:
+      return [path];
+  }
+}
 
 // Clips every way into per-chunk items once at load (about 1500 ways, cheap).
 function indexByChunk(data: PathJson[]): Map<string, Item[]> {
@@ -106,7 +138,7 @@ export async function loadPathChunks(scene: Scene, heightAt?: HeightAt): Promise
   try {
     const res = await fetch("/world/paths.json");
     if (!res.ok) throw new Error(String(res.status));
-    byChunk = indexByChunk((await res.json()) as PathJson[]);
+    byChunk = indexByChunk(((await res.json()) as PathJson[]).flatMap(fittedTerracePaths));
   } catch (e) {
     console.warn("paths.json missing, run npx tsx tools/build/paths.ts", e); // missing data must never blank the screen
     return null;

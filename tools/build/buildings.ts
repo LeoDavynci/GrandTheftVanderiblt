@@ -2,6 +2,7 @@
 // Run: npm run build:world. Heights come from OSM tags, else lidar estimate if present, else 3 floors at 3.5 m.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toLocal } from "../../shared/coords";
+import { courtyard, needsShell, SHELL } from "../../shared/shell";
 
 export interface BuildingOut { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
 type Pt = { lat: number; lon: number };
@@ -43,7 +44,13 @@ export function osmToBuildings(els: OsmEl[], lidar: Record<string, number> = {})
       const id = `relation/${e.id}`;
       outers.forEach((fp, i) => {
         const holes = inners.filter((h) => inside(h[0]!, fp));
-        out.push({ id: outers.length > 1 ? `${id}#${i}` : id, name: e.tags!.name, footprint: fp, ...(holes.length ? { holes } : {}), height: heightOf(e, id, lidar) });
+        let height = heightOf(e, id, lidar);
+        // Built after the lidar flight (opening_date), so the lidar sees a cleared site: use a courtyard shell instead of a solid slab.
+        if (!holes.length && !e.tags!.height && needsShell(parseInt(e.tags!.opening_date ?? "0", 10), Math.abs(area2(fp)) / 2)) {
+          const c = courtyard(fp);
+          if (c) { holes.push(c); height = SHELL.height; }
+        }
+        out.push({ id: outers.length > 1 ? `${id}#${i}` : id, name: e.tags!.name, footprint: fp, ...(holes.length ? { holes } : {}), height });
       });
     }
   }

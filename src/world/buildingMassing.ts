@@ -1,23 +1,31 @@
 // Photo-fit massing: turns a spec's volumes into walls, roofs and a tower. Pure math plus mesh writes, no Babylon.
 import { CONFIG } from "../core/config";
-import type { Massing, Slab, Stair, Volume } from "../../shared/buildingSpecs";
-import { addFlatRoof, addWalls, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
-import { addArcWall, addEntranceStair, addPortal } from "./buildingParts2";
-import { addBand, addBox, addClockTower, addCylinder, addParapet, addPlinthAndBands } from "./buildingParts";
+import { gridPoint } from "../../shared/grid";
+import type { ArchDoor, Massing, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
+import { addFlatRoof, addWalls, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
+import { addPassage, addStoneCrown, addStoneRibs } from "./buildingMasonry";
+import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, addTowerLights, featureWindowFace } from "./buildingCollegiate";
+import { addGroundPavement } from "./buildingPaving";
+import { addSitedWalls } from "./buildingFacadeGrade";
+import type { BuildingEntrance } from "./buildingEntrances";
+import { addArcWall, addEntranceStair, addPortal, stairProfile } from "./buildingParts2";
+import { bufferPolyline } from "./pathsGeometry";
+import { addBand, addBox, addClockTower, addCylinder, addDome, addParapet, addPlinthAndBands } from "./buildingParts";
 
 const F = CONFIG.facade;
 const K = CONFIG.landmarkParts;
 const M = CONFIG.massing;
 const RAD = Math.PI / 180;
 
-/** Grid point to local x,z. u runs along the grid bearing, w runs 90 degrees clockwise from it. */
-export function gridPoint(grid: number, u: number, w: number): Pt {
-  const s = Math.sin(grid * RAD), c = Math.cos(grid * RAD);
-  return [u * s + w * c, u * c - w * s];
-}
+export { gridPoint }; // lives in shared/grid.ts so the lidar fitter uses the same math
 
 export function volumeRing(grid: number, v: Volume): Pt[] {
-  return [gridPoint(grid, v.u[0], v.w[0]), gridPoint(grid, v.u[1], v.w[0]), gridPoint(grid, v.u[1], v.w[1]), gridPoint(grid, v.u[0], v.w[1])];
+  const [u0, u1] = v.u, [w0, w1] = v.w;
+  const c = v.chamfer ?? 0;
+  const corners: [number, number][] = c > 0
+    ? [[u0 + c, w0], [u1 - c, w0], [u1, w0 + c], [u1, w1 - c], [u1 - c, w1], [u0 + c, w1], [u0, w1 - c], [u0, w0 + c]]
+    : [[u0, w0], [u1, w0], [u1, w1], [u0, w1]];
+  return corners.map(([u, w]) => gridPoint(grid, u, w));
 }
 
 export function volumePlan(grid: number, v: Volume): GablePlan {
@@ -44,7 +52,11 @@ export function addHipRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: num
     const ids = pts.map((q) => vert(m, q, n, [0, 0], rgba));
     for (let i = 1; i + 1 < ids.length; i++) tri(m, ids[0]!, ids[i]!, ids[i + 1]!, n);
   };
-  for (const t of [-1, 1]) face([pt(-1, t, eaveY), pt(1, t, eaveY), pt(1, 0, ry, R), pt(-1, 0, ry, R)]);
+  for (const t of [-1, 1]) {
+    const front = [pt(-1, t, eaveY), pt(1, t, eaveY), pt(1, 0, ry, R)];
+    if (R > 0) front.push(pt(-1, 0, ry, R));
+    face(front);
+  }
   for (const s of [-1, 1]) face([pt(s, -1, eaveY), pt(s, 1, eaveY), pt(s, 0, ry, R)]);
 }
 
@@ -55,7 +67,7 @@ export function seamPanels(len: number, spacing: number, rib: number): [number, 
 }
 
 /** Gable roof with standing seam ribs and brick gable ends under a stone coping (ridge along the plan axis). */
-export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[]): void {
+export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], seams = true, closedEaves = false): void {
   const G = M.gable, px = -p.az, pz = p.ax, L = p.half + G.endOver, W = p.halfAcross + G.sideOver, ry = eaveY + ridgeH;
   const pt = (s: number, t: number, y: number, w = W): V => [p.cx + p.ax * s + px * w * t, y, p.cz + p.az * s + pz * w * t];
   const dark = [rgba[0]! * G.ribDark, rgba[1]! * G.ribDark, rgba[2]! * G.ribDark, 1];
@@ -67,7 +79,11 @@ export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridge
       const e = vert(m, pt(s1, 0, ry), n, [0, 0], c), d = vert(m, pt(s0, 0, ry), n, [0, 0], c);
       tri(m, a, b, e, n); tri(m, a, e, d, n);
     };
-    for (const [a, r, b] of seamPanels(2 * L, G.seam, G.rib)) { quad(-L + a, -L + r, rgba); quad(-L + r, -L + b, dark); }
+    if (!seams) quad(-L, L, rgba);
+    else for (const [a, r, b] of seamPanels(2 * L, G.seam, G.rib)) {
+      quad(-L + a, -L + r, rgba);
+      quad(-L + r, -L + b, dark);
+    }
   }
   for (const s of [-1, 1]) { // stone coping triangle just inside, brick triangle in front of it
     const n: V = [p.ax * s, 0, p.az * s];
@@ -77,6 +93,19 @@ export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridge
     };
     end(L - 0.02, W + G.coping, ridgeH + G.coping * 2, M.tones.stone);
     end(L, W, ridgeH, M.gableBrick);
+  }
+  if (closedEaves) {
+    // Close the underside between the overhang and the wall top so the sky cannot shine through the eave.
+    const normal: V = [0, -1, 0];
+    const soffit = (points: V[]): void => {
+      const v = points.map((point) => vert(m, point, normal, [0, 0], M.tones.stone));
+      tri(m, v[0]!, v[1]!, v[2]!, normal);
+      tri(m, v[0]!, v[2]!, v[3]!, normal);
+    };
+    for (const sign of [-1, 1]) {
+      soffit([pt(-L, sign, eaveY), pt(L, sign, eaveY), pt(p.half, sign, eaveY, p.halfAcross), pt(-p.half, sign, eaveY, p.halfAcross)]);
+      soffit([pt(sign * L, -1, eaveY), pt(sign * L, 1, eaveY), pt(sign * p.half, 1, eaveY, p.halfAcross), pt(sign * p.half, -1, eaveY, p.halfAcross)]);
+    }
   }
 }
 
@@ -90,19 +119,20 @@ const S = CONFIG.landmarkParts2.stair;
 
 /** Scroll newels and iron rails for a stair, as slabs. Mirrors addEntranceStair: landing then treads, cheek walls every second step. */
 export function stairTrim(st: Stair, riseTotal: number): Slab[] {
-  const n = Math.max(1, Math.round(Math.min(riseTotal, S.maxRise) / S.rise)), top = n * S.rise;
+  const { n, rise, top } = stairProfile(riseTotal, st.y0 !== undefined);
   const w = Math.min(S.maxWidth, Math.max(S.minWidth, st.width)), sgn = st.flip ? -1 : 1;
   const rect = (d0: number, d1: number, o0: number, o1: number): Pick<Slab, "u" | "w"> => {
     const d: [number, number] = sgn > 0 ? [d0, d1] : [-d1, -d0];
     return st.axis === "w" ? { u: [st.u + o0, st.u + o1], w: [st.w + d[0], st.w + d[1]] } : { u: [st.u + d[0], st.u + d[1]], w: [st.w + o0, st.w + o1] };
   };
-  const out: Slab[] = [], reach = S.landing + (n - 1) * S.tread;
+  const tread = st.tread ?? S.tread;
+  const out: Slab[] = [], reach = S.landing + (n - 1) * tread;
   for (const side of [-1, 1]) {
     const o = side * (w / 2 + S.cheekW / 2), h = M.newel / 2;
     out.push({ ...rect(reach - M.newel, reach, o - h, o + h), h: M.newelH, tone: "stone" });
     const rail = (d0: number, d1: number, y: number): void => { out.push({ ...rect(d0, d1, o - M.railW / 2, o + M.railW / 2), y0: y + S.cheekTop, h: M.railH, tone: "iron" }); };
     rail(0, S.landing, top);
-    for (let i = 1; i < n; i += 2) { const d = S.landing + (i - 1) * S.tread; rail(d, Math.min(d + 2 * S.tread, reach + S.tread), top - i * S.rise); }
+    for (let i = 1; i < n; i += 2) { const d = S.landing + (i - 1) * tread; rail(d, Math.min(d + 2 * tread, reach + tread), top - i * rise); }
   }
   return out;
 }
@@ -114,25 +144,164 @@ export function slabSpan(baseY: number, ground: number, h: number): { bottom: nu
 
 /** Stair base height: the building base, or the terrain at st.follow (patio or plaza) when that is higher, plus st.lift. */
 export function stairBase(grid: number, st: Stair, baseY: number, groundAt: (x: number, z: number) => number): number {
+  if (st.y0 !== undefined) return baseY + st.y0;
   const g = st.follow ? groundAt(...gridPoint(grid, st.follow[0], st.follow[1])) : baseY;
   return Math.max(baseY, g) + (st.lift ?? 0);
 }
 
-export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, baseY: number, floorHeight: number, earcut: Earcut, groundAt: (x: number, z: number) => number = () => baseY): void {
+function slopePlane([ux, uz]: Pt, start: number, grade: number): RoofSlope {
+  const length = Math.hypot(grade, 1);
+  return {
+    normal: [-ux * grade / length, 1 / length, -uz * grade / length],
+    offset: (x, z) => (x * ux + z * uz - start) * grade,
+  };
+}
+
+export function volumeWallSlope(grid: number, v: Volume): RoofSlope | undefined {
+  if (v.roof !== "flat" || !v.slopeU) return undefined;
+  return slopePlane(gridPoint(grid, 1, 0), v.u[0], v.slopeU / (v.u[1] - v.u[0]));
+}
+
+function addHandrail(mesh: MeshData, a: Pt, b: Pt, y0: number, y1: number, earcut: Earcut, postSpacing: number = M.ramp.postSpacing): void {
+  const r = M.ramp;
+  const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
+  const [ux, uz] = [dx / length, dz / length];
+  const slope = slopePlane([ux, uz], a[0] * ux + a[1] * uz, (y1 - y0) / length);
+  const offset = (p: Pt, side: number): Pt => [p[0] + uz * side, p[1] - ux * side];
+  const h = r.railSize / 2;
+  const ring = [offset(a, -h), offset(b, -h), offset(b, h), offset(a, h)];
+  const railY = y0 + r.railHeight;
+  addWalls(mesh, ring, railY - r.railSize, railY, F.bayWidth, F.floorHeight, false, { slope, slopeBase: true, color: M.tones.iron });
+  addFlatRoof(mesh, ring, [], railY, M.tones.iron, earcut, slope);
+  const posts = Math.ceil(length / postSpacing);
+  for (let i = 0; i <= posts; i++) {
+    const t = (h + i * (length - 2 * h) / posts) / length;
+    const x = a[0] + dx * t, z = a[1] + dz * t;
+    addBox(mesh, x, y0 + slope.offset(x, z), z, r.railSize, r.railHeight, r.railSize, Math.atan2(ux, uz), M.tones.iron);
+  }
+}
+
+function addRamp(mesh: MeshData, grid: number, ramp: Ramp, baseY: number, earcut: Earcut): void {
+  const r = M.ramp;
+  const alongU = ramp.axis !== "w";
+  const [start, end] = alongU ? ramp.u : ramp.w;
+  const across = alongU ? ramp.w : ramp.u;
+  const at = (a: number, b: number): [number, number] => alongU ? gridPoint(grid, a, b) : gridPoint(grid, b, a);
+  const slope = slopePlane(alongU ? gridPoint(grid, 1, 0) : gridPoint(grid, 0, 1), start, (ramp.y[1] - ramp.y[0]) / (end - start));
+  const top = baseY + ramp.y[0];
+  const [lo, hi] = across;
+  const surface = [at(start, lo), at(end, lo), at(end, hi), at(start, hi)];
+  const color = M.tones[ramp.tone ?? "patio"];
+  addWalls(mesh, surface, baseY + Math.min(...ramp.y) - r.skirt, top, F.bayWidth, F.floorHeight, false, { slope, color });
+  addFlatRoof(mesh, surface, [], top, color, earcut, slope);
+  if (ramp.rails) for (const c of [lo + r.railSize / 2, hi - r.railSize / 2]) {
+    addHandrail(mesh, at(start, c), at(end, c), top, baseY + ramp.y[1], earcut);
+  }
+}
+
+function addArchDoor(mesh: MeshData, grid: number, door: ArchDoor, baseY: number): void {
+  const d = M.archDoor;
+  const [nx, nz] = gridPoint(grid, 1, 0);
+  const normal: V = [nx, 0, nz];
+  const face = (depth: number, width: number, height: number, color: readonly number[]): void => {
+    const half = width / 2;
+    const arc: Pt[] = Array.from({ length: d.samples + 1 }, (_, i): Pt => {
+      const a = i * Math.PI / d.samples;
+      return [half * Math.cos(a), height - door.rise + door.rise * Math.sin(a)];
+    });
+    const points: Pt[] = [[-half, 0], [half, 0], ...arc];
+    const vertices = points.map(([w, y]) => {
+      const [x, z] = gridPoint(grid, door.u + depth, door.w + w);
+      return vert(mesh, [x, baseY + door.y + y, z], normal, [0, 0], color);
+    });
+    for (let i = 1; i < vertices.length - 1; i++) tri(mesh, vertices[0]!, vertices[i]!, vertices[i + 1]!, normal);
+  };
+  face(d.projection, door.width, door.height, M.tones.stone);
+  face(d.projection + d.leafOffset, door.width - 2 * d.frame, door.height - d.frame, M.tones.door);
+}
+
+export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, baseY: number, floorHeight: number, earcut: Earcut,
+  groundAt: (x: number, z: number) => number, facade: { groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number } }): void {
+  const panels = mass.featureWindows?.map((window) => featureWindowFace(mass.grid, window, baseY));
   for (const v of mass.volumes) {
     const ring = volumeRing(mass.grid, v);
     const eaveY = baseY + v.eave;
-    const floors = Math.max(1, Math.round(v.eave / floorHeight));
-    const floorH = v.eave / floors;
-    addWalls(walls, ring, baseY - CONFIG.terrain.buildingSkirt, eaveY, mass.bayWidth ?? F.bayWidth, floorH);
-    addBand(roofs, ring, baseY - 0.3, baseY + (mass.baseH ?? M.baseH), K.bandOut * 1.6, M.baseStone); // gray stone base course
-    addPlinthAndBands(roofs, ring, baseY, eaveY, floorH, K.stone, false, true);
+    const bottom = baseY + (v.y0 ?? -CONFIG.terrain.buildingSkirt);
+    const start = baseY + (v.y0 ?? 0);
+    const occupiedHeight = eaveY - start;
+    const floors = Math.max(1, Math.round(occupiedHeight / floorHeight));
+    const floorH = occupiedHeight / floors;
+    const slope = volumeWallSlope(mass.grid, v);
+    const solid = v.solidWall ? M.tones[v.solidWall] : undefined;
+    const crown = v.crown || v.openCrown;
+    const plinth = v.y0 === undefined && !solid ? Math.max(0, Math.min(mass.baseH ?? M.baseH, occupiedHeight - F.minWindowBand - F.gradeClearance)) : 0;
+    if (v.openCrown) addOpenLantern(roofs, ring, bottom, eaveY, earcut);
+    else if (v.crown) addStoneCrown(roofs, ring, bottom, eaveY, earcut);
+    else if (solid) addWalls(roofs, ring, bottom, eaveY, mass.bayWidth ?? F.bayWidth, floorH, false, { slope, color: solid });
+    else addSitedWalls(walls, roofs, ring, { ...facade, panels, start, bottom, top: eaveY, floors, bayWidth: mass.bayWidth ?? F.bayWidth, slope,
+      groundAt: (x, z) => Math.max(facade.groundAt(x, z), plinth ? baseY + plinth : -Infinity, v.plainBase === undefined ? -Infinity : baseY + v.plainBase) });
+    if (plinth && mass.baseTone === "stone") addAshlarPlinth(roofs, ring, baseY - 0.3, baseY + plinth);
+    else if (plinth) addBand(roofs, ring, baseY - 0.3, baseY + plinth, K.bandOut * 1.6, M.baseStone);
+    if (v.quoins) addQuoins(roofs, ring, start + plinth, eaveY);
+    if (v.bands) for (const y of v.bands) addBand(roofs, ring, baseY + y, baseY + y + K.bandH, K.bandOut, K.stone);
+    else if (v.y0 === undefined && !solid) addPlinthAndBands(roofs, ring, baseY, eaveY, floorH, K.stone, false, true);
+    if (v.stoneRibs) addStoneRibs(roofs, ring, bottom, eaveY);
+    if (v.towerLights) addTowerLights(roofs, ring, start, eaveY);
     const rc = M.tones[v.roofColor ?? "slate"];
-    if (v.roof === "gable") addSeamGableRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc);
+    if (v.roof === "gable") {
+      const plan = volumePlan(mass.grid, v), ridge = v.ridge ?? 4;
+      addSeamGableRoof(roofs, plan, eaveY, ridge, rc, !v.smoothRoof, mass.closedEaves);
+      if (v.dormers) addGableDormers(roofs, plan, eaveY, ridge, v.dormers, rc, v.dormerRun);
+    }
     else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc);
-    else addFlatRoof(roofs, ring, [], eaveY, v.roofColor ? rc : M.flatRoof, earcut); // Kirkland flats carry no roofColor and keep the gray
+    else if (!crown) addFlatRoof(roofs, ring, [], eaveY, v.roofColor ? rc : M.flatRoof, earcut, slope);
     if (v.parapet) addParapet(roofs, ring, eaveY, K.stone);
   }
+  if (mass.gate) {
+    const { u, w, top } = mass.gate;
+    const d = M.masonry.gateWall;
+    const [cx, cz] = gridPoint(mass.grid, (u[0] + u[1]) / 2, (w[0] + w[1]) / 2);
+    addBox(roofs, cx, baseY + top, cz, w[1] - w[0], M.capH, u[1] - u[0], mass.grid * RAD, M.tones.stone);
+    // Separate arch walls let visitors enter from 25th or from the end of the wing.
+    addPassage(roofs, mass.grid + 90, w, [-u[0] - d, -u[0]], baseY, baseY + top);
+    addPassage(roofs, mass.grid + 90, w, [-u[1], -u[1] + d], baseY, baseY + top);
+    addPassage(roofs, mass.grid, [u[0] + d, u[1] - d], [w[1] - d, w[1]], baseY, baseY + top);
+  }
+  for (const walk of mass.walks ?? []) {
+    const points = walk.points.map(([u, w]) => gridPoint(mass.grid, u, w));
+    // Sample the terrain within long paving runs so they follow dips and crests.
+    const sampled = points.flatMap((a, i): [number, number][] => {
+      const b = points[i + 1];
+      if (!b) return [a];
+      const dx = b[0] - a[0], dz = b[1] - a[1];
+      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / M.masonry.walkStep));
+      return Array.from({ length: steps }, (_, j) => [a[0] + dx * j / steps, a[1] + dz * j / steps]);
+    });
+    const ribbon = bufferPolyline(sampled, walk.width);
+    if (!ribbon) continue;
+    const normal: V = [0, 1, 0];
+    const across = Math.max(1, Math.ceil(walk.width / M.masonry.walkStep));
+    const row = across + 1;
+    for (let i = 0; i < ribbon.left.length; i++) {
+      const [lx, lz] = ribbon.left[i]!, [rx, rz] = ribbon.right[i]!;
+      for (let j = 0; j <= across; j++) {
+        const t = j / across, x = lx + (rx - lx) * t, z = lz + (rz - lz) * t;
+        const v = vert(roofs, [x, groundAt(x, z) + M.masonry.walkLift, z], normal, [0, 0], M.tones.paving);
+        if (i > 0 && j > 0) {
+          tri(roofs, v - row - 1, v - row, v, normal);
+          tri(roofs, v - row - 1, v, v - 1, normal);
+        }
+      }
+    }
+  }
+  for (const pavement of mass.pavements ?? []) {
+    const ring = pavement.points.map(([u, w]) => gridPoint(mass.grid, u, w));
+    const lift = M.plazaLift - (pavement.tone === "plaza" ? 0 : M.checkerH);
+    const pavers = M.collegiate.pavers;
+    if (pavement.tone === "flagstone") addGroundPavement(roofs, ring, lift, pavers.color, groundAt, pavers);
+    else addGroundPavement(roofs, ring, lift, M.tones[pavement.tone], groundAt);
+  }
+  for (const ramp of mass.ramps ?? []) addRamp(roofs, mass.grid, ramp, baseY, earcut);
   const stairs = [...(mass.stair ? [mass.stair] : []), ...(mass.stairs ?? [])];
   const slabs = [...(mass.slabs ?? [])];
   for (const st of stairs) { // front wall faces the stair front, the wall runs across it
@@ -140,25 +309,64 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const [nx, nz] = st.axis === "w" ? gridPoint(mass.grid, 0, sgn) : gridPoint(mass.grid, sgn, 0), [ax, az] = st.axis === "w" ? gridPoint(mass.grid, 1, 0) : gridPoint(mass.grid, 0, 1);
     const plan: GablePlan = { cx, cz, ax, az, half: st.width * 2 /* stair width is a quarter of the wall width */, halfAcross: 0, rectangularity: 1, front: [nx, nz] };
     const rise = st.rise ?? K.plinthH;
-    const cheek = st.brickCheeks ? { color: M.tones.brick, cap: M.tones.stone, capH: M.capH, over: M.capOver, top: M.cheekTop } : undefined;
-    const steps = addEntranceStair(roofs, plan, stairBase(mass.grid, st, baseY, groundAt), rise, st.light ? M.tones.stone : K.stone, cheek, st.minW, st.tread);
-    if (st === mass.stair && mass.portal) addPortal(roofs, plan, baseY, steps * CONFIG.landmarkParts2.stair.rise, K.stone);
-    if (st.trim) slabs.push(...stairTrim(st, rise));
+    const cheek = st.brickCheeks ? { color: M.tones.brick, cap: M.tones.stone, capH: M.capH, over: st.cheekWidth ? M.capOver / 2 : M.capOver,
+      top: st.cheekHeight ?? M.cheekTop, sloped: st.slopedCheeks, width: st.cheekWidth } : undefined;
+    const exactRise = st.y0 !== undefined;
+    const foot = stairBase(mass.grid, st, baseY, groundAt);
+    const color = st.tone ? M.tones[st.tone] : st.light ? M.tones.stone : K.stone;
+    addEntranceStair(roofs, plan, foot, rise, color, cheek, st.minW, st.tread, exactRise);
+    if (st.rails) {
+      const profile = stairProfile(rise, exactRise);
+      const reach = S.landing + (profile.n - 1) * (st.tread ?? S.tread);
+      const width = Math.min(S.maxWidth, Math.max(st.minW ?? S.minWidth, st.width));
+      const at = (d: number, o: number): Pt => [cx + d * nx + o * ax, cz + d * nz + o * az];
+      for (const side of [-width / 2, width / 2]) {
+        addHandrail(roofs, at(S.landing / 2, side), at(reach, side), foot + profile.top, foot + profile.rise, earcut, st.railSpacing);
+      }
+    }
+    if (st === mass.stair && mass.portal) addPortal(roofs, plan, baseY, stairProfile(rise, exactRise).top, K.stone);
+    if (st.trim) {
+      const trim = stairTrim(st, rise);
+      const y0 = st.y0;
+      slabs.push(...(y0 === undefined ? trim : trim.map((part) => ({ ...part, y0: y0 + (part.y0 ?? 0) }))));
+    }
   }
+  for (const finial of mass.finials ?? []) {
+    const [x, z] = gridPoint(mass.grid, finial.u, finial.w);
+    addDome(roofs, x, baseY + finial.y, z, finial.r, finial.r, M.tones.stone);
+  }
+  for (const door of mass.archDoors ?? []) addArchDoor(roofs, mass.grid, door, baseY);
+  for (const panel of panels ?? []) addFeatureWindow(roofs, panel);
   for (const sl of slabs) {
     const [cx, cz] = gridPoint(mass.grid, (sl.u[0] + sl.u[1]) / 2, (sl.w[0] + sl.w[1]) / 2);
     const color = sl.tone ? M.tones[sl.tone] : sl.brick ? M.tones.brick : K.stone;
-    const sx = sl.w[1] - sl.w[0], sz = sl.u[1] - sl.u[0], yaw = mass.grid * RAD;
-    if (sl.y0) { addBox(roofs, cx, baseY + sl.y0, cz, sx, sl.h, sz, yaw, color); continue; }
+    const sx = sl.w[1] - sl.w[0], sz = sl.u[1] - sl.u[0];
+    const bearing = mass.grid + (sl.turn ?? 0), yaw = bearing * RAD;
+    if (sl.y0 !== undefined) { addBox(roofs, cx, baseY + sl.y0, cz, sx, sl.h, sz, yaw, color); continue; }
     const { bottom, top } = slabSpan(baseY, groundAt(cx, cz), sl.h);
     addBox(roofs, cx, bottom, cz, sx, top - bottom, sz, yaw, color);
     if (sl.cap) addBox(roofs, cx, top, cz, sx + 2 * M.capOver, M.capH, sz + 2 * M.capOver, yaw, sl.capTone ? M.tones[sl.capTone] : M.tones.patio);
     const ck = sl.checker; // alternating lighter paving cells just above the cap
     if (ck && sl.cap) for (let i = 0; i < ck.nu; i++) for (let j = 0; j < ck.nw; j++) {
       if ((i + j) % 2) continue;
-      const du = (sl.u[1] - sl.u[0]) / ck.nu, dw = (sl.w[1] - sl.w[0]) / ck.nw;
-      const [qx, qz] = gridPoint(mass.grid, sl.u[0] + (i + 0.5) * du, sl.w[0] + (j + 0.5) * dw);
-      addBox(roofs, qx, top + M.capH, qz, dw, M.checkerH, du, yaw, M.tones[ck.tone]);
+      const du = sz / ck.nu, dw = sx / ck.nw;
+      const [dx, dz] = gridPoint(bearing, (i + 0.5) * du - sz / 2, (j + 0.5) * dw - sx / 2);
+      addBox(roofs, cx + dx, top + M.capH, cz + dz, dw, M.checkerH, du, yaw, M.tones[ck.tone]);
+    }
+  }
+  const table = M.patioTable;
+  for (const seat of mass.patioTables ?? []) {
+    const [x, z] = gridPoint(mass.grid, seat.u, seat.w);
+    const y = baseY + seat.y, color = M.tones[seat.tone], yaw = mass.grid * RAD;
+    addCylinder(roofs, x, y, z, table.legRadius, table.height, 8, M.tones.iron);
+    addCylinder(roofs, x, y + table.height, z, table.radius, table.top, 16, color);
+    for (const side of [-1, 1]) {
+      const offset = side * table.chairOffset;
+      const [sx, sz] = gridPoint(mass.grid, seat.u + offset, seat.w);
+      const [bx, bz] = gridPoint(mass.grid, seat.u + offset + side * table.seatSize / 2, seat.w);
+      addCylinder(roofs, sx, y, sz, table.legRadius, table.seatHeight, 8, M.tones.iron);
+      addBox(roofs, sx, y + table.seatHeight, sz, table.seatSize, table.top, table.seatSize, yaw, color);
+      addBox(roofs, bx, y + table.seatHeight, bz, table.seatSize, table.backHeight, table.backThickness, yaw, color);
     }
   }
   const U = M.umbrella;

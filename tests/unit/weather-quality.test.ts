@@ -43,3 +43,12 @@ describe("quality tier", () => {
     expect(pickTier({ cores: 12 })).toBe("high");
   });
 });
+
+import { fogAltitudeMul } from "../../src/world/weatherMath";
+describe("fogAltitudeMul", () => {
+  it("is 1 on the ground and grows with altitude", () => {
+    expect(fogAltitudeMul(0, 420)).toBe(1);
+    expect(fogAltitudeMul(-5, 420)).toBe(1);
+    expect(fogAltitudeMul(420, 420)).toBeCloseTo(Math.SQRT2, 9);
+  });
+});
