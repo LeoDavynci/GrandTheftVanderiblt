@@ -7,5 +7,12 @@ export const VIEWS: View[] = [
   { name: "ground-kirkland", pos: [0, 3, -70], target: [0, 18, 0] }, // landmark from the south lawn
   { name: "ground-spawn", pos: [0, 1.65, -30], target: [0, 1.65, 40] }, // what the student sees on spawn
   { name: "lowflight-quad", pos: [0, 35, -120], target: [0, 0, 20] }, // paths and trees from low altitude
+  // Photo-fit views: same angles as data/reference/kirkland-gmaps (Street View pano position and heading, eye height 2.5 m).
+  { name: "fit-kirkland-east", pos: [57.9, 2.5, 4.9], target: [-2.1, 8, 4.9] },
+  { name: "fit-kirkland-se", pos: [57.3, 2.5, -28.3], target: [0.9, 8, -7.8] },
+  { name: "fit-kirkland-north", pos: [2.6, 2.5, 47.7], target: [2.6, 8, -12.3] },
+  { name: "fit-kirkland-south", pos: [2.8, 2.5, -41.0], target: [2.8, 8, 19.0] },
+  { name: "fit-kirkland-front", pos: [37.8, 3, 24.5], target: [15.7, 6, 11.2] },
+  { name: "fit-kirkland-aerial", pos: [-40, 70, -70], target: [0, 8, 0] },
   // shortcut: no scooter view yet, add it when the scooter lands in Phase 3.
 ];

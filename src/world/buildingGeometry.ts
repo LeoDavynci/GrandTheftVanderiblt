@@ -78,7 +78,7 @@ export function addFlatRoof(m: MeshData, ring: readonly Pt[], holes: readonly (r
   for (let i = 0; i < idx.length; i += 3) tri(m, base + idx[i]!, base + idx[i + 1]!, base + idx[i + 2]!, n);
 }
 
-export interface GablePlan { cx: number; cz: number; ax: number; az: number; half: number; halfAcross: number; rectangularity: number } // ridge runs along (ax, az)
+export interface GablePlan { cx: number; cz: number; ax: number; az: number; half: number; halfAcross: number; rectangularity: number; front?: readonly [number, number] } // ridge runs along (ax, az). front, when set, is the outward unit normal of the front wall (overrides the south-facing default)
 
 /** Oriented bounding box of the outer ring, aligned with its longest edge. rectangularity is area over box area. */
 export function planGable(ring: readonly Pt[]): GablePlan | null {

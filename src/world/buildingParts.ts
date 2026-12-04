@@ -141,7 +141,7 @@ export function addPlinthAndBands(m: MeshData, ring: readonly Pt[], baseY: numbe
 export function frontOf(plan: GablePlan): { nx: number; nz: number; cx: number; cz: number; width: number; yaw: number } {
   const px = -plan.az, pz = plan.ax; // across the ridge
   const t = pz <= 0 ? 1 : -1; // pick the side facing -z
-  const nx = px * t, nz = pz * t;
+  const nx = plan.front ? plan.front[0] : px * t, nz = plan.front ? plan.front[1] : pz * t;
   return { nx, nz, cx: plan.cx + nx * plan.halfAcross, cz: plan.cz + nz * plan.halfAcross, width: plan.half * 2, yaw: Math.atan2(plan.ax, plan.az) };
 }
 

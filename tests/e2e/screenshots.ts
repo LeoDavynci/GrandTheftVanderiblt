@@ -32,7 +32,8 @@ try {
     return g.scene.meshes.some((m) => m.name.startsWith("treeL0")) && g.scene.meshes.some((m) => m.name.startsWith("paths_"));
   }, undefined, { timeout: 30_000 }).catch(() => console.warn("paths or trees did not load, shooting anyway"));
 
-  for (const v of VIEWS) {
+  const only = process.argv[2]; // optional name prefix, e.g. fit-kirkland
+  for (const v of VIEWS.filter((x) => !only || x.name.startsWith(only))) {
     await page.evaluate(
       (view) => {
         const w = window as unknown as { walker: { setFixedView(v: unknown): void }; heightAt?: (x: number, z: number) => number };

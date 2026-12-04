@@ -98,3 +98,5 @@ What I did not do:
 - Some sources conflict on the date of Stone's master plan (1940 or 1946), and on Peabody's acreage (50 or 55 acres). Neither affects the game.
 
 Suggested next step: walk the Tier 2 list with a photo set. Wikimedia Commons and Vanderbilt's own image archive have openly licensed photos, and Mapillary has street-level photos you can view. Collect 3 to 5 reference photos per landmark in `data/reference/` (gitignored) and note the style tags before modeling.
+
+See also docs/building-reconstruction-guide.md for per-building recipes, a parts catalog, and a photo index.

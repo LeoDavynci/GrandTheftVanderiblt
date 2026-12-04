@@ -7,12 +7,14 @@ import { addFlatRoof, addGableRoof, addWalls, emptyMesh, planGable, signedArea, 
 import { addChimney, addClockTower, addColonnade, addDomeOnDrum, addMechanical, addParapet, addPlinthAndBands } from "./buildingParts";
 import { addBellTower, addEntranceStair, addGothicTower, addMansard, addPorch } from "./buildingParts2";
 import { addEntranceCanopy, addEntranceDoor, addLoadingDock, addSteeple } from "./buildingParts3";
+import type { Massing } from "../../shared/buildingSpecs";
+import { addMassing } from "./buildingMassing";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
 import { FacadeMaterials, facadeId, facadeKey, type FacadeKey } from "./facade";
 
 export interface BuildingJson { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
-interface SpecJson { id: string; family?: string; wall: string; trim: string; roof: string; floorHeight: number; parts?: string[] }
+interface SpecJson { id: string; family?: string; wall: string; trim: string; roof: string; floorHeight: number; parts?: string[]; massing?: Massing }
 
 const F = CONFIG.facade;
 const K = CONFIG.landmarkParts;
@@ -105,6 +107,10 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         let w = walls.get(id);
         if (!w) walls.set(id, (w = { key, data: emptyMesh() }));
         const baseY = buildingBase(b.footprint, heightAt).baseY;
+        if (spec?.massing) { // photo-fit building: its own boxes replace the extruded footprint
+          addMassing(w.data, roofs, spec.massing, baseY, spec.floorHeight, earcut);
+          continue;
+        }
         const topY = baseY + b.height;
         const plan = spec && spec.roof !== "flat" ? planGable(b.footprint) : null;
         const ridge = plan ? Math.min(F.ridgeFrac * 2 * plan.halfAcross, F.ridgeMax) : 0;
