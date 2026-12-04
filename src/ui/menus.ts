@@ -70,6 +70,7 @@ export class Menus implements System {
       el("div", "u-lbl", "Settings", card);
       this.slider(card, "Look sensitivity", this.save.settings.sensitivity, CONFIG.ui.sensitivityRange, 0.05, (v) => { this.save.settings.sensitivity = v; });
       this.slider(card, "Volume", this.save.settings.volume, CONFIG.ui.volumeRange, 0.05, (v) => { this.save.settings.volume = v; });
+      this.slider(card, "Resolution", this.save.settings.resolution ?? (CONFIG.pixel.enabled ? 1 / CONFIG.pixel.level : 1), CONFIG.ui.resolutionRange, 0.05, (v) => { this.save.settings.resolution = v; });
       const row = el("div", "u-row", "", card);
       el("span", "", "First person by default", row);
       const cb = el("input", "", "", row);

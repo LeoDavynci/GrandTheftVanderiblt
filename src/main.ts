@@ -77,10 +77,10 @@ game.add({ update: () => post.setNight(nightAmount(skyState(time.hour).elevation
 const colliders = new Colliders();
 walker.colliders = colliders;
 const quality = new Quality(game.engine, post);
-quality.apply(tier);
+quality.apply(tier, save.settings.resolution);
 walker.sensitivityScale = save.settings.sensitivity;
 walker.setFirstPerson(save.settings.firstPerson, true);
-game.events.on("settingsChanged", (s) => { walker.sensitivityScale = s.sensitivity; quality.apply(resolveTier(save.settings.quality)); });
+game.events.on("settingsChanged", (s) => { walker.sensitivityScale = s.sensitivity; quality.apply(resolveTier(save.settings.quality), save.settings.resolution); });
 game.events.emit("modeChanged", { mode: "student" });
 game.events.emit("loadProgress", { done: 0, total: 1 });
 // Terrain first, so paths and trees can be draped on it. Without a baked terrain everything stays on the flat placeholder.

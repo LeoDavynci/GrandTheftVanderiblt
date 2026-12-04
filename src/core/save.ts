@@ -9,7 +9,7 @@ export interface SaveData {
   discovered: string[];
   bestRunSec?: number;
   bestSnowScore?: number;
-  settings: { sensitivity: number; volume: number; firstPerson: boolean; quality?: Tier }; // quality unset means pick from hardware
+  settings: { sensitivity: number; volume: number; firstPerson: boolean; quality?: Tier; resolution?: number }; // quality unset means pick from hardware
 }
 
 export const defaultSave = (): SaveData => ({

@@ -1,10 +1,13 @@
 import { Color3, Mesh, Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
+import { massingKeepOuts } from "../props/massingKeepOut";
 import { grassCell } from "../props/grassField";
 import { writeMatrix } from "../props/instanceLod";
 import { makeGroundTest, type PropPoint } from "../props/streetProps";
+import type { Massing } from "../../shared/buildingSpecs";
 import { inPlayZone } from "../../shared/playZone";
+import { tileNoise } from "./foliageMaterial";
 import { fittedTerracePaths, type PathJson } from "./paths";
 
 const G = CONFIG.grass;
@@ -14,7 +17,7 @@ type HeightAt = (x: number, z: number) => number;
 function tuftMesh(scene: Scene): Mesh {
   const pos: number[] = [], col: number[] = [], nor: number[] = [], idx: number[] = [];
   for (let b = 0; b < G.blades; b++) {
-    const a = (b / G.blades) * Math.PI * 2 + b * 0.7, ca = Math.cos(a), sa = Math.sin(a), r = 0.06, lean = 0.1, h = G.height * (0.75 + 0.25 * ((b * 37) % 5) / 4);
+    const a = (b / G.blades) * Math.PI * 2 + b * 0.7, ca = Math.cos(a), sa = Math.sin(a), r = 0.1, lean = G.lean, h = G.height * (0.75 + 0.25 * ((b * 37) % 5) / 4);
     const tx = -sa * G.width / 2, tz = ca * G.width / 2, n = pos.length / 3;
     pos.push(ca * r - tx, 0, sa * r - tz, ca * r + tx, 0, sa * r + tz, ca * (r + lean), h, sa * (r + lean));
     col.push(0.62, 0.62, 0.62, 1, 0.62, 0.62, 0.62, 1, 1.18, 1.18, 1.18, 1);
@@ -35,7 +38,9 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0): Pro
     if (!pr.ok || !br.ok) throw new Error("missing world data");
     paths = await pr.json(); buildings = await br.json();
   } catch { return null; } // optional data, no grass tufts without it
-  const { free } = makeGroundTest(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), G.pathMargin);
+  let specs: { id: string; massing?: Massing }[] = [];
+  try { const sr = await fetch("/world/building-specs.json"); if (sr.ok) specs = await sr.json(); } catch { /* grass still avoids OSM paths and plazas */ }
+  const { free } = makeGroundTest(buildings.map((b) => b.footprint), [...paths.flatMap(fittedTerracePaths), ...specs.flatMap((sp) => massingKeepOuts(sp.massing))], G.pathMargin);
   const mesh = tuftMesh(scene), mat = new StandardMaterial("grassMat", scene);
   mat.specularColor = Color3.Black();
   mat.backFaceCulling = false;
@@ -56,9 +61,13 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0): Pro
       if (i * i + j * j > G.radiusCells * G.radiusCells + 1) continue; // round, not square
       for (const p of cache.get(`${cx + i},${cz + j}`) ?? []) {
         if (n >= G.max) break;
-        const dry = p.t > 0.96, c = G.colors[dry ? G.colors.length - 1 : Math.floor((p.t / 0.96) * (G.colors.length - 1))]!, s = 0.8 + 0.6 * ((p.t * 7) % 1);
+        // Dry straw grows in big coherent patches (low-frequency noise, wrapped every 240 m), taller than the green lawn, like the Stanford fields.
+        const u = ((p.x / 240) % 1 + 1) % 1, v = ((p.z / 240) % 1 + 1) % 1;
+        const nz = 0.65 * tileNoise(u, v, 6, G.seed) + 0.35 * tileNoise(u, v, 24, G.seed + 1);
+        const dry = Math.min(1, Math.max(0, (nz - G.dryAt) / 0.08)), g = G.colors[Math.floor(p.t * G.colors.length * 0.999)]!, d = G.dryColors[Math.floor(((p.t * 13) % 1) * G.dryColors.length)]!;
+        const s = (0.8 + 0.6 * ((p.t * 7) % 1)) * (1 + dry * G.dryTall);
         writeMatrix(matrices, n, p.x, heightAt(p.x, p.z), p.z, p.yaw, s, s, s);
-        colors.set([c[0], c[1], c[2], 1], n * 4);
+        colors.set([g[0] + (d[0] - g[0]) * dry, g[1] + (d[1] - g[1]) * dry, g[2] + (d[2] - g[2]) * dry, 1], n * 4);
         n++;
       }
     }

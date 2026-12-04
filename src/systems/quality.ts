@@ -1,7 +1,7 @@
 import type { Engine } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { PostProcess } from "./postProcess";
-import { pickTier, renderScale, type Tier } from "./qualityMath";
+import { pickTier, renderScale, resolutionLevel, type Tier } from "./qualityMath";
 
 type Nav = Navigator & { deviceMemory?: number };
 
@@ -17,11 +17,13 @@ export const tierSettings = (t: Tier): (typeof CONFIG.quality.tiers)[Tier] => CO
 export class Quality {
   constructor(private engine: Engine, private post: PostProcess) {}
 
-  apply(t: Tier): void {
+  /** resolution: the player's fraction from settings; unset keeps the tier and pixel-look default. */
+  apply(t: Tier, resolution?: number): void {
     const s = tierSettings(t);
-    this.engine.setHardwareScalingLevel(renderScale(s.scaling, CONFIG.pixel));
+    const level = resolution ? resolutionLevel(resolution) : renderScale(s.scaling, CONFIG.pixel);
+    this.engine.setHardwareScalingLevel(level);
     const canvas = this.engine.getRenderingCanvas();
-    if (canvas) canvas.style.imageRendering = CONFIG.pixel.enabled ? "pixelated" : "auto"; // hard pixel edges, no blur
+    if (canvas) canvas.style.imageRendering = level > 1 ? "pixelated" : "auto"; // hard pixel edges, no blur
     this.post.setEnabled(s.post);
   }
 }
