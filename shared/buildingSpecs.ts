@@ -21,7 +21,7 @@ export interface BuildingInput {
 
 // Photo-fit massing: boxes in a rotated grid, replacing the extruded footprint. u runs along bearing `grid` (degrees, 0 = north,
 // clockwise), w runs 90 degrees clockwise from u. Meters. Heights are above the building base. Fitted from reference photos, see docs/photo-fit.md.
-export interface Volume { u: [number, number]; w: [number, number]; eave: number; roof: "flat" | "gable"; ridge?: number; ridgeAlong?: "u" | "w"; parapet?: boolean }
+export interface Volume { u: [number, number]; w: [number, number]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; parapet?: boolean }
 export interface Massing { grid: number; volumes: Volume[]; tower?: { u: number; w: number; top: number }; stair?: { u: number; w: number; width: number }; portal?: boolean; arc?: { u: number; w: number; radius: number } } // stair and portal face +u; arc bulges toward +u
 
 export interface BuildingSpec {
@@ -91,7 +91,7 @@ export interface Override extends Partial<Omit<BuildingSpec, "id" | "name" | "so
 const KIRKLAND: Massing = {
   grid: 59,
   volumes: [
-    { u: [-3.7, 13.2], w: [-10.1, 12.7], eave: 15.5, roof: "gable", ridge: 5, ridgeAlong: "w" },
+    { u: [-3.7, 13.2], w: [-10.1, 12.7], eave: 15.5, roof: "hip", ridge: 5, ridgeAlong: "w" },
     { u: [-3.5, 13.4], w: [12.7, 25.7], eave: 15.5, roof: "flat", parapet: true },
     { u: [-3.8, 13.1], w: [-28, -10.1], eave: 15.5, roof: "flat", parapet: true },
     { u: [-22.6, -3.7], w: [-10.1, 6.9], eave: 15.5, roof: "flat", parapet: true },
@@ -99,7 +99,7 @@ const KIRKLAND: Massing = {
     { u: [13.2, 19.2], w: [-10.4, 7.4], eave: 15.5, roof: "flat", parapet: true },
     { u: [13.2, 17.3], w: [7.4, 12.6], eave: 15.5, roof: "flat", parapet: true },
   ],
-  tower: { u: 16, w: -1.5, top: 40 },
+  tower: { u: 16, w: -1.5, top: 44 },
   stair: { u: 19.2, w: -1.5, width: 6 },
   portal: true,
   arc: { u: 33, w: -1.5, radius: 6 }, // placement estimated from the Google aerial, check against a ground photo

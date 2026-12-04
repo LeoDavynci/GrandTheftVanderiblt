@@ -12,5 +12,7 @@ How a building goes from reference photos to a fitted model. Done so far: Kirkla
 - Done: cross plan from the footprint, flat parapeted ends and wings, pitched slate roof over the crossing, tower at the east front end, stone plinth and floor bands.
 - Estimated, not measured: tower top 40 m (from one Street View angle), roof pitch 5 m rise, eave 15.5 m.
 - Entrance stair: done, faces +u via `massing.stair` and `GablePlan.front`. Rise is the plinth height, 1.5 m, not measured.
-- Missing: pointed-arch portal, hipped roof ends, limestone quoins, tower belfry louvers.
+- Round 2 (validator report in docs/photo-fit-validation.md): hipped central roof, crenellated tower top, tower 44 m, 3 m gray stone base, light gray wing roofs.
+- Missing: limestone quoins, tower belfry louvers, white window surrounds.
+- Unsure: window rows under the eave (4 rendered, photos hint at 3 taller floors).
 - Not fixed here: campus brick texture is darker and less orange than the real brick.

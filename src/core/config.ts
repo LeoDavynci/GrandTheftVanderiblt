@@ -28,7 +28,7 @@ export const CONFIG = {
     chimney: { size: 0.8, rise: 1.5 },
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
-  massing: { slate: [0.42, 0.44, 0.48, 1] as const, towerBrick: [0.62, 0.28, 0.2, 1] as const },
+  massing: { baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const },
   ground: {
     grassTile: 8, speckleTile: 3, texSize: 256, patchScale: 0.045, // meters per texture tile, noise frequency for big grass patches
     grassBlades: 1800, speckles: 2200,

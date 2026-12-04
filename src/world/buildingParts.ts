@@ -146,7 +146,7 @@ export function frontOf(plan: GablePlan): { nx: number; nz: number; cx: number; 
 }
 
 /** Clock tower (P20): square brick shaft, limestone bands, four clock faces, pyramidal cap. */
-export function addClockTower(m: MeshData, plan: GablePlan, roofY: number, buildingH: number, brick: Rgba, stone: Rgba, white: Rgba, cap: Rgba): void {
+export function addClockTower(m: MeshData, plan: GablePlan, roofY: number, buildingH: number, brick: Rgba, stone: Rgba, white: Rgba, cap: Rgba, flatTop = false): void {
   const k = P.tower;
   const f = frontOf(plan);
   const cx = plan.cx + f.nx * plan.halfAcross * 0.35, cz = plan.cz + f.nz * plan.halfAcross * 0.35; // toward the front, behind the facade
@@ -159,6 +159,12 @@ export function addClockTower(m: MeshData, plan: GablePlan, roofY: number, build
   for (const [lx, lz] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
     const off = k.size / 2 + 0.05;
     addBox(m, cx + (lx * co + lz * s) * off, faceY, cz + (-lx * s + lz * co) * off, lx === 0 ? k.faceSize : 0.1, k.faceSize, lx === 0 ? 0.1 : k.faceSize, yaw, white);
+  }
+  if (flatTop) { // crenellated stone top instead of a pyramid
+    const h = (k.size + 0.7) / 2;
+    const ring: Pt[] = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([lx, lz]) => [cx + lx! * co + lz! * s, cz - lx! * s + lz! * co]);
+    addParapet(m, ring, roofY + shaft + 1.0, stone);
+    return;
   }
   addPyramid(m, cx, roofY + shaft + 0.6, cz, (k.size + 0.7) / 2, k.cap, yaw, cap);
 }
