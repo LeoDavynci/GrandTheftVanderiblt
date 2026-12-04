@@ -5,6 +5,8 @@ import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import { Avatar } from "./avatar";
 import { advancePhase, avatarPose, smoothYaw } from "./avatarAnim";
+import { defaultFun, type FunSettings, type FunToy } from "../core/save";
+import { capSpeed, chargeJumpHeight, glideVelocity, WALL_MAX_NY, wallKickVelocity, wallRunVy } from "./funMoves";
 import { approach, jumpSpeed, moveDir } from "./math";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
@@ -14,6 +16,7 @@ const S = CONFIG.student;
 const M = CONFIG.moves;
 const C = CONFIG.camera;
 const A = CONFIG.avatar;
+const FM = CONFIG.funMode;
 const DEG = Math.PI / 180;
 
 // On-foot player: WASD, shift sprint, space jump, mouse look, third-person camera that does not clip walls.
@@ -41,6 +44,13 @@ export class Walker implements System {
   private climbT = 0;
   private climbFrom: [number, number, number] = [0, 0, 0];
   private climbTo: [number, number, number] = [0, 0, 0];
+  fun: FunSettings = defaultFun();
+  private jumpsLeft = 0;
+  private chargeT = 0;
+  private gliding = false;
+  private wallRunning = false;
+  private wallT = 0; // seconds spent wall running this airtime
+  private wallCool = 0; // blocks re-attaching right after a kick
   sensitivityScale = 1; // from the settings menu
   enabled = true; // false while another system (the drone) owns input and camera
   indoors = false;
@@ -76,8 +86,28 @@ export class Walker implements System {
     if (snap) this.blend = on ? 1 : 0;
   }
 
+  setFun(f: FunSettings): void {
+    this.fun = f;
+  }
+
+  /** Toy is usable: master switch and its own toggle. ledgeGrab ignores the master switch (DECISIONS.md). */
+  private toy(t: FunToy): boolean {
+    return t === "ledgeGrab" ? this.fun.toys.ledgeGrab : this.fun.enabled && this.fun.toys[t];
+  }
+
+  private funKey(t: FunToy, held: boolean): boolean {
+    const k = this.fun.keys[t];
+    return k !== null && (held ? this.input.held(k) : this.input.pressed(k));
+  }
+
+  get funState(): "none" | "glide" | "wallRun" | "charge" {
+    return this.wallRunning ? "wallRun" : this.gliding ? "glide" : this.chargeT > 0 ? "charge" : "none";
+  }
+
   update(dt: number): void {
-    const toggleFlight = this.input.doubleSpace(F.doubleTapMs);
+    // With double jump on, a second Space in the air is a jump, so only a grounded double tap (or leaving flight) toggles flight.
+    const airJump = !this.flying && !this.grounded && !this.indoors && this.toy("doubleJump");
+    const toggleFlight = this.input.doubleSpace(F.doubleTapMs) && !airJump;
     if (!this.enabled) return;
     if (toggleFlight && !this.indoors && !this.ride) {
       this.input.pressed("Space");
@@ -86,6 +116,7 @@ export class Walker implements System {
       this.vx = this.vy = this.vz = 0;
       this.coyote = this.buffer = this.slideT = 0;
       this.grounded = false;
+      this.endFun();
     }
     if (this.input.pressed("KeyV")) this.firstPerson = !this.firstPerson;
     this.blend = stepBlend(this.blend, this.firstPerson ? 1 : 0, dt, C.blendSec);
@@ -118,7 +149,7 @@ export class Walker implements System {
     if (this.mode !== "walk" || this.ride) this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
     else if (hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
     const pose = avatarPose({
-      mode: this.mode, speed: hs, grounded: this.grounded, vy: this.vy, slide: this.slideT > 0,
+      mode: this.mode, speed: hs, grounded: this.grounded || this.wallRunning, vy: this.vy, slide: this.slideT > 0 || this.chargeT > 0, // crouch while charging
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.phase, time: this.time, climbT: this.climbT,
     });
@@ -134,7 +165,12 @@ export class Walker implements System {
     this.slideT = tick(this.slideT, dt);
 
     const dir = moveDir(this.yaw, +i.held("KeyW") - +i.held("KeyS"), +i.held("KeyD") - +i.held("KeyA"));
-    const sprint = i.held("ShiftLeft") || i.held("ShiftRight");
+    const fun = this.fun.enabled && !this.indoors;
+    if (!fun || this.grounded) this.gliding = false;
+    if (this.grounded) { this.jumpsLeft = FM.doubleJump.count; this.wallT = 0; }
+    this.wallCool = tick(this.wallCool, dt);
+    const charging = fun && this.toy("charge") && this.grounded && this.funKey("charge", true);
+    const sprint = (i.held("ShiftLeft") || i.held("ShiftRight")) && !charging;
     const speed = sprint ? S.sprint : S.walk;
     const hs = Math.hypot(this.vx, this.vz);
     if (this.grounded && this.slideT === 0 && i.pressed("KeyC") && hs >= M.slideMinSpeed) {
@@ -154,19 +190,92 @@ export class Walker implements System {
       this.vz = approach(this.vz, dir.z * speed, a);
     }
 
+    if (fun) this.updateFun(dt, charging, dir);
+    else this.endFun();
     if (canJump(this.buffer, this.coyote)) {
       this.vy = jumpSpeed(S.jumpHeight, S.gravity);
       this.buffer = 0;
       this.coyote = 0;
       this.grounded = false;
+    } else if (fun && this.buffer > 0 && !this.grounded && !this.wallRunning && this.jumpsLeft > 0 && this.toy("doubleJump")) {
+      this.vy = jumpSpeed(FM.doubleJump.height, S.gravity);
+      this.jumpsLeft--;
+      this.buffer = 0;
     }
-    this.move(dt);
+    if (fun) {
+      const c = capSpeed(this.vx, this.vz, FM.maxSpeed);
+      this.vx = c.vx; this.vz = c.vz;
+    }
+    this.move(dt, !this.wallRunning && !this.gliding);
 
-    if (!this.grounded && this.regrab === 0 && (i.held("Space") || i.held("KeyW"))) this.tryGrab();
+    if (!this.grounded && this.regrab === 0 && this.toy("ledgeGrab") && (i.held("Space") || i.held("KeyW"))) this.tryGrab();
   }
 
-  private move(dt: number): void {
-    this.vy -= S.gravity * dt;
+  /** Charge jump, glider and wall run for this frame. Runs after ground steering, before the jump and move. */
+  private updateFun(dt: number, charging: boolean, dir: { x: number; z: number }): void {
+    if (charging) this.chargeT = Math.min(this.chargeT + dt, FM.charge.maxHoldSec);
+    else if (this.chargeT > 0) {
+      if (this.coyote > 0 && this.toy("charge")) { // released while still on the ground
+        this.vy = jumpSpeed(chargeJumpHeight(this.chargeT), S.gravity);
+        this.vx += Math.sin(this.yaw) * FM.charge.forwardBoost;
+        this.vz += Math.cos(this.yaw) * FM.charge.forwardBoost;
+        this.coyote = this.buffer = 0;
+        this.grounded = false;
+      }
+      this.chargeT = 0;
+    }
+    if (this.grounded || !this.toy("wallRun") || this.wallT >= FM.wallRun.maxSec) this.wallRunning = false;
+    else {
+      const wall = this.funKey("wallRun", true) && this.wallCool === 0 && (dir.x !== 0 || dir.z !== 0) ? this.probeWall() : null;
+      if (!wall) this.wallRunning = false;
+      else {
+        this.wallRunning = true;
+        this.gliding = false;
+        this.wallT += dt;
+        // Run along the wall in whichever direction we are heading.
+        let tx = -wall.z, tz = wall.x;
+        if (tx * dir.x + tz * dir.z < 0) { tx = -tx; tz = -tz; }
+        this.vx = tx * FM.wallRun.speed;
+        this.vz = tz * FM.wallRun.speed;
+        this.vy = wallRunVy(this.vy, dt);
+        if (this.buffer > 0) { // kick off, and the air jumps come back
+          const k = wallKickVelocity(wall.x, wall.z);
+          this.vx = k.vx; this.vy = k.vy; this.vz = k.vz;
+          this.jumpsLeft = FM.doubleJump.count;
+          this.wallCool = M.regrabSec;
+          this.wallRunning = false;
+          this.buffer = 0;
+        }
+      }
+    }
+    if (!this.grounded && !this.wallRunning && this.toy("glider") && this.funKey("glider", false)) this.gliding = !this.gliding;
+    if (this.gliding && !this.wallRunning) {
+      const g = glideVelocity(this.vx, this.vy, this.vz, this.yaw, dt);
+      this.vx = g.vx; this.vy = g.vy; this.vz = g.vz;
+    }
+  }
+
+  /** Horizontal outward normal of a near-vertical wall beside us (left or right), or null. */
+  private probeWall(): { x: number; z: number } | null {
+    const p = this.body.position, c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+    for (const side of [1, -1]) {
+      const hit = this.scene.pickWithRay(new Ray(p.clone(), new Vector3(c * side, 0, -s * side), S.radius + FM.wallRun.probeDist), this.solid);
+      const n = hit?.hit ? hit.getNormal(true) : null;
+      if (n && Math.abs(n.y) <= WALL_MAX_NY) {
+        const len = Math.hypot(n.x, n.z) || 1;
+        return { x: n.x / len, z: n.z / len };
+      }
+    }
+    return null;
+  }
+
+  private endFun(): void {
+    this.gliding = this.wallRunning = false;
+    this.chargeT = 0;
+  }
+
+  private move(dt: number, fall = true): void {
+    if (fall) this.vy -= S.gravity * dt;
 
     const before = this.body.position.y;
     this.collided = false;
@@ -219,6 +328,7 @@ export class Walker implements System {
 
   mount(spec: RideSpec): void {
     this.ride = spec;
+    this.endFun();
     this.rideV = Math.hypot(this.vx, this.vz) > 0 ? Math.min(Math.hypot(this.vx, this.vz), spec.maxSpeed) : 0;
     this.slideT = 0;
     this.lastX = this.body.position.x;
@@ -288,6 +398,7 @@ export class Walker implements System {
     if (!grabbable(feet, top, !roof?.hit)) return;
     this.ledge = { top, nx, nz, px, pz };
     this.mode = "hang";
+    this.endFun();
     this.vx = this.vy = this.vz = 0;
     this.slideT = 0;
     this.yaw = Math.atan2(-nx, -nz);
@@ -298,7 +409,7 @@ export class Walker implements System {
     const i = this.input;
     const L = this.ledge;
     if (i.pressed("Space") || i.held("KeyW")) return this.startClimb();
-    if (i.held("KeyS") || i.pressed("KeyC")) {
+    if (i.held("KeyS") || this.funKey("ledgeGrab", false)) {
       this.mode = "walk";
       this.regrab = M.regrabSec;
       return;

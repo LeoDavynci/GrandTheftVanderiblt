@@ -227,8 +227,8 @@ export const CONFIG = {
     keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyX", ledgeGrab: "KeyC", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air
     maxSpeed: 40, // global speed cap, m/s
     swing: { range: 40, minAnchorHeightAboveFeet: 6, maxSpeed: 30, ropePull: 25, gravity: 20, releaseBoost: 1.1 }, // range m, min anchor height m, speed cap m/s, rope pull m/s^2, swing gravity m/s^2, release speed multiplier
-    wallRun: { maxSec: 2, gravityScale: 0.15, speed: 7, kickSpeed: 7, kickUp: 6, probeDist: 0.8 }, // max run time s, gravity multiplier, run speed m/s, wall kick out m/s, kick up m/s, wall probe m
-    doubleJump: { height: 1.2, count: 1 }, // second jump height m, extra jumps allowed
+    wallRun: { maxSec: 2, gravityScale: 0.15, speed: 7, kickSpeed: 8, kickUp: 9, probeDist: 0.8 }, // max run time s, gravity multiplier, run speed m/s, wall kick out m/s, kick up m/s, wall probe m
+    doubleJump: { height: 1.5, count: 1 }, // second jump height m, extra jumps allowed
     glider: { sinkSpeed: 2.5, forwardSpeed: 14, turnAccel: 8 }, // fall rate m/s, forward m/s, turn accel m/s^2
     charge: { maxHoldSec: 1.2, minHeight: 2, maxHeight: 9, forwardBoost: 6 }, // full charge time s, jump height range m, forward speed added m/s
   },

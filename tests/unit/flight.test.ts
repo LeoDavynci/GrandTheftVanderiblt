@@ -1,6 +1,7 @@
 import { NullEngine, Scene } from "@babylonjs/core";
 import { afterEach, expect, it, vi } from "vitest";
 import { CONFIG } from "../../src/core/config";
+import { defaultFun } from "../../src/core/save";
 import { Input } from "../../src/core/input";
 import { Walker } from "../../src/player/walker";
 
@@ -14,6 +15,7 @@ it("toggles fast player flight with two distinct Space taps and resumes gravity 
   const scene = new Scene(engine);
   try {
     const walker = new Walker(scene, input, { x: 0, y: 0, z: 0 });
+    walker.setFun({ ...defaultFun(), enabled: false }); // Fun Mode off keeps the original flight toggle (airborne in this test)
     const key = (type: string, code: string, timeStamp: number, repeat = false) => {
       const event = Object.assign(new Event(type), { code, repeat });
       Object.defineProperty(event, "timeStamp", { value: timeStamp });
