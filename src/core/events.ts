@@ -1,3 +1,5 @@
+import type { FunSettings } from "./save";
+
 // Typed event bus so systems never import each other. Add events to GameEvents as systems appear.
 export interface GameEvents {
   modeChanged: { mode: "student" | "scooter" | "squirrel" | "drone" };
@@ -11,7 +13,7 @@ export interface GameEvents {
   modeStarted: { kind: string }; // solo modes are exclusive: starting one stops the others
   toast: { title: string; body: string };
   pauseChanged: { paused: boolean };
-  settingsChanged: { sensitivity: number; volume: number; firstPerson: boolean };
+  settingsChanged: { sensitivity: number; volume: number; firstPerson: boolean; fun?: FunSettings };
 }
 
 type Handler<T> = (payload: T) => void;
