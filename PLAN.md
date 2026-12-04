@@ -18,4 +18,4 @@ npm test (Vitest unit tests in tests/unit), npm run build (type check and produc
 - M3 Fun Mode settings tab UI
 
 ## Status
-Approved 2026-12-04. M1 done; M2 and M3 in progress.
+Approved 2026-12-04. M1 done; M2 in progress; M3 merged (styling pending open-design pass).
