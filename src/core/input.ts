@@ -1,3 +1,13 @@
+const LABELS: Record<string, string> = {
+  ShiftLeft: "L Shift", ShiftRight: "R Shift", ControlLeft: "L Ctrl", ControlRight: "R Ctrl", AltLeft: "L Alt", AltRight: "R Alt",
+  Mouse0: "Left click", Space: "Space", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right",
+};
+
+/** Human label for a key code, e.g. KeyR gives R. Unknown codes return themselves. */
+export function keyLabel(code: string): string {
+  return LABELS[code] ?? code.match(/^Key(.)$/)?.[1] ?? code.match(/^Digit(\d)$/)?.[1] ?? code.replace(/^Numpad(\d)$/, "Num $1");
+}
+
 // Keyboard state (by physical key code) and accumulated mouse look. Mouse only counts while pointer-locked.
 export class Input {
   private down = new Set<string>();
@@ -17,7 +27,8 @@ export class Input {
         this.spaceTap = e.timeStamp;
       }
     });
-    window.addEventListener("mousedown", (e) => { if (e.button === 0 && document.pointerLockElement === canvas) this.taps.add("Mouse0"); });
+    window.addEventListener("mousedown", (e) => { if (e.button === 0 && document.pointerLockElement === canvas) { this.taps.add("Mouse0"); this.down.add("Mouse0"); } });
+    window.addEventListener("mouseup", (e) => { if (e.button === 0) this.down.delete("Mouse0"); });
     window.addEventListener("keyup", (e) => this.down.delete(e.code));
     window.addEventListener("blur", () => {
       this.down.clear();
@@ -30,6 +41,9 @@ export class Input {
       if (document.pointerLockElement === canvas) { this.dx += e.movementX; this.dy += e.movementY; }
     });
   }
+
+  /** Drops pending taps so a press consumed elsewhere cannot fire twice. */
+  clearTaps(): void { this.taps.clear(); }
 
   held(code: string): boolean { return this.down.has(code); }
 

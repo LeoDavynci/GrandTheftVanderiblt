@@ -1,6 +1,37 @@
 import { CONFIG } from "./config";
 import type { Tier } from "../systems/qualityMath";
 
+export type FunToy = "swing" | "wallRun" | "doubleJump" | "glider" | "ledgeGrab" | "charge";
+export interface FunSettings { enabled: boolean; toys: Record<FunToy, boolean>; keys: Record<FunToy, string | null> }
+
+const TOYS: readonly FunToy[] = ["swing", "wallRun", "doubleJump", "glider", "ledgeGrab", "charge"];
+
+export const defaultFun = (): FunSettings => {
+  const k = CONFIG.funMode.keys;
+  return {
+    enabled: true,
+    toys: { swing: true, wallRun: true, doubleJump: true, glider: true, ledgeGrab: true, charge: true },
+    keys: { swing: k.swing, wallRun: k.wallRun, doubleJump: null, glider: k.glider, ledgeGrab: k.ledgeGrab, charge: k.charge },
+  };
+};
+
+/**
+ * Resolves a missing or partial fun block to full defaults per field. An explicit null key is kept.
+ * The ledgeGrab toggle applies regardless of the master `enabled` switch; callers must not gate it on `enabled`.
+ */
+export function funSettings(save: Pick<SaveData, "settings">): FunSettings {
+  const d = defaultFun();
+  const f = save.settings.fun as Partial<{ enabled: boolean; toys: Partial<FunSettings["toys"]>; keys: Partial<FunSettings["keys"]> }> | undefined;
+  if (!f) return d;
+  for (const t of TOYS) {
+    d.toys[t] = f.toys?.[t] ?? d.toys[t];
+    const key = f.keys?.[t];
+    if (key !== undefined) d.keys[t] = key;
+  }
+  d.enabled = f.enabled ?? d.enabled;
+  return d;
+}
+
 export interface SaveData {
   version: 1;
   position: { x: number; y: number; z: number };
@@ -9,7 +40,7 @@ export interface SaveData {
   discovered: string[];
   bestRunSec?: number;
   bestSnowScore?: number;
-  settings: { sensitivity: number; volume: number; firstPerson: boolean; quality?: Tier; resolution?: number }; // quality unset means pick from hardware
+  settings: { sensitivity: number; volume: number; firstPerson: boolean; quality?: Tier; resolution?: number; fun?: FunSettings }; // quality unset means pick from hardware
 }
 
 export const defaultSave = (): SaveData => ({

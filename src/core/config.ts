@@ -223,6 +223,15 @@ export const CONFIG = {
     colors: { lawn: [0.4, 0.58, 0.25], plaza: [0.8, 0.7, 0.52], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
   },
   terrain: { manifest: "/world/terrain.json", color: [0.4, 0.58, 0.25], buildingSkirt: 4 },
+  funMode: {
+    keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyX", ledgeGrab: "KeyC", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air
+    maxSpeed: 40, // global speed cap, m/s
+    swing: { range: 40, minAnchorHeightAboveFeet: 6, maxSpeed: 30, ropePull: 25, gravity: 20, releaseBoost: 1.1 }, // range m, min anchor height m, speed cap m/s, rope pull m/s^2, swing gravity m/s^2, release speed multiplier
+    wallRun: { maxSec: 2, gravityScale: 0.15, speed: 7, kickSpeed: 7, kickUp: 6, probeDist: 0.8 }, // max run time s, gravity multiplier, run speed m/s, wall kick out m/s, kick up m/s, wall probe m
+    doubleJump: { height: 1.2, count: 1 }, // second jump height m, extra jumps allowed
+    glider: { sinkSpeed: 2.5, forwardSpeed: 14, turnAccel: 8 }, // fall rate m/s, forward m/s, turn accel m/s^2
+    charge: { maxHoldSec: 1.2, minHeight: 2, maxHeight: 9, forwardBoost: 6 }, // full charge time s, jump height range m, forward speed added m/s
+  },
   save: { key: "vandy-game-save-v1", intervalSec: 30 },
   props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [120, 260, 380], benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
 } as const;
