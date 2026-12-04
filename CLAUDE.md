@@ -43,3 +43,6 @@ docs/PRD.md.
 ## Budgets
 Draw calls under 500. Triangles on screen under 2M. Initial download under
 40 MB. Texture memory under 512 MB. 60 fps on the user's laptop, 30 fps floor.
+
+## Orchestration
+- Multi-part work may be run with the agent team described in ~/.claude/ORCHESTRATION.md.
