@@ -30,7 +30,7 @@ export const CONFIG = {
     rothschildMasonry: {
       size: 1024, width: 25.6, height: 8.32, columns: 112, courses: 104, clinker: [0.43, 0.30, 0.28] as const,
       seed: 305, variation: 0.21, clinkerFraction: 0.09, joint: 0.9,
-      slate: { course: 0.32, tile: 0.94, variation: [0.91, 0.96, 1, 1.03, 1.07], seam: 0.023 },
+      slate: { course: 0.5, tile: 1.4, variation: [0.91, 0.96, 1, 1.03, 1.07], seam: 0.023 },
       diaper: { brick: 0.24, course: 0.135, span: 7, depth: 0.027, low: -1.15, tint: [0.60, 0.48, 0.45, 1] as const },
     },
   },
@@ -60,6 +60,7 @@ export const CONFIG = {
         oriel: { trim: 0.19, rows: 6, panes: 3, mullion: 0.028 },
         tracery: { trim: 0.22, rows: 9, panes: 3, mullion: 0.029 },
         frame: [0.17, 0.13, 0.11, 1] as const,
+        paneTone: 0.385, paneBoost: 1 / 0.385, // glass vertex color multiplier: the grid texture's pane is dark (paneTone) and its border white
         glass: [[0.19, 0.25, 0.30, 1], [0.27, 0.34, 0.39, 1], [0.34, 0.37, 0.37, 1], [0.22, 0.26, 0.25, 1]] as const,
         spandrel: [0.71, 0.64, 0.54, 1] as const,
       },
@@ -115,7 +116,7 @@ export const CONFIG = {
       { w: 0.18, trunkH: 0.5, lobes: [[0, 0.78, 0, 1.05, 0.2], [0.7, 0.7, 0.2, 0.5, 0.18], [-0.65, 0.72, -0.3, 0.5, 0.18], [0.1, 0.7, -0.75, 0.45, 0.18]] },
       { w: 0.22, trunkH: 0.32, lobes: [[0.5, 0.55, 0.15, 0.55, 0.34], [-0.45, 0.6, 0.3, 0.55, 0.34], [0.05, 0.62, -0.5, 0.5, 0.32], [0, 0.88, 0.05, 0.5, 0.3]] },
       { w: 0.18, trunkH: 0.25, lobes: [[0, 0.34, 0, 0.95, 0.2], [0, 0.56, 0, 0.7, 0.2], [0, 0.78, 0, 0.45, 0.2], [0, 0.95, 0, 0.22, 0.12]] },
-    ] as readonly { w: number; trunkH: number; lobes: readonly (readonly [number, number, number, number, number])[] }[], clumps: { near: 320, mid: 130, rx: 1.0, ry: 0.55, cy: 0.62, size: 0.1, coreBoost: 3, reach: 0.35, inward: 1.5, brownFrac: 0.3, brownMix: 0.65, brown: [0.55, 0.4, 0.2] as const, petalLen: 0.5, petalWidth: 0.3 }, leaves: { perNear: 8, perMid: 6, len: 0.14, roll: 1.4, squash: 0.4, tones: [0.62, 0.82, 1.0, 1.22] as const }, // leaf-card crowns: cluster counts and crown ellipsoid; leaves per cluster, leaf length in unit-tree space, vertical squash of each ball, flat shade tones // volumetric crowns: many small faceted leaf clumps; near and mid counts, crown ellipsoid and clump radius in unit-tree space
+    ] as readonly { w: number; trunkH: number; lobes: readonly (readonly [number, number, number, number, number])[] }[], clumps: { near: 320, mid: 100, rx: 1.0, ry: 0.55, cy: 0.62, size: 0.1, coreBoost: 3, reach: 0.35, inward: 1.5, brownFrac: 0.3, brownMix: 0.65, brown: [0.55, 0.4, 0.2] as const, petalLen: 0.5, petalWidth: 0.3 }, leaves: { perNear: 8, perMid: 6, len: 0.14, roll: 1.4, squash: 0.4, tones: [0.62, 0.82, 1.0, 1.22] as const }, // leaf-card crowns: cluster counts and crown ellipsoid; leaves per cluster, leaf length in unit-tree space, vertical squash of each ball, flat shade tones // volumetric crowns: many small faceted leaf clumps; near and mid counts, crown ellipsoid and clump radius in unit-tree space
     coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.2, lightFrac: 0.1, darkFrac: 0.1, buildingClearFrac: 0.9 }, // conifer when height/crownRadius and height pass these; color variant fractions
   // Window architecture per building family (src/world/facade.ts). Sizes in meters inside one bay by one floor cell.
   facadeStyles: {
@@ -272,7 +273,7 @@ export const CONFIG = {
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled
     colors: { lawn: [0.4, 0.58, 0.25], plaza: [0.8, 0.7, 0.52], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
   },
-  terrain: { manifest: "/world/terrain.json", color: [0.35, 0.5, 0.22], brown: [0.42, 0.35, 0.17], brownMix: 0.8, // muted lawn green and the olive brown it blends toward in the grass brown patches
+  terrain: { lodFarM: 170, manifest: "/world/terrain.json", color: [0.35, 0.5, 0.22], brown: [0.42, 0.35, 0.17], brownMix: 0.8, // muted lawn green and the olive brown it blends toward in the grass brown patches
      buildingSkirt: 4 },
   funMode: {
     keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyX", ledgeGrab: "KeyC", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air
@@ -282,12 +283,12 @@ export const CONFIG = {
     // anchors facing up more than floorNy are floors, steering accel m/s^2 while swinging (W pumps forward, A and D swing sideways), steering accel after release, shortest rope m, rope bottom stays this far above the attach feet height m, pivot sits this far out from the wall so the swing bottom clears it m,
     // detach if a collision lets through less than blockFrac of the wanted move, web travel time s, upward pop when fired from the ground m/s,
     // seconds between webs, zip boost speed m/s, extra upward kick on a zip m/s, highest anchor above the feet that still zips m, steepest zip dive as rise over run, hop m/s when swinging from an anchor lower than hopBelow m above the feet, tree and pole aim assist m, shortest prop that can hold a web m
-    swing: { range: 40, webRange: 100, scan: { winW: 0.34, winH: 0.32, cols: 7, rows: 4, raysPerFrame: 4, minSep: 0.045 }, zipMaxClimb: 1.2, minAnchorHeightAboveFeet: 1.8, maxSpeed: 40, reelSpeed: 12, gravity: 20, releaseBoost: 1.1, floorNy: 0.9, steerAccel: 26, flySteer: 6, minRope: 3, lowClear: 0.5, standoff: 4, blockFrac: 0.3, shootSec: 0.1, groundPop: 6, cooldownSec: 0.5, zipSpeed: 32, zipLift: 7, zipMaxAboveFeet: 1.5, bounce: 0.25, zipMaxDive: 0.3, hopSpeed: 7.5, hopBelow: 12, aimAssist: 1.2, minPropHeight: 2.5 },
+    swing: { range: 40, webRange: 100, scan: { winW: 0.34, winH: 0.32, cols: 7, rows: 4, raysPerFrame: 1, minSep: 0.045 }, zipMaxClimb: 1.2, minAnchorHeightAboveFeet: 1.8, maxSpeed: 40, reelSpeed: 12, gravity: 20, releaseBoost: 1.1, floorNy: 0.9, steerAccel: 26, flySteer: 6, minRope: 3, lowClear: 0.5, standoff: 4, blockFrac: 0.3, shootSec: 0.1, groundPop: 6, cooldownSec: 0.5, zipSpeed: 32, zipLift: 7, zipMaxAboveFeet: 1.5, bounce: 0.25, zipMaxDive: 0.3, hopSpeed: 7.5, hopBelow: 12, aimAssist: 1.2, minPropHeight: 2.5 },
     wallRun: { maxSec: 2, gravityScale: 0.15, speed: 7, kickSpeed: 8, kickUp: 9, probeDist: 0.8 }, // max run time s, gravity multiplier, run speed m/s, wall kick out m/s, kick up m/s, wall probe m
     doubleJump: { height: 1.5, count: 1 }, // second jump height m, extra jumps allowed
     glider: { sinkSpeed: 2.5, forwardSpeed: 14, turnAccel: 8 }, // fall rate m/s, forward m/s, turn accel m/s^2
     charge: { maxHoldSec: 1.2, minHeight: 2, maxHeight: 9, forwardBoost: 6 }, // full charge time s, jump height range m, forward speed added m/s
   },
   save: { key: "vandy-game-save-v1", intervalSec: 30 },
-  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [120, 260, 380], benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
+  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [140, 280, 380], benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
 } as const;

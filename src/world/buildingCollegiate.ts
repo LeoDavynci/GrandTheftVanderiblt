@@ -2,7 +2,7 @@
 import type { FeatureWindow, RothschildWindowProfile } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import { addFlatRoof, signedArea, type Earcut, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
+import { addFlatRoof, detailOf, signedArea, type Earcut, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
 import { face, gothicArch } from "./buildingMasonry";
 import { addBand, addBox, addPyramid } from "./buildingParts";
 
@@ -23,21 +23,25 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const arch = Math.min(w.arch ?? 0, height / 2);
   const panel = (across: number, bottom: number, span: number, h: number, d: number, color: readonly number[]) =>
     addBox(mesh, x + nx * d / 2 + nz * across, bottom, z + nz * d / 2 - nx * across, span, h, d, yaw, color);
-  const outline = (span: number, h: number, low: number, d: number, color: readonly number[]): void => {
+  const outline = (span: number, h: number, low: number, d: number, color: readonly number[], uv?: (p: V) => [number, number], into: MeshData = mesh): void => {
     const half = span / 2;
     const at = (u: number, m: number): V => [x + nx * d + nz * u, low + m, z + nz * d - nx * u];
     const top = arch ? Array.from({ length: K.archSegments + 1 }, (_, i) => {
       const t = 1 - 2 * i / K.archSegments;
       return at(half * t, h - arch + arch * gothicArch(t));
     }) : [at(half, h), at(-half, h)];
-    face(mesh, [at(-half, 0), at(half, 0), ...top], normal, color);
+    face(into, [at(-half, 0), at(half, 0), ...top], normal, color, uv);
   };
   // The projected body stops at the spring so it keeps the arched silhouette.
   panel(0, y, width, height - arch, depth, S.stone);
   outline(width, height, y, depth + k.reveal, S.stone);
   const glass = profile ? roth.glass[Math.abs(Math.floor(x * 17 + z * 23 + y * 47)) % roth.glass.length]! : S.glass;
-  outline(width - trim * 2, height - trim * 2, y + trim, depth + 2 * k.reveal, glass);
   const cols = Math.max(1, w.columns ?? 2), span = width - 2 * trim;
+  if (profile) { // the pane grid is a repeating texture on the glass, not geometry: the texture's pane is dark and its border light, so brighten the vertex color to compensate
+    const straightH = height - 2 * trim - arch, gx = cols * profile.panes;
+    outline(span, height - trim * 2, y + trim, depth + 2 * k.reveal, glass.map((c, i) => (i < 3 ? c * roth.paneBoost : c)),
+      (p) => [((p[0] - x) * nz - (p[2] - z) * nx) / span * gx + gx / 2, (p[1] - y - trim) / straightH * profile.rows], detailOf(mesh)); // the draw-only layer has the pane texture
+  } else outline(width - trim * 2, height - trim * 2, y + trim, depth + 2 * k.reveal, glass);
   for (let i = 1; i < cols; i++) {
     const t = (2 * i) / cols - 1;
     const usable = height - trim * 2 - arch * (1 - gothicArch(t));
@@ -45,15 +49,7 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   }
   const rows = Math.max(2, Math.round((height - arch) / k.tallPaneH));
   if (profile) {
-    const straight = height - 2 * trim - arch, gridDepth = depth + 3 * k.reveal;
-    const paneWidth = span / (cols * profile.panes);
-    for (let col = 1; col < cols * profile.panes; col++) {
-      if (col % profile.panes === 0) continue;
-      panel(col * paneWidth - span / 2, y + trim, profile.mullion, straight, gridDepth, roth.frame);
-    }
-    for (let row = 1; row < profile.rows; row++) {
-      panel(0, y + trim + straight * row / profile.rows, span, profile.mullion, gridDepth, roth.frame);
-    }
+    const straight = height - 2 * trim - arch, gridDepth = depth + 3 * k.reveal; // the grid itself is the glass texture
     if (w.profile === "tracery" && arch) {
       panel(0, y + trim + straight * 0.54, span, straight * 0.18, gridDepth + k.reveal, roth.spandrel);
     }
@@ -68,27 +64,6 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
         k.reveal, height - 2 * trim, depth - 2 * trim, yaw, glass);
     }
     panel(0, y - k.reveal, width + trim, k.mullion, depth + k.reveal, S.stone);
-  }
-}
-
-export function addRothschildBrickDiaper(mesh: MeshData, ring: readonly Pt[], eave: number): void {
-  const k = CONFIG.facade.rothschildMasonry.diaper, winding = Math.sign(signedArea(ring));
-  for (let i = 0; i < ring.length; i++) {
-    const [x, z] = ring[i]!, [x1, z1] = ring[(i + 1) % ring.length]!;
-    const dx = x1 - x, dz = z1 - z, length = Math.hypot(dx, dz);
-    const nx = winding * dz / length, nz = -winding * dx / length, normal: V = [nx, 0, nz];
-    const at = (d: number, y: number): V => [x + dx * d / length + nx * k.depth, y, z + dz * d / length + nz * k.depth];
-    for (let row = 0; row < k.span; row++) {
-      const y = eave + k.low + row * k.course;
-      const inset = Math.min(row, k.span - 1 - row);
-      for (let center = k.span * k.brick / 2; center < length - k.brick; center += k.span * k.brick) {
-        for (const d of new Set([center - inset * k.brick / 2, center + inset * k.brick / 2])) {
-          const a = d - k.brick * 0.44, b = d + k.brick * 0.44;
-          if (a <= 0 || b >= length) continue;
-          face(mesh, [at(a, y), at(b, y), at(b, y + k.course * 0.76), at(a, y + k.course * 0.76)], normal, k.tint);
-        }
-      }
-    }
   }
 }
 

@@ -96,5 +96,21 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
   mesh.material = mat;
   mesh.checkCollisions = true;
   mesh.freezeWorldMatrix();
+  // Far away the ground drops to every other vertex: a quarter of the triangles, same vertices so the seams stay put.
+  const STEP = 2, coarse = new Uint32Array((CELLS / STEP) * (CELLS / STEP) * 6);
+  k = 0;
+  for (let iz = 0; iz < CELLS; iz += STEP) for (let ix = 0; ix < CELLS; ix += STEP) {
+    const a = iz * VERTS + ix, b = a + STEP, c = a + STEP * VERTS, e = c + STEP;
+    coarse.set([a, b, c, b, e, c], k);
+    k += 6;
+  }
+  const far = new Mesh(chunkName({ cx, cz }) + "_lod_terrain", scene), fv = new VertexData();
+  fv.positions = positions; fv.normals = normals; fv.indices = coarse; fv.uvs = uvs; fv.colors = colors;
+  fv.applyToMesh(far);
+  far.material = mat;
+  far.isPickable = false;
+  far.freezeWorldMatrix();
+  mesh.addLODLevel(CONFIG.terrain.lodFarM, far);
+  mesh.onDisposeObservable.addOnce(() => far.dispose());
   return mesh;
 }

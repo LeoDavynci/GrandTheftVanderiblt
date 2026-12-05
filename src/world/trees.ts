@@ -100,8 +100,8 @@ function leafCrown(scene: Scene, n: number, per: number, seed: number, leaf: Rgb
 }
 
 /** Camera-facing crown: flat six-pointed stars (six long ovals radiating from the center) scattered through the shape's ellipsoid lobes, in proportion to lobe volume. Each vertex keeps its star center in position, its offset in uv (0.5 + 0.5 * offset in radii) and the star radius in color alpha (below 1 marks a star), so the vertex shader can turn every star to face the camera. */
-function billboardCrown(scene: Scene, n: number, seed: number, leaf: Rgb, shape: TreeShape): Mesh {
-  const K = CONFIG.trees.clumps, Lf = CONFIG.trees.leaves, RIM = 6;
+function billboardCrown(scene: Scene, n: number, seed: number, leaf: Rgb, shape: TreeShape, RIM = 6): Mesh { // RIM: outline points per petal, fewer for the mid level
+  const K = CONFIG.trees.clumps, Lf = CONFIG.trees.leaves;
   const pos: number[] = [], col: number[] = [], nor: number[] = [], idx: number[] = [], uv: number[] = [];
   const semiL = K.petalLen / 2, semiW = K.petalWidth / 2, total = shape.lobes.reduce((a, l) => a + l[3] * l[3] * l[4], 0);
   shape.lobes.forEach(([lx, ly, lz, rx, ry], j) => {
@@ -217,8 +217,8 @@ function treeLevels(scene: Scene, mat: StandardMaterial, leaf: Rgb = LEAF[0]!, t
   cone.position.y = 0.5; cone.bakeCurrentTransformIntoVertices();
   if (CONFIG.trees.flat) { // volumetric: leaf clumps in the near and mid levels, the cone stays as the far impostor
     const K = CONFIG.trees.clumps, seed = tag.length * 5 + 1 + shapeIdx * 17;
-    const crown = (n: number, per: number) => CONFIG.trees.billboard ? billboardCrown(scene, n, seed, leaf, shape) : leafCrown(scene, n, per, seed, leaf);
-    return [merged([...branchedTrunk(scene, shape), crown(K.near, CONFIG.trees.leaves.perNear)], "treeL0_" + tag, mat), merged([...branchedTrunk(scene, shape, false), crown(K.mid, CONFIG.trees.leaves.perMid)], "treeL1_" + tag, mat), merged([paint(cone, leaf)], "treeL2_" + tag, mat)];
+    const crown = (n: number, per: number, rim = 6) => CONFIG.trees.billboard ? billboardCrown(scene, n, seed, leaf, shape, rim) : leafCrown(scene, n, per, seed, leaf);
+    return [merged([...branchedTrunk(scene, shape), crown(K.near, CONFIG.trees.leaves.perNear)], "treeL0_" + tag, mat), merged([...branchedTrunk(scene, shape, false), crown(K.mid, CONFIG.trees.leaves.perMid, 4)], "treeL1_" + tag, mat), merged([paint(cone, leaf)], "treeL2_" + tag, mat)];
   }
   return [merged(part(6, 8), "treeL0_" + tag, mat), merged(part(4, 4), "treeL1_" + tag, mat), merged([paint(cone, leaf)], "treeL2_" + tag, mat)];
 }
@@ -287,7 +287,8 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   }
   let footprints: [number, number][][] = [];
   try { footprints = ((await (await fetch("/world/buildings.json")).json()) as { footprint: [number, number][] }[]).map((b) => b.footprint); } catch { /* optional, trees then ignore buildings */ }
-  data = { trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, CONFIG.trees.buildingClearFrac)), benches: data.benches.filter((b) => inPlayZone(b.x, b.z)) }; // nothing is built outside the play zone
+  // Conifers are not placed at all.
+  data = { trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, CONFIG.trees.buildingClearFrac)), benches: data.benches.filter((b) => inPlayZone(b.x, b.z)) }; // nothing is built outside the play zone
   const CC = CONFIG.colliders;
   for (const t of data.trees) { // trunks block the player, crowns do not
     const y0 = heightAt?.(t.x, t.z) ?? 0;
@@ -298,9 +299,8 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   let clock = 0;
   const sets: InstanceSet[] = [];
   const opts = { farDist: p.treeLodFar.map((d) => d * lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
-  const conifer = data.trees.filter((t) => treeSpecies(t) === "conifer");
   const broad = data.trees.filter((t) => treeSpecies(t) === "broad");
-  const groups: [typeof broad, Species, Variant, number][] = [[conifer, "conifer", "green", 0]];
+  const groups: [typeof broad, Species, Variant, number][] = [];
   for (const v of ["green", "yellow", "gold", "orange", "red"] as const) CONFIG.trees.shapes.forEach((_, si) => groups.push([broad.filter((t) => treeVariant(t) === v && treeShape(t) === si), "broad", v, si]));
   for (const [list, species, variant, si] of groups) {
     if (!list.length) continue;

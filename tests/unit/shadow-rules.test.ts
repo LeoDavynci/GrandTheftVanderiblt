@@ -14,4 +14,9 @@ describe("shadow rules", () => {
     expect(isShadowReceiver("buildings_1_1")).toBe(true);
     expect(isShadowReceiver("avatarArmMesh")).toBe(false);
   });
+  it("keeps draw-only roof detail out of the shadow map but lets it receive", () => {
+    expect(isShadowCaster("buildings_-3_-1_roofdetail")).toBe(false);
+    expect(isShadowCaster("buildings_-3_-1_roof")).toBe(true);
+    expect(isShadowReceiver("buildings_-3_-1_roofdetail")).toBe(true);
+  });
 });

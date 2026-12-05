@@ -22,7 +22,7 @@ const DEG = Math.PI / 180;
 
 // On-foot player: WASD, shift sprint, space jump, mouse look, third-person camera that does not clip walls.
 /** A web target: where it lands, the wall normal facing us, and whether the surface is a floor. */
-interface WebHit { pt: Vector3; nx: number; nz: number; floor: boolean }
+interface WebHit { pt: Vector3; nx: number; nz: number; floor: boolean; wall?: boolean } // wall: pt is still the raw spot, not yet moved up to the roofline
 
 export class Walker implements System {
   readonly body: Mesh;
@@ -427,10 +427,7 @@ export class Walker implements System {
       cand = { pt, nx: n.x * s / h, nz: n.z * s / h, floor };
       t = hit!.distance;
       if (ground) cand = null; // the ground is never a target
-      else if (!floor) { // a wall: aim at the roofline above the spot, not the spot itself
-        const IN = 0.6, top = this.scene.pickWithRay(new Ray(new Vector3(pt.x - cand.nx * IN, pt.y + 200, pt.z - cand.nz * IN), new Vector3(0, -1, 0), 400), this.solid);
-        if (top?.hit && top.pickedPoint && top.pickedPoint.y > pt.y) cand.pt = new Vector3(pt.x, top.pickedPoint.y, pt.z);
-      }
+      else if (!floor) cand.wall = true; // the roofline snap is done lazily, only for the target that gets picked
     }
     const prop = this.colliders?.rayHit(o, look, reach, FM.swing.aimAssist, FM.swing.minPropHeight);
     if (prop && prop.t < t) cand = { pt: new Vector3(prop.top.x, prop.top.y, prop.top.z), nx: prop.nx, nz: prop.nz, floor: false }; // trees and poles: the very top
@@ -448,7 +445,21 @@ export class Walker implements System {
     return new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
   }
 
-  private webRay(): WebHit | null { return this.castWeb(this.camera.position, this.centerLook()); }
+  private rayFrame = -1;
+  private rayMemo: WebHit | null = null;
+  private webRay(): WebHit | null { // once per frame, the HUD and the fire key both ask
+    const f = this.scene.getFrameId();
+    if (f !== this.rayFrame) { this.rayFrame = f; this.rayMemo = this.castWeb(this.camera.position, this.centerLook()); }
+    return this.rayMemo;
+  }
+
+  /** A wall hit becomes the roofline above it: aim at the top of the thing, not the spot. One downward ray, so only done for the picked target. */
+  private settle(w: WebHit): void {
+    if (!w.wall) return;
+    w.wall = false;
+    const IN = 0.6, top = this.scene.pickWithRay(new Ray(new Vector3(w.pt.x - w.nx * IN, w.pt.y + 200, w.pt.z - w.nz * IN), new Vector3(0, -1, 0), 400), this.solid);
+    if (top?.hit && top.pickedPoint && top.pickedPoint.y > w.pt.y) w.pt = new Vector3(w.pt.x, top.pickedPoint.y, w.pt.z);
+  }
 
   /** A few rays per frame through a grid inside the scan window, so every slot is refreshed about every tenth of a second. */
   private updateScan(): void {
@@ -476,19 +487,26 @@ for (let i = 0; i < K.raysPerFrame; i++) {
   }
 
   /** The one point a click would use: the center ray's hit if it finds something, else the scan point nearest the center inside the window. */
+  private targetFrame = -1;
+  private targetMemo: { w: WebHit; sp: { x: number; y: number }; kind: "zip" | "swing" } | null = null;
   private webTarget(): { w: WebHit; sp: { x: number; y: number }; kind: "zip" | "swing" } | null {
     if (!this.webReady) return null;
-    const c = this.webRay(), ck = c && this.kindOf(c);
-    let best: { w: WebHit; sp: { x: number; y: number }; kind: "zip" | "swing" } | null = null, bd = Infinity;
-    const list = this.scan.map((w, i) => ({ w, d: this.scanD[i] ?? 1 }));
-    if (c && ck) list.push({ w: c, d: 0 }); // what the center points at wins
-    for (const { w, d } of list) { // the ray picks the object, the marker sits at that object's top
-      const kind = w && this.kindOf(w), sp = w && kind ? this.project(w.pt) : null;
-      if (!w || !kind || !sp || d >= bd) continue;
-      bd = d;
-      best = { w, kind, sp: { x: Math.min(0.96, Math.max(0.04, sp.x)), y: Math.min(0.96, Math.max(0.04, sp.y)) } }; // kept on screen
+    const f = this.scene.getFrameId();
+    if (f === this.targetFrame) return this.targetMemo;
+    this.targetFrame = f;
+    this.targetMemo = null;
+    const c = this.webRay(), list: { w: WebHit; d: number }[] = [];
+    this.scan.forEach((w, i) => { if (w) list.push({ w, d: this.scanD[i] ?? 1 }); });
+    if (c) list.push({ w: c, d: 0 }); // what the center points at wins
+    list.sort((a, b) => a.d - b.d);
+    for (const { w } of list) { // the ray picks the object, the marker sits at that object's top
+      this.settle(w);
+      const kind = this.kindOf(w), sp = kind ? this.project(w.pt) : null;
+      if (!kind || !sp || Vector3.Distance(w.pt, this.body.position) > FM.swing.webRange) continue;
+      this.targetMemo = { w, kind, sp: { x: Math.min(0.96, Math.max(0.04, sp.x)), y: Math.min(0.96, Math.max(0.04, sp.y)) } }; // kept on screen
+      break;
     }
-    return best;
+    return this.targetMemo;
   }
 
   /** Fire a web at the crosshair. Level or low: zip, boosting toward it. Taller than us: swing from a pivot out from the wall, with a hop for clearance. */

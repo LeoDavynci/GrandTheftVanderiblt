@@ -2,10 +2,10 @@
 import { CONFIG } from "../core/config";
 import { gridPoint } from "../../shared/grid";
 import type { ArchDoor, Massing, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
-import { addFlatRoof, addWalls, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
+import { addFlatRoof, addWalls, detailOf, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import { addPassage, addStoneCrown, addStoneRibs } from "./buildingMasonry";
 import { addCoveredVault } from "./buildingVault";
-import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, addRothschildBrickDiaper, featureWindowFace, towerWindows } from "./buildingCollegiate";
+import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
 import { addGroundPavement } from "./buildingPaving";
 import { addSitedWalls } from "./buildingFacadeGrade";
 import { doorOpening, openingsOverlap, windowAgainstCorner, windowBeyondWall, type FacadeOpening } from "./buildingFacadeOpenings";
@@ -82,9 +82,11 @@ export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridge
       tri(m, a, b, e, n); tri(m, a, e, d, n);
     };
     if (slateTiles) {
+      quad(-L, L, rgba); // plain roof plane to collide with: thousands of tile triangles are far too slow to ray test
+      const det = detailOf(m), LIFT = 0.08;
       const slate = F.rothschildMasonry.slate;
       const rows = Math.ceil(l / slate.course);
-      const tilePoint = (s: number, row: number) => pt(s, t * (1 - row / rows), eaveY + ridgeH * row / rows);
+      const tilePoint = (s: number, row: number): V => { const q = pt(s, t * (1 - row / rows), eaveY + ridgeH * row / rows); return [q[0] + n[0] * LIFT, q[1] + n[1] * LIFT, q[2] + n[2] * LIFT]; };
       for (let row = 0; row < rows; row++) for (let x = -L - (row % 2) * slate.tile / 2, tile = 0; x < L; x += slate.tile, tile++) {
         const a = Math.max(-L, x), b = Math.min(L, x + slate.tile);
         const shade = slate.variation[Math.abs(row * 7 + tile * 13 + Math.floor(p.cx)) % slate.variation.length]!;
@@ -92,9 +94,9 @@ export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridge
         const cut = Math.min(b, a + slate.seam);
         for (const [from, to, tone] of [[a, cut, dark], [cut, b, color]] as const) {
           if (to - from < 1e-6) continue;
-          const i = vert(m, tilePoint(from, row), n, [0, 0], tone), j = vert(m, tilePoint(to, row), n, [0, 0], tone);
-          const k = vert(m, tilePoint(to, row + 1), n, [0, 0], tone), h = vert(m, tilePoint(from, row + 1), n, [0, 0], tone);
-          tri(m, i, j, k, n); tri(m, i, k, h, n);
+          const i = vert(det, tilePoint(from, row), n, [0, 0], tone), j = vert(det, tilePoint(to, row), n, [0, 0], tone);
+          const k = vert(det, tilePoint(to, row + 1), n, [0, 0], tone), h = vert(det, tilePoint(from, row + 1), n, [0, 0], tone);
+          tri(det, i, j, k, n); tri(det, i, k, h, n);
         }
       }
     }
@@ -309,21 +311,20 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     if (v.y0 !== undefined && !crown) {
       addFlatRoof(roofs, ring, [], bottom, M.tones.patio, earcut, undefined, true);
     }
-    if (plinth && mass.baseTone === "stone") addAshlarPlinth(roofs, ring, baseY - 0.3, baseY + plinth);
-    else if (plinth) addBand(roofs, ring, baseY - 0.3, baseY + plinth, K.bandOut * 1.6, M.baseStone, bandOpenings);
-    if (v.quoins) addQuoins(roofs, ring, start + plinth, eaveY);
-    if (v.brickDiaper) addRothschildBrickDiaper(roofs, ring, eaveY);
+    if (plinth && mass.baseTone === "stone") addAshlarPlinth(detailOf(roofs), ring, baseY - 0.3, baseY + plinth);
+    else if (plinth) addBand(detailOf(roofs), ring, baseY - 0.3, baseY + plinth, K.bandOut * 1.6, M.baseStone, bandOpenings);
+    if (v.quoins) addQuoins(detailOf(roofs), ring, start + plinth, eaveY);
     if (v.bands) for (const y of v.bands) {
       const low = Math.max(bottom, baseY + y), high = Math.min(eaveY, baseY + y + K.bandH);
-      if (low < high) addBand(roofs, ring, low, high, K.bandOut, K.stone, bandOpenings);
+      if (low < high) addBand(detailOf(roofs), ring, low, high, K.bandOut, K.stone, bandOpenings);
     }
-    else if (v.y0 === undefined && !solid) addPlinthAndBands(roofs, ring, baseY, eaveY, floorH, K.stone, false, true, bandOpenings);
-    if (v.stoneRibs) addStoneRibs(roofs, ring, bottom, eaveY);
+    else if (v.y0 === undefined && !solid) addPlinthAndBands(detailOf(roofs), ring, baseY, eaveY, floorH, K.stone, false, true, bandOpenings);
+    if (v.stoneRibs) addStoneRibs(detailOf(roofs), ring, bottom, eaveY);
     const rc = M.tones[v.roofColor ?? "slate"];
     if (v.roof === "gable") {
       const plan = volumePlan(mass.grid, v), ridge = v.ridge ?? 4;
       addSeamGableRoof(roofs, plan, eaveY, ridge, rc, !v.smoothRoof, mass.closedEaves, !!facade.textureMeters);
-      if (v.dormers) addGableDormers(roofs, plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined);
+      if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined);
     }
     else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc);
     else if (!crown) addFlatRoof(roofs, ring, [], eaveY, v.roofColor ? rc : M.flatRoof, earcut, slope);

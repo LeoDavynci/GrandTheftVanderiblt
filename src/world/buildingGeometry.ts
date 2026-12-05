@@ -9,9 +9,13 @@ export interface MeshData {
   uvs: number[];
   colors: number[]; // rgba, only used by roofs
   indices: number[];
+  detail?: MeshData; // draw-only surface detail (roof tiles) sitting just above the plain surface in this mesh, which is what the player collides with
 }
 
 export const emptyMesh = (): MeshData => ({ positions: [], normals: [], uvs: [], colors: [], indices: [] });
+
+/** The draw-only layer of a mesh: decoration that is rendered but never collided with or aimed at, which keeps ray tests and collisions cheap. */
+export const detailOf = (m: MeshData): MeshData => (m.detail ??= emptyMesh());
 
 /** Signed area in the x,z plane. Positive when the ring runs counter-clockwise seen from +y looking down with +x right, +z up. */
 export function signedArea(ring: readonly Pt[]): number {

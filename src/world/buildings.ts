@@ -1,4 +1,4 @@
-import { Color3, Mesh, Scene, StandardMaterial, VertexData } from "@babylonjs/core";
+import { Color3, DynamicTexture, Mesh, Scene, StandardMaterial, Texture, VertexData } from "@babylonjs/core";
 import earcut from "earcut";
 import { chunkOf } from "../../shared/coords";
 import { CONFIG } from "../core/config";
@@ -147,6 +147,17 @@ export function appendBuildingGeometry(walls: MeshData, roofs: MeshData, b: Buil
   return entrances;
 }
 
+/** One window pane that repeats across the glass: a light border all round a dark middle, so a window reads as a grid of panes with no mullion geometry. The corner texel stays white because every other roof-mesh face has uv (0, 0). */
+function paneTexture(scene: Scene): DynamicTexture {
+  const N = 64, EDGE = 3, tex = new DynamicTexture("panes", { width: N, height: N }, scene, true), g = tex.getContext();
+  g.fillStyle = "#fff"; g.fillRect(0, 0, N, N);
+  const tone = Math.round(255 * CONFIG.massing.collegiate.rothschildWindow.paneTone);
+  g.fillStyle = `rgb(${tone},${tone},${tone})`; g.fillRect(EDGE, EDGE, N - 2 * EDGE, N - 2 * EDGE);
+  tex.update();
+  tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
+  return tex;
+}
+
 function toMesh(name: string, d: MeshData, scene: Scene): Mesh {
   const m = new Mesh(name, scene);
   const v = new VertexData();
@@ -178,6 +189,9 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   const facades = new FacadeMaterials(scene);
   const roofMat = new StandardMaterial("roofs", scene);
   roofMat.specularColor = new Color3(0, 0, 0);
+  const detailMat = new StandardMaterial("roofDetail", scene); // window glass, tiles and trim: the pane texture repeats over the glass, everything else samples its white corner
+  detailMat.specularColor = new Color3(0, 0, 0);
+  detailMat.diffuseTexture = paneTexture(scene);
   const meshes = new Map<string, Mesh[]>();
   return {
     name: "buildings",
@@ -206,6 +220,13 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       const r = toMesh(`buildings_${cx}_${cz}_roof`, roofs, scene);
       r.material = roofMat;
       made.push(r);
+      if (roofs.detail?.indices.length) { // roof tiles are drawn only: ray tests and collisions use the plain roof planes under them
+        const t = toMesh(`buildings_${cx}_${cz}_roofdetail`, roofs.detail, scene);
+        t.material = detailMat;
+        t.checkCollisions = false;
+        t.isPickable = false;
+        made.push(t);
+      }
       meshes.set(k, made);
       onEntrances?.(k, entrances);
     },
