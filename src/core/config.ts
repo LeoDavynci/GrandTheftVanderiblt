@@ -278,7 +278,7 @@ export const CONFIG = {
   streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2 },
   ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], resolutionRange: [0.25, 1],
     minimapPx: 160, minimapRadiusM: 90, mapPxPerM: 0.55, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
-    menuOrbit: { radiusM: 70, heightM: 34, periodSec: 150 }, // title screen camera around the spawn
+    menuTour: { dwellSec: 12, sweepDeg: 110, holdSec: 1.4, fadeSec: 0.9, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds fully black after a jump, fade back in
     settingsPanelPx: 380 },
   paths: {
     // Default widths in meters by highway tag, used when OSM has no width tag.

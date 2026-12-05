@@ -2,42 +2,65 @@ import { Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Walker } from "../player/walker";
-import { orbitPose } from "./mapMath";
+import { el, uiRoot } from "./dom";
+import { tourPose } from "./mapMath";
+import { TOUR_STOPS } from "./tourStops";
 
-const O = CONFIG.ui.menuOrbit;
+const T = CONFIG.ui.menuTour;
 const DEG = Math.PI / 180;
 
-// Title screen camera: the walker's own camera (so bloom and night grading still apply) circles the spawn while the walker sits idle.
-// The walker body never moves, so chunk streaming, lights and crowd all keep following the spawn area.
+// Title screen camera: the walker's own camera (so bloom and night grading still apply) tours the fitted buildings.
+// The walker body is parked at each stop (so chunk streaming, lights and crowd follow the camera) and goes back to where it was on stop().
 export class Backdrop implements System {
   readonly runWhenPaused = true;
   private on = false;
   private t = 0;
+  private stop_: number | null = null; // stop the body is currently parked at
+  private home: { x: number; y: number; z: number; yaw: number } | null = null;
+  private readonly fade = el("div", "u-tour-fade", "", uiRoot());
+  private readonly caption = el("div", "u-tour-cap", "", uiRoot());
 
-  constructor(private walker: Walker, private center: { x: number; z: number }, private groundAt: (x: number, z: number) => number) {}
+  constructor(private walker: Walker, _center: { x: number; z: number }, private groundAt: (x: number, z: number) => number) {
+    this.fade.hidden = this.caption.hidden = true;
+  }
 
   start(): void {
     this.on = true;
+    this.t = 0;
+    this.stop_ = null;
+    this.home ??= { ...this.walker.pose };
     this.walker.enabled = false;
     this.walker.hideAvatar();
+    this.fade.hidden = this.caption.hidden = false;
   }
 
   get active(): boolean { return this.on; }
 
   /** Stop flying the camera but keep the walker idle, for the character screen. */
-  hold(): void { this.on = false; }
+  hold(): void { this.on = false; this.fade.hidden = this.caption.hidden = true; }
 
   stop(): void {
     this.on = false;
+    this.fade.hidden = this.caption.hidden = true;
+    if (this.home) this.walker.placeAt(this.home.x, this.home.y, this.home.z, this.home.yaw);
+    this.home = null;
     this.walker.enabled = true; // first live frame puts the camera and avatar back
   }
 
   update(dt: number): void {
     if (!this.on) return;
     this.t += dt;
-    const g = this.groundAt(this.center.x, this.center.z), p = orbitPose(this.t, this.center, O.radiusM, O.heightM, O.periodSec), cam = this.walker.camera;
-    cam.fov = 62 * DEG;
-    cam.position.set(p.pos[0], g + p.pos[1], p.pos[2]);
-    cam.setTarget(new Vector3(p.target[0], g + p.target[1], p.target[2]));
+    const w = tourPose(this.t, TOUR_STOPS, T.dwellSec, T.sweepDeg, T.holdSec, T.fadeSec), s = w.stop, g = this.groundAt(s.x, s.z), cam = this.walker.camera;
+    if (this.stop_ !== w.index) {
+      this.stop_ = w.index;
+      this.walker.placeAt(s.x, g + 0.3, s.z, 0);
+      this.walker.hideAvatar();
+      this.caption.textContent = s.name.toUpperCase();
+    }
+    this.fade.style.opacity = String(w.fade);
+    this.caption.style.opacity = String(1 - w.fade);
+    cam.fov = T.fovDeg * DEG;
+    cam.position.set(w.pose.pos[0], g + w.pose.pos[1], w.pose.pos[2]);
+    cam.setTarget(new Vector3(w.pose.target[0], g + w.pose.target[1], w.pose.target[2]));
   }
 }

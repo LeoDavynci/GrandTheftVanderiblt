@@ -123,3 +123,7 @@ body.is-title .u-hud { display: none; }
 .u-mk.best { border-color: #fff; background: rgba(255, 255, 255, .35); }
 .u-cross.hit { border-color: var(--success); }
 @media (prefers-reduced-motion: reduce) { #ui * { transition: none !important; } }
+
+/* Title screen tour: black dip between buildings and the building name */
+.u-tour-fade { position: absolute; inset: 0; background: #000; pointer-events: none; opacity: 1; }
+.u-tour-cap { position: absolute; left: 22px; bottom: 18px; font-size: 11px; letter-spacing: .24em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .7); pointer-events: none; }
