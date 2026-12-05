@@ -11,7 +11,7 @@ const C = M.collegiate;
 const S = M.tones;
 const K = M.masonry;
 
-export interface WindowFace { x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean }
+export interface WindowFace { x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; clearGlass?: boolean }
 
 export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const { x, z, y, nx, nz, width, height } = w;
@@ -35,7 +35,8 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   // The projected body stops at the spring so it keeps the arched silhouette.
   panel(0, y, width, height - arch, depth, S.stone);
   outline(width, height, y, depth + k.reveal, S.stone);
-  const glass = profile ? roth.glass[Math.abs(Math.floor(x * 17 + z * 23 + y * 47)) % roth.glass.length]! : S.glass;
+  const glass = w.clearGlass ? k.clearGlass
+    : profile ? roth.glass[Math.abs(Math.floor(x * 17 + z * 23 + y * 47)) % roth.glass.length]! : S.glass;
   const cols = Math.max(1, w.columns ?? 2), span = width - 2 * trim;
   if (profile) { // the pane grid is a repeating texture on the glass, not geometry: the texture's pane is dark and its border light, so brighten the vertex color to compensate
     const straightH = height - 2 * trim - arch, gx = cols * profile.panes;
@@ -80,7 +81,8 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
 export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number): WindowFace {
   const [x, z] = gridPoint(grid, w.u, w.w), sign = w.flip ? -1 : 1;
   const [nx, nz] = w.axis === "w" ? gridPoint(grid, 0, sign) : gridPoint(grid, sign, 0);
-  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, lancets: w.lancets };
+  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns,
+    profile: w.profile, lancets: w.lancets, clearGlass: w.clearGlass };
 }
 export function towerWindows(ring: Pt[], bottom: number, top: number): WindowFace[] {
   const windows: WindowFace[] = [];

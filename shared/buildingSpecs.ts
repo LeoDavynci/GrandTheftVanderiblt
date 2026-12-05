@@ -3,6 +3,7 @@
 // Every OSM building gets a spec: a landmark recipe, else a name rule, else a type rule, else a zone rule.
 
 import { CARMICHAEL } from "./carmichaelFit";
+import { KISSAM, MOORE, WARREN } from "./warrenMooreFit";
 
 export type Family = "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7" | "F8" | "F9" | "F10" | "F11";
 export type RoofKind = "flat" | "gable" | "hip" | "mansard";
@@ -23,9 +24,9 @@ export interface BuildingInput {
 
 // Photo-fit massing: boxes in a rotated grid, optionally above a footprint shell of height `shellHeight`. u runs along bearing `grid` (degrees, 0 = north,
 // clockwise), w runs 90 degrees clockwise from u. Meters. Heights are above the building base. Fitted from reference photos, see docs/photo-fit.md.
-export type RoofTone = "slate" | "teal" | "copper" | "sage" | "membrane" | "gravel" | "helipad";
+export type RoofTone = "slate" | "teal" | "copper" | "bronze" | "sage" | "membrane" | "gravel" | "helipad";
 // A flat roof can rise or fall by slopeU meters from u[0] to u[1]. Solid walls use a tone instead of window bays.
-export interface Volume { u: [number, number]; w: [number, number]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; ridgeFlat?: number; slopeU?: number; solidWall?: "brick" | "stone" | "alumniBrick"; parapet?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; bands?: number[]; brickDiaper?: boolean }
+export interface Volume { u: [number, number]; w: [number, number]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; ridgeFlat?: number; slopeU?: number; solidWall?: "brick" | "stone" | "alumniBrick"; parapet?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; gableGlazing?: number; bands?: number[]; brickDiaper?: boolean }
 // Plain box on the grid (patio, low wall, chimney). y0 is the base above the building base, h the height.
 // turn rotates the box clockwise by degrees about its center, relative to the building grid.
 // tone picks a config color (default light stone). cap adds a 0.15 m stone cap on top of a ground slab (no y0). Ground slabs follow the terrain.
@@ -44,7 +45,7 @@ export interface ArchDoor { u: number; w: number; y: number; width: number; heig
 export interface FittedDoor { u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; pointed?: boolean; glazed?: boolean; iron?: boolean; hood?: boolean; visual?: false }
 // Width and height include the masonry surround. Depth projects a bay from the wall.
 export type RothschildWindowProfile = "sash" | "oriel" | "tracery";
-export interface FeatureWindow { u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean }
+export interface FeatureWindow { u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean; clearGlass?: boolean }
 export interface VaultSection { width: number; spring: number; height: number }
 export interface PassageRecess { u: number; side: -1 | 1; depth: number; width: number; height: number; rise: number }
 export interface CoveredPassage {
@@ -59,7 +60,7 @@ export interface CoveredPassage {
   lanterns?: number[];
   recesses: PassageRecess[];
 }
-export interface Massing { grid: number; volumes: Volume[]; shellHeight?: number; walks?: { points: [number, number][]; width: number }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number }; arcade?: { u: [number, number]; w: [number, number]; y: number; top: number; bays: number }; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; slabs?: Slab[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; patioTables?: { u: number; w: number; y: number; tone: SlabTone }[]; baseH?: number; baseTone?: "stone"; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
+export interface Massing { grid: number; volumes: Volume[]; shellHeight?: number; walks?: { points: [number, number][]; width: number }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number }; arcade?: { u: [number, number]; w: [number, number]; y: number; top: number; bays: number }; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; groundRails?: [number, number][][]; slabs?: Slab[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; patioTables?: { u: number; w: number; y: number; tone: SlabTone }[]; baseH?: number; baseTone?: "stone"; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
 
 export interface BuildingSpec {
   id: string;
@@ -440,14 +441,14 @@ export const LANDMARKS: Record<string, Override> = {
   "Blair School of Music": { family: "F1", recipe: "blair", levels: 3, confidence: "low", needsPhoto: true },
   "Martha River Ingram Center for the Performing Arts": { family: "F1", recipe: "ingram-center", levels: 3, confidence: "low", needsPhoto: true },
   "Wilson Music Building": { family: "F3", recipe: "wilson-music", levels: 3, confidence: "low", needsPhoto: true },
-  "Kissam Center": { family: "F3", recipe: "kissam", levels: 2, confidence: "low", needsPhoto: true, notes: "Stone-era brick quad." },
+  "Kissam Center": { family: "F3", recipe: "kissam", levels: 2, floorHeight: 5, wall: "brick_ebi", confidence: "medium", needsPhoto: false, massing: KISSAM },
   "Memorial Gymnasium": { family: "F3", recipe: "memorial-gym", levels: 2, parts: ["P01", "P30", "P33"], confidence: "low", needsPhoto: true },
   "Vanderbilt Recreation and Wellness Center": { family: "F8", recipe: "rec-center", levels: 3, floorHeight: 5.0, parts: ["P30", "P32", "P33"], confidence: "low", needsPhoto: true },
   "Medical Center East North Tower": { family: "F6", recipe: "med-center-tower", levels: 12, confidence: "low", needsPhoto: true },
   "Medical Center East South Tower": { family: "F6", recipe: "med-center-tower", levels: 12, confidence: "low", needsPhoto: true },
   "VA Medical Center": { family: "F6", recipe: "va-medical", levels: 8, confidence: "low", needsPhoto: true },
-  "Moore College": { family: "F3", recipe: "residential-college-1950s", levels: 4, confidence: "low", needsPhoto: true },
-  "Warren College": { family: "F3", recipe: "residential-college-1950s", levels: 4, confidence: "low", needsPhoto: true },
+  "Moore College": { family: "F5", recipe: "warren-moore", levels: 6, floorHeight: 3.9, wall: "brick_ebi", confidence: "medium", needsPhoto: false, massing: MOORE },
+  "Warren College": { family: "F5", recipe: "warren-moore", levels: 5, floorHeight: 4.25, wall: "brick_ebi", confidence: "medium", needsPhoto: false, massing: WARREN },
   "Divinity School": { family: "F3", recipe: "benton-divinity", levels: 4, parts: ["P01", "P22", "P30", "P31"], confidence: "low", notes: "Benton Chapel tower and gable seen in photos. Wing facades not seen." },
   "Vanderbilt Law School": { family: "F3", recipe: "law-school", levels: 4, confidence: "low", needsPhoto: true },
   "Scarritt-Bennett Center": { family: "F5", recipe: "scarritt", levels: 3, confidence: "low", needsPhoto: true, notes: "Stone Gothic per general knowledge. Not seen in a photo." },

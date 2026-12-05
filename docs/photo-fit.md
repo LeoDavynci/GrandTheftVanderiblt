@@ -53,6 +53,10 @@ The building fit uses the OpenStreetMap footprint and four court rings, a USGS r
 
 Run the screenshot harness with `fit-ebi` for matched roof, plan and street views. The Kirkland Circle frames show the timber door and iron gate, their separate railed stairs, and the raised walkway beside them. Trees and glare obscure some of the low West End openings, and the older pedestrian panoramas inside the block predate the college. The third independent review scored 83.5/100. See the [EBI fit report](fit-reports/e-bronson-ingram-college.md) for the remaining differences and in-game checks.
 
+## Warren, Moore and Kissam
+
+The supplied floor plans, three OpenStreetMap footprints and USGS roof heights define the connected complex. The fit includes the two courts, roof and window profiles for each wing, Kissam's glazed halls and patio, and the Delbruck covered walk. The third independent visual review scored 90.3/100. See the [Warren and Moore fit report](fit-reports/warren-moore.md) for the reference coverage and gameplay checks.
+
 ## Campus-wide building pass
 
 Regenerate with `npm run build:lidar-massing`, followed by `npm run build:specs` and `npm run validate:buildings`. The mesh check calls the same geometry generator as chunk streaming for every record, using a level test surface. It checks spec IDs, finite vertices, mesh attributes and triangle indices. The `campus-fit-` camera views sample the merged result on the game terrain.

@@ -2,14 +2,16 @@ import type { Colliders } from "../props/colliders";
 import { CAMPUS_FITS_CORE } from "../../shared/campusFitsCore";
 import { CARMICHAEL, CARMICHAEL_SHRUBS } from "../../shared/carmichaelFit";
 import { gridPoint, toGrid } from "../../shared/grid";
+import { KISSAM_BIKE_RACKS, inKissamFront } from "../../shared/kissamFrontFit";
 import { inPlayZone } from "../../shared/playZone";
-import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, VertexBuffer } from "@babylonjs/core";
+import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, VertexBuffer } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet } from "../props/instanceSet";
 import { placeStreetProps, type PropPoint } from "../props/streetProps";
 import { buildingBase } from "./buildingBase";
+import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import { fittedTerracePaths, type PathJson } from "./paths";
 
 const S = CONFIG.streetProps;
@@ -61,6 +63,23 @@ function rackLevels(scene: Scene): Mesh[] {
   return [merged("street_rack_0", near), merged("street_rack_1", [box(1, 0.7, 0.05, 0, 0.35)])];
 }
 
+function kissamRackLevels(scene: Scene): Mesh[] {
+  const { size: [width, height, depth], collarRadius, collar } = S.kissamRack;
+  const [r, g, b] = CONFIG.massing.tones.iron;
+  const metal: Rgb = [r, g, b];
+  return [true, false].map((close, level) => {
+    const post = MeshBuilder.CreateBox("rackPost", { width, height, depth }, scene);
+    post.position.y = height / 2;
+    post.bakeCurrentTransformIntoVertices();
+    const parts = [post];
+    if (close) for (const side of [-1, 1]) {
+      const path = collar.map(([x, y]) => new Vector3(side * x, y, 0));
+      parts.push(MeshBuilder.CreateTube("rackCollar", { path, radius: collarRadius, tessellation: 6 }, scene));
+    }
+    return merged(`street_kissamRack_${level}`, parts.map((part) => paint(part, metal)));
+  });
+}
+
 const HEDGE: readonly Rgb[] = [[0.16, 0.36, 0.14], [0.2, 0.42, 0.16], [0.13, 0.3, 0.12]];
 const FLOWER: readonly Rgb[] = [[0.9, 0.2, 0.3], [0.95, 0.8, 0.2], [0.7, 0.35, 0.85], [0.95, 0.95, 0.9]];
 const BIN: Rgb = [0.12, 0.25, 0.18], BOLLARD: Rgb = [0.35, 0.36, 0.38];
@@ -99,7 +118,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     const [u, w] = toGrid(rand.grid, p.x, p.z);
     return !deck.some((slab) => u >= slab.u[0] && u <= slab.u[1] && w >= slab.w[0] && w <= slab.w[1]);
   });
-  const r = { ...raw, hedges: keep(raw.hedges), flowers: keep(raw.flowers), bins: keep(raw.bins), bollards: keep(raw.bollards), racks: keep(raw.racks) };
+  const r = { ...raw, hedges: keep(raw.hedges), flowers: keep(raw.flowers), bins: keep(raw.bins), bollards: keep(raw.bollards), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z)) };
   const CC = CONFIG.colliders;
   for (const [list, rad, h] of [[r.bins, CC.binR, S.binSize[1]], [r.bollards, CC.bollardR, S.bollardSize[1]], [r.racks, CC.rackR, S.rackSize[1]]] as const)
     for (const q of list) colliders?.add({ x: q.x, z: q.z, r: rad, y0: heightAt(q.x, q.z), h });
@@ -125,10 +144,17 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     ...r.bollards.map((p) => ({ p, size: S.bollardSize, color: BOLLARD })),
   ];
   const racks: Item[] = r.racks.map((p) => ({ p, size: S.rackSize, color: [1, 1, 1] as Rgb }));
+  const kissamRacks: Item[] = KISSAM_BIKE_RACKS.map((p) => {
+    const { x, z } = p;
+    const y = terrainSurfaceAt(heightAt, x, z) + CONFIG.massing.plazaLift - CONFIG.massing.checkerH;
+    colliders?.add({ x, z, r: S.kissamRack.collisionRadius, y0: y, h: S.kissamRack.size[1] });
+    return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
+  });
   const sets = [
     makeSet(scene, blobLevels(scene), blobs, heightAt, mat),
     makeSet(scene, postLevels(scene), posts, heightAt, mat),
     makeSet(scene, rackLevels(scene), racks, heightAt, mat),
+    makeSet(scene, kissamRackLevels(scene), kissamRacks, heightAt, mat),
   ].filter((s): s is InstanceSet => s !== null);
   return { update: (dt) => sets.forEach((s) => s.update(dt)), dispose: () => { sets.forEach((s) => s.dispose()); mat.dispose(); } };
 }

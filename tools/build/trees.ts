@@ -2,9 +2,21 @@
 // shortcut: OSM natural=tree points are ignored (lidar already covers them), add them if lidar misses street trees.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toLocal } from "../../shared/coords";
+import { gridPoint } from "../../shared/grid";
+import { KISSAM_FRONT_BENCHES, KISSAM_FRONT_PAVING, KISSAM_GRID, inKissamFront } from "../../shared/kissamFrontFit";
+import { pavementLift } from "../../src/world/buildingPaving";
 
 interface OsmNode { type: string; lat?: number; lon?: number; tags?: Record<string, string> }
-export interface BenchOut { x: number; z: number; yaw: number }
+interface TreeOut { x: number; z: number; height: number; crownRadius: number }
+export interface BenchOut { x: number; z: number; yaw: number; lift?: number }
+
+// Fit the LiDAR detections to the planted strip at Kissam and the beds beside Moore's entry.
+const warrenMoorePlantings = new Map<string, TreeOut>([
+  ["84.64,98.29", { x: 89.51, z: 102.38, height: 3.2, crownRadius: 1.05 }],
+  ["54.64,129.29", { x: 52.65, z: 126.87, height: 5, crownRadius: 2.4 }],
+  ["59.64,131.29", { x: 51.82, z: 123.61, height: 6, crownRadius: 2.5 }],
+  ["58.64,133.29", { x: 59.3, z: 132.78, height: 5.7, crownRadius: 2.55 }],
+]);
 
 export function osmToBenches(els: OsmNode[]): BenchOut[] {
   const out: BenchOut[] = [];
@@ -18,8 +30,14 @@ export function osmToBenches(els: OsmNode[]): BenchOut[] {
 }
 
 if (process.argv[1]?.endsWith("trees.ts")) {
-  const trees = JSON.parse(readFileSync("data/lidar/out/trees.json", "utf8")).trees as unknown[];
-  const benches = osmToBenches(JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements);
+  const { trees: raw } = JSON.parse(readFileSync("data/lidar/out/trees.json", "utf8")) as { trees: TreeOut[] };
+  const trees = raw.map((tree) => warrenMoorePlantings.get(`${tree.x},${tree.z}`) ?? tree);
+  const benches = osmToBenches(JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements).filter(({ x, z }) => !inKissamFront(x, z));
+  const lift = pavementLift(KISSAM_FRONT_PAVING[0]!);
+  for (const bench of KISSAM_FRONT_BENCHES) {
+    const [x, z] = gridPoint(KISSAM_GRID, bench.u, bench.w);
+    benches.push({ x: +x.toFixed(2), z: +z.toFixed(2), yaw: +(bench.yaw * Math.PI / 180).toFixed(3), lift });
+  }
   mkdirSync("public/world", { recursive: true });
   writeFileSync("public/world/trees.json", JSON.stringify({ trees, benches }));
   console.log(`${trees.length} trees, ${benches.length} benches written`);
