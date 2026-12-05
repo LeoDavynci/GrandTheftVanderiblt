@@ -9,4 +9,10 @@ describe("massingKeepOuts", () => {
     expect(r[0]!.area).toBe(true);
     expect(r[1]!.width).toBe(2);
   });
+  it("keeps ground ramps clear without claiming the ground under a canopy", () => {
+    const ground = { u: [0, 2] as [number, number], w: [0, 1] as [number, number], y: [0, 0.4] as [number, number] };
+    const r = massingKeepOuts({ grid: 0, volumes: [], ramps: [ground, { ...ground, u: [3, 5], canopyThickness: 0.2 }] });
+    expect(r).toHaveLength(1);
+    expect(r[0]?.points).toEqual([[0, 0], [0, 2], [1, 2], [1, 0]]);
+  });
 });

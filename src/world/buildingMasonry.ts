@@ -19,6 +19,17 @@ export function gothicArch(t: number): number {
   return Math.sqrt(Math.max(0, (1 - r * r) / 0.75));
 }
 
+/** Low continuous stone coping around a flat roof. */
+export function addRoofCoping(mesh: MeshData, ring: Pt[], deck: number, earcut: Earcut): void {
+  const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
+  const cz = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+  const inner = ring.map(([x, z]): Pt => [x + (cx - x) * K.copingInset, z + (cz - z) * K.copingInset]).reverse();
+  const cap = deck + K.copingHeight;
+  addBand(mesh, ring, deck, cap, 0, S.stone);
+  addBand(mesh, inner, deck, cap, 0, S.stone);
+  addFlatRoof(mesh, ring, [inner], cap, S.stone, earcut);
+}
+
 export function addStoneCrown(mesh: MeshData, ring: Pt[], base: number, top: number, earcut: Earcut): void {
   const height = top - base, sign = Math.sign(signedArea(ring));
   addBand(mesh, ring, base, top, 0, S.stone);
@@ -67,8 +78,9 @@ export function addStoneRibs(mesh: MeshData, ring: readonly Pt[], bottom: number
 }
 
 /** Open passage under a raised wing with solid jambs and a pointed soffit. */
-export function addPassage(mesh: MeshData, grid: number, u: [number, number], w: [number, number], base: number, top: number, arcade = false): void {
-  const color = arcade ? S.brick : S.stone;
+export function addPassage(mesh: MeshData, grid: number, u: [number, number], w: [number, number], base: number, top: number, arcade = false, trim: number = arcade ? K.arcadeTrim : K.gateTrim, stone = false): void {
+  const color = stone ? S.stone : S.brick;
+  const frameColor = stone ? S.white : S.stone;
   const centerU = (u[0] + u[1]) / 2;
   const halfOpening = (u[1] - u[0]) * (arcade ? K.arcadeOpening : K.gateOpening) / 2;
   const left = centerU - halfOpening, right = centerU + halfOpening;
@@ -99,15 +111,14 @@ export function addPassage(mesh: MeshData, grid: number, u: [number, number], w:
       const depth = sign < 0 ? w[0] : w[1];
       face(mesh, [pt(a, ya, depth), pt(b, yb, depth), pt(b, top, depth), pt(a, top, depth)],
         [fx * sign, 0, fz * sign], color);
-      if (!arcade) continue;
       const d = depth + sign * K.trimOut;
-      const outer = (v: number) => centerU + (v - centerU) * (1 + K.arcadeTrim / halfOpening);
-      face(mesh, [pt(a, ya, d), pt(b, yb, d), pt(outer(b), yb + K.arcadeTrim, d), pt(outer(a), ya + K.arcadeTrim, d)],
-        [fx * sign, 0, fz * sign], S.stone);
+      const outer = (v: number) => centerU + (v - centerU) * (1 + trim / halfOpening);
+      face(mesh, [pt(a, ya, d), pt(b, yb, d), pt(outer(b), yb + trim, d), pt(outer(a), ya + trim, d)],
+        [fx * sign, 0, fz * sign], frameColor);
       for (const jamb of [left, right]) {
         if (a !== jamb && b !== jamb) continue;
-        face(mesh, [pt(jamb, base, d), pt(outer(jamb), base, d), pt(outer(jamb), spring + K.arcadeTrim, d), pt(jamb, spring, d)],
-          [fx * sign, 0, fz * sign], S.stone);
+        face(mesh, [pt(jamb, base, d), pt(outer(jamb), base, d), pt(outer(jamb), spring + trim, d), pt(jamb, spring, d)],
+          [fx * sign, 0, fz * sign], frameColor);
       }
     }
   });

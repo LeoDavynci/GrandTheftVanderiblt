@@ -8,6 +8,8 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | LiDAR-derived terrain elevations, vegetation, and roof and building heights | [USGS 3DEP, TN_DavidsonCounty_D22](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services) | Public domain |
 | Rothschild College exterior model and procedural brick, slate and glazing | Original game geometry and materials, with Vanderbilt floor-plan sheets, OpenStreetMap, USGS LiDAR and exterior imagery used for study | Project source |
 | Rothschild College study imagery (local reference archive) | Google Maps, Vanderbilt University, David M. Schwarz Architects, HASTINGS Architecture, Hall + Merrick + McCaugherty, Layton Construction | Respective source rights |
+| Zeppos College and West End Tower geometry, including the bell | Original procedural modeling, based on the supplied floor plans and photos, OpenStreetMap, USGS LiDAR and exterior reference imagery | Project source |
+| Zeppos College and West End Tower study imagery (local reference archive) | User-supplied photos and Google Maps captures, Vanderbilt University, David M. Schwarz Architects, HASTINGS Architecture, Bybee Stone | Respective source rights |
 
 | Reference photos (not shipped, study only) | Wikimedia Commons, see data/reference/ATTRIBUTION.md | Public domain, CC0, CC BY, CC BY-SA per file |
 

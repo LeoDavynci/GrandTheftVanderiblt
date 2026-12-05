@@ -50,14 +50,16 @@ try {
   for (const v of VIEWS.filter((x) => !only || x.name.startsWith(only))) {
     const frame = await page.evaluate(
       (view) => {
-        const w = window as unknown as { game: { scene: { getFrameId(): number } }; walker: { setFixedView(v: unknown): void; rescue(x: number, y: number, z: number): void }; heightAt?: (x: number, z: number) => number };
+        const w = window as unknown as { game: { scene: { getFrameId(): number }; systems: { hour?: number }[] }; walker: { setFixedView(v: unknown): void; rescue(x: number, y: number, z: number): void }; heightAt?: (x: number, z: number) => number };
         const up = (p: number[]): number[] => [p[0]!, p[1]! + (w.heightAt?.(p[0]!, p[2]!) ?? 0), p[2]!];
+        const clock = w.game.systems.find((system) => Object.hasOwn(system, "hour"));
+        if (clock && view.hour !== undefined) clock.hour = view.hour;
         const t = up(view.target);
         w.walker.rescue(t[0]!, t[1]!, t[2]!); // chunks stream around the player, so stand at the target
         w.walker.setFixedView({ pos: up(view.pos), target: t });
         return w.game.scene.getFrameId();
       },
-      { pos: v.pos, target: v.target },
+      { pos: v.pos, target: v.target, hour: v.hour },
     );
     // Time alone does not guarantee a rendered frame after a long jump on software WebGL.
     await page.waitForFunction(({ x, z, frame }) => {
