@@ -18,8 +18,8 @@ docs/PRD.md.
 - All tunable numbers live in src/core/config.ts, never inline.
 - src must not import from tools. Shared types and math live in shared/.
 - Use thin instances for anything repeated (trees, people, lamps, benches).
-- Generated data goes in public/world and is gitignored. Raw downloads go
-  in data/ and are gitignored.
+- `public/world/` and `data/` are ignored except for the campus files listed
+  in [Campus data](docs/campus-data.md).
 - Every asset needs an entry in CREDITS.md with source and license.
 - Do not add a dependency without saying why in the commit message.
 

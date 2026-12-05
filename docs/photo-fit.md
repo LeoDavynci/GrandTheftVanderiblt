@@ -30,6 +30,9 @@ The entrance pass adds the glazed lawn door and two recessed tower doors, contin
 Every baked building has a playable door. Hand-fitted sites use their configured entrances. Other doors are placed on exterior walls using local terrain and neighboring shells, so their positions are estimates. Press **B** at a door to enter or leave a small generated lobby. Facade windows use the rendered terrain and fitted deck heights, with solid wall where a complete window cannot fit. The campus mesh check verifies entrance coverage and checks for approaches blocked by neighboring shells.
 
 ## Lidar massing pipeline (free, all buildings)
+
+Fresh clones include the [campus data](campus-data.md) for regenerating specs, rerunning the roof fitter, and rendering comparison views. Start at step 2 to reuse the supplied roof grids.
+
 1. `npm run data:roofs` (needs `data:lidar` first): PDAL rasters the USGS lidar building returns (class 6) at 0.5 m and cuts a roof height grid per OSM building into `data/lidar/out/building-chm.json`, heights relative to the building base (lowest terrain at the footprint vertices, same as `src/world/buildingBase.ts`). About 35 s.
 2. `npm run build:lidar-massing`: `shared/lidarMassing.ts` fits boxes with flat, gable or hip roofs per building (rotated grid from the footprint, roof regions, greedy rectangles, roof shape from height profiles). Writes `public/world/lidar-massing.json` and `docs/lidar-massing-report.md` with fit quality. Under 2 s for the whole campus.
 3. `npm run build:specs`: copies a lidar massing into the spec of any building that has no hand-fitted one, when the fit is trusted (coverage 0.8+, height RMSE 1.5 m or less, footprint cover 0.75+). Hand fits always win. `-- --no-lidar` skips it.
