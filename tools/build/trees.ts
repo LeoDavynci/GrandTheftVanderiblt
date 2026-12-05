@@ -18,6 +18,19 @@ const warrenMoorePlantings = new Map<string, TreeOut>([
   ["58.64,133.29", { x: 59.3, z: 132.78, height: 5.7, crownRadius: 2.55 }],
 ]);
 
+const MAYFIELD_TREE_PLACEMENTS = new Map([
+  ["-295.36,-927.71", { x: -294.86, z: -929.21 }],
+  ["-309.36,-933.71", { x: -308.36, z: -934.71 }],
+]);
+
+export function fitMayfieldTrees(trees: readonly TreeOut[]): TreeOut[] {
+  return trees.map((tree) => {
+    // Shift the modeled trunks from the brick walk into the adjacent planting strips.
+    const position = MAYFIELD_TREE_PLACEMENTS.get(`${tree.x},${tree.z}`);
+    return position ? { ...tree, ...position } : tree;
+  });
+}
+
 export function osmToBenches(els: OsmNode[]): BenchOut[] {
   const out: BenchOut[] = [];
   for (const e of els) {
@@ -31,7 +44,7 @@ export function osmToBenches(els: OsmNode[]): BenchOut[] {
 
 if (process.argv[1]?.endsWith("trees.ts")) {
   const { trees: raw } = JSON.parse(readFileSync("data/lidar/out/trees.json", "utf8")) as { trees: TreeOut[] };
-  const trees = raw.map((tree) => warrenMoorePlantings.get(`${tree.x},${tree.z}`) ?? tree);
+  const trees = fitMayfieldTrees(raw.map((tree) => warrenMoorePlantings.get(`${tree.x},${tree.z}`) ?? tree));
   const benches = osmToBenches(JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements).filter(({ x, z }) => !inKissamFront(x, z));
   const lift = pavementLift(KISSAM_FRONT_PAVING[0]!);
   for (const bench of KISSAM_FRONT_BENCHES) {

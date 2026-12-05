@@ -117,6 +117,8 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const zepposGround = makeGroundTest([], massingKeepOuts(ZEPPOS), S.pathMargin);
   const keep = <T extends { x: number; z: number }>(list: readonly T[]) => list.filter((p) => {
     if (!inPlayZone(p.x, p.z) || !zepposGround.free(p.x, p.z)) return false;
+    const lewis = S.lewisApproach;
+    if (Math.hypot(p.x - lewis.x, p.z - lewis.z) < lewis.clearRadius) return false;
     if (!rand) return true;
     const [u, w] = toGrid(rand.grid, p.x, p.z);
     return !deck.some((slab) => u >= slab.u[0] && u <= slab.u[1] && w >= slab.w[0] && w <= slab.w[1]);

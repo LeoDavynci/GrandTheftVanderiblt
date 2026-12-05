@@ -3,6 +3,10 @@
 // Every OSM building gets a spec: a landmark recipe, else a name rule, else a type rule, else a zone rule.
 
 import { CARMICHAEL } from "./carmichaelFit";
+import { CHAFFIN_FITS } from "./chaffinFit";
+import { HIGHLAND_TOWERS } from "./highlandTowersFit";
+import { HIGHLAND_GARAGE } from "./highlandGarageFit";
+import { MAYFIELD_FITS } from "./mayfieldFit";
 import { KISSAM, MOORE, WARREN } from "./warrenMooreFit";
 import { ZEPPOS } from "./zepposFit";
 
@@ -26,14 +30,15 @@ export interface BuildingInput {
 // Photo-fit massing: boxes in a rotated grid, optionally above a footprint shell of height `shellHeight`. u runs along bearing `grid` (degrees, 0 = north,
 // clockwise), w runs 90 degrees clockwise from u. Meters. Heights are above the building base. Fitted from reference photos, see docs/photo-fit.md.
 export type RoofTone = "slate" | "teal" | "copper" | "bronze" | "sage" | "membrane" | "gravel" | "helipad";
-// A flat roof can rise or fall by slopeU meters from u[0] to u[1]. Solid walls use a tone instead of window bays.
-export interface Volume { u: [number, number]; w: [number, number]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; ridgeFlat?: number; ridgeColor?: RoofTone; slopeU?: number; solidWall?: "brick" | "stone" | "alumniBrick"; parapet?: boolean; coping?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; gableGlazing?: number; bands?: number[]; brickDiaper?: boolean }
+// A flat roof can rise or fall along u or w from the first coordinate to the last. Solid walls use a tone instead of window bays.
+export interface Volume { u: [number, number]; w: [number, number]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; ridgeFlat?: number; ridgeColor?: RoofTone; slopeU?: number; slopeW?: number; solidWall?: "brick" | "stone" | "alumniBrick" | "towerConcrete"; parapet?: boolean; coping?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; gableGlazing?: number; bands?: number[]; brickDiaper?: boolean }
 // Plain box on the grid (patio, low wall, chimney). y0 is the base above the building base, h the height.
 // turn rotates the box clockwise by degrees about its center, relative to the building grid.
 // tone picks a config color (default light stone). cap adds a 0.15 m stone cap on top of a ground slab (no y0). Ground slabs follow the terrain.
 // foundation extends a fixed slab down to the building skirt at exposed grades.
-export type SlabTone = "iron" | "patio" | "stone" | "door" | "glass" | "brick" | "cobble" | "cobble2" | "sky" | "white" | "paving" | "helipad" | "deck" | "slate";
-export interface Slab { u: [number, number]; w: [number, number]; y0?: number; h: number; turn?: number; brick?: boolean; tone?: SlabTone; cap?: boolean; capTone?: SlabTone; facadeGrade?: boolean; foundation?: true; checker?: { tone: SlabTone; nu: number; nw: number } }
+// faceW keeps only the chosen side of a thin, wall-backed panel.
+export type SlabTone = "alumniBrick" | "iron" | "patio" | "stone" | "door" | "glass" | "brick" | "cobble" | "cobble2" | "sky" | "white" | "paving" | "helipad" | "deck" | "towerGlass" | "towerGlassPale" | "towerConcrete" | "slate";
+export interface Slab { u: [number, number]; w: [number, number]; y0?: number; h: number; turn?: number; brick?: boolean; tone?: SlabTone; cap?: boolean; capTone?: SlabTone; facadeGrade?: boolean; foundation?: true; faceW?: -1 | 1; checker?: { tone: SlabTone; nu: number; nw: number } }
 // Entrance stair faces +u by default. Axis "w" faces +w, and flip reverses it. Rise is the total climb.
 // y0 sets the foot above the building base when the flight meets a fitted landing. Trim adds newels and rails.
 export interface Stair { u: number; w: number; width: number; flip?: boolean; axis?: "u" | "w"; rise?: number; y0?: number; trim?: boolean; light?: boolean; tone?: SlabTone; brickCheeks?: boolean; slopedCheeks?: boolean; cheekHeight?: number; cheekWidth?: number; rails?: boolean; railSpacing?: number; minW?: number; lift?: number; tread?: number; follow?: [number, number] }
@@ -348,6 +353,7 @@ const ALUMNI: Massing = {
 
 // Exact OSM names. Recipes are in the guide, section 5. Anything marked needsPhoto still has a plan, but only a family default.
 export const LANDMARKS: Record<string, Override> = {
+  "Twenty Fifth Avenue Staff Parking Garage": { family: "F6", recipe: "25th-avenue-garage", levels: 11, floorHeight: 3.12, parts: [], confidence: "medium", needsPhoto: false, massing: HIGHLAND_GARAGE },
   "Kirkland Hall": { family: "F1", recipe: "kirkland", levels: 3, parts: ["P01", "P04", "P05", "P06", "P20", "P31"], confidence: "high", massing: KIRKLAND },
   "Nicolas S. Zeppos College": { family: "F1", recipe: "zeppos", levels: 5, wall: "brick_rothschild", confidence: "high", needsPhoto: false, massing: ZEPPOS },
   "E. Bronson Ingram College": { family: "F1", recipe: "bronson-ingram", wall: "brick_ebi", needsPhoto: false },
@@ -422,6 +428,19 @@ const NAME_RULES: Rule[] = [
 
 const SMALL_AREA = 60; // m2, below this is a shed or kiosk
 
+function highlandLodge(id: string): Override | undefined {
+  const chaffin = CHAFFIN_FITS[id];
+  const massing = chaffin ?? MAYFIELD_FITS[id];
+  if (!massing) return undefined;
+  const chaffinFlats = id === "way/544413649" || id === "way/544413651";
+  return {
+    family: "F3", recipe: chaffin ? "chaffin-place" : "mayfield-place",
+    levels: chaffinFlats ? 3 : 2, floorHeight: 3,
+    wall: chaffin ? "brick_rothschild" : "brick_mayfield", trim: "concrete", roof: "flat",
+    parts: [], confidence: "medium", needsPhoto: false, massing,
+  };
+}
+
 function levelsFor(b: BuildingInput, def: number): number {
   return b.levels && b.levels > 0 ? b.levels : def;
 }
@@ -457,7 +476,7 @@ function build(b: BuildingInput, family: Family, source: SpecSource, zone: Zone,
 
 export function specFor(b: BuildingInput): BuildingSpec {
   const zone = zoneOf(b.lat, b.lon);
-  const lm = b.name ? LANDMARKS[b.name] : undefined;
+  const lm = HIGHLAND_TOWERS[b.id] ?? highlandLodge(b.id) ?? (b.name ? LANDMARKS[b.name] : undefined);
   if (lm) return build(b, lm.family, "landmark", zone, lm);
   if (b.area < SMALL_AREA) return build(b, "F10", "type", zone, {});
   const rule = NAME_RULES.find((r) => r.test(b));

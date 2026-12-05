@@ -3,14 +3,14 @@ import { CONFIG } from "../core/config";
 
 const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
-export type WallKind = "brick_red" | "brick_warm" | "brick_rect" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_red_dark" | "concrete" | "limestone";
+export type WallKind = "brick_red" | "brick_warm" | "brick_rect" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "concrete" | "limestone";
 export type TrimKind = "white" | "stone" | "glass";
 export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 /** Collapse the spec vocabulary into the few facade textures we draw. Family picks the window style; trim is normalised per style to keep the material count small. */
 export function facadeKey(wall: string, trim: string, family?: string): FacadeKey {
-  if (wall === "brick_rothschild") return { wall, trim: "stone", style: "punched" };
+  if (wall === "brick_rothschild" || wall === "brick_mayfield") return { wall, trim: "stone", style: "punched" };
   const w: WallKind = wall === "brick_red_dark" || wall === "brick_warm" || wall === "brick_rect" || wall === "brick_college" || wall === "brick_ebi" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
   let t: TrimKind = trim === "white_column" ? "white" : trim === "glass" ? "glass" : "stone";
   const fam = family ? FS.byFamily[family] : undefined;
@@ -115,14 +115,15 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
   void r;
 }
 
-function drawRothschildBrick(ctx: CanvasRenderingContext2D): void {
-  const m = F.rothschildMasonry, pal = F.palette.brick_rothschild, random = rng(m.seed);
+function drawBrickAtlas(ctx: CanvasRenderingContext2D, wall: "brick_rothschild" | "brick_mayfield"): void {
+  const m = F.rothschildMasonry, pal = F.palette[wall], random = rng(m.seed);
+  const clinker = wall === "brick_mayfield" ? F.palette.brick_rect.base : m.clinker;
   const width = m.size / m.columns, height = m.size / m.courses;
   ctx.fillStyle = css(pal.line);
   ctx.fillRect(0, 0, m.size, m.size);
   for (let row = 0; row < m.courses; row++) for (let col = 0; col < m.columns; col++) {
     const x = (col - row % 2 * 0.5) * width, y = row * height;
-    const brick = random() < m.clinkerFraction ? m.clinker : pal.base;
+    const brick = random() < m.clinkerFraction ? clinker : pal.base;
     ctx.fillStyle = css(brick, 1 + (random() - 0.5) * m.variation);
     ctx.fillRect(x, y, width - m.joint, height - m.joint);
     if (x < 0) ctx.fillRect(x + m.size, y, width - m.joint, height - m.joint);
@@ -195,12 +196,13 @@ export class FacadeMaterials {
     const id = facadeId(k);
     let m = this.cache.get(id);
     if (m) return m;
-    const masonry = k.wall === "brick_rothschild";
+    const { wall } = k;
+    const masonry = wall === "brick_rothschild" || wall === "brick_mayfield";
     const size = masonry ? F.rothschildMasonry.size : F.texSize;
     const tex = new DynamicTexture(`facade_${id}`, size, this.scene, true);
     const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
     const styles = masonry ? [] : bayStyles(id.length * 7919 + id.charCodeAt(0) * 31 + id.charCodeAt(id.length - 1));
-    if (masonry) drawRothschildBrick(ctx);
+    if (masonry) drawBrickAtlas(ctx, wall);
     else draw(ctx, k, size, styles);
     tex.update(true);
     tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;

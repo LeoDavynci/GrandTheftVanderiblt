@@ -71,6 +71,24 @@ export function speckleTexture(scene: Scene): DynamicTexture {
   }, 23);
 }
 
+export function brickWalkTexture(scene: Scene): DynamicTexture {
+  const p = G.brickWalk;
+  return make(scene, "brickWalk", (ctx, size, random) => {
+    const unit = size / p.cells;
+    ctx.fillStyle = p.mortar;
+    ctx.fillRect(0, 0, size, size);
+    for (let y = 0; y < p.cells; y++) for (let x = 0; x < p.cells; x++) {
+      // Each diagonal four-cell repeat starts one horizontal and one vertical brick.
+      const diagonal = (x - y + p.cells) % 4;
+      if (diagonal !== 0 && diagonal !== 3) continue;
+      ctx.fillStyle = p.colors[Math.floor(random() * p.colors.length)]!;
+      wrapped(size, x * unit, y * unit, 2 * unit, (px, py) => {
+        ctx.fillRect(px + 0.5, py + 0.5, unit * (diagonal === 0 ? 2 : 1) - 1, unit * (diagonal === 3 ? 2 : 1) - 1);
+      });
+    }
+  }, p.seed);
+}
+
 /** Cheap smooth value noise in 0..1, used for large grass patches. */
 export function patchNoise(x: number, z: number): number {
   const h = (ix: number, iz: number) => { const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453; return n - Math.floor(n); };

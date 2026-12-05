@@ -209,8 +209,10 @@ function slopePlane([ux, uz]: Pt, start: number, grade: number): RoofSlope {
 }
 
 export function volumeWallSlope(grid: number, v: Volume): RoofSlope | undefined {
-  if (v.roof !== "flat" || !v.slopeU) return undefined;
-  return slopePlane(gridPoint(grid, 1, 0), v.u[0], v.slopeU / (v.u[1] - v.u[0]));
+  if (v.roof !== "flat") return undefined;
+  if (v.slopeU) return slopePlane(gridPoint(grid, 1, 0), v.u[0], v.slopeU / (v.u[1] - v.u[0]));
+  if (v.slopeW) return slopePlane(gridPoint(grid, 0, 1), v.w[0], v.slopeW / (v.w[1] - v.w[0]));
+  return undefined;
 }
 
 function addHandrail(mesh: MeshData, a: Pt, b: Pt, y0: number, y1: number, earcut: Earcut, postSpacing: number = M.ramp.postSpacing, firstPost = true): void {
@@ -368,7 +370,18 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined, v.ridgeFlat);
     }
     else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc);
-    else if (!crown && !v.towerLights) addFlatRoof(roofs, ring, [], eaveY, v.roofColor ? rc : M.flatRoof, earcut, slope);
+    else if (!crown && !v.towerLights) {
+      addFlatRoof(roofs, ring, [], eaveY, v.roofColor ? rc : M.flatRoof, earcut, slope);
+      if (slope && v.smoothRoof === false) {
+        const stations = v.slopeW ? v.u : v.w;
+        const seamColor = [rc[0] * M.gable.ribDark, rc[1] * M.gable.ribDark, rc[2] * M.gable.ribDark, 1];
+        for (const [, start, end] of seamPanels(stations[1] - stations[0], M.gable.seam, M.gable.rib * 0.45).slice(0, -1)) {
+          const seam: [number, number] = [stations[0] + start, stations[0] + end];
+          const strip = volumeRing(mass.grid, v.slopeW ? { ...v, u: seam } : { ...v, w: seam });
+          addFlatRoof(roofs, strip, [], eaveY + M.checkerH, seamColor, earcut, slope);
+        }
+      }
+    }
     if (v.parapet) addParapet(roofs, ring, eaveY, K.stone);
     if (v.coping) addRoofCoping(roofs, ring, eaveY, earcut);
   }
@@ -497,7 +510,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const bearing = mass.grid + (sl.turn ?? 0), yaw = bearing * RAD;
     if (sl.y0 !== undefined) {
       const bottom = sl.foundation ? Math.min(sl.y0, -CONFIG.terrain.buildingSkirt) : sl.y0;
-      addBox(roofs, cx, baseY + bottom, cz, sx, sl.y0 + sl.h - bottom, sz, yaw, color);
+      addBox(roofs, cx, baseY + bottom, cz, sx, sl.y0 + sl.h - bottom, sz, yaw, color, sl.faceW);
       continue;
     }
     const { bottom, top } = slabSpan(baseY, groundAt(cx, cz), sl.h);
