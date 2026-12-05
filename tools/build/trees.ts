@@ -5,6 +5,20 @@ import { toLocal } from "../../shared/coords";
 
 interface OsmNode { type: string; lat?: number; lon?: number; tags?: Record<string, string> }
 export interface BenchOut { x: number; z: number; yaw: number }
+interface TreePoint { x: number; z: number; height: number; crownRadius: number }
+
+const MAYFIELD_TREE_PLACEMENTS = new Map([
+  ["-295.36,-927.71", { x: -294.86, z: -929.21 }],
+  ["-309.36,-933.71", { x: -308.36, z: -934.71 }],
+]);
+
+export function fitMayfieldTrees(trees: readonly TreePoint[]): TreePoint[] {
+  return trees.map((tree) => {
+    // Shift the modeled trunks from the brick walk into the adjacent planting strips.
+    const position = MAYFIELD_TREE_PLACEMENTS.get(`${tree.x},${tree.z}`);
+    return position ? { ...tree, ...position } : tree;
+  });
+}
 
 export function osmToBenches(els: OsmNode[]): BenchOut[] {
   const out: BenchOut[] = [];
@@ -18,7 +32,7 @@ export function osmToBenches(els: OsmNode[]): BenchOut[] {
 }
 
 if (process.argv[1]?.endsWith("trees.ts")) {
-  const trees = JSON.parse(readFileSync("data/lidar/out/trees.json", "utf8")).trees as unknown[];
+  const trees = fitMayfieldTrees(JSON.parse(readFileSync("data/lidar/out/trees.json", "utf8")).trees as TreePoint[]);
   const benches = osmToBenches(JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements);
   mkdirSync("public/world", { recursive: true });
   writeFileSync("public/world/trees.json", JSON.stringify({ trees, benches }));

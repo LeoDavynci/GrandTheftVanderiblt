@@ -18,6 +18,7 @@ export const CONFIG = {
       brick_college: { base: [0.69, 0.36, 0.28], line: [0.61, 0.55, 0.48] },
       brick_ebi: { base: [0.61, 0.36, 0.29], line: [0.72, 0.63, 0.53] },
       brick_rothschild: { base: [0.58, 0.32, 0.24], line: [0.52, 0.37, 0.29] },
+      brick_mayfield: { base: [0.67, 0.43, 0.3], line: [0.62, 0.52, 0.42] },
       brick_rect: { base: [0.61, 0.37, 0.29], line: [0.72, 0.68, 0.6] }, // muted brick at Alumni Hall
       brick_red_dark: { base: [0.42, 0.18, 0.14], line: [0.6, 0.56, 0.5] },
       concrete: { base: [0.66, 0.65, 0.62], line: [0.5, 0.5, 0.48] },
@@ -45,7 +46,7 @@ export const CONFIG = {
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
   massing: { baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
-    tones: { deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const },
+    tones: { deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18 }, // pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
     masonry: { capDepth: 0.35, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, arcadeOpening: 0.75, arcadeSpring: 0.72, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.4, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
     collegiate: {
@@ -85,6 +86,7 @@ export const CONFIG = {
   ground: {
     grassTile: 8, speckleTile: 3, texSize: 256, patchScale: 0.045, // meters per texture tile, noise frequency for big grass patches
     grassBlades: 0, speckles: 0, patchContrast: 0.12, slabJoints: false, // flat bright lawn with soft patches, plain pavement
+    brickWalk: { tile: 1.6, cells: 16, mortar: "#987869", colors: ["#a66e50", "#b17c5e", "#b88365", "#9f6853", "#8c6960"], seed: 224, courtWidth: 2.75 },
   },
   sky: { hills: { farBase: 0.02, farAmp: 0.07, farMix: 0.8, nearBase: 0.01, nearAmp: 0.04, nearMix: 0.95 }, domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
   lamps: { spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], rothschildHeight: 3.0, glow: [1, 0.85, 0.5] as const },
@@ -93,6 +95,7 @@ export const CONFIG = {
   postProcess: { enabled: true, fxaa: false, toneMap: false, bloom: { threshold: 1.0, weight: 0.12, kernel: 48, scale: 0.5 }, exposure: 1.0, contrast: 1.03, vignette: { weight: 0.25, stretch: 0.4 }, warmGrade: { enabled: true, globalHue: 30, globalDensity: 0, globalSaturation: -20 } }, // storybook look: no filmic tone map, little vignette, muted color
   streetProps: {
     seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
+    lewisApproach: { x: -277.6, z: -856.4, clearRadius: 3 },
     binSpacing: 70, rackSpacing: 110, bollardSpacing: 5, sideGap: 0.7, pathMargin: 0.4, maxInstances: 3000,
     lodFar: [70, 150] as readonly number[], hedgeSize: [1.8, 0.8, 0.9] as const, flowerSize: [1.1, 0.25, 0.7] as const,
     binSize: [0.5, 0.9, 0.5] as const, bollardSize: [0.16, 0.85, 0.16] as const, rackSize: [0.8, 0.8, 0.8] as const,

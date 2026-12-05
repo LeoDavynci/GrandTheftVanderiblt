@@ -23,20 +23,23 @@ export function pointInRing(x: number, z: number, ring: readonly Pt[]): boolean 
   return inside;
 }
 
-/** Axis-aligned-in-local box rotated by yaw (rotation of the local +z axis, same convention as the project: sin, cos). */
-export function addBox(m: MeshData, cx: number, y0: number, cz: number, sx: number, sy: number, sz: number, yaw: number, c: Rgba): void {
+/** Box rotated by yaw. An optional side emits only the requested local X face. */
+export function addBox(m: MeshData, cx: number, y0: number, cz: number, sx: number, sy: number, sz: number, yaw: number, c: Rgba, sideX?: -1 | 1): void {
   const s = Math.sin(yaw), co = Math.cos(yaw);
   const rx = (lx: number, lz: number) => cx + lx * co + lz * s;
   const rz = (lx: number, lz: number) => cz - lx * s + lz * co;
   const hx = sx / 2, hz = sz / 2, y1 = y0 + sy;
-  const faces: Array<{ n: V; q: Array<[number, number, number]> }> = [
+  const sideFaces: { n: V; q: V[] }[] = [
+    { n: [1, 0, 0], q: [[hx, y0, -hz], [hx, y0, hz], [hx, y1, hz], [hx, y1, -hz]] },
+    { n: [-1, 0, 0], q: [[-hx, y0, -hz], [-hx, y1, -hz], [-hx, y1, hz], [-hx, y0, hz]] },
+  ];
+  const faces: { n: V; q: V[] }[] = sideX === undefined ? [
     { n: [0, 1, 0], q: [[-hx, y1, -hz], [hx, y1, -hz], [hx, y1, hz], [-hx, y1, hz]] },
     { n: [0, -1, 0], q: [[-hx, y0, -hz], [-hx, y0, hz], [hx, y0, hz], [hx, y0, -hz]] },
     { n: [0, 0, 1], q: [[-hx, y0, hz], [-hx, y1, hz], [hx, y1, hz], [hx, y0, hz]] },
     { n: [0, 0, -1], q: [[-hx, y0, -hz], [hx, y0, -hz], [hx, y1, -hz], [-hx, y1, -hz]] },
-    { n: [1, 0, 0], q: [[hx, y0, -hz], [hx, y0, hz], [hx, y1, hz], [hx, y1, -hz]] },
-    { n: [-1, 0, 0], q: [[-hx, y0, -hz], [-hx, y1, -hz], [-hx, y1, hz], [-hx, y0, hz]] },
-  ];
+    ...sideFaces,
+  ] : [sideFaces[sideX === 1 ? 0 : 1]!];
   for (const f of faces) {
     const n: V = [f.n[0] * co + f.n[2] * s, f.n[1], -f.n[0] * s + f.n[2] * co];
     const ids = f.q.map(([lx, y, lz]) => vert(m, [rx(lx, lz), y, rz(lx, lz)], n, [0, 0], c));

@@ -6,10 +6,10 @@ Every one of the 1117 OSM buildings has a spec. Buildings missing a spec: 0.
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 4 |
+| Existing landmark massing | 18 |
 | Individually reviewed LiDAR drafts | 42 |
-| Automatic LiDAR fit | 775 |
-| OSM footprint fallback | 296 |
+| Automatic LiDAR fit | 765 |
+| OSM footprint fallback | 292 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -19,22 +19,22 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F10 | 65 |
 | F11 | 13 |
 | F2 | 42 |
-| F3 | 93 |
+| F3 | 100 |
 | F4 | 3 |
 | F5 | 1 |
-| F6 | 33 |
-| F7 | 728 |
-| F8 | 14 |
+| F6 | 35 |
+| F7 | 724 |
+| F8 | 9 |
 | F9 | 106 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 55 |
-| name | 232 |
+| landmark | 69 |
+| name | 226 |
 | type | 65 |
-| zone | 765 |
+| zone | 757 |
 
-Landmark recipes: 55. Buildings flagged needsPhoto: 242.
+Landmark recipes: 69. Buildings flagged needsPhoto: 242.
 
 ## Largest named footprint fallbacks
 
@@ -109,6 +109,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Kissam Center | way/1050096510 | F3 | kissam |
 | Langford Auditorium | way/370611111 | F3 | langford |
 | Leu Center for the Visual Arts | way/723292108 | F9 | family default |
+| Lewis House | way/544413646 | F6 | lewis-house |
 | Light Hall | way/544597164 | F3 | light-hall |
 | Lila D. Bunch Library | way/543960020 | F9 | family default |
 | Loews Vanderbilt Plaza Hotel | way/544658976 | F9 | family default |
@@ -151,7 +152,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | The Moore Building | way/1115328363 | F9 | family default |
 | The Upper Room | way/766475989 | F11 | family default |
 | The Vanderbilt Clinic | relation/14747568 | F6 | family default |
-| Twenty Fifth Avenue Staff Parking Garage | way/511889986 | F6 | family default |
 | United States Post Office | way/544397693 | F9 | family default |
 | Universal Music Publishing Group Nashville | way/450607590 | F9 | family default |
 | University Catholic | way/543962488 | F11 | family default |

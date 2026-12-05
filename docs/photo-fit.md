@@ -78,3 +78,7 @@ Memorial's arena roof uses joined slopes at its upturned ends and blank brick on
 The independent visual review found an overlap in Memorial's lower roof, uniform roof and wall materials where the references show differences, and a hospital camera that centered the clinic. The follow-up separates the overlapping roofs, adds panel seams, varies Stevenson and Owen's materials, and centers the hospital. A mesh regression test covers the zero-area faces the review found in the small pointed roof caps.
 
 Render the in-game sample with `node --import tsx tests/e2e/screenshots.ts main-fit --clean`. These views cover roof massing and courtyard openings. The photo set lacks enough matched street-level views to score complete buildings. The [coverage report](building-plan-coverage.md) lists the remaining large footprint fallbacks for the full map.
+
+## Highland Quad
+
+The Highland Quad fit covers Morgan and Lewis, Chaffin A-F, and Mayfield A-E. The supplied plans and OpenStreetMap anchor the outlines. LiDAR, Google Earth, and dated Street View establish the roof envelope, exterior details and visible approaches. Run the `fit-highland` screenshot views for the quad, façades and main entrance landings. The [fit report](fit-reports/highland-quad.md) records sources, validation and remaining estimates.
