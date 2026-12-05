@@ -40,9 +40,9 @@ export function wallKickVelocity(nx: number, nz: number): { vx: number; vy: numb
 
 export interface V3 { x: number; y: number; z: number }
 
-/** A swing anchor must sit high enough above the feet and not face up like a floor (terrain, ground, roof seen from below). */
-export function swingAnchorOk(hitY: number, feetY: number, ny: number): boolean {
-  return hitY - feetY >= FM.swing.minAnchorHeightAboveFeet && Math.abs(ny) <= FM.swing.floorNy;
+/** A swing anchor must be within range of the player, high enough above the feet, and not face up like a floor (terrain, ground). */
+export function swingAnchorOk(hitY: number, feetY: number, ny: number, dist: number): boolean {
+  return dist <= FM.swing.range && hitY - feetY >= FM.swing.minAnchorHeightAboveFeet && Math.abs(ny) <= FM.swing.floorNy;
 }
 
 /** Inelastic rope: past len, pull the point back onto the sphere and drop the outward radial velocity. Slack rope changes nothing. */

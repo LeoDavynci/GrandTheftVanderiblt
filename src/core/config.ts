@@ -227,9 +227,9 @@ export const CONFIG = {
     keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyX", ledgeGrab: "KeyC", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air
     maxSpeed: 40, // global speed cap, m/s
     // range m, min anchor height m, speed cap m/s, rope reel-in speed m/s while longer than the ground-safe length, swing gravity m/s^2, release speed multiplier,
-    // anchors facing up more than floorNy are floors, steering accel m/s^2, shortest rope m, rope bottom stays this far above the attach feet height m, pivot sits this far out from the wall so the swing bottom clears it m, anchor ray cone (deg above horizontal, deg off look yaw),
-    // detach if a collision lets through less than blockFrac of the wanted move, seconds between failed anchor searches
-    swing: { range: 40, minAnchorHeightAboveFeet: 6, maxSpeed: 30, reelSpeed: 12, gravity: 20, releaseBoost: 1.1, floorNy: 0.9, steerAccel: 6, minRope: 3, lowClear: 0.5, standoff: 4, rayPitchDeg: [35, 25, 45], rayYawDeg: [0, -20, 20], blockFrac: 0.3, retrySec: 0.15 },
+    // anchors facing up more than floorNy are floors, steering accel m/s^2, shortest rope m, rope bottom stays this far above the attach feet height m, pivot sits this far out from the wall so the swing bottom clears it m,
+    // detach if a collision lets through less than blockFrac of the wanted move, web travel time s, upward pop when fired from the ground m/s
+    swing: { range: 40, minAnchorHeightAboveFeet: 6, maxSpeed: 30, reelSpeed: 12, gravity: 20, releaseBoost: 1.1, floorNy: 0.9, steerAccel: 6, minRope: 3, lowClear: 0.5, standoff: 4, blockFrac: 0.3, shootSec: 0.1, groundPop: 6 },
     wallRun: { maxSec: 2, gravityScale: 0.15, speed: 7, kickSpeed: 8, kickUp: 9, probeDist: 0.8 }, // max run time s, gravity multiplier, run speed m/s, wall kick out m/s, kick up m/s, wall probe m
     doubleJump: { height: 1.5, count: 1 }, // second jump height m, extra jumps allowed
     glider: { sinkSpeed: 2.5, forwardSpeed: 14, turnAccel: 8 }, // fall rate m/s, forward m/s, turn accel m/s^2

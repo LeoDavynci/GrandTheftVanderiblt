@@ -57,11 +57,11 @@ export class Walker implements System {
   private swingHit = Vector3.Zero(); // where the rope meets the building, for the line
   private swingLen = 0;
   private swingTarget = 0;
-  private swingRetry = 0; // wait between failed anchor searches
-  private swingLatch = false; // after a forced detach, the key must come up before the next swing
+  private swingShoot = 0; // seconds until the fired web reaches the anchor
   private swingFly = false; // keep release momentum: no air drag until we land or start another move
   private mousePrev = false;
-  private mouseArmed = false; // left click went down in the air, so it is a swing and not a ground throw
+  private rPrev = false;
+  mouseSwingBlocked = false; // set by the snowball fight, which owns left click while a round runs
   private rope: LinesMesh;
   sensitivityScale = 1; // from the settings menu
   enabled = true; // false while another system (the drone) owns input and camera
@@ -304,28 +304,34 @@ export class Walker implements System {
     this.rope.setEnabled(false);
   }
 
-  /** Web swing: start, step and release. Returns true when it moved the player this frame. */
+  /** Web swing: a click or swing key press fires a web at the crosshair, holding keeps it, letting go releases. True when it moved the player. */
   private updateSwing(dt: number, fun: boolean, dir: { x: number; z: number }): boolean {
-    const m = this.input.held(FM.keys.swingMouse);
-    if (m && !this.mousePrev && !this.grounded) this.mouseArmed = true;
-    if (!m) this.mouseArmed = false;
-    this.mousePrev = m;
-    const want = fun && this.toy("swing") && (this.funKey("swing", true) || this.mouseArmed);
-    if (!want) this.swingLatch = false;
-    this.swingRetry = tick(this.swingRetry, dt);
+    const r = this.funKey("swing", true), m = this.input.held(FM.keys.swingMouse) && !this.mouseSwingBlocked;
+    const fire = (r && !this.rPrev) || (m && !this.mousePrev);
+    this.rPrev = r; this.mousePrev = m;
+    const want = fun && this.toy("swing") && (r || m);
     if (this.swinging && !want) { // let go: keep the momentum, boosted, and the air jumps come back
-      const v = swingRelease({ x: this.vx, y: this.vy, z: this.vz });
-      this.vx = v.x; this.vy = v.y; this.vz = v.z;
-      this.jumpsLeft = FM.doubleJump.count;
-      this.swingFly = true;
+      if (this.swingShoot === 0) {
+        const v = swingRelease({ x: this.vx, y: this.vy, z: this.vz });
+        this.vx = v.x; this.vy = v.y; this.vz = v.z;
+        this.jumpsLeft = FM.doubleJump.count;
+        this.swingFly = true;
+      }
       this.stopSwing();
       return false;
     }
-    if (!this.swinging) {
-      if (!want || this.grounded || this.swingLatch || this.swingRetry > 0) return false;
-      if (!this.attachSwing()) { this.swingRetry = FM.swing.retrySec; return false; }
-    }
+    if (!this.swinging && !(want && fire && this.fireWeb())) return false;
     const p = this.body.position;
+    const chest = p.add(new Vector3(0, S.eyeHeight - S.height / 2 - 0.4, 0));
+    if (this.swingShoot > 0) { // web still flying out: normal air physics until it lands
+      this.swingShoot = tick(this.swingShoot, dt);
+      const end = Vector3.Lerp(this.swingHit, chest, this.swingShoot / FM.swing.shootSec);
+      MeshBuilder.CreateLines("swingRope", { points: [chest, end], instance: this.rope });
+      if (this.swingShoot > 0) return false;
+      const a = this.swingPivot;
+      this.swingLen = Math.min(Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z), FM.swing.range);
+      this.swingTarget = swingRopeLen(a.y, p.y, this.swingLen);
+    }
     const st = swingStep({ x: p.x, y: p.y, z: p.z }, { x: this.vx, y: this.vy, z: this.vz }, this.swingPivot, this.swingLen, this.swingTarget, dir, dt);
     this.swingLen = st.len;
     this.vx = st.v.x; this.vy = st.v.y; this.vz = st.v.z;
@@ -334,38 +340,51 @@ export class Walker implements System {
     const moved = p.subtract(before).length();
     if (this.grounded || (this.collided && moved < d.length() * FM.swing.blockFrac)) { // landed or slammed into something
       this.stopSwing();
-      this.swingLatch = true;
       return true;
     }
-    const chest = p.add(new Vector3(0, S.eyeHeight - S.height / 2 - 0.4, 0));
-    MeshBuilder.CreateLines("swingRope", { points: [chest, this.swingHit], instance: this.rope });
+    MeshBuilder.CreateLines("swingRope", { points: [chest.add(p.subtract(before)), this.swingHit], instance: this.rope });
     return true;
   }
 
-  /** Cast the anchor cone from the eye. On a hit, set the pivot (out from the wall by standoff) and rope, cancel glide and wall run. */
-  private attachSwing(): boolean {
-    const sw = FM.swing, eye = this.aim.origin, feet = this.feetY(), p = this.body.position;
-    for (const yo of sw.rayYawDeg) for (const po of sw.rayPitchDeg) {
-      const y = this.yaw + yo * DEG, cp = Math.cos(po * DEG);
-      const dir = new Vector3(Math.sin(y) * cp, Math.sin(po * DEG), Math.cos(y) * cp);
-      const hit = this.scene.pickWithRay(new Ray(eye, dir, sw.range), this.solid);
-      const n = hit?.hit ? hit.getNormal(true) : null;
-      const pt = hit?.pickedPoint, name = hit?.pickedMesh?.name ?? "";
-      if (!pt || !n || name === "ground" || name.endsWith("_terrain") || !swingAnchorOk(pt.y, feet, n.y)) continue;
-      let nx = n.x, nz = n.z;
-      if (nx * dir.x + nz * dir.z > 0) { nx = -nx; nz = -nz; } // face back toward us
-      const h = Math.hypot(nx, nz) || 1;
-      this.swingPivot = swingPivot(pt, nx / h, nz / h, p);
-      this.swingHit.copyFrom(pt);
-      const a = this.swingPivot;
-      this.swingLen = Math.min(Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z), sw.range);
-      this.swingTarget = swingRopeLen(a.y, p.y, this.swingLen);
-      this.swinging = true;
-      this.gliding = this.wallRunning = this.swingFly = false;
-      this.rope.setEnabled(true);
-      return true;
+  /** Swing toy usable right now: Fun Mode on, on foot, outside, in control. */
+  private get webReady(): boolean {
+    return this.enabled && this.fun.enabled && this.fun.toys.swing && !this.ride && !this.flying && !this.indoors && this.mode === "walk";
+  }
+
+  /** Crosshair state: off when the swing toy is unusable, hit when the screen center has a valid anchor in range. One ray per call. */
+  get webAim(): "off" | "miss" | "hit" {
+    return !this.webReady ? "off" : this.webRay() ? "hit" : "miss";
+  }
+
+  /** Ray from the camera through the screen center. Returns the anchor point and its horizontal normal facing us, or null. */
+  private webRay(): { pt: Vector3; nx: number; nz: number } | null {
+    const o = this.camera.position, p = this.body.position, cp = Math.cos(this.pitch);
+    const look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
+    const hit = this.scene.pickWithRay(new Ray(o.clone(), look, FM.swing.range + Vector3.Distance(o, p)), this.solid);
+    const n = hit?.hit ? hit.getNormal(true) : null;
+    const pt = hit?.pickedPoint, name = hit?.pickedMesh?.name ?? "";
+    if (!pt || !n || name === "ground" || name.endsWith("_terrain") || !swingAnchorOk(pt.y, this.feetY(), n.y, Vector3.Distance(pt, p))) return null;
+    const s = n.x * look.x + n.z * look.z > 0 ? -1 : 1, h = Math.hypot(n.x, n.z) || 1; // face back toward us
+    return { pt, nx: n.x * s / h, nz: n.z * s / h };
+  }
+
+  /** Fire a web at the crosshair. Sets the pivot (out from the wall by standoff), pops us off the ground, cancels glide and wall run. */
+  private fireWeb(): boolean {
+    const w = this.webReady ? this.webRay() : null;
+    if (!w) return false;
+    const p = this.body.position;
+    this.swingPivot = swingPivot(w.pt, w.nx, w.nz, p);
+    this.swingHit.copyFrom(w.pt);
+    this.swingShoot = FM.swing.shootSec;
+    this.swinging = true;
+    this.gliding = this.wallRunning = this.swingFly = false;
+    if (this.grounded) {
+      this.vy = FM.swing.groundPop;
+      this.grounded = false;
+      this.coyote = this.buffer = 0;
     }
-    return false;
+    this.rope.setEnabled(true);
+    return true;
   }
 
   /** Gravity, then move by d (default velocity times dt) with collisions and ground detection. */

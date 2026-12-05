@@ -49,13 +49,14 @@ describe("funMoves", () => {
     const inside = { x: 1, y: 5, z: 1 }, v = { x: 1, y: -9, z: 2 };
     expect(ropeConstrain(inside, v, a, 8)).toEqual({ p: inside, v });
   });
-  it("anchor filter rejects low hits and floor-like normals", () => {
+  it("anchor filter rejects low, far, and floor-like hits", () => {
     const h = FM.swing.minAnchorHeightAboveFeet;
-    expect(swingAnchorOk(h + 1, 0, 0)).toBe(true);
-    expect(swingAnchorOk(h - 0.5, 0, 0)).toBe(false);
-    expect(swingAnchorOk(h + 5, 0, 0.98)).toBe(false);
-    expect(swingAnchorOk(h + 5, 0, -0.98)).toBe(false);
-    expect(swingAnchorOk(h + 5, 0, 0.6)).toBe(true); // pitched roof
+    expect(swingAnchorOk(h + 1, 0, 0, 10)).toBe(true);
+    expect(swingAnchorOk(h - 0.5, 0, 0, 10)).toBe(false);
+    expect(swingAnchorOk(h + 5, 0, 0.98, 10)).toBe(false);
+    expect(swingAnchorOk(h + 5, 0, -0.98, 10)).toBe(false);
+    expect(swingAnchorOk(h + 5, 0, 0.6, 10)).toBe(true); // pitched roof
+    expect(swingAnchorOk(h + 5, 0, 0, FM.swing.range + 1)).toBe(false); // out of range from the player
   });
   it("pivot stands off the wall but never behind the player", () => {
     const hit = { x: 10, y: 12, z: 0 };
@@ -78,14 +79,11 @@ describe("funMoves", () => {
   });
   it("run, jump, swing off a 4 story building beside the path and release covers 30+ m", () => {
     // Sprint jump north from the origin past a building whose west wall is the plane x=X, roof H, from z=-5 to z=45.
-    // The anchor is where a right-hand cone ray meets that wall. Search release times for the best ground landing.
-    const X = 5, H = 14, dt = 1 / 60, g = CONFIG.student.gravity, eye = CONFIG.student.eyeHeight, R = 0.35;
-    const jumpV = Math.sqrt(2 * g * CONFIG.student.jumpHeight), attachT = 0.25, deg = Math.PI / 180;
+    // The crosshair is on that wall 16 m ahead, 11 m up. Search release times for the best ground landing.
+    const X = 5, H = 14, dt = 1 / 60, g = CONFIG.student.gravity, R = 0.35;
+    const jumpV = Math.sqrt(2 * g * CONFIG.student.jumpHeight), attachT = 0.25;
     const p0 = { x: 0, y: jumpV * attachT - g * attachT * attachT / 2, z: CONFIG.student.sprint * attachT };
-    const yawOff = Math.max(...FM.swing.rayYawDeg) * deg, run = X / Math.sin(yawOff);
-    const pitch = FM.swing.rayPitchDeg.map((d) => d * deg).find((t) => p0.y + eye + run * Math.tan(t) < H);
-    expect(pitch).toBeDefined();
-    const a = swingPivot({ x: X, y: p0.y + eye + run * Math.tan(pitch ?? 0), z: p0.z + run * Math.cos(yawOff) }, -1, 0, p0);
+    const a = swingPivot({ x: X, y: 11, z: p0.z + 16 }, -1, 0, p0);
     expect(a.y - p0.y).toBeGreaterThanOrEqual(FM.swing.minAnchorHeightAboveFeet);
     const hit = (p: V3): boolean => p.y <= 0 || (p.x >= X - R && p.z > -5 && p.z < 45 && p.y < H);
     const dist0 = Math.hypot(a.x - p0.x, a.y - p0.y, a.z - p0.z), target = swingRopeLen(a.y, p0.y, dist0);

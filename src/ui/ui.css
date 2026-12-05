@@ -48,3 +48,6 @@
 .u-fun.off .u-toy:not(.always) { opacity: .4; }
 .u-foot { display: flex; gap: 8px; } .u-foot .u-btn { text-align: center; }
 @media (prefers-reduced-motion: reduce) { #ui * { transition: none !important; } }
+.u-cross { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; transform: translate(-50%, -50%);
+  border: 2px solid rgba(255, 255, 255, .75); border-radius: 50%; box-shadow: 0 0 2px #000; }
+.u-cross.hit { border-color: var(--success); }
