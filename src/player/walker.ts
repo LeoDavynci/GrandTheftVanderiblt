@@ -1,12 +1,12 @@
 import type { Colliders } from "../props/colliders";
-import { Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
+import { Color3, type LinesMesh, Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import { Avatar } from "./avatar";
 import { advancePhase, avatarPose, smoothYaw } from "./avatarAnim";
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
-import { capSpeed, chargeJumpHeight, glideVelocity, WALL_MAX_NY, wallKickVelocity, wallRunVy } from "./funMoves";
+import { capSpeed, chargeJumpHeight, glideVelocity, swingAnchorOk, swingRelease, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy } from "./funMoves";
 import { approach, jumpSpeed, moveDir } from "./math";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
@@ -52,6 +52,17 @@ export class Walker implements System {
   private wallRunning = false;
   private wallT = 0; // seconds spent wall running this airtime
   private wallCool = 0; // blocks re-attaching right after a kick
+  private swinging = false;
+  private swingPivot: V3 = { x: 0, y: 0, z: 0 };
+  private swingHit = Vector3.Zero(); // where the rope meets the building, for the line
+  private swingLen = 0;
+  private swingTarget = 0;
+  private swingRetry = 0; // wait between failed anchor searches
+  private swingLatch = false; // after a forced detach, the key must come up before the next swing
+  private swingFly = false; // keep release momentum: no air drag until we land or start another move
+  private mousePrev = false;
+  private mouseArmed = false; // left click went down in the air, so it is a swing and not a ground throw
+  private rope: LinesMesh;
   sensitivityScale = 1; // from the settings menu
   enabled = true; // false while another system (the drone) owns input and camera
   indoors = false;
@@ -74,6 +85,12 @@ export class Walker implements System {
     this.body.isPickable = false;
     this.body.onCollideObservable.add(() => { this.collided = true; });
     this.body.position.set(spawn.x, spawn.y + S.height / 2, spawn.z);
+    this.rope = MeshBuilder.CreateLines("swingRope", { points: [Vector3.Zero(), Vector3.Up()], updatable: true }, scene);
+    this.rope.color = new Color3(0.95, 0.95, 0.95);
+    this.rope.isPickable = false;
+    this.rope.checkCollisions = false;
+    this.rope.alwaysSelectAsActiveMesh = true; // bounds are not refreshed when the points move
+    this.rope.setEnabled(false);
 
     this.camera = new UniversalCamera("walkerCam", Vector3.Zero(), scene);
     this.camera.fov = C.fovThirdDeg * DEG;
@@ -101,8 +118,8 @@ export class Walker implements System {
     return k !== null && (held ? this.input.held(k) : this.input.pressed(k));
   }
 
-  get funState(): "none" | "glide" | "wallRun" | "charge" {
-    return this.wallRunning ? "wallRun" : this.gliding ? "glide" : this.chargeT > 0 ? "charge" : "none";
+  get funState(): "none" | "swing" | "glide" | "wallRun" | "charge" {
+    return this.swinging ? "swing" : this.wallRunning ? "wallRun" : this.gliding ? "glide" : this.chargeT > 0 ? "charge" : "none";
   }
 
   update(dt: number): void {
@@ -111,7 +128,7 @@ export class Walker implements System {
     const flightTap = this.airT * 1000 < F.doubleTapMs && this.jumpsLeft === FM.doubleJump.count;
     const airJump = !this.flying && !this.grounded && !this.indoors && this.toy("doubleJump") && !flightTap;
     const toggleFlight = this.input.doubleSpace(F.doubleTapMs) && !airJump;
-    if (!this.enabled) return;
+    if (!this.enabled) { this.stopSwing(); return; }
     if (toggleFlight && !this.indoors && !this.ride) {
       this.input.pressed("Space");
       this.flying = !this.flying;
@@ -170,7 +187,8 @@ export class Walker implements System {
     const dir = moveDir(this.yaw, +i.held("KeyW") - +i.held("KeyS"), +i.held("KeyD") - +i.held("KeyA"));
     const fun = this.fun.enabled && !this.indoors;
     if (!fun || this.grounded) this.gliding = false;
-    if (this.grounded) { this.jumpsLeft = FM.doubleJump.count; this.wallT = 0; }
+    if (this.grounded) { this.jumpsLeft = FM.doubleJump.count; this.wallT = 0; this.swingFly = false; }
+    if (this.updateSwing(dt, fun, dir)) return;
     this.wallCool = tick(this.wallCool, dt);
     const charging = fun && this.toy("charge") && this.grounded && this.funKey("charge", true);
     const sprint = (i.held("ShiftLeft") || i.held("ShiftRight")) && !charging;
@@ -187,6 +205,9 @@ export class Walker implements System {
       const d = (hs / M.slideSec) * dt;
       this.vx = approach(this.vx, 0, Math.abs(this.vx) / Math.max(hs, 1e-6) * d);
       this.vz = approach(this.vz, 0, Math.abs(this.vz) / Math.max(hs, 1e-6) * d);
+    } else if (this.swingFly) { // ballistic after a swing, light steering only
+      this.vx += dir.x * FM.swing.steerAccel * dt;
+      this.vz += dir.z * FM.swing.steerAccel * dt;
     } else {
       const a = (this.grounded ? S.accel : M.airAccel) * dt;
       this.vx = approach(this.vx, dir.x * speed, a);
@@ -273,27 +294,101 @@ export class Walker implements System {
   }
 
   private endFun(): void {
-    this.gliding = this.wallRunning = false;
+    this.gliding = this.wallRunning = this.swingFly = false;
     this.chargeT = 0;
+    this.stopSwing();
   }
 
-  private move(dt: number, fall = true): void {
+  private stopSwing(): void {
+    this.swinging = false;
+    this.rope.setEnabled(false);
+  }
+
+  /** Web swing: start, step and release. Returns true when it moved the player this frame. */
+  private updateSwing(dt: number, fun: boolean, dir: { x: number; z: number }): boolean {
+    const m = this.input.held(FM.keys.swingMouse);
+    if (m && !this.mousePrev && !this.grounded) this.mouseArmed = true;
+    if (!m) this.mouseArmed = false;
+    this.mousePrev = m;
+    const want = fun && this.toy("swing") && (this.funKey("swing", true) || this.mouseArmed);
+    if (!want) this.swingLatch = false;
+    this.swingRetry = tick(this.swingRetry, dt);
+    if (this.swinging && !want) { // let go: keep the momentum, boosted, and the air jumps come back
+      const v = swingRelease({ x: this.vx, y: this.vy, z: this.vz });
+      this.vx = v.x; this.vy = v.y; this.vz = v.z;
+      this.jumpsLeft = FM.doubleJump.count;
+      this.swingFly = true;
+      this.stopSwing();
+      return false;
+    }
+    if (!this.swinging) {
+      if (!want || this.grounded || this.swingLatch || this.swingRetry > 0) return false;
+      if (!this.attachSwing()) { this.swingRetry = FM.swing.retrySec; return false; }
+    }
+    const p = this.body.position;
+    const st = swingStep({ x: p.x, y: p.y, z: p.z }, { x: this.vx, y: this.vy, z: this.vz }, this.swingPivot, this.swingLen, this.swingTarget, dir, dt);
+    this.swingLen = st.len;
+    this.vx = st.v.x; this.vy = st.v.y; this.vz = st.v.z;
+    const d = new Vector3(st.p.x - p.x, st.p.y - p.y, st.p.z - p.z), before = p.clone();
+    this.move(dt, false, d);
+    const moved = p.subtract(before).length();
+    if (this.grounded || (this.collided && moved < d.length() * FM.swing.blockFrac)) { // landed or slammed into something
+      this.stopSwing();
+      this.swingLatch = true;
+      return true;
+    }
+    const chest = p.add(new Vector3(0, S.eyeHeight - S.height / 2 - 0.4, 0));
+    MeshBuilder.CreateLines("swingRope", { points: [chest, this.swingHit], instance: this.rope });
+    return true;
+  }
+
+  /** Cast the anchor cone from the eye. On a hit, set the pivot (out from the wall by standoff) and rope, cancel glide and wall run. */
+  private attachSwing(): boolean {
+    const sw = FM.swing, eye = this.aim.origin, feet = this.feetY(), p = this.body.position;
+    for (const yo of sw.rayYawDeg) for (const po of sw.rayPitchDeg) {
+      const y = this.yaw + yo * DEG, cp = Math.cos(po * DEG);
+      const dir = new Vector3(Math.sin(y) * cp, Math.sin(po * DEG), Math.cos(y) * cp);
+      const hit = this.scene.pickWithRay(new Ray(eye, dir, sw.range), this.solid);
+      const n = hit?.hit ? hit.getNormal(true) : null;
+      const pt = hit?.pickedPoint, name = hit?.pickedMesh?.name ?? "";
+      if (!pt || !n || name === "ground" || name.endsWith("_terrain") || !swingAnchorOk(pt.y, feet, n.y)) continue;
+      let nx = n.x, nz = n.z;
+      if (nx * dir.x + nz * dir.z > 0) { nx = -nx; nz = -nz; } // face back toward us
+      const h = Math.hypot(nx, nz) || 1;
+      // Never put the pivot behind us: at most half our distance out from the wall.
+      const off = Math.min(sw.standoff, Math.max(((p.x - pt.x) * nx + (p.z - pt.z) * nz) / h / 2, 0));
+      this.swingPivot = { x: pt.x + nx / h * off, y: pt.y, z: pt.z + nz / h * off };
+      this.swingHit.copyFrom(pt);
+      const a = this.swingPivot;
+      this.swingLen = Math.min(Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z), sw.range);
+      this.swingTarget = swingRopeLen(a.y, p.y, this.swingLen);
+      this.swinging = true;
+      this.gliding = this.wallRunning = this.swingFly = false;
+      this.rope.setEnabled(true);
+      return true;
+    }
+    return false;
+  }
+
+  /** Gravity, then move by d (default velocity times dt) with collisions and ground detection. */
+  private move(dt: number, fall = true, disp?: Vector3): void {
     if (fall) this.vy -= S.gravity * dt;
+    const d = disp ?? new Vector3(this.vx * dt, this.vy * dt, this.vz * dt);
 
     const before = this.body.position.y;
     this.collided = false;
-    this.body.moveWithCollisions(new Vector3(this.vx * dt, this.vy * dt, this.vz * dt));
+    this.body.moveWithCollisions(d);
     const moved = this.body.position.y - before;
     if (this.colliders) { // thin-instanced props and the crowd are not meshes, so push out of their circles by hand
       const r = this.colliders.resolve(this.body.position.x, this.body.position.z, S.radius, this.feetY());
       this.body.position.x = r.x; this.body.position.z = r.z;
     }
     // Babylon discards tiny moves even in midair. Only an actual collision can stop vertical velocity.
-    const hit = this.collided && this.vy < 0 && moved > this.vy * dt + 1e-4;
+    const hit = this.collided && d.y < 0 && moved > d.y + 1e-4;
     this.groundT = hit ? 0 : this.groundT + dt;
     // At high frame rates one frame of gravity is under the collision skin, so contact reports every other frame. Hold grounded through that gap so the pose does not flicker.
     this.grounded = hit || (this.grounded && this.vy <= 0 && this.groundT < M.groundGraceSec);
-    if (hit || (this.collided && this.vy > 0 && moved < this.vy * dt - 1e-4)) this.vy = 0;
+    if (hit || (this.collided && d.y > 0 && moved < d.y - 1e-4)) this.vy = 0;
   }
 
 
