@@ -5,7 +5,8 @@
     <meta name="robots" content="noindex" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <title>Vandy Game (unofficial fan project)</title>
+    <title>Vanderbilt Simulator</title>
+    <link rel="stylesheet" href="/src/ui/loading.css" />
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
       #game { width: 100%; height: 100%; display: block; outline: none; }
@@ -13,6 +14,23 @@
   </head>
   <body>
     <canvas id="game"></canvas>
+    <section id="loading-screen" aria-labelledby="loading-title">
+      <div class="loading-content">
+        <h1 class="loading-title" id="loading-title">Vanderbilt Simulator</h1>
+
+        <div class="loading-meter">
+          <div class="loading-readout">
+            <span id="loading-label">Loading campus</span>
+            <span id="loading-percent" aria-hidden="true">0%</span>
+          </div>
+          <div id="loading-progress" role="progressbar" aria-labelledby="loading-label"
+               aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span id="loading-fill" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+      <footer class="loading-footer">© OpenStreetMap contributors · Unofficial fan project</footer>
+    </section>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

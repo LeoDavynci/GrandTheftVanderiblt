@@ -57,7 +57,9 @@ ground.checkCollisions = true;
 
 let streamer: ChunkManager | null = null; // set once terrain is loaded
 const input = new Input(canvas);
+input.setEnabled(false);
 const walker = game.add(new Walker(scene, input, { x: SPAWN.x, y: 0, z: SPAWN.z }));
+walker.enabled = false;
 game.add(new DebugOverlay(game.engine, scene, input, game.events, {
   chunks: () => streamer?.loadedCount ?? 0,
   position: () => ({ x: walker.body.position.x, y: walker.body.position.y - CONFIG.student.height / 2, z: walker.body.position.z }),
@@ -71,8 +73,22 @@ const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.ev
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
 let mapInfo: ReturnType<MenuHost["map"]> = null;
 const backdrop = game.add(new Backdrop(walker, SPAWN, (x, z) => groundAt(x, z)));
+let startupComplete = false;
+const startTitleTour = (): void => {
+  input.setEnabled(false);
+  streamer?.retainArea(walker.pose);
+  backdrop.start();
+};
 game.add(new Menus(game.events, save, canvas, {
-  backdrop: (on) => (on ? backdrop.start() : backdrop.stop()),
+  backdrop: (on) => {
+    if (on) {
+      if (startupComplete) startTitleTour();
+    } else {
+      backdrop.stop();
+      streamer?.releaseArea();
+      input.setEnabled(true);
+    }
+  },
   front: (on) => {
     if (on && backdrop.active) { backdrop.hold(); walker.placeAt(SPAWN.x, groundAt(SPAWN.x, SPAWN.z), SPAWN.z, 0); }
     walker.showFront(on);
@@ -114,45 +130,70 @@ walker.setFun(funSettings(save));
 game.events.on("pauseChanged", (p) => { if (!p.paused) input.clearTaps(); });
 game.events.on("settingsChanged", (s) => { walker.setFun(s.fun ?? funSettings(save)); walker.sensitivityScale = s.sensitivity; quality.apply(resolveTier(save.settings.quality), save.settings.resolution); });
 game.events.emit("modeChanged", { mode: "student" });
-game.events.emit("loadProgress", { done: 0, total: 1 });
-// Terrain first, so paths and trees can be draped on it. Without a baked terrain everything stays on the flat placeholder.
-void loadTerrain(scene).then((terrain) => {
+const progress = (done: number): void => game.events.emit("loadProgress", { done, total: 3 });
+progress(0);
+
+async function startupAsset<T>(name: string, pending: Promise<T>): Promise<T | null> {
+  try {
+    return await pending;
+  } catch (error) {
+    console.warn(`Could not load ${name} at startup`, error);
+    return null;
+  }
+}
+
+async function prepareWorld(): Promise<void> {
+  // Terrain heights are needed to drape roads and place buildings before their chunk meshes are built.
+  const terrain = await startupAsset("terrain", loadTerrain(scene));
   const heightAt = terrain?.heightAt;
   if (heightAt) groundAt = heightAt;
-  if (import.meta.env.DEV) Object.assign(window, { heightAt: heightAt ?? (() => 0) }); // screenshot harness places cameras relative to ground
-  if (terrain) {
-    // Stream terrain meshes by distance. The first ring is built now so there is ground under the player on frame one.
-    streamer = new ChunkManager(() => walker.body.position, terrain.available, [terrain.layer]);
-    streamer.prime(1);
-    game.add(streamer);
-    ground.dispose();
-    game.add(new SafeGround(walker, terrain.available, terrain.heightAt));
-    walker.body.position.y += terrain.heightAt(SPAWN.x, SPAWN.z); // lift spawn onto the terrain
-    void MapData.load(terrain.available).then((d) => { if (d) { mapInfo = { data: d, available: terrain.available }; hud.minimap.setData(d); } });
-  }
-  game.add(new SnowFight(scene, game.events, input, walker, save, heightAt ?? (() => 0)));
-  game.add(new Drone(scene, game.events, input, walker, heightAt ?? (() => 0)));
-  game.add(new Rides(scene, input, walker, SPAWN, heightAt ?? (() => 0)));
-  const groundHeight = heightAt ?? (() => 0);
+  if (import.meta.env.DEV) Object.assign(window, { heightAt: groundAt }); // screenshot cameras sit relative to ground
+  walker.placeAt(SPAWN.x, groundAt(SPAWN.x, SPAWN.z), SPAWN.z, 0);
+  progress(1);
+
   let blocked = (_x: number, _z: number, _y: number) => false;
   let fittedFloorAt = (_x: number, _z: number) => -Infinity;
-  void loadBuildingChunks(scene, groundHeight, (b) => discovery.setBuildings(b), (key, doors) => buildingAccess.setChunk(key, doors),
-    (obstacles, surfaces) => { blocked = obstacles; fittedFloorAt = surfaces; })
-    .then((layer) => {
-      if (layer) streamer?.addLayer(layer);
-      const crowd = game.add(new Crowd(scene, (x, z) => terrainSurfaceAt(groundHeight, x, z), () => walker.body.position, colliders, (x, z) => {
-        if (!terrain) return true;
-        const { cx, cz } = chunkOf({ x, z });
-        return terrain.available.has(chunkKey(cx, cz));
-      }, blocked, fittedFloorAt));
-      colliders.addDynamic(crowd.colliderSource);
-    })
-    .finally(() => game.events.emit("loadProgress", { done: 1, total: 1 }));
-  void loadPathChunks(scene, heightAt).then((layer) => { if (layer) streamer?.addLayer(layer); });
-  void loadLamps(scene, heightAt, colliders).then((l) => { if (l) game.add(l.system); });
-  void loadStreetProps(scene, heightAt, colliders).then((s) => { if (s) game.add(s); });
-  void loadTrees(scene, heightAt, tierSettings(tier).lodMul, colliders).then((t) => { if (t) game.add(t); });
-  void loadGrass(scene, heightAt).then((g) => { if (g) game.add(g); });
-  void loadAmbientLife(scene, heightAt ?? (() => 0), () => walker.body.position, () => time.hour).then((a) => game.add(a));
-});
+  const [buildings, paths, lamps, props, trees, grass, ambient, map] = await Promise.all([
+    startupAsset("buildings", loadBuildingChunks(scene, groundAt, (b) => discovery.setBuildings(b), (key, doors) => buildingAccess.setChunk(key, doors),
+      (obstacles, surfaces) => { blocked = obstacles; fittedFloorAt = surfaces; })),
+    startupAsset("paths", loadPathChunks(scene, heightAt)),
+    startupAsset("lamps", loadLamps(scene, heightAt, colliders)),
+    startupAsset("street props", loadStreetProps(scene, heightAt, colliders)),
+    startupAsset("trees", loadTrees(scene, heightAt, tierSettings(tier).lodMul, colliders)),
+    startupAsset("grass", loadGrass(scene, heightAt)),
+    startupAsset("ambient life", loadAmbientLife(scene, groundAt, () => walker.body.position, () => time.hour)),
+    terrain ? startupAsset("map", MapData.load(terrain.available)) : null,
+  ]);
+
+  if (terrain) {
+    const layers = [terrain.layer, buildings, paths].filter((layer) => layer !== null);
+    streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, layers));
+    game.add(new SafeGround(walker, terrain.available, terrain.heightAt));
+    if (map) { mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }
+  }
+  game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
+  game.add(new Drone(scene, game.events, input, walker, groundAt));
+  game.add(new Rides(scene, input, walker, SPAWN, groundAt));
+  const crowd = game.add(new Crowd(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, colliders, (x, z) => {
+    if (!terrain) return true;
+    const { cx, cz } = chunkOf({ x, z });
+    return terrain.available.has(chunkKey(cx, cz));
+  }, blocked, fittedFloorAt));
+  colliders.addDynamic(crowd.colliderSource);
+  for (const system of [lamps?.system, props, trees, grass, ambient]) if (system) game.add(system);
+  progress(2);
+
+  await game.warmUp(() => (streamer?.areaReady ?? true) && (grass?.ready ?? true));
+  if (terrain) ground.dispose();
+  startupComplete = true;
+  startTitleTour();
+  progress(3);
+}
+
 game.start();
+void prepareWorld().catch((error: unknown) => {
+  console.error("Could not prepare the starting area", error);
+  startupComplete = true;
+  startTitleTour();
+  progress(3);
+});

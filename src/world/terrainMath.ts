@@ -74,9 +74,36 @@ export function terrainColor(
   return out;
 }
 
-/** 0 green .. 1 brown: the shared noise that browns both the lawn and the grass tufts, so they match. Wraps every 240 m. */
-export function brownAmount(x: number, z: number): number {
+export function lawnDirtNoise(x: number, z: number): number {
+  const { dirtScale, dirtOffset } = CONFIG.terrainLook;
+  return patchNoise(x * dirtScale + dirtOffset[0], z * dirtScale + dirtOffset[1]);
+}
+
+/** Color multipliers over the base lawn texture. Blades use the same tint at their roots. */
+export function lawnTint(x: number, z: number, normalY: number, dirtNoise: number): [number, number, number] {
+  const scale = CONFIG.ground.patchScale, look = CONFIG.terrainLook, terrain = CONFIG.terrain;
+  const patch = 1 + (patchNoise(x * scale, z * scale) - 0.5) * look.patchVariation;
+  const tint = terrainColor(patch, normalY, dirtNoise, look, terrain.color);
+  const wear = brownAmount(x, z) * terrain.brownMix;
+  for (let i = 0; i < tint.length; i++) {
+    const worn = terrain.brown[i]! / terrain.color[i]! * patch;
+    tint[i] = tint[i]! + (worn - tint[i]!) * wear;
+  }
+  return tint;
+}
+
+/** 0 green .. 1 worn: broad patches that wrap every 240 m. */
+function brownAmount(x: number, z: number): number {
   const G = CONFIG.grass, u = ((x / 240) % 1 + 1) % 1, v = ((z / 240) % 1 + 1) % 1;
   const bn = 0.6 * tileNoise(u, v, G.brownScale, G.seed + 5) + 0.4 * tileNoise(u, v, G.brownScale * 4, G.seed + 6);
   return Math.min(1, Math.max(0, (bn - G.brownAt) / G.brownSoft));
+}
+
+/** Cheap smooth value noise in 0..1, used for large grass patches. */
+function patchNoise(x: number, z: number): number {
+  const h = (ix: number, iz: number) => { const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453; return n - Math.floor(n); };
+  const fx = x - Math.floor(x), fz = z - Math.floor(z), ix = Math.floor(x), iz = Math.floor(z);
+  const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+  const a = h(ix, iz), b = h(ix + 1, iz), c = h(ix, iz + 1), d = h(ix + 1, iz + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }

@@ -350,4 +350,10 @@ export const VIEWS: View[] = [
   { name: "main-fit-west-houses", pos: [-430, 71, -337], target: [-334, 7, -240] },
   { name: "main-fit-central-houses", pos: [-121, 56, -174], target: [-187, 7, -107] },
   // shortcut: no scooter view yet, add it when the scooter lands in Phase 3.
+  { name: "grass-close", pos: [-6.6, 0.45, -66.8], target: [-10, 0.12, -65.5], hour: 12 },
+  { name: "grass-mid", pos: [0, 2, -70], target: [-16, 0.15, -55], hour: 11 },
+  { name: "grass-far", pos: [10, 22, -88], target: [-12, 0, -56], hour: 11 },
+  { name: "grass-lawn-morning", pos: [-88.1, 3.3, -55.3], target: [-81.3, 0.15, -49.3], hour: 11.52 },
+  { name: "grass-lawn-afternoon", pos: [-88.1, 3.3, -55.3], target: [-81.3, 0.15, -49.3], hour: 17.08 },
+  { name: "grass-lawn-path", pos: [-5.5, 1.25, -69], target: [-12, 0.1, -65], hour: 11.52 },
 ];

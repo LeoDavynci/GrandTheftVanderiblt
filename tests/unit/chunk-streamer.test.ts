@@ -27,6 +27,14 @@ describe("planStreaming", () => {
     expect(p.unload).toEqual([{ cx: 5, cz: 0 }]);
     expect(p.load.some((c) => c.cx === 4 && c.cz === 0)).toBe(false);
   });
+  it("keeps the returning player's loaded area while the title camera tours a distant area", () => {
+    const loaded = set([0, 0], [3, 0], [4, 0]);
+    const center = { cx: -8, cz: 0 };
+    const touring = planStreaming(center, loaded, null, { ...opts, retainedCenter: { cx: 0, cz: 0 } });
+    expect(touring.unload).toEqual([{ cx: 4, cz: 0 }]);
+    const playable = planStreaming(center, loaded, null, opts);
+    expect(playable.unload).toHaveLength(3);
+  });
   it("only loads chunks that exist, and handles negative ids", () => {
     const p = planStreaming({ cx: -1, cz: -1 }, new Set(), set([-1, -1], [-2, -1]), { ...opts, maxLoads: 10 });
     expect(p.load.map((c) => chunkKey(c.cx, c.cz)).sort()).toEqual(["-1,-1", "-2,-1"]);

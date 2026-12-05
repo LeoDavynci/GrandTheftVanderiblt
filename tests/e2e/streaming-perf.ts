@@ -13,13 +13,14 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 await page.addInitScript("window.__name = (f) => f;");
+await page.addInitScript(() => { HTMLCanvasElement.prototype.requestPointerLock = async () => {}; });
 const errors: string[] = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("framenavigated", (f) => { if (f === page.mainFrame()) console.log("navigated", f.url()); });
 page.on("console", (m) => { const t = m.text(); if (/reload|optimiz|error/i.test(t)) console.log("console", m.type(), t.slice(0, 160)); });
 await page.goto("http://localhost:5196/");
 await page.waitForFunction(() => !!(window as unknown as { streamerStats?: () => unknown }).streamerStats?.(), undefined, { timeout: 60_000 });
-await page.waitForTimeout(3000); // let startup work finish
+await page.getByRole("button", { name: "PLAY", exact: true }).click({ timeout: 90_000 });
 
 const result = await page.evaluate(async (speed) => {
   const w = window as unknown as Record<string, any>;
