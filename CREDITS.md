@@ -22,6 +22,7 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Zeppos College and West End Tower geometry, including the bell | Original procedural modeling, based on the supplied floor plans and photos, OpenStreetMap, USGS LiDAR and exterior reference imagery | Project source |
 | Zeppos College and West End Tower study imagery (local reference archive) | User-supplied photos and Google Maps captures, Vanderbilt University, David M. Schwarz Architects, HASTINGS Architecture, Bybee Stone | Respective source rights |
 
+| Tree foliage bundle masks and overlap shading | Original procedural game texture | Project source |
 | Reference photos (not shipped, study only) | Wikimedia Commons, see data/reference/ATTRIBUTION.md | Public domain, CC0, CC BY, CC BY-SA per file |
 
 Add one row per model, texture, sound, and font.

@@ -28,18 +28,23 @@ const hash = (i: number) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453
 
 // Meshes are built unit sized (tree: height 1, crown radius 1) and scaled per instance.
 let uid = 0;
-function paint(m: Mesh, [r, g, b]: [number, number, number]): Mesh {
+function paint(m: Mesh, [r, g, b]: Rgb, alpha = 1): Mesh {
   const n = m.getTotalVertices();
   const c: number[] = [];
-  for (let i = 0; i < n; i++) c.push(r, g, b, 1);
+  for (let i = 0; i < n; i++) c.push(r, g, b, alpha);
   m.setVerticesData(VertexBuffer.ColorKind, c);
   return m;
 }
-function merged(parts: Mesh[], name: string, mat: StandardMaterial): Mesh {
+function merged(parts: Mesh[], name: string, mat: StandardMaterial, preserveNormalsFor?: Mesh): Mesh {
+  if (CONFIG.trees.flat && preserveNormalsFor) {
+    for (const part of parts) {
+      if (part !== preserveNormalsFor) part.convertToFlatShadedMesh();
+    }
+  }
   const m = Mesh.MergeMeshes(parts, true, true, undefined, false, false) as Mesh;
   m.name = name + uid++;
   m.material = mat;
-  if (CONFIG.trees.flat) m.convertToFlatShadedMesh(); // faceted, painterly crowns
+  if (CONFIG.trees.flat && !preserveNormalsFor) m.convertToFlatShadedMesh();
   return m;
 }
 function levelMaterial(scene: Scene): StandardMaterial {
@@ -48,33 +53,15 @@ function levelMaterial(scene: Scene): StandardMaterial {
   return mat; // diffuse stays white: vertex color times instance color gives the final tint
 }
 
-// A crown blob: a sphere with rough, deterministic radial lumps and a baked light-to-dark gradient from top to bottom.
-function crownBlob(scene: Scene, dx: number, dy: number, dz: number, w: number, h: number, seg: number, seed: number, rough: number, leaf: Rgb): Mesh {
-  const c = MeshBuilder.CreateSphere("c", { diameterX: w, diameterZ: w, diameterY: h, segments: seg }, scene);
-  const pos = c.getVerticesData(VertexBuffer.PositionKind)!;
-  const col: number[] = [];
-  for (let i = 0; i < pos.length; i += 3) {
-    const k = 1 + rough * (hash(seed + pos[i]! * 31 + pos[i + 1]! * 17 + pos[i + 2]! * 13) - 0.5);
-    pos[i] = pos[i]! * k + dx; pos[i + 1] = pos[i + 1]! * k + dy; pos[i + 2] = pos[i + 2]! * k + dz;
-    const t = Math.min(1, Math.max(0, (pos[i + 1]! - (dy - h / 2)) / h)); // 0 at the underside, 1 at the top
-    const shade = CONFIG.trees.flat ? (t > 0.5 ? 1.12 : 0.8) : 0.68 + 0.52 * Math.sqrt(t) + 0.04 * (hash(seed * 5 + pos[i]! * 7 + pos[i + 2]! * 3) - 0.5); // flat: two tones, lit top and shaded underside // dark underside, lit top, light clumping
-    col.push(leaf[0] * shade, leaf[1] * shade, leaf[2] * shade, 1);
-  }
-  c.setVerticesData(VertexBuffer.PositionKind, pos);
-  c.setVerticesData(VertexBuffer.ColorKind, col);
-  return c;
-}
-
-/** Leaf crown: `n` rosette clusters spread through the crown ellipsoid, each a fan of flat pointed leaf cards. Clusters differ in size (0.6x to 1.7x) and in shade (four flat tones, lighter toward the top, dark inside). One mesh, normals up so leaves light as a flat tone. */
-function leafCrown(scene: Scene, n: number, per: number, seed: number, leaf: Rgb): Mesh {
+/** Fallback rounded crown using small, fixed leaf cards. */
+function leafCrown(scene: Scene, n: number, per: number, seed: number, leaf: Rgb, volume: CrownVolume): Mesh {
   const K = CONFIG.trees.clumps, Lf = CONFIG.trees.leaves;
   const pos: number[] = [], col: number[] = [], nor: number[] = [], idx: number[] = [];
   for (let i = 0; i < n; i++) {
     const ny = ((i + 0.5) / n) * 2 - 1, ring = Math.sqrt(1 - ny * ny), phi = i * 2.39996 + seed, f = 0.4 + 0.6 * hash(seed + i * 7.3);
     const cx = Math.cos(phi) * ring * K.rx * f, cz = Math.sin(phi) * ring * K.rx * f, cy = K.cy + ny * K.ry * f;
     const size = Lf.len * (0.6 + 1.1 * hash(seed + i * 3.1) ** 1.4); // different size per cluster
-    const t = (ny + 1) / 2, ti = Math.floor(Math.min(0.999, Math.max(0, t * 0.8 + 0.1 + (hash(seed + i * 5.9) - 0.5) * 0.9)) * Lf.tones.length); // different shade per cluster
-    const tone = Lf.tones[ti]!;
+    const normal = crownNormal(cx, cy, cz, volume);
     const m = Math.max(4, per);
     for (let j = 0; j < m; j++) {
       // Leaves radiate over a ball (not a flat fan): directions spiral over the sphere, upper hemisphere weighted, so each cluster reads as a round lump.
@@ -84,12 +71,11 @@ function leafCrown(scene: Scene, n: number, per: number, seed: number, leaf: Rgb
       const roll = (hash(seed + i * 41 + j * 17) - 0.5) * 2 * Lf.roll, cr = Math.cos(roll), sr = Math.sin(roll); // random roll about the leaf axis tilts the card out of the horizontal
       const wx = cr * w0x + sr * (-dy * w0z), wy = sr * (dz * w0x - dx * w0z), wz = cr * w0z + sr * (dy * w0x); // w = cr*w0 + sr*(d x w0)
       const s = (0.85 + 0.3 * hash(seed + i * 19 + j * 7)) * size, ys = Lf.squash; // ys: the tree is stretched vertically at draw time, so squash the ball to stay round
-      const shade = tone * (0.72 + 0.32 * (yy + 0.35) / 1.35 + 0.1 * (hash(seed + i * 23 + j * 11) - 0.5)); // lit top, shaded underside inside every cluster
       const base = pos.length / 3;
       for (const [u, v] of [[0, 0], [0.28, -0.5], [0.28, 0.5], [0.72, -0.5], [0.72, 0.5], [1, 0]] as const) {
         pos.push(cx + dx * u * s + wx * v * s, cy + (dy * u * s + wy * v * s) * ys, cz + dz * u * s + wz * v * s);
-        col.push(leaf[0] * shade, leaf[1] * shade, leaf[2] * shade, 1);
-        nor.push(0, 1, 0);
+        col.push(...leaf, CONFIG.foliage.staticLeafAlpha);
+        nor.push(...normal);
       }
       idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2, base + 2, base + 3, base + 4, base + 3, base + 5, base + 4);
     }
@@ -100,33 +86,99 @@ function leafCrown(scene: Scene, n: number, per: number, seed: number, leaf: Rgb
   return mesh;
 }
 
-/** Camera-facing crown: flat six-pointed stars (six long ovals radiating from the center) scattered through the shape's ellipsoid lobes, in proportion to lobe volume. Each vertex keeps its star center in position, its offset in uv (0.5 + 0.5 * offset in radii) and the star radius in color alpha (below 1 marks a star), so the vertex shader can turn every star to face the camera. */
-function billboardCrown(scene: Scene, n: number, seed: number, leaf: Rgb, shape: TreeShape, RIM = 6): Mesh { // RIM: outline points per petal, fewer for the mid level
-  const K = CONFIG.trees.clumps, Lf = CONFIG.trees.leaves;
+type ClumpPoint = [number, number];
+
+function bundleCard(detailed: boolean) {
+  const A = CONFIG.trees.clumps.atlas;
+  const rim = detailed ? A.rim : A.midRim;
+  const outer = Array.from({ length: rim }, (_, i): ClumpPoint => {
+    const angle = i * 2 * Math.PI / rim;
+    return [Math.cos(angle), Math.sin(angle)];
+  });
+  const vertices: ClumpPoint[] = [[0, 0]];
+  if (detailed) {
+    for (const [x, y] of outer) vertices.push([x * A.innerRing, y * A.innerRing]);
+  }
+  vertices.push(...outer);
+  const indices: number[] = [];
+  for (let i = 0; i < rim; i++) {
+    const a = 1 + i, b = 1 + (i + 1) % rim;
+    indices.push(0, a, b);
+    if (detailed) indices.push(a, a + rim, b + rim, a, b + rim, b);
+  }
+  return { vertices, indices };
+}
+
+/** Even directions for the groups within a lobe and the clumps around each group. */
+function crownDirection(i: number, count: number, spin: number): [number, number, number] {
+  const y = ((i + 0.5) / count) * 2 - 1;
+  const ring = Math.sqrt(1 - y * y), angle = i * 2.39996 + spin;
+  return [Math.cos(angle) * ring, y, Math.sin(angle) * ring];
+}
+
+function mainLimbTip(x: number, y: number, z: number): Vector3 {
+  const reach = CONFIG.trees.trunk.lobeReach;
+  return new Vector3(x * reach, y, z * reach);
+}
+
+/** Enlarge the bundles beside their supporting limb and trunk. */
+export function barkClumpScale(x: number, y: number, z: number, trunkHeight: number, tip: { x: number; y: number; z: number }): number {
+  const K = CONFIG.trees.clumps;
+  const branchY = tip.y - trunkHeight, heightFromFork = y - trunkHeight;
+  const lengthSquared = tip.x ** 2 + branchY ** 2 + tip.z ** 2;
+  const fraction = lengthSquared > 0 ? (x * tip.x + heightFromFork * branchY + z * tip.z) / lengthSquared : 0;
+  const along = Math.min(1, Math.max(0, fraction));
+  const limbDistance = Math.hypot(x - along * tip.x, heightFromFork - along * branchY, z - along * tip.z);
+  const trunkDistance = Math.hypot(x, y - Math.min(trunkHeight, Math.max(0, y)), z);
+  const fill = Math.max(0, 1 - Math.min(limbDistance, trunkDistance) / K.barkFillRadius);
+  return 1 + K.barkFillBoost * fill * fill * (3 - 2 * fill);
+}
+
+/** A crown is a set of camera-facing clumps, with the radius in color alpha and offsets in UV. */
+function billboardCrown(scene: Scene, seed: number, leaf: Rgb, shape: TreeShape, volume: CrownVolume, detailed: boolean): Mesh {
+  const K = CONFIG.trees.clumps;
+  const n = detailed ? K.near : K.mid;
+  const { uvTilePadding, variants } = K.atlas;
   const pos: number[] = [], col: number[] = [], nor: number[] = [], idx: number[] = [], uv: number[] = [];
-  const semiL = K.petalLen / 2, semiW = K.petalWidth / 2, total = shape.lobes.reduce((a, l) => a + l[3] * l[3] * l[4], 0);
+  const { vertices, indices } = bundleCard(detailed);
+  const total = shape.lobes.reduce((a, l) => a + l[3] * l[3] * l[4], 0);
   shape.lobes.forEach(([lx, ly, lz, rx, ry], j) => {
-    const cnt = Math.max(10, Math.round(n * (rx * rx * ry) / total)), sj = seed + j * 101;
-    for (let i = 0; i < cnt; i++) {
-      const ny = ((i + 0.5) / cnt) * 2 - 1, ring = Math.sqrt(1 - ny * ny), phi = i * 2.39996 + sj, f = 0.4 + K.reach * hash(sj + i * 7.3) ** K.inward; // reach keeps the outermost stars inside the lobe so none float
-      const cx = lx + Math.cos(phi) * ring * rx * f, cz = lz + Math.sin(phi) * ring * rx * f, cy = ly + ny * ry * f;
-      const size = K.size * (0.9 + 0.6 * hash(sj + i * 3.1) ** 1.4) * (1 + K.coreBoost * ((1 - f) / 0.6) ** 2), spin = hash(sj + i * 11) * Math.PI; // stars grow toward the lobe core (f 0.4 at the core, 1 at the rim)
-      const t = Math.min(1, Math.max(0, (cy - 0.2) / 0.9)), tone = Lf.tones[Math.floor(Math.min(0.999, Math.max(0, t * 0.8 + 0.1 + (hash(sj + i * 5.9) - 0.5) * 0.9)) * Lf.tones.length)]!;
-      const dry = hash(sj + i * 29.3) < K.brownFrac ? K.brownMix * (0.5 + 0.5 * hash(sj + i * 37.1)) : 0, lc = leaf.map((v, c) => v + (K.brown[c]! - v) * dry); // some stars turn toward brown
-      for (let h = 0; h < 6; h++) {
-        const pa = spin + h * Math.PI / 3, dx = Math.cos(pa), dy = Math.sin(pa), hs = tone * (0.92 + 0.16 * hash(sj + i * 13 + h * 5.3)), base = pos.length / 3;
-        const vert = (u: number, w: number) => { // u along the petal, w across it
-          const ox = dx * u - dy * w, oy = dy * u + dx * w, shade = hs * (0.82 + 0.28 * (oy + 1) / 2); // lit top, shaded underside
-          pos.push(cx + ox * size, cy + oy * size, cz); nor.push(0, 1, 0); uv.push(0.5 + ox * 0.5, 0.5 + oy * 0.5);
-          col.push(lc[0]! * shade, lc[1]! * shade, lc[2]! * shade, size);
-        };
-        vert(semiL, 0); // oval center, then the rim
-        for (let k = 0; k < RIM; k++) {
-          const a = (k / RIM) * Math.PI * 2;
-          vert(semiL + Math.cos(a) * semiL, Math.sin(a) * semiW);
-          idx.push(base, base + 1 + k, base + 1 + ((k + 1) % RIM));
-        }
+    const share = rx * rx * ry / total, lobeSeed = seed + j * 101;
+    const tip = mainLimbTip(lx, ly, lz);
+    const count = Math.max(10, Math.round(n * share));
+    const groupCount = Math.max(K.minGroups, Math.round(K.groups * share));
+    const [minReach, maxReach] = K.groupReach;
+    const groups = Array.from({ length: groupCount }, (_, group) => {
+      const key = lobeSeed + group * 71;
+      const [x, y, z] = crownDirection(group, groupCount, lobeSeed);
+      const reach = group === 0 ? 0 : minReach + (maxReach - minReach) * hash(key + 5);
+      return { x: x * reach, y: y * reach, z: z * reach };
+    });
+    for (let i = 0; i < count; i++) {
+      const groupIndex = i % groupCount, group = groups[groupIndex]!;
+      const member = Math.floor(i / groupCount), key = lobeSeed + i * 31.7;
+      const members = Math.ceil((count - groupIndex) / groupCount);
+      const [dx, dy, dz] = crownDirection(member, members, lobeSeed + groupIndex * 7);
+      const spread = K.groupSpread * Math.cbrt(hash(key + 7));
+      const ny = group.y + dy * spread;
+      const cx = lx + (group.x + dx * spread) * rx;
+      const cy = ly + ny * ry;
+      const cz = lz + (group.z + dz * spread) * rx;
+      const [minSize, maxSize] = K.sizeRange;
+      const barkScale = barkClumpScale(cx, cy, cz, shape.trunkH, tip);
+      const size = (minSize + (maxSize - minSize) * hash(key + 3)) * barkScale * (detailed ? 1 : K.midSizeMul);
+      const normal = crownNormal(cx, cy, cz, volume);
+      const tile = Math.floor(hash(key + 41) * variants);
+      const base = pos.length / 3;
+      for (const [ox, oy] of vertices) {
+        pos.push(cx + ox * size, cy + oy * size, cz);
+        nor.push(...normal);
+        // The integer part selects the atlas tile while the fraction locates the vertex in the bundle.
+        const u = uvTilePadding + (0.5 + ox * 0.5) * (1 - 2 * uvTilePadding);
+        uv.push(tile + u, 0.5 + oy * 0.5);
+        col.push(...leaf, size);
       }
+      for (const offset of indices) idx.push(base + offset);
     }
   });
   const mesh = new Mesh("leafCrown", scene), vd = new VertexData();
@@ -143,16 +195,16 @@ function limb(scene: Scene, a: Vector3, b: Vector3, d0: number, d1: number, tess
   return paint(c, TRUNK);
 }
 
-/** A thick tapered trunk, then one limb from its top to each crown lobe and two twigs reaching into the lobe. `full` false is the cheap mid-distance version: trunk and main limbs only. */
-function branchedTrunk(scene: Scene, shape: TreeShape, full = true): Mesh[] {
-  const T = CONFIG.trees.trunk, top = new Vector3(0, shape.trunkH, 0), tess = full ? 7 : 5;
-  const t = MeshBuilder.CreateCylinder("t", { height: shape.trunkH, diameterTop: T.top, diameterBottom: T.bottom, tessellation: tess }, scene);
-  t.position.y = shape.trunkH / 2; t.bakeCurrentTransformIntoVertices();
-  const out = [full ? paintBark(t) : paint(t, TRUNK)];
+/** Keep one main limb per lobe, adding twigs at close range. */
+function branchedTrunk(scene: Scene, shape: TreeShape, detailed = true): Mesh[] {
+  const T = CONFIG.trees.trunk, top = new Vector3(0, shape.trunkH, 0);
+  const tess = detailed ? 7 : CONFIG.trees.proxy.midTrunkSides;
+  const trunk = trunkMesh(scene, shape.trunkH, tess);
+  const out = [detailed ? paintBark(trunk) : paint(trunk, TRUNK)];
   shape.lobes.forEach(([lx, ly, lz, rx], j) => {
-    const end = new Vector3(lx * 0.85, ly, lz * 0.85);
+    const end = mainLimbTip(lx, ly, lz);
     out.push(limb(scene, top, end, T.limb, T.limb * 0.35, tess));
-    if (!full) return;
+    if (!detailed) return;
     for (let k = 0; k < 2; k++) {
       const a = hash(j * 17 + k * 5 + shape.trunkH * 50) * Math.PI * 2, from = Vector3.Lerp(top, end, 0.55 + 0.1 * k);
       out.push(limb(scene, from, new Vector3(lx + Math.cos(a) * rx * 0.55, ly + 0.05 * (k ? 1 : -1), lz + Math.sin(a) * rx * 0.55), T.limb * 0.5, T.limb * 0.15, 4));
@@ -180,7 +232,7 @@ function coneTier(scene: Scene, baseY: number, h: number, d: number, tess: numbe
   const pos = c.getVerticesData(VertexBuffer.PositionKind)!, col: number[] = [];
   for (let i = 0; i < pos.length; i += 3) {
     const u = Math.min(1, Math.max(0, (pos[i + 1]! - baseY) / h)), k = CONFIG.trees.flat ? (u > 0.5 ? 1.08 : 0.78) : 0.55 + 0.55 * u;
-    col.push(r * k, g * k, b * k, 1);
+    col.push(r * k, g * k, b * k, CONFIG.foliage.staticLeafAlpha);
   }
   c.setVerticesData(VertexBuffer.ColorKind, col);
   return c;
@@ -202,26 +254,97 @@ function coniferLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
   ];
 }
 
-function treeLevels(scene: Scene, mat: StandardMaterial, leaf: Rgb = LEAF[0]!, tag = "", shapeIdx = 0): Mesh[] {
-  const shape = CONFIG.trees.shapes[shapeIdx]!;
-  const part = (tess: number, seg: number) => {
-    const t = MeshBuilder.CreateCylinder("t", { height: 0.45, diameterTop: 0.05, diameterBottom: 0.09, tessellation: tess, subdivisions: seg > 4 ? 4 : 1 }, scene);
-    t.position.y = 0.225; t.bakeCurrentTransformIntoVertices();
-    // Three overlapping lumps read as a crown, a single ellipsoid reads as a balloon.
-    const blobs = seg > 4
-      ? [crownBlob(scene, 0, 0.68, 0, 1.5, 0.62, seg, 1, 0.16, leaf), crownBlob(scene, 0.45, 0.6, 0.25, 1.1, 0.5, seg, 2, 0.18, leaf), crownBlob(scene, -0.4, 0.62, -0.3, 1.2, 0.52, seg, 3, 0.18, leaf)]
-      : [paint(MeshBuilder.CreateSphere("c", { diameterX: 2, diameterZ: 2, diameterY: 0.7, segments: seg }, scene), leaf)];
-    if (seg <= 4) { blobs[0]!.position.y = 0.65; blobs[0]!.bakeCurrentTransformIntoVertices(); }
-    return [seg > 4 ? paintBark(t) : paint(t, TRUNK), ...blobs];
+interface CrownVolume {
+  center: Rgb;
+  radii: Rgb;
+}
+
+function crownVolume(shape: TreeShape): CrownVolume {
+  const { reach, radiusPad, heightPad } = CONFIG.trees.proxy;
+  const { lobes } = shape;
+  const xs = lobes.map(([x, , , radius]) => [x - radius * reach, x + radius * reach] as const);
+  const ys = lobes.map(([, y, , , radius]) => [y - radius * reach, y + radius * reach] as const);
+  const zs = lobes.map(([, , z, radius]) => [z - radius * reach, z + radius * reach] as const);
+  const fit = (intervals: readonly (readonly [number, number])[], padding: number) => {
+    const lo = Math.min(...intervals.map(([min]) => min)), hi = Math.max(...intervals.map(([, max]) => max));
+    return [(lo + hi) / 2, (hi - lo) / 2 + padding] as const;
   };
-  const cone = MeshBuilder.CreateCylinder("k", { height: 0.8, diameterTop: 0, diameterBottom: 2, tessellation: 5 }, scene);
-  cone.position.y = 0.5; cone.bakeCurrentTransformIntoVertices();
-  if (CONFIG.trees.flat) { // volumetric: leaf clumps in the near and mid levels, the cone stays as the far impostor
-    const K = CONFIG.trees.clumps, seed = tag.length * 5 + 1 + shapeIdx * 17;
-    const crown = (n: number, per: number, rim = 6) => CONFIG.trees.billboard ? billboardCrown(scene, n, seed, leaf, shape, rim) : leafCrown(scene, n, per, seed, leaf);
-    return [merged([...branchedTrunk(scene, shape), crown(K.near, CONFIG.trees.leaves.perNear)], "treeL0_" + tag, mat), merged([...branchedTrunk(scene, shape, false), crown(K.mid, CONFIG.trees.leaves.perMid, 4)], "treeL1_" + tag, mat), merged([paint(cone, leaf)], "treeL2_" + tag, mat)];
+  const [x, rx] = fit(xs, radiusPad), [y, ry] = fit(ys, heightPad), [z, rz] = fit(zs, radiusPad);
+  return { center: [x, y, z], radii: [rx, ry, rz] };
+}
+
+/** Sample the same ellipsoid normal for close bundles and the solid canopy. */
+function crownNormal(x: number, y: number, z: number, volume: CrownVolume): Rgb {
+  const [cx, cy, cz] = volume.center, [rx, ry, rz] = volume.radii;
+  return [(x - cx) / (rx * rx), (y - cy) / (ry * ry) + CONFIG.trees.proxy.lightLift / ry, (z - cz) / (rz * rz)];
+}
+
+function solidCrown(scene: Scene, shape: TreeShape, volume: CrownVolume, subdivisions: number, seed: number, leaf: Rgb, fuzzy = false): Mesh {
+  const mesh = MeshBuilder.CreateIcoSphere("crown", { radius: 1, subdivisions, flat: false }, scene);
+  const pos = mesh.getVerticesData(VertexBuffer.PositionKind)!;
+  const nor = mesh.getVerticesData(VertexBuffer.NormalKind)!;
+  const [cx, cy, cz] = volume.center, [rx, ry, rz] = volume.radii;
+  const P = CONFIG.trees.proxy;
+  const lobes = shape.lobes.map(([lx, ly, lz, width, height]) => {
+    const horizontal = width * P.reach + P.radiusPad, vertical = height * P.reach + P.heightPad;
+    const tx = (cx - lx) / horizontal, ty = (cy - ly) / vertical, tz = (cz - lz) / horizontal;
+    return { horizontal, vertical, tx, ty, tz, c: tx * tx + ty * ty + tz * tz - 1 };
+  });
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i]!, y = pos[i + 1]!, z = pos[i + 2]!;
+    const vx = x * rx, vy = y * ry, vz = z * rz;
+    // A single connected shell follows the outer reach of the overlapping lobes.
+    let reach: number = P.coreRadius;
+    for (const { horizontal, vertical, tx, ty, tz, c } of lobes) {
+      const u = vx / horizontal, v = vy / vertical, w = vz / horizontal;
+      const a = u * u + v * v + w * w, b = u * tx + v * ty + w * tz;
+      const discriminant = b * b - a * c;
+      if (discriminant >= 0) reach = Math.max(reach, (-b + Math.sqrt(discriminant)) / a);
+    }
+    const wave = Math.sin(4 * x + 3 * z + seed) * Math.sin(5 * y - 2 * z);
+    const scale = 1 + (reach - 1) * P.lobeBlend + P.roughness * wave;
+    pos[i] = cx + vx * scale;
+    pos[i + 1] = cy + vy * scale * P.heightScale;
+    pos[i + 2] = cz + vz * scale;
+    const [nx, ny, nz] = crownNormal(pos[i]!, cy + vy * scale, pos[i + 2]!, volume);
+    nor[i] = nx;
+    nor[i + 1] = ny;
+    nor[i + 2] = nz;
   }
-  return [merged(part(6, 8), "treeL0_" + tag, mat), merged(part(4, 4), "treeL1_" + tag, mat), merged([paint(cone, leaf)], "treeL2_" + tag, mat)];
+  mesh.setVerticesData(VertexBuffer.PositionKind, pos);
+  mesh.setVerticesData(VertexBuffer.NormalKind, nor);
+  return paint(mesh, leaf, fuzzy ? CONFIG.foliage.proxyLeafAlpha : CONFIG.foliage.staticLeafAlpha);
+}
+
+function trunkMesh(scene: Scene, height: number, tessellation: number): Mesh {
+  const { top, bottom } = CONFIG.trees.trunk;
+  const mesh = MeshBuilder.CreateCylinder("t", { height, diameterTop: top, diameterBottom: bottom, tessellation }, scene);
+  mesh.position.y = height / 2;
+  mesh.bakeCurrentTransformIntoVertices();
+  return mesh;
+}
+
+export function treeLevels(scene: Scene, mat: StandardMaterial, variant: Variant = "green", tag = "", shapeIdx = 0): Mesh[] {
+  const T = CONFIG.trees, K = T.clumps;
+  const shape = T.shapes[shapeIdx]!, volume = crownVolume(shape);
+  const seed = tag.length * 5 + 1 + shapeIdx * 17;
+  const dry = variant === "green" ? K.brownFrac * K.brownMix * hash(seed + 28) : 0;
+  const base = variant === "green" ? LEAF[0]! : AUTUMN[variant];
+  const leaf = base.map((channel, i) => channel + (K.brown[i]! - channel) * dry) as Rgb;
+  const crown = (detailed: boolean) => {
+    const subdivisions = detailed ? T.proxy.closeSubdivisions : T.proxy.midSubdivisions;
+    if (!T.flat) return solidCrown(scene, shape, volume, subdivisions, seed, leaf);
+    if (T.billboard) return billboardCrown(scene, seed, leaf, shape, volume, detailed);
+    return leafCrown(scene, detailed ? K.near : K.mid, T.leaves.perNear, seed, leaf, volume);
+  };
+  const near = crown(true), mid = crown(false);
+  const far = solidCrown(scene, shape, volume, T.proxy.farSubdivisions, seed, leaf, true);
+  const trunkHeight = Math.max(shape.trunkH, volume.center[1]);
+  return [
+    merged([...branchedTrunk(scene, shape), near], "treeL0_" + tag, mat, near),
+    merged([...branchedTrunk(scene, shape, false), mid], "treeL1_" + tag, mat, mid),
+    merged([paint(trunkMesh(scene, trunkHeight, T.proxy.farTrunkSides), TRUNK), far], "treeL2_" + tag, mat, far),
+  ];
 }
 
 function benchLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
@@ -276,6 +399,12 @@ export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = ()
   return { matrices: m, colors: c };
 }
 
+/** Quality scales the detailed radius and draw limit. The solid crown has a fixed world distance. */
+export function treeLodDistances(lodMul: number): [number, number, number] {
+  const [detail, singleCrown, limit] = CONFIG.props.treeLodFar;
+  return [detail * lodMul, singleCrown, limit * lodMul];
+}
+
 export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, colliders?: Colliders): Promise<System | null> {
   let data: TreesJson;
   try {
@@ -301,14 +430,14 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage"), benchMat = levelMaterial(scene);
   let clock = 0;
   const sets: InstanceSet[] = [];
-  const opts = { farDist: p.treeLodFar.map((d) => d * lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
+  const opts = { farDist: treeLodDistances(lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
   const broad = data.trees.filter((t) => treeSpecies(t) === "broad");
   const groups: [typeof broad, Species, Variant, number][] = [];
   for (const v of ["green", "yellow", "gold", "orange", "red"] as const) CONFIG.trees.shapes.forEach((_, si) => groups.push([broad.filter((t) => treeVariant(t) === v && treeShape(t) === si), "broad", v, si]));
   for (const [list, species, variant, si] of groups) {
     if (!list.length) continue;
     const { matrices, colors } = treeInstances(list, heightAt, species, variant);
-    const levels = species === "conifer" ? coniferLevels(scene, mat) : variant === "green" ? treeLevels(scene, mat, LEAF[0]!, "g" + si, si) : treeLevels(scene, mat, AUTUMN[variant], variant + "_" + si, si);
+    const levels = species === "conifer" ? coniferLevels(scene, mat) : treeLevels(scene, mat, variant, variant === "green" ? "g" + si : variant + "_" + si, si);
     sets.push(new InstanceSet(scene, levels, matrices, colors, opts));
   }
   if (data.benches.length) {

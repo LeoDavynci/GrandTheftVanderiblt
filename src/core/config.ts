@@ -146,15 +146,38 @@ export const CONFIG = {
     arcWall: { height: 0.9, thick: 0.5, segs: 16 },
   },
   trees: { flat: true, billboard: true,
-    trunk: { bottom: 0.14, top: 0.07, limb: 0.055 }, // unit-tree diameters: the trunk is thick and tapers, limbs start at its top
-    // Crown shapes picked by position by weight w. trunkH is where the limbs start, lobes are [x, y, z, radius, half height] ellipsoids the stars fill: round ball, tall column, flat umbrella, lumpy cluster, layered tiers.
+    trunk: { bottom: 0.14, top: 0.07, limb: 0.055, lobeReach: 0.85 }, // unit-tree diameters: the trunk is thick and tapers, limbs start at its top
+    // Crown shapes picked by position by weight w. trunkH is where the limbs start, lobes are [x, y, z, radius, half height] ellipsoids the clumps fill: round ball, tall column, flat umbrella, lumpy cluster, layered tiers.
     shapes: [
       { w: 0.26, trunkH: 0.3, lobes: [[0, 0.62, 0, 1, 0.55]] },
       { w: 0.16, trunkH: 0.28, lobes: [[0, 0.4, 0, 0.62, 0.3], [0, 0.66, 0, 0.55, 0.3], [0, 0.9, 0, 0.4, 0.25]] },
       { w: 0.18, trunkH: 0.5, lobes: [[0, 0.78, 0, 1.05, 0.2], [0.7, 0.7, 0.2, 0.5, 0.18], [-0.65, 0.72, -0.3, 0.5, 0.18], [0.1, 0.7, -0.75, 0.45, 0.18]] },
       { w: 0.22, trunkH: 0.32, lobes: [[0.5, 0.55, 0.15, 0.55, 0.34], [-0.45, 0.6, 0.3, 0.55, 0.34], [0.05, 0.62, -0.5, 0.5, 0.32], [0, 0.88, 0.05, 0.5, 0.3]] },
       { w: 0.18, trunkH: 0.25, lobes: [[0, 0.34, 0, 0.95, 0.2], [0, 0.56, 0, 0.7, 0.2], [0, 0.78, 0, 0.45, 0.2], [0, 0.95, 0, 0.22, 0.12]] },
-    ] as readonly { w: number; trunkH: number; lobes: readonly (readonly [number, number, number, number, number])[] }[], clumps: { near: 320, mid: 100, rx: 1.0, ry: 0.55, cy: 0.62, size: 0.1, coreBoost: 3, reach: 0.35, inward: 1.5, brownFrac: 0.3, brownMix: 0.65, brown: [0.55, 0.4, 0.2] as const, petalLen: 0.5, petalWidth: 0.3 }, leaves: { perNear: 8, perMid: 6, len: 0.14, roll: 1.4, squash: 0.4, tones: [0.62, 0.82, 1.0, 1.22] as const }, // leaf-card crowns: cluster counts and crown ellipsoid; leaves per cluster, leaf length in unit-tree space, vertical squash of each ball, flat shade tones // volumetric crowns: many small faceted leaf clumps; near and mid counts, crown ellipsoid and clump radius in unit-tree space
+    ] as readonly { w: number; trunkH: number; lobes: readonly (readonly [number, number, number, number, number])[] }[], clumps: {
+      near: 300, mid: 90, midSizeMul: 1.36, rx: 1.0, ry: 0.55, cy: 0.62,
+      groups: 19, minGroups: 2, groupReach: [0.51, 0.64], groupSpread: 0.3,
+      sizeRange: [0.13, 0.20], barkFillRadius: 0.48, barkFillBoost: 0.55,
+      brownFrac: 0.3, brownMix: 0.65, brown: [0.55, 0.4, 0.2] as const,
+      leafRelief: 0.16,
+      lightingBlend: [0.52, 1.13], shadeFilter: [0.79, 0.92, 1.45], sunFilter: [1.28, 1.0, 0.87],
+      atlas: {
+        tileSize: 128, variants: 4, seed: 31, rim: 12, midRim: 10, innerRing: 0.54,
+        spokes: 8, leavesPerSpoke: 7, coreLeaves: 24, coreReach: 0.36,
+        spokeStart: 0.10, spokeReach: [0.54, 0.72], spokeJitter: 0.86, sideSpread: 0.28,
+        rimLeaves: 24, rimReach: [0.56, 0.79],
+        widthScale: [0.82, 0.97], leafLength: [0.18, 0.30], leafWidthRatio: [0.55, 0.71], leafTwist: 1.46,
+        alphaCut: 0.42, uvTilePadding: 0.05, overlapShade: 0.97, minOverlapShade: 0.91,
+        outline: [[0, -0.48], [0.30, -0.32], [0.48, -0.03], [0.31, 0.13], [0.145, 0.45], [-0.145, 0.45], [-0.31, 0.13], [-0.48, -0.03], [-0.30, -0.32]],
+      },
+    }, proxy: {
+      reach: 0.77, radiusPad: 0.15, heightPad: 0.055, roughness: 0.09, lightLift: 0.11,
+      coreRadius: 0.68, lobeBlend: 0.77, heightScale: 0.78,
+      grainCellsPerMeter: 3, grainShade: [0.87, 0.98],
+      fringeTilesPerMeter: 0.65, fringeFacing: [0.15, 0.66], fringeCut: 0.59,
+      closeSubdivisions: 4, midSubdivisions: 3, farSubdivisions: 2, midTrunkSides: 5, farTrunkSides: 3,
+    },
+    leaves: { perNear: 8, len: 0.14, roll: 1.4, squash: 0.4 }, // fallback leaf cards
     coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.2, lightFrac: 0.1, darkFrac: 0.1, buildingClearFrac: 0.9 }, // conifer when height/crownRadius and height pass these; color variant fractions
   // Window architecture per building family (src/world/facade.ts). Sizes in meters inside one bay by one floor cell.
   facadeStyles: {
@@ -263,7 +286,12 @@ export const CONFIG = {
   },
   foliage: {
     texSize: 64, texSeed: 7, texMin: 1, texMax: 1, uvScale: 5, // leaf speckle texture, tiles across each crown mesh uvScale times
-    fadeNear: 0.9, fadeFar: 4.5, // meters from the camera: foliage is fully dithered away inside fadeNear and solid beyond fadeFar
+    fadeNear: 0.9, fadeFar: 4.5, // meters from the camera for fully dithered and solid bark
+    shrinkNear: 3, shrinkFar: 4.1, // center-of-screen clump distance in meters for invisible and full size
+    shrinkEdgeStart: 0.55, shrinkEdgeFull: 0.88, // normalized screen distance from center, with 1 at the edge
+    shrinkEdgeRadius: 0.32, // maximum projected radius for foliage kept by the edge fade
+    staticLeafAlpha: 0.98, // reserved vertex marker above billboard radii and below the bark threshold
+    proxyLeafAlpha: 0.985, // marker for the distant crown's leaf-shaped fringe
     windAmp: 0.02, windSpeed: 1.6, windStart: 0.4, windFull: 1.0, // sway as a fraction of tree height, rad/s, local height (0..1) where bending starts and peaks
     charShadeLow: 0.8, charShadeHigh: 1.1, // baked per-part vertex shade, bottom to top of each body part
   },
@@ -293,7 +321,7 @@ export const CONFIG = {
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25 },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 1.5, maxAltitude: 120, range: 300, spawnAhead: 2, radius: 0.4 }, // range: max meters from the player, inside the streamed radius
   camera: { distance: { student: 3.0, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 70, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 },
-  time: { dayLengthMinutes: 24, startHour: 16 },
+  time: { dayLengthMinutes: 24, startHour: 10.5 },
   streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2 },
   ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], resolutionRange: [0.25, 1],
     minimapPx: 160, minimapRadiusM: 90, mapPxPerM: 0.55, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
@@ -328,5 +356,5 @@ export const CONFIG = {
     charge: { maxHoldSec: 1.2, minHeight: 2, maxHeight: 9, forwardBoost: 6 }, // full charge time s, jump height range m, forward speed added m/s
   },
   save: { key: "vandy-game-save-v1", intervalSec: 30 },
-  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [140, 280, 380], benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
+  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [48, 200, 380], benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
 } as const;

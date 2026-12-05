@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leafTextureData, tileNoise, windOffset, windPhase } from "../../src/world/foliageMaterial";
+import { clumpScale, leafTextureData, tileNoise, windOffset, windPhase } from "../../src/world/foliageMaterial";
 import { partShade } from "../../src/player/avatar";
 import { CONFIG } from "../../src/core/config";
 
@@ -15,6 +15,29 @@ describe("foliage", () => {
     expect(Math.max(...g)).toBeLessThanOrEqual(Math.ceil(255 * F.texMax));
     expect(Math.max(...g)).toBeGreaterThanOrEqual(Math.min(...g)); // storybook look: texMin = texMax gives a flat texture
     expect(d[1]).toBe(d[0]);
+  });
+  it("shrinks clumps smoothly as the camera approaches", () => {
+    const { shrinkNear: near, shrinkFar: far } = CONFIG.foliage;
+    expect(clumpScale(0, near, far)).toBe(0);
+    expect(clumpScale(near, near, far)).toBe(0);
+    expect(clumpScale(far, near, far)).toBe(1);
+    expect(clumpScale(far + 1, near, far)).toBe(1);
+    let previous = 0;
+    for (let i = 1; i <= 10; i++) {
+      const scale = clumpScale(near + (far - near) * i / 10, near, far);
+      expect(scale).toBeGreaterThan(previous);
+      previous = scale;
+    }
+  });
+  it("keeps nearby clumps at the edges while clearing the center", () => {
+    const { shrinkNear: near, shrinkFar: far, shrinkEdgeStart: start, shrinkEdgeFull: full } = CONFIG.foliage;
+    const dist = near / 2, transition = (start + full) / 2;
+    expect(clumpScale(dist, near, far, start, 0)).toBe(0);
+    expect(clumpScale(dist, near, far, transition, 0)).toBeCloseTo(0.5);
+    expect(clumpScale(dist, near, far, 0, -transition)).toBeCloseTo(0.5);
+    expect(clumpScale(dist, near, far, -full, full)).toBe(1);
+    expect(clumpScale(dist, near, far, -full, full, 0.35)).toBeCloseTo(0.35);
+    expect(clumpScale(far, near, far, transition, 0, 0.35)).toBe(1);
   });
   it("wind leaves the trunk still and bends crowns, scaled by tree height", () => {
     expect(Math.abs(windOffset(0.2, 1, 5, 10)[0])).toBe(0);

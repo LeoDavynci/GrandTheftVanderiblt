@@ -13,6 +13,8 @@ describe("shadow rules", () => {
     expect(isShadowReceiver("paths_1_1")).toBe(true);
     expect(isShadowReceiver("buildings_1_1")).toBe(true);
     expect(isShadowReceiver("avatarArmMesh")).toBe(false);
+    expect(isShadowReceiver("treeL1_green_0")).toBe(false);
+    expect(isShadowCaster("treeL1_green_0")).toBe(true);
   });
   it("keeps draw-only roof detail out of the shadow map but lets it receive", () => {
     expect(isShadowCaster("buildings_-3_-1_roofdetail")).toBe(false);

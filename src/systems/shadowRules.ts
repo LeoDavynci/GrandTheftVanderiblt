@@ -3,5 +3,6 @@ const CASTER = /^(buildings_(?![\s\S]*_roofdetail$)|treeL[01]_|coniferL[01]_|ben
 const RECEIVER = /(_terrain$|^paths_)/;
 
 export const isShadowCaster = (name: string): boolean => CASTER.test(name);
-/** Casters receive too (buildings shade each other). Avatar parts are excluded to avoid self-shadow acne. */
-export const isShadowReceiver = (name: string): boolean => ((CASTER.test(name) || name.endsWith("_roofdetail")) && !name.startsWith("avatar")) || RECEIVER.test(name);
+/** Mid-distance tree crowns cast ground shadows with an uninterrupted crown lighting gradient. */
+export const isShadowReceiver = (name: string): boolean =>
+  ((CASTER.test(name) || name.endsWith("_roofdetail")) && !/^(avatar|treeL1_)/.test(name)) || RECEIVER.test(name);
