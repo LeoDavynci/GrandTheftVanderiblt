@@ -1,11 +1,11 @@
-import { grassTexture, patchNoise } from "./groundTextures";
+import { grassTexture } from "./groundTextures";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CHUNK_SIZE, TERRAIN_SPACING } from "../../shared/world";
 import { chunkName } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
-import { brownAmount, CELLS, decodeChunk, TerrainHeights, terrainColor, VERTS } from "./terrainMath";
+import { CELLS, decodeChunk, lawnDirtNoise, lawnTint, TerrainHeights, VERTS } from "./terrainMath";
 
 interface Manifest { chunks: { cx: number; cz: number; terrain: string }[] }
 
@@ -56,7 +56,6 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
 }
 
 function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial): Mesh {
-  const L = CONFIG.terrainLook;
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, d = TERRAIN_SPACING;
   const positions = new Float32Array(VERTS * VERTS * 3);
   const normals = new Float32Array(VERTS * VERTS * 3);
@@ -76,10 +75,7 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
     const nz = heights.heightAt(x, z - d) - heights.heightAt(x, z + d);
     const len = Math.hypot(nx, 2 * d, nz);
     const ny = Number.isNaN(len) ? 1 : (2 * d) / len;
-    const patch = 0.82 + 0.3 * patchNoise(x * CONFIG.ground.patchScale, z * CONFIG.ground.patchScale); // big dry and lush patches
-    const dirtN = patchNoise(x * L.dirtScale + 37.5, z * L.dirtScale - 91.25);
-    const c = terrainColor(patch, ny, dirtN, L, CONFIG.terrain.color), br = brownAmount(x, z) * CONFIG.terrain.brownMix; // lawn browns in the same patches as the grass tufts
-    colors.set([...c.map((v, i) => v + (CONFIG.terrain.brown[i]! / CONFIG.terrain.color[i]! * patch - v) * br), 1], vi * 4);
+    colors.set([...lawnTint(x, z, ny, lawnDirtNoise(x, z)), 1], vi * 4);
     normals.set(Number.isNaN(len) ? [0, 1, 0] : [nx / len, ny, nz / len], o);
   }
   const indices = new Uint32Array(CELLS * CELLS * 6);

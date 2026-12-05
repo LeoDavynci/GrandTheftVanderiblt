@@ -10,6 +10,7 @@ export function keyLabel(code: string): string {
 
 // Keyboard state (by physical key code) and accumulated mouse look. Mouse only counts while pointer-locked.
 export class Input {
+  private enabled = true;
   private down = new Set<string>();
   private taps = new Set<string>();
   private spaceTap: number | undefined;
@@ -19,7 +20,7 @@ export class Input {
 
   constructor(canvas: HTMLCanvasElement) {
     window.addEventListener("keydown", (e) => {
-      if (e.repeat || this.down.has(e.code)) return;
+      if (!this.enabled || e.repeat || this.down.has(e.code)) return;
       this.down.add(e.code);
       this.taps.add(e.code);
       if (e.code === "Space") {
@@ -27,19 +28,27 @@ export class Input {
         this.spaceTap = e.timeStamp;
       }
     });
-    window.addEventListener("mousedown", (e) => { if (e.button === 0 && document.pointerLockElement === canvas) { this.taps.add("Mouse0"); this.down.add("Mouse0"); } });
+    window.addEventListener("mousedown", (e) => { if (this.enabled && e.button === 0 && document.pointerLockElement === canvas) { this.taps.add("Mouse0"); this.down.add("Mouse0"); } });
     window.addEventListener("mouseup", (e) => { if (e.button === 0) this.down.delete("Mouse0"); });
     window.addEventListener("keyup", (e) => this.down.delete(e.code));
-    window.addEventListener("blur", () => {
-      this.down.clear();
-      this.taps.clear();
-      this.spaceTap = undefined;
-      this.spaceInterval = Infinity;
-    });
-    canvas.addEventListener("click", () => { if (document.pointerLockElement !== canvas) void canvas.requestPointerLock(); });
+    window.addEventListener("blur", () => this.reset());
+    canvas.addEventListener("click", () => { if (this.enabled && document.pointerLockElement !== canvas) void canvas.requestPointerLock(); });
     window.addEventListener("mousemove", (e) => {
-      if (document.pointerLockElement === canvas) { this.dx += e.movementX; this.dy += e.movementY; }
+      if (this.enabled && document.pointerLockElement === canvas) { this.dx += e.movementX; this.dy += e.movementY; }
     });
+  }
+
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    if (!enabled) this.reset();
+  }
+
+  private reset(): void {
+    this.down.clear();
+    this.taps.clear();
+    this.spaceTap = undefined;
+    this.spaceInterval = Infinity;
+    this.dx = this.dy = 0;
   }
 
   /** Drops pending taps so a press consumed elsewhere cannot fire twice. */

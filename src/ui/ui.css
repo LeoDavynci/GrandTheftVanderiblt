@@ -43,7 +43,6 @@ body.is-title .u-hud { display: none; }
 
 /* Screens */
 .u-screen { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: auto; background: color-mix(in oklab, var(--bg), transparent 35%); }
-.u-screen.solid { background: var(--bg); }
 .u-screen.s-title { background: linear-gradient(180deg, rgba(36, 30, 70, .35), rgba(20, 16, 40, .55)); }
 .u-screen.s-settings { background: transparent; place-items: start end; padding: 76px 18px 18px; }
 .u-screen.s-character { background: transparent; place-items: center start; padding: 18px; }
@@ -109,10 +108,7 @@ body.is-title .u-hud { display: none; }
 .u-swatch { aspect-ratio: 1; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
 .u-swatch[aria-pressed=true] { outline: 2px solid #fff; outline-offset: 2px; }
 
-/* Loading and misc */
-.u-bar { height: 4px; border-radius: 2px; background: var(--border-soft); overflow: hidden; }
-.u-bar b { display: block; height: 100%; width: 0; background: var(--accent); transition: width .15s; }
-.u-fade { transition: opacity var(--fade, .4s); } .u-fade.out { opacity: 0; pointer-events: none; }
+/* Miscellaneous overlays */
 .u-aim { position: absolute; inset: 0; }
 .u-cross { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; transform: translate(-50%, -50%); background: #fff; border-radius: 50%; box-shadow: 0 0 3px rgba(0, 0, 0, .8); }
 .u-scan { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
