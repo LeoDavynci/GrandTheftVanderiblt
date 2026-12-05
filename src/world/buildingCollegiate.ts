@@ -174,13 +174,14 @@ export function addOpenLantern(mesh: MeshData, ring: Pt[], base: number, top: nu
   }
 }
 
-export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number], profile?: RothschildWindowProfile): void {
+export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number], profile?: RothschildWindowProfile, ridgeFlat = 0): void {
   const k = C.dormer, across = p.halfAcross * k.across;
   const lo = run ? (2 * run[0] - 1) * p.half : Math.min(0, k.margin - p.half);
   const hi = run ? (2 * run[1] - 1) * p.half : Math.max(0, p.half - k.margin);
   const span = hi - lo;
   const panelCount = Math.min(count, Math.floor(span / (k.width + k.capOver * 2)));
-  const base = eave + rise * Math.max(0, 1 - (across + k.depth / 2) / p.halfAcross) - k.sink;
+  const crest = ridgeFlat / 2, slopeRun = p.halfAcross - crest;
+  const base = eave + rise * Math.max(0, 1 - (across + k.depth / 2 - crest) / slopeRun) - k.sink;
   for (const side of [-1, 1]) for (let i = 0; i < panelCount; i++) {
     const nx = -p.az * side, nz = p.ax * side, along = lo + span * (i + 0.5) / panelCount;
     const x = p.cx + p.ax * along + nx * across, z = p.cz + p.az * along + nz * across;

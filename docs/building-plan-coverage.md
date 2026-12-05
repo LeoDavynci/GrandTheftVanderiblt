@@ -34,7 +34,7 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | type | 65 |
 | zone | 765 |
 
-Landmark recipes: 55. Buildings flagged needsPhoto: 242.
+Landmark recipes: 55. Buildings flagged needsPhoto: 241.
 
 ## Largest named footprint fallbacks
 
@@ -125,7 +125,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Moore College | way/1050096509 | F3 | residential-college-1950s |
 | Moxy Nashville Vanderbilt Area | way/301635501 | F9 | family default |
 | Neely Auditorium | way/261715435 | F1 | neely |
-| Nicolas S. Zeppos College | relation/14026186 | F1 | zeppos |
 | Office of the University Chaplain and Religious Life | way/544597159 | F11 | family default |
 | Oliver C. Carmichael College | relation/19167610 | F1 | carmichael |
 | Panera Bread | way/558056293 | F9 | family default |

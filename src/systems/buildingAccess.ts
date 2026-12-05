@@ -48,11 +48,14 @@ export class BuildingAccess implements System {
       ? walkingDoor(this.room ? [this.room.exit] : this.entrances, pose) : undefined;
     if (target && pressed) {
       if (this.room) this.leave();
-      else this.enter(target, pose);
+      else if (target.travel) {
+        const { x, y, z, yaw } = target.travel;
+        this.walker.placeAt(x, y, z, yaw);
+      } else this.enter(target, pose);
       this.setPrompt("");
       return;
     }
-    this.setPrompt(target ? (this.room ? "B  Exit building" : `B  Enter ${target.name ?? "building"}`) : "");
+    this.setPrompt(target ? `B  ${this.room ? "Exit building" : target.travel?.prompt ?? `Enter ${target.name ?? "building"}`}` : "");
   }
 
   private setPrompt(text: string): void {
