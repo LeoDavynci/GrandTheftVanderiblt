@@ -65,7 +65,9 @@ export const VIEWS: View[] = [
   { name: "fit-commons-west-house-loggia", pos: [318.95, 2.0, -864.39], target: [323.37, 2.6, -867.27] },
   { name: "fit-commons-east-house-loggia", pos: [375.19, 2.0, -870.90], target: [370.47, 2.6, -872.96] },
   { name: "fit-commons-district", pos: [647, 109, -996], target: [460, 4, -807] },
-  { name: "in-tree-crown", pos: [-8, 11, -24], target: [-8, 11, 10] }, // camera inside a tree crown (dither check)
+  { name: "in-tree-crown", pos: [-8, 11, -24], target: [-8, 11, 10] }, // camera inside a tree crown (clump shrink check)
+  { name: "trees-under-crown", pos: [1.7, 1.7, -71.3], target: [0.5, 8, -67.5], hour: 10.5 },
+  { name: "trees-distant-row", pos: [-4, 32, -140], target: [-16, 12, 30], hour: 10.5 },
   { name: "aerial-campus", pos: [0, 420, -330], target: [0, 0, 0] }, // layout check against a map
   { name: "aerial-topdown", pos: [0, 600, -1], target: [0, 0, 0] },
   { name: "ground-kirkland", pos: [0, 3, -70], target: [0, 18, 0] }, // landmark from the south lawn

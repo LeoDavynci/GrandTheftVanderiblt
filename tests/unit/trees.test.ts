@@ -1,8 +1,110 @@
+import { NullEngine, Scene, StandardMaterial, VertexBuffer } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { treeInstances, treeSpecies, treeVariant } from "../../src/world/trees";
+import { bundleAtlasData, bundleLeaves } from "../../src/world/foliageAtlas";
+import { barkClumpScale, treeInstances, treeLevels, treeLodDistances, treeSpecies, treeVariant } from "../../src/world/trees";
 
 const tree = (height: number, crownRadius: number) => ({ x: 1, z: 2, height, crownRadius });
+
+describe("tree crowns", () => {
+  it("packs dozens of small leaves into each cutout while leaving gaps at the edges", () => {
+    const A = CONFIG.trees.clumps.atlas;
+    const atlas = bundleAtlasData();
+    expect(atlas).toHaveLength(A.tileSize ** 2 * A.variants * 4);
+    const tileWidth = A.tileSize, stride = tileWidth * A.variants;
+    const signatures: string[] = [];
+    for (let tile = 0; tile < A.variants; tile++) {
+      const leaves = bundleLeaves(A.seed + tile);
+      expect(leaves).toHaveLength(A.spokes * A.leavesPerSpoke + A.coreLeaves + A.rimLeaves);
+      expect(leaves.length).toBeGreaterThan(80);
+      for (const outline of leaves) {
+        for (const [x, y] of outline) expect(Math.hypot(x, y)).toBeLessThan(Math.cos(Math.PI / Math.min(A.rim, A.midRim)));
+      }
+
+      let centerOpaque = 0, centerTotal = 0, outerOpaque = 0, outerTotal = 0;
+      let mask = "";
+      for (let y = 0; y < tileWidth; y++) {
+        for (let x = 0; x < tileWidth; x++) {
+          const alpha = atlas[(y * stride + tile * tileWidth + x) * 4 + 3]!;
+          const radius = Math.hypot(2 * (x + 0.5) / tileWidth - 1, 2 * (y + 0.5) / tileWidth - 1);
+          mask += alpha ? "1" : "0";
+          if (radius < 0.24) { centerTotal++; if (alpha) centerOpaque++; }
+          if (radius > 0.55 && radius < 0.8) { outerTotal++; if (alpha) outerOpaque++; }
+        }
+      }
+      expect(centerOpaque / centerTotal).toBeGreaterThan(0.85);
+      expect(outerOpaque / outerTotal).toBeGreaterThan(0.15);
+      expect(outerOpaque / outerTotal).toBeLessThan(0.85);
+      signatures.push(mask);
+    }
+    expect(new Set(signatures).size).toBe(A.variants);
+  });
+
+  it("enlarges clumps along bark and leaves those away from it at their original size", () => {
+    const tip = { x: 0.6, y: 0.7, z: 0 }, trunk = 0.3;
+    const max = 1 + CONFIG.trees.clumps.barkFillBoost;
+    expect(barkClumpScale(0, 0.2, 0, trunk, tip)).toBeCloseTo(max);
+    expect(barkClumpScale(0.3, 0.5, 0, trunk, tip)).toBeCloseTo(max);
+    const nearBranch = barkClumpScale(0.3, 0.5, 0.24, trunk, tip);
+    expect(nearBranch).toBeGreaterThan(1);
+    expect(nearBranch).toBeLessThan(max);
+    expect(barkClumpScale(0.3, 0.5, 0.55, trunk, tip)).toBe(1);
+  });
+
+  it("switches to the fuzzy solid crown at 200 meters at every quality tier", () => {
+    for (const tier of Object.values(CONFIG.quality.tiers)) {
+      const [near, proxy, limit] = treeLodDistances(tier.lodMul);
+      expect(near).toBeLessThan(proxy);
+      expect(proxy).toBe(200);
+      expect(limit).toBeGreaterThan(proxy);
+    }
+  });
+
+  it("keeps detailed trees in budget and uses lighter foliage through the middle distance", () => {
+    const baseline = [11608, 11728, 11824, 11788, 11968];
+    const engine = new NullEngine();
+    try {
+      const scene = new Scene(engine);
+      const mat = new StandardMaterial("foliage-test", scene);
+      CONFIG.trees.shapes.forEach((_, shape) => {
+        const [near, mid, far] = treeLevels(scene, mat, undefined, "", shape);
+        const nearTriangles = near!.getTotalIndices() / 3;
+        expect(nearTriangles).toBeLessThanOrEqual(baseline[shape]! * 1.3);
+        const colors = near!.getVerticesData(VertexBuffer.ColorKind)!;
+        const firstLeaf = colors.findIndex((a, i) => i % 4 === 3 && a < CONFIG.foliage.staticLeafAlpha) - 3;
+        expect(firstLeaf).toBeGreaterThanOrEqual(0);
+        const firstClumpEnd = firstLeaf + 4 * (1 + 2 * CONFIG.trees.clumps.atlas.rim);
+        for (let i = firstLeaf + 4; i < firstClumpEnd; i += 4) {
+          expect(colors.slice(i, i + 3)).toEqual(colors.slice(firstLeaf, firstLeaf + 3));
+        }
+        const normal = near!.getVerticesData(VertexBuffer.NormalKind)!;
+        const firstNormal = firstLeaf / 4 * 3;
+        expect(normal.slice(firstNormal, firstNormal + 3)).toEqual(normal.slice(firstNormal + 3, firstNormal + 6));
+        const midColors = mid!.getVerticesData(VertexBuffer.ColorKind)!;
+        expect(midColors.some((a, i) => i % 4 === 3 && a < CONFIG.foliage.staticLeafAlpha)).toBe(true);
+        const rgba = far!.getVerticesData(VertexBuffer.ColorKind)!;
+        const positions = far!.getVerticesData(VertexBuffer.PositionKind)!;
+        const normals = far!.getVerticesData(VertexBuffer.NormalKind)!;
+        let lowest = -1, highest = -1;
+        for (let i = 0; i < rgba.length; i += 4) {
+          expect(rgba[i + 3]).toBeGreaterThanOrEqual(CONFIG.foliage.staticLeafAlpha);
+          if (rgba[i + 3]! >= 0.99) continue;
+          expect(rgba[i + 3]).toBeCloseTo(CONFIG.foliage.proxyLeafAlpha, 5);
+          expect(rgba.slice(i, i + 3)).toEqual(colors.slice(firstLeaf, firstLeaf + 3));
+          const y = i / 4 * 3 + 1;
+          if (lowest < 0 || positions[y]! < positions[lowest]!) lowest = y;
+          if (highest < 0 || positions[y]! > positions[highest]!) highest = y;
+        }
+        expect(normals[lowest]).toBeLessThan(0);
+        expect(normals[highest]).toBeGreaterThan(0);
+        expect(mid!.getTotalIndices() / 3).toBeLessThan(1100);
+        expect(far!.getTotalIndices() / 3).toBeLessThan(100);
+      });
+    } finally {
+      engine.dispose();
+    }
+  });
+});
 
 describe("treeSpecies", () => {
   it("picks conifer for tall narrow crowns and broadleaf otherwise", () => {
