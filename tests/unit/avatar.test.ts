@@ -2,7 +2,7 @@ import { NullEngine, Scene, TransformNode } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { Avatar } from "../../src/player/avatar";
-import { advancePhase, avatarPose, smoothYaw, wheelSpin, type AvatarState } from "../../src/player/avatarAnim";
+import { advancePhase, avatarPose, blendPose, smoothYaw, wheelSpin, type AvatarState } from "../../src/player/avatarAnim";
 
 const base: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
 const S = CONFIG.student;
@@ -46,6 +46,23 @@ describe("avatar animation", () => {
     const c = avatarPose({ ...base, mode: "climb", climbT: 0.125 });
     expect(c.armL - CONFIG.avatar.climbArm).toBeCloseTo(CONFIG.avatar.climbArm - c.armR, 6);
   });
+  it("walking bends knees and elbows, never backward, with shoulders twisting against the hips", () => {
+    for (let i = 0; i < 16; i++) {
+      const p = avatarPose({ ...base, speed: S.sprint, phase: (i / 16) * 2 * Math.PI });
+      for (const v of [p.kneeL, p.kneeR, p.elbowL, p.elbowR]) expect(v).toBeGreaterThanOrEqual(0);
+      expect(p.twist * p.legL).toBeLessThanOrEqual(0);
+    }
+    const mid = avatarPose({ ...base, speed: S.walk, phase: 0 }); // left leg passing forward under the body, right planted
+    expect(mid.kneeL).toBeGreaterThan(mid.kneeR + 0.5);
+    const heel = avatarPose({ ...base, speed: S.walk, phase: Math.PI / 2 }); // left leg fully forward is nearly straight
+    expect(heel.kneeL).toBeLessThan(0.3);
+  });
+  it("blendPose eases toward the target", () => {
+    const a = avatarPose(base), b = avatarPose({ ...base, mode: "hang" });
+    expect(blendPose(a, b, 0).armL).toBeCloseTo(a.armL, 6);
+    expect(blendPose(a, b, 1).armL).toBe(b.armL);
+    expect(blendPose(a, b, 0.5).armL).toBeCloseTo((a.armL + b.armL) / 2, 6);
+  });
   it("smoothYaw takes the short way around", () => {
     const y = smoothYaw(3, -3, 0.05); // -3 is just past pi from 3, so the short arc goes up through pi
     expect(y).toBeGreaterThan(3);
@@ -58,12 +75,12 @@ describe("avatar animation", () => {
 });
 
 describe("avatar mesh", () => {
-  it("stays in the triangle budget with 5 draw calls and one material", () => {
+  it("stays in the triangle budget with 12 jointed meshes and one material", () => {
     const scene = new Scene(new NullEngine());
     const a = new Avatar(scene);
     expect(a.triangles).toBeGreaterThanOrEqual(600);
-    expect(a.triangles).toBeLessThanOrEqual(900);
-    expect(a.meshes).toHaveLength(5);
+    expect(a.triangles).toBeLessThanOrEqual(1100);
+    expect(a.meshes).toHaveLength(12);
     expect(new Set(a.meshes.map((m) => m.material)).size).toBe(1);
     a.apply(avatarPose({ ...base, speed: S.sprint, phase: 1 }));
     expect(a.root).toBeInstanceOf(TransformNode);

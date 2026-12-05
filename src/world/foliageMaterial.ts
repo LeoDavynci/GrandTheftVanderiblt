@@ -56,10 +56,18 @@ class WindPlugin extends MaterialPluginBase {
     }
     if (shaderType !== "vertex") return null;
     return {
+      // Crown discs (vertex alpha below 1 = disc radius, uv = offset in radii) are rebuilt each frame in the camera's right and up directions, so every clump faces the viewer.
+      CUSTOM_VERTEX_UPDATE_NORMAL: `if (color.a < 0.99) normalUpdated = vec3(0.0, 1.0, 0.0);`,
       CUSTOM_VERTEX_UPDATE_WORLDPOS: `
         float wk = clamp((positionUpdated.y - ${F.windStart.toFixed(3)}) / ${(F.windFull - F.windStart).toFixed(3)}, 0.0, 1.0);
         float wf = wk * wk * (3.0 - 2.0 * wk) * ${F.windAmp.toFixed(4)} * length(finalWorld[1].xyz);
         float wp = finalWorld[3].x * 0.37 + finalWorld[3].z * 0.53;
+        if (color.a < 0.99) {
+          vec2 bo = (uv - 0.5) * 2.0;
+          vec3 bc = worldPos.xyz - (finalWorld * vec4(bo * color.a, 0.0, 0.0)).xyz;
+          float bs = color.a * length(finalWorld[0].xyz);
+          worldPos.xyz = bc + (vec3(view[0][0], view[1][0], view[2][0]) * bo.x + vec3(view[0][1], view[1][1], view[2][1]) * bo.y) * bs;
+        }
         worldPos.x += wf * sin(windTime + wp);
         worldPos.z += wf * 0.6 * sin(windTime * 1.3 + wp * 1.7);`,
     };

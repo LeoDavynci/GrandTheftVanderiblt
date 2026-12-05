@@ -67,7 +67,7 @@ export const CONFIG = {
   lamps: { spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], glow: [1, 0.85, 0.5] as const },
   clouds: { scale: 1.1, wind: [0.006, 0.0025] as const, coverage: 0.58, softness: 0.025, toon: true, toonDrift: 2, horizonFade: [0.02, 0.28] as const, nightOpacity: 0.06, sunsetTint: 0.6 },
   pixel: { enabled: true, level: 2 }, // low-res pixel look: render at 1/level of the screen size and upscale with nearest-neighbor, never finer than the tier's own scaling
-  postProcess: { enabled: true, fxaa: false, toneMap: false, bloom: { threshold: 1.0, weight: 0.12, kernel: 48, scale: 0.5 }, exposure: 1.0, contrast: 1.08, vignette: { weight: 0.25, stretch: 0.4 }, warmGrade: { enabled: true, globalHue: 30, globalDensity: 0, globalSaturation: 24 } }, // storybook look: no filmic tone map, little vignette, saturated color
+  postProcess: { enabled: true, fxaa: false, toneMap: false, bloom: { threshold: 1.0, weight: 0.12, kernel: 48, scale: 0.5 }, exposure: 1.0, contrast: 1.03, vignette: { weight: 0.25, stretch: 0.4 }, warmGrade: { enabled: true, globalHue: 30, globalDensity: 0, globalSaturation: -20 } }, // storybook look: no filmic tone map, little vignette, muted color
   streetProps: {
     seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
     binSpacing: 70, rackSpacing: 110, bollardSpacing: 5, sideGap: 0.7, pathMargin: 0.4, maxInstances: 3000,
@@ -86,7 +86,16 @@ export const CONFIG = {
     portal: { width: 4.6, sideH: 5.5, apexH: 8.8, openW: 2.6, openSide: 3.0, openApex: 5.0, pierW: 0.9, pierH: 6.5, pinnacle: 1.7, out: 0.18 },
     arcWall: { height: 0.9, thick: 0.5, segs: 16 },
   },
-  trees: { flat: true, clumps: { near: 700, mid: 230, rx: 0.8, ry: 0.45, cy: 0.62 }, leaves: { perNear: 8, perMid: 6, len: 0.14, roll: 1.4, squash: 0.4, tones: [0.62, 0.82, 1.0, 1.22] as const }, // leaf-card crowns: cluster counts and crown ellipsoid; leaves per cluster, leaf length in unit-tree space, vertical squash of each ball, flat shade tones // volumetric crowns: many small faceted leaf clumps; near and mid counts, crown ellipsoid and clump radius in unit-tree space
+  trees: { flat: true, billboard: true,
+    trunk: { bottom: 0.14, top: 0.07, limb: 0.055 }, // unit-tree diameters: the trunk is thick and tapers, limbs start at its top
+    // Crown shapes picked by position by weight w. trunkH is where the limbs start, lobes are [x, y, z, radius, half height] ellipsoids the stars fill: round ball, tall column, flat umbrella, lumpy cluster, layered tiers.
+    shapes: [
+      { w: 0.26, trunkH: 0.3, lobes: [[0, 0.62, 0, 1, 0.55]] },
+      { w: 0.16, trunkH: 0.28, lobes: [[0, 0.4, 0, 0.62, 0.3], [0, 0.66, 0, 0.55, 0.3], [0, 0.9, 0, 0.4, 0.25]] },
+      { w: 0.18, trunkH: 0.5, lobes: [[0, 0.78, 0, 1.05, 0.2], [0.7, 0.7, 0.2, 0.5, 0.18], [-0.65, 0.72, -0.3, 0.5, 0.18], [0.1, 0.7, -0.75, 0.45, 0.18]] },
+      { w: 0.22, trunkH: 0.32, lobes: [[0.5, 0.55, 0.15, 0.55, 0.34], [-0.45, 0.6, 0.3, 0.55, 0.34], [0.05, 0.62, -0.5, 0.5, 0.32], [0, 0.88, 0.05, 0.5, 0.3]] },
+      { w: 0.18, trunkH: 0.25, lobes: [[0, 0.34, 0, 0.95, 0.2], [0, 0.56, 0, 0.7, 0.2], [0, 0.78, 0, 0.45, 0.2], [0, 0.95, 0, 0.22, 0.12]] },
+    ] as readonly { w: number; trunkH: number; lobes: readonly (readonly [number, number, number, number, number])[] }[], clumps: { near: 320, mid: 130, rx: 1.0, ry: 0.55, cy: 0.62, size: 0.1, coreBoost: 3, reach: 0.35, inward: 1.5, brownFrac: 0.3, brownMix: 0.65, brown: [0.55, 0.4, 0.2] as const, petalLen: 0.5, petalWidth: 0.3 }, leaves: { perNear: 8, perMid: 6, len: 0.14, roll: 1.4, squash: 0.4, tones: [0.62, 0.82, 1.0, 1.22] as const }, // leaf-card crowns: cluster counts and crown ellipsoid; leaves per cluster, leaf length in unit-tree space, vertical squash of each ball, flat shade tones // volumetric crowns: many small faceted leaf clumps; near and mid counts, crown ellipsoid and clump radius in unit-tree space
     coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.2, lightFrac: 0.1, darkFrac: 0.1, buildingClearFrac: 0.9 }, // conifer when height/crownRadius and height pass these; color variant fractions
   // Window architecture per building family (src/world/facade.ts). Sizes in meters inside one bay by one floor cell.
   facadeStyles: {
@@ -110,9 +119,13 @@ export const CONFIG = {
     strideM: 1.5, walkSwing: 0.6, runSwing: 1.0, armScale: 0.8, leanRun: 0.2, stepBob: 0.03, breathHz: 0.3, breathAmp: 0.008,
     yawRate: 14, turnMinSpeed: 0.3, vyRef: 6, airArm: 1.0, airArmRise: 1.2, airArmOut: 0.5, airLeg: 0.5,
     slideDrop: 0.45, slideLean: -0.5, slideLeg: 1.2, slideArm: -0.6, hangArm: 2.9, climbArm: 2.4, climbSwing: 0.5, hangSway: 0.1,
+    // Joints: knee and elbow flex in radians (always bends one way), torso twist against the hips, trunk roll, hip side shift in meters.
+    kneeStance: 0.12, kneeWalk: 0.9, kneeRun: 1.5, elbowRest: 0.15, elbowWalk: 0.3, elbowRun: 1.0, elbowSwing: 0.4,
+    twist: 0.25, roll: 0.04, hipShift: 0.02, footRoll: 0.5, headFollow: 0.6, headTwist: 0.7, idleRoll: 0.015, idleHz: 0.25,
+    blendRate: 22, // 1/s, how fast the shown pose chases the target so state changes do not snap
     ride: {
-      bike: { lean: 0.3, arm: 0.8, legL: 0.5, legR: 0.5, pedal: 0.4, shiftZ: -0.15, drop: -0.08 },
-      scooter: { lean: 0.2, arm: 0.8, legL: 0.1, legR: -0.35, pedal: 0, shiftZ: -0.15, drop: 0.14 },
+      bike: { lean: 0.3, arm: 0.8, legL: 0.5, legR: 0.5, pedal: 0.4, shiftZ: -0.15, drop: -0.08, knee: 0.9, kneePedal: 1.2, elbow: 0.4 },
+      scooter: { lean: 0.2, arm: 0.8, legL: 0.1, legR: -0.35, pedal: 0, shiftZ: -0.15, drop: 0.14, knee: 0.2, kneePedal: 0, elbow: 0.4 },
     },
   },
   rideModel: {
@@ -193,7 +206,16 @@ export const CONFIG = {
   // Hand-made circle colliders (meters). Trunk radius is a fraction of crown radius, clamped.
   colliders: { trunkFrac: 0.06, trunkMin: 0.15, trunkMax: 0.5, lampR: 0.15, benchR: 0.55, binR: 0.3, bollardR: 0.12, rackR: 0.45, personR: 0.3, personH: 1.8, benchH: 0.5 },
   // Grass tufts around the camera (src/world/grass.ts): grid cell and spacing in meters, kept fraction, cells loaded each way, instance cap, blade size.
-  grass: { cell: 12, spacing: 0.8, keep: 0.8, seed: 9117, radiusCells: 4, max: 30000, pathMargin: 0.5, height: 0.28, width: 0.08, lean: 0.14, blades: 5, cellsPerFrame: 2, dryAt: 0.56, dryTall: 0.25, colors: [[0.3, 0.55, 0.2], [0.36, 0.6, 0.22], [0.27, 0.5, 0.18], [0.42, 0.62, 0.22]] as const, dryColors: [[0.82, 0.7, 0.36], [0.76, 0.64, 0.32], [0.86, 0.75, 0.42]] as const },
+  grass: { cell: 12, spacing: 0.8, keep: 0.8, seed: 9117, radiusCells: 4, max: 30000, pathMargin: 0.5, height: 0.2, width: 0.08, lean: 0.14, blades: 5, cellsPerFrame: 2, dryAt: 0.56, dryTall: 0.25, bareGain: 3, tuftJitter: 0.1,
+    // Tuft variants (blade count, spread radius, lean and height multipliers), each blade inside also has its own random angle, length, lean and width.
+    variants: [{ blades: 4, spread: 0.22, lean: 0.8, height: 1 }, { blades: 7, spread: 0.34, lean: 1.2, height: 0.85 }, { blades: 3, spread: 0.15, lean: 1.5, height: 1.3 }, { blades: 5, spread: 0.28, lean: 1, height: 0.7 }] as const,
+    profile: [0.4, 1, 0.3] as const, bend: 0.8, droop: 0.15, // blade width at root, middle and tip (times width), how far it curves out along its lean, how much the tip droops
+    taperNear: 6, taperFar: 46, taperPow: 1.5, denseDist: 14, denseOffset: 0.5, refreshStep: 3, // density is full inside taperNear, falls to none at taperFar (curve power taperPow); inside denseDist every tuft gets a second bunch at denseOffset m; the field refreshes every refreshStep m of camera travel
+    spotRadius: 0.32, spotAlpha: 0.2, spotColor: [0.04, 0.05, 0.02] as const, // faint dark spot under each tuft
+    root: [0.42, 0.6, 0.38] as const, tip: [1.12, 1.12, 0.85] as const, // bareGain: how fast straw takes over as the ground turns bare; root and tip are the blade gradient multipliers
+     colors: [[0.26, 0.44, 0.17], [0.3, 0.46, 0.2], [0.22, 0.4, 0.16], [0.33, 0.45, 0.19]] as const, // muted greens, no neon
+    browns: [[0.4, 0.32, 0.15], [0.34, 0.29, 0.14], [0.44, 0.36, 0.18]] as const, brownScale: 14, brownAt: 0.45, brownSoft: 0.25, jitter: 0.14, // olive browns the noise blends toward: patch frequency, where browning starts, how soft the edge is, per-tuft shade jitter
+    dryColors: [[0.82, 0.7, 0.36], [0.76, 0.64, 0.32], [0.86, 0.75, 0.42]] as const },
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   snow: { durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
@@ -222,7 +244,8 @@ export const CONFIG = {
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled
     colors: { lawn: [0.4, 0.58, 0.25], plaza: [0.8, 0.7, 0.52], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
   },
-  terrain: { manifest: "/world/terrain.json", color: [0.4, 0.58, 0.25], buildingSkirt: 4 },
+  terrain: { manifest: "/world/terrain.json", color: [0.35, 0.5, 0.22], brown: [0.42, 0.35, 0.17], brownMix: 0.8, // muted lawn green and the olive brown it blends toward in the grass brown patches
+     buildingSkirt: 4 },
   funMode: {
     keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyX", ledgeGrab: "KeyC", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air
     maxSpeed: 40, // global speed cap, m/s

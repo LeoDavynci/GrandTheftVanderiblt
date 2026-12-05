@@ -1,3 +1,5 @@
+import { CONFIG } from "../core/config";
+import { tileNoise } from "./foliageMaterial";
 import { CHUNK_SIZE, TERRAIN_SPACING } from "../../shared/world";
 
 export const CELLS = CHUNK_SIZE / TERRAIN_SPACING; // 64
@@ -70,4 +72,11 @@ export function terrainColor(
     out[i] = out[i]! * (1 - rock - dirt) + (rock * look.rockColor[i]! + dirt * look.dirtColor[i]!) / b;
   }
   return out;
+}
+
+/** 0 green .. 1 brown: the shared noise that browns both the lawn and the grass tufts, so they match. Wraps every 240 m. */
+export function brownAmount(x: number, z: number): number {
+  const G = CONFIG.grass, u = ((x / 240) % 1 + 1) % 1, v = ((z / 240) % 1 + 1) % 1;
+  const bn = 0.6 * tileNoise(u, v, G.brownScale, G.seed + 5) + 0.4 * tileNoise(u, v, G.brownScale * 4, G.seed + 6);
+  return Math.min(1, Math.max(0, (bn - G.brownAt) / G.brownSoft));
 }

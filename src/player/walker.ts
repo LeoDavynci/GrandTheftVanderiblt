@@ -156,7 +156,7 @@ export class Walker implements System {
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.phase, time: this.time, climbT: this.climbT,
     });
-    this.avatar.apply(pose);
+    this.avatar.apply(pose, dt);
     this.avatar.place(this.body.position.x, this.feetY(), this.body.position.z, this.avatarYaw);
   }
 

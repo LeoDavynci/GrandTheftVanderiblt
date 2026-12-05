@@ -5,7 +5,7 @@ import { chunkName } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
-import { CELLS, decodeChunk, TerrainHeights, terrainColor, VERTS } from "./terrainMath";
+import { brownAmount, CELLS, decodeChunk, TerrainHeights, terrainColor, VERTS } from "./terrainMath";
 
 interface Manifest { chunks: { cx: number; cz: number; terrain: string }[] }
 
@@ -78,7 +78,8 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
     const ny = Number.isNaN(len) ? 1 : (2 * d) / len;
     const patch = 0.82 + 0.3 * patchNoise(x * CONFIG.ground.patchScale, z * CONFIG.ground.patchScale); // big dry and lush patches
     const dirtN = patchNoise(x * L.dirtScale + 37.5, z * L.dirtScale - 91.25);
-    colors.set([...terrainColor(patch, ny, dirtN, L, CONFIG.terrain.color), 1], vi * 4);
+    const c = terrainColor(patch, ny, dirtN, L, CONFIG.terrain.color), br = brownAmount(x, z) * CONFIG.terrain.brownMix; // lawn browns in the same patches as the grass tufts
+    colors.set([...c.map((v, i) => v + (CONFIG.terrain.brown[i]! / CONFIG.terrain.color[i]! * patch - v) * br), 1], vi * 4);
     normals.set(Number.isNaN(len) ? [0, 1, 0] : [nx / len, ny, nz / len], o);
   }
   const indices = new Uint32Array(CELLS * CELLS * 6);
