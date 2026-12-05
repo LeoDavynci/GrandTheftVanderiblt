@@ -70,14 +70,17 @@ describe("fitted building details", () => {
 
     const heights = roofs.positions.filter((_, i) => i % 3 === 1);
     expect(Math.max(...heights)).toBe(13);
-    let shellArea = 0;
+    let shellArea = 0, undersideArea = 0;
     for (let i = 0; i < roofs.indices.length; i += 3) {
       const a = roofs.indices[i]! * 3, b = roofs.indices[i + 1]! * 3, c = roofs.indices[i + 2]! * 3;
       const p = roofs.positions;
       if (p[a + 1] !== 8 || p[b + 1] !== 8 || p[c + 1] !== 8) continue;
-      shellArea += Math.abs((p[b]! - p[a]!) * (p[c + 2]! - p[a + 2]!) - (p[c]! - p[a]!) * (p[b + 2]! - p[a + 2]!)) / 2;
+      const area = Math.abs((p[b]! - p[a]!) * (p[c + 2]! - p[a + 2]!) - (p[c]! - p[a]!) * (p[b + 2]! - p[a + 2]!)) / 2;
+      if (roofs.normals[a + 1] === 1) shellArea += area;
+      if (roofs.normals[a + 1] === -1) undersideArea += area;
     }
     expect(shellArea).toBeCloseTo(20 * 12 - 8 * 4);
+    expect(undersideArea).toBeCloseTo(4 * 9);
   });
 
   it("joins solid arena walls to their rising roof without window bays", () => {

@@ -1,6 +1,7 @@
 // Pure exterior parts for landmark-style buildings (see docs/building-reconstruction-guide.md section 3).
 // All parts are written into one vertex-colored MeshData, so they ride along with the roof mesh at no extra draw call.
 import { CONFIG } from "../core/config";
+import { openingStation, overlapsHeight, type FacadeOpening } from "./buildingFacadeOpenings";
 import { planGable, signedArea, tri, vert, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
 
 const P = CONFIG.landmarkParts;
@@ -97,17 +98,36 @@ export function addDome(m: MeshData, cx: number, y0: number, cz: number, r: numb
 }
 
 /** Raised band hugging the outside of a ring between y0 and y1, pushed out by `out` meters. */
-export function addBand(m: MeshData, ring: readonly Pt[], y0: number, y1: number, out: number, c: Rgba): void {
+export function addBand(m: MeshData, ring: readonly Pt[], y0: number, y1: number, out: number, c: Rgba, openings?: readonly FacadeOpening[]): void {
   const sgn = signedArea(ring) > 0 ? 1 : -1;
   for (let i = 0; i < ring.length; i++) {
     const [x0, z0] = ring[i]!, [x1, z1] = ring[(i + 1) % ring.length]!;
     const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
     if (len < 1e-6) continue;
     const n: V = [(sgn * dz) / len, 0, (-sgn * dx) / len];
-    const o = (x: number, z: number, y: number): V => [x + n[0] * out, y, z + n[2] * out];
-    const q = [o(x0, z0, y0), o(x1, z1, y0), o(x1, z1, y1), o(x0, z0, y1)].map((p) => vert(m, p, n, [0, 0], c));
-    tri(m, q[0]!, q[1]!, q[2]!, n);
-    tri(m, q[0]!, q[2]!, q[3]!, n);
+    const at = (distance: number, y: number): V =>
+      [x0 + dx / len * distance + n[0] * out, y, z0 + dz / len * distance + n[2] * out];
+    const draw = (left: number, right: number): void => {
+      if (right - left < 1e-6) return;
+      const q = [at(left, y0), at(right, y0), at(right, y1), at(left, y1)].map((p) => vert(m, p, n, [0, 0], c));
+      tri(m, q[0]!, q[1]!, q[2]!, n);
+      tri(m, q[0]!, q[2]!, q[3]!, n);
+    };
+    if (!openings?.length) { draw(0, len); continue; }
+    const cuts = openings.flatMap((opening): [number, number][] => {
+      if (!overlapsHeight(opening, y0, y1)) return [];
+      const center = openingStation(opening, [x0, z0], dx / len, dz / len, n[0], n[2]);
+      if (center === undefined) return [];
+      const half = opening.width / 2 + CONFIG.massing.collegiate.window.reveal;
+      return [[Math.max(0, center - half), Math.min(len, center + half)]];
+    }).sort(([a], [b]) => a - b);
+    let end = 0;
+    for (const [left, right] of cuts) {
+      if (right <= left) continue;
+      draw(end, left);
+      end = Math.max(end, right);
+    }
+    draw(end, len);
   }
 }
 
@@ -129,11 +149,11 @@ export function addParapet(m: MeshData, ring: readonly Pt[], y: number, c: Rgba)
 }
 
 /** Plinth (P05) and floor-line bands (P06). */
-export function addPlinthAndBands(m: MeshData, ring: readonly Pt[], baseY: number, eaveY: number, floorH: number, c: Rgba, plinth: boolean, bands: boolean): void {
-  if (plinth) addBand(m, ring, baseY - 0.3, baseY + P.plinthH, P.bandOut * 1.6, c);
+export function addPlinthAndBands(m: MeshData, ring: readonly Pt[], baseY: number, eaveY: number, floorH: number, c: Rgba, plinth: boolean, bands: boolean, openings?: readonly FacadeOpening[]): void {
+  if (plinth) addBand(m, ring, baseY - 0.3, baseY + P.plinthH, P.bandOut * 1.6, c, openings);
   if (!bands) return;
   for (let y = baseY + (plinth ? P.plinthH : floorH) + (plinth ? floorH - P.plinthH : 0); y < eaveY - 0.5; y += floorH) {
-    addBand(m, ring, y - P.bandH / 2, y + P.bandH / 2, P.bandOut, c);
+    addBand(m, ring, y - P.bandH / 2, y + P.bandH / 2, P.bandOut, c, openings);
   }
 }
 

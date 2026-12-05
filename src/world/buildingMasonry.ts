@@ -8,8 +8,8 @@ const S = CONFIG.massing.tones;
 const K = CONFIG.massing.masonry;
 const RAD = Math.PI / 180;
 
-export function face(mesh: MeshData, points: readonly V[], normal: V, color: readonly number[]): void {
-  const ids = points.map((p) => vert(mesh, p, normal, [0, 0], color));
+export function face(mesh: MeshData, points: readonly V[], normal: V, color?: readonly number[], uv?: (p: V) => [number, number]): void {
+  const ids = points.map((p) => vert(mesh, p, normal, uv?.(p) ?? [0, 0], color));
   for (let i = 1; i + 1 < ids.length; i++) tri(mesh, ids[0]!, ids[i]!, ids[i + 1]!, normal);
 }
 

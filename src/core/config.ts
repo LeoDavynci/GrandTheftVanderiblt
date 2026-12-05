@@ -17,6 +17,7 @@ export const CONFIG = {
       brick_warm: { base: [0.66, 0.31, 0.22], line: [0.72, 0.68, 0.6] }, // brighter orange-red than brick_red, matches the Alumni Hall photos
       brick_college: { base: [0.69, 0.36, 0.28], line: [0.61, 0.55, 0.48] },
       brick_ebi: { base: [0.61, 0.36, 0.29], line: [0.72, 0.63, 0.53] },
+      brick_rothschild: { base: [0.58, 0.32, 0.24], line: [0.52, 0.37, 0.29] },
       brick_rect: { base: [0.61, 0.37, 0.29], line: [0.72, 0.68, 0.6] }, // muted brick at Alumni Hall
       brick_red_dark: { base: [0.42, 0.18, 0.14], line: [0.6, 0.56, 0.5] },
       concrete: { base: [0.66, 0.65, 0.62], line: [0.5, 0.5, 0.48] },
@@ -26,6 +27,12 @@ export const CONFIG = {
     },
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
+    rothschildMasonry: {
+      size: 1024, width: 25.6, height: 8.32, columns: 112, courses: 104, clinker: [0.43, 0.30, 0.28] as const,
+      seed: 305, variation: 0.21, clinkerFraction: 0.09, joint: 0.9,
+      slate: { course: 0.32, tile: 0.94, variation: [0.91, 0.96, 1, 1.03, 1.07], seam: 0.023 },
+      diaper: { brick: 0.24, course: 0.135, span: 7, depth: 0.027, low: -1.15, tint: [0.60, 0.48, 0.45, 1] as const },
+    },
   },
   landmarkParts: {
     stone: [0.82, 0.77, 0.66, 1] as const, copper: [0.42, 0.56, 0.5, 1] as const, brick: [0.45, 0.2, 0.15, 1] as const, mechGray: [0.5, 0.5, 0.5, 1] as const, white: [0.94, 0.93, 0.9, 1] as const, slate: [0.25, 0.27, 0.3, 1] as const,
@@ -43,6 +50,19 @@ export const CONFIG = {
     masonry: { capDepth: 0.35, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, archSegments: 12, archSpring: 0.4, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
     collegiate: {
       window: { trim: 0.18, depth: 0.12, mullion: 0.105, tallPaneH: 2.5, reveal: 0.025, wallClearance: 0.72 },
+      passage: {
+        throat: 0.52, transition: 0.50, vaultRibs: [0.16, 0.34, 0.5, 0.66, 0.84],
+        ribWidth: 0.16, ribDepth: 0.09, portalTrim: [0.12, 0.24, 0.37], recessTrim: 0.15, foundation: 0.42,
+      },
+      rothschildDormerRise: 0.27,
+      rothschildWindow: {
+        sash: { trim: 0.105, rows: 6, panes: 3, mullion: 0.024 },
+        oriel: { trim: 0.19, rows: 6, panes: 3, mullion: 0.028 },
+        tracery: { trim: 0.22, rows: 9, panes: 3, mullion: 0.029 },
+        frame: [0.17, 0.13, 0.11, 1] as const,
+        glass: [[0.19, 0.25, 0.30, 1], [0.27, 0.34, 0.39, 1], [0.34, 0.37, 0.37, 1], [0.22, 0.26, 0.25, 1]] as const,
+        spandrel: [0.71, 0.64, 0.54, 1] as const,
+      },
       tower: { upperSill: 0.4, upperTop: 0.95, lowerSill: 0.09, lowerTop: 0.36, lightWidth: 0.78, pointedRise: 0.2, trim: 0.28 },
       lantern: { spring: 0.51, apex: 0.86, sill: 0.2, opening: 0.72, inset: 0.16 },
       dormer: { width: 2.14, height: 2.05, depth: 1.95, rise: 0.62, margin: 2.4, across: 0.63, sink: 0.1, capOver: 0.13 },
@@ -64,7 +84,7 @@ export const CONFIG = {
     grassBlades: 0, speckles: 0, patchContrast: 0.12, slabJoints: false, // flat bright lawn with soft patches, plain pavement
   },
   sky: { hills: { farBase: 0.02, farAmp: 0.07, farMix: 0.8, nearBase: 0.01, nearAmp: 0.04, nearMix: 0.95 }, domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
-  lamps: { spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], glow: [1, 0.85, 0.5] as const },
+  lamps: { spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], rothschildHeight: 3.0, glow: [1, 0.85, 0.5] as const },
   clouds: { scale: 1.1, wind: [0.006, 0.0025] as const, coverage: 0.58, softness: 0.025, toon: true, toonDrift: 2, horizonFade: [0.02, 0.28] as const, nightOpacity: 0.06, sunsetTint: 0.6 },
   pixel: { enabled: true, level: 2 }, // low-res pixel look: render at 1/level of the screen size and upscale with nearest-neighbor, never finer than the tier's own scaling
   postProcess: { enabled: true, fxaa: false, toneMap: false, bloom: { threshold: 1.0, weight: 0.12, kernel: 48, scale: 0.5 }, exposure: 1.0, contrast: 1.03, vignette: { weight: 0.25, stretch: 0.4 }, warmGrade: { enabled: true, globalHue: 30, globalDensity: 0, globalSaturation: -20 } }, // storybook look: no filmic tone map, little vignette, muted color

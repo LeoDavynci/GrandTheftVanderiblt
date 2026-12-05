@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addSitedWalls, facadeGround, terrainStations, terrainSurfaceAt, windowBand } from "../../src/world/buildingFacadeGrade";
 import { emptyMesh } from "../../src/world/buildingGeometry";
 import { planBuildingEntrances, walkingDoor, type EntranceWall } from "../../src/world/buildingEntrances";
+import { addBand } from "../../src/world/buildingParts";
 import { appendBuildingGeometry } from "../../src/world/buildings";
 
 const rectangle: [number, number][] = [[0, 0], [12, 0], [12, 8], [0, 8]];
@@ -61,6 +62,41 @@ describe("terrain and terrace facades", () => {
     expect(southQuads(windows)).toContainEqual([4, 8, 8]);
     expect(southQuads(windows)).not.toContainEqual([4, 4, 8]);
   });
+  it("clears a stock window tile around hand-built glazing in an older fit", () => {
+    const windows = emptyMesh();
+    appendBuildingGeometry(windows, emptyMesh(), { id: "test", footprint: rectangle, height: 12 }, {
+      id: "test", roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_red",
+      massing: {
+        grid: 90, bayWidth: 4, baseH: 0,
+        volumes: [{ u: [0, 12], w: [-8, 0], eave: 12, roof: "flat" }],
+        slabs: [{ u: [5.2, 6.8], w: [0.04, 0.07], y0: 5, h: 1.5, tone: "glass" }],
+      },
+    }, () => 0);
+    const texturedAt = (x: number) => Array.from({ length: windows.positions.length / 12 }, (_, i) => i * 12)
+      .some((i) => {
+        const [a, b] = [windows.positions[i]!, windows.positions[i + 3]!];
+        return windows.normals[i + 2]! < -0.99 && Math.min(a, b) < x && Math.max(a, b) > x &&
+          windows.positions[i + 1]! <= 5 && windows.positions[i + 7]! >= 6.5;
+      });
+    expect(texturedAt(2)).toBe(true);
+    expect(texturedAt(6)).toBe(false);
+  });
+
+  it("cuts the bands at windows, doors and passage mouths on their own face", () => {
+    const trim = emptyMesh();
+    addBand(trim, rectangle, 2, 2.25, 0.07, [1, 1, 1, 1], [
+      { x: 2, z: 0, nx: 0, nz: -1, y: 0, width: 1, height: 3 },
+      { x: 6, z: 0, nx: 0, nz: -1, y: 1.5, width: 2, height: 1.2 },
+      { x: 10, z: 0, nx: 0, nz: -1, y: 0, width: 2, height: 5 },
+      { x: 8, z: 0, nx: 1, nz: 0, y: 0, width: 2, height: 5 },
+    ]);
+    const stretches = Array.from({ length: trim.positions.length / 12 }, (_, i) => i * 12)
+      .filter((i) => trim.normals[i + 2] === -1).map((i) => [trim.positions[i]!, trim.positions[i + 3]!]);
+    expect(stretches).toHaveLength(4);
+    for (const x of [2, 6, 10]) expect(stretches.some(([a, b]) => a! < x && x < b!)).toBe(false);
+    expect(stretches.some(([a, b]) => a! < 8 && 8 < b!)).toBe(true);
+  });
+
 });
 
 describe("building entrances", () => {

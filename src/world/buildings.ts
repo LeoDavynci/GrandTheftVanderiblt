@@ -12,6 +12,7 @@ import type { Massing } from "../../shared/buildingSpecs";
 import { addHipRoof, addMassing, volumeRing, volumeWallSlope } from "./buildingMassing";
 import { entranceApproach, entranceWallContains, planBuildingEntrances, type BuildingEntrance, type EntranceWall } from "./buildingEntrances";
 import { addSitedWalls, facadeGround } from "./buildingFacadeGrade";
+import { doorOpening, type FacadeOpening } from "./buildingFacadeOpenings";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
 import { FacadeMaterials, facadeId, facadeKey, type FacadeKey } from "./facade";
@@ -70,10 +71,10 @@ async function fetchSpecs(): Promise<Map<string, SpecJson>> {
 interface Heights { baseY: number; topY: number; eaveY: number; floorH: number; gable: boolean }
 
 // Landmark-style parts, driven by the spec's part ids. They share the roof mesh (vertex colored), so they cost no draw calls.
-function addParts(m: MeshData, b: BuildingJson, parts: readonly string[], h: Heights, entrance?: BuildingEntrance): void {
+function addParts(m: MeshData, b: BuildingJson, parts: readonly string[], h: Heights, entrance: BuildingEntrance | undefined, openings: readonly FacadeOpening[]): void {
   const has = (p: string) => parts.includes(p);
   const obb = planGable(b.footprint);
-  if (has("P05") || has("P06")) addPlinthAndBands(m, b.footprint, h.baseY, h.eaveY, h.floorH, K.stone, has("P05"), has("P06"));
+  if (has("P05") || has("P06")) addPlinthAndBands(m, b.footprint, h.baseY, h.eaveY, h.floorH, K.stone, has("P05"), has("P06"), openings);
   if (!obb) return;
   if (!h.gable) {
     if (has("P04")) addParapet(m, b.footprint, h.eaveY, K.stone);
@@ -118,7 +119,8 @@ export function appendBuildingGeometry(walls: MeshData, roofs: MeshData, b: Buil
     neighborAt && ((x, z, y) => neighborAt(x, z, y, b.id)));
   for (const door of entrances) addSitedEntranceDoor(roofs, door, spec?.family);
   const key = facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family);
-  const facade = { groundAt, foundation: [...F.palette[key.wall].base, 1], window: CONFIG.facadeStyles.window[key.style], entrances };
+  const facade = { groundAt, foundation: [...F.palette[key.wall].base, 1], window: CONFIG.facadeStyles.window[key.style], entrances,
+    textureMeters: key.wall === "brick_rothschild" ? F.rothschildMasonry : undefined };
   if (mass && spec) {
     addMassing(walls, roofs, mass, baseY, spec.floorHeight, earcut, heightAt, facade);
     // An elevation fit replaces the shell. The configured columns still belong in front of it.
@@ -131,14 +133,17 @@ export function appendBuildingGeometry(walls: MeshData, roofs: MeshData, b: Buil
   }
   const floors = Math.max(1, Math.round((eaveY - baseY) / (spec?.floorHeight ?? F.floorHeight)));
   const floorH = clamp((eaveY - baseY) / floors, F.minFloor, F.maxFloor);
-  const surface = { ...facade, start: baseY, bottom, top: eaveY, floors, bayWidth: F.bayWidth };
+  const openings = entrances.map(doorOpening);
+  const banded = !mass && (spec?.parts?.includes("P05") || spec?.parts?.includes("P06"));
+  const surface = { ...facade, start: baseY, bottom, top: eaveY, floors, bayWidth: F.bayWidth,
+    recordWindow: banded ? (opening: FacadeOpening) => openings.push(opening) : undefined };
   if (!mass && spec?.parts?.includes("P05")) surface.groundAt = (x, z) => Math.max(groundAt(x, z), baseY + K.plinthH);
   addSitedWalls(walls, roofs, b.footprint, surface);
   b.holes?.forEach((h) => addSitedWalls(walls, roofs, h, { ...surface, hole: true }));
   if (gable && plan && spec?.roof === "hip") addHipRoof(roofs, plan, eaveY, ridge, F.roofSlate);
   else if (gable && plan) addGableRoof(roofs, plan, eaveY, ridge, F.roofSlate);
   else addFlatRoof(roofs, b.footprint, b.holes ?? [], eaveY, F.roofFlat, earcut);
-  if (shellHeight === undefined) addParts(roofs, b, spec?.parts ?? [], { baseY, topY, eaveY, floorH, gable }, entrances[0]);
+  if (shellHeight === undefined) addParts(roofs, b, spec?.parts ?? [], { baseY, topY, eaveY, floorH, gable }, entrances[0], openings);
   return entrances;
 }
 

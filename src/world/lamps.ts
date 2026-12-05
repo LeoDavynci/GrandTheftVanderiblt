@@ -8,6 +8,7 @@ import type { PathJson } from "./paths";
 import { poolAlpha } from "./nightMath";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
+import { ROTHSCHILD_COURT_LAMPS } from "../../shared/rothschildFit";
 
 const L = CONFIG.lamps, N = CONFIG.night;
 type HeightAt = (x: number, z: number) => number;
@@ -61,11 +62,14 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   } catch {
     return null; // paths.json is optional, no lamps without it
   }
-  const lamps = allLamps(paths).filter((l) => inPlayZone(l.x, l.z));
+  const lamps = [
+    ...allLamps(paths).map((l) => ({ ...l, height: L.height })),
+    ...ROTHSCHILD_COURT_LAMPS.map((l) => ({ ...l, height: L.rothschildHeight })),
+  ].filter((l) => inPlayZone(l.x, l.z));
   if (!lamps.length) return null;
-  for (const l of lamps) colliders?.add({ x: l.x, z: l.z, r: CONFIG.colliders.lampR, y0: heightAt(l.x, l.z), h: L.height });
+  for (const l of lamps) colliders?.add({ x: l.x, z: l.z, r: CONFIG.colliders.lampR, y0: heightAt(l.x, l.z), h: l.height });
   const m = new Float32Array(lamps.length * 16);
-  lamps.forEach((l, i) => writeMatrix(m, i, l.x, heightAt(l.x, l.z), l.z, 0, L.height, L.height, L.height));
+  lamps.forEach((l, i) => writeMatrix(m, i, l.x, heightAt(l.x, l.z), l.z, 0, l.height, l.height, l.height));
   const colors = new Float32Array(lamps.length * 4).fill(1);
   const opts = { farDist: L.lodFar, nearRadius: CONFIG.props.nearRadius, cosHalf: CONFIG.props.cosHalf, refillSec: CONFIG.props.refillSec };
 
