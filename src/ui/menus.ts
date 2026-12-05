@@ -165,7 +165,6 @@ export class Menus implements System {
     this.btn(menu, "PLAY", () => this.play(), "primary");
     this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.front(true); this.show("character"); });
     this.btn(menu, "EXPLORE THE WORLD", () => this.show("map"));
-    el("div", "u-corner-l", "KIRKLAND HALL · CENTRAL CAMPUS", box);
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
   }
