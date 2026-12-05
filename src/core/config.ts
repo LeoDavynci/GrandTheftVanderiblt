@@ -43,11 +43,24 @@ export const CONFIG = {
     mech: { areaPer: 500, min: 2, max: 4 },
     chimney: { size: 0.8, rise: 1.5 },
   },
+  westEndTower: {
+    limestone: [0.75, 0.69, 0.57, 1] as const, trim: [0.87, 0.81, 0.69, 1] as const,
+    shadedStone: [0.61, 0.55, 0.46, 1] as const, interior: [0.67, 0.62, 0.53, 1] as const,
+    mortar: [0.68, 0.62, 0.52, 1] as const,
+    bronze: [0.52, 0.32, 0.13, 1] as const, bellInterior: [0.27, 0.16, 0.07, 1] as const,
+    serviceMetal: [0.42, 0.46, 0.5, 1] as const, glow: [0.37, 0.23, 0.10] as const,
+    shellDepth: 0.62, reveal: 0.09, archSamples: 16, bellSegments: 32,
+    shoulderPier: {
+      edgeInset: 0.24, plinthWidth: 0.94, plinthDepth: 0.76, plinthHeight: 0.24,
+      shaftWidth: 0.66, shaftDepth: 0.55, ribWidth: 0.28, ribDepth: 0.66,
+      collarWidth: 0.80, collarDepth: 0.69, collarHeight: 0.14, collarDrop: 0.44, capRise: 0.83,
+    },
+  },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
   massing: { baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
     tones: { bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18 }, // pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
-    masonry: { capDepth: 0.35, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, arcadeOpening: 0.75, arcadeSpring: 0.72, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.4, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
+    masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
     collegiate: {
       window: { trim: 0.18, depth: 0.12, mullion: 0.105, tallPaneH: 2.5, clearGlass: [0.42, 0.56, 0.57, 1] as const, reveal: 0.025, wallClearance: 0.72 },
       passage: {
