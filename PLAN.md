@@ -18,4 +18,4 @@ npm test (Vitest unit tests in tests/unit), npm run build (type check and produc
 - M3 Fun Mode settings tab UI
 
 ## Status
-Approved 2026-12-04. M1 done; M2a merged; web swing next; M3 merged (styling pending open-design pass).
+Approved 2026-12-04. M1, M2a, M2b, M3 merged; user playtest pending.
