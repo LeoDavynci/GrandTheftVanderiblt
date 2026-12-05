@@ -25,7 +25,7 @@ function outline(section: VaultSection, grow = 0): Pt[] {
 }
 
 export function addCoveredVault(walls: MeshData, mesh: MeshData, grid: number, p: CoveredPassage,
-  baseY: number, texture?: { width: number; height: number }): void {
+  baseY: number, texture?: { width: number; height: number }, brickColor: readonly number[] = M.tones.brick): void {
   const [start, end] = p.u;
   const center = (p.w[0] + p.w[1]) / 2;
   const [ux, uz] = gridPoint(grid, 1, 0), [wx, wz] = gridPoint(grid, 0, 1);
@@ -35,7 +35,7 @@ export function addCoveredVault(walls: MeshData, mesh: MeshData, grid: number, p
   };
   const brick = (points: readonly V[], normal: V, x: number, z: number): void => {
     if (texture) face(walls, points, normal, undefined, (p) => [(p[0] * x + p[2] * z) / texture.width, p[1] / texture.height]);
-    else face(mesh, points, normal, M.tones.brick);
+    else face(mesh, points, normal, brickColor);
   };
   const mouth = outline(p.mouth), chamber = outline(p.vault);
   const throatStart = start + detail.throat, throatEnd = end - detail.throat;
