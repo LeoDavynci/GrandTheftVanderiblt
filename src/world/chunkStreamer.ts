@@ -1,7 +1,7 @@
 // Pure planning for chunk streaming. No Babylon, so it is unit tested. Distances are in chunks (Chebyshev), which
 // matches the square 128 m grid: load within loadRadius, unload only beyond unloadRadius (the gap is the hysteresis).
 export interface ChunkId { cx: number; cz: number }
-export interface StreamOptions { loadRadius: number; unloadRadius: number; maxLoads: number }
+export interface StreamOptions { loadRadius: number; unloadRadius: number; maxLoads: number; retainedCenter?: ChunkId | null }
 export interface StreamPlan { load: ChunkId[]; unload: ChunkId[] }
 
 export const chunkKey = (cx: number, cz: number): string => `${cx},${cz}`;
@@ -15,10 +15,10 @@ const cheb = (a: ChunkId, cx: number, cz: number): number => Math.max(Math.abs(a
  * returned, nearest first, so a big jump catches up over several frames instead of one long frame.
  */
 export function planStreaming(center: ChunkId, loaded: ReadonlySet<string>, available: ReadonlySet<string> | null, o: StreamOptions): StreamPlan {
-  const unload: ChunkId[] = [];
+  const unload: ChunkId[] = [], retained = o.retainedCenter;
   for (const k of loaded) {
     const c = parseChunkKey(k);
-    if (cheb(center, c.cx, c.cz) > o.unloadRadius) unload.push(c);
+    if (cheb(center, c.cx, c.cz) > o.unloadRadius && (!retained || cheb(retained, c.cx, c.cz) > o.loadRadius)) unload.push(c);
   }
   const want: { id: ChunkId; d: number }[] = [];
   for (let dz = -o.loadRadius; dz <= o.loadRadius; dz++) {

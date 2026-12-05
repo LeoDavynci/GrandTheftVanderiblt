@@ -107,7 +107,7 @@ export class Menus implements System {
     if (sub(next) && !sub(this.screen)) this.back = this.inTitle ? "title" : "settings"; // remember where Back goes
     this.screen = next;
     this.root.hidden = next === "none";
-    this.root.className = `u-screen s-${next}`;
+    this.root.className = `u-screen s-${next}${next === "title" ? " loading-menu-title-fit" : ""}`;
     document.body.classList.toggle("is-title", this.inTitle && next !== "none");
     this.root.replaceChildren();
     if (next !== "none") this.root.appendChild(this.build(next));
@@ -160,7 +160,7 @@ export class Menus implements System {
   private titleScreen(): HTMLElement {
     const box = el("div", "u-title-box");
     const mid = el("div", "u-title-mid", "", box);
-    el("h1", "u-title", "VANDY GAME", mid);
+    el("h1", "u-title", "Vanderbilt Simulator", mid);
     const menu = el("div", "u-menu", "", mid);
     this.btn(menu, "PLAY", () => this.play(), "primary");
     this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.front(true); this.show("character"); });

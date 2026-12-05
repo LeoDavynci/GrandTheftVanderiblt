@@ -1,0 +1,138 @@
+/* Vanderbilt Simulator loading overlay. Mount #loading-screen at the app root. */
+#loading-screen {
+  --loading-dusk-charcoal: #14141e;
+  --loading-dusk-indigo: #24273d;
+  --loading-dusk-night: #1c1b2a;
+  --loading-dusk-base: #3b2d38;
+  --loading-dusk-rose: #553b45;
+  --loading-dusk-amber: #855545;
+  --loading-dusk-light: #b47b59;
+  --loading-title: #f6efe7;
+  --loading-text: #ddd1c7;
+  --loading-attribution: #c9bcb4;
+  --loading-track: #756671;
+  --loading-brass: #cda16b;
+  --loading-brass-light: #edc793;
+  --loading-standard-ease: var(--loading-theme-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  --loading-duration: var(--loading-theme-duration, 260ms);
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--loading-z-index, 1000);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto minmax(min-content, 1fr);
+  justify-items: center;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(1rem, 3.1vh, 2rem) clamp(1rem, 4vw, 3rem);
+
+  background-color: var(--loading-dusk-charcoal);
+  background-image:
+    radial-gradient(ellipse 79% 91% at 102% 108%,
+      var(--loading-dusk-light) 0%, var(--loading-dusk-amber) 26%,
+      var(--loading-dusk-rose) 53%, transparent 82%),
+    radial-gradient(ellipse 72% 84% at 5% 5%,
+      var(--loading-dusk-indigo), transparent 83%),
+    linear-gradient(128deg, var(--loading-dusk-charcoal) 12%,
+      var(--loading-dusk-night) 48%, var(--loading-dusk-base) 100%);
+  color: var(--loading-text);
+  font: 400 1rem/1.52 var(--loading-theme-font, Inter, system-ui, sans-serif);
+  text-align: center;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--loading-duration) var(--loading-standard-ease);
+}
+
+#loading-screen[hidden]:not([hidden="until-found" i]) {
+  display: none;
+}
+
+#loading-screen.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--loading-duration) ease-out,
+    visibility 0s linear var(--loading-duration);
+}
+
+#loading-screen .loading-content {
+  grid-row: 2;
+  display: grid;
+  justify-items: center;
+  gap: clamp(1.75rem, 4.6vh, 2.75rem);
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
+#loading-screen .loading-title {
+  margin: 0;
+  color: var(--loading-title);
+  font-size: clamp(2.125rem, 5.8vw, 5.125rem);
+  font-weight: 550;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+#loading-screen .loading-meter {
+  display: grid;
+  gap: 0.625rem;
+  inline-size: min(100%, clamp(16rem, 28vw, 22rem));
+}
+
+#loading-screen .loading-readout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  font-size: 1rem;
+}
+
+#loading-screen #loading-percent {
+  color: var(--loading-brass-light);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#loading-screen #loading-progress {
+  block-size: 0.25rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background-color: var(--loading-track);
+}
+
+#loading-screen #loading-fill {
+  display: block;
+  inline-size: 0%;
+  block-size: 100%;
+  border-radius: inherit;
+  background-image: linear-gradient(90deg, var(--loading-brass), var(--loading-brass-light));
+  transition: inline-size var(--loading-duration) var(--loading-standard-ease);
+}
+
+#loading-screen .loading-footer {
+  grid-row: 3;
+  align-self: end;
+  margin-block-start: 1rem;
+  color: var(--loading-attribution);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #loading-screen {
+    --loading-duration: 120ms;
+  }
+
+  #loading-screen #loading-fill {
+    transition: none;
+  }
+}
+
+/* Optional main-menu title fit. Add loading-menu-title-fit to the existing .s-title. */
+.s-title:where(.loading-menu-title-fit) .u-title {
+  font-size: clamp(2rem, 5.2vw, 4.75rem);
+}

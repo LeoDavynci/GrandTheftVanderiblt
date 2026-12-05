@@ -114,7 +114,7 @@ export const CONFIG = {
     umbrella: { poleH: 2.4, poleR: 0.08, capR: 1.2, capH: 0.1, rise: 0.28 }, newel: 0.5, newelH: 1.6, railW: 0.08, railH: 0.1 },
   ground: {
     grassTile: 8, speckleTile: 3, texSize: 256, patchScale: 0.045, // meters per texture tile, noise frequency for big grass patches
-    grassBlades: 0, speckles: 0, patchContrast: 0.12, slabJoints: false, // flat bright lawn with soft patches, plain pavement
+    grassBlades: 0, speckles: 0, patchContrast: 0.25, slabJoints: false, // flat bright lawn with soft patches, plain pavement
     brickWalk: { tile: 1.6, cells: 16, mortar: "#987869", colors: ["#a66e50", "#b17c5e", "#b88365", "#9f6853", "#8c6960"], seed: 224, courtWidth: 2.75 },
   },
   sky: { hills: { farBase: 0.02, farAmp: 0.07, farMix: 0.8, nearBase: 0.01, nearAmp: 0.04, nearMix: 0.95 }, domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
@@ -223,7 +223,7 @@ export const CONFIG = {
     },
   },
   // Terrain look: normalY above grassNy is pure grass, below rockNy full rock. Dirt noise above dirtThreshold ramps in worn bare patches. Tints are target colors.
-  terrainLook: { grassNy: 0.94, rockNy: 0.78, rockColor: [0.6, 0.52, 0.38] as const, dirtScale: 0.11, dirtThreshold: 0.68, dirtMax: 0.5, dirtColor: [0.72, 0.58, 0.38] as const },
+  terrainLook: { grassNy: 0.94, rockNy: 0.78, rockColor: [0.6, 0.52, 0.38] as const, patchVariation: 0.22, dirtScale: 0.11, dirtOffset: [37.5, -91.25] as const, dirtThreshold: 0.68, dirtMax: 0.5, dirtColor: [0.72, 0.58, 0.38] as const },
   // Shadows: cascades false falls back to the single follow-player map. Blob is the soft contact shadow under the player.
   shadowFx: { cascades: true, cascadeCount: 2, cascadeMapSize: 1024, cascadeDistance: 200, cascadeLambda: 0.6, cascadeBias: 0.0004, cascadeNormalBias: 0.03, blobRadius: 0.75, blobAlpha: 0.4 },
   crowd: {
@@ -270,16 +270,17 @@ export const CONFIG = {
   // Hand-made circle colliders (meters). Trunk radius is a fraction of crown radius, clamped.
   colliders: { trunkFrac: 0.06, trunkMin: 0.15, trunkMax: 0.5, lampR: 0.15, benchR: 0.55, binR: 0.3, bollardR: 0.12, rackR: 0.45, personR: 0.3, personH: 1.8, benchH: 0.5 },
   // Grass tufts around the camera (src/world/grass.ts): grid cell and spacing in meters, kept fraction, cells loaded each way, instance cap, blade size.
-  grass: { cell: 12, spacing: 0.8, keep: 0.8, seed: 9117, radiusCells: 4, max: 30000, pathMargin: 0.5, height: 0.2, width: 0.08, lean: 0.14, blades: 5, cellsPerFrame: 2, dryAt: 0.56, dryTall: 0.25, bareGain: 3, tuftJitter: 0.1,
+  grass: { cell: 12, spacing: 0.75, keep: 0.8, seed: 9117, radiusCells: 4, max: 30000, pathMargin: 0.5, height: 0.095, width: 0.028, lean: 0.085, rootDepth: 0.012, cellsPerFrame: 2, dryAt: 0.56, dryTall: 0.12, bareGain: 3, tuftJitter: 0.035,
     // Tuft variants (blade count, spread radius, lean and height multipliers), each blade inside also has its own random angle, length, lean and width.
-    variants: [{ blades: 4, spread: 0.22, lean: 0.8, height: 1 }, { blades: 7, spread: 0.34, lean: 1.2, height: 0.85 }, { blades: 3, spread: 0.15, lean: 1.5, height: 1.3 }, { blades: 5, spread: 0.28, lean: 1, height: 0.7 }] as const,
-    profile: [0.4, 1, 0.3] as const, bend: 0.8, droop: 0.15, // blade width at root, middle and tip (times width), how far it curves out along its lean, how much the tip droops
+    variants: [{ blades: 5, spread: 0.22, lean: 0.8, height: 1 }, { blades: 8, spread: 0.34, lean: 1.2, height: 0.85 }, { blades: 4, spread: 0.15, lean: 1.5, height: 1.3 }, { blades: 6, spread: 0.28, lean: 1, height: 0.7 }] as const,
+    profile: [[0.42, 0], [1, 0.55], [0.44, 1], [0, 0.8]] as const, bend: 0.9, // width and height multipliers from the root to the drooping tip
+    dryEdge: { inset: 0.3, feather: 0.35, scale: 0.46, tint: 0.65 }, // clearance, outer fade width, and tuft width and tan tint at the dry edge
+    flower: { chance: 1 / 150, minSize: 0.03, maxSize: 0.05, height: 0.045, max: 128, colors: [[1, 0.99, 0.88], [1, 0.81, 0.25]] as const },
     taperNear: 6, taperFar: 46, taperPow: 1.5, denseDist: 14, denseOffset: 0.5, refreshStep: 3, // density is full inside taperNear, falls to none at taperFar (curve power taperPow); inside denseDist every tuft gets a second bunch at denseOffset m; the field refreshes every refreshStep m of camera travel
-    spotRadius: 0.32, spotAlpha: 0.2, spotColor: [0.04, 0.05, 0.02] as const, // faint dark spot under each tuft
-    root: [0.42, 0.6, 0.38] as const, tip: [1.12, 1.12, 0.85] as const, // bareGain: how fast straw takes over as the ground turns bare; root and tip are the blade gradient multipliers
-     colors: [[0.26, 0.44, 0.17], [0.3, 0.46, 0.2], [0.22, 0.4, 0.16], [0.33, 0.45, 0.19]] as const, // muted greens, no neon
-    browns: [[0.4, 0.32, 0.15], [0.34, 0.29, 0.14], [0.44, 0.36, 0.18]] as const, brownScale: 14, brownAt: 0.45, brownSoft: 0.25, jitter: 0.14, // olive browns the noise blends toward: patch frequency, where browning starts, how soft the edge is, per-tuft shade jitter
-    dryColors: [[0.82, 0.7, 0.36], [0.76, 0.64, 0.32], [0.86, 0.75, 0.42]] as const },
+    spotRadius: 0.32, spotAlpha: 0.055, spotColor: [0.04, 0.05, 0.02] as const, // faint dark spot under each tuft
+    rootShade: 0.97, tipShades: [0.89, 1.08, 1.23] as const, // shade multipliers on the local lawn color
+    brownScale: 14, brownAt: 0.45, brownSoft: 0.25, // shared lawn wear patches
+    dryColors: [[0.66, 0.62, 0.37], [0.61, 0.58, 0.35], [0.70, 0.65, 0.41]] as const },
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   snow: { durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
@@ -294,7 +295,7 @@ export const CONFIG = {
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 1.5, maxAltitude: 120, range: 300, spawnAhead: 2, radius: 0.4 }, // range: max meters from the player, inside the streamed radius
   camera: { distance: { student: 3.0, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 70, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 },
   time: { dayLengthMinutes: 24, startHour: 16 },
-  streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2 },
+  streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, startupRenderTimeoutMs: 30000 },
   ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], resolutionRange: [0.25, 1],
     minimapPx: 160, minimapRadiusM: 90, mapPxPerM: 0.55, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
     menuTour: { dwellSec: 12, sweepDeg: 110, holdSec: 1.4, fadeSec: 0.9, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds fully black after a jump, fade back in
@@ -309,9 +310,9 @@ export const CONFIG = {
     heights: { lawn: 0.03, plaza: 0.04, road: 0.06, sidewalk: 0.12, steps: 0.13, curb: 0.16 },
     curbWidth: 0.25,
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled
-    colors: { lawn: [0.4, 0.58, 0.25], plaza: [0.8, 0.7, 0.52], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
+    colors: { lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
   },
-  terrain: { lodFarM: 170, manifest: "/world/terrain.json", color: [0.35, 0.5, 0.22], brown: [0.42, 0.35, 0.17], brownMix: 0.8, // muted lawn green and the olive brown it blends toward in the grass brown patches
+  terrain: { lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
      buildingSkirt: 4 },
   funMode: {
     keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyX", ledgeGrab: "KeyC", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air
