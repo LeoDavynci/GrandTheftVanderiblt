@@ -24,6 +24,7 @@ import { Rides } from "./systems/rides";
 import { Drone } from "./systems/drone";
 import { DebugOverlay } from "./ui/debugOverlay";
 import { loadBuildingChunks } from "./world/buildings";
+import { terrainSurfaceAt } from "./world/buildingFacadeGrade";
 import { loadPathChunks } from "./world/paths";
 import { loadTerrain } from "./world/terrain";
 import { ChunkManager } from "./world/chunkManager";
@@ -134,15 +135,16 @@ void loadTerrain(scene).then((terrain) => {
   game.add(new Rides(scene, input, walker, SPAWN, heightAt ?? (() => 0)));
   const groundHeight = heightAt ?? (() => 0);
   let blocked = (_x: number, _z: number, _y: number) => false;
+  let fittedFloorAt = (_x: number, _z: number) => -Infinity;
   void loadBuildingChunks(scene, groundHeight, (b) => discovery.setBuildings(b), (key, doors) => buildingAccess.setChunk(key, doors),
-    (obstacles) => { blocked = obstacles; })
+    (obstacles, surfaces) => { blocked = obstacles; fittedFloorAt = surfaces; })
     .then((layer) => {
       if (layer) streamer?.addLayer(layer);
-      const crowd = game.add(new Crowd(scene, groundHeight, () => walker.body.position, colliders, (x, z) => {
+      const crowd = game.add(new Crowd(scene, (x, z) => terrainSurfaceAt(groundHeight, x, z), () => walker.body.position, colliders, (x, z) => {
         if (!terrain) return true;
         const { cx, cz } = chunkOf({ x, z });
         return terrain.available.has(chunkKey(cx, cz));
-      }, blocked));
+      }, blocked, fittedFloorAt));
       colliders.addDynamic(crowd.colliderSource);
     })
     .finally(() => game.events.emit("loadProgress", { done: 1, total: 1 }));

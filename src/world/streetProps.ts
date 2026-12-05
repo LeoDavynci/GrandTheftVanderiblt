@@ -1,6 +1,7 @@
 import type { Colliders } from "../props/colliders";
 import { CAMPUS_FITS_CORE } from "../../shared/campusFitsCore";
-import { toGrid } from "../../shared/grid";
+import { CARMICHAEL, CARMICHAEL_SHRUBS } from "../../shared/carmichaelFit";
+import { gridPoint, toGrid } from "../../shared/grid";
 import { inPlayZone } from "../../shared/playZone";
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, VertexBuffer } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -8,6 +9,7 @@ import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet } from "../props/instanceSet";
 import { placeStreetProps, type PropPoint } from "../props/streetProps";
+import { buildingBase } from "./buildingBase";
 import { fittedTerracePaths, type PathJson } from "./paths";
 
 const S = CONFIG.streetProps;
@@ -63,13 +65,13 @@ const HEDGE: readonly Rgb[] = [[0.16, 0.36, 0.14], [0.2, 0.42, 0.16], [0.13, 0.3
 const FLOWER: readonly Rgb[] = [[0.9, 0.2, 0.3], [0.95, 0.8, 0.2], [0.7, 0.35, 0.85], [0.95, 0.95, 0.9]];
 const BIN: Rgb = [0.12, 0.25, 0.18], BOLLARD: Rgb = [0.35, 0.36, 0.38];
 
-interface Item { p: PropPoint; size: readonly number[]; color: Rgb }
+interface Item { p: PropPoint; y?: number; size: readonly number[]; color: Rgb }
 
 function makeSet(scene: Scene, levels: Mesh[], items: Item[], heightAt: HeightAt, mat: StandardMaterial): InstanceSet | null {
   if (!items.length) { levels.forEach((l) => l.dispose()); return null; }
   const m = new Float32Array(items.length * 16), col = new Float32Array(items.length * 4);
-  items.forEach(({ p, size, color }, i) => {
-    writeMatrix(m, i, p.x, heightAt(p.x, p.z), p.z, p.yaw, size[0]!, size[1]!, size[2]!);
+  items.forEach(({ p, y, size, color }, i) => {
+    writeMatrix(m, i, p.x, y ?? heightAt(p.x, p.z), p.z, p.yaw, size[0]!, size[1]!, size[2]!);
     col.set([color[0], color[1], color[2], 1], i * 4);
   });
   levels.forEach((l) => (l.material = mat));
@@ -80,7 +82,7 @@ const vary = (size: readonly number[], t: number): readonly number[] => size.map
 const pick = <T>(a: readonly T[], t: number): T => a[Math.min(a.length - 1, Math.floor(t * a.length))]!;
 
 export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders): Promise<System | null> {
-  let paths: PathJson[], buildings: { footprint: [number, number][] }[];
+  let paths: PathJson[], buildings: { id: string; footprint: [number, number][] }[];
   try {
     const [pr, br] = await Promise.all([fetch("/world/paths.json"), fetch("/world/buildings.json")]);
     if (!pr.ok || !br.ok) throw new Error("missing world data");
@@ -103,7 +105,18 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     for (const q of list) colliders?.add({ x: q.x, z: q.z, r: rad, y0: heightAt(q.x, q.z), h });
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();
+  const carmichael = buildings.find((building) => building.id === "relation/19167610");
+  const campusShrubs: Item[] = [];
+  if (carmichael) {
+    const { baseY } = buildingBase(carmichael.footprint, heightAt);
+    CARMICHAEL_SHRUBS.forEach((shrub, i) => {
+      const [x, z] = gridPoint(CARMICHAEL.grid, shrub.u, shrub.w);
+      const t = i % HEDGE.length / HEDGE.length;
+      campusShrubs.push({ p: { x, z, t, yaw: 0 }, y: baseY + shrub.y, size: vary(S.hedgeSize, t), color: pick(HEDGE, t) });
+    });
+  }
   const blobs: Item[] = [
+    ...campusShrubs,
     ...r.hedges.map((p) => ({ p, size: vary(S.hedgeSize, p.t), color: pick(HEDGE, p.t) })),
     ...r.flowers.map((p) => ({ p, size: S.flowerSize, color: pick(FLOWER, p.t) })),
   ];

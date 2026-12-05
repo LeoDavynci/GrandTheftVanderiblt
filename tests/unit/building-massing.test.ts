@@ -1,13 +1,40 @@
 import { describe, expect, it } from "vitest";
 import earcut from "earcut";
 import { Ray, Vector3 } from "@babylonjs/core";
+import { CARMICHAEL } from "../../shared/carmichaelFit";
 import type { CoveredPassage, Massing } from "../../shared/buildingSpecs";
 import { appendBuildingGeometry } from "../../src/world/buildings";
+import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
 import { emptyMesh } from "../../src/world/buildingGeometry";
 import { addPassage } from "../../src/world/buildingMasonry";
 import { addCoveredVault } from "../../src/world/buildingVault";
 import { stairProfile } from "../../src/world/buildingParts2";
-import { addHipRoof, addMassing, gridPoint, plazaRing, seamPanels, slabSpan, volumePlan, volumeRing } from "../../src/world/buildingMassing";
+import { addHipRoof, addMassing, addSeamGableRoof, gridPoint, plazaRing, seamPanels, slabSpan, volumePlan, volumeRing } from "../../src/world/buildingMassing";
+import { CONFIG } from "../../src/core/config";
+
+it("finds Carmichael’s finished courtyard, vault, ramp and stair surfaces in the rotated grid", () => {
+  const fields = { id: "carmichael", roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_red" };
+  const baseY = -8;
+  const heightAt = buildingWalkSurfaces([{ id: fields.id, footprint: [[0, 0]], height: 20 }],
+    new Map([[fields.id, { ...fields, massing: CARMICHAEL }]]), () => baseY);
+  const at = (u: number, w: number) => heightAt(...gridPoint(CARMICHAEL.grid, u, w));
+  const [west, east] = CARMICHAEL.passages!;
+  const deck = CARMICHAEL.slabs![0]!;
+  const courtU = (deck.u[0] + deck.u[1]) / 2;
+  const courtW = (deck.w[0] + deck.w[1]) / 2;
+  expect(at(courtU, courtW)).toBeCloseTo(baseY + deck.y0! + deck.h + CONFIG.massing.checkerH, 5);
+  expect(at((east!.u[0] + east!.u[1]) / 2, (east!.w[0] + east!.w[1]) / 2))
+    .toBeCloseTo(baseY + (east!.floor[0] + east!.floor[1]) / 2);
+  const ramp = CARMICHAEL.ramps![0]!;
+  expect(at((ramp.u[0] + ramp.u[1]) / 2, (west!.w[0] + west!.w[1]) / 2))
+    .toBeCloseTo(baseY + (ramp.y[0] + ramp.y[1]) / 2);
+  const stair = CARMICHAEL.stairs![1]!;
+  const { landing } = CONFIG.landmarkParts2.stair;
+  const { top, rise } = stairProfile(stair.rise!, true);
+  expect(at(stair.u - landing / 2, stair.w)).toBeCloseTo(baseY + stair.y0! + top);
+  expect(at(stair.u - landing - stair.tread! / 2, stair.w)).toBeCloseTo(baseY + stair.y0! + top - rise);
+  expect(heightAt(0, 0)).toBe(-Infinity);
+});
 
 describe("building massing grid", () => {
   it("maps u to the grid bearing and w 90 degrees clockwise", () => {
@@ -44,12 +71,38 @@ describe("hip roofs", () => {
   });
 });
 
+describe("flat-topped gable roofs", () => {
+  it("joins the sloped faces with a level crest of the specified width", () => {
+    const roof = emptyMesh();
+    const plan = volumePlan(90, { u: [0, 14], w: [-4, 4], eave: 12, roof: "gable", ridgeAlong: "u" });
+    addSeamGableRoof(roof, plan, 12, 4.5, [1, 1, 1, 1], false, false, false, 2.4);
+    const castDown = (z: number) => {
+      const ray = new Ray(new Vector3(7, 20, z), new Vector3(0, -1, 0));
+      const hits: number[] = [];
+      for (let i = 0; i < roof.indices.length; i += 3) {
+        const vertices = roof.indices.slice(i, i + 3).map((index) => Vector3.FromArray(roof.positions, index * 3));
+        const hit = ray.intersectsTriangle(vertices[0]!, vertices[1]!, vertices[2]!);
+        if (hit) hits.push(20 - hit.distance);
+      }
+      return Math.max(...hits);
+    };
+    expect(castDown(1.18)).toBeCloseTo(16.5);
+    expect(castDown(-1.18)).toBeCloseTo(16.5);
+    expect(castDown(1.75)).toBeLessThan(16.5);
+  });
+});
+
 describe("massing stair", () => {
   it("meets a specified landing height with equal fitted risers", () => {
     const { n, rise, top } = stairProfile(0.9, true);
     expect(n).toBe(6);
     expect(rise).toBeCloseTo(0.15);
     expect(top).toBeCloseTo(0.9);
+  });
+
+  it("keeps the full rise of a fitted stair above the default height cap", () => {
+    expect(stairProfile(3.12, true).top).toBeCloseTo(3.12);
+    expect(stairProfile(3.12, false).top).toBeLessThan(3.12);
   });
 
   it("faces the plan's explicit front, not south", async () => {
@@ -186,5 +239,31 @@ describe("covered passages", () => {
     expect(distance(8, 1.5, Vector3.Backward())).toBeCloseTo(3.09);
     expect(distance(4, 1.5, Vector3.Backward())).toBeCloseTo(2.45);
     expect(distance(8, 1.5, Vector3.Forward())).toBeCloseTo(2.45);
+  });
+
+  it("closes the raised foundation and outside faces without blocking the tunnel or recess", () => {
+    const p: CoveredPassage = {
+      u: [0, 12], w: [-3.5, 3.5], floor: [2.4, 3.6], top: 9.5, foundation: true,
+      mouth: { width: 4.2, spring: 3.1, height: 4.8 }, vault: { width: 4.9, spring: 3.5, height: 5.5 },
+      bands: [], recesses: [{ u: 4, side: -1, depth: 0.64, width: 1.7, height: 2.7, rise: 0.64 }],
+    };
+    const mesh = emptyMesh();
+    addCoveredVault(mesh, mesh, 90, p, 0);
+    const distance = (origin: Vector3, direction: Vector3): number => {
+      const ray = new Ray(origin, direction);
+      let closest = Infinity;
+      for (let i = 0; i < mesh.indices.length; i += 3) {
+        const [a, b, c] = mesh.indices.slice(i, i + 3).map((index) => Vector3.FromArray(mesh.positions, index * 3));
+        const hit = ray.intersectsTriangle(a!, b!, c!);
+        if (hit) closest = Math.min(closest, hit.distance);
+      }
+      return closest;
+    };
+    expect(distance(new Vector3(6, 7, 0), Vector3.Down())).toBeCloseTo(4);
+    expect(distance(new Vector3(4, 4, 2.9), Vector3.Down())).toBeCloseTo(1.2);
+    expect(distance(new Vector3(6, 4, 5), Vector3.Backward())).toBeCloseTo(1.5);
+    expect(distance(new Vector3(6, 4, -5), Vector3.Forward())).toBeCloseTo(1.5);
+    expect(distance(new Vector3(-1, 1, 0), Vector3.Right())).toBeCloseTo(1);
+    expect(distance(new Vector3(-1, 4.2, 0), Vector3.Right())).toBe(Infinity);
   });
 });

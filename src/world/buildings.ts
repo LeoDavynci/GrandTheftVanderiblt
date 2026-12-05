@@ -12,6 +12,7 @@ import type { Massing } from "../../shared/buildingSpecs";
 import { addHipRoof, addMassing, volumeRing, volumeWallSlope } from "./buildingMassing";
 import { entranceApproach, entranceWallContains, planBuildingEntrances, type BuildingEntrance, type EntranceWall } from "./buildingEntrances";
 import { addSitedWalls, facadeGround } from "./buildingFacadeGrade";
+import { buildingWalkSurfaces } from "./buildingWalkSurfaces";
 import { doorOpening, type FacadeOpening } from "./buildingFacadeOpenings";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
@@ -171,7 +172,8 @@ function toMesh(name: string, d: MeshData, scene: Scene): Mesh {
 // One mesh per chunk per facade kind, plus one roof mesh. Walls carry a tiled window texture, roofs use vertex colors.
 // Fetches buildings.json once, hands the full list to onData, and returns a streamed layer. Null if the file is missing.
 export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onData?: (b: BuildingJson[]) => void,
-  onEntrances?: (chunk: string, entrances: BuildingEntrance[]) => void, onObstacles?: (blocked: NeighborAt) => void): Promise<ChunkLayer | null> {
+  onEntrances?: (chunk: string, entrances: BuildingEntrance[]) => void,
+  onWalkability?: (blocked: NeighborAt, surfaces: HeightAt) => void): Promise<ChunkLayer | null> {
   let data: BuildingJson[];
   try {
     const res = await fetch("/world/buildings.json");
@@ -185,7 +187,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   const groups = groupByChunk(data);
   const specs = await fetchSpecs();
   const neighborAt = entranceObstacles(data, specs, heightAt);
-  onObstacles?.(neighborAt);
+  onWalkability?.(neighborAt, buildingWalkSurfaces(data, specs, heightAt));
   const facades = new FacadeMaterials(scene);
   const roofMat = new StandardMaterial("roofs", scene);
   roofMat.specularColor = new Color3(0, 0, 0);

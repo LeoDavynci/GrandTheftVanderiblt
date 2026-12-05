@@ -25,25 +25,26 @@ export interface BuildingInput {
 // clockwise), w runs 90 degrees clockwise from u. Meters. Heights are above the building base. Fitted from reference photos, see docs/photo-fit.md.
 export type RoofTone = "slate" | "teal" | "copper" | "sage" | "membrane" | "gravel" | "helipad";
 // A flat roof can rise or fall by slopeU meters from u[0] to u[1]. Solid walls use a tone instead of window bays.
-export interface Volume { u: [number, number]; w: [number, number]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; slopeU?: number; solidWall?: "brick" | "stone" | "alumniBrick"; parapet?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; bands?: number[]; brickDiaper?: boolean }
+export interface Volume { u: [number, number]; w: [number, number]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; ridgeFlat?: number; slopeU?: number; solidWall?: "brick" | "stone" | "alumniBrick"; parapet?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; bands?: number[]; brickDiaper?: boolean }
 // Plain box on the grid (patio, low wall, chimney). y0 is the base above the building base, h the height.
 // turn rotates the box clockwise by degrees about its center, relative to the building grid.
 // tone picks a config color (default light stone). cap adds a 0.15 m stone cap on top of a ground slab (no y0). Ground slabs follow the terrain.
+// foundation extends a fixed slab down to the building skirt at exposed grades.
 export type SlabTone = "iron" | "patio" | "stone" | "door" | "glass" | "brick" | "cobble" | "cobble2" | "sky" | "white" | "paving" | "helipad" | "deck";
-export interface Slab { u: [number, number]; w: [number, number]; y0?: number; h: number; turn?: number; brick?: boolean; tone?: SlabTone; cap?: boolean; capTone?: SlabTone; facadeGrade?: boolean; checker?: { tone: SlabTone; nu: number; nw: number } }
+export interface Slab { u: [number, number]; w: [number, number]; y0?: number; h: number; turn?: number; brick?: boolean; tone?: SlabTone; cap?: boolean; capTone?: SlabTone; facadeGrade?: boolean; foundation?: true; checker?: { tone: SlabTone; nu: number; nw: number } }
 // Entrance stair faces +u by default. Axis "w" faces +w, and flip reverses it. Rise is the total climb.
 // y0 sets the foot above the building base when the flight meets a fitted landing. Trim adds newels and rails.
 export interface Stair { u: number; w: number; width: number; flip?: boolean; axis?: "u" | "w"; rise?: number; y0?: number; trim?: boolean; light?: boolean; tone?: SlabTone; brickCheeks?: boolean; slopedCheeks?: boolean; cheekHeight?: number; cheekWidth?: number; rails?: boolean; railSpacing?: number; minW?: number; lift?: number; tread?: number; follow?: [number, number] }
 // Ramp endpoint heights correspond to the low and high coordinates on its axis, in meters above the building base.
-export interface Ramp { u: [number, number]; w: [number, number]; y: [number, number]; axis?: "u" | "w"; rails?: boolean; tone?: SlabTone }
-// Ground paving follows the terrain. Points are in building-grid coordinates.
-export interface Pavement { points: [number, number][]; tone: "paving" | "plaza" | "patio" | "cobble2" | "flagstone" }
+export interface Ramp { u: [number, number]; w: [number, number]; y: [number, number]; axis?: "u" | "w"; rails?: boolean; tone?: SlabTone; foundation?: true }
+// Paving follows terrain unless y sets the deck elevation above the building base.
+export interface Pavement { points: [number, number][]; y?: number; tone: "paving" | "plaza" | "patio" | "cobble2" | "flagstone" | "promenade" | "promenadeBorder" }
 export interface ArchDoor { u: number; w: number; y: number; width: number; height: number; rise: number }
 // A fitted entrance lies on a wall and faces +u unless an axis or flip is supplied. Its y is the threshold above the building base.
 export interface FittedDoor { u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; pointed?: boolean; glazed?: boolean; iron?: boolean; hood?: boolean; visual?: false }
 // Width and height include the masonry surround. Depth projects a bay from the wall.
 export type RothschildWindowProfile = "sash" | "oriel" | "tracery";
-export interface FeatureWindow { u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; depth?: number; columns?: number; profile?: RothschildWindowProfile }
+export interface FeatureWindow { u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean }
 export interface VaultSection { width: number; spring: number; height: number }
 export interface PassageRecess { u: number; side: -1 | 1; depth: number; width: number; height: number; rise: number }
 export interface CoveredPassage {
@@ -54,9 +55,11 @@ export interface CoveredPassage {
   mouth: VaultSection;
   vault: VaultSection;
   bands: number[];
+  foundation?: true;
+  lanterns?: number[];
   recesses: PassageRecess[];
 }
-export interface Massing { grid: number; volumes: Volume[]; shellHeight?: number; walks?: { points: [number, number][]; width: number }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number }; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; slabs?: Slab[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; patioTables?: { u: number; w: number; y: number; tone: SlabTone }[]; baseH?: number; baseTone?: "stone"; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
+export interface Massing { grid: number; volumes: Volume[]; shellHeight?: number; walks?: { points: [number, number][]; width: number }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number }; arcade?: { u: [number, number]; w: [number, number]; y: number; top: number; bays: number }; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; slabs?: Slab[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; patioTables?: { u: number; w: number; y: number; tone: SlabTone }[]; baseH?: number; baseTone?: "stone"; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
 
 export interface BuildingSpec {
   id: string;
@@ -398,7 +401,7 @@ export const LANDMARKS: Record<string, Override> = {
   "Nicolas S. Zeppos College": { family: "F1", recipe: "zeppos", levels: 5, wall: "brick_college", confidence: "medium", needsPhoto: true, massing: ZEPPOS },
   "E. Bronson Ingram College": { family: "F1", recipe: "bronson-ingram", wall: "brick_ebi", needsPhoto: true },
   "Rothschild College": { family: "F1", recipe: "rothschild", wall: "brick_rothschild", levels: 4, needsPhoto: true },
-  "Oliver C. Carmichael College": { family: "F1", recipe: "carmichael", wall: "brick_college", parts: ["P05", "P31"], needsPhoto: true, massing: CARMICHAEL },
+  "Oliver C. Carmichael College": { family: "F1", recipe: "carmichael", levels: 5, wall: "brick_rothschild", parts: ["P05", "P31"], needsPhoto: true, massing: CARMICHAEL },
   "Benson Science Hall": { family: "F1", recipe: "benson", levels: 3, roof: "mansard", parapet: false, parts: ["P01", "P05", "P06", "P21", "P34"], confidence: "high" },
   "Alumni Hall": { family: "F1", recipe: "alumni-hall", levels: 4, wall: "brick_rect", parts: ["P01", "P04", "P05", "P31"], confidence: "medium", needsPhoto: false, massing: ALUMNI },
   "Buttrick Hall": { family: "F1", recipe: "buttrick", levels: 4, confidence: "medium" },

@@ -1,5 +1,6 @@
 import { speckleTexture } from "./groundTextures";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
+import { CARMICHAEL_PROMENADE_END, CARMICHAEL_PROMENADE_SIDEWALK } from "../../shared/carmichaelFit";
 import { CHUNK_SIZE } from "../../shared/world";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
@@ -34,6 +35,17 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
   if (path.id === "way/1120485797" && path.kind === "road") return [];
   // End the Kirkland approaches at the apron so their strokes do not bisect it.
   switch (path.id) {
+    case "way/1120485749":
+      // Carmichael's fitted site supplies the paved greenway up to West End.
+      return path.kind === "road" && path.points.length === 4
+        ? [{ ...path, points: [path.points[0]!, CARMICHAEL_PROMENADE_END] }] : [path];
+    case "way/1456064658":
+      // The continuous entrance paving spans the center of the sidewalk junction.
+      return path.kind === "sidewalk" && path.points.length === 3
+        ? [{ ...path, points: [path.points[0]!, CARMICHAEL_PROMENADE_SIDEWALK] }] : [path];
+    // The existing Carmichael plaza loop is unit paving through the forecourt.
+    case "way/722828011":
+      return path.kind === "road" ? [{ ...path, kind: "plaza" }] : [path];
     case "way/711248725":
       return path.points.length === 8 ? [{ ...path, points: [...path.points.slice(0, 6), at(-30.64, -11.28)] }] : [path];
     case "way/722827989":

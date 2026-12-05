@@ -1,8 +1,16 @@
+import { gridPoint, toGrid } from "../../shared/grid";
+import type { Pavement } from "../../shared/buildingSpecs";
 import { TERRAIN_SPACING } from "../../shared/world";
+import { CONFIG } from "../core/config";
 import { signedArea, tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { clipPolygonToChunk, polygonMesh, type Pt } from "./pathsGeometry";
 
 interface Pavers { length: number; width: number; variation: readonly number[] }
+
+export function pavementLift({ y, tone }: Pavement): number {
+  const { plazaLift, checkerH } = CONFIG.massing;
+  return y === undefined ? plazaLift - (tone === "plaza" ? 0 : checkerH) : checkerH;
+}
 
 function* paverFaces(patch: Pt[], rgba: readonly number[], style?: Pavers): Iterable<{ outline: Pt[]; color: readonly number[] }> {
   if (!style) { yield { outline: patch, color: rgba }; return; }
@@ -35,7 +43,7 @@ function clipTerrainHalf(ring: readonly Pt[], diagonal: number, side: number): P
 }
 
 /** Align paving to the terrain's triangle planes so colored inlays cannot cut through one another or the ground. */
-export function addGroundPavement(mesh: MeshData, ring: Pt[], lift: number, rgba: readonly number[], groundAt: (x: number, z: number) => number, style?: Pavers): void {
+export function addGroundPavement(mesh: MeshData, ring: Pt[], lift: number, rgba: readonly number[], groundAt: (x: number, z: number) => number, style?: Pavers, bearing?: number): void {
   const { positions, indices } = polygonMesh(ring, 0);
   const point = (i: number): Pt => [positions[i * 3]!, positions[i * 3 + 2]!];
   const step = TERRAIN_SPACING;
@@ -54,7 +62,10 @@ export function addGroundPavement(mesh: MeshData, ring: Pt[], lift: number, rgba
       for (const side of [1, -1]) {
         const patch = clipTerrainHalf(cell, x0 + z0 + step, side);
         if (patch.length < 3 || Math.abs(signedArea(patch)) < 1e-8) continue;
-        for (const { outline, color } of paverFaces(patch, rgba, style)) {
+        const local = bearing === undefined ? patch : patch.map(([x, z]) => toGrid(bearing, x, z));
+        for (const paver of paverFaces(local, rgba, style)) {
+          const { color } = paver;
+          const outline = bearing === undefined ? paver.outline : paver.outline.map(([u, w]) => gridPoint(bearing, u, w));
           if (Math.abs(signedArea(outline)) < 1e-8) continue;
           const vertices = outline.map(([x, z]) => {
             const u = (x - x0) / step, v = (z - z0) / step;

@@ -6,7 +6,7 @@ import { addFlatRoof, addWalls, detailOf, tri, vert, type Earcut, type GablePlan
 import { addPassage, addStoneCrown, addStoneRibs } from "./buildingMasonry";
 import { addCoveredVault } from "./buildingVault";
 import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
-import { addGroundPavement } from "./buildingPaving";
+import { addGroundPavement, pavementLift } from "./buildingPaving";
 import { addSitedWalls } from "./buildingFacadeGrade";
 import { doorOpening, openingsOverlap, windowAgainstCorner, windowBeyondWall, type FacadeOpening } from "./buildingFacadeOpenings";
 import type { BuildingEntrance } from "./buildingEntrances";
@@ -68,17 +68,27 @@ export function seamPanels(len: number, spacing: number, rib: number): [number, 
   return Array.from({ length: n }, (_, i): [number, number, number] => [i * step, (i + 1) * step - rib, (i + 1) * step]);
 }
 
-/** Gable roof with standing seam ribs and brick gable ends under a stone coping (ridge along the plan axis). */
-export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], seams = true, closedEaves = false, slateTiles = false): void {
+/** Gable roof with slate or seams, brick ends, and an optional flat ridge. */
+export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], seams = true, closedEaves = false, slateTiles = false, ridgeFlat = 0): void {
   const G = M.gable, px = -p.az, pz = p.ax, L = p.half + G.endOver, W = p.halfAcross + G.sideOver, ry = eaveY + ridgeH;
   const pt = (s: number, t: number, y: number, w = W): V => [p.cx + p.ax * s + px * w * t, y, p.cz + p.az * s + pz * w * t];
   const dark = [rgba[0]! * G.ribDark, rgba[1]! * G.ribDark, rgba[2]! * G.ribDark, 1];
-  const l = Math.hypot(ridgeH, W);
+  const crest = ridgeFlat / 2;
+  const run = W - crest, l = Math.hypot(ridgeH, run);
+  const top = (s: number, t: number): V => pt(s, t, ry, crest);
+  if (crest) {
+    const n: V = [0, 1, 0];
+    const a = vert(m, top(-L, -1), n, [0, 0], M.tones.patio);
+    const b = vert(m, top(L, -1), n, [0, 0], M.tones.patio);
+    const c = vert(m, top(L, 1), n, [0, 0], M.tones.patio);
+    const d = vert(m, top(-L, 1), n, [0, 0], M.tones.patio);
+    tri(m, a, b, c, n); tri(m, a, c, d, n);
+  }
   for (const t of [-1, 1]) {
-    const n: V = [(px * ridgeH * t) / l, W / l, (pz * ridgeH * t) / l];
+    const n: V = [(px * ridgeH * t) / l, run / l, (pz * ridgeH * t) / l];
     const quad = (s0: number, s1: number, c: readonly number[]): void => {
       const a = vert(m, pt(s0, t, eaveY), n, [0, 0], c), b = vert(m, pt(s1, t, eaveY), n, [0, 0], c);
-      const e = vert(m, pt(s1, 0, ry), n, [0, 0], c), d = vert(m, pt(s0, 0, ry), n, [0, 0], c);
+      const e = vert(m, top(s1, t), n, [0, 0], c), d = vert(m, top(s0, t), n, [0, 0], c);
       tri(m, a, b, e, n); tri(m, a, e, d, n);
     };
     if (slateTiles) {
@@ -86,7 +96,7 @@ export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridge
       const det = detailOf(m), LIFT = 0.08;
       const slate = F.rothschildMasonry.slate;
       const rows = Math.ceil(l / slate.course);
-      const tilePoint = (s: number, row: number): V => { const q = pt(s, t * (1 - row / rows), eaveY + ridgeH * row / rows); return [q[0] + n[0] * LIFT, q[1] + n[1] * LIFT, q[2] + n[2] * LIFT]; };
+      const tilePoint = (s: number, row: number): V => { const q = pt(s, t, eaveY + ridgeH * row / rows, W - run * row / rows); return [q[0] + n[0] * LIFT, q[1] + n[1] * LIFT, q[2] + n[2] * LIFT]; };
       for (let row = 0; row < rows; row++) for (let x = -L - (row % 2) * slate.tile / 2, tile = 0; x < L; x += slate.tile, tile++) {
         const a = Math.max(-L, x), b = Math.min(L, x + slate.tile);
         const shade = slate.variation[Math.abs(row * 7 + tile * 13 + Math.floor(p.cx)) % slate.variation.length]!;
@@ -109,8 +119,11 @@ export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridge
   for (const s of [-1, 1]) { // stone coping triangle just inside, brick triangle in front of it
     const n: V = [p.ax * s, 0, p.az * s];
     const end = (len: number, w: number, h: number, c: readonly number[]): void => {
-      const a = vert(m, pt(s * len, -1, eaveY, w), n, [0, 0], c), b = vert(m, pt(s * len, 1, eaveY, w), n, [0, 0], c), e = vert(m, pt(s * len, 0, eaveY + h, 0), n, [0, 0], c);
-      tri(m, a, b, e, n);
+      const a = vert(m, pt(s * len, -1, eaveY, w), n, [0, 0], c), b = vert(m, pt(s * len, 1, eaveY, w), n, [0, 0], c), e = vert(m, pt(s * len, -1, eaveY + h, crest), n, [0, 0], c);
+      if (crest) {
+        const d = vert(m, pt(s * len, 1, eaveY + h, crest), n, [0, 0], c);
+        tri(m, a, b, d, n); tri(m, a, d, e, n);
+      } else tri(m, a, b, e, n);
     };
     end(L - 0.02, W + G.coping, ridgeH + G.coping * 2, M.tones.stone);
     end(L, W, ridgeH, M.gableBrick);
@@ -213,7 +226,8 @@ function addRamp(mesh: MeshData, grid: number, ramp: Ramp, baseY: number, earcut
   const [lo, hi] = across;
   const surface = [at(start, lo), at(end, lo), at(end, hi), at(start, hi)];
   const color = M.tones[ramp.tone ?? "patio"];
-  addWalls(mesh, surface, baseY + Math.min(...ramp.y) - r.skirt, top, F.bayWidth, F.floorHeight, false, { slope, color });
+  const foot = baseY + (ramp.foundation ? -CONFIG.terrain.buildingSkirt : Math.min(...ramp.y) - r.skirt);
+  addWalls(mesh, surface, foot, top, F.bayWidth, F.floorHeight, false, { slope, color: ramp.foundation ? M.baseStone : color });
   addFlatRoof(mesh, surface, [], top, color, earcut, slope);
   if (ramp.rails) for (const c of [lo + r.railSize / 2, hi - r.railSize / 2]) {
     addHandrail(mesh, at(start, c), at(end, c), top, baseY + ramp.y[1], earcut);
@@ -323,7 +337,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const rc = M.tones[v.roofColor ?? "slate"];
     if (v.roof === "gable") {
       const plan = volumePlan(mass.grid, v), ridge = v.ridge ?? 4;
-      addSeamGableRoof(roofs, plan, eaveY, ridge, rc, !v.smoothRoof, mass.closedEaves, !!facade.textureMeters);
+      addSeamGableRoof(roofs, plan, eaveY, ridge, rc, !v.smoothRoof, mass.closedEaves, !!facade.textureMeters, v.ridgeFlat);
       if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined);
     }
     else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc);
@@ -331,6 +345,13 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     if (v.parapet) addParapet(roofs, ring, eaveY, K.stone);
   }
   for (const p of mass.passages ?? []) addCoveredVault(walls, roofs, mass.grid, p, baseY, facade.textureMeters);
+  if (mass.arcade) {
+    const { u, w, y, top, bays } = mass.arcade;
+    const width = (u[1] - u[0]) / bays;
+    for (let i = 0; i < bays; i++) {
+      addPassage(roofs, mass.grid, [u[0] + width * i, u[0] + width * (i + 1)], w, baseY + y, baseY + top, true);
+    }
+  }
   if (mass.gate) {
     const { u, w, top } = mass.gate;
     const d = M.masonry.gateWall;
@@ -370,10 +391,17 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   }
   for (const pavement of mass.pavements ?? []) {
     const ring = pavement.points.map(([u, w]) => gridPoint(mass.grid, u, w));
-    const lift = M.plazaLift - (pavement.tone === "plaza" ? 0 : M.checkerH);
-    const pavers = M.collegiate.pavers;
-    if (pavement.tone === "flagstone") addGroundPavement(roofs, ring, lift, pavers.color, groundAt, pavers);
-    else addGroundPavement(roofs, ring, lift, M.tones[pavement.tone], groundAt);
+    const elevation = pavement.y;
+    const lift = pavementLift(pavement);
+    const surface = elevation === undefined ? groundAt : () => baseY + elevation;
+    if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder") {
+      const pavers = M.collegiate[pavement.tone];
+      addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers, mass.grid);
+    } else if (pavement.tone === "flagstone") {
+      const pavers = M.collegiate.pavers;
+      addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers);
+    }
+    else addGroundPavement(roofs, ring, lift, M.tones[pavement.tone], surface);
   }
   for (const ramp of mass.ramps ?? []) addRamp(roofs, mass.grid, ramp, baseY, earcut);
   const stairs = [...(mass.stair ? [mass.stair] : []), ...(mass.stairs ?? [])];
@@ -416,7 +444,11 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const color = sl.tone ? M.tones[sl.tone] : sl.brick ? M.tones.brick : K.stone;
     const sx = sl.w[1] - sl.w[0], sz = sl.u[1] - sl.u[0];
     const bearing = mass.grid + (sl.turn ?? 0), yaw = bearing * RAD;
-    if (sl.y0 !== undefined) { addBox(roofs, cx, baseY + sl.y0, cz, sx, sl.h, sz, yaw, color); continue; }
+    if (sl.y0 !== undefined) {
+      const bottom = sl.foundation ? Math.min(sl.y0, -CONFIG.terrain.buildingSkirt) : sl.y0;
+      addBox(roofs, cx, baseY + bottom, cz, sx, sl.y0 + sl.h - bottom, sz, yaw, color);
+      continue;
+    }
     const { bottom, top } = slabSpan(baseY, groundAt(cx, cz), sl.h);
     addBox(roofs, cx, bottom, cz, sx, top - bottom, sz, yaw, color);
     if (sl.cap) addBox(roofs, cx, top, cz, sx + 2 * M.capOver, M.capH, sz + 2 * M.capOver, yaw, sl.capTone ? M.tones[sl.capTone] : M.tones.patio);

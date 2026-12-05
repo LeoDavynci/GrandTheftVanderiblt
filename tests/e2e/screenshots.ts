@@ -19,6 +19,7 @@ try {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript("window.__name = (f) => f;"); // tsx wraps named functions, the page has no such helper
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.requestPointerLock = async () => {}; });
   await page.goto(`http://localhost:${PORT}/`);
   // The page exposes game and walker in dev builds. Wait until buildings.json has produced the big merged mesh.
   await page.waitForFunction(() => {
@@ -31,6 +32,7 @@ try {
     const g = (window as unknown as { game: { scene: { meshes: { name: string }[] } } }).game;
     return g.scene.meshes.some((m) => m.name.startsWith("treeL0")) && g.scene.meshes.some((m) => m.name.startsWith("paths_"));
   }, undefined, { timeout: 30_000 }).catch(() => console.warn("paths or trees did not load, shooting anyway"));
+  await page.getByRole("button", { name: "PLAY", exact: true }).click();
 
   const args = process.argv.slice(2);
   const only = args.find((a) => !a.startsWith("--")); // optional name prefix, e.g. fit-kirkland

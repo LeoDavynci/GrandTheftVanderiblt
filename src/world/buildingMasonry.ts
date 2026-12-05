@@ -67,18 +67,20 @@ export function addStoneRibs(mesh: MeshData, ring: readonly Pt[], bottom: number
 }
 
 /** Open passage under a raised wing with solid jambs and a pointed soffit. */
-export function addPassage(mesh: MeshData, grid: number, u: [number, number], w: [number, number], base: number, top: number): void {
+export function addPassage(mesh: MeshData, grid: number, u: [number, number], w: [number, number], base: number, top: number, arcade = false): void {
+  const color = arcade ? S.brick : S.stone;
   const centerU = (u[0] + u[1]) / 2;
-  const halfOpening = (u[1] - u[0]) * K.gateOpening / 2;
+  const halfOpening = (u[1] - u[0]) * (arcade ? K.arcadeOpening : K.gateOpening) / 2;
   const left = centerU - halfOpening, right = centerU + halfOpening;
   const [fx, fz] = gridPoint(grid, 0, 1);
   const [tx, tz] = gridPoint(grid, 1, 0);
   for (const [lo, hi] of [[u[0], left], [right, u[1]]] as const) {
     const [x, z] = gridPoint(grid, (lo + hi) / 2, (w[0] + w[1]) / 2);
-    addBox(mesh, x, base, z, w[1] - w[0], top - base, hi - lo, grid * RAD, S.stone);
+    addBox(mesh, x, base, z, w[1] - w[0], top - base, hi - lo, grid * RAD, color);
   }
-  const spring = base + (top - base) * K.archSpring;
-  const rise = (top - base) * (K.archTip - K.archSpring);
+  const springFraction = arcade ? K.arcadeSpring : K.archSpring;
+  const spring = base + (top - base) * springFraction;
+  const rise = (top - base) * (K.archTip - springFraction);
   // Two circular arcs meet at the center. A vertical tangent joins each jamb.
   const arch = Array.from({ length: K.archSegments + 1 }, (_, i): [number, number] => {
     const t = 2 * i / K.archSegments - 1;
@@ -96,7 +98,17 @@ export function addPassage(mesh: MeshData, grid: number, u: [number, number], w:
     for (const sign of [-1, 1]) {
       const depth = sign < 0 ? w[0] : w[1];
       face(mesh, [pt(a, ya, depth), pt(b, yb, depth), pt(b, top, depth), pt(a, top, depth)],
+        [fx * sign, 0, fz * sign], color);
+      if (!arcade) continue;
+      const d = depth + sign * K.trimOut;
+      const outer = (v: number) => centerU + (v - centerU) * (1 + K.arcadeTrim / halfOpening);
+      face(mesh, [pt(a, ya, d), pt(b, yb, d), pt(outer(b), yb + K.arcadeTrim, d), pt(outer(a), ya + K.arcadeTrim, d)],
         [fx * sign, 0, fz * sign], S.stone);
+      for (const jamb of [left, right]) {
+        if (a !== jamb && b !== jamb) continue;
+        face(mesh, [pt(jamb, base, d), pt(outer(jamb), base, d), pt(outer(jamb), spring + K.arcadeTrim, d), pt(jamb, spring, d)],
+          [fx * sign, 0, fz * sign], S.stone);
+      }
     }
   });
 }

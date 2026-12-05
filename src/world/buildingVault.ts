@@ -5,6 +5,7 @@ import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import type { MeshData, Pt, V } from "./buildingGeometry";
 import { face, gothicArch } from "./buildingMasonry";
+import { addBox } from "./buildingParts";
 
 const M = CONFIG.massing;
 const detail = M.collegiate.passage;
@@ -40,6 +41,25 @@ export function addCoveredVault(walls: MeshData, mesh: MeshData, grid: number, p
   const throatStart = start + detail.throat, throatEnd = end - detail.throat;
   const innerStart = throatStart + detail.transition, innerEnd = throatEnd - detail.transition;
 
+  if (p.foundation) {
+    const low = p.w[0] - center, high = p.w[1] - center;
+    const foot = (u: number, w: number) => at(u, w, -CONFIG.terrain.buildingSkirt - passageGrade(p, u));
+    const shoulder = (u: number, w: number) => at(u, w, p.top - passageGrade(p, u));
+    const grade = (p.floor[1] - p.floor[0]) / (end - start);
+    const length = Math.hypot(1, grade);
+    face(mesh, [at(start, low, 0), at(end, low, 0), at(end, high, 0), at(start, high, 0)],
+      [-grade * ux / length, 1 / length, -grade * uz / length], M.tones.patio);
+    face(mesh, [foot(start, low), foot(end, low), foot(end, high), foot(start, high)], [0, -1, 0], M.baseStone);
+    for (const [edge, sign] of [[low, -1], [high, 1]] as const) {
+      const normal: V = [sign * wx, 0, sign * wz];
+      brick([foot(start, edge), foot(end, edge), shoulder(end, edge), shoulder(start, edge)], normal, ux, uz);
+    }
+    const half = p.mouth.width / 2;
+    for (const [u, sign] of [[start, -1], [end, 1]] as const) {
+      face(mesh, [foot(u, -half), foot(u, half), at(u, half, 0), at(u, -half, 0)], [sign * ux, 0, sign * uz], M.baseStone);
+    }
+  }
+
   function connect(from: number, to: number, a: readonly Pt[], b: readonly Pt[], color: readonly number[], sides = true): void {
     const first = sides ? 0 : 1, last = a.length - (sides ? 1 : 2);
     for (let i = first; i < last; i++) {
@@ -62,7 +82,8 @@ export function addCoveredVault(walls: MeshData, mesh: MeshData, grid: number, p
     const top = p.top - passageGrade(p, u);
     const half = p.mouth.width / 2;
     for (const [left, right] of [[p.w[0] - center, -half], [half, p.w[1] - center]]) {
-      brick([at(u, left!, -detail.foundation), at(u, right!, -detail.foundation),
+      const sill = p.foundation ? -CONFIG.terrain.buildingSkirt - passageGrade(p, u) : -detail.foundation;
+      brick([at(u, left!, sill), at(u, right!, sill),
         at(u, right!, top), at(u, left!, top)], n, wx, wz);
     }
     for (let i = 1; i < mouth.length - 2; i++) {
@@ -95,6 +116,16 @@ export function addCoveredVault(walls: MeshData, mesh: MeshData, grid: number, p
           at(u, ...rib[i + 1]!), at(u, ...rib[i]!)], n, M.tones.stone);
       }
     }
+  }
+
+  const lamp = detail.lantern;
+  for (const t of p.lanterns ?? []) {
+    const u = innerStart + (innerEnd - innerStart) * t;
+    const [x, y, z] = at(u, 0, p.vault.height - lamp.drop);
+    addBox(mesh, x, y, z, lamp.width, lamp.height, lamp.width, 0, lamp.tone);
+    addBox(mesh, x, y - lamp.cap, z, lamp.width, lamp.cap, lamp.width, 0, M.tones.iron);
+    addBox(mesh, x, y + lamp.height, z, lamp.width, lamp.cap, lamp.width, 0, M.tones.iron);
+    addBox(mesh, x, y + lamp.height + lamp.cap, z, lamp.rod, lamp.drop - lamp.height - lamp.cap, lamp.rod, 0, M.tones.iron);
   }
 
   for (const side of [-1, 1] as const) {

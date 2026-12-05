@@ -46,6 +46,7 @@ export class Crowd implements System {
     scene: Scene, private heightAt: HeightAt, private player: () => { x: number; z: number },
     private colliders: Colliders, private terrainAt: (x: number, z: number) => boolean,
     private blocked: (x: number, z: number, y: number) => boolean,
+    private fittedFloorAt: HeightAt = () => -Infinity,
   ) {
     this.st = Array.from({ length: K.count }, () => ({
       live: false, heading: 0, roam: 0, speed: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0,
@@ -64,7 +65,7 @@ export class Crowd implements System {
       const q = this.st[i]!;
       if (!q.live) continue;
       const x = q.x + q.offX, z = q.z + q.offZ;
-      visit({ x, z, r: CONFIG.colliders.personR, y0: this.heightAt(x, z), h: CONFIG.colliders.personH });
+      visit({ x, z, r: CONFIG.colliders.personR, y0: this.floorAt(x, z), h: CONFIG.colliders.personH });
     }
   };
 
@@ -81,7 +82,7 @@ export class Crowd implements System {
       const angle = this.rng() * 2 * Math.PI;
       const radius = K.spawnMin + this.rng() * (K.range - K.spawnMin);
       const x = p.x + Math.sin(angle) * radius, z = p.z + Math.cos(angle) * radius;
-      if (!this.walkable(x, z)) continue;
+      if (!this.walkable(x, z, this.floorAt(x, z))) continue;
       const student = this.st[i]!;
       this.turn(student);
       Object.assign(student, {
@@ -103,9 +104,20 @@ export class Crowd implements System {
     s.roam = K.roamMinSec + this.rng() * (K.roamMaxSec - K.roamMinSec);
   }
 
-  private walkable(x: number, z: number): boolean {
+  private floorAt(x: number, z: number): number {
+    return Math.max(this.heightAt(x, z), this.fittedFloorAt(x, z));
+  }
+
+  private canCross(from: Student, x: number, z: number, y0: number, y: number, distance: number): boolean {
+    const rise = y - y0, limit = distance * MAX_GRADE;
+    if (Math.abs(rise) <= limit) return true;
+    if (Math.abs(rise) > CONFIG.student.stepHeight) return false;
+    const terrainRise = this.heightAt(x, z) - this.heightAt(from.x, from.z);
+    return Math.abs(rise - terrainRise) > limit;
+  }
+
+  private walkable(x: number, z: number, y: number): boolean {
     if (!this.terrainAt(x, z)) return false;
-    const y = this.heightAt(x, z);
     const r = CONFIG.colliders.personR;
     if (this.blocked(x, z, y) || this.blocked(x + r, z, y) || this.blocked(x - r, z, y)
       || this.blocked(x, z + r, y) || this.blocked(x, z - r, y)) return false;
@@ -155,6 +167,7 @@ export class Crowd implements System {
   private step(s: Student, i: number, dt: number, p: { x: number; z: number }): void {
     s.cool = Math.max(0, s.cool - dt);
     let moving = 0;
+    let y0 = this.floorAt(s.x, s.z);
     if (s.chat > 0) {
       s.chat -= dt;
       const o = this.st[s.partner];
@@ -165,9 +178,10 @@ export class Crowd implements System {
       if (s.roam <= 0) this.turn(s);
       const distance = s.speed * dt;
       const x = s.x + Math.sin(s.heading) * distance, z = s.z + Math.cos(s.heading) * distance;
-      const fromY = this.heightAt(s.x, s.z);
-      if (this.walkable(x, z) && Math.abs(this.heightAt(x, z) - fromY) <= distance * MAX_GRADE) {
+      const y = this.floorAt(x, z);
+      if (this.canCross(s, x, z, y0, y, distance) && this.walkable(x, z, y)) {
         s.x = x; s.z = z;
+        y0 = y;
         s.yaw = smoothYaw(s.yaw, s.heading, dt);
         moving = s.speed;
       } else {
@@ -183,8 +197,8 @@ export class Crowd implements System {
     const k = Math.min(1, dt * K.offsetRate);
     const offX = s.offX + (tx - s.offX) * k, offZ = s.offZ + (tz - s.offZ) * k;
     const x = s.x + offX, z = s.z + offZ;
-    const safe = this.walkable(x, z)
-      && Math.abs(this.heightAt(x, z) - this.heightAt(s.x, s.z)) <= Math.hypot(offX, offZ) * MAX_GRADE;
+    const y = offX || offZ ? this.floorAt(x, z) : y0;
+    const safe = this.canCross(s, x, z, y0, y, Math.hypot(offX, offZ)) && this.walkable(x, z, y);
     s.offX = safe ? offX : 0; s.offZ = safe ? offZ : 0;
     s.phase = advancePhase(s.phase, moving, dt);
     s.moving = moving;
@@ -196,7 +210,7 @@ export class Crowd implements System {
       partMatrix(this.lBuf, 2 * i, 0, -1000, 0, 0, 0, 0, 0, 0); partMatrix(this.lBuf, 2 * i + 1, 0, -1000, 0, 0, 0, 0, 0, 0);
       return;
     }
-    const x = s.x + s.offX, z = s.z + s.offZ, g = this.heightAt(x, z), sc = s.scale;
+    const x = s.x + s.offX, z = s.z + s.offZ, g = this.floorAt(x, z), sc = s.scale;
     if (Math.hypot(x - p.x, z - p.z) > K.nearLod) {
       partMatrix(this.tBuf, i, x, g - K.hipY * FAR_K * sc, z, s.yaw, 0, K.farWidth * sc, FAR_K * sc, K.farWidth * sc);
       partMatrix(this.hBuf, i, 0, -1000, 0, 0, 0, 0, 0, 0);

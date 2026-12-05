@@ -16,7 +16,7 @@ function frame(plan: GablePlan) {
 
 /** Fitted flights split the exact rise into equal steps. Default stairs keep the standard riser. */
 export function stairProfile(riseTotal: number, exact: boolean): { n: number; rise: number; top: number } {
-  const total = Math.min(riseTotal, K.stair.maxRise);
+  const total = exact ? riseTotal : Math.min(riseTotal, K.stair.maxRise);
   const n = Math.max(1, Math.round(total / K.stair.rise));
   const rise = exact ? total / n : K.stair.rise;
   return { n, rise, top: n * rise };

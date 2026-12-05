@@ -11,7 +11,7 @@ const C = M.collegiate;
 const S = M.tones;
 const K = M.masonry;
 
-export interface WindowFace { x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile }
+export interface WindowFace { x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean }
 
 export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const { x, z, y, nx, nz, width, height } = w;
@@ -23,12 +23,12 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const arch = Math.min(w.arch ?? 0, height / 2);
   const panel = (across: number, bottom: number, span: number, h: number, d: number, color: readonly number[]) =>
     addBox(mesh, x + nx * d / 2 + nz * across, bottom, z + nz * d / 2 - nx * across, span, h, d, yaw, color);
-  const outline = (span: number, h: number, low: number, d: number, color: readonly number[], uv?: (p: V) => [number, number], into: MeshData = mesh): void => {
+  const outline = (span: number, h: number, low: number, d: number, color: readonly number[], uv?: (p: V) => [number, number], into: MeshData = mesh, offset = 0, rise = arch): void => {
     const half = span / 2;
-    const at = (u: number, m: number): V => [x + nx * d + nz * u, low + m, z + nz * d - nx * u];
-    const top = arch ? Array.from({ length: K.archSegments + 1 }, (_, i) => {
+    const at = (u: number, m: number): V => [x + nx * d + nz * (u + offset), low + m, z + nz * d - nx * (u + offset)];
+    const top = rise ? Array.from({ length: K.archSegments + 1 }, (_, i) => {
       const t = 1 - 2 * i / K.archSegments;
-      return at(half * t, h - arch + arch * gothicArch(t));
+      return at(half * t, h - rise + rise * gothicArch(t));
     }) : [at(half, h), at(-half, h)];
     face(into, [at(-half, 0), at(half, 0), ...top], normal, color, uv);
   };
@@ -39,10 +39,20 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const cols = Math.max(1, w.columns ?? 2), span = width - 2 * trim;
   if (profile) { // the pane grid is a repeating texture on the glass, not geometry: the texture's pane is dark and its border light, so brighten the vertex color to compensate
     const straightH = height - 2 * trim - arch, gx = cols * profile.panes;
-    outline(span, height - trim * 2, y + trim, depth + 2 * k.reveal, glass.map((c, i) => (i < 3 ? c * roth.paneBoost : c)),
-      (p) => [((p[0] - x) * nz - (p[2] - z) * nx) / span * gx + gx / 2, (p[1] - y - trim) / straightH * profile.rows], detailOf(mesh)); // the draw-only layer has the pane texture
+    const pane = glass.map((c, i) => (i < 3 ? c * roth.paneBoost : c));
+    const uv = (p: V): [number, number] =>
+      [((p[0] - x) * nz - (p[2] - z) * nx) / span * gx + gx / 2, (p[1] - y - trim) / straightH * profile.rows];
+    if (w.lancets) {
+      const pitch = span / cols;
+      for (let i = 0; i < cols; i++) {
+        const station = 2 * (i + 0.5) / cols - 1;
+        const high = height - 2 * trim - arch * (1 - gothicArch(station));
+        outline(pitch - k.mullion, high, y + trim, depth + 2 * k.reveal, pane, uv, detailOf(mesh),
+          station * span / 2, arch * 0.72);
+      }
+    } else outline(span, height - trim * 2, y + trim, depth + 2 * k.reveal, pane, uv, detailOf(mesh));
   } else outline(width - trim * 2, height - trim * 2, y + trim, depth + 2 * k.reveal, glass);
-  for (let i = 1; i < cols; i++) {
+  for (let i = 1; !w.lancets && i < cols; i++) {
     const t = (2 * i) / cols - 1;
     const usable = height - trim * 2 - arch * (1 - gothicArch(t));
     panel(span * t / 2, y + trim, k.mullion, usable, depth + 3 * k.reveal, S.stone);
@@ -50,7 +60,7 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const rows = Math.max(2, Math.round((height - arch) / k.tallPaneH));
   if (profile) {
     const straight = height - 2 * trim - arch, gridDepth = depth + 3 * k.reveal; // the grid itself is the glass texture
-    if (w.profile === "tracery" && arch) {
+    if (w.profile === "tracery" && arch && !w.lancets) {
       panel(0, y + trim + straight * 0.54, span, straight * 0.18, gridDepth + k.reveal, roth.spandrel);
     }
     if (!arch) panel(0, y - k.reveal, width + trim * 0.6, k.mullion, depth + 3 * k.reveal, S.stone);
@@ -70,7 +80,7 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
 export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number): WindowFace {
   const [x, z] = gridPoint(grid, w.u, w.w), sign = w.flip ? -1 : 1;
   const [nx, nz] = w.axis === "w" ? gridPoint(grid, 0, sign) : gridPoint(grid, sign, 0);
-  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile };
+  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, lancets: w.lancets };
 }
 export function towerWindows(ring: Pt[], bottom: number, top: number): WindowFace[] {
   const windows: WindowFace[] = [];
