@@ -6,7 +6,7 @@ import type { Input } from "../core/input";
 import { Avatar } from "./avatar";
 import { advancePhase, avatarPose, smoothYaw } from "./avatarAnim";
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
-import { capSpeed, chargeJumpHeight, glideVelocity, swingAnchorOk, swingRelease, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy } from "./funMoves";
+import { capSpeed, chargeJumpHeight, glideVelocity, swingAnchorOk, swingPivot, swingRelease, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy } from "./funMoves";
 import { approach, jumpSpeed, moveDir } from "./math";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
@@ -355,9 +355,7 @@ export class Walker implements System {
       let nx = n.x, nz = n.z;
       if (nx * dir.x + nz * dir.z > 0) { nx = -nx; nz = -nz; } // face back toward us
       const h = Math.hypot(nx, nz) || 1;
-      // Never put the pivot behind us: at most half our distance out from the wall.
-      const off = Math.min(sw.standoff, Math.max(((p.x - pt.x) * nx + (p.z - pt.z) * nz) / h / 2, 0));
-      this.swingPivot = { x: pt.x + nx / h * off, y: pt.y, z: pt.z + nz / h * off };
+      this.swingPivot = swingPivot(pt, nx / h, nz / h, p);
       this.swingHit.copyFrom(pt);
       const a = this.swingPivot;
       this.swingLen = Math.min(Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z), sw.range);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { capSpeed, chargeJumpHeight, glideVelocity, ropeConstrain, swingAnchorOk, swingRelease, swingRopeLen, swingStep, type V3, wallKickVelocity, wallRunVy } from "../../src/player/funMoves";
+import { capSpeed, chargeJumpHeight, glideVelocity, ropeConstrain, swingAnchorOk, swingPivot, swingRelease, swingRopeLen, swingStep, type V3, wallKickVelocity, wallRunVy } from "../../src/player/funMoves";
 
 const FM = CONFIG.funMode;
 
@@ -57,6 +57,14 @@ describe("funMoves", () => {
     expect(swingAnchorOk(h + 5, 0, -0.98)).toBe(false);
     expect(swingAnchorOk(h + 5, 0, 0.6)).toBe(true); // pitched roof
   });
+  it("pivot stands off the wall but never behind the player", () => {
+    const hit = { x: 10, y: 12, z: 0 };
+    expect(swingPivot(hit, -1, 0, { x: 0, y: 1, z: 0 }).x).toBeCloseTo(10 - FM.swing.standoff);
+    const near = swingPivot(hit, -1, 0, { x: 8, y: 1, z: 0 }); // 2 m from a head-on wall
+    expect(near.x).toBeGreaterThan(8);
+    expect(near.x).toBeLessThanOrEqual(10);
+    expect(near.y).toBe(12);
+  });
   it("swing step never exceeds the rope or the speed cap", () => {
     const a = { x: 0, y: 12, z: 10 };
     let p: V3 = { x: 0, y: 1, z: 0 }, v: V3 = { x: 0, y: 3, z: 5.5 }, len = 15;
@@ -77,7 +85,7 @@ describe("funMoves", () => {
     const yawOff = Math.max(...FM.swing.rayYawDeg) * deg, run = X / Math.sin(yawOff);
     const pitch = FM.swing.rayPitchDeg.map((d) => d * deg).find((t) => p0.y + eye + run * Math.tan(t) < H);
     expect(pitch).toBeDefined();
-    const a = { x: X - FM.swing.standoff, y: p0.y + eye + run * Math.tan(pitch ?? 0), z: p0.z + run * Math.cos(yawOff) };
+    const a = swingPivot({ x: X, y: p0.y + eye + run * Math.tan(pitch ?? 0), z: p0.z + run * Math.cos(yawOff) }, -1, 0, p0);
     expect(a.y - p0.y).toBeGreaterThanOrEqual(FM.swing.minAnchorHeightAboveFeet);
     const hit = (p: V3): boolean => p.y <= 0 || (p.x >= X - R && p.z > -5 && p.z < 45 && p.y < H);
     const dist0 = Math.hypot(a.x - p0.x, a.y - p0.y, a.z - p0.z), target = swingRopeLen(a.y, p0.y, dist0);

@@ -56,6 +56,13 @@ export function ropeConstrain(p: V3, v: V3, a: V3, len: number): { p: V3; v: V3 
   };
 }
 
+/** Swing pivot: the hit point moved out along the wall normal (unit, horizontal, facing the player) by standoff, but never past the player. */
+export function swingPivot(hit: V3, nx: number, nz: number, p: V3): V3 {
+  const dn = (p.x - hit.x) * nx + (p.z - hit.z) * nz;
+  const off = Math.min(FM.swing.standoff, Math.max(dn - 2 * CONFIG.student.radius, 0));
+  return { x: hit.x + nx * off, y: hit.y, z: hit.z + nz * off };
+}
+
 /** Target rope length at attach: the attach distance, shortened so the swing bottom stays lowClear above the attach height y, clamped. */
 export function swingRopeLen(anchorY: number, y: number, dist: number): number {
   const s = FM.swing;
