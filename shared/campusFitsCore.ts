@@ -149,63 +149,6 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
     ],
   },
 
-  "way/1050096510": { // Kissam Center
-    grid: 58.7,
-    volumes: [
-      { u: [121, 142.5], w: [-82.2, -69.1], eave: 14, roof: "gable", ridge: 3.3, ridgeAlong: "u", smoothRoof: true },
-      { u: [152, 173], w: [-69, -55.6], eave: 14, roof: "gable", ridge: 3.3, ridgeAlong: "u", smoothRoof: true },
-      flat([123.9, 141], [-69.1, -52.5], 6.9),
-      flat([128.2, 141], [-69.1, -55.7], 11.8, 6.9),
-      flat([141, 149.5], [-69.1, -57.4], 14.1),
-      flat([142.5, 149.5], [-75.1, -69.1], 14.3),
-      flat([149.5, 152], [-75.1, -55.3], 13.7),
-      flat([139.9, 168.8], [-91.5, -82.2], 7.3),
-      flat([142.5, 152], [-82.2, -75.1], 11.8),
-      flat([152, 168.9], [-82.2, -69], 11.8),
-      flat([149, 161], [-55.6, -52.1], 18.3),
-      flat([148, 162.1], [-86.3, -81.6], 18.4, 7.3),
-      { u: [148.3, 162.1], w: [-91.5, -86.3], eave: 22.5, roof: "gable", ridge: 5.9, ridgeAlong: "w", smoothRoof: true, y0: 7.3 },
-    ],
-  },
-
-  "way/1050096509": { // Moore College, adjoining Kissam Center
-    grid: 58.7,
-    volumes: [
-      { u: [75.9, 88.1], w: [-106.6, -31.9], eave: 21.6, roof: "gable", ridge: 5, ridgeAlong: "w", smoothRoof: true },
-      { u: [70.8, 88.1], w: [-106.6, -94.5], eave: 21.6, roof: "gable", ridge: 5, ridgeAlong: "u", smoothRoof: true },
-      { u: [73.4, 88.1], w: [-66.1, -55.9], eave: 21.6, roof: "gable", ridge: 5, ridgeAlong: "u", smoothRoof: true },
-      { u: [70.8, 99.8], w: [-43.1, -32.6], eave: 21.6, roof: "gable", ridge: 5, ridgeAlong: "u", smoothRoof: true },
-      { u: [88.1, 149], w: [-106.5, -92.7], eave: 26.3, roof: "gable", ridge: 6.7, ridgeAlong: "u", smoothRoof: true },
-      flat([88.2, 149], [-92.7, -91.8], 8.5),
-      { u: [113.2, 123.7], w: [-109.2, -90.3], eave: 27.4, roof: "gable", ridge: 5.5, ridgeAlong: "w", smoothRoof: true },
-      flat([87.3, 94.2], [-105.8, -94], 34.1, 21.6),
-      flat([142.5, 150], [-105.8, -93.6], 34.1, 26.3),
-      { u: [149, 160.7], w: [-108.5, -91.9], eave: 25.4, roof: "gable", ridge: 4.5, ridgeAlong: "w", smoothRoof: true },
-      { u: [160.7, 172.1], w: [-105.6, -93], eave: 23.4, roof: "gable", ridge: 5.6, ridgeAlong: "u", smoothRoof: true },
-      flat([160.7, 174.8], [-93, -91.9], 8.5),
-      flat([172.1, 174.8], [-105.6, -93], 22.5),
-    ],
-  },
-
-  "way/782304968": { // Warren College, adjoining Kissam Center
-    grid: 58.7,
-    volumes: [
-      { u: [139.8, 222.3], w: [-43.6, -31.8], eave: 25.5, roof: "gable", ridge: 5.7, ridgeAlong: "u", smoothRoof: true },
-      { u: [149.4, 161], w: [-51.6, -30.1], eave: 25.5, roof: "gable", ridge: 5.7, ridgeAlong: "w", smoothRoof: true },
-      { u: [180.3, 190.7], w: [-46, -31.8], eave: 28.8, roof: "gable", ridge: 2.5, ridgeAlong: "u", smoothRoof: true },
-      { u: [205.1, 216.9], w: [-106.5, -43.6], eave: 25.6, roof: "gable", ridge: 5.6, ridgeAlong: "w", smoothRoof: true },
-      { u: [202.4, 216.9], w: [-84.7, -74.5], eave: 25.6, roof: "gable", ridge: 5.6, ridgeAlong: "u", smoothRoof: true },
-      { u: [205.1, 219.6], w: [-63.9, -54], eave: 25.6, roof: "gable", ridge: 5.6, ridgeAlong: "u", smoothRoof: true },
-      { u: [192.8, 222.4], w: [-105.7, -92.7], eave: 25.2, roof: "gable", ridge: 6.3, ridgeAlong: "u", smoothRoof: true },
-      flat([174.9, 176.4], [-105.7, -93.1], 25.3),
-      flat([174.9, 176.4], [-93.1, -92], 10.7),
-      flat([176.4, 186.8], [-99.4, -92], 10.7),
-      flat([186.8, 192.8], [-102.2, -93], 24.7),
-      flat([186.8, 205], [-92.7, -91.9], 10.8),
-      flat([204.2, 218.8], [-43.1, -31.8], 35.9, 25.4),
-    ],
-  },
-
   "way/261715434": { // Furman Hall
     grid: 57.7,
     volumes: [

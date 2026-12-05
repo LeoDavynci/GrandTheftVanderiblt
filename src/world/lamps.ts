@@ -9,6 +9,7 @@ import { poolAlpha } from "./nightMath";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
 import { ROTHSCHILD_COURT_LAMPS } from "../../shared/rothschildFit";
+import { KISSAM_FRONT_LAMPS, inKissamFront } from "../../shared/kissamFrontFit";
 
 const L = CONFIG.lamps, N = CONFIG.night;
 type HeightAt = (x: number, z: number) => number;
@@ -63,7 +64,8 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
     return null; // paths.json is optional, no lamps without it
   }
   const lamps = [
-    ...allLamps(paths).map((l) => ({ ...l, height: L.height })),
+    ...allLamps(paths).filter((l) => !inKissamFront(l.x, l.z)).map((l) => ({ ...l, height: L.height })),
+    ...KISSAM_FRONT_LAMPS.map((l) => ({ ...l, height: L.height })),
     ...ROTHSCHILD_COURT_LAMPS.map((l) => ({ ...l, height: L.rothschildHeight })),
   ].filter((l) => inPlayZone(l.x, l.z));
   if (!lamps.length) return null;

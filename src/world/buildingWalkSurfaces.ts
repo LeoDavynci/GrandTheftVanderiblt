@@ -66,12 +66,13 @@ export function buildingWalkSurfaces(data: readonly BuildingJson[], specs: Reado
       });
     }
     for (const ramp of mass.ramps ?? []) {
+      if (ramp.canopyThickness !== undefined) continue;
       const alongW = ramp.axis === "w", [start, end] = alongW ? ramp.w : ramp.u;
       const grade = (ramp.y[1] - ramp.y[0]) / (end - start);
       rect(grid, ramp.u, ramp.w, (u, w) => baseY + ramp.y[0] + ((alongW ? w : u) - start) * grade);
     }
     for (const vault of mass.passages ?? []) {
-      if (vault.foundation) rect(vault.grid ?? grid, vault.u, vault.w, (u) => baseY + passageGrade(vault, u));
+      if (vault.foundation) rect(grid + (vault.bearingOffset ?? 0), vault.u, vault.w, (u) => baseY + passageGrade(vault, u));
     }
     for (const stair of [...(mass.stair ? [mass.stair] : []), ...(mass.stairs ?? [])]) {
       const foot = stairBase(grid, stair, baseY, heightAt);

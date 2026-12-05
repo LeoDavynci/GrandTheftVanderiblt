@@ -141,7 +141,7 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       { u: -92.47, w: -101.0, y: 0.59, width: 2.25, height: 3.85, flip: true, arch: 1.05, pointed: true },
     ],
     // The five short bays and ten long bays follow the piers on sheets 1 and 2.
-    arcades: [
+    arcade: [
       { u: [-48.22, -47.74], w: [-93.08, -62.69], y: EBI_ARCADE_FLOOR, top: EBI_ARCADE_COVER, bays: 10, axis: "w", cover: [-50.7, -48.22] },
       { u: [-32.11, -31.63], w: [-93.08, -62.69], y: EBI_ARCADE_FLOOR, top: EBI_ARCADE_COVER, bays: 10, axis: "w", cover: [-31.63, -29.5] },
       { u: [-47.74, -32.11], w: [-93.56, -93.08], y: EBI_ARCADE_FLOOR, top: EBI_ARCADE_COVER, bays: 5, cover: [-94.85, -93.56] },
@@ -150,7 +150,7 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
     ],
     passages: [
       // Campus portal turns onto the east cloister. In the rotated grid u'=w, w'=-u.
-      { grid: EBI_GRID + 90, u: [-59, -44.16], w: [29.5, 32.27], floor: [EBI_ARCADE_FLOOR, 5.13], top: EBI_PORTAL_TOP,
+      { bearingOffset: 90, u: [-59, -44.16], w: [29.5, 32.27], floor: [EBI_ARCADE_FLOOR, 5.13], top: EBI_PORTAL_TOP,
         mouth: { width: 2.31, spring: 2.77, height: 3.76 }, vault: { width: 2.47, spring: 2.80, height: 3.84 },
         bands: [], foundation: true, lanterns: [0.32, 0.68], recesses: [] },
       // The lower covered links join the main court to the west and east courts.

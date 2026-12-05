@@ -5,7 +5,7 @@ import { face, gothicArch } from "./buildingMasonry";
 import { addBand, addBox, addPyramid } from "./buildingParts";
 
 const M = CONFIG.massing;
-const { tower, lantern } = M.collegiate;
+const { tower, belfry: lantern } = M.collegiate;
 const S = M.tones;
 
 function insetRing(ring: readonly Pt[], inset: number): Pt[] {

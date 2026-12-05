@@ -49,7 +49,8 @@ for (const building of buildings) {
   try {
     const doors = appendBuildingGeometry(walls, roofs, building, spec, groundAt, neighborAt);
     const emptyWalls = Object.values(walls).every((values) => !values.length);
-    if (!(checkMesh(walls, false) || emptyWalls) || !checkMesh(roofs, true)) {
+    if (!(checkMesh(walls, false) || emptyWalls) || !checkMesh(roofs, true) ||
+        (roofs.accent && !checkMesh(roofs.accent, true))) {
       errors.push(`Invalid geometry: ${building.id} ${building.name ?? ""}`);
       continue;
     }
@@ -65,7 +66,7 @@ for (const building of buildings) {
     }
     valid++;
     if (spec.massing) massing++;
-    triangles += (walls.indices.length + roofs.indices.length) / 3;
+    triangles += (walls.indices.length + roofs.indices.length + (roofs.accent?.indices.length ?? 0)) / 3;
   } catch (error) {
     errors.push(`Mesh generation failed: ${building.id} ${String(error)}`);
   }

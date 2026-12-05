@@ -2,7 +2,7 @@
 import type { FeatureWindow, RothschildWindowProfile } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import { detailOf, signedArea, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
+import { addFlatRoof, detailOf, signedArea, type Earcut, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
 import { face, gothicArch } from "./buildingMasonry";
 import { addBand, addBox, addPyramid } from "./buildingParts";
 
@@ -11,7 +11,7 @@ const C = M.collegiate;
 const S = M.tones;
 const K = M.masonry;
 
-export interface WindowFace { x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean }
+export interface WindowFace { x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; clearGlass?: boolean }
 
 export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const { x, z, y, nx, nz, width, height } = w;
@@ -35,7 +35,8 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   // The projected body stops at the spring so it keeps the arched silhouette.
   panel(0, y, width, height - arch, depth, S.stone);
   outline(width, height, y, depth + k.reveal, S.stone);
-  const glass = profile ? roth.glass[Math.abs(Math.floor(x * 17 + z * 23 + y * 47)) % roth.glass.length]! : S.glass;
+  const glass = w.clearGlass ? k.clearGlass
+    : profile ? roth.glass[Math.abs(Math.floor(x * 17 + z * 23 + y * 47)) % roth.glass.length]! : S.glass;
   const cols = Math.max(1, w.columns ?? 2), span = width - 2 * trim;
   if (profile) { // the pane grid is a repeating texture on the glass, not geometry: the texture's pane is dark and its border light, so brighten the vertex color to compensate
     const straightH = height - 2 * trim - arch, gx = cols * profile.panes;
@@ -80,7 +81,8 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
 export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number): WindowFace {
   const [x, z] = gridPoint(grid, w.u, w.w), sign = w.flip ? -1 : 1;
   const [nx, nz] = w.axis === "w" ? gridPoint(grid, 0, sign) : gridPoint(grid, sign, 0);
-  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, lancets: w.lancets };
+  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns,
+    profile: w.profile, lancets: w.lancets, clearGlass: w.clearGlass };
 }
 export function towerWindows(ring: Pt[], base: number): WindowFace[] {
   const windows: WindowFace[] = [];
@@ -136,13 +138,54 @@ export function addQuoins(mesh: MeshData, ring: Pt[], bottom: number, top: numbe
   }
 }
 
-export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number], profile?: RothschildWindowProfile): void {
+/** Recessed roof with open pointed bays and pinnacles in the surrounding lantern. */
+export function addOpenLantern(mesh: MeshData, ring: Pt[], base: number, top: number, earcut: Earcut): void {
+  const k = C.lantern, height = top - base, sign = Math.sign(signedArea(ring)), sill = base + height * k.sill;
+  const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length, cz = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+  const inner = ring.map(([x, z]): Pt => [x + (cx - x) * k.inset, z + (cz - z) * k.inset]);
+  addBand(mesh, ring, base, sill, 0, S.stone);
+  addFlatRoof(mesh, ring, [], sill, S.iron, earcut);
+  addFlatRoof(mesh, ring, [[...inner].reverse()], top, S.stone, earcut);
+  for (let i = 0; i < ring.length; i++) {
+    const j = (i + 1) % ring.length;
+    const [x, z] = ring[i]!, [tx, tz] = ring[j]!;
+    const dx = tx - x, dz = tz - z, length = Math.hypot(dx, dz);
+    const n: V = [sign * dz / length, 0, -sign * dx / length];
+    const at = (r: readonly Pt[], t: number, y: number): V => {
+      const a = r[i]!, b = r[j]!;
+      return [a[0] + (b[0] - a[0]) * t, y, a[1] + (b[1] - a[1]) * t];
+    };
+    const lo = (1 - k.opening) / 2, hi = 1 - lo;
+    const spring = base + height * k.spring;
+    const arch = Array.from({ length: K.archSegments + 1 }, (_, i): Pt => {
+      const t = i / K.archSegments;
+      return [lo + (hi - lo) * t, spring + height * (k.apex - k.spring) * gothicArch(2 * t - 1)];
+    });
+    const strips: Pt[] = [[0, sill], [lo, sill], ...arch, [hi, sill], [1, sill]];
+    for (let m = 1; m < strips.length; m++) {
+      const [a, ya] = strips[m - 1]!, [b, yb] = strips[m]!;
+      if (a !== b) for (const r of [ring, inner]) {
+        const normal: V = r === ring ? n : [-n[0], 0, -n[2]];
+        face(mesh, [at(r, a, ya), at(r, b, yb), at(r, b, top), at(r, a, top)], normal, S.stone);
+      }
+      const d = Math.hypot((b - a) * length, yb - ya);
+      const normal: V = [dx * (yb - ya) / (d * length), -(b - a) * length / d, dz * (yb - ya) / (d * length)];
+      face(mesh, [at(ring, a, ya), at(inner, a, ya), at(inner, b, yb), at(ring, b, yb)], normal, S.stone);
+    }
+    const size = height * K.pinnacleScale, yaw = Math.atan2(dx, dz);
+    addBox(mesh, x, top - size, z, size, 2 * size, size, yaw, S.stone);
+    addPyramid(mesh, x, top + size, z, size / 2, size, yaw, S.white);
+  }
+}
+
+export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number], profile?: RothschildWindowProfile, ridgeFlat = 0): void {
   const k = C.dormer, across = p.halfAcross * k.across;
   const lo = run ? (2 * run[0] - 1) * p.half : Math.min(0, k.margin - p.half);
   const hi = run ? (2 * run[1] - 1) * p.half : Math.max(0, p.half - k.margin);
   const span = hi - lo;
   const panelCount = Math.min(count, Math.floor(span / (k.width + k.capOver * 2)));
-  const base = eave + rise * Math.max(0, 1 - (across + k.depth / 2) / p.halfAcross) - k.sink;
+  const crest = ridgeFlat / 2, slopeRun = p.halfAcross - crest;
+  const base = eave + rise * Math.max(0, 1 - (across + k.depth / 2 - crest) / slopeRun) - k.sink;
   for (const side of [-1, 1]) for (let i = 0; i < panelCount; i++) {
     const nx = -p.az * side, nz = p.ax * side, along = lo + span * (i + 0.5) / panelCount;
     const x = p.cx + p.ax * along + nx * across, z = p.cz + p.az * along + nz * across;

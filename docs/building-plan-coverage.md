@@ -6,8 +6,8 @@ Every one of the 1117 OSM buildings has a spec. Buildings missing a spec: 0.
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 4 |
-| Individually reviewed LiDAR drafts | 42 |
+| Existing landmark massing | 7 |
+| Individually reviewed LiDAR drafts | 39 |
 | Automatic LiDAR fit | 775 |
 | OSM footprint fallback | 296 |
 
@@ -19,9 +19,9 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F10 | 65 |
 | F11 | 13 |
 | F2 | 42 |
-| F3 | 93 |
+| F3 | 91 |
 | F4 | 3 |
-| F5 | 1 |
+| F5 | 3 |
 | F6 | 33 |
 | F7 | 728 |
 | F8 | 14 |
@@ -34,7 +34,7 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | type | 65 |
 | zone | 765 |
 
-Landmark recipes: 55. Buildings flagged needsPhoto: 241.
+Landmark recipes: 55. Buildings flagged needsPhoto: 237.
 
 ## Largest named footprint fallbacks
 
@@ -105,7 +105,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Jack C. Massey College of Business | way/543948936 | F9 | family default |
 | Kensington Garage | way/544397719 | F6 | family default |
 | Kimpton Aertson Hotel | way/558056309 | F9 | family default |
-| Kissam Center | way/1050096510 | F3 | kissam |
 | Langford Auditorium | way/370611111 | F3 | langford |
 | Leu Center for the Visual Arts | way/723292108 | F9 | family default |
 | Light Hall | way/544597164 | F3 | light-hall |
@@ -121,10 +120,8 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Medical Center North | relation/10973063 | F6 | family default |
 | Medical Child Care | way/830622037 | F6 | family default |
 | Memorial Gymnasium | way/544597209 | F3 | memorial-gym |
-| Moore College | way/1050096509 | F3 | residential-college-1950s |
 | Moxy Nashville Vanderbilt Area | way/301635501 | F9 | family default |
 | Neely Auditorium | way/261715435 | F1 | neely |
-| Nicolas S. Zeppos College | relation/14026186 | F1 | zeppos |
 | Office of the University Chaplain and Religious Life | way/544597159 | F11 | family default |
 | Oliver C. Carmichael College | relation/19167610 | F1 | carmichael |
 | Panera Bread | way/558056293 | F9 | family default |
@@ -168,7 +165,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Vanderbilt University Psychological & Counseling Center | way/544658967 | F9 | family default |
 | Vanderbilt University Special Collections and Archives | way/463653434 | F9 | family default |
 | Veterans Administration | relation/10268615 | F11 | family default |
-| Warren College | way/782304968 | F3 | residential-college-1950s |
 | Wesley Place Retail | way/544597194 | F9 | family default |
 | West Garage | way/544413647 | F6 | family default |
 | Whiteman Chapel | way/558056306 | F11 | family default |
