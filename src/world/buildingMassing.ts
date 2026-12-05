@@ -4,8 +4,9 @@ import { gridPoint } from "../../shared/grid";
 import type { ArchDoor, Massing, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
 import { addFlatRoof, addWalls, detailOf, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import { addPassage, addStoneCrown, addStoneRibs } from "./buildingMasonry";
-import { addCoveredVault } from "./buildingVault";
-import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
+import { addCloisterBay, addCoveredVault } from "./buildingVault";
+import { addAshlarPlinth, addFeatureWindow, addGableDormers, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
+import { addBelfryCrown, addBelfryShaft } from "./buildingBelfry";
 import { addGroundPavement, pavementLift } from "./buildingPaving";
 import { addSitedWalls } from "./buildingFacadeGrade";
 import { doorOpening, openingsOverlap, windowAgainstCorner, windowBeyondWall, type FacadeOpening } from "./buildingFacadeOpenings";
@@ -261,10 +262,12 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     volume, ring: volumeRing(mass.grid, volume), foot: baseY + (volume.y0 ?? -CONFIG.terrain.buildingSkirt),
     top: baseY + volume.eave, slope: volumeWallSlope(mass.grid, volume),
   }));
+  const crownRing = volumes.find(({ volume }) => volume.openCrown)?.ring;
   const doorFrames = facade.entrances.map(doorOpening);
   const passageFrames = (mass.passages ?? []).flatMap((p) => p.u.map((u, i): FacadeOpening => {
-    const [x, z] = gridPoint(mass.grid, u, (p.w[0] + p.w[1]) / 2);
-    const [nx, nz] = gridPoint(mass.grid, i === 0 ? -1 : 1, 0);
+    const grid = p.grid ?? mass.grid;
+    const [x, z] = gridPoint(grid, u, (p.w[0] + p.w[1]) / 2);
+    const [nx, nz] = gridPoint(grid, i === 0 ? -1 : 1, 0);
     return { x, z, nx, nz, width: p.mouth.width + 2 * M.collegiate.passage.portalTrim[2],
       y: baseY + p.floor[i]!, height: p.top - p.floor[i]! };
   }));
@@ -290,8 +293,8 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const height = p.y + p.height - y;
     return height >= F.minWindowBand ? [{ ...p, y, height }] : [];
   });
-  for (const { volume, ring, top } of volumes) {
-    if (volume.towerLights) candidates.push(...towerWindows(ring, baseY + (volume.y0 ?? 0), top));
+  for (const { volume, ring } of volumes) {
+    if (volume.towerLights) candidates.push(...towerWindows(ring, baseY + (volume.y0 ?? 0)));
   }
   candidates.sort((a, b) => b.width * b.height - a.width * a.height);
   const panels: typeof candidates = [];
@@ -311,8 +314,9 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const solid = v.solidWall ? M.tones[v.solidWall] : undefined;
     const crown = v.crown || v.openCrown;
     const plinth = v.y0 === undefined && !solid ? Math.max(0, Math.min(mass.baseH ?? M.baseH, occupiedHeight - F.minWindowBand - F.gradeClearance)) : 0;
-    if (v.openCrown) addOpenLantern(roofs, ring, bottom, eaveY, earcut);
+    if (v.openCrown) addBelfryCrown(roofs, ring, bottom, eaveY, earcut);
     else if (v.crown) addStoneCrown(roofs, ring, bottom, eaveY, earcut);
+    else if (v.towerLights) addBelfryShaft(roofs, ring, crownRing ?? ring, bottom, start, eaveY, earcut);
     else if (solid) addWalls(roofs, ring, bottom, eaveY, mass.bayWidth ?? F.bayWidth, floorH, false, { slope, color: solid });
     else if (facade.textureMeters) addWalls(walls, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters: facade.textureMeters });
     const windows: FacadeOpening[] = [];
@@ -341,15 +345,21 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined);
     }
     else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc);
-    else if (!crown) addFlatRoof(roofs, ring, [], eaveY, v.roofColor ? rc : M.flatRoof, earcut, slope);
+    else if (!crown && !v.towerLights) addFlatRoof(roofs, ring, [], eaveY, v.roofColor ? rc : M.flatRoof, earcut, slope);
     if (v.parapet) addParapet(roofs, ring, eaveY, K.stone);
   }
-  for (const p of mass.passages ?? []) addCoveredVault(walls, roofs, mass.grid, p, baseY, facade.textureMeters);
-  if (mass.arcade) {
-    const { u, w, y, top, bays } = mass.arcade;
-    const width = (u[1] - u[0]) / bays;
+  for (const p of mass.passages ?? []) addCoveredVault(walls, roofs, p.grid ?? mass.grid, p, baseY, facade.textureMeters);
+  for (const arcade of [...(mass.arcade ? [mass.arcade] : []), ...(mass.arcades ?? [])]) {
+    const { u, w, y, top, bays, axis, cover } = arcade;
+    const grid = axis === "w" ? mass.grid + 90 : mass.grid;
+    const along = axis === "w" ? w : u;
+    const perpendicular = (span: [number, number]): [number, number] => axis === "w" ? [-span[1], -span[0]] : span;
+    const depth = perpendicular(axis === "w" ? u : w);
+    const width = (along[1] - along[0]) / bays;
     for (let i = 0; i < bays; i++) {
-      addPassage(roofs, mass.grid, [u[0] + width * i, u[0] + width * (i + 1)], w, baseY + y, baseY + top, true);
+      const bay: [number, number] = [along[0] + width * i, along[0] + width * (i + 1)];
+      addPassage(roofs, grid, bay, depth, baseY + y, baseY + top, true, !!cover);
+      if (cover) addCloisterBay(roofs, grid, bay, perpendicular(cover), baseY + y, baseY + top);
     }
   }
   if (mass.gate) {
@@ -391,10 +401,17 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   }
   for (const pavement of mass.pavements ?? []) {
     const ring = pavement.points.map(([u, w]) => gridPoint(mass.grid, u, w));
+    if (pavement.foundation) {
+      const top = baseY + pavement.y;
+      const color = pavement.tone === "lawn" ? [...CONFIG.terrain.color, 1] : M.tones[pavement.tone];
+      addFlatRoof(roofs, ring, [], top, color, earcut);
+      addWalls(roofs, ring, baseY - CONFIG.terrain.buildingSkirt, top, F.bayWidth, F.floorHeight, false, { color: M.baseStone });
+      continue;
+    }
     const elevation = pavement.y;
     const lift = pavementLift(pavement);
     const surface = elevation === undefined ? groundAt : () => baseY + elevation;
-    if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder") {
+    if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "terraceBrick") {
       const pavers = M.collegiate[pavement.tone];
       addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers, mass.grid);
     } else if (pavement.tone === "flagstone") {

@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { emptyMesh } from "../../src/world/buildingGeometry";
-import { addGableDormers, addOpenLantern } from "../../src/world/buildingCollegiate";
+import { addGableDormers } from "../../src/world/buildingCollegiate";
+import { addBelfryCrown, addBelfryShaft } from "../../src/world/buildingBelfry";
 import earcut from "earcut";
 import { addGroundPavement } from "../../src/world/buildingPaving";
 import { appendBuildingGeometry, type BuildingJson, type SpecJson } from "../../src/world/buildings";
 
 describe("fitted building details", () => {
-  it("leaves the tower lantern open below its pointed stone arches", () => {
+  it("leaves paired openings below the tower roof and in the parapet", () => {
     const mesh = emptyMesh();
-    addOpenLantern(mesh, [[-2, -2], [2, -2], [2, 2], [-2, 2]], 10, 15, earcut);
+    addBelfryCrown(mesh, [[-2, -2], [2, -2], [2, 2], [-2, 2]], 10, 15, earcut);
     const coversSouth = (x: number, y: number): boolean => {
       for (let i = 0; i < mesh.indices.length; i += 3) {
         const triangle = mesh.indices.slice(i, i + 3).map((vertex) => mesh.positions.slice(vertex * 3, vertex * 3 + 3));
@@ -21,9 +22,21 @@ describe("fitted building details", () => {
       }
       return false;
     };
-    expect(coversSouth(0.07, 12.2)).toBe(false);
-    expect(coversSouth(0.07, 14.8)).toBe(true);
-    expect(coversSouth(1.75, 12.2)).toBe(true);
+    expect(coversSouth(-0.91, 12.2)).toBe(false);
+    expect(coversSouth(1.13, 12.2)).toBe(false);
+    expect(coversSouth(0.04, 12.2)).toBe(true);
+    expect(coversSouth(-0.91, 14.42)).toBe(false);
+    expect(coversSouth(1.13, 14.93)).toBe(true);
+  });
+
+  it("closes the sloping collar at the narrower crown footprint", () => {
+    const mesh = emptyMesh();
+    addBelfryShaft(mesh, [[-2, -2], [2, -2], [2, 2], [-2, 2]],
+      [[-1.68, -1.68], [1.68, -1.68], [1.68, 1.68], [-1.68, 1.68]], 0, 0, 27.4, earcut);
+    const topXs = mesh.positions.filter((_, i) => i % 3 === 0 && mesh.positions[i + 1] === 27.4);
+    expect(topXs).toContain(-1.68);
+    expect(topXs).toContain(1.68);
+    expect(Math.max(...topXs.map(Math.abs))).toBeLessThan(1.85);
   });
 
   it("anchors dormer windows on both sides of the roof ridge", () => {

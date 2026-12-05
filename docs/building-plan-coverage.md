@@ -34,7 +34,7 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | type | 65 |
 | zone | 765 |
 
-Landmark recipes: 55. Buildings flagged needsPhoto: 242.
+Landmark recipes: 55. Buildings flagged needsPhoto: 241.
 
 ## Largest named footprint fallbacks
 
@@ -84,7 +84,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Children's Hospital Outpatient Clinics | way/370044425 | F6 | family default |
 | Chuy's | way/575898137 | F9 | family default |
 | Cornerstone Financial Credit Union | way/544397702 | F9 | family default |
-| E. Bronson Ingram College | relation/10625821 | F1 | bronson-ingram |
 | East Garage | way/370611106 | F6 | family default |
 | Embassy Suites by Hilton Nashville at Vanderbilt | way/592153795 | F9 | family default |
 | Eskind Biomedical Library | way/510204324 | F3 | eskind |

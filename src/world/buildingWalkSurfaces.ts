@@ -71,7 +71,7 @@ export function buildingWalkSurfaces(data: readonly BuildingJson[], specs: Reado
       rect(grid, ramp.u, ramp.w, (u, w) => baseY + ramp.y[0] + ((alongW ? w : u) - start) * grade);
     }
     for (const vault of mass.passages ?? []) {
-      if (vault.foundation) rect(grid, vault.u, vault.w, (u) => baseY + passageGrade(vault, u));
+      if (vault.foundation) rect(vault.grid ?? grid, vault.u, vault.w, (u) => baseY + passageGrade(vault, u));
     }
     for (const stair of [...(mass.stair ? [mass.stair] : []), ...(mass.stairs ?? [])]) {
       const foot = stairBase(grid, stair, baseY, heightAt);

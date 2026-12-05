@@ -1,5 +1,5 @@
 // The two portals, vaulted chamber, and lateral door reveals share a graded floor.
-import { passageDoor, passageGrade } from "../../shared/buildingPassage";
+import { passageDoor, passageGrade, passageShellGrade } from "../../shared/buildingPassage";
 import type { CoveredPassage, VaultSection } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
@@ -24,15 +24,52 @@ function outline(section: VaultSection, grow = 0): Pt[] {
   return [[-width / 2, 0], ...arch({ width, spring: section.spring, height: section.height + grow }), [width / 2, 0]];
 }
 
+function addVaultLantern(mesh: MeshData, x: number, ceiling: number, z: number): void {
+  const lamp = detail.lantern;
+  const y = ceiling - lamp.drop;
+  addBox(mesh, x, y, z, lamp.width, lamp.height, lamp.width, 0, lamp.tone);
+  addBox(mesh, x, y - lamp.cap, z, lamp.width, lamp.cap, lamp.width, 0, M.tones.iron);
+  addBox(mesh, x, y + lamp.height, z, lamp.width, lamp.cap, lamp.width, 0, M.tones.iron);
+  addBox(mesh, x, y + lamp.height + lamp.cap, z, lamp.rod, lamp.drop - lamp.height - lamp.cap, lamp.rod, 0, M.tones.iron);
+}
+
+/** Bay soffit behind an open courtyard arch. Its transverse rib meets the next pier. */
+export function addCloisterBay(mesh: MeshData, grid: number, u: Pt, w: Pt, floor: number, cover: number): void {
+  const rise = cover - floor;
+  const spring = rise * M.masonry.cloisterSpring, height = rise * M.masonry.archTip;
+  const width = w[1] - w[0], center = (w[0] + w[1]) / 2;
+  const [wx, wz] = gridPoint(grid, 0, 1), [ux, uz] = gridPoint(grid, 1, 0);
+  const ring = arch({ width, spring, height });
+  const at = (along: number, across: number, y: number): V => {
+    const [x, z] = gridPoint(grid, along, center + across);
+    return [x, floor + y, z];
+  };
+  const ribEnd = u[0] + detail.ribWidth;
+  for (let i = 1; i < ring.length; i++) {
+    const [a, low] = ring[i - 1]!, [b, high] = ring[i]!;
+    const run = b - a, dy = high - low, length = Math.hypot(run, dy);
+    const normal: V = [wx * dy / length, -run / length, wz * dy / length];
+    const ribLow = low - detail.ribDepth, ribHigh = high - detail.ribDepth;
+    face(mesh, [at(u[0], a, low), at(u[1], a, low), at(u[1], b, high), at(u[0], b, high)], normal, M.tones.patio);
+    face(mesh, [at(u[0], a, ribLow), at(ribEnd, a, ribLow), at(ribEnd, b, ribHigh), at(u[0], b, ribHigh)], normal, M.tones.stone);
+    face(mesh, [at(ribEnd, a, ribLow), at(ribEnd, a, low), at(ribEnd, b, high), at(ribEnd, b, ribHigh)], [ux, 0, uz], M.tones.stone);
+  }
+  const [x, y, z] = at((u[0] + u[1]) / 2, 0, height);
+  addVaultLantern(mesh, x, y, z);
+}
+
 export function addCoveredVault(walls: MeshData, mesh: MeshData, grid: number, p: CoveredPassage,
   baseY: number, texture?: { width: number; height: number }): void {
   const [start, end] = p.u;
   const center = (p.w[0] + p.w[1]) / 2;
   const [ux, uz] = gridPoint(grid, 1, 0), [wx, wz] = gridPoint(grid, 0, 1);
+  const floorBottom = Math.min(...p.floor);
   const at = (u: number, w: number, y: number): V => {
     const [x, z] = gridPoint(grid, u, center + w);
-    return [x, baseY + passageGrade(p, u) + y, z];
+    return [x, baseY + passageShellGrade(p, u) + y, z];
   };
+  const atHeight = (u: number, w: number, y: number): V => at(u, w, y - passageShellGrade(p, u));
+  const wallSill = (u: number): number => p.steps ? floorBottom - passageShellGrade(p, u) : 0;
   const brick = (points: readonly V[], normal: V, x: number, z: number): void => {
     if (texture) face(walls, points, normal, undefined, (p) => [(p[0] * x + p[2] * z) / texture.width, p[1] / texture.height]);
     else face(mesh, points, normal, M.tones.brick);
@@ -43,12 +80,27 @@ export function addCoveredVault(walls: MeshData, mesh: MeshData, grid: number, p
 
   if (p.foundation) {
     const low = p.w[0] - center, high = p.w[1] - center;
-    const foot = (u: number, w: number) => at(u, w, -CONFIG.terrain.buildingSkirt - passageGrade(p, u));
-    const shoulder = (u: number, w: number) => at(u, w, p.top - passageGrade(p, u));
-    const grade = (p.floor[1] - p.floor[0]) / (end - start);
-    const length = Math.hypot(1, grade);
-    face(mesh, [at(start, low, 0), at(end, low, 0), at(end, high, 0), at(start, high, 0)],
-      [-grade * ux / length, 1 / length, -grade * uz / length], M.tones.patio);
+    const foot = (u: number, w: number) => atHeight(u, w, -CONFIG.terrain.buildingSkirt);
+    const shoulder = (u: number, w: number) => atHeight(u, w, p.top);
+    if (p.steps) {
+      const { start: firstRiser, tread, risers } = p.steps;
+      const stations = [start, ...Array.from({ length: risers }, (_, i) => firstRiser + i * tread), end];
+      const direction = Math.sign(p.floor[0] - p.floor[1]);
+      let previous = p.floor[0];
+      for (let i = 1; i < stations.length; i++) {
+        const a = stations[i - 1]!, b = stations[i]!;
+        const y = passageGrade(p, (a + b) / 2);
+        face(mesh, [atHeight(a, low, y), atHeight(b, low, y), atHeight(b, high, y), atHeight(a, high, y)], [0, 1, 0], M.tones.patio);
+        if (i > 1) face(mesh, [atHeight(a, low, y), atHeight(a, high, y), atHeight(a, high, previous), atHeight(a, low, previous)],
+          [direction * ux, 0, direction * uz], M.tones.stone);
+        previous = y;
+      }
+    } else {
+      const grade = (p.floor[1] - p.floor[0]) / (end - start);
+      const length = Math.hypot(1, grade);
+      face(mesh, [at(start, low, 0), at(end, low, 0), at(end, high, 0), at(start, high, 0)],
+        [-grade * ux / length, 1 / length, -grade * uz / length], M.tones.patio);
+    }
     face(mesh, [foot(start, low), foot(end, low), foot(end, high), foot(start, high)], [0, -1, 0], M.baseStone);
     for (const [edge, sign] of [[low, -1], [high, 1]] as const) {
       const normal: V = [sign * wx, 0, sign * wz];
@@ -67,7 +119,8 @@ export function addCoveredVault(walls: MeshData, mesh: MeshData, grid: number, p
       const [w2, y2] = b[i]!, [w3, y3] = b[i + 1]!;
       const dw = w1 - w0, dy = y1 - y0, length = Math.hypot(dw, dy);
       const n: V = [wx * dy / length, -dw / length, wz * dy / length];
-      face(mesh, [at(from, w0, y0), at(to, w2, y2), at(to, w3, y3), at(from, w1, y1)], n, color);
+      face(mesh, [at(from, w0, y0 || wallSill(from)), at(to, w2, y2 || wallSill(to)),
+        at(to, w3, y3 || wallSill(to)), at(from, w1, y1 || wallSill(from))], n, color);
     }
   }
 
@@ -79,10 +132,10 @@ export function addCoveredVault(walls: MeshData, mesh: MeshData, grid: number, p
 
   for (const u of p.u) {
     const sign = u === start ? -1 : 1, n: V = [sign * ux, 0, sign * uz];
-    const top = p.top - passageGrade(p, u);
+    const top = p.top - passageShellGrade(p, u);
     const half = p.mouth.width / 2;
     for (const [left, right] of [[p.w[0] - center, -half], [half, p.w[1] - center]]) {
-      const sill = p.foundation ? -CONFIG.terrain.buildingSkirt - passageGrade(p, u) : -detail.foundation;
+      const sill = p.foundation ? -CONFIG.terrain.buildingSkirt - passageShellGrade(p, u) : -detail.foundation;
       brick([at(u, left!, sill), at(u, right!, sill),
         at(u, right!, top), at(u, left!, top)], n, wx, wz);
     }
@@ -118,26 +171,22 @@ export function addCoveredVault(walls: MeshData, mesh: MeshData, grid: number, p
     }
   }
 
-  const lamp = detail.lantern;
   for (const t of p.lanterns ?? []) {
     const u = innerStart + (innerEnd - innerStart) * t;
-    const [x, y, z] = at(u, 0, p.vault.height - lamp.drop);
-    addBox(mesh, x, y, z, lamp.width, lamp.height, lamp.width, 0, lamp.tone);
-    addBox(mesh, x, y - lamp.cap, z, lamp.width, lamp.cap, lamp.width, 0, M.tones.iron);
-    addBox(mesh, x, y + lamp.height, z, lamp.width, lamp.cap, lamp.width, 0, M.tones.iron);
-    addBox(mesh, x, y + lamp.height + lamp.cap, z, lamp.rod, lamp.drop - lamp.height - lamp.cap, lamp.rod, 0, M.tones.iron);
+    const [x, y, z] = at(u, 0, p.vault.height);
+    addVaultLantern(mesh, x, y, z);
   }
 
   for (const side of [-1, 1] as const) {
     const wall = side * p.vault.width / 2;
     const n: V = [-side * wx, 0, -side * wz];
     const wallStrip = (a: number, b: number, aw: number, bw: number): void => {
-      brick([at(a, aw, 0), at(b, bw, 0), at(b, bw, p.vault.spring), at(a, aw, p.vault.spring)], n, ux, uz);
+      brick([at(a, aw, wallSill(a)), at(b, bw, wallSill(b)), at(b, bw, p.vault.spring), at(a, aw, p.vault.spring)], n, ux, uz);
       band(a, b, aw, bw);
     };
     const band = (a: number, b: number, aw: number, bw: number): void => {
       for (const y of p.bands) {
-        const ya = y - passageGrade(p, a), yb = y - passageGrade(p, b);
+        const ya = y - passageShellGrade(p, a), yb = y - passageShellGrade(p, b);
         if (Math.min(ya, yb) <= 0 || Math.max(ya, yb) + trim.bandH >= p.mouth.spring) continue;
         const outside = side * trim.bandOut;
         face(mesh, [at(a, aw - outside, ya), at(b, bw - outside, yb),

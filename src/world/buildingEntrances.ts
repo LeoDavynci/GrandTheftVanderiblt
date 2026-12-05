@@ -83,7 +83,7 @@ export function planBuildingEntrances(
   if (mass) {
     for (const door of mass.doors ?? []) doors.push(fittedEntrance(b, mass.grid, baseY, door));
     for (const passage of mass.passages ?? []) for (const recess of passage.recesses) {
-      doors.push(fittedEntrance(b, mass.grid, baseY, passageDoor(passage, recess)));
+      doors.push(fittedEntrance(b, passage.grid ?? mass.grid, baseY, passageDoor(passage, recess)));
     }
     for (const door of mass.archDoors ?? []) doors.push(fittedEntrance(b, mass.grid, baseY, { ...door, visual: false }));
     if (mass.portal && mass.stair) {

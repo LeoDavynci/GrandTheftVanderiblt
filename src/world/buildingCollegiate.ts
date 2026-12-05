@@ -1,8 +1,8 @@
-// Collegiate Gothic trim, dormers and the open stone lantern over a fitted tower.
+// Collegiate Gothic windows, trim and dormers.
 import type { FeatureWindow, RothschildWindowProfile } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import { addFlatRoof, detailOf, signedArea, type Earcut, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
+import { detailOf, signedArea, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
 import { face, gothicArch } from "./buildingMasonry";
 import { addBand, addBox, addPyramid } from "./buildingParts";
 
@@ -82,17 +82,19 @@ export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number)
   const [nx, nz] = w.axis === "w" ? gridPoint(grid, 0, sign) : gridPoint(grid, sign, 0);
   return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, lancets: w.lancets };
 }
-export function towerWindows(ring: Pt[], bottom: number, top: number): WindowFace[] {
+export function towerWindows(ring: Pt[], base: number): WindowFace[] {
   const windows: WindowFace[] = [];
-  const sign = Math.sign(signedArea(ring)), height = top - bottom, settings = C.tower;
+  const sign = Math.sign(signedArea(ring)), settings = C.tower;
   for (let i = 0; i < ring.length; i++) {
     const [x, z] = ring[i]!, [tx, tz] = ring[(i + 1) % ring.length]!;
     const dx = tx - x, dz = tz - z, length = Math.hypot(dx, dz);
-    const mid = { x: (x + tx) / 2, z: (z + tz) / 2, nx: sign * dz / length, nz: -sign * dx / length,
-      width: length * settings.lightWidth, trim: settings.trim };
-    const upper = height * (settings.upperTop - settings.upperSill);
-    windows.push({ ...mid, y: bottom + height * settings.upperSill, height: upper, arch: upper * settings.pointedRise });
-    windows.push({ ...mid, y: bottom + height * settings.lowerSill, height: height * (settings.lowerTop - settings.lowerSill) });
+    // The final chamfer turns into the 23rd Avenue wing. Fit its lights to the exposed part.
+    const { center, width } = i === ring.length - 1 ? settings.circleLight : { center: 0.5, width: settings.lightWidth };
+    const mid = { x: x + dx * center, z: z + dz * center, nx: sign * dz / length, nz: -sign * dx / length,
+      width: length * width, columns: 2, profile: "oriel" as const };
+    for (const [sill, head] of settings.lights) {
+      windows.push({ ...mid, y: base + sill, height: head - sill });
+    }
   }
   return windows;
 }
@@ -131,46 +133,6 @@ export function addQuoins(mesh: MeshData, ring: Pt[], bottom: number, top: numbe
         face(mesh, [at(lo, y), at(hi, y), at(hi, y1), at(lo, y1)], n, S.stone);
       }
     }
-  }
-}
-
-/** Recessed roof with open pointed bays and pinnacles in the surrounding lantern. */
-export function addOpenLantern(mesh: MeshData, ring: Pt[], base: number, top: number, earcut: Earcut): void {
-  const k = C.lantern, height = top - base, sign = Math.sign(signedArea(ring)), sill = base + height * k.sill;
-  const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length, cz = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
-  const inner = ring.map(([x, z]): Pt => [x + (cx - x) * k.inset, z + (cz - z) * k.inset]);
-  addBand(mesh, ring, base, sill, 0, S.stone);
-  addFlatRoof(mesh, ring, [], sill, S.iron, earcut);
-  addFlatRoof(mesh, ring, [[...inner].reverse()], top, S.stone, earcut);
-  for (let i = 0; i < ring.length; i++) {
-    const j = (i + 1) % ring.length;
-    const [x, z] = ring[i]!, [tx, tz] = ring[j]!;
-    const dx = tx - x, dz = tz - z, length = Math.hypot(dx, dz);
-    const n: V = [sign * dz / length, 0, -sign * dx / length];
-    const at = (r: readonly Pt[], t: number, y: number): V => {
-      const a = r[i]!, b = r[j]!;
-      return [a[0] + (b[0] - a[0]) * t, y, a[1] + (b[1] - a[1]) * t];
-    };
-    const lo = (1 - k.opening) / 2, hi = 1 - lo;
-    const spring = base + height * k.spring;
-    const arch = Array.from({ length: K.archSegments + 1 }, (_, i): Pt => {
-      const t = i / K.archSegments;
-      return [lo + (hi - lo) * t, spring + height * (k.apex - k.spring) * gothicArch(2 * t - 1)];
-    });
-    const strips: Pt[] = [[0, sill], [lo, sill], ...arch, [hi, sill], [1, sill]];
-    for (let m = 1; m < strips.length; m++) {
-      const [a, ya] = strips[m - 1]!, [b, yb] = strips[m]!;
-      if (a !== b) for (const r of [ring, inner]) {
-        const normal: V = r === ring ? n : [-n[0], 0, -n[2]];
-        face(mesh, [at(r, a, ya), at(r, b, yb), at(r, b, top), at(r, a, top)], normal, S.stone);
-      }
-      const d = Math.hypot((b - a) * length, yb - ya);
-      const normal: V = [dx * (yb - ya) / (d * length), -(b - a) * length / d, dz * (yb - ya) / (d * length)];
-      face(mesh, [at(ring, a, ya), at(inner, a, ya), at(inner, b, yb), at(ring, b, yb)], normal, S.stone);
-    }
-    const size = height * K.pinnacleScale, yaw = Math.atan2(dx, dz);
-    addBox(mesh, x, top - size, z, size, 2 * size, size, yaw, S.stone);
-    addPyramid(mesh, x, top + size, z, size / 2, size, yaw, S.white);
   }
 }
 
