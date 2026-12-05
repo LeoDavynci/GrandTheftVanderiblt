@@ -10,6 +10,7 @@ export interface GameEvents {
   loadProgress: { done: number; total: number };
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it
   doorPrompt: { text: string };
+  indoorsChanged: { indoors: boolean };
   modeStarted: { kind: string }; // solo modes are exclusive: starting one stops the others
   toast: { title: string; body: string };
   pauseChanged: { paused: boolean };

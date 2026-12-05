@@ -85,6 +85,7 @@ export class Avatar {
     const part = (parts: Mesh[], name: string, parent: TransformNode): void => {
       const m = merge(parts, name, mat);
       m.parent = parent;
+      m.layerMask = CONFIG.render.sharedLayerMask;
       this.meshes.push(m);
     };
 

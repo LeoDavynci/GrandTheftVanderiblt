@@ -119,7 +119,8 @@ if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "clou
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
 const post = new PostProcess(scene, walker.camera);
 if (import.meta.env.DEV) Object.assign(window, { postFx: (on?: boolean) => post.setEnabled(on ?? !post.enabled) });
-game.add({ update: () => post.setNight(nightAmount(skyState(time.hour).elevationDeg)) }); // bloom and exposure rise after dark
+game.add({ update: () => post.setNight(walker.indoors ? 0 : nightAmount(skyState(time.hour).elevationDeg)) }); // bloom and exposure rise after dark
+game.events.on("indoorsChanged", ({ indoors }) => lighting.setIndoors(indoors));
 const colliders = new Colliders();
 walker.colliders = colliders;
 const quality = new Quality(game.engine, post);

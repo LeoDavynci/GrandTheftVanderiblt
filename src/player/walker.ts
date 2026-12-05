@@ -105,13 +105,20 @@ export class Walker implements System {
     this.rope.isPickable = false;
     this.rope.checkCollisions = false;
     this.rope.alwaysSelectAsActiveMesh = true; // bounds are not refreshed when the points move
+    this.rope.layerMask = CONFIG.render.sharedLayerMask;
     this.rope.setEnabled(false);
 
     this.camera = new UniversalCamera("walkerCam", Vector3.Zero(), scene);
     this.camera.fov = C.fovThirdDeg * DEG;
     this.camera.minZ = 0.1;
     this.camera.maxZ = 5000;
+    this.camera.layerMask = CONFIG.render.outdoorLayerMask;
     scene.activeCamera = this.camera;
+  }
+
+  setIndoors(on: boolean): void {
+    this.indoors = on;
+    this.camera.layerMask = on ? CONFIG.render.interiorLayerMask : CONFIG.render.outdoorLayerMask;
   }
 
   setFirstPerson(on: boolean, snap = false): void {

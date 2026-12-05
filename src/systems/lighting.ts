@@ -22,6 +22,7 @@ export class Lighting implements System {
   private dome: SkyDome;
   private elapsed = 0;
   private wx: WeatherEffects = NEUTRAL_EFFECTS;
+  private indoors = false;
 
   /** shadowScale and cascades come from the quality tier and only apply at construction. */
   constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, shadowScale = 1, cascades: number = F.cascadeCount) {
@@ -98,8 +99,28 @@ export class Lighting implements System {
     const m = MeshBuilder.CreateDisc("playerBlob", { radius: F.blobRadius, tessellation: 16 }, this.scene);
     m.rotation.x = Math.PI / 2;
     m.material = mat;
+    m.layerMask = CONFIG.render.sharedLayerMask;
     m.isPickable = false;
     return m;
+  }
+
+  /** Toggle between outdoor sky/sun/fog and isolated interior fill lighting. */
+  setIndoors(on: boolean): void {
+    if (this.indoors === on) return;
+    this.indoors = on;
+    this.sun.setEnabled(!on);
+    if (on) {
+      const i = CONFIG.ebiInterior;
+      this.scene.fogMode = Scene.FOGMODE_NONE;
+      this.scene.clearColor.set(i.backdropColor[0], i.backdropColor[1], i.backdropColor[2], 1);
+      this.ambient.intensity = i.ambientIntensity;
+      this.ambient.diffuse.set(i.ambientColor[0], i.ambientColor[1], i.ambientColor[2]);
+      this.ambient.groundColor.set(i.groundColor[0], i.groundColor[1], i.groundColor[2]);
+    } else {
+      this.scene.fogMode = Scene.FOGMODE_LINEAR;
+      this.ambient.groundColor.set(L.groundColor[0], L.groundColor[1], L.groundColor[2]);
+      this.apply();
+    }
   }
 
   /** Weather multipliers from the Weather system; they take effect on the next apply (every frame). */
@@ -145,10 +166,11 @@ export class Lighting implements System {
   }
 
   update(dt: number): void {
-    this.dome.setTime((this.elapsed += dt) % 100000); // wrapped so float precision holds in long sessions
     // The shadow volume rides along with the player, snapped to a coarse grid so shadows do not crawl.
     const f = this.focus();
     this.blob.position.set(f.x, f.y - CONFIG.student.height / 2 + 0.03, f.z);
+    if (this.indoors) return;
+    this.dome.setTime((this.elapsed += dt) % 100000); // wrapped so float precision holds in long sessions
     if (this.cascaded) { if ((this.since += dt) >= REFRESH_SEC) { this.since = 0; this.apply(); } return; } // cascades follow the camera on their own
     const snap = (L.shadowHalfExtent * 2) / L.shadowMapSize * 8;
     const c = new Vector3(Math.round(f.x / snap) * snap, f.y, Math.round(f.z / snap) * snap);
