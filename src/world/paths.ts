@@ -1,6 +1,7 @@
-import { speckleTexture } from "./groundTextures";
+import { brickWalkTexture, speckleTexture } from "./groundTextures";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CARMICHAEL_PROMENADE_END, CARMICHAEL_PROMENADE_SIDEWALK } from "../../shared/carmichaelFit";
+import { KISSAM_GRID } from "../../shared/kissamFrontFit";
 import { CHUNK_SIZE } from "../../shared/world";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
@@ -9,13 +10,13 @@ import { chunkKey } from "./chunkStreamer";
 import { appendMesh, bufferPolyline, clipPolygonToChunk, clipPolylineToChunks, polygonMesh, ribbonMesh, type MeshData, type Pt } from "./pathsGeometry";
 import { crossSection, findCrossings, roadMarkings, styledStrip, zebraMesh, type RoadRef, type Strip } from "./pathsStyle";
 
-export interface PathJson { id: string; kind: string; width: number; points: Pt[]; area?: true }
+export interface PathJson { id: string; kind: string; width: number; points: Pt[]; area?: true; brick?: true }
 type HeightAt = (x: number, z: number) => number;
 
 const C = CONFIG.paths;
 const S = CONFIG.pathStyle;
 
-interface Item { kind: string; width: number; points: Pt[]; area: boolean }
+interface Item { kind: string; width: number; points: Pt[]; area: boolean; brick?: true }
 
 export function fittedTerracePaths(path: PathJson): PathJson[] {
   if (path.points.length < 2) return [path];
@@ -33,8 +34,23 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
   }
   // Rand’s fitted service court supplies the surface for its short loading spur.
   if (path.id === "way/1120485797" && path.kind === "road") return [];
-  // End the Kirkland approaches at the apron so their strokes do not bisect it.
+  const kissam = (u: number, w: number): Pt => gridPoint(KISSAM_GRID, u, w);
   switch (path.id) {
+    // End the mapped Kissam walk strokes at the fitted paving so they do not cut across the stairs or beds.
+    case "way/351759892":
+      return [
+        { ...path, id: path.id + "#campus", points: path.points.slice(0, 2) },
+        { ...path, id: path.id + "#moore", points: path.points.slice(6) },
+      ];
+    case "way/351759893":
+      return [{ ...path, points: path.points.slice(3) }];
+    case "way/1050096511":
+      return [{ ...path, points: [...path.points.slice(0, 11), kissam(146.1, -49.58)] }];
+    case "way/1050096512":
+      return [];
+    case "way/1050096514":
+      return [{ ...path, points: [...path.points.slice(0, 7), kissam(108.26, -44.64)] }];
+    // End the other fitted approaches at their aprons.
     case "way/1120485749":
       // Carmichael's fitted site supplies the paved greenway up to West End.
       return path.kind === "road" && path.points.length === 4
@@ -54,6 +70,22 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
       return path.points.length === 6 ? [{ ...path, points: [...path.points.slice(0, 5), at(-36.04, -18.11)] }] : [path];
     case "way/722827991":
       return [{ ...path, points: [at(-43.60, 23.68), path.points.at(-1)!] }];
+    // Brick paths wrap the Mayfield lawn and connect the lodge approaches.
+    case "way/544413663":
+    case "way/544413668":
+      return path.kind === "sidewalk" ? [{ ...path, brick: true, width: CONFIG.ground.brickWalk.courtWidth }] : [path];
+    case "way/544413664":
+    case "way/544413669":
+    case "way/544413670":
+    case "way/544413671":
+    case "way/544413672":
+    case "way/544413673":
+    case "way/544413674":
+      return path.kind === "sidewalk" ? [{ ...path, brick: true }] : [path];
+    case "way/544413695":
+      // Morgan's fitted ramp supplies the last section of this sidewalk.
+      return path.kind === "sidewalk" && path.points.length === 5
+        ? [{ ...path, points: [...path.points.slice(0, 3), gridPoint(7.34, -851.45, -223.28)] }] : [path];
     default:
       return [path];
   }
@@ -71,15 +103,16 @@ function indexByChunk(data: PathJson[]): Map<string, Item[]> {
           const ring = clipPolygonToChunk(p.points, cx, cz, CHUNK_SIZE);
           if (ring.length) put(cx, cz, { kind: p.kind, width: 0, points: ring, area: true });
         }
-    } else for (const s of clipPolylineToChunks(p.points, CHUNK_SIZE)) put(s.cx, s.cz, { kind: p.kind, width: p.width, points: s.points, area: false });
+    } else for (const s of clipPolylineToChunks(p.points, CHUNK_SIZE)) put(s.cx, s.cz, { kind: p.kind, width: p.width, points: s.points, area: false, brick: p.brick });
   }
   return map;
 }
 
-// One mesh per chunk with per-vertex colors (one draw call per chunk). Curbs run along road edges.
+// One mesh per chunk with per-vertex colors, plus a brick mesh where present. Curbs run along road edges.
 // shortcut: flat y offsets, curbs are raised flat strips with no vertical face; heightAt drapes on terrain.
-function buildChunkMesh(scene: Scene, items: Item[], cx: number, cz: number, mat: StandardMaterial, heightAt?: HeightAt): Mesh | null {
+function buildChunkMeshes(scene: Scene, items: Item[], cx: number, cz: number, mat: StandardMaterial, brickMat: StandardMaterial, heightAt?: HeightAt): Mesh[] {
   const d: MeshData = { positions: [], indices: [] };
+  const brick: MeshData = { positions: [], indices: [] };
   const colors: number[] = [];
   const add = (kind: string, m: MeshData) => {
     const [r, g, b] = C.colors[kind] ?? [1, 0, 1];
@@ -109,7 +142,10 @@ function buildChunkMesh(scene: Scene, items: Item[], cx: number, cz: number, mat
     } else if (p.kind === "sidewalk") {
       const W = S.sidewalk;
       foot.push(p.points);
-      done = strip(p, y, { ...base, joint: W.joint, jointHalf: W.jointHalf, jointMul: W.jointMul, tint: W.tint, cols: crossSection(p.width, W.edgeInset, W.edgeMul) });
+      if (p.brick) {
+        appendMesh(brick, ribbonMesh(r, y, heightAt));
+        done = true;
+      } else done = strip(p, y, { ...base, joint: W.joint, jointHalf: W.jointHalf, jointMul: W.jointMul, tint: W.tint, cols: crossSection(p.width, W.edgeInset, W.edgeMul) });
     } else if (p.kind === "steps") {
       const T = S.steps;
       done = strip(p, y, { ...base, joint: T.joint, jointHalf: T.jointHalf, jointMul: T.jointMul, cols: [{ t: -1, mul: 1 }, { t: 1, mul: 1 }] });
@@ -128,14 +164,26 @@ function buildChunkMesh(scene: Scene, items: Item[], cx: number, cz: number, mat
     for (const [pieces, col] of [[m.white, S.white], [m.yellow, S.yellow]] as const)
       for (const seg of pieces) { const b = bufferPolyline(seg, S.lineWidth, C.maxMitre); if (b) flat(ribbonMesh(b, S.markY, heightAt), col); }
   }
-  if (!d.indices.length) return null;
-  const mesh = new Mesh(`paths_${cx}_${cz}`, scene);
+  const name = `paths_${cx}_${cz}`;
+  const meshes: Mesh[] = [];
+  if (d.indices.length) meshes.push(pathMesh(scene, name, d, mat, colors));
+  if (brick.indices.length) meshes.push(pathMesh(scene, `${name}_brick`, brick, brickMat));
+  return meshes;
+}
+
+function pathMesh(scene: Scene, name: string, d: MeshData, mat: StandardMaterial, colors?: number[]): Mesh {
+  const mesh = new Mesh(name, scene);
   const vd = new VertexData();
   vd.positions = d.positions;
   vd.indices = d.indices;
-  vd.colors = colors;
+  if (colors) vd.colors = colors;
   vd.uvs = [];
-  for (let i = 0; i < d.positions.length; i += 3) vd.uvs.push(d.positions[i]! / CONFIG.ground.speckleTile, d.positions[i + 2]! / CONFIG.ground.speckleTile);
+  const tile = colors ? CONFIG.ground.speckleTile : CONFIG.ground.brickWalk.tile;
+  for (let i = 0; i < d.positions.length; i += 3) {
+    const x = d.positions[i]! / tile, z = d.positions[i + 2]! / tile;
+    if (colors) vd.uvs.push(x, z);
+    else vd.uvs.push((x + z) * Math.SQRT1_2, (z - x) * Math.SQRT1_2);
+  }
   vd.normals = [];
   VertexData.ComputeNormals(d.positions, d.indices, vd.normals);
   vd.applyToMesh(mesh);
@@ -155,26 +203,30 @@ export async function loadPathChunks(scene: Scene, heightAt?: HeightAt): Promise
     console.warn("paths.json missing, run npx tsx tools/build/paths.ts", e); // missing data must never blank the screen
     return null;
   }
-  const mat = new StandardMaterial("paths", scene);
-  mat.diffuseTexture = speckleTexture(scene);
-  mat.diffuseColor = Color3.White();
-  mat.specularColor = Color3.Black();
-  // Polygon offset so the thin layers (3 to 16 cm above terrain) win the depth test at distance. One material, so one value (the highest layer's).
-  mat.zOffset = -1;
-  mat.zOffsetUnits = -Math.max(1, Math.round(Math.max(...Object.values(C.heights)) * 100));
-  mat.backFaceCulling = false; // winding differs per strip direction, flat surfaces so both sides are fine
-  const meshes = new Map<string, Mesh>();
+  const pathMaterial = (name: string, texture: StandardMaterial["diffuseTexture"]): StandardMaterial => {
+    const material = new StandardMaterial(name, scene);
+    material.diffuseTexture = texture;
+    material.diffuseColor = Color3.White();
+    material.specularColor = Color3.Black();
+    // Polygon offset keeps thin pavement layers visible over the terrain at distance.
+    material.zOffset = -1;
+    material.zOffsetUnits = -Math.max(1, Math.round(Math.max(...Object.values(C.heights)) * 100));
+    material.backFaceCulling = false;
+    return material;
+  };
+  const mat = pathMaterial("paths", speckleTexture(scene));
+  const brickMat = pathMaterial("brickPaths", brickWalkTexture(scene));
+  const meshes = new Map<string, Mesh[]>();
   return {
     name: "paths",
     load: (cx, cz) => {
       const k = chunkKey(cx, cz), items = byChunk.get(k);
       if (!items || meshes.has(k)) return;
-      const m = buildChunkMesh(scene, items, cx, cz, mat, heightAt);
-      if (m) meshes.set(k, m);
+      meshes.set(k, buildChunkMeshes(scene, items, cx, cz, mat, brickMat, heightAt));
     },
     unload: (cx, cz) => {
       const k = chunkKey(cx, cz);
-      meshes.get(k)?.dispose();
+      meshes.get(k)?.forEach((m) => m.dispose());
       meshes.delete(k);
     },
   };

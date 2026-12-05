@@ -2,15 +2,38 @@ import { describe, expect, it } from "vitest";
 import earcut from "earcut";
 import { Ray, Vector3 } from "@babylonjs/core";
 import { CARMICHAEL } from "../../shared/carmichaelFit";
+import { WEST_END_TOWER as T } from "../../shared/westEndTower";
+import { ZEPPOS } from "../../shared/zepposFit";
 import type { CoveredPassage, Massing } from "../../shared/buildingSpecs";
 import { appendBuildingGeometry } from "../../src/world/buildings";
 import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
+import { facadeGround } from "../../src/world/buildingFacadeGrade";
 import { emptyMesh } from "../../src/world/buildingGeometry";
 import { addPassage } from "../../src/world/buildingMasonry";
 import { addCoveredVault } from "../../src/world/buildingVault";
 import { stairProfile } from "../../src/world/buildingParts2";
 import { addHipRoof, addMassing, addSeamGableRoof, gridPoint, plazaRing, seamPanels, slabSpan, volumePlan, volumeRing } from "../../src/world/buildingMassing";
 import { CONFIG } from "../../src/core/config";
+
+it("uses the same finished courtyard grade for footing and wall clearance", () => {
+  const massing: Massing = {
+    grid: 58.9, volumes: [],
+    pavements: [
+      { points: [[0, 0], [8, 0], [8, 8], [0, 8]], y: 2, tone: "lawn", foundation: true },
+      { points: [[0, 3], [8, 3], [8, 5], [0, 5]], y: 2.05, tone: "patio", foundation: true },
+    ],
+  };
+  const baseY = -4;
+  const specs = new Map([["court", { id: "court", roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_red", massing }]]);
+  const floorAt = buildingWalkSurfaces([{ id: "court", footprint: [[0, 0]], height: 12 }], specs, () => baseY);
+  const wallGrade = facadeGround(massing, baseY, () => baseY);
+  for (const [w, y] of [[1, 2], [4, 2.05]] as const) {
+    const point = gridPoint(massing.grid, 4, w);
+    expect(floorAt(...point)).toBeCloseTo(baseY + y);
+    expect(wallGrade(...point)).toBeCloseTo(baseY + y);
+  }
+  expect(floorAt(...gridPoint(massing.grid, 9, 4))).toBe(-Infinity);
+});
 
 it("finds Carmichael’s finished courtyard, vault, ramp and stair surfaces in the rotated grid", () => {
   const fields = { id: "carmichael", roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_red" };
@@ -34,6 +57,128 @@ it("finds Carmichael’s finished courtyard, vault, ramp and stair surfaces in t
   expect(at(stair.u - landing / 2, stair.w)).toBeCloseTo(baseY + stair.y0! + top);
   expect(at(stair.u - landing - stair.tread! / 2, stair.w)).toBeCloseTo(baseY + stair.y0! + top - rise);
   expect(heightAt(0, 0)).toBe(-Infinity);
+});
+
+it("indexes a perpendicular gallery passage and keeps the dining canopy out of ground routing", () => {
+  const massing: Massing = {
+    grid: 37, volumes: [],
+    passages: [{ bearingOffset: 90, u: [30, 40], w: [-12, -8], floor: [1, 2], top: 6, foundation: true,
+      mouth: { width: 2.5, height: 3, spring: 2 }, vault: { width: 3, height: 3.5, spring: 2.5 }, bands: [], recesses: [] }],
+    ramps: [{ u: [8, 12], w: [30, 40], y: [5, 6], axis: "w", canopyThickness: 0.18 }],
+  };
+  const spec = { id: "gallery", roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_red", massing };
+  const heightAt = buildingWalkSurfaces([{ id: spec.id, footprint: [[0, 0]], height: 20 }], new Map([[spec.id, spec]]), () => -8);
+  expect(heightAt(...gridPoint(massing.grid, 10, 35))).toBeCloseTo(-6.5);
+  expect(heightAt(...gridPoint(massing.grid, 35, -10))).toBe(-Infinity);
+});
+
+it("leaves the Zeppos short crown open above its recessed deck and keeps the four corner caps", () => {
+  const roofs = emptyMesh();
+  const building = { id: "zeppos", height: 30, footprint: [[0, 0], [20, 0], [20, 12], [0, 12]] as [number, number][] };
+  appendBuildingGeometry(emptyMesh(), roofs, building,
+    { id: building.id, roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_rothschild", massing: ZEPPOS }, () => 0);
+  const roofAt = (u: number, w: number): number => {
+    const [x, z] = gridPoint(ZEPPOS.grid, u, w);
+    const ray = new Ray(new Vector3(x, 45, z), Vector3.Down());
+    let top = -Infinity;
+    for (let i = 0; i < roofs.indices.length; i += 3) {
+      const [a, b, c] = roofs.indices.slice(i, i + 3).map((index) => Vector3.FromArray(roofs.positions, index * 3));
+      const hit = ray.intersectsTriangle(a!, b!, c!);
+      if (hit) top = Math.max(top, 45 - hit.distance);
+    }
+    return top;
+  };
+  for (const u of [-483, -481, -479]) for (const w of [-117.5, -116.0, -113.8]) {
+    expect(roofAt(u, w)).toBeCloseTo(24.42);
+  }
+  expect(roofAt(-484.62, -119.44)).toBeCloseTo(36.47);
+  for (const [u, w] of [[-477.66, -119.44], [-484.62, -112.38], [-477.66, -112.38]] as const) {
+    expect(roofAt(u, w)).toBeCloseTo(31.92);
+  }
+  expect(roofAt(-473, -85)).toBeCloseTo(22.15);
+  expect(roofAt(-463, -111.9)).toBeCloseTo(26.32);
+  expect(roofAt(-463, -110.25)).toBeCloseTo(26.32);
+});
+
+
+it("cuts paired lancets and four balcony slots into every West End Tower face", () => {
+  const roofs = emptyMesh();
+  const building = { id: "zeppos", height: 30, footprint: [[0, 0], [20, 0], [20, 12], [0, 12]] as [number, number][] };
+  const doors = appendBuildingGeometry(emptyMesh(), roofs, building,
+    { id: building.id, roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_rothschild", massing: ZEPPOS }, () => 0);
+  const crownTriangles = roofs.indices.reduce<Vector3[][]>((triangles, index, i, indices) => {
+    if (i % 3) return triangles;
+    const points = [index, indices[i + 1]!, indices[i + 2]!].map((v) => Vector3.FromArray(roofs.positions, v * 3));
+    if (points.some((p) => p.y >= T.chamber)) triangles.push(points);
+    return triangles;
+  }, []);
+  const hitAt = (ray: Ray): number => {
+    let closest = Infinity;
+    for (const [a, b, c] of crownTriangles) {
+      const hit = ray.intersectsTriangle(a!, b!, c!);
+      if (hit) closest = Math.min(closest, hit.distance);
+    }
+    return closest;
+  };
+  const [x, z] = gridPoint(ZEPPOS.grid, ...T.center);
+  for (let side = 0; side < 8; side++) {
+    const angle = side * Math.PI / 4;
+    const [nx, nz] = gridPoint(ZEPPOS.grid, Math.cos(angle), Math.sin(angle));
+    const direction = new Vector3(-nx, 0, -nz);
+    const at = (along: number, y: number) => hitAt(new Ray(
+      new Vector3(x + 7.3 * nx - along * nz, y, z + 7.3 * nz + along * nx), direction, 1.49,
+    ));
+    for (const along of [-0.89, 0.89]) expect(at(along, 84)).toBe(Infinity);
+    expect(at(0, 84)).toBeLessThan(1);
+    for (const along of [-1.55, -0.52, 0.52, 1.55]) expect(at(along, 92.2)).toBe(Infinity);
+    expect(at(0, 92.2)).toBeLessThan(1);
+  }
+  const [deckX, deckZ] = gridPoint(ZEPPOS.grid, T.center[0] + 3.8, T.center[1] + 1.6);
+  expect(100 - hitAt(new Ray(new Vector3(deckX, 100, deckZ), Vector3.Down()))).toBeCloseTo(T.deck);
+  expect(T.deck - 0.5 - hitAt(new Ray(new Vector3(x, T.deck - 0.5, z), Vector3.Down()))).toBeCloseTo(88.76);
+  expect(doors.filter((door) => door.travel).map((door) => [door.y, door.travel?.y])).toEqual([
+    [T.groundDoor.y, T.chamber], [T.chamber, T.groundDoor.y - 0.05], [T.chamber, T.deck], [T.deck, T.chamber],
+  ]);
+});
+
+it("steps the West End Tower inward three times from the shaft to the crown", () => {
+  const tiers = ZEPPOS.volumes.filter(({ y0, eave }) => y0 !== undefined && y0 >= 62 && eave <= T.chamber);
+  expect(tiers.map(({ y0 }) => y0)).toEqual([62, 70.5, 74.65]);
+  const walls = emptyMesh(), roofs = emptyMesh();
+  const building = { id: "zeppos", height: 30, footprint: [[0, 0], [20, 0], [20, 12], [0, 12]] as [number, number][] };
+  appendBuildingGeometry(walls, roofs, building,
+    { id: building.id, roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_rothschild", massing: ZEPPOS }, () => 0);
+  const [x, z] = gridPoint(ZEPPOS.grid, ...T.center);
+  const hitAt = (ray: Ray): number => {
+    let depth = Infinity;
+    for (const mesh of [walls, roofs]) for (let i = 0; i < mesh.indices.length; i += 3) {
+      const [a, b, c] = mesh.indices.slice(i, i + 3).map((index) => Vector3.FromArray(mesh.positions, index * 3));
+      const hit = ray.intersectsTriangle(a!, b!, c!);
+      if (hit) depth = Math.min(depth, hit.distance);
+    }
+    return depth;
+  };
+  for (const [u, w] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
+    const [nx, nz] = gridPoint(ZEPPOS.grid, u, w);
+    const faceRadius = (y: number) => 12 - hitAt(new Ray(
+      new Vector3(x + 12 * nx, y, z + 12 * nz), new Vector3(-nx, 0, -nz), 9,
+    ));
+    const radii = [61.35, 62.35, 70.88, 74.96].map(faceRadius);
+    for (let i = 1; i < radii.length; i++) {
+      const step = radii[i - 1]! - radii[i]!;
+      expect(step).toBeGreaterThan(0.3);
+      expect(step).toBeLessThan(0.7);
+    }
+  }
+  for (let side = 0; side < 8; side++) {
+    const a = side * Math.PI / 4;
+    const [nx, nz] = gridPoint(ZEPPOS.grid, Math.cos(a), Math.sin(a));
+    const shoulderAt = (r: number) => 83 - hitAt(new Ray(
+      new Vector3(x + r * nx, 83, z + r * nz), Vector3.Down(), 15,
+    ));
+    expect(shoulderAt(T.apothem + 0.9)).toBeCloseTo(T.chamber);
+    expect(shoulderAt(T.apothem + 1.3)).toBeLessThan(T.chamber - 1);
+  }
 });
 
 describe("building massing grid", () => {
@@ -208,6 +353,30 @@ describe("massing facade openings", () => {
 });
 
 describe("covered passages", () => {
+  it("matches the stair treads and landings to the finished walk surface", () => {
+    const passage: CoveredPassage = {
+      u: [0, 12], w: [-1.8, 1.8], floor: [5.15, 4.76], top: 9.2, foundation: true,
+      mouth: { width: 2.7, spring: 2.43, height: 3.25 }, vault: { width: 3.05, spring: 2.47, height: 3.4 },
+      steps: { start: 9, tread: 0.32, risers: 3 }, bands: [], recesses: [],
+    };
+    const mesh = emptyMesh();
+    addCoveredVault(emptyMesh(), mesh, 90, passage, 0);
+    const massing: Massing = { grid: 90, volumes: [], passages: [passage] };
+    const specs = new Map([["vault", { id: "vault", roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_red", massing }]]);
+    const floorAt = buildingWalkSurfaces([{ id: "vault", footprint: [[0, 0]], height: 12 }], specs, () => 0);
+    for (const [x, y] of [[8.5, 5.15], [9.16, 5.02], [9.48, 4.89], [10.25, 4.76]] as const) {
+      const ray = new Ray(new Vector3(x, 6, 0), Vector3.Down());
+      let closest = Infinity;
+      for (let i = 0; i < mesh.indices.length; i += 3) {
+        const [a, b, c] = mesh.indices.slice(i, i + 3).map((j) => Vector3.FromArray(mesh.positions, j * 3));
+        const hit = ray.intersectsTriangle(a!, b!, c!);
+        if (hit) closest = Math.min(closest, hit.distance);
+      }
+      expect(6 - closest).toBeCloseTo(y);
+      expect(floorAt(x, 0)).toBeCloseTo(y);
+    }
+  });
+
   it("has a larger clear section between both mouths and opens each side wall to its recessed door", () => {
     const p: CoveredPassage = {
       u: [0, 12], w: [-3.5, 3.5], floor: [0, 0], top: 6,

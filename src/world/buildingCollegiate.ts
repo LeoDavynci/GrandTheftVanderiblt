@@ -1,4 +1,4 @@
-// Collegiate Gothic trim, dormers and the open stone lantern over a fitted tower.
+// Collegiate Gothic windows, trim and dormers.
 import type { FeatureWindow, RothschildWindowProfile } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
@@ -11,7 +11,7 @@ const C = M.collegiate;
 const S = M.tones;
 const K = M.masonry;
 
-export interface WindowFace { x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; round?: boolean }
+export interface WindowFace { x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; clearGlass?: boolean; round?: boolean }
 
 export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const { x, z, y, nx, nz, width, height } = w;
@@ -50,7 +50,8 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   // The projected body stops at the spring so it keeps the arched silhouette.
   panel(0, y, width, height - arch, depth, S.stone);
   outline(width, height, y, depth + k.reveal, S.stone);
-  const glass = profile ? roth.glass[Math.abs(Math.floor(x * 17 + z * 23 + y * 47)) % roth.glass.length]! : S.glass;
+  const glass = w.clearGlass ? k.clearGlass
+    : profile ? roth.glass[Math.abs(Math.floor(x * 17 + z * 23 + y * 47)) % roth.glass.length]! : S.glass;
   const cols = Math.max(1, w.columns ?? 2), span = width - 2 * trim;
   if (profile) { // the pane grid is a repeating texture on the glass, not geometry: the texture's pane is dark and its border light, so brighten the vertex color to compensate
     const straightH = height - 2 * trim - arch, gx = cols * profile.panes;
@@ -96,19 +97,21 @@ export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number)
   const [x, z] = gridPoint(grid, w.u, w.w), sign = w.flip ? -1 : 1;
   const normalGrid = grid + (w.turn ?? 0);
   const [nx, nz] = w.axis === "w" ? gridPoint(normalGrid, 0, sign) : gridPoint(normalGrid, sign, 0);
-  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, lancets: w.lancets, round: w.round };
+  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, lancets: w.lancets, round: w.round, clearGlass: w.clearGlass };
 }
-export function towerWindows(ring: Pt[], bottom: number, top: number): WindowFace[] {
+export function towerWindows(ring: Pt[], base: number): WindowFace[] {
   const windows: WindowFace[] = [];
-  const sign = Math.sign(signedArea(ring)), height = top - bottom, settings = C.tower;
+  const sign = Math.sign(signedArea(ring)), settings = C.tower;
   for (let i = 0; i < ring.length; i++) {
     const [x, z] = ring[i]!, [tx, tz] = ring[(i + 1) % ring.length]!;
     const dx = tx - x, dz = tz - z, length = Math.hypot(dx, dz);
-    const mid = { x: (x + tx) / 2, z: (z + tz) / 2, nx: sign * dz / length, nz: -sign * dx / length,
-      width: length * settings.lightWidth, trim: settings.trim };
-    const upper = height * (settings.upperTop - settings.upperSill);
-    windows.push({ ...mid, y: bottom + height * settings.upperSill, height: upper, arch: upper * settings.pointedRise });
-    windows.push({ ...mid, y: bottom + height * settings.lowerSill, height: height * (settings.lowerTop - settings.lowerSill) });
+    // The final chamfer turns into the 23rd Avenue wing. Fit its lights to the exposed part.
+    const { center, width } = i === ring.length - 1 ? settings.circleLight : { center: 0.5, width: settings.lightWidth };
+    const mid = { x: x + dx * center, z: z + dz * center, nx: sign * dz / length, nz: -sign * dx / length,
+      width: length * width, columns: 2, profile: "oriel" as const };
+    for (const [sill, head] of settings.lights) {
+      windows.push({ ...mid, y: base + sill, height: head - sill });
+    }
   }
   return windows;
 }
@@ -190,13 +193,14 @@ export function addOpenLantern(mesh: MeshData, ring: Pt[], base: number, top: nu
   }
 }
 
-export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number], profile?: RothschildWindowProfile): void {
+export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number], profile?: RothschildWindowProfile, ridgeFlat = 0): void {
   const k = C.dormer, across = p.halfAcross * k.across;
   const lo = run ? (2 * run[0] - 1) * p.half : Math.min(0, k.margin - p.half);
   const hi = run ? (2 * run[1] - 1) * p.half : Math.max(0, p.half - k.margin);
   const span = hi - lo;
   const panelCount = Math.min(count, Math.floor(span / (k.width + k.capOver * 2)));
-  const base = eave + rise * Math.max(0, 1 - (across + k.depth / 2) / p.halfAcross) - k.sink;
+  const crest = ridgeFlat / 2, slopeRun = p.halfAcross - crest;
+  const base = eave + rise * Math.max(0, 1 - (across + k.depth / 2 - crest) / slopeRun) - k.sink;
   for (const side of [-1, 1]) for (let i = 0; i < panelCount; i++) {
     const nx = -p.az * side, nz = p.ax * side, along = lo + span * (i + 0.5) / panelCount;
     const x = p.cx + p.ax * along + nx * across, z = p.cz + p.az * along + nz * across;

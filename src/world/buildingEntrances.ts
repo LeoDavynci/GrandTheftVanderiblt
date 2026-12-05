@@ -29,6 +29,7 @@ export interface BuildingEntrance {
   iron?: boolean;
   hood?: boolean;
   visual?: false;
+  travel?: { x: number; y: number; z: number; yaw: number; prompt: string };
 }
 
 export interface EntranceWall {
@@ -50,8 +51,11 @@ function fittedEntrance(b: EntranceBuilding, grid: number, baseY: number, door: 
   const [x, z] = gridPoint(grid, door.u, door.w);
   const sign = door.flip ? -1 : 1;
   const [nx, nz] = door.axis === "w" ? gridPoint(grid, 0, sign) : gridPoint(grid, sign, 0);
+  const t = door.travel;
+  const destination = t ? gridPoint(grid, t.u, t.w) : undefined;
   return { building: b.id, name: b.name, x, z, y: baseY + door.y, nx, nz, width: door.width, height: door.height,
-    arch: door.arch, pointed: door.pointed, glazed: door.glazed, fanlight: door.fanlight, iron: door.iron, hood: door.hood, visual: door.visual };
+    arch: door.arch, pointed: door.pointed, glazed: door.glazed, fanlight: door.fanlight, iron: door.iron, hood: door.hood, visual: door.visual,
+    travel: t && destination ? { x: destination[0], y: baseY + t.y, z: destination[1], yaw: (grid + t.turn) * Math.PI / 180, prompt: t.prompt } : undefined };
 }
 
 function inside(x: number, z: number, polygon: readonly Pt[]): boolean {
@@ -84,7 +88,7 @@ export function planBuildingEntrances(
   if (mass) {
     for (const door of mass.doors ?? []) doors.push(fittedEntrance(b, mass.grid, baseY, door));
     for (const passage of mass.passages ?? []) for (const recess of passage.recesses) {
-      doors.push(fittedEntrance(b, mass.grid, baseY, passageDoor(passage, recess)));
+      doors.push(fittedEntrance(b, mass.grid + (passage.bearingOffset ?? 0), baseY, passageDoor(passage, recess)));
     }
     for (const door of mass.archDoors ?? []) doors.push(fittedEntrance(b, mass.grid, baseY, { ...door, visual: false }));
     if (mass.portal && mass.stair) {

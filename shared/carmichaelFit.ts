@@ -1,4 +1,4 @@
-import type { CoveredPassage, FeatureWindow, Massing, Pavement, Ramp, Slab, Volume } from "./buildingSpecs";
+import type { CoveredPassage, FeatureWindow, Massing, Pavement, PavementTone, Ramp, Slab, Volume } from "./buildingSpecs";
 import { gridPoint } from "./grid";
 
 // Floor 3 at 1600 px wide. West End is at the top. The building's street
@@ -39,7 +39,7 @@ const sashes = (axis: "u" | "w", flip: boolean, face: number, stations: number[]
   sills.map((y) => panel(axis, flip, face, station, y, pairs.includes(station) ? 2.15 : 1.08,
     y < 4.4 ? 1.76 : 2.15, "sash", pairs.includes(station) ? 2 : 1)));
 
-const paved = (points: Span[], tone: Pavement["tone"] = "patio", y?: number): Pavement =>
+const paved = (points: Span[], tone: PavementTone = "patio", y?: number): Pavement =>
   ({ points: points.map(([x, station]) => [u(x), w(station)]), tone, y });
 
 const deck = (x: Span, y: Span, grade: number): Slab =>

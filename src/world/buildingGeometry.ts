@@ -9,6 +9,7 @@ export interface MeshData {
   uvs: number[];
   colors: number[]; // rgba, only used by roofs
   indices: number[];
+  accent?: MeshData; // draw-only stonework with a warm lighting accent at night
   detail?: MeshData; // draw-only surface detail (roof tiles) sitting just above the plain surface in this mesh, which is what the player collides with
 }
 

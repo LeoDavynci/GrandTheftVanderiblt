@@ -3,13 +3,13 @@ import { CONFIG } from "../core/config";
 
 const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
-export type WallKind = "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_red_dark" | "concrete" | "limestone";
+export type WallKind = "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "concrete" | "limestone";
 export type TrimKind = "white" | "stone" | "glass";
 export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "sash";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 export function masonryTexture(wall: WallKind) {
-  return wall === "brick_rothschild" || wall === "brick_peabody_plain" ? F.rothschildMasonry : undefined;
+  return wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain" ? F.rothschildMasonry : undefined;
 }
 
 export function wallPalette(wall: WallKind) {
@@ -19,7 +19,7 @@ export function wallPalette(wall: WallKind) {
 
 /** Collapse the spec vocabulary into the few facade textures we draw. Family picks the window style; trim is normalised per style to keep the material count small. */
 export function facadeKey(wall: string, trim: string, family?: string): FacadeKey {
-  if (wall === "brick_rothschild" || wall === "brick_peabody_plain") return { wall, trim: "stone", style: "punched" };
+  if (wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain") return { wall, trim: "stone", style: "punched" };
   if (wall === "brick_peabody") return { wall, trim: "white", style: "sash" };
   const w: WallKind = wall === "brick_red_dark" || wall === "brick_warm" || wall === "brick_rect" || wall === "brick_college" || wall === "brick_ebi" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
   let t: TrimKind = trim === "white_column" ? "white" : trim === "glass" ? "glass" : "stone";
@@ -107,7 +107,7 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
   // Simple flat wall: one color, faint horizontal courses, no per-brick noise. The window cell tiles cleanly.
   ctx.fillStyle = css(pal.base);
   ctx.fillRect(0, 0, size, size);
-  if (!F.flat && (k.wall === "brick_rect" || k.wall === "brick_ebi")) { // flat style skips per-brick joints and uses the faint courses below
+  if (k.wall === "brick_ebi" || (!F.flat && k.wall === "brick_rect")) {
     const masonry = k.wall === "brick_ebi" ? F.ebiMasonry : F.alumniMasonry;
     const course = cell / masonry.courses, brick = cell / masonry.bricksPerBay;
     const joint = Math.max(1, course * masonry.mortarSize);
@@ -128,12 +128,13 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
 function drawMasonry(ctx: CanvasRenderingContext2D, wall: WallKind): void {
   const m = F.rothschildMasonry, pal = wallPalette(wall);
   const random = rng(m.seed);
+  const clinker = wall === "brick_mayfield" ? F.palette.brick_rect.base : m.clinker;
   const width = m.size / m.columns, height = m.size / m.courses;
   ctx.fillStyle = css(pal.line);
   ctx.fillRect(0, 0, m.size, m.size);
   for (let row = 0; row < m.courses; row++) for (let col = 0; col < m.columns; col++) {
     const x = (col - row % 2 * 0.5) * width, y = row * height;
-    const brick = random() < m.clinkerFraction ? m.clinker : pal.base;
+    const brick = random() < m.clinkerFraction ? clinker : pal.base;
     ctx.fillStyle = css(brick, 1 + (random() - 0.5) * m.variation);
     ctx.fillRect(x, y, width - m.joint, height - m.joint);
     if (x < 0) ctx.fillRect(x + m.size, y, width - m.joint, height - m.joint);

@@ -1,14 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { emptyMesh } from "../../src/world/buildingGeometry";
-import { addGableDormers, addOpenLantern } from "../../src/world/buildingCollegiate";
+import { addGableDormers } from "../../src/world/buildingCollegiate";
+import { addBelfryCrown, addBelfryShaft } from "../../src/world/buildingBelfry";
 import earcut from "earcut";
 import { addGroundPavement } from "../../src/world/buildingPaving";
 import { appendBuildingGeometry, type BuildingJson, type SpecJson } from "../../src/world/buildings";
+import { addBox } from "../../src/world/buildingParts";
 
 describe("fitted building details", () => {
-  it("leaves the tower lantern open below its pointed stone arches", () => {
+  it.each([-1, 1] as const)("keeps exactly the outward side %s of a rotated facade panel", (side) => {
+    const box = emptyMesh(), panel = emptyMesh();
+    const bounds = [1, 3, -2, 0.04, 2, 1.5, 0.14, [0.5, 0.5, 0.5, 1]] as const;
+    addBox(box, ...bounds);
+    addBox(panel, ...bounds, side);
+    const face = side === 1 ? 4 : 5;
+    expect(panel.positions).toEqual(box.positions.slice(face * 12, (face + 1) * 12));
+    expect(panel.normals).toEqual(box.normals.slice(face * 12, (face + 1) * 12));
+    expect(panel.indices).toEqual(box.indices.slice(face * 6, (face + 1) * 6).map((i) => i - face * 4));
+  });
+
+  it("leaves paired openings below the tower roof and in the parapet", () => {
     const mesh = emptyMesh();
-    addOpenLantern(mesh, [[-2, -2], [2, -2], [2, 2], [-2, 2]], 10, 15, earcut);
+    addBelfryCrown(mesh, [[-2, -2], [2, -2], [2, 2], [-2, 2]], 10, 15, earcut);
     const coversSouth = (x: number, y: number): boolean => {
       for (let i = 0; i < mesh.indices.length; i += 3) {
         const triangle = mesh.indices.slice(i, i + 3).map((vertex) => mesh.positions.slice(vertex * 3, vertex * 3 + 3));
@@ -21,9 +34,21 @@ describe("fitted building details", () => {
       }
       return false;
     };
-    expect(coversSouth(0.07, 12.2)).toBe(false);
-    expect(coversSouth(0.07, 14.8)).toBe(true);
-    expect(coversSouth(1.75, 12.2)).toBe(true);
+    expect(coversSouth(-0.91, 12.2)).toBe(false);
+    expect(coversSouth(1.13, 12.2)).toBe(false);
+    expect(coversSouth(0.04, 12.2)).toBe(true);
+    expect(coversSouth(-0.91, 14.42)).toBe(false);
+    expect(coversSouth(1.13, 14.93)).toBe(true);
+  });
+
+  it("closes the sloping collar at the narrower crown footprint", () => {
+    const mesh = emptyMesh();
+    addBelfryShaft(mesh, [[-2, -2], [2, -2], [2, 2], [-2, 2]],
+      [[-1.68, -1.68], [1.68, -1.68], [1.68, 1.68], [-1.68, 1.68]], 0, 0, 27.4, earcut);
+    const topXs = mesh.positions.filter((_, i) => i % 3 === 0 && mesh.positions[i + 1] === 27.4);
+    expect(topXs).toContain(-1.68);
+    expect(topXs).toContain(1.68);
+    expect(Math.max(...topXs.map(Math.abs))).toBeLessThan(1.85);
   });
 
   it("anchors dormer windows on both sides of the roof ridge", () => {
@@ -83,13 +108,13 @@ describe("fitted building details", () => {
     expect(undersideArea).toBeCloseTo(4 * 9);
   });
 
-  it("joins solid arena walls to their rising roof without window bays", () => {
+  it.each([{ slopeU: 2 }, { slopeW: 2 }])("joins solid walls to a rising roof with %j", (slope) => {
     const building: BuildingJson = { id: "arena", footprint: [[0, 0], [10, 0], [10, 5], [0, 5]], height: 9 };
     const spec: SpecJson = {
       id: building.id, wall: "brick_red", trim: "stone", roof: "flat", floorHeight: 4,
       massing: {
         grid: 90,
-        volumes: [{ u: [0, 10], w: [-5, 0], eave: 9, slopeU: 2, roof: "flat", solidWall: "brick" }],
+        volumes: [{ u: [0, 10], w: [-5, 0], eave: 9, ...slope, roof: "flat", solidWall: "brick" }],
       },
     };
     const walls = emptyMesh(), roofs = emptyMesh();

@@ -6,10 +6,10 @@ Every one of the 1117 OSM buildings has a spec. Buildings missing a spec: 0.
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 4 |
-| Individually reviewed LiDAR drafts | 60 |
-| Automatic LiDAR fit | 760 |
-| OSM footprint fallback | 293 |
+| Existing landmark massing | 21 |
+| Individually reviewed LiDAR drafts | 57 |
+| Automatic LiDAR fit | 750 |
+| OSM footprint fallback | 289 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -19,22 +19,22 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F10 | 65 |
 | F11 | 13 |
 | F2 | 41 |
-| F3 | 93 |
+| F3 | 98 |
 | F4 | 5 |
-| F5 | 1 |
-| F6 | 33 |
-| F7 | 727 |
-| F8 | 14 |
+| F5 | 3 |
+| F6 | 35 |
+| F7 | 723 |
+| F8 | 9 |
 | F9 | 106 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 63 |
-| name | 231 |
+| landmark | 77 |
+| name | 225 |
 | type | 65 |
-| zone | 758 |
+| zone | 750 |
 
-Landmark recipes: 63. Buildings flagged needsPhoto: 256.
+Landmark recipes: 77. Buildings flagged needsPhoto: 251.
 
 ## Largest named footprint fallbacks
 
@@ -87,7 +87,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Cornerstone Financial Credit Union | way/544397702 | F9 | family default |
 | Crawford House | way/544597175 | F2 | peabody-dorm |
 | Dean's Residence | way/544597170 | F2 | commons-dean |
-| E. Bronson Ingram College | relation/10625821 | F1 | bronson-ingram |
 | East Garage | way/370611106 | F6 | family default |
 | East House | way/370613542 | F2 | peabody-dorm |
 | Embassy Suites by Hilton Nashville at Vanderbilt | way/592153795 | F9 | family default |
@@ -113,9 +112,9 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Jack C. Massey College of Business | way/543948936 | F9 | family default |
 | Kensington Garage | way/544397719 | F6 | family default |
 | Kimpton Aertson Hotel | way/558056309 | F9 | family default |
-| Kissam Center | way/1050096510 | F3 | kissam |
 | Langford Auditorium | way/370611111 | F3 | langford |
 | Leu Center for the Visual Arts | way/723292108 | F9 | family default |
+| Lewis House | way/544413646 | F6 | lewis-house |
 | Light Hall | way/544597164 | F3 | light-hall |
 | Lila D. Bunch Library | way/543960020 | F9 | family default |
 | Loews Vanderbilt Plaza Hotel | way/544658976 | F9 | family default |
@@ -131,11 +130,9 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Medical Child Care | way/830622037 | F6 | family default |
 | Memorial Gymnasium | way/544597209 | F3 | memorial-gym |
 | Memorial House | way/422239142 | F2 | peabody-dorm |
-| Moore College | way/1050096509 | F3 | residential-college-1950s |
 | Moxy Nashville Vanderbilt Area | way/301635501 | F9 | family default |
 | Murray House | way/544597174 | F2 | peabody-dorm |
 | Neely Auditorium | way/261715435 | F1 | neely |
-| Nicolas S. Zeppos College | relation/14026186 | F1 | zeppos |
 | North House | way/307017789 | F2 | peabody-dorm |
 | Office of the University Chaplain and Religious Life | way/544597159 | F11 | family default |
 | Oliver C. Carmichael College | relation/19167610 | F1 | carmichael |
@@ -165,7 +162,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | The Moore Building | way/1115328363 | F9 | family default |
 | The Upper Room | way/766475989 | F11 | family default |
 | The Vanderbilt Clinic | relation/14747568 | F6 | family default |
-| Twenty Fifth Avenue Staff Parking Garage | way/511889986 | F6 | family default |
 | United States Post Office | way/544397693 | F9 | family default |
 | Universal Music Publishing Group Nashville | way/450607590 | F9 | family default |
 | University Catholic | way/543962488 | F11 | family default |
@@ -183,7 +179,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Vanderbilt University Psychological & Counseling Center | way/544658967 | F9 | family default |
 | Vanderbilt University Special Collections and Archives | way/463653434 | F9 | family default |
 | Veterans Administration | relation/10268615 | F11 | family default |
-| Warren College | way/782304968 | F3 | residential-college-1950s |
 | Wesley Place Retail | way/544597194 | F9 | family default |
 | West Garage | way/544413647 | F6 | family default |
 | Whiteman Chapel | way/558056306 | F11 | family default |

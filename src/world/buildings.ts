@@ -194,6 +194,9 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   const detailMat = new StandardMaterial("roofDetail", scene); // window glass, tiles and trim: the pane texture repeats over the glass, everything else samples its white corner
   detailMat.specularColor = new Color3(0, 0, 0);
   detailMat.diffuseTexture = paneTexture(scene);
+  const towerAccentMat = new StandardMaterial("westEndTowerStone", scene);
+  towerAccentMat.specularColor = Color3.Black();
+  towerAccentMat.metadata = { glow: CONFIG.westEndTower.glow };
   const meshes = new Map<string, Mesh[]>();
   return {
     name: "buildings",
@@ -228,6 +231,13 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         t.checkCollisions = false;
         t.isPickable = false;
         made.push(t);
+      }
+      if (roofs.accent?.indices.length) {
+        const accent = toMesh(`buildings_${cx}_${cz}_towerStone`, roofs.accent, scene);
+        accent.material = towerAccentMat;
+        accent.checkCollisions = false;
+        accent.isPickable = false;
+        made.push(accent);
       }
       meshes.set(k, made);
       onEntrances?.(k, entrances);

@@ -1,4 +1,4 @@
-import type { FeatureWindow, FittedDoor, Massing, Pavement, Portico, RoofTone, Slab, Volume } from "./buildingSpecs";
+import type { FeatureWindow, FittedDoor, Massing, Pavement, PavementTone, Portico, RoofTone, Slab, Volume } from "./buildingSpecs";
 
 type Point = [number, number];
 
@@ -53,7 +53,7 @@ function pilasters(door: FittedDoor, centers: number[], y0: number, top: number)
   });
 }
 
-function apron(door: FittedDoor, offset: number, width: number, depth: number, tone: Pavement["tone"]): Pavement {
+function apron(door: FittedDoor, offset: number, width: number, depth: number, tone: PavementTone): Pavement {
   const sign = door.flip ? -1 : 1;
   const points = Array.from({ length: 15 }, (_, i): Point => {
     const theta = Math.PI * i / 14;
