@@ -1,5 +1,5 @@
 // Collegiate Gothic trim, dormers and the open stone lantern over a fitted tower.
-import type { FeatureWindow } from "../../shared/buildingSpecs";
+import type { FeatureWindow, RothschildWindowProfile } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import { addFlatRoof, signedArea, type Earcut, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
@@ -11,13 +11,15 @@ const C = M.collegiate;
 const S = M.tones;
 const K = M.masonry;
 
-export interface WindowFace { x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number }
+export interface WindowFace { x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile }
 
 export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const { x, z, y, nx, nz, width, height } = w;
   const k = C.window, normal: V = [nx, 0, nz], yaw = Math.atan2(nx, nz);
   const depth = Math.max(k.reveal, w.depth ?? k.depth);
-  const trim = Math.min(w.trim ?? k.trim, width / 5, height / 5);
+  const roth = C.rothschildWindow;
+  const profile = w.profile ? roth[w.profile] : undefined;
+  const trim = Math.min(w.trim ?? profile?.trim ?? k.trim, width / 5, height / 5);
   const arch = Math.min(w.arch ?? 0, height / 2);
   const panel = (across: number, bottom: number, span: number, h: number, d: number, color: readonly number[]) =>
     addBox(mesh, x + nx * d / 2 + nz * across, bottom, z + nz * d / 2 - nx * across, span, h, d, yaw, color);
@@ -33,7 +35,8 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   // The projected body stops at the spring so it keeps the arched silhouette.
   panel(0, y, width, height - arch, depth, S.stone);
   outline(width, height, y, depth + k.reveal, S.stone);
-  outline(width - trim * 2, height - trim * 2, y + trim, depth + 2 * k.reveal, S.glass);
+  const glass = profile ? roth.glass[Math.abs(Math.floor(x * 17 + z * 23 + y * 47)) % roth.glass.length]! : S.glass;
+  outline(width - trim * 2, height - trim * 2, y + trim, depth + 2 * k.reveal, glass);
   const cols = Math.max(1, w.columns ?? 2), span = width - 2 * trim;
   for (let i = 1; i < cols; i++) {
     const t = (2 * i) / cols - 1;
@@ -41,23 +44,61 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
     panel(span * t / 2, y + trim, k.mullion, usable, depth + 3 * k.reveal, S.stone);
   }
   const rows = Math.max(2, Math.round((height - arch) / k.tallPaneH));
-  for (let row = 1; row < rows; row++) panel(0, y + (height - arch) * row / rows, span, k.mullion, depth + 3 * k.reveal, S.stone);
+  if (profile) {
+    const straight = height - 2 * trim - arch, gridDepth = depth + 3 * k.reveal;
+    const paneWidth = span / (cols * profile.panes);
+    for (let col = 1; col < cols * profile.panes; col++) {
+      if (col % profile.panes === 0) continue;
+      panel(col * paneWidth - span / 2, y + trim, profile.mullion, straight, gridDepth, roth.frame);
+    }
+    for (let row = 1; row < profile.rows; row++) {
+      panel(0, y + trim + straight * row / profile.rows, span, profile.mullion, gridDepth, roth.frame);
+    }
+    if (w.profile === "tracery" && arch) {
+      panel(0, y + trim + straight * 0.54, span, straight * 0.18, gridDepth + k.reveal, roth.spandrel);
+    }
+    if (!arch) panel(0, y - k.reveal, width + trim * 0.6, k.mullion, depth + 3 * k.reveal, S.stone);
+  } else {
+    for (let row = 1; row < rows; row++) panel(0, y + (height - arch) * row / rows, span, k.mullion, depth + 3 * k.reveal, S.stone);
+  }
   if (!arch && depth > trim * 2 + k.depth) {
     for (const side of [-1, 1]) {
       const edge = side * (width + k.reveal) / 2;
       addBox(mesh, x + nx * depth / 2 + nz * edge, y + trim, z + nz * depth / 2 - nx * edge,
-        k.reveal, height - 2 * trim, depth - 2 * trim, yaw, S.glass);
+        k.reveal, height - 2 * trim, depth - 2 * trim, yaw, glass);
     }
     panel(0, y - k.reveal, width + trim, k.mullion, depth + k.reveal, S.stone);
+  }
+}
+
+export function addRothschildBrickDiaper(mesh: MeshData, ring: readonly Pt[], eave: number): void {
+  const k = CONFIG.facade.rothschildMasonry.diaper, winding = Math.sign(signedArea(ring));
+  for (let i = 0; i < ring.length; i++) {
+    const [x, z] = ring[i]!, [x1, z1] = ring[(i + 1) % ring.length]!;
+    const dx = x1 - x, dz = z1 - z, length = Math.hypot(dx, dz);
+    const nx = winding * dz / length, nz = -winding * dx / length, normal: V = [nx, 0, nz];
+    const at = (d: number, y: number): V => [x + dx * d / length + nx * k.depth, y, z + dz * d / length + nz * k.depth];
+    for (let row = 0; row < k.span; row++) {
+      const y = eave + k.low + row * k.course;
+      const inset = Math.min(row, k.span - 1 - row);
+      for (let center = k.span * k.brick / 2; center < length - k.brick; center += k.span * k.brick) {
+        for (const d of new Set([center - inset * k.brick / 2, center + inset * k.brick / 2])) {
+          const a = d - k.brick * 0.44, b = d + k.brick * 0.44;
+          if (a <= 0 || b >= length) continue;
+          face(mesh, [at(a, y), at(b, y), at(b, y + k.course * 0.76), at(a, y + k.course * 0.76)], normal, k.tint);
+        }
+      }
+    }
   }
 }
 
 export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number): WindowFace {
   const [x, z] = gridPoint(grid, w.u, w.w), sign = w.flip ? -1 : 1;
   const [nx, nz] = w.axis === "w" ? gridPoint(grid, 0, sign) : gridPoint(grid, sign, 0);
-  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns };
+  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile };
 }
-export function addTowerLights(mesh: MeshData, ring: Pt[], bottom: number, top: number): void {
+export function towerWindows(ring: Pt[], bottom: number, top: number): WindowFace[] {
+  const windows: WindowFace[] = [];
   const sign = Math.sign(signedArea(ring)), height = top - bottom, settings = C.tower;
   for (let i = 0; i < ring.length; i++) {
     const [x, z] = ring[i]!, [tx, tz] = ring[(i + 1) % ring.length]!;
@@ -65,9 +106,10 @@ export function addTowerLights(mesh: MeshData, ring: Pt[], bottom: number, top: 
     const mid = { x: (x + tx) / 2, z: (z + tz) / 2, nx: sign * dz / length, nz: -sign * dx / length,
       width: length * settings.lightWidth, trim: settings.trim };
     const upper = height * (settings.upperTop - settings.upperSill);
-    addFeatureWindow(mesh, { ...mid, y: bottom + height * settings.upperSill, height: upper, arch: upper * settings.pointedRise });
-    addFeatureWindow(mesh, { ...mid, y: bottom + height * settings.lowerSill, height: height * (settings.lowerTop - settings.lowerSill) });
+    windows.push({ ...mid, y: bottom + height * settings.upperSill, height: upper, arch: upper * settings.pointedRise });
+    windows.push({ ...mid, y: bottom + height * settings.lowerSill, height: height * (settings.lowerTop - settings.lowerSill) });
   }
+  return windows;
 }
 
 /** Limestone courses sit over the foundation strip. Upper wall tiles retain their independent window geometry. */
@@ -147,7 +189,7 @@ export function addOpenLantern(mesh: MeshData, ring: Pt[], base: number, top: nu
   }
 }
 
-export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number]): void {
+export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number], profile?: RothschildWindowProfile): void {
   const k = C.dormer, across = p.halfAcross * k.across;
   const lo = run ? (2 * run[0] - 1) * p.half : Math.min(0, k.margin - p.half);
   const hi = run ? (2 * run[1] - 1) * p.half : Math.max(0, p.half - k.margin);
@@ -158,8 +200,8 @@ export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise
     const nx = -p.az * side, nz = p.ax * side, along = lo + span * (i + 0.5) / panelCount;
     const x = p.cx + p.ax * along + nx * across, z = p.cz + p.az * along + nz * across;
     addBox(mesh, x, base, z, k.width, k.height, k.depth, Math.atan2(nx, nz), color);
-    addPyramid(mesh, x, base + k.height, z, Math.max(k.width, k.depth) / 2 + k.capOver, k.rise, Math.atan2(nx, nz), color);
+    addPyramid(mesh, x, base + k.height, z, Math.max(k.width, k.depth) / 2 + k.capOver, profile ? C.rothschildDormerRise : k.rise, Math.atan2(nx, nz), color);
     addFeatureWindow(mesh, { x: x + nx * k.depth / 2, z: z + nz * k.depth / 2, nx, nz, y: base + k.height / 9,
-      width: k.width * 0.59, height: k.height * 0.83, columns: 1 });
+      width: k.width * 0.59, height: k.height * 0.83, columns: 1, profile });
   }
 }

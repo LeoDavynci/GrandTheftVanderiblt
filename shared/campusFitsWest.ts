@@ -1,4 +1,5 @@
 import type { Massing } from "./buildingSpecs";
+import { ROTHSCHILD_FITS } from "./rothschildFit";
 
 export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
   // E. Bronson Ingram College. Grid 58.9 follows the OSM outer and four inner rings.
@@ -162,40 +163,7 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       { points: [[-100.28, -51.95], [-102.2, -63.6], [-106.3, -63.5], [-110.5, -63.8], [-114.3, -65.2], [-117.4, -69.0], [-118.7, -73.5], [-118.0, -77.2]], width: 1.4 },
     ],
   },
-  // The smaller OSM ring cuts across the west wing and first courtyard return.
-  "relation/14057334#0": {
-    grid: 58.9,
-    volumes: [
-      { u: [-382.5, -369.5], w: [-92, -67.3], eave: 18, roof: "gable", ridge: 5.5, ridgeAlong: "w" },
-      { u: [-371.5, -351.5], w: [-85.8, -71.5], eave: 16, roof: "gable", ridge: 3.5, ridgeAlong: "u" },
-    ],
-  },
-  // The larger OSM ring spans the courts. The roof grid separates the wings and caps.
-  "relation/14057334#1": {
-    grid: 58.9,
-    volumes: [
-      { u: [-382.5, -369.5], w: [-114.6, -92], eave: 17.5, roof: "gable", ridge: 5.5, ridgeAlong: "w" },
-      { u: [-382.5, -348], w: [-114.6, -102.4], eave: 17.8, roof: "gable", ridge: 5.5, ridgeAlong: "u" },
-      { u: [-348, -301.1], w: [-114.6, -102.4], eave: 17.8, roof: "gable", ridge: 5.5, ridgeAlong: "u" },
-      { u: [-352.5, -338], w: [-114.6, -81], eave: 17.5, roof: "gable", ridge: 5, ridgeAlong: "w" },
-      { u: [-353.5, -341], w: [-81, -53], eave: 17.5, roof: "gable", ridge: 4, ridgeAlong: "w" },
-      { u: [-317.5, -304], w: [-114.6, -81], eave: 17.5, roof: "gable", ridge: 5.5, ridgeAlong: "w" },
-      { u: [-319, -306], w: [-81, -46.5], eave: 17.5, roof: "gable", ridge: 5, ridgeAlong: "w" },
-      { u: [-348.5, -301.2], w: [-86, -73.5], eave: 18, roof: "gable", ridge: 5, ridgeAlong: "u" },
-      { u: [-353, -301.2], w: [-57.5, -45], eave: 14.5, roof: "gable", ridge: 5, ridgeAlong: "u" },
-      { u: [-369.5, -352.5], w: [-101, -98.8], eave: 17.5, roof: "flat" },
-      { u: [-351.6, -341], w: [-57.3, -43], eave: 16.5, roof: "gable", ridge: 3, ridgeAlong: "w" },
-      // Compact rises at the street, courtyard cross-wing, and south return.
-      { u: [-352.4, -344.5], w: [-115, -105.6], y0: 20.5, eave: 24.5, roof: "flat", roofColor: "membrane", parapet: true },
-      { u: [-349.5, -345], w: [-80, -76.8], y0: 21, eave: 25.5, roof: "flat", roofColor: "membrane", parapet: true },
-      { u: [-345.4, -338.2], w: [-59.5, -54.3], chamfer: 0.65, eave: 24, roof: "flat", roofColor: "membrane", parapet: true, bands: [4, 8, 12, 16, 20, 23.4] },
-    ],
-    walks: [
-      { points: [[-366, -96.9], [-359.3, -90.4], [-354.2, -87.8]], width: 1.6 },
-      { points: [[-336.4, -101], [-328.2, -94.6], [-320.1, -89.2]], width: 1.7 },
-      { points: [[-343, -53.6], [-342.8, -45.7], [-340.9, -41.4]], width: 3 },
-    ],
-  },
+  ...ROTHSCHILD_FITS,
   // Old Gym. The low main ridge and taller entrance turret are distinct in the roof grid.
   "way/544597264": {
     grid: 62.3,

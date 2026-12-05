@@ -22,7 +22,7 @@ export function signedArea(ring: readonly Pt[]): number {
 
 export type V = [number, number, number];
 export interface RoofSlope { normal: V; offset(x: number, z: number): number }
-interface WallSurface { slope?: RoofSlope; slopeBase?: boolean; color?: readonly number[] }
+interface WallSurface { slope?: RoofSlope; slopeBase?: boolean; color?: readonly number[]; textureMeters?: { width: number; height: number } }
 
 export function vert(m: MeshData, p: V, n: V, uv: [number, number], rgba?: readonly number[]): number {
   m.positions.push(...p);
@@ -59,24 +59,28 @@ export function addWalls(m: MeshData, ring: readonly Pt[], baseY: number, topY: 
     along = u1;
     const y0 = surface?.slope?.offset(x0, z0) ?? 0, y1 = surface?.slope?.offset(x1, z1) ?? 0;
     const color = surface?.color;
-    const a = vert(m, [x0, baseY + (surface?.slopeBase ? y0 : 0), z0], n, [u0, v0], color);
-    const b = vert(m, [x1, baseY + (surface?.slopeBase ? y1 : 0), z1], n, [u1, v0], color);
-    const c = vert(m, [x1, topY + y1, z1], n, [u1, v1], color);
-    const d = vert(m, [x0, topY + y0, z0], n, [u0, v1], color);
+    const texture = surface?.textureMeters;
+    const start = (dx * x0 + dz * z0) / len;
+    const left = texture ? start / texture.width : u0, right = texture ? (start + len) / texture.width : u1;
+    const aY = baseY + (surface?.slopeBase ? y0 : 0), bY = baseY + (surface?.slopeBase ? y1 : 0);
+    const a = vert(m, [x0, aY, z0], n, [left, texture ? aY / texture.height : v0], color);
+    const b = vert(m, [x1, bY, z1], n, [right, texture ? bY / texture.height : v0], color);
+    const c = vert(m, [x1, topY + y1, z1], n, [right, texture ? (topY + y1) / texture.height : v1], color);
+    const d = vert(m, [x0, topY + y0, z0], n, [left, texture ? (topY + y0) / texture.height : v1], color);
     tri(m, a, b, c, n);
     tri(m, a, c, d, n);
   }
 }
 
 /** Flat roof polygon (with courtyard holes) at height y. */
-export function addFlatRoof(m: MeshData, ring: readonly Pt[], holes: readonly (readonly Pt[])[], y: number, rgba: readonly number[], earcut: Earcut, slope?: RoofSlope): void {
+export function addFlatRoof(m: MeshData, ring: readonly Pt[], holes: readonly (readonly Pt[])[], y: number, rgba: readonly number[], earcut: Earcut, slope?: RoofSlope, underside = false): void {
   const flat: number[] = [];
   const holeIdx: number[] = [];
   const push = (r: readonly Pt[]) => r.forEach(([x, z]) => flat.push(x, z));
   push(ring);
   for (const h of holes) { holeIdx.push(flat.length / 2); push(h); }
   const base = m.positions.length / 3;
-  const n: V = slope?.normal ?? [0, 1, 0];
+  const n: V = underside ? [0, -1, 0] : slope?.normal ?? [0, 1, 0];
   for (let i = 0; i < flat.length; i += 2) {
     const x = flat[i]!, z = flat[i + 1]!;
     vert(m, [x, y + (slope?.offset(x, z) ?? 0), z], n, [x / 4, z / 4], rgba);

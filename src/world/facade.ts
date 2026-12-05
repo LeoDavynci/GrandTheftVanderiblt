@@ -3,13 +3,14 @@ import { CONFIG } from "../core/config";
 
 const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
-export type WallKind = "brick_red" | "brick_warm" | "brick_rect" | "brick_college" | "brick_ebi" | "brick_red_dark" | "concrete" | "limestone";
+export type WallKind = "brick_red" | "brick_warm" | "brick_rect" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_red_dark" | "concrete" | "limestone";
 export type TrimKind = "white" | "stone" | "glass";
 export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 /** Collapse the spec vocabulary into the few facade textures we draw. Family picks the window style; trim is normalised per style to keep the material count small. */
 export function facadeKey(wall: string, trim: string, family?: string): FacadeKey {
+  if (wall === "brick_rothschild") return { wall, trim: "stone", style: "punched" };
   const w: WallKind = wall === "brick_red_dark" || wall === "brick_warm" || wall === "brick_rect" || wall === "brick_college" || wall === "brick_ebi" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
   let t: TrimKind = trim === "white_column" ? "white" : trim === "glass" ? "glass" : "stone";
   const fam = family ? FS.byFamily[family] : undefined;
@@ -114,6 +115,20 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
   void r;
 }
 
+function drawRothschildBrick(ctx: CanvasRenderingContext2D): void {
+  const m = F.rothschildMasonry, pal = F.palette.brick_rothschild, random = rng(m.seed);
+  const width = m.size / m.columns, height = m.size / m.courses;
+  ctx.fillStyle = css(pal.line);
+  ctx.fillRect(0, 0, m.size, m.size);
+  for (let row = 0; row < m.courses; row++) for (let col = 0; col < m.columns; col++) {
+    const x = (col - row % 2 * 0.5) * width, y = row * height;
+    const brick = random() < m.clinkerFraction ? m.clinker : pal.base;
+    ctx.fillStyle = css(brick, 1 + (random() - 0.5) * m.variation);
+    ctx.fillRect(x, y, width - m.joint, height - m.joint);
+    if (x < 0) ctx.fillRect(x + m.size, y, width - m.joint, height - m.joint);
+  }
+}
+
 /** Draw one tile: tileBays by tileBays cells, each one window bay on one floor (bayWidth by floorHeight meters). */
 function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles: BayStyle[]): void {
   const trim = F.palette.trim[k.trim];
@@ -180,15 +195,22 @@ export class FacadeMaterials {
     const id = facadeId(k);
     let m = this.cache.get(id);
     if (m) return m;
-    const size = F.texSize, styles = bayStyles(id.length * 7919 + id.charCodeAt(0) * 31 + id.charCodeAt(id.length - 1));
+    const masonry = k.wall === "brick_rothschild";
+    const size = masonry ? F.rothschildMasonry.size : F.texSize;
     const tex = new DynamicTexture(`facade_${id}`, size, this.scene, true);
-    draw(tex.getContext() as unknown as CanvasRenderingContext2D, k, size, styles);
+    const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+    const styles = masonry ? [] : bayStyles(id.length * 7919 + id.charCodeAt(0) * 31 + id.charCodeAt(id.length - 1));
+    if (masonry) drawRothschildBrick(ctx);
+    else draw(ctx, k, size, styles);
     tex.update(true);
     tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
-    tex.uScale = tex.vScale = 1 / F.tileBays; // the tile spans tileBays bays and floors, geometry UVs stay in single bays
+    tex.uScale = tex.vScale = masonry ? 1 : 1 / F.tileBays;
     tex.anisotropicFilteringLevel = 8;
     m = new StandardMaterial(`facadeMat_${id}`, this.scene);
     m.diffuseTexture = tex;
+    m.specularColor = new Color3(0.05, 0.05, 0.05);
+    this.cache.set(id, m);
+    if (masonry) return m;
     const glow = new DynamicTexture(`glow_${id}`, size, this.scene, true);
     drawGlow(glow.getContext() as unknown as CanvasRenderingContext2D, k, size, styles);
     glow.update(true);
@@ -197,8 +219,6 @@ export class FacadeMaterials {
     m.emissiveTexture = glow;
     m.emissiveColor = new Color3(0, 0, 0); // Lighting raises this after dark
     m.metadata = { glow: [1, 1, 1] };
-    m.specularColor = new Color3(0.05, 0.05, 0.05);
-    this.cache.set(id, m);
     return m;
   }
 }

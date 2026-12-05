@@ -1,4 +1,5 @@
 import { gridPoint } from "../../shared/grid";
+import { passageDoor } from "../../shared/buildingPassage";
 import type { FittedDoor, Massing } from "../../shared/buildingSpecs";
 import { CONFIG } from "../core/config";
 import type { HeightAt } from "./buildingBase";
@@ -81,6 +82,9 @@ export function planBuildingEntrances(
   const doors: BuildingEntrance[] = [];
   if (mass) {
     for (const door of mass.doors ?? []) doors.push(fittedEntrance(b, mass.grid, baseY, door));
+    for (const passage of mass.passages ?? []) for (const recess of passage.recesses) {
+      doors.push(fittedEntrance(b, mass.grid, baseY, passageDoor(passage, recess)));
+    }
     for (const door of mass.archDoors ?? []) doors.push(fittedEntrance(b, mass.grid, baseY, { ...door, visual: false }));
     if (mass.portal && mass.stair) {
       const stair = mass.stair;

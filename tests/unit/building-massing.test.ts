@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
+import earcut from "earcut";
+import { Ray, Vector3 } from "@babylonjs/core";
+import type { CoveredPassage, Massing } from "../../shared/buildingSpecs";
+import { appendBuildingGeometry } from "../../src/world/buildings";
 import { emptyMesh } from "../../src/world/buildingGeometry";
 import { addPassage } from "../../src/world/buildingMasonry";
+import { addCoveredVault } from "../../src/world/buildingVault";
 import { stairProfile } from "../../src/world/buildingParts2";
-import { addHipRoof, gridPoint, plazaRing, seamPanels, slabSpan, volumePlan, volumeRing } from "../../src/world/buildingMassing";
+import { addHipRoof, addMassing, gridPoint, plazaRing, seamPanels, slabSpan, volumePlan, volumeRing } from "../../src/world/buildingMassing";
 
 describe("building massing grid", () => {
   it("maps u to the grid bearing and w 90 degrees clockwise", () => {
@@ -107,5 +112,79 @@ describe("arched passage", () => {
       }
     }
     expect(archFaces).toBeGreaterThan(0);
+  });
+});
+
+describe("massing facade openings", () => {
+  it("keeps the large window and rejects a smaller overlap, a door overlap, and a window cut by a pier", () => {
+    const mass: Massing = {
+      grid: 90, baseH: 0, volumes: [
+        { u: [0, 12], w: [0, 8], eave: 12, roof: "flat" },
+        { u: [10, 12], w: [-1.5, 1], eave: 8, roof: "flat" },
+      ],
+      doors: [{ u: 7, w: 0, y: 0, axis: "w", flip: true, width: 1.5, height: 3 }],
+    };
+    const feature = (u: number, y: number, width: number, height: number) =>
+      ({ u, w: 0, y, width, height, axis: "w" as const, flip: true, columns: 1 });
+    const large = feature(3, 2, 3, 4);
+    const small = feature(3, 3, 1, 2);
+    const overDoor = feature(7, 1, 1.3, 1.8);
+    const throughPier = feature(9.5, 2, 2.2, 4);
+    const beyondCorner = feature(0.1, 7, 1.2, 2);
+    const mesh = (featureWindows: Massing["featureWindows"]) => {
+      const roofs = emptyMesh();
+      appendBuildingGeometry(emptyMesh(), roofs, { id: "fit", height: 12, footprint: [[0, 0], [12, 0], [12, -8], [0, -8]] },
+        { id: "fit", roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_rothschild", massing: { ...mass, featureWindows } }, () => 0);
+      return roofs;
+    };
+    expect(mesh([small, large, overDoor, throughPier, beyondCorner])).toEqual(mesh([large]));
+    expect(mesh([large]).positions.length).toBeGreaterThan(mesh([]).positions.length);
+  });
+
+  it("caps a raised wing from below and discards bands below its walls", () => {
+    const roof = emptyMesh();
+    const mass: Massing = { grid: 90, volumes: [{ u: [0, 12], w: [0, 8], y0: 5, eave: 12, roof: "flat", bands: [2] }] };
+    const variant = emptyMesh();
+    const facade = { groundAt: () => 0, foundation: [0.5, 0.4, 0.3, 1], entrances: [], window: { w: 1.3, h: 1.9, sill: 0.9 } };
+    addMassing(emptyMesh(), roof, mass, 0, 4, earcut, () => 0, facade);
+    addMassing(emptyMesh(), variant, { ...mass, volumes: [{ ...mass.volumes[0]!, bands: [] }] }, 0, 4, earcut, () => 0, facade);
+    expect(roof).toEqual(variant);
+    const ceiling = roof.positions.filter((_, i) => i % 3 === 1 && roof.normals[i] === -1);
+    expect(ceiling).toEqual([5, 5, 5, 5]);
+  });
+});
+
+describe("covered passages", () => {
+  it("has a larger clear section between both mouths and opens each side wall to its recessed door", () => {
+    const p: CoveredPassage = {
+      u: [0, 12], w: [-3.5, 3.5], floor: [0, 0], top: 6,
+      mouth: { width: 4.2, spring: 3.1, height: 4.8 }, vault: { width: 4.9, spring: 3.5, height: 5.5 }, bands: [1],
+      recesses: [
+        { u: 4, side: -1, depth: 0.64, width: 1.7, height: 2.7, rise: 0.64 },
+        { u: 8, side: 1, depth: 0.64, width: 1.7, height: 2.7, rise: 0.64 },
+      ],
+    };
+    const mesh = emptyMesh();
+    addCoveredVault(mesh, mesh, 90, p, 0, { width: 3, height: 2 });
+    const distance = (x: number, y: number, direction: Vector3): number => {
+      const ray = new Ray(new Vector3(x, y, 0), direction);
+      let closest = Infinity;
+      for (let i = 0; i < mesh.indices.length; i += 3) {
+        const [a, b, c] = mesh.indices.slice(i, i + 3).map((index) => Vector3.FromArray(mesh.positions, index * 3));
+        const hit = ray.intersectsTriangle(a!, b!, c!);
+        if (hit) closest = Math.min(hit.distance, closest);
+      }
+      return closest;
+    };
+    for (const mouth of [0.2, 11.8]) {
+      expect(distance(mouth, 1.5, Vector3.Forward())).toBeCloseTo(2.1);
+      expect(distance(mouth, 0, Vector3.Up())).toBeCloseTo(4.8);
+    }
+    expect(distance(2.8, 1.5, Vector3.Forward())).toBeCloseTo(2.45);
+    expect(distance(2.8, 0, Vector3.Up())).toBeCloseTo(5.5);
+    expect(distance(4, 1.5, Vector3.Forward())).toBeCloseTo(3.09);
+    expect(distance(8, 1.5, Vector3.Backward())).toBeCloseTo(3.09);
+    expect(distance(4, 1.5, Vector3.Backward())).toBeCloseTo(2.45);
+    expect(distance(8, 1.5, Vector3.Forward())).toBeCloseTo(2.45);
   });
 });

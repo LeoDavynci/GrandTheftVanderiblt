@@ -5,7 +5,7 @@ import { CONFIG } from "../core/config";
 import type { HeightAt } from "./buildingBase";
 import { signedArea, tri, vert, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import type { BuildingEntrance } from "./buildingEntrances";
-import type { WindowFace } from "./buildingCollegiate";
+import { doorOpening, openingStation, overlapsHeight, type FacadeOpening } from "./buildingFacadeOpenings";
 
 const F = CONFIG.facade;
 
@@ -60,7 +60,9 @@ interface SitedFacade {
   foundation: readonly number[];
   entrances: readonly BuildingEntrance[];
   window: { w: number; h: number; sill: number };
-  panels?: readonly WindowFace[];
+  panels?: readonly FacadeOpening[];
+  blocked?: (opening: FacadeOpening) => boolean;
+  recordWindow?: (opening: FacadeOpening) => void;
   hole?: boolean;
   slope?: RoofSlope;
 }
@@ -81,6 +83,7 @@ export function windowBand(start: number, top: number, floors: number, grade: nu
 export function addSitedWalls(windows: MeshData, foundation: MeshData, ring: readonly Pt[], f: SitedFacade): void {
   const winding = (signedArea(ring) > 0 ? 1 : -1) * (f.hole ? -1 : 1);
   const height = (f.top - f.start) / f.floors;
+  const doorFrames = f.entrances.map(doorOpening);
   let u = 0;
   for (let edge = 0; edge < ring.length; edge++) {
     const a = ring[edge]!, b = ring[(edge + 1) % ring.length]!;
@@ -90,21 +93,15 @@ export function addSitedWalls(windows: MeshData, foundation: MeshData, ring: rea
     const normal: V = [nx, 0, nz];
     const bays = Math.max(1, Math.round(length / f.bayWidth));
     const at = (t: number): Pt => [a[0] + t * dx / bays, a[1] + t * dz / bays];
-    // Project doors onto their own wall only. A door on a nearby perpendicular wall must not blank these bays.
-    const project = (p: { x: number; z: number; nx: number; nz: number }, clearance: number): number | undefined => {
-      const x = p.x - a[0], z = p.z - a[1];
-      if (p.nx * nx + p.nz * nz < 0.99 || Math.abs(x * nx + z * nz) > clearance) return;
-      return (x * dx + z * dz) / length;
-    };
-    const doors = f.entrances.flatMap((door) => {
+    const project = (opening: FacadeOpening, clearance?: number) =>
+      openingStation(opening, a, dx / length, dz / length, nx, nz, clearance);
+    const doors = doorFrames.flatMap((door) => {
       const along = project(door, CONFIG.entrances.siting.alignment);
-      if (along === undefined) return [];
-      const trim = door.arch ? CONFIG.massing.archDoor.frame : CONFIG.entrances.door.lintel;
-      return [{ along, width: door.width + CONFIG.entrances.door.surround * 2, top: door.y + door.height + trim }];
+      return along === undefined ? [] : [{ along, opening: door }];
     });
     const panels = (f.panels ?? []).flatMap((panel) => {
-      const along = project(panel, CONFIG.massing.collegiate.window.wallClearance);
-      return along === undefined ? [] : [{ along, panel }];
+      const along = project(panel);
+      return along === undefined ? [] : [{ along, opening: panel }];
     });
     const quad = (mesh: MeshData, left: number, right: number, y0: number, y1: number,
       v0: number, v1: number, color?: readonly number[]): void => {
@@ -133,7 +130,7 @@ export function addSitedWalls(windows: MeshData, foundation: MeshData, ring: rea
       const center = (bay + 0.5) * length / bays;
       const halfWindow = (f.window.w / F.bayWidth) * length / bays / 2 + CONFIG.entrances.siting.jambMargin;
       const sill = f.window.sill / F.floorHeight - F.windowTrimFraction;
-      const obstruction = doors.reduce((top, door) => Math.abs(center - door.along) < halfWindow + door.width / 2 ? Math.max(top, door.top) : top, -Infinity);
+      const obstruction = doors.reduce((top, door) => Math.abs(center - door.along) < halfWindow + door.opening.width / 2 ? Math.max(top, door.opening.y + door.opening.height) : top, -Infinity);
       const sag = Math.min(0, f.slope?.offset(...p) ?? 0, f.slope?.offset(...q) ?? 0);
       const grade = high + F.gradeClearance - sag;
       const band = windowBand(f.start, f.top, f.floors, grade, sill);
@@ -147,22 +144,35 @@ export function addSitedWalls(windows: MeshData, foundation: MeshData, ring: rea
       const { bottom, floor, raised } = band;
       quad(foundation, left, right, f.bottom, bottom, 0, 0, f.foundation);
       const begin = left * length / bays, end = right * length / bays;
-      const candidates = panels.filter(({ along, panel }) => along + panel.width / 2 > begin && along - panel.width / 2 < end);
-      if (candidates.length) {
+      const candidates = [...doors, ...panels].filter(({ along, opening }) =>
+        along + opening.width / 2 > begin && along - opening.width / 2 < end);
+      if (candidates.length || f.blocked || f.recordWindow) {
+        const cells: { bay: number; row: number; y0: number; y1: number; hidden: boolean }[] = [];
         for (let bay = left; bay < right; bay++) for (let row = floor; row < f.floors; row++) {
           const y0 = row === floor ? bottom : f.start + row * height;
           const y1 = f.start + (row + 1) * height;
           const center = (bay + 0.5) * length / bays;
-          const halfWindow = (f.window.w / F.bayWidth + 2 * F.windowTrimFraction) * length / bays / 2;
+          const w = (f.window.w / F.bayWidth + 2 * F.windowTrimFraction) * length / bays;
           const trim = F.windowTrimFraction * (y1 - y0);
           const lo = y0 + (y1 - y0) * f.window.sill / F.floorHeight - trim;
           const hi = lo + (y1 - y0) * f.window.h / F.floorHeight + 2 * trim;
-          const hidden = candidates.some(({ along, panel }) => Math.abs(center - along) < halfWindow + panel.width / 2 &&
-            panel.y < hi && panel.y + panel.height > lo);
-          if (hidden) quad(foundation, bay, bay + 1, y0, y1, 0, 0, f.foundation);
-          else quad(windows, bay, bay + 1, y0, y1, row, row + 1);
+          const [x, z] = at(bay + 0.5);
+          const slope = f.slope?.offset(x, z) ?? 0;
+          const sit = (y: number) => y + slope * Math.max(0, (y - f.start) / (f.top - f.start));
+          const window = { x, z, nx, nz, y: sit(lo), width: w, height: sit(hi) - sit(lo) };
+          const hidden = candidates.some(({ along, opening }) => Math.abs(center - along) < (w + opening.width) / 2 &&
+            overlapsHeight(opening, window.y, window.y + window.height));
+          const blocked = hidden || f.blocked?.(window) === true;
+          if (!blocked) f.recordWindow?.(window);
+          if (candidates.length || f.blocked) cells.push({ bay, row, y0, y1, hidden: blocked });
         }
-        return;
+        if (cells.some((cell) => cell.hidden)) {
+          for (const { bay, row, y0, y1, hidden } of cells) {
+            if (hidden) quad(foundation, bay, bay + 1, y0, y1, 0, 0, f.foundation);
+            else quad(windows, bay, bay + 1, y0, y1, row, row + 1);
+          }
+          return;
+        }
       }
       const next = floor + 1;
       if (raised && floor < f.floors) quad(windows, left, right, bottom, f.start + next * height, floor, next);

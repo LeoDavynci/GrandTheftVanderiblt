@@ -7,8 +7,8 @@ Score one building out of 100 by comparing the clean renders (`fit-<slug>-*-clea
 | Plan and silhouette from above | 20 | Wings, courtyards, notches, overall outline against the top-down and bird views |
 | Heights within 10 percent | 15 | Eave, ridge, tower, parapet against the photo angles |
 | Roof shapes and colors | 10 | Flat, gable, hip, towers, caps, mechanical, color |
-| Facade | 15 | Wall color, base course, trim bands, floor count, window rhythm |
-| Site parts | 25 | Every stair, ramp, patio, fence, retaining wall, terrace and level change present, placed and sized. Split points evenly across the parts the photos show; a missing part scores 0 for its share |
+| Facade | 15 | Wall color, base course, trim bands, floor count, window rhythm, and clearance around windows, doors, and passage mouths |
+| Site parts | 25 | Presence, placement, and size of visible stairs, ramps, patios, fences, retaining walls, terraces, level changes, and covered routes. Split points evenly across the parts the photos show. A missing part scores 0 for its share. |
 | Colors and materials | 10 | Brick, stone, slate, glass against the photos |
 | No regressions | 5 | Views that matched last round still match |
 
@@ -18,6 +18,7 @@ MATCH (full points), CLOSE (half or more), OFF (under half) plus one concrete nu
 ## Also report
 - Total out of 100, and the denominator if items were unjudgeable.
 - `npm test` and `npm run build` pass or fail.
+- Results of collision-enabled access checks, reported separately from the photo score.
 - Which reference angles were unusable and what capture would unblock them.
 - If `tools/fit/score.ts` exists, its silhouette and edge scores; otherwise state the score is rubric-only.
 
