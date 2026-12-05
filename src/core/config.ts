@@ -118,6 +118,11 @@ export const CONFIG = {
   avatar: {
     strideM: 1.5, walkSwing: 0.6, runSwing: 1.0, armScale: 0.8, leanRun: 0.2, stepBob: 0.03, breathHz: 0.3, breathAmp: 0.008,
     yawRate: 14, turnMinSpeed: 0.3, vyRef: 6, airArm: 1.0, airArmRise: 1.2, airArmOut: 0.5, airLeg: 0.5,
+    // Web poses (radians, positive forward). Swing: the arm on the anchor side reaches for the web, the other trails, legs straight together, body banks away from the anchor (tilt) more with speed.
+    // Superman (after a zip, until landing): torso flat, the firing arm shoots first (shootSec) then both arms stretch ahead, legs trailing. Tumble: the landing roll, a tucked forward somersault of tumbleSec seconds.
+    web: { swing: { reach: 2.7, other: -0.6, lean: 0.3, leg: -0.12, knee: 0.05, out: 0.25, tiltBase: 0.12, tiltSpeed: 0.5 } },
+    squirrel: { lean: 1.35, reach: 3.0, trail: -0.2, trailOut: 0.35, armOut: 0.1, leg: -1.2, knee: 0.25, elbow: 0.05, shootSec: 0.25, maxSec: 3 },
+    tumble: { sec: 0.55, drop: -0.4, arm: 1.3, elbow: 1.5, leg: 1.4, knee: 1.8, lean: 0.8 },
     slideDrop: 0.45, slideLean: -0.5, slideLeg: 1.2, slideArm: -0.6, hangArm: 2.9, climbArm: 2.4, climbSwing: 0.5, hangSway: 0.1,
     // Joints: knee and elbow flex in radians (always bends one way), torso twist against the hips, trunk roll, hip side shift in meters.
     kneeStance: 0.12, kneeWalk: 0.9, kneeRun: 1.5, elbowRest: 0.15, elbowWalk: 0.3, elbowRun: 1.0, elbowSwing: 0.4,
@@ -231,7 +236,10 @@ export const CONFIG = {
   camera: { distance: { student: 3.0, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 70, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 },
   time: { dayLengthMinutes: 24, startHour: 16 },
   streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2 },
-  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], resolutionRange: [0.25, 1] },
+  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], resolutionRange: [0.25, 1],
+    minimapPx: 160, minimapRadiusM: 90, mapPxPerM: 0.55, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
+    menuOrbit: { radiusM: 70, heightM: 34, periodSec: 150 }, // title screen camera around the spawn
+    settingsPanelPx: 380 },
   paths: {
     // Default widths in meters by highway tag, used when OSM has no width tag.
     widths: { motorway: 12, trunk: 10, primary: 9, secondary: 8, tertiary: 7, residential: 6, unclassified: 6, living_street: 5, service: 3.5, pedestrian: 4, footway: 2, path: 1.5, cycleway: 2, track: 3, steps: 2 } as Record<string, number>,
@@ -249,10 +257,12 @@ export const CONFIG = {
   funMode: {
     keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyX", ledgeGrab: "KeyC", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air
     maxSpeed: 40, // global speed cap, m/s
-    // range m, min anchor height m, speed cap m/s, rope reel-in speed m/s while longer than the ground-safe length, swing gravity m/s^2, release speed multiplier,
-    // anchors facing up more than floorNy are floors, steering accel m/s^2, shortest rope m, rope bottom stays this far above the attach feet height m, pivot sits this far out from the wall so the swing bottom clears it m,
-    // detach if a collision lets through less than blockFrac of the wanted move, web travel time s, upward pop when fired from the ground m/s
-    swing: { range: 40, minAnchorHeightAboveFeet: 6, maxSpeed: 30, reelSpeed: 12, gravity: 20, releaseBoost: 1.1, floorNy: 0.9, steerAccel: 6, minRope: 3, lowClear: 0.5, standoff: 4, blockFrac: 0.3, shootSec: 0.1, groundPop: 6 },
+    // swing range m (farther anchors zip instead), web reach m, scan window as screen fractions with its sample grid, rays per frame and marker spacing as a screen fraction, steepest zip climb as rise over run,
+    // min anchor height m, speed cap m/s, rope reel-in speed m/s while longer than the ground-safe length, swing gravity m/s^2, release speed multiplier,
+    // anchors facing up more than floorNy are floors, steering accel m/s^2 while swinging (W pumps forward, A and D swing sideways), steering accel after release, shortest rope m, rope bottom stays this far above the attach feet height m, pivot sits this far out from the wall so the swing bottom clears it m,
+    // detach if a collision lets through less than blockFrac of the wanted move, web travel time s, upward pop when fired from the ground m/s,
+    // seconds between webs, zip boost speed m/s, extra upward kick on a zip m/s, highest anchor above the feet that still zips m, steepest zip dive as rise over run, hop m/s when swinging from an anchor lower than hopBelow m above the feet, tree and pole aim assist m, shortest prop that can hold a web m
+    swing: { range: 40, webRange: 100, scan: { winW: 0.34, winH: 0.32, cols: 7, rows: 4, raysPerFrame: 4, minSep: 0.045 }, zipMaxClimb: 1.2, minAnchorHeightAboveFeet: 1.8, maxSpeed: 40, reelSpeed: 12, gravity: 20, releaseBoost: 1.1, floorNy: 0.9, steerAccel: 26, flySteer: 6, minRope: 3, lowClear: 0.5, standoff: 4, blockFrac: 0.3, shootSec: 0.1, groundPop: 6, cooldownSec: 0.5, zipSpeed: 32, zipLift: 7, zipMaxAboveFeet: 1.5, bounce: 0.25, zipMaxDive: 0.3, hopSpeed: 7.5, hopBelow: 12, aimAssist: 1.2, minPropHeight: 2.5 },
     wallRun: { maxSec: 2, gravityScale: 0.15, speed: 7, kickSpeed: 8, kickUp: 9, probeDist: 0.8 }, // max run time s, gravity multiplier, run speed m/s, wall kick out m/s, kick up m/s, wall probe m
     doubleJump: { height: 1.5, count: 1 }, // second jump height m, extra jumps allowed
     glider: { sinkSpeed: 2.5, forwardSpeed: 14, turnAccel: 8 }, // fall rate m/s, forward m/s, turn accel m/s^2

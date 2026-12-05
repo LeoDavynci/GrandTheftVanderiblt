@@ -1,5 +1,6 @@
 import { CONFIG } from "./config";
 import type { Tier } from "../systems/qualityMath";
+import type { Look } from "../player/character";
 
 export type FunToy = "swing" | "wallRun" | "doubleJump" | "glider" | "ledgeGrab" | "charge";
 export interface FunSettings { enabled: boolean; toys: Record<FunToy, boolean>; keys: Record<FunToy, string | null> }
@@ -40,7 +41,8 @@ export interface SaveData {
   discovered: string[];
   bestRunSec?: number;
   bestSnowScore?: number;
-  settings: { sensitivity: number; volume: number; firstPerson: boolean; quality?: Tier; resolution?: number; fun?: FunSettings }; // quality unset means pick from hardware
+  look?: Look; // character screen choice, normalized on load
+  settings: { sensitivity: number; volume: number; firstPerson: boolean; quality?: Tier; resolution?: number; showFps?: boolean; northUp?: boolean; fun?: FunSettings }; // quality unset means pick from hardware
 }
 
 export const defaultSave = (): SaveData => ({

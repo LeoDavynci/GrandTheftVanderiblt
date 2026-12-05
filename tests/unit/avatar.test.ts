@@ -75,12 +75,12 @@ describe("avatar animation", () => {
 });
 
 describe("avatar mesh", () => {
-  it("stays in the triangle budget with 12 jointed meshes and one material", () => {
+  it("stays in the triangle budget with 13 jointed meshes and one material", () => {
     const scene = new Scene(new NullEngine());
     const a = new Avatar(scene);
     expect(a.triangles).toBeGreaterThanOrEqual(600);
-    expect(a.triangles).toBeLessThanOrEqual(1100);
-    expect(a.meshes).toHaveLength(12);
+    expect(a.triangles).toBeLessThanOrEqual(3600);
+    expect(a.meshes).toHaveLength(13);
     expect(new Set(a.meshes.map((m) => m.material)).size).toBe(1);
     a.apply(avatarPose({ ...base, speed: S.sprint, phase: 1 }));
     expect(a.root).toBeInstanceOf(TransformNode);

@@ -1,12 +1,13 @@
 import type { Colliders } from "../props/colliders";
-import { Color3, type LinesMesh, Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
+import { Color3, type LinesMesh, Matrix, Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import { Avatar } from "./avatar";
+import type { Look } from "./character";
 import { advancePhase, avatarPose, smoothYaw } from "./avatarAnim";
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
-import { capSpeed, chargeJumpHeight, glideVelocity, swingAnchorOk, swingPivot, swingRelease, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy } from "./funMoves";
+import { capSpeed, chargeJumpHeight, glideVelocity, swingPivot, swingRelease, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy, webKind, zipVelocity } from "./funMoves";
 import { approach, jumpSpeed, moveDir } from "./math";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
@@ -20,6 +21,9 @@ const FM = CONFIG.funMode;
 const DEG = Math.PI / 180;
 
 // On-foot player: WASD, shift sprint, space jump, mouse look, third-person camera that does not clip walls.
+/** A web target: where it lands, the wall normal facing us, and whether the surface is a floor. */
+interface WebHit { pt: Vector3; nx: number; nz: number; floor: boolean }
+
 export class Walker implements System {
   readonly body: Mesh;
   readonly camera: UniversalCamera;
@@ -58,6 +62,17 @@ export class Walker implements System {
   private swingLen = 0;
   private swingTarget = 0;
   private swingShoot = 0; // seconds until the fired web reaches the anchor
+  private scanD: number[] = []; // screen distance of each slot's ray from the center
+  private scan: (WebHit | null)[] = []; // latest result per scan grid slot
+  private scanIdx = 0;
+  private webCool = 0; // seconds until the next web may be fired
+  private webTilt: 1 | -1 = 1; // which way the body leans while swinging: away from the anchor
+  private webHand: 0 | 1 = 1; // alternates each web, so they leave the left and right hands in turn
+  private zipPoseT = 0; // seconds left in the flying squirrel pose
+  private rollT = 0; // seconds left in the landing roll
+  private webAir = false; // a web launched us and we have not landed yet
+  private wasGrounded = true;
+  private webFlash = 0; // seconds left drawing a zip web
   private swingFly = false; // keep release momentum: no air drag until we land or start another move
   private mousePrev = false;
   private rPrev = false;
@@ -103,6 +118,24 @@ export class Walker implements System {
     this.firstPerson = on;
     if (snap) this.blend = on ? 1 : 0;
   }
+
+  /** Rebuild the avatar meshes with a new look. */
+  setLook(look: Look): void {
+    this.avatar.dispose();
+    this.avatar = new Avatar(this.scene, look);
+    this.updateAvatar(0);
+  }
+
+  /** Character screen: aim the camera at the avatar's face, shifted so it sits right of the left panel. Null hands the camera back. */
+  showFront(on: boolean): void {
+    if (!on) { this.fixedView = null; this.placeCamera(); return; }
+    const p = this.body.position, f = this.avatarYaw, x = Math.sin(f), z = Math.cos(f), feet = this.feetY();
+    this.fixedView = { pos: new Vector3(p.x + x * 3.4 + z * 0.9, feet + 1.35, p.z + z * 3.4 - x * 0.9), target: new Vector3(p.x - z * 0.55, feet + 1.0, p.z + x * 0.55) };
+    this.placeCamera();
+  }
+
+  /** Title screen: hide the avatar while the backdrop camera flies. placeCamera restores it on the first live frame. */
+  hideAvatar(): void { this.avatar.setVisible(false); }
 
   setFun(f: FunSettings): void {
     this.fun = f;
@@ -151,6 +184,7 @@ export class Walker implements System {
     else this.updateWalk(dt);
     this.updateAvatar(dt);
     this.placeCamera();
+    this.updateScan();
   }
 
   private updateFlight(dt: number): void {
@@ -165,15 +199,28 @@ export class Walker implements System {
     const hs = this.mode === "walk" ? (this.ride ? this.rideV : Math.hypot(this.vx, this.vz)) : 0;
     this.phase = advancePhase(this.phase, hs, dt);
     this.time += dt;
+    this.zipPoseT = this.grounded ? 0 : tick(this.zipPoseT, dt); // squirrel until we land
+    if (this.collided && !this.grounded) this.zipPoseT = 0; // slammed into something: straighten up
+    if (this.grounded && !this.wasGrounded && this.webAir && this.flatBelow()) this.rollT = A.tumble.sec; // landed flat after a web: roll out of it
+    if (this.grounded) this.webAir = false;
+    this.wasGrounded = this.grounded;
+    this.rollT = tick(this.rollT, dt);
     // Face the heading while riding, hanging and climbing; otherwise face where we are moving.
     if (this.mode !== "walk" || this.ride) this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
     else if (hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
+    if (this.swinging) { // the arm is fixed when the web fires; only the lean follows which side of us the anchor is on, with a dead zone so it does not flicker
+      const side = (this.swingHit.x - this.body.position.x) * Math.cos(this.yaw) - (this.swingHit.z - this.body.position.z) * Math.sin(this.yaw);
+      if (Math.abs(side) > 1) this.webTilt = side > 0 ? -1 : 1;
+    }
     const pose = avatarPose({
       mode: this.mode, speed: hs, grounded: this.grounded || this.wallRunning, vy: this.vy, slide: this.slideT > 0 || this.chargeT > 0, // crouch while charging
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.phase, time: this.time, climbT: this.climbT,
+      glide: this.gliding && !this.swinging,
+      web: this.swinging ? "swing" : this.zipPoseT > 0 ? "squirrel" : null, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.maxSpeed), zipT: A.squirrel.maxSec - this.zipPoseT, tumbleP: this.rollT > 0 ? 1 - this.rollT / A.tumble.sec : null,
     });
     this.avatar.apply(pose, dt);
+    this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.place(this.body.position.x, this.feetY(), this.body.position.z, this.avatarYaw);
   }
 
@@ -206,8 +253,8 @@ export class Walker implements System {
       this.vx = approach(this.vx, 0, Math.abs(this.vx) / Math.max(hs, 1e-6) * d);
       this.vz = approach(this.vz, 0, Math.abs(this.vz) / Math.max(hs, 1e-6) * d);
     } else if (this.swingFly) { // ballistic after a swing, light steering only
-      this.vx += dir.x * FM.swing.steerAccel * dt;
-      this.vz += dir.z * FM.swing.steerAccel * dt;
+      this.vx += dir.x * FM.swing.flySteer * dt;
+      this.vz += dir.z * FM.swing.flySteer * dt;
     } else {
       const a = (this.grounded ? S.accel : M.airAccel) * dt;
       this.vx = approach(this.vx, dir.x * speed, a);
@@ -310,6 +357,8 @@ export class Walker implements System {
     const fire = (r && !this.rPrev) || (m && !this.mousePrev);
     this.rPrev = r; this.mousePrev = m;
     const want = fun && this.toy("swing") && (r || m);
+    this.webCool = tick(this.webCool, dt);
+    if (want && fire && this.webCool <= 0) this.fireWeb(); // spam: a fresh web replaces whatever we hold
     if (this.swinging && !want) { // let go: keep the momentum, boosted, and the air jumps come back
       if (this.swingShoot === 0) {
         const v = swingRelease({ x: this.vx, y: this.vy, z: this.vz });
@@ -320,9 +369,16 @@ export class Walker implements System {
       this.stopSwing();
       return false;
     }
-    if (!this.swinging && !(want && fire && this.fireWeb())) return false;
+    if (this.webFlash > 0 && !this.swinging) { // a zip web shoots out to the hit, then disappears while we fly
+      const T = FM.swing.shootSec * 1.5;
+      this.webFlash = tick(this.webFlash, dt);
+      const q = this.avatar.handPos(this.webHand) ?? this.body.position.add(new Vector3(0, S.eyeHeight - S.height / 2 - 0.4, 0));
+      MeshBuilder.CreateLines("swingRope", { points: [q, Vector3.Lerp(q, this.swingHit, Math.min(1, (T - this.webFlash) / (T * 0.5)))], instance: this.rope });
+      if (this.webFlash === 0) this.rope.setEnabled(false);
+    }
+    if (!this.swinging) return false;
     const p = this.body.position;
-    const chest = p.add(new Vector3(0, S.eyeHeight - S.height / 2 - 0.4, 0));
+    const chest = this.avatar.handPos(this.webHand) ?? p.add(new Vector3(0, S.eyeHeight - S.height / 2 - 0.4, 0)); // webs leave the hand; the chest only when the avatar is hidden
     if (this.swingShoot > 0) { // web still flying out: normal air physics until it lands
       this.swingShoot = tick(this.swingShoot, dt);
       const end = Vector3.Lerp(this.swingHit, chest, this.swingShoot / FM.swing.shootSec);
@@ -356,30 +412,116 @@ export class Walker implements System {
     return !this.webReady ? "off" : this.webRay() ? "hit" : "miss";
   }
 
-  /** Ray from the camera through the screen center. Returns the anchor point and its horizontal normal facing us, or null. */
-  private webRay(): { pt: Vector3; nx: number; nz: number } | null {
-    const o = this.camera.position, p = this.body.position, cp = Math.cos(this.pitch);
-    const look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
-    const hit = this.scene.pickWithRay(new Ray(o.clone(), look, FM.swing.range + Vector3.Distance(o, p)), this.solid);
-    const n = hit?.hit ? hit.getNormal(true) : null;
-    const pt = hit?.pickedPoint, name = hit?.pickedMesh?.name ?? "";
-    if (!pt || !n || name === "ground" || name.endsWith("_terrain") || !swingAnchorOk(pt.y, this.feetY(), n.y, Vector3.Distance(pt, p))) return null;
-    const s = n.x * look.x + n.z * look.z > 0 ? -1 : 1, h = Math.hypot(n.x, n.z) || 1; // face back toward us
-    return { pt, nx: n.x * s / h, nz: n.z * s / h };
+  /**
+   * Cast a web ray. Hits buildings and terrain by mesh, and trees, lamp posts and other tall props by their circle colliders.
+   * Level, low, or far hits are zips and may be anything; taller hits within swing range are swings and must be a wall, not a floor or the ground.
+   */
+  private castWeb(o: Vector3, look: Vector3): WebHit | null {
+    const p = this.body.position, reach = FM.swing.webRange + Vector3.Distance(o, p);
+    const hit = this.scene.pickWithRay(new Ray(o.clone(), look, reach), this.solid);
+    const n = hit?.hit ? hit.getNormal(true) : null, pt = hit?.pickedPoint, name = hit?.pickedMesh?.name ?? "";
+    let cand: WebHit | null = null, t = Infinity;
+    if (pt && n) {
+      const s = n.x * look.x + n.z * look.z > 0 ? -1 : 1, h = Math.hypot(n.x, n.z) || 1; // face back toward us
+      const ground = name === "ground" || name.endsWith("_terrain"), floor = ground || Math.abs(n.y) > FM.swing.floorNy;
+      cand = { pt, nx: n.x * s / h, nz: n.z * s / h, floor };
+      t = hit!.distance;
+      if (ground) cand = null; // the ground is never a target
+      else if (!floor) { // a wall: aim at the roofline above the spot, not the spot itself
+        const IN = 0.6, top = this.scene.pickWithRay(new Ray(new Vector3(pt.x - cand.nx * IN, pt.y + 200, pt.z - cand.nz * IN), new Vector3(0, -1, 0), 400), this.solid);
+        if (top?.hit && top.pickedPoint && top.pickedPoint.y > pt.y) cand.pt = new Vector3(pt.x, top.pickedPoint.y, pt.z);
+      }
+    }
+    const prop = this.colliders?.rayHit(o, look, reach, FM.swing.aimAssist, FM.swing.minPropHeight);
+    if (prop && prop.t < t) cand = { pt: new Vector3(prop.top.x, prop.top.y, prop.top.z), nx: prop.nx, nz: prop.nz, floor: false }; // trees and poles: the very top
+    return cand && Vector3.Distance(cand.pt, p) <= FM.swing.webRange && this.kindOf(cand) ? cand : null;
   }
 
-  /** Fire a web at the crosshair. Sets the pivot (out from the wall by standoff), pops us off the ground, cancels glide and wall run. */
+  /** Zip or swing for a hit as things stand now, or null when a floor cannot hold a swing. */
+  private kindOf(w: WebHit): "zip" | "swing" | null {
+    const kind = webKind(w.pt.y, this.feetY(), Vector3.Distance(w.pt, this.body.position));
+    return kind === "swing" && w.floor ? null : kind;
+  }
+
+  private centerLook(): Vector3 {
+    const cp = Math.cos(this.pitch);
+    return new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
+  }
+
+  private webRay(): WebHit | null { return this.castWeb(this.camera.position, this.centerLook()); }
+
+  /** A few rays per frame through a grid inside the scan window, so every slot is refreshed about every tenth of a second. */
+  private updateScan(): void {
+    const K = FM.swing.scan, n = K.cols * K.rows;
+    if (!this.webReady) { this.scan.length = 0; return; }
+    const eng = this.scene.getEngine(), hs = eng.getHardwareScalingLevel(), W = eng.getRenderWidth() * hs, H = eng.getRenderHeight() * hs; // picking rays use CSS pixels
+for (let i = 0; i < K.raysPerFrame; i++) {
+      const slot = this.scanIdx++ % n, col = slot % K.cols, row = Math.floor(slot / K.cols);
+      const u = (col + 0.5) / K.cols - 0.5, v = (row + 0.5) / K.rows - 0.5; // -0.5..0.5 across the window
+      const ray = this.scene.createPickingRay(W * (0.5 + u * K.winW), H * (0.5 + v * K.winH), Matrix.Identity(), this.camera);
+      this.scan[slot] = this.castWeb(ray.origin, ray.direction);
+      this.scanD[slot] = Math.hypot(u * K.winW, v * K.winH);
+    }
+  }
+
+  private project(pt: Vector3): { x: number; y: number } | null {
+    const v = Vector3.TransformCoordinates(pt, this.scene.getTransformMatrix());
+    return v.z > 0 && v.z < 1 ? { x: v.x * 0.5 + 0.5, y: 0.5 - v.y * 0.5 } : null;
+  }
+
+  /** Points the web can reach inside the window, as screen fractions: circles boost, diamonds swing. `best` is where a click would go. */
+  get webMarkers(): { x: number; y: number; kind: "zip" | "swing"; best: boolean }[] {
+    const t = this.webTarget();
+    return t ? [{ x: t.sp.x, y: t.sp.y, kind: t.kind, best: true }] : [];
+  }
+
+  /** The one point a click would use: the center ray's hit if it finds something, else the scan point nearest the center inside the window. */
+  private webTarget(): { w: WebHit; sp: { x: number; y: number }; kind: "zip" | "swing" } | null {
+    if (!this.webReady) return null;
+    const c = this.webRay(), ck = c && this.kindOf(c);
+    let best: { w: WebHit; sp: { x: number; y: number }; kind: "zip" | "swing" } | null = null, bd = Infinity;
+    const list = this.scan.map((w, i) => ({ w, d: this.scanD[i] ?? 1 }));
+    if (c && ck) list.push({ w: c, d: 0 }); // what the center points at wins
+    for (const { w, d } of list) { // the ray picks the object, the marker sits at that object's top
+      const kind = w && this.kindOf(w), sp = w && kind ? this.project(w.pt) : null;
+      if (!w || !kind || !sp || d >= bd) continue;
+      bd = d;
+      best = { w, kind, sp: { x: Math.min(0.96, Math.max(0.04, sp.x)), y: Math.min(0.96, Math.max(0.04, sp.y)) } }; // kept on screen
+    }
+    return best;
+  }
+
+  /** Fire a web at the crosshair. Level or low: zip, boosting toward it. Taller than us: swing from a pivot out from the wall, with a hop for clearance. */
   private fireWeb(): boolean {
-    const w = this.webReady ? this.webRay() : null;
-    if (!w) return false;
+    const w = this.webTarget()?.w ?? null;
+    const kind = w && this.kindOf(w);
+    if (!w || !kind) return false;
     const p = this.body.position;
-    this.swingPivot = swingPivot(w.pt, w.nx, w.nz, p);
+    this.webCool = FM.swing.cooldownSec;
+    const side = (w.pt.x - p.x) * Math.cos(this.yaw) - (w.pt.z - p.z) * Math.sin(this.yaw);
+    this.webHand = kind === "swing" && Math.abs(side) > 1 ? (side > 0 ? 1 : 0) : this.webHand === 0 ? 1 : 0; // swings use the arm on the anchor's side, zips alternate; it never changes mid-swing
+    this.webTilt = side > 0 ? -1 : 1;
+    this.webAir = true;
+    this.gliding = this.wallRunning = false;
     this.swingHit.copyFrom(w.pt);
+    if (kind === "zip") {
+      this.stopSwing();
+      const v = zipVelocity({ x: p.x, y: p.y + 0.3, z: p.z }, w.pt);
+      this.vx = v.x; this.vy = v.y; this.vz = v.z;
+      this.swingFly = true; // keep the speed, light steering only
+      if (this.grounded) { this.grounded = false; this.coyote = this.buffer = 0; this.vy = Math.max(this.vy, FM.swing.groundPop / 4); }
+      this.webFlash = FM.swing.shootSec * 1.5;
+      this.zipPoseT = A.squirrel.maxSec;
+      this.rope.setEnabled(true);
+      return true;
+    }
+    this.swingPivot = swingPivot(w.pt, w.nx, w.nz, p);
     this.swingShoot = FM.swing.shootSec;
     this.swinging = true;
-    this.gliding = this.wallRunning = this.swingFly = false;
+    this.swingFly = false;
+    if (w.pt.y - this.feetY() < FM.swing.hopBelow) this.vy = Math.max(this.vy, FM.swing.hopSpeed); // a low anchor: hop so the rope has room to swing
     if (this.grounded) {
-      this.vy = FM.swing.groundPop;
+      this.vy = Math.max(this.vy, FM.swing.groundPop);
       this.grounded = false;
       this.coyote = this.buffer = 0;
     }
@@ -486,6 +628,12 @@ export class Walker implements System {
 
   colliders: Colliders | null = null;
   private solid = (m: { checkCollisions: boolean }): boolean => m.checkCollisions && m !== this.body;
+
+  /** True when the ground under the feet is flat enough to roll on. */
+  private flatBelow(): boolean {
+    const p = this.body.position, hit = this.scene.pickWithRay(new Ray(new Vector3(p.x, this.feetY() + 0.4, p.z), new Vector3(0, -1, 0), 1.2), this.solid);
+    return !hit?.hit || (hit.getNormal(true)?.y ?? 1) >= 0.9; // no mesh under us means a prop or flat ground
+  }
 
   private feetY(): number {
     return this.body.position.y - S.height / 2;

@@ -13,7 +13,8 @@ export interface GameEvents {
   modeStarted: { kind: string }; // solo modes are exclusive: starting one stops the others
   toast: { title: string; body: string };
   pauseChanged: { paused: boolean };
-  settingsChanged: { sensitivity: number; volume: number; firstPerson: boolean; fun?: FunSettings };
+  settingsChanged: { sensitivity: number; volume: number; firstPerson: boolean; showFps?: boolean; northUp?: boolean; fun?: FunSettings };
+  openScreen: { screen: "settings" | "map" }; // HUD buttons ask the menus to open
 }
 
 type Handler<T> = (payload: T) => void;
