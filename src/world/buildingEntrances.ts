@@ -25,6 +25,7 @@ export interface BuildingEntrance {
   arch?: number;
   pointed?: boolean;
   glazed?: boolean;
+  fanlight?: true;
   iron?: boolean;
   hood?: boolean;
   visual?: false;
@@ -53,7 +54,7 @@ function fittedEntrance(b: EntranceBuilding, grid: number, baseY: number, door: 
   const t = door.travel;
   const destination = t ? gridPoint(grid, t.u, t.w) : undefined;
   return { building: b.id, name: b.name, x, z, y: baseY + door.y, nx, nz, width: door.width, height: door.height,
-    arch: door.arch, pointed: door.pointed, glazed: door.glazed, iron: door.iron, hood: door.hood, visual: door.visual,
+    arch: door.arch, pointed: door.pointed, glazed: door.glazed, fanlight: door.fanlight, iron: door.iron, hood: door.hood, visual: door.visual,
     travel: t && destination ? { x: destination[0], y: baseY + t.y, z: destination[1], yaw: (grid + t.turn) * Math.PI / 180, prompt: t.prompt } : undefined };
 }
 

@@ -18,6 +18,7 @@ export const CONFIG = {
       brick_college: { base: [0.69, 0.36, 0.28], line: [0.61, 0.55, 0.48] },
       brick_ebi: { base: [0.61, 0.36, 0.29], line: [0.72, 0.63, 0.53] },
       brick_rothschild: { base: [0.58, 0.32, 0.24], line: [0.52, 0.37, 0.29] },
+      brick_peabody: { base: [0.58, 0.33, 0.27], line: [0.62, 0.55, 0.48] },
       brick_mayfield: { base: [0.67, 0.43, 0.3], line: [0.62, 0.52, 0.42] },
       brick_rect: { base: [0.61, 0.37, 0.29], line: [0.72, 0.68, 0.6] }, // muted brick at Alumni Hall
       brick_red_dark: { base: [0.42, 0.18, 0.14], line: [0.6, 0.56, 0.5] },
@@ -59,7 +60,7 @@ export const CONFIG = {
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
   massing: { baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
-    tones: { bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const },
+    tones: { terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18 }, // pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
     masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
     collegiate: {
@@ -100,14 +101,17 @@ export const CONFIG = {
       promenade: { color: [0.68, 0.65, 0.59, 1] as const, length: 2.2, width: 2.8, variation: [0.97, 1.02, 0.99, 1.04, 0.95] },
       promenadeBorder: { color: [0.65, 0.62, 0.57, 1] as const, length: 0.24, width: 0.48, variation: [0.94, 1.04, 0.98, 1.02, 0.96] },
     },
+    dome: { segments: 40, rings: 11, rim: 0.23, crownFraction: 0.45, crownRadius: 0.50, crownLip: 0.33 },
+    loggia: { inset: 0.33, radius: 0.23, fascia: 0.62 },
+    portico: { cornice: { capOver: 0.27, capHeight: 0.28, lipOver: 0.14, lipHeight: 0.16 }, corinthian: { radius: 0.55, base: 0.71, capital: 0.72, entablature: 0.93, leafCount: 8 }, inset: 0.65, shaftRadius: 0.36, baseRadius: 0.49, plinth: 0.28, capital: 0.32, entablature: 0.64, segments: 12, oculus: { center: 0.43, radius: 0.47, fanWidth: 0.98, trim: 0.13 } },
     ramp: { skirt: 0.3, railHeight: 0.95, railSize: 0.055, postSpacing: 1.3, groundPostSpacing: 1 },
-    archDoor: { samples: 10, frame: 0.23, projection: 0.08, leafOffset: 0.025, glazing: { span: 0.6, sill: 0.38, paneH: 0.13, gap: 0.035, rows: 3, columns: 2, depth: 0.01 } },
+    archDoor: { fanlight: { margin: 0.095, spokes: 8, rows: 3, columns: 4 }, samples: 10, frame: 0.23, projection: 0.08, leafOffset: 0.025, glazing: { span: 0.6, sill: 0.38, paneH: 0.13, gap: 0.035, rows: 3, columns: 2, depth: 0.01 } },
     plazaLift: 0.18, plazaSegs: 14, // brick plaza half disc: lift over terrain (above the 0.16 curb so roads never cover it), arc segments
     planting: [0.12, 0.28, 0.12, 1] as const, gableBrick: [0.5, 0.27, 0.21, 1] as const,  // brick gable ends, 90 percent of the brick tone so they sit with the lit wall brick
     checkerH: 0.012, arcWallInset: 0.3, arcFillY: 0.7, capH: 0.15, capOver: 0.1, cheekTop: 1, arcHeight: 1.2, // cheek wall height over the top step, curved wall height
      // stone cap on cheek walls and retaining walls: height and overhang per side
     patioTable: { legRadius: 0.045, height: 0.73, radius: 0.42, top: 0.05, chairOffset: 0.76, seatSize: 0.39, seatHeight: 0.45, backHeight: 0.36, backThickness: 0.045 },
-    umbrella: { poleH: 2.4, poleR: 0.08, capR: 1.2, capH: 0.1 }, newel: 0.5, newelH: 1.6, railW: 0.08, railH: 0.1 },
+    umbrella: { poleH: 2.4, poleR: 0.08, capR: 1.2, capH: 0.1, rise: 0.28 }, newel: 0.5, newelH: 1.6, railW: 0.08, railH: 0.1 },
   ground: {
     grassTile: 8, speckleTile: 3, texSize: 256, patchScale: 0.045, // meters per texture tile, noise frequency for big grass patches
     grassBlades: 0, speckles: 0, patchContrast: 0.12, slabJoints: false, // flat bright lawn with soft patches, plain pavement
@@ -157,7 +161,7 @@ export const CONFIG = {
     byFamily: { F1: "gothic", F5: "gothic", F11: "gothic", F2: "arch", F7: "house", F3: "ribbon", F4: "ribbon", F6: "ribbon" } as Readonly<Record<string, string>>,
     window: {
       punched: { w: 1.3, h: 1.9, sill: 0.9 }, gothic: { w: 1.3, h: 2.5, sill: 0.8 }, arch: { w: 1.4, h: 2.5, sill: 0.7 },
-      house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 },
+      house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
     },
     shutter: [0.2, 0.3, 0.24] as const, spandrel: [0.36, 0.4, 0.42] as const, tracery: 0.42, // tracery is the fraction of window height where the transom sits
   },

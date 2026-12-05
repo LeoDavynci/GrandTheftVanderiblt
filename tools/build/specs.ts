@@ -4,10 +4,13 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
 import { CAMPUS_FITS_ATHLETICS } from "../../shared/campusFitsAthletics";
+import { CAMPUS_FITS_COMMONS } from "../../shared/campusFitsCommons";
 import { CAMPUS_FITS_CORE } from "../../shared/campusFitsCore";
 import { CAMPUS_FITS_MEDICAL } from "../../shared/campusFitsMedical";
 import { CAMPUS_FITS_SOUTH } from "../../shared/campusFitsSouth";
 import { CAMPUS_FITS_WEST } from "../../shared/campusFitsWest";
+import { WYATT_CENTER } from "../../shared/wyattCenterFit";
+import { COMMONS_CENTER } from "../../shared/commonsCenterFit";
 import { toLocal } from "../../shared/coords";
 import { trusted, type LidarEntry } from "./lidarMassing";
 import { coverage, specFor, type BuildingInput, type BuildingSpec, type Massing } from "../../shared/buildingSpecs";
@@ -103,8 +106,10 @@ if (process.argv[1]?.endsWith("specs.ts")) {
     ...CAMPUS_FITS_ACADEMIC,
     ...CAMPUS_FITS_ATHLETICS,
     ...CAMPUS_FITS_CORE,
+    ...CAMPUS_FITS_COMMONS,
+    ...COMMONS_CENTER,
     ...CAMPUS_FITS_MEDICAL,
-    ...CAMPUS_FITS_SOUTH,
+    ...CAMPUS_FITS_SOUTH, ...WYATT_CENTER,
     ...CAMPUS_FITS_WEST,
   };
   for (const spec of specs) {

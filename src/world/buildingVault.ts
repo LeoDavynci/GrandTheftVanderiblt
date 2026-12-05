@@ -3,7 +3,7 @@ import { passageDoor, passageGrade, passageShellGrade } from "../../shared/build
 import type { CoveredPassage, VaultSection } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import type { MeshData, Pt, V } from "./buildingGeometry";
+import { addGableRoof, type MeshData, type Pt, type V } from "./buildingGeometry";
 import { face, gothicArch } from "./buildingMasonry";
 import { addBox } from "./buildingParts";
 
@@ -11,17 +11,18 @@ const M = CONFIG.massing;
 const detail = M.collegiate.passage;
 const trim = CONFIG.landmarkParts;
 
-function arch({ width, spring, height }: VaultSection): Pt[] {
+function arch({ width, spring, height, round }: VaultSection): Pt[] {
   const samples = M.masonry.archSegments;
   return Array.from({ length: samples + 1 }, (_, i): Pt => {
     const t = 2 * i / samples - 1;
-    return [width * t / 2, spring + (height - spring) * gothicArch(t)];
+    const curve = round ? Math.sqrt(Math.max(0, 1 - t * t)) : gothicArch(t);
+    return [width * t / 2, spring + (height - spring) * curve];
   });
 }
 
 function outline(section: VaultSection, grow = 0): Pt[] {
   const width = section.width + grow * 2;
-  return [[-width / 2, 0], ...arch({ width, spring: section.spring, height: section.height + grow }), [width / 2, 0]];
+  return [[-width / 2, 0], ...arch({ ...section, width, height: section.height + grow }), [width / 2, 0]];
 }
 
 function addVaultLantern(mesh: MeshData, x: number, ceiling: number, z: number): void {
@@ -158,7 +159,7 @@ export function addCoveredVault(walls: MeshData, mesh: MeshData, grid: number, p
     }
   }
 
-  const rib = outline({ width: p.vault.width - 2 * detail.ribDepth, spring: p.vault.spring, height: p.vault.height - detail.ribDepth });
+  const rib = outline({ ...p.vault, width: p.vault.width - 2 * detail.ribDepth, spring: p.vault.spring, height: p.vault.height - detail.ribDepth });
   for (const t of detail.vaultRibs) {
     const from = innerStart + (innerEnd - innerStart - detail.ribWidth) * t, to = from + detail.ribWidth;
     connect(from, to, rib, rib, M.tones.stone, false);
@@ -168,6 +169,23 @@ export function addCoveredVault(walls: MeshData, mesh: MeshData, grid: number, p
         face(mesh, [at(u, ...chamber[i]!), at(u, ...chamber[i + 1]!),
           at(u, ...rib[i + 1]!), at(u, ...rib[i]!)], n, M.tones.stone);
       }
+    }
+  }
+
+  if (p.pediment) {
+    const { eave, ridge, width, depth } = p.pediment;
+    const [cx, cz] = gridPoint(grid, end - depth / 2 + trim.bandOut * 4, center);
+    const top = baseY + eave;
+    addBox(mesh, cx, top - trim.bandH, cz, width + trim.bandOut * 4, trim.bandH, depth, grid * Math.PI / 180, M.tones.white);
+    addGableRoof(mesh, { cx, cz, ax: ux, az: uz, half: depth / 2, halfAcross: width / 2, rectangularity: 1 },
+      top, ridge, M.tones.stone, trim.bandOut);
+    const lip = end + 5.1 * trim.bandOut;
+    const half = width / 2 + trim.bandOut;
+    const y = eave - passageGrade(p, lip);
+    const normal: V = [ux, 0, uz];
+    for (const side of [-1, 1]) {
+      face(mesh, [at(lip, side * half, y), at(lip, 0, y + ridge),
+        at(lip, 0, y + ridge - trim.bandH), at(lip, side * (half - trim.bandOut * 2), y)], normal, M.tones.white);
     }
   }
 

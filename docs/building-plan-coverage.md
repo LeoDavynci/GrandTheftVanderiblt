@@ -7,9 +7,9 @@ Every one of the 1117 OSM buildings has a spec. Buildings missing a spec: 0.
 | Geometry source | Count |
 |---|---|
 | Existing landmark massing | 21 |
-| Individually reviewed LiDAR drafts | 39 |
-| Automatic LiDAR fit | 765 |
-| OSM footprint fallback | 292 |
+| Individually reviewed LiDAR drafts | 57 |
+| Automatic LiDAR fit | 750 |
+| OSM footprint fallback | 289 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -18,23 +18,23 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F1 | 19 |
 | F10 | 65 |
 | F11 | 13 |
-| F2 | 42 |
+| F2 | 41 |
 | F3 | 98 |
-| F4 | 3 |
+| F4 | 5 |
 | F5 | 3 |
 | F6 | 35 |
-| F7 | 724 |
+| F7 | 723 |
 | F8 | 9 |
 | F9 | 106 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 69 |
-| name | 226 |
+| landmark | 77 |
+| name | 225 |
 | type | 65 |
-| zone | 757 |
+| zone | 750 |
 
-Landmark recipes: 69. Buildings flagged needsPhoto: 237.
+Landmark recipes: 77. Buildings flagged needsPhoto: 251.
 
 ## Largest named footprint fallbacks
 
@@ -83,8 +83,12 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Children's Hospital at Vanderbilt | way/370044426 | F6 | family default |
 | Children's Hospital Outpatient Clinics | way/370044425 | F6 | family default |
 | Chuy's | way/575898137 | F9 | family default |
+| Commons Center | way/370608816 | F2 | commons-center |
 | Cornerstone Financial Credit Union | way/544397702 | F9 | family default |
+| Crawford House | way/544597175 | F2 | peabody-dorm |
+| Dean's Residence | way/544597170 | F2 | commons-dean |
 | East Garage | way/370611106 | F6 | family default |
+| East House | way/370613542 | F2 | peabody-dorm |
 | Embassy Suites by Hilton Nashville at Vanderbilt | way/592153795 | F9 | family default |
 | Eskind Biomedical Library | way/510204324 | F3 | eskind |
 | Fidelity Hall | way/543948935 | F9 | family default |
@@ -97,9 +101,12 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Hail Hall | way/543948930 | F9 | family default |
 | Hampton | way/544658959 | F9 | family default |
 | Hampton Inn & Suites Nashville - Vanderbilt - Elliston Place | way/770804615 | F9 | family default |
+| Hank Ingram House | way/544597172 | F2 | peabody-dorm |
 | Heron Hall | way/543948939 | F9 | family default |
+| Hill Center | way/370608815 | F4 | hill-center |
 | Historic Old Gym | way/544597264 | F1 | old-gym |
 | Hitch Building | way/543948929 | F9 | family default |
+| Hobbs Laboratory | way/544597182 | F4 | hobbs |
 | Holiday Inn Nashville-Vanderbilt (Downtown) | way/765336722 | F9 | family default |
 | Homewood Suites by Hilton Nashville Vanderbilt | way/662260823 | F9 | family default |
 | Jack C. Massey College of Business | way/543948936 | F9 | family default |
@@ -115,17 +122,22 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Martha River Ingram Center for the Performing Arts | way/256716252 | F1 | ingram-center |
 | Martin's Bar-B-Que Joint | way/347331057 | F9 | family default |
 | Massey Performing Arts Center | way/543948932 | F9 | family default |
+| Mayborn Building | way/370608830 | F2 | mayborn |
 | Medical Arts | way/370611108 | F6 | family default |
 | Medical Center East North Tower | way/370608822 | F6 | med-center-tower |
 | Medical Center East South Tower | way/370608823 | F6 | med-center-tower |
 | Medical Center North | relation/10973063 | F6 | family default |
 | Medical Child Care | way/830622037 | F6 | family default |
 | Memorial Gymnasium | way/544597209 | F3 | memorial-gym |
+| Memorial House | way/422239142 | F2 | peabody-dorm |
 | Moxy Nashville Vanderbilt Area | way/301635501 | F9 | family default |
+| Murray House | way/544597174 | F2 | peabody-dorm |
 | Neely Auditorium | way/261715435 | F1 | neely |
+| North House | way/307017789 | F2 | peabody-dorm |
 | Office of the University Chaplain and Religious Life | way/544597159 | F11 | family default |
 | Oliver C. Carmichael College | relation/19167610 | F1 | carmichael |
 | Panera Bread | way/558056293 | F9 | family default |
+| Payne Building | way/370608831 | F2 | payne |
 | Pembroke Hall | way/543948931 | F9 | family default |
 | Police Building | way/773568511 | F9 | family default |
 | Potter Hall | way/543960019 | F9 | family default |
@@ -141,8 +153,10 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | South Garage | way/370044424 | F6 | family default |
 | St. Albert's Hall | way/544053311 | F11 | family default |
 | St. Augustine's Episcopal Chapel | way/544597198 | F11 | family default |
+| Stambaugh House | way/544597173 | F2 | peabody-dorm |
 | Stevenson Center Complex | way/544597163 | F3 | stevenson |
 | Stevenson Center for Mathematics | way/544413713 | F3 | stevenson |
+| Sutherland House | way/544597176 | F2 | peabody-dorm |
 | Terrace Place Garage | way/402074282 | F6 | family default |
 | The Grilled Cheeserie | way/544397688 | F9 | family default |
 | The Moore Building | way/1115328363 | F9 | family default |

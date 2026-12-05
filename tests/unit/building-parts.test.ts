@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyMesh, planGable, type Pt } from "../../src/world/buildingGeometry";
-import { addBox, addClockTower, addColonnade, addMechanical, addParapet, frontOf, pointInRing, seeded } from "../../src/world/buildingParts";
+import { addBox, addClockTower, addColonnade, addCylinder, addMechanical, addParapet, frontOf, pointInRing, seeded } from "../../src/world/buildingParts";
 
 const sq: Pt[] = [[0, 0], [40, 0], [40, 20], [0, 20]];
 const c = [1, 1, 1, 1];
@@ -19,6 +19,14 @@ describe("building parts", () => {
     addBox(m, 10, 0, 10, 2, 3, 4, 0, c);
     expect(m.indices.length / 3).toBe(12);
     expect(Math.max(...m.positions.filter((_, k) => k % 3 === 1))).toBe(3);
+  });
+  it("cylinder walls face outward across the angular seam", () => {
+    const m = emptyMesh();
+    addCylinder(m, 0, 0, 0, 1, 2, 12, c);
+    for (let i = 0; i < m.positions.length; i += 3) {
+      const [nx, ny, nz] = m.normals.slice(i, i + 3);
+      if (ny === 0) expect(nx! * m.positions[i]! + nz! * m.positions[i + 2]!).toBeGreaterThan(0);
+    }
   });
   it("the front faces south", () => {
     const f = frontOf(planGable(sq)!);

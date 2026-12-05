@@ -53,6 +53,10 @@ Run the screenshot harness with `fit-ebi` for the matched roof, street, vaulted 
 
 The supplied floor plans, three OpenStreetMap footprints and USGS roof heights define the connected complex. The fit includes the two courts, roof and window profiles for each wing, Kissam's glazed halls and patio, and the Delbruck covered walk. The third independent visual review scored 90.3/100. See the [Warren and Moore fit report](fit-reports/warren-moore.md) for the reference coverage and gameplay checks.
 
+## Ingram Commons
+
+The ten residence fits use the supplied floor plans, registered to the campus grid and the USGS roof envelope. The Commons Center uses the available exterior references and terrain data. The [Ingram Commons fit report](fit-reports/ingram-commons.md) records source coverage, measured and estimated details, and the visual and collision checks. Capture the district with the `fit-commons-` camera prefix.
+
 ## Campus-wide building pass
 
 Regenerate with `npm run build:lidar-massing`, followed by `npm run build:specs` and `npm run validate:buildings`. The mesh check calls the same geometry generator as chunk streaming for every record, using a level test surface. It checks spec IDs, finite vertices, mesh attributes and triangle indices. The `campus-fit-` camera views sample the merged result on the game terrain.
@@ -82,3 +86,7 @@ Render the in-game sample with `node --import tsx tests/e2e/screenshots.ts main-
 ## Highland Quad
 
 The Highland Quad fit covers Morgan and Lewis, Chaffin A-F, and Mayfield A-E. The supplied plans and OpenStreetMap anchor the outlines. LiDAR, Google Earth, and dated Street View establish the roof envelope, exterior details and visible approaches. Run the `fit-highland` screenshot views for the quad, façades and main entrance landings. The [fit report](fit-reports/highland-quad.md) records sources, validation and remaining estimates.
+
+## Wyatt Center and the Commons perimeter
+
+See the [Wyatt and Commons perimeter report](fit-reports/peabody-commons-followup.md) for the dome and portico refit, western Commons Center terrace, surrounding exterior changes, and matched in-game checks.

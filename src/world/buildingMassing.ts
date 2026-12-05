@@ -1,7 +1,7 @@
 // Photo-fit massing: turns a spec's volumes into walls, roofs and a tower. Pure math plus mesh writes, no Babylon.
 import { CONFIG } from "../core/config";
 import { gridPoint } from "../../shared/grid";
-import type { ArchDoor, Massing, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
+import type { ArchDoor, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
 import { addFlatRoof, addWalls, detailOf, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import { addPassage, addRoofCoping, addStoneCrown, addStoneRibs, face } from "./buildingMasonry";
 import { addCloisterBay, addCoveredVault } from "./buildingVault";
@@ -27,9 +27,9 @@ export { gridPoint }; // lives in shared/grid.ts so the lidar fitter uses the sa
 export function volumeRing(grid: number, v: Volume): Pt[] {
   const [u0, u1] = v.u, [w0, w1] = v.w;
   const c = v.chamfer ?? 0;
-  const corners: [number, number][] = c > 0
-    ? [[u0 + c, w0], [u1 - c, w0], [u1, w0 + c], [u1, w1 - c], [u1 - c, w1], [u0 + c, w1], [u0, w1 - c], [u0, w0 + c]]
-    : [[u0, w0], [u1, w0], [u1, w1], [u0, w1]];
+  const corners = v.outline ?? (c > 0
+    ? [[u0 + c, w0], [u1 - c, w0], [u1, w0 + c], [u1, w1 - c], [u1 - c, w1], [u0 + c, w1], [u0, w1 - c], [u0, w0 + c]] as Pt[]
+    : [[u0, w0], [u1, w0], [u1, w1], [u0, w1]] as Pt[]);
   return corners.map(([u, w]) => gridPoint(grid, u, w));
 }
 
@@ -278,6 +278,95 @@ function addArchDoor(mesh: MeshData, grid: number, door: ArchDoor, baseY: number
   face(d.projection + d.leafOffset, door.width - 2 * d.frame, door.height - d.frame, M.tones.door);
 }
 
+function addFittedPortico(mesh: MeshData, grid: number, portico: Portico, baseY: number): void {
+  const k = M.portico;
+  const [x, z] = gridPoint(grid, portico.u, portico.w);
+  const sign = portico.flip ? -1 : 1;
+  const [nx, nz] = portico.axis === "w" ? gridPoint(grid, 0, sign) : gridPoint(grid, sign, 0);
+  const cx = x + nx * portico.depth / 2, cz = z + nz * portico.depth / 2;
+  const bottom = baseY + portico.base, top = baseY + portico.eave;
+  const ornate = portico.capital === "corinthian" ? k.corinthian : undefined;
+  const entablature = ornate?.entablature ?? k.entablature;
+  const capital = ornate?.capital ?? k.capital;
+  const radius = ornate?.radius ?? k.shaftRadius;
+  const baseRadius = ornate?.base ?? k.baseRadius;
+  const capitalY = top - entablature - capital;
+  const yaw = Math.atan2(nx, nz);
+  addBox(mesh, cx, top - entablature, cz, portico.width, entablature, portico.depth, yaw, M.tones.stone);
+  if (ornate || portico.cornice) {
+    const c = k.cornice;
+    addBox(mesh, cx, top - entablature * c.capHeight, cz, portico.width + c.capOver, entablature * c.capHeight,
+      portico.depth + c.capOver, yaw, M.tones.white);
+    addBox(mesh, cx, top - entablature, cz, portico.width + c.lipOver, entablature * c.lipHeight,
+      portico.depth + c.lipOver, yaw, M.tones.white);
+  }
+  for (let i = 0; i < portico.columns; i++) {
+    const across = (i / (portico.columns - 1) - 0.5) * (portico.width - 2 * k.inset);
+    const px = x + nx * (portico.depth - k.inset) + nz * across;
+    const pz = z + nz * (portico.depth - k.inset) - nx * across;
+    addCylinder(mesh, px, bottom, pz, baseRadius, k.plinth, k.segments, M.tones.stone);
+    addCylinder(mesh, px, bottom + k.plinth, pz, radius, capitalY - bottom - k.plinth, k.segments, M.tones.white);
+    addCylinder(mesh, px, capitalY, pz, ornate ? radius : baseRadius, capital, k.segments, M.tones.stone);
+    if (ornate) {
+      for (let leaf = 0; leaf < ornate.leafCount; leaf++) {
+        const angle = 2 * Math.PI * leaf / ornate.leafCount;
+        addBox(mesh, px + Math.sin(angle) * radius, capitalY + capital * 0.19, pz + Math.cos(angle) * radius,
+          radius * 0.37, capital * 0.58, radius * 0.34, angle, M.tones.white);
+      }
+      addBox(mesh, px, top - entablature - capital * 0.22, pz, 2 * baseRadius, capital * 0.22, 2 * baseRadius, yaw, M.tones.white);
+    }
+  }
+  if (portico.ridge > 0) addSeamGableRoof(mesh, { cx, cz, ax: nx, az: nz, half: portico.depth / 2,
+    halfAcross: portico.width / 2, rectangularity: 1 }, top, portico.ridge, M.tones[portico.roofColor ?? "teal"], false, true);
+  if (portico.oculus) {
+    const fan = portico.oculus === "fan";
+    const span = fan ? k.oculus.fanWidth : k.oculus.radius;
+    const low = top + portico.ridge * k.oculus.center;
+    const normal: V = [nx, 0, nz];
+    const draw = (depth: number, trim: number, tone: readonly number[]): void => {
+      const points = Array.from({ length: k.segments + 1 }, (_, i): V => {
+        const theta = (fan ? Math.PI : 2 * Math.PI) * i / k.segments;
+        const side = (span + trim) * Math.cos(theta);
+        return [x + nx * depth + nz * side, low + (k.oculus.radius + trim) * Math.sin(theta), z + nz * depth - nx * side];
+      });
+      face(mesh, points, normal, tone);
+    };
+    const surface = portico.depth + M.gable.endOver;
+    draw(surface + M.collegiate.window.reveal, k.oculus.trim, M.tones.stone);
+    draw(surface + 2 * M.collegiate.window.reveal, 0, M.tones.glass);
+  }
+}
+
+function addLoggia(mesh: MeshData, grid: number, loggia: Loggia, baseY: number, groundAt: (x: number, z: number) => number, earcut: Earcut): void {
+  const k = M.loggia;
+  const stations = loggia.points.map(([u, w]) => gridPoint(grid, u, w));
+  const ribbon = bufferPolyline(stations, loggia.width);
+  if (!ribbon) return;
+  const ring = [...ribbon.left, ...[...ribbon.right].reverse()];
+  const eave = baseY + loggia.roofY;
+  addWalls(mesh, ring, eave - k.fascia, eave, F.bayWidth, k.fascia, false, { color: M.tones.stone });
+  addFlatRoof(mesh, ring, [], eave, M.tones.deck, earcut);
+  addFlatRoof(mesh, ring, [], eave - k.fascia, M.tones.stone, earcut, undefined, true);
+  addGroundPavement(mesh, ring, M.masonry.walkLift, M.tones.patio, groundAt);
+  if (loggia.rails) {
+    for (const side of [ribbon.left, ribbon.right]) {
+      for (let i = 1; i < side.length - 2; i++) {
+        const a = side[i]!, b = side[i + 1]!;
+        const lift = M.masonry.walkLift;
+        addHandrail(mesh, a, b, groundAt(...a) + lift, groundAt(...b) + lift, earcut);
+      }
+    }
+  }
+  const supports = bufferPolyline(stations, loggia.width - 2 * k.inset);
+  if (!supports) return;
+  for (const side of [supports.left, supports.right]) {
+    for (const [x, z] of side.slice(1, -1)) {
+      const foot = groundAt(x, z) + M.masonry.walkLift;
+      addCylinder(mesh, x, foot, z, k.radius, eave - k.fascia - foot, M.portico.segments, M.tones.white);
+    }
+  }
+}
+
 export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, baseY: number, floorHeight: number, earcut: Earcut,
   groundAt: (x: number, z: number) => number, facade: { groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number }; textureMeters?: { width: number; height: number } }): void {
   const volumes = mass.volumes.map((volume) => ({
@@ -385,6 +474,20 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     if (v.parapet) addParapet(roofs, ring, eaveY, K.stone);
     if (v.coping) addRoofCoping(roofs, ring, eaveY, earcut);
   }
+  if (mass.dome) {
+    const { u, w, base, radius, drum, rise } = mass.dome;
+    const [x, z] = gridPoint(mass.grid, u, w), y = baseY + base;
+    const d = M.dome;
+    addCylinder(roofs, x, y, z, radius, drum, d.segments, M.tones.stone);
+    addCylinder(roofs, x, y + drum - d.rim, z, radius + d.rim, d.rim, d.segments, M.tones.white);
+    addDome(roofs, x, y + drum, z, radius, rise, M.tones.white, d.segments, d.rings,
+      { fraction: d.crownFraction, tone: M.tones.slate });
+    const sphere = (radius * radius + rise * rise) / (2 * rise), r = radius * d.crownRadius;
+    const edge = y + drum + rise - sphere + Math.sqrt(sphere * sphere - r * r);
+    addCylinder(roofs, x, edge - d.rim, z, r, d.crownLip, d.segments, M.tones.slate);
+  }
+  for (const loggia of mass.loggias ?? []) addLoggia(roofs, mass.grid, loggia, baseY, groundAt, earcut);
+  for (const portico of mass.porticos ?? []) addFittedPortico(roofs, mass.grid, portico, baseY);
   if (mass.westEndTower) addWestEndTower(roofs, mass.grid, baseY, earcut);
   for (const p of mass.passages ?? []) addCoveredVault(walls, roofs, mass.grid + (p.bearingOffset ?? 0), p, baseY, facade.textureMeters, facade.foundation);
   for (const { u, w, y, top, bays, axis, cover, bearingOffset, trim, stone } of [mass.arcade ?? []].flat()) {
@@ -543,7 +646,10 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   for (const um of mass.umbrellas ?? []) { // teal pole and cap on the patio slab
     const [cx, cz] = gridPoint(mass.grid, um.u, um.w), y = baseY + (mass.umbrellaY ?? 0.4);
     addCylinder(roofs, cx, y, cz, U.poleR, U.poleH, 6, M.tones.iron);
-    addCylinder(roofs, cx, y + U.poleH, cz, U.capR, U.capH, 12, M.tones.stone); // round canopy on the pole
+    const tone = M.tones[mass.umbrellaTone ?? "stone"];
+    const top = y + U.poleH;
+    addCylinder(roofs, cx, top, cz, U.capR, U.capH, 12, tone);
+    if (mass.umbrellaTone) addDome(roofs, cx, top + U.capH, cz, U.capR, U.rise, tone, 12, 3);
   }
   if (mass.arc) {
     const [cx, cz] = gridPoint(mass.grid, mass.arc.u, mass.arc.w), [nx, nz] = gridPoint(mass.grid, mass.arc.flip ? -1 : 1, 0);

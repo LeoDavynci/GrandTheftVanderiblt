@@ -16,7 +16,7 @@ import { buildingWalkSurfaces } from "./buildingWalkSurfaces";
 import { doorOpening, type FacadeOpening } from "./buildingFacadeOpenings";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
-import { FacadeMaterials, facadeId, facadeKey, type FacadeKey } from "./facade";
+import { FacadeMaterials, facadeId, facadeKey, masonryTexture, wallPalette, type FacadeKey } from "./facade";
 
 export interface BuildingJson { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
 export interface SpecJson { id: string; family?: string; wall: string; trim: string; roof: string; floorHeight: number; parts?: string[]; massing?: Massing; lidarMassing?: true }
@@ -120,8 +120,8 @@ export function appendBuildingGeometry(walls: MeshData, roofs: MeshData, b: Buil
     neighborAt && ((x, z, y) => neighborAt(x, z, y, b.id)));
   for (const door of entrances) addSitedEntranceDoor(roofs, door, spec?.family);
   const key = facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family);
-  const facade = { groundAt, foundation: [...F.palette[key.wall].base, 1], window: CONFIG.facadeStyles.window[key.style], entrances,
-    textureMeters: key.wall === "brick_rothschild" || key.wall === "brick_mayfield" ? F.rothschildMasonry : undefined };
+  const facade = { groundAt, foundation: [...wallPalette(key.wall).base, 1], window: CONFIG.facadeStyles.window[key.style], entrances,
+    textureMeters: masonryTexture(key.wall) };
   if (mass && spec) {
     addMassing(walls, roofs, mass, baseY, spec.floorHeight, earcut, heightAt, facade);
     // An elevation fit replaces the shell. The configured columns still belong in front of it.
