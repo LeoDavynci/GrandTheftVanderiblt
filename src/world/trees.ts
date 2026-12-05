@@ -7,10 +7,11 @@ import { treeHitsBuilding } from "../props/treeClearance";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
 import { createFoliageMaterial } from "./foliageMaterial";
+import { terrainSurfaceAt } from "./buildingFacadeGrade";
 
 export interface TreesJson {
   trees: { x: number; z: number; height: number; crownRadius: number }[];
-  benches: { x: number; z: number; yaw: number }[];
+  benches: { x: number; z: number; yaw: number; lift?: number }[];
 }
 type HeightAt = (x: number, z: number) => number;
 
@@ -290,11 +291,13 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   // Conifers are not placed at all.
   data = { trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, CONFIG.trees.buildingClearFrac)), benches: data.benches.filter((b) => inPlayZone(b.x, b.z)) }; // nothing is built outside the play zone
   const CC = CONFIG.colliders;
+  const benchGround = ({ x, z, lift }: TreesJson["benches"][number]): number =>
+    heightAt && lift !== undefined ? terrainSurfaceAt(heightAt, x, z) + lift : heightAt?.(x, z) ?? 0;
   for (const t of data.trees) { // trunks block the player, crowns do not
     const y0 = heightAt?.(t.x, t.z) ?? 0;
     colliders?.add({ x: t.x, z: t.z, r: Math.min(CC.trunkMax, Math.max(CC.trunkMin, t.crownRadius * CC.trunkFrac)), y0, h: Math.max(t.height, 2) });
   }
-  for (const b of data.benches) colliders?.add({ x: b.x, z: b.z, r: CC.benchR, y0: heightAt?.(b.x, b.z) ?? 0, h: CC.benchH });
+  for (const b of data.benches) colliders?.add({ x: b.x, z: b.z, r: CC.benchR, y0: benchGround(b), h: CC.benchH });
   const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage"), benchMat = levelMaterial(scene);
   let clock = 0;
   const sets: InstanceSet[] = [];
@@ -310,7 +313,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   }
   if (data.benches.length) {
     const m = new Float32Array(data.benches.length * 16), c = new Float32Array(data.benches.length * 4).fill(1);
-    data.benches.forEach((b, i) => writeMatrix(m, i, b.x, heightAt?.(b.x, b.z) ?? 0, b.z, b.yaw, 1, 1, 1));
+    data.benches.forEach((b, i) => writeMatrix(m, i, b.x, benchGround(b), b.z, b.yaw, 1, 1, 1));
     sets.push(new InstanceSet(scene, benchLevels(scene, benchMat), m, c, { farDist: p.benchLodFar.map((d) => d * lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec }));
   }
   return { update: (dt) => { clock += dt; setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => sets.forEach((s) => s.dispose()) };

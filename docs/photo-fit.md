@@ -41,17 +41,17 @@ Fresh clones include the [campus data](campus-data.md) for regenerating specs, r
 
 ## Zeppos College
 
-The exterior fit keeps the two courtyard voids and puts West End Tower at the Rothschild end. OSM anchors the plan, lidar anchors the height envelope, and the four supplied views guide the roof and stone details. The approximately 94 m tower has a chamfered brick shaft, a stone-trimmed upper stage, and a recessed octagonal crown with pinnacles. The 25th Avenue end has a smaller turret and an open, two-sided gateway. The court paths, smaller cross-gables, dormer spacing and masonry details are approximate.
-
-Use the `fit-zeppos-` screenshot views to review the tower, courts and gateway. The render tests check the geometry and appearance. A laptop walk-through is still needed for the gateway and performance.
-
-The final independent review scored 83 of 95 judgeable points (87.4 of 100). The earlier rounds scored 45 of 80 and 79 of 95. The final review found the courtyard layout, tower height, recessed crown and two gateway arches convincing at game scale. The main remaining differences are the intersecting gateway roof, depth and variation of masonry trim, and the size, grades and details of the tower forecourt. The photos do not establish exact threshold levels or courtyard path alignment.
+The exterior reconstruction registers the six Vanderbilt plan sheets to the OSM footprint and both court rings. LiDAR sets the wing and tower envelopes. The model includes the 25th Avenue pavilion and separate west-court stair passage, the campus entrance, and the covered route into the east court. Use the `fit-zeppos-` captures and the [Zeppos fit report](fit-reports/zeppos-college.md) to review the reconstruction and validation.
 
 ## E. Bronson Ingram College
 
-The building fit uses the OpenStreetMap footprint and four court rings, a USGS roof grid for the main wings, and fresh Google Maps 3D and Street View captures for the exterior details. The full-return USGS surface shows the octagonal tower's rim near 33.7 m and the pinnacles near 34.6 m above the lowest footprint vertex. The tower's upper returns are missing from the building-class raster. They are distinct from the 30 to 31 m chimneys along the Kirkland flank.
+The December 5 reconstruction registers the supplied Hastings floor plans to the OpenStreetMap footprint and four courtyard rings. USGS roof elevations establish the main wings and octagonal belfry, whose rim and pinnacles are about 33.7 m and 34.6 m above the footprint datum. Google Maps 3D, dated Street View panoramas, and architectural photographs establish the exterior profiles and site approaches.
 
-Run the screenshot harness with `fit-ebi` for matched roof, plan and street views. The Kirkland Circle frames show the timber door and iron gate, their separate railed stairs, and the raised walkway beside them. Trees and glare obscure some of the low West End openings, and the older pedestrian panoramas inside the block predate the college. The third independent review scored 83.5/100. See the [EBI fit report](fit-reports/e-bronson-ingram-college.md) for the remaining differences and in-game checks.
+Run the screenshot harness with `fit-ebi` for the matched roof, street, vaulted passage, and courtyard views. The third independent review scored 90.55/100. Tree cover obscures the lower West End openings and parts of the Kirkland retaining edge. The entry checks and remaining estimates are in the [EBI fit report](fit-reports/e-bronson-ingram-college.md).
+
+## Warren, Moore and Kissam
+
+The supplied floor plans, three OpenStreetMap footprints and USGS roof heights define the connected complex. The fit includes the two courts, roof and window profiles for each wing, Kissam's glazed halls and patio, and the Delbruck covered walk. The third independent visual review scored 90.3/100. See the [Warren and Moore fit report](fit-reports/warren-moore.md) for the reference coverage and gameplay checks.
 
 ## Campus-wide building pass
 

@@ -44,13 +44,26 @@ export const CONFIG = {
     mech: { areaPer: 500, min: 2, max: 4 },
     chimney: { size: 0.8, rise: 1.5 },
   },
+  westEndTower: {
+    limestone: [0.75, 0.69, 0.57, 1] as const, trim: [0.87, 0.81, 0.69, 1] as const,
+    shadedStone: [0.61, 0.55, 0.46, 1] as const, interior: [0.67, 0.62, 0.53, 1] as const,
+    mortar: [0.68, 0.62, 0.52, 1] as const,
+    bronze: [0.52, 0.32, 0.13, 1] as const, bellInterior: [0.27, 0.16, 0.07, 1] as const,
+    serviceMetal: [0.42, 0.46, 0.5, 1] as const, glow: [0.37, 0.23, 0.10] as const,
+    shellDepth: 0.62, reveal: 0.09, archSamples: 16, bellSegments: 32,
+    shoulderPier: {
+      edgeInset: 0.24, plinthWidth: 0.94, plinthDepth: 0.76, plinthHeight: 0.24,
+      shaftWidth: 0.66, shaftDepth: 0.55, ribWidth: 0.28, ribDepth: 0.66,
+      collarWidth: 0.80, collarDepth: 0.69, collarHeight: 0.14, collarDrop: 0.44, capRise: 0.83,
+    },
+  },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
   massing: { baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
-    tones: { deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const },
+    tones: { bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18 }, // pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
-    masonry: { capDepth: 0.35, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, arcadeOpening: 0.75, arcadeSpring: 0.72, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.4, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
+    masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
     collegiate: {
-      window: { trim: 0.18, depth: 0.12, mullion: 0.105, tallPaneH: 2.5, reveal: 0.025, wallClearance: 0.72 },
+      window: { trim: 0.18, depth: 0.12, mullion: 0.105, tallPaneH: 2.5, clearGlass: [0.42, 0.56, 0.57, 1] as const, reveal: 0.025, wallClearance: 0.72 },
       passage: {
         throat: 0.52, transition: 0.50, vaultRibs: [0.16, 0.34, 0.5, 0.66, 0.84],
         ribWidth: 0.16, ribDepth: 0.09, lantern: { width: 0.25, height: 0.48, drop: 0.8, cap: 0.055, rod: 0.04, tone: [1, 0.82, 0.49, 1] }, portalTrim: [0.12, 0.24, 0.37], recessTrim: 0.15, foundation: 0.42,
@@ -65,17 +78,29 @@ export const CONFIG = {
         glass: [[0.19, 0.25, 0.30, 1], [0.27, 0.34, 0.39, 1], [0.34, 0.37, 0.37, 1], [0.22, 0.26, 0.25, 1]] as const,
         spandrel: [0.71, 0.64, 0.54, 1] as const,
       },
-      tower: { upperSill: 0.4, upperTop: 0.95, lowerSill: 0.09, lowerTop: 0.36, lightWidth: 0.78, pointedRise: 0.2, trim: 0.28 },
+      tower: {
+        lights: [[4.05, 8.45], [9.65, 13.27], [14.25, 18.70]],
+        chamberFloor: 19.55, spring: 21.5, apex: 23.8, opening: 0.73, inset: 0.13, lightWidth: 0.73,
+        plinth: 4.02, belt: 24.15, beltRails: [24.15, 25.15, 26.15, 27.15],
+        circleLight: { center: 0.275, width: 0.41 },
+      },
       lantern: { spring: 0.51, apex: 0.86, sill: 0.2, opening: 0.72, inset: 0.16 },
+      belfry: {
+        spring: 0.50, apex: 0.765, sill: 0.105, opening: 0.77, inset: 0.10,
+        roof: 0.81, roofThickness: 0.20, parapetSill: 0.845, parapetSpring: 0.90, parapetApex: 0.97,
+        archTrim: 0.10, pierWidth: 0.22, pierDepth: 0.29, band: 0.13, pinnacle: 1.1,
+        hatch: { offset: 0.42, size: 1.15, height: 0.58 },
+      },
       dormer: { width: 2.14, height: 2.05, depth: 1.95, rise: 0.62, margin: 2.4, across: 0.63, sink: 0.1, capOver: 0.13 },
       door: { ironBars: 9, barWidth: 0.045, barDepth: 0.025, crossbars: [0.26, 0.71], hoodOver: 0.53, hoodRise: 0.92, hoodWidth: 0.13 },
       ashlar: { course: 0.44, block: 1.02, joint: 0.028, face: 0.116, mortar: 0.93, variation: [0.96, 1, 0.98, 1, 0.97] },
       quoins: { rise: 0.52, short: 0.26, long: 0.51, depth: 0.065 },
       pavers: { color: [0.49, 0.46, 0.43, 1] as const, length: 0.53, width: 0.27, variation: [0.94, 1, 0.97, 1.04, 1.06, 0.98, 1.02] },
+      terraceBrick: { color: [0.58, 0.42, 0.34, 1] as const, length: 0.48, width: 0.24, variation: [0.91, 0.97, 1.04, 1.08, 1.0] },
       promenade: { color: [0.68, 0.65, 0.59, 1] as const, length: 2.2, width: 2.8, variation: [0.97, 1.02, 0.99, 1.04, 0.95] },
       promenadeBorder: { color: [0.65, 0.62, 0.57, 1] as const, length: 0.24, width: 0.48, variation: [0.94, 1.04, 0.98, 1.02, 0.96] },
     },
-    ramp: { skirt: 0.3, railHeight: 0.95, railSize: 0.055, postSpacing: 1.3 },
+    ramp: { skirt: 0.3, railHeight: 0.95, railSize: 0.055, postSpacing: 1.3, groundPostSpacing: 1 },
     archDoor: { samples: 10, frame: 0.23, projection: 0.08, leafOffset: 0.025, glazing: { span: 0.6, sill: 0.38, paneH: 0.13, gap: 0.035, rows: 3, columns: 2, depth: 0.01 } },
     plazaLift: 0.18, plazaSegs: 14, // brick plaza half disc: lift over terrain (above the 0.16 curb so roads never cover it), arc segments
     planting: [0.12, 0.28, 0.12, 1] as const, gableBrick: [0.5, 0.27, 0.21, 1] as const,  // brick gable ends, 90 percent of the brick tone so they sit with the lit wall brick
@@ -99,6 +124,10 @@ export const CONFIG = {
     binSpacing: 70, rackSpacing: 110, bollardSpacing: 5, sideGap: 0.7, pathMargin: 0.4, maxInstances: 3000,
     lodFar: [70, 150] as readonly number[], hedgeSize: [1.8, 0.8, 0.9] as const, flowerSize: [1.1, 0.25, 0.7] as const,
     binSize: [0.5, 0.9, 0.5] as const, bollardSize: [0.16, 0.85, 0.16] as const, rackSize: [0.8, 0.8, 0.8] as const,
+    kissamRack: {
+      size: [0.085, 0.87, 0.085] as const, collarRadius: 0.018, collisionRadius: 0.25,
+      collar: [[0.035, 0.33], [0.14, 0.33], [0.21, 0.38], [0.21, 0.57], [0.14, 0.62], [0.035, 0.62]] as const,
+    },
   },
   // Extra landmark parts (src/world/buildingParts2.ts): P01 stair, P03 porch, P21 mansard, P22 bell tower, P23 Gothic tower.
   landmarkParts2: {

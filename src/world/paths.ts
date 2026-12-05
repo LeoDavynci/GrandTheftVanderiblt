@@ -1,6 +1,7 @@
 import { brickWalkTexture, speckleTexture } from "./groundTextures";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CARMICHAEL_PROMENADE_END, CARMICHAEL_PROMENADE_SIDEWALK } from "../../shared/carmichaelFit";
+import { KISSAM_GRID } from "../../shared/kissamFrontFit";
 import { CHUNK_SIZE } from "../../shared/world";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
@@ -33,8 +34,23 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
   }
   // Rand’s fitted service court supplies the surface for its short loading spur.
   if (path.id === "way/1120485797" && path.kind === "road") return [];
-  // End the Kirkland approaches at the apron so their strokes do not bisect it.
+  const kissam = (u: number, w: number): Pt => gridPoint(KISSAM_GRID, u, w);
   switch (path.id) {
+    // End the mapped Kissam walk strokes at the fitted paving so they do not cut across the stairs or beds.
+    case "way/351759892":
+      return [
+        { ...path, id: path.id + "#campus", points: path.points.slice(0, 2) },
+        { ...path, id: path.id + "#moore", points: path.points.slice(6) },
+      ];
+    case "way/351759893":
+      return [{ ...path, points: path.points.slice(3) }];
+    case "way/1050096511":
+      return [{ ...path, points: [...path.points.slice(0, 11), kissam(146.1, -49.58)] }];
+    case "way/1050096512":
+      return [];
+    case "way/1050096514":
+      return [{ ...path, points: [...path.points.slice(0, 7), kissam(108.26, -44.64)] }];
+    // End the other fitted approaches at their aprons.
     case "way/1120485749":
       // Carmichael's fitted site supplies the paved greenway up to West End.
       return path.kind === "road" && path.points.length === 4
