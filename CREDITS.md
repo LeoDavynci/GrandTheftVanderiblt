@@ -4,8 +4,8 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 
 | Item | Source | License |
 | --- | --- | --- |
-| Map data (layout, buildings, paths) | OpenStreetMap contributors | ODbL |
-| Terrain | USGS 3DEP lidar | Public domain |
+| Campus Overpass snapshot and OpenStreetMap-derived database layers (building footprints and specs, paths, benches, and footprint-matched LiDAR data) | [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| LiDAR-derived terrain elevations, vegetation, and roof and building heights | [USGS 3DEP, TN_DavidsonCounty_D22](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services) | Public domain |
 | Rothschild College exterior model and procedural brick, slate and glazing | Original game geometry and materials, with Vanderbilt floor-plan sheets, OpenStreetMap, USGS LiDAR and exterior imagery used for study | Project source |
 | Rothschild College study imagery (local reference archive) | Google Maps, Vanderbilt University, David M. Schwarz Architects, HASTINGS Architecture, Hall + Merrick + McCaugherty, Layton Construction | Respective source rights |
 
