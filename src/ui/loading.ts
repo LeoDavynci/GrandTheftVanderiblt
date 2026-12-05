@@ -15,9 +15,9 @@ export class LoadingScreen {
     this.root.style.setProperty("--fade", `${CONFIG.ui.fadeSec}s`);
     const box = el("div", "", "", this.root);
     box.style.width = "min(420px, 80vw)";
-    const title = el("div", "", "Vandy Game", box);
-    title.style.fontSize = "40px";
-    el("div", "u-lbl", "Unofficial fan project", box).style.margin = "8px 0 24px";
+    const title = el("div", "", "VANDY GAME", box);
+    title.style.cssText = "font-size:32px;font-weight:300;letter-spacing:.4em";
+    el("div", "u-lbl", "Unofficial fan project", box).style.margin = "10px 0 28px";
     el("div", "u-bar", "", box).appendChild(this.fill);
     const row = el("div", "u-row", "", box);
     row.style.borderBottom = "0";

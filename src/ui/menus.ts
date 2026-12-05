@@ -5,14 +5,33 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { keyLabel } from "../core/input";
 import { defaultFun, funSettings, writeSave, type FunSettings, type FunToy, type SaveData } from "../core/save";
+import { CLOTH_COLORS, defaultLook, HAIR_COLORS, normalizeLook, type Look, type RGB } from "../player/character";
 import { resolveTier } from "../systems/quality";
 import { TIERS, type Tier } from "../systems/qualityMath";
 import { el, uiRoot } from "./dom";
 import { LANDMARKS } from "./landmarks";
+import { buildWorldMap, type MapData, type MapPick, type MapPose } from "./mapView";
 
-type Screen = "none" | "pause" | "settings" | "log" | "credits";
+type Screen = "none" | "title" | "settings" | "map" | "character" | "log" | "credits";
 type Tab = "controls" | "fun" | "display";
 const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["fun", "FUN MODE"], ["display", "DISPLAY"]];
+
+// What the menus need from the rest of the game. main.ts supplies it so the menus never import the walker.
+export interface MenuHost {
+  teleport(x: number, z: number): string | null; // null on success, else why not
+  backdrop(on: boolean): void; // title screen camera
+  front(on: boolean): void; // character screen camera
+  look(l: Look): void;
+  map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
+  pose(): MapPose;
+}
+
+// Fixed bindings shown on the Controls tab. Fun mode keys are rebindable on their own tab.
+const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
+  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Sprint", "L Shift"], ["Jump", "Space"], ["Slide", "C"], ["Reset if stuck", "K"]]],
+  ["Get around", [["Enter or exit door", "B"], ["Ride", "E"], ["Drone", "P"], ["First person", "V"]]],
+  ["World", [["Open map", "M"], ["Landmark log", "L"], ["Speedrun", "T"], ["Squirrel hunt", "G"], ["Snowballs", "H"]]],
+];
 
 // Order, copy, and whether each toy has a rebindable key. Ledge grab ignores the master switch.
 const TOY_ROWS: readonly { toy: FunToy; name: string; desc: string; hasKey: boolean }[] = [
@@ -20,9 +39,11 @@ const TOY_ROWS: readonly { toy: FunToy; name: string; desc: string; hasKey: bool
   { toy: "wallRun", name: "Wall run", desc: "hold beside a wall in the air; jump to kick off", hasKey: true },
   { toy: "doubleJump", name: "Double jump", desc: "jump again in the air", hasKey: false },
   { toy: "glider", name: "Glider", desc: "press in the air to open or stow", hasKey: true },
-  { toy: "ledgeGrab", name: "Ledge grab", desc: "catch edges automatically; let go with", hasKey: true },
+  { toy: "ledgeGrab", name: "Ledge grab", desc: "catch edges automatically; jump climbs up", hasKey: true },
   { toy: "charge", name: "Charge jump", desc: "hold on the ground, release to launch", hasKey: true },
 ];
+
+const css = (c: RGB): string => `rgb(${c.map((v) => Math.round(v * 255)).join(",")})`;
 
 // Pure fun-settings edits. Each returns a new object and never mutates its input.
 export const applyToggle = (f: FunSettings, what: FunToy | "enabled", on: boolean): FunSettings =>
@@ -30,19 +51,31 @@ export const applyToggle = (f: FunSettings, what: FunToy | "enabled", on: boolea
 export const setKey = (f: FunSettings, toy: FunToy, code: string | null): FunSettings => ({ ...f, keys: { ...f.keys, [toy]: code } });
 export const resetKeys = (f: FunSettings): FunSettings => ({ ...f, keys: defaultFun().keys });
 
-// Pause menu, settings, landmark log, credits. Esc opens and backs out, L toggles the log.
+// Title screen, settings panel, map, character screen, landmark log, credits. Esc opens and backs out, L toggles the log, M the map.
 export class Menus implements System {
   readonly runWhenPaused = true;
   private lockOpenedAt = -1e9;
   private readonly root = el("div", "u-screen", "", uiRoot());
   private screen: Screen = "none";
+  private back: Screen = "settings"; // where sub screens return to
+  private inTitle = true; // the title and its sub screens leave the world running behind them
   private readonly found: Set<string>;
   private tab: Tab = "controls";
   private stopCapture: (() => void) | null = null;
+  private look: Look;
 
-  constructor(private readonly events: EventBus, private readonly save: SaveData, private readonly canvas: HTMLCanvasElement) {
+  constructor(private readonly events: EventBus, private readonly save: SaveData, private readonly canvas: HTMLCanvasElement, private readonly host: MenuHost) {
     this.found = new Set(save.discovered);
+    this.look = normalizeLook(save.look);
     this.root.hidden = true;
+    document.body.classList.add("is-title"); // keep the HUD off until the title is dismissed, loading screen included
+    host.backdrop(true);
+    host.look(this.look);
+    // The title waits for the loading screen so it never covers the progress bar.
+    events.on("loadProgress", ({ done, total }) => { if (total > 0 && done >= total && this.screen === "none" && this.inTitle) this.show("title"); });
+    events.on("openScreen", ({ screen }) => { if (this.screen === "none") this.show(screen); else if (screen === "settings" && this.screen === "settings") this.resume(); });
+    // A click anywhere outside the settings panel (the game view, the gear) resumes.
+    this.root.addEventListener("click", (e) => { if (this.screen === "settings" && e.target === this.root) this.resume(); });
     events.on("landmarkFound", ({ id }) => {
       if (this.found.has(id)) return;
       this.found.add(id);
@@ -50,98 +83,217 @@ export class Menus implements System {
       writeSave(save);
       if (this.screen === "log") this.show("log");
     });
-    // Browsers swallow Esc while pointer-locked and just release the lock, so open the pause menu on release.
+    // Browsers swallow Esc while pointer-locked and just release the lock, so open settings on release.
     document.addEventListener("pointerlockchange", () => {
-      if (!document.pointerLockElement && this.screen === "none") { this.lockOpenedAt = performance.now(); this.show("pause"); }
+      if (!document.pointerLockElement && this.screen === "none") { this.lockOpenedAt = performance.now(); this.show("settings"); }
     });
     window.addEventListener("keydown", (e) => {
-      if (e.repeat) return;
+      if (e.repeat || this.screen === "title" || (this.inTitle && this.screen === "none")) return;
       if (e.code === "Escape" && performance.now() - this.lockOpenedAt < 100) return; // same Esc press already handled
-      if (e.code === "Escape") this.show(this.screen === "none" ? "pause" : this.screen === "pause" ? "none" : "pause");
+      if (e.code === "Escape") this.show(this.screen === "none" ? "settings" : this.screen === "settings" ? "none" : this.back);
+      else if (this.inTitle) return; // L and M only work in the world
       else if (e.code === "KeyL") this.show(this.screen === "log" ? "none" : "log");
+      else if (e.code === "KeyM") this.show(this.screen === "map" ? "none" : "map");
     });
   }
 
-  get paused(): boolean { return this.screen !== "none"; }
+  // The settings panel leaves the world running; the full screen panels (map, character, log, credits) freeze it.
+  get paused(): boolean { return this.screen !== "none" && this.screen !== "settings" && !this.inTitle; }
 
   private show(next: Screen): void {
     const was = this.paused;
     this.stopCapture?.();
+    const sub = (x: Screen) => x === "map" || x === "character" || x === "log" || x === "credits";
+    if (sub(next) && !sub(this.screen)) this.back = this.inTitle ? "title" : "settings"; // remember where Back goes
     this.screen = next;
     this.root.hidden = next === "none";
+    this.root.className = `u-screen s-${next}`;
+    document.body.classList.toggle("is-title", this.inTitle && next !== "none");
     this.root.replaceChildren();
     if (next !== "none") this.root.appendChild(this.build(next));
     if (was !== this.paused) this.events.emit("pauseChanged", { paused: this.paused });
   }
 
+  private resume(): void {
+    this.show("none");
+    void this.canvas.requestPointerLock();
+  }
+
+  // Leaves the title for the world. Called from a click, which is the gesture pointer lock needs.
+  private play(): void {
+    this.inTitle = false;
+    this.host.backdrop(false);
+    this.show("none");
+    void this.canvas.requestPointerLock();
+  }
+
+  private btn(parent: HTMLElement, text: string, on: () => void, cls = ""): HTMLButtonElement {
+    const b = el("button", `u-btn ${cls}`.trim(), text, parent);
+    b.onclick = on;
+    return b;
+  }
+
   private build(s: Exclude<Screen, "none">): HTMLElement {
+    if (s === "title") return this.titleScreen();
+    if (s === "settings") return this.settingsPanel();
+    if (s === "map") return this.mapScreen();
+    if (s === "character") return this.characterScreen();
     const card = el("div", "u-panel u-card");
-    const btn = (text: string, to: Screen) => {
-      const b = el("button", "u-btn", text, card);
-      b.onclick = () => this.show(to);
-      return b;
-    };
-    if (s === "pause") {
-      el("div", "u-lbl", "Paused", card);
-      const resume = btn("Resume", "none");
-      resume.autofocus = true;
-      resume.addEventListener("click", () => void this.canvas.requestPointerLock()); // click is the user gesture it needs
-      btn("Landmark log", "log"); btn("Settings", "settings"); btn("Credits", "credits");
-      el("div", "u-lbl", "Esc to resume", card).style.marginTop = "12px";
-    } else if (s === "settings") {
-      el("div", "u-lbl u-head", "Settings", card);
-      const tabs = el("div", "u-tabs", "", card);
-      for (const [id, label] of TABS) {
-        const t = el("button", "u-tab", label, tabs);
-        t.setAttribute("aria-pressed", String(id === this.tab));
-        t.onclick = () => { this.tab = id; this.show("settings"); };
-      }
-      if (this.tab === "controls") {
-        this.slider(card, "Look sensitivity", this.save.settings.sensitivity, CONFIG.ui.sensitivityRange, 0.05, (v) => { this.save.settings.sensitivity = v; });
-        this.slider(card, "Volume", this.save.settings.volume, CONFIG.ui.volumeRange, 0.05, (v) => { this.save.settings.volume = v; });
-        const row = el("div", "u-row", "", card);
-        el("span", "", "First person by default", row);
-        const cb = el("input", "", "", row);
-        cb.type = "checkbox"; cb.checked = this.save.settings.firstPerson;
-        cb.onchange = () => { this.save.settings.firstPerson = cb.checked; this.commit(); };
-      } else if (this.tab === "display") {
-        this.slider(card, "Resolution", this.save.settings.resolution ?? (CONFIG.pixel.enabled ? 1 / CONFIG.pixel.level : 1), CONFIG.ui.resolutionRange, 0.05, (v) => { this.save.settings.resolution = v; });
-        const q = el("div", "u-row", "", card);
-        el("span", "", "Quality (shadows and crowd apply on reload)", q);
-        const sel = el("select", "", "", q);
-        for (const t of TIERS) { const o = el("option", "", t, sel); o.value = t; }
-        sel.value = resolveTier(this.save.settings.quality);
-        sel.onchange = () => { this.save.settings.quality = sel.value as Tier; this.commit(); };
-      } else this.funTab(card);
-      if (this.tab !== "fun") btn("Back", "pause");
-    } else if (s === "log") {
-      el("div", "u-lbl", `Landmark log · ${this.found.size} / ${LANDMARKS.length}`, card);
+    if (s === "log") {
+      el("div", "u-lbl u-head", `Landmark log · ${this.found.size} / ${LANDMARKS.length}`, card);
       for (const l of LANDMARKS) {
         const got = this.found.has(l.id);
         const row = el("div", "u-row", "", card);
         const left = el("div", "", "", row);
         el("div", "u-val", got ? l.name : "???", left);
-        if (got && l.fact) el("div", "", l.fact, left);
+        if (got && l.fact) el("div", "u-sub", l.fact, left);
         el("span", got ? "u-found" : "u-lost", got ? "Found" : "Undiscovered", row);
       }
-      btn("Back", "pause");
     } else {
-      el("div", "u-lbl", "Credits", card);
+      el("div", "u-lbl u-head", "Credits", card);
       el("div", "u-credits", credits, card);
-      btn("Back", "pause");
     }
+    this.btn(card, "BACK", () => this.show(this.back));
     return card;
+  }
+
+  private titleScreen(): HTMLElement {
+    const box = el("div", "u-title-box");
+    const mid = el("div", "u-title-mid", "", box);
+    el("h1", "u-title", "VANDY GAME", mid);
+    const menu = el("div", "u-menu", "", mid);
+    this.btn(menu, "PLAY", () => this.play(), "primary");
+    this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.front(true); this.show("character"); });
+    this.btn(menu, "EXPLORE THE WORLD", () => this.show("map"));
+    el("div", "u-corner-l", "KIRKLAND HALL · CENTRAL CAMPUS", box);
+    el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
+    return box;
+  }
+
+  private settingsPanel(): HTMLElement {
+    const card = el("div", "u-panel u-side");
+    card.style.setProperty("--panel-w", `${CONFIG.ui.settingsPanelPx}px`);
+    const head = el("div", "u-headrow", "", card);
+    el("div", "u-lbl u-head", "SETTINGS", head);
+    const credit = el("button", "u-link", "CREDITS", head);
+    credit.onclick = () => this.show("credits");
+    const tabs = el("div", "u-tabs", "", card);
+    for (const [id, label] of TABS) {
+      const t = el("button", "u-tab", label, tabs);
+      t.setAttribute("aria-pressed", String(id === this.tab));
+      t.onclick = () => { this.tab = id; this.show("settings"); };
+    }
+    const body = el("div", "u-body", "", card);
+    if (this.tab === "controls") this.controlsTab(body);
+    else if (this.tab === "display") this.displayTab(body);
+    else this.funTab(body);
+    const foot = el("div", "u-foot", "", card);
+    this.btn(foot, "CHARACTER", () => { this.host.front(true); this.show("character"); });
+    this.btn(foot, "LANDMARKS", () => this.show("log"));
+    this.btn(foot, "MAP", () => this.show("map"));
+    this.btn(foot, "MAIN MENU", () => { this.inTitle = true; this.host.backdrop(true); this.show("title"); });
+    this.btn(foot, "RESUME", () => this.resume(), "primary wide"); // the click is the user gesture pointer lock needs
+    return card;
+  }
+
+  private controlsTab(body: HTMLElement): void {
+    this.slider(body, "Look sensitivity", this.save.settings.sensitivity, CONFIG.ui.sensitivityRange, 0.05, (v) => { this.save.settings.sensitivity = v; });
+    this.slider(body, "Volume", this.save.settings.volume, CONFIG.ui.volumeRange, 0.05, (v) => { this.save.settings.volume = v; });
+    for (const [title, rows] of KEYS) {
+      el("div", "u-lbl u-sect", title, body);
+      for (const [name, key] of rows) { const r = el("div", "u-krow", "", body); el("span", "", name, r); el("span", "u-kbd", key, r); }
+    }
+  }
+
+  private displayTab(body: HTMLElement): void {
+    const sel = (label: string, opts: readonly (readonly [string, string])[], value: string, set: (v: string) => void) => {
+      const r = el("div", "u-krow", "", body);
+      el("span", "", label, r);
+      const s = el("select", "u-select", "", r);
+      for (const [v, t] of opts) { const o = el("option", "", t, s); o.value = v; }
+      s.value = value; s.onchange = () => { set(s.value); this.commit(); };
+    };
+    sel("View", [["third", "Third person"], ["first", "First person"]], this.save.settings.firstPerson ? "first" : "third", (v) => { this.save.settings.firstPerson = v === "first"; });
+    sel("Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(this.save.settings.quality), (v) => { this.save.settings.quality = v as Tier; });
+    this.slider(body, "Resolution", this.save.settings.resolution ?? (CONFIG.pixel.enabled ? 1 / CONFIG.pixel.level : 1), CONFIG.ui.resolutionRange, 0.05, (v) => { this.save.settings.resolution = v; });
+    const row = (label: string, on: boolean, set: (on: boolean) => void) => { const r = el("div", "u-krow", "", body); el("span", "", label, r); this.pill(r, label, on, (v) => { set(v); this.commit(); }); };
+    row("Show FPS", this.save.settings.showFps !== false, (v) => { this.save.settings.showFps = v; });
+    row("Minimap north-up", this.save.settings.northUp === true, (v) => { this.save.settings.northUp = v; });
+    el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
+  }
+
+  private mapScreen(): HTMLElement {
+    const card = el("div", "u-panel u-mapcard");
+    const info = this.host.map();
+    if (!info) { el("div", "u-sub", "The map is still loading.", card); this.btn(card, "CLOSE", () => this.show(this.back)); return card; }
+    let pick: MapPick | null = null;
+    const caption = el("div", "u-cap", "Tap the map to drop a marker", card);
+    const go = el("button", "u-btn primary", "TELEPORT", card);
+    go.disabled = true;
+    const view = buildWorldMap(info.data, this.host.pose(), (p, why) => {
+      pick = p; go.disabled = !p;
+      caption.textContent = p ? (p.label ?? "Marker dropped") : (why ?? "Tap the map to drop a marker");
+    }, info.available);
+    card.insertBefore(view, caption);
+    const row = el("div", "u-foot", "", card);
+    row.append(go);
+    this.btn(row, "CLOSE", () => this.show(this.back));
+    go.onclick = () => {
+      if (!pick) return;
+      const why = this.host.teleport(pick.x, pick.z);
+      if (why) { caption.textContent = why; return; }
+      if (this.inTitle) this.play(); else { this.show("none"); void this.canvas.requestPointerLock(); }
+    };
+    return card;
+  }
+
+  private characterScreen(): HTMLElement {
+    const card = el("div", "u-panel u-char");
+    el("div", "u-lbl u-head", "CHARACTER", card);
+    const apply = (patch: Partial<Look>) => {
+      this.look = { ...this.look, ...patch };
+      this.save.look = this.look; writeSave(this.save); this.host.look(this.look);
+      this.show("character"); // rebuild so the selected states update
+    };
+    const seg = (title: string, opts: readonly (readonly [string, boolean])[], onPick: (v: boolean) => void) => {
+      el("div", "u-lbl u-sect", title, card);
+      const r = el("div", "u-seg", "", card);
+      for (const [t, on] of opts) { const b = this.btn(r, t, () => onPick(t === opts[0]![0])); b.setAttribute("aria-pressed", String(on)); }
+    };
+    seg("BODY", [["MALE", !this.look.female], ["FEMALE", this.look.female]], (first) => apply({ female: !first }));
+    seg("TOP", [["HOODIE", this.look.hoodie], ["T-SHIRT", !this.look.hoodie]], (first) => apply({ hoodie: first }));
+    const swatches = (title: string, list: readonly RGB[], cur: number, key: "hair" | "cloth") => {
+      el("div", "u-lbl u-sect", title, card);
+      const r = el("div", "u-swatches", "", card);
+      list.forEach((c, i) => {
+        const b = el("button", "u-swatch", "", r);
+        b.style.background = css(c); b.setAttribute("aria-label", `${title.toLowerCase()} ${i + 1}`); b.setAttribute("aria-pressed", String(i === cur));
+        b.onclick = () => apply({ [key]: i });
+      });
+    };
+    swatches("HAIR", HAIR_COLORS, this.look.hair, "hair");
+    swatches("CLOTHING", CLOTH_COLORS, this.look.cloth, "cloth");
+    const foot = el("div", "u-foot", "", card);
+    this.btn(foot, "RESET", () => apply(defaultLook()));
+    this.btn(foot, "DONE", () => {
+      this.host.front(false);
+      if (this.inTitle) this.host.backdrop(true);
+      this.show(this.back);
+    }, "primary");
+    return card;
+  }
+
+  private pill(parent: HTMLElement, label: string, on: boolean, set: (on: boolean) => void): void {
+    const b = el("button", "u-pill", "", parent);
+    b.setAttribute("role", "switch"); b.setAttribute("aria-label", label); b.setAttribute("aria-pressed", String(on));
+    b.onclick = () => { const next = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(next)); set(next); };
   }
 
   private funTab(card: HTMLElement): void {
     const wrap = el("div", "u-fun", "", card);
     wrap.classList.toggle("off", !funSettings(this.save).enabled);
     const edit = (fn: (f: FunSettings) => FunSettings) => { this.save.settings.fun = fn(funSettings(this.save)); this.commit(); };
-    const pill = (parent: HTMLElement, label: string, on: boolean, set: (on: boolean) => void) => {
-      const b = el("button", "u-pill", "", parent);
-      b.setAttribute("role", "switch"); b.setAttribute("aria-label", label); b.setAttribute("aria-pressed", String(on));
-      b.onclick = () => { const next = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(next)); set(next); };
-    };
+    const pill = (parent: HTMLElement, label: string, on: boolean, set: (on: boolean) => void) => this.pill(parent, label, on, set);
     const head = el("div", "u-fun-head", "", wrap);
     const titles = el("div", "", "", head);
     el("div", "u-val", "FUN MODE", titles);
@@ -158,9 +310,7 @@ export class Menus implements System {
       const kb = el("button", "u-kbd u-keybtn", cur(), row);
       kb.onclick = () => this.capture(kb, (code) => edit((f) => setKey(f, toy, code)), cur);
     }
-    const foot = el("div", "u-foot", "", wrap);
-    el("button", "u-btn", "RESET KEYS", foot).onclick = () => { edit(resetKeys); this.show("settings"); };
-    el("button", "u-btn", "RESUME", foot).onclick = () => { this.show("none"); void this.canvas.requestPointerLock(); };
+    this.btn(wrap, "RESET KEYS", () => { edit(resetKeys); this.show("settings"); });
   }
 
   // Capture-phase listeners swallow the next key or left click so Esc and L never reach the menu handler.

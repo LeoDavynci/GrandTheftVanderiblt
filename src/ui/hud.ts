@@ -2,71 +2,85 @@ import "./ui.css";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
+import type { SaveData } from "../core/save";
 import { el, uiRoot } from "./dom";
 import { formatClock } from "./format";
+import { Minimap, type MapPose } from "./mapView";
 
-// In-game HUD. Purely reactive: it only listens to the event bus and never reads game state.
+export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string }
+
+// In-game HUD: minimap and place name top left, clock and weather top center, fps and settings button top right, hint bottom center.
+// Reactive: it listens to the event bus and only polls the small getters it is handed.
 export class Hud implements System {
   readonly runWhenPaused = true;
-  private readonly root = el("div", "", "", uiRoot());
-  private readonly mode = el("div", "u-val", "STUDENT");
-  private readonly clock = el("div", "u-lbl", "");
-  private readonly status = el("div", "u-lbl", "");
+  private readonly root = el("div", "u-hud", "", uiRoot());
+  readonly minimap: Minimap;
+  private readonly clock = el("div", "u-clock");
+  private readonly weather = el("div", "u-clock-sub");
+  private readonly status = el("div", "u-pill-note");
   private readonly ring = el("div", "u-ring");
   private readonly toast = el("div", "u-panel u-abs u-toast out");
+  private readonly fps = el("div", "u-fps");
+  private readonly hint = el("div", "u-hint");
   private toastLeft = 0;
-  private readonly fps = el("div", "u-val", "-- fps");
   private fpsAvg = 60;
+  private weatherT = 0;
   private offs: Array<() => void> = [];
 
-  constructor(events: EventBus) {
-    const box = (css: string, ...kids: HTMLElement[]) => {
-      const p = el("div", "u-panel u-abs", "", this.root);
-      p.style.cssText = css;
-      kids.forEach((k) => p.appendChild(k));
-      return p;
-    };
-    box("top:16px;left:16px", el("div", "u-lbl", "Mode"), this.mode);
-    box("top:16px;left:50%;transform:translateX(-50%)", this.clock);
-    const statusBox = box("top:64px;left:50%;transform:translateX(-50%)", this.status);
-    statusBox.hidden = true;
-    box("bottom:16px;left:16px", el("div", "u-lbl", "Controls"), el("div", "", "WASD move  Shift sprint  V view  B door  E ride  C slide  T speedrun  G hunt  H snowballs  Esc menu  L log"));
-    box("bottom:16px;right:16px", this.fps);
-    const doorHint = box("bottom:72px;left:50%;transform:translateX(-50%)", el("div", "u-lbl"));
-    doorHint.hidden = true;
+  constructor(events: EventBus, private opts: HudOptions) {
+    this.minimap = new Minimap(this.root, opts.pose, () => opts.settings.northUp ?? false);
+    const top = el("div", "u-top", "", this.root);
+    top.append(this.clock, this.weather);
+    this.status.hidden = true;
+    this.root.appendChild(this.status);
+    const right = el("div", "u-topright", "", this.root);
+    right.appendChild(this.fps);
+    const gear = el("button", "u-gear", "", right);
+    gear.setAttribute("aria-label", "Settings");
+    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"); // built by hand, the repo never uses innerHTML
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("width", "20"); svg.setAttribute("height", "20");
+    svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "1.5"); svg.setAttribute("stroke-linecap", "round");
+    const hub = document.createElementNS(NS, "circle"), rim = document.createElementNS(NS, "path");
+    hub.setAttribute("cx", "12"); hub.setAttribute("cy", "12"); hub.setAttribute("r", "3");
+    rim.setAttribute("d", "M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z");
+    svg.append(hub, rim); gear.appendChild(svg);
+    gear.onclick = () => events.emit("openScreen", { screen: "settings" });
+
+    this.hint.textContent = "ESC  SETTINGS    M  MAP";
+    this.root.appendChild(this.hint);
+    el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", this.root);
 
     const ringBox = el("div", "u-abs", "", this.root);
-    ringBox.style.cssText = "left:50%;top:46%;transform:translate(-50%,-50%)";
+    ringBox.style.cssText = "left:50%;top:46%;transform:translate(-50%,-50%);text-align:center";
     el("b", "", "E", this.ring);
     ringBox.append(this.ring, el("div", "u-lbl", "Hijacking"));
     ringBox.hidden = true;
-
-    this.toast.style.cssText = "bottom:72px;right:16px;max-width:300px";
+    this.toast.style.cssText = "bottom:64px;right:16px;max-width:300px";
     this.root.appendChild(this.toast);
 
     this.clock.textContent = formatClock(CONFIG.time.startHour);
+    this.fps.hidden = opts.settings.showFps === false;
     this.offs.push(
-      events.on("modeChanged", ({ mode }) => { this.mode.textContent = mode.toUpperCase(); }),
       events.on("timeChanged", ({ hour }) => { this.clock.textContent = formatClock(hour); }),
-      events.on("hijackProgress", ({ t }) => {
-        ringBox.hidden = !(t > 0);
-        this.ring.style.setProperty("--t", String(Math.min(1, t)));
-      }),
+      events.on("hijackProgress", ({ t }) => { ringBox.hidden = !(t > 0); this.ring.style.setProperty("--t", String(Math.min(1, t))); }),
       events.on("landmarkFound", ({ name }) => this.showToast("New landmark", name, "Open the log with L.")),
       events.on("toast", ({ title, body }) => this.showToast(title, body, "")),
-      events.on("modeStatus", ({ text }) => { this.status.textContent = text; statusBox.hidden = text === ""; }),
-      events.on("doorPrompt", ({ text }) => { doorHint.firstElementChild!.textContent = text; doorHint.hidden = !text; }),
+      events.on("modeStatus", ({ text }) => { this.status.textContent = text; this.status.hidden = text === ""; }),
+      events.on("doorPrompt", ({ text }) => { this.hint.textContent = text || "ESC  SETTINGS    M  MAP"; }),
+      events.on("settingsChanged", (s) => { this.fps.hidden = s.showFps === false; }),
     );
   }
 
   private showToast(title: string, body: string, hint: string): void {
-    this.toast.replaceChildren(el("div", "u-lbl", title), el("div", "u-val", body), el("div", "", hint));
+    this.toast.replaceChildren(el("div", "u-lbl", title), el("div", "u-val", body), el("div", "u-sub", hint));
     this.toast.classList.remove("out");
     this.toastLeft = CONFIG.ui.toastSec;
   }
 
   update(dt: number): void {
-    if (dt > 0) { this.fpsAvg += (1 / dt - this.fpsAvg) * 0.05; this.fps.textContent = `${Math.round(this.fpsAvg)} fps`; } // smoothed so the number is readable
+    this.minimap.update();
+    if (dt > 0) { this.fpsAvg += (1 / dt - this.fpsAvg) * 0.05; if (!this.fps.hidden) this.fps.textContent = `${Math.round(this.fpsAvg)} fps · ${(dt * 1000).toFixed(1)} ms`; }
+    if ((this.weatherT -= dt) <= 0) { this.weatherT = 1; this.weather.textContent = this.opts.weather().toUpperCase(); }
     if (this.toastLeft > 0 && (this.toastLeft -= dt) <= 0) this.toast.classList.add("out");
   }
 

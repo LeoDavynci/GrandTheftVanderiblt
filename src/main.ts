@@ -6,6 +6,7 @@ import { CONFIG } from "./core/config";
 import { Game } from "./core/game";
 import { Input } from "./core/input";
 import { Walker } from "./player/walker";
+import { chunkAvailable } from "./ui/mapMath";
 import { SafeGround } from "./systems/safeGround";
 import { BuildingAccess } from "./systems/buildingAccess";
 import { SoloModes } from "./systems/soloModes";
@@ -34,7 +35,9 @@ import { funSettings, loadSave } from "./core/save";
 import { Hud } from "./ui/hud";
 import { Crosshair } from "./ui/crosshair";
 import { LoadingScreen } from "./ui/loading";
-import { Menus } from "./ui/menus";
+import { Menus, type MenuHost } from "./ui/menus";
+import { Backdrop } from "./ui/backdrop";
+import { MapData } from "./ui/mapView";
 import { LandmarkDiscovery } from "./systems/landmarks";
 import { TimeOfDay } from "./systems/timeOfDay";
 
@@ -60,11 +63,35 @@ game.add(new DebugOverlay(game.engine, scene, input, game.events, {
 }));
 if (import.meta.env.DEV) Object.assign(window, { game, walker, streamerStats: () => streamer && { loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs } }); // console debugging only
 new LoadingScreen(game.events);
-game.add(new Hud(game.events));
-game.add(new Crosshair(() => walker.webAim));
-const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events));
 const save = loadSave();
-game.add(new Menus(game.events, save, canvas));
+const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind }));
+game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
+const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events));
+let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
+let mapInfo: ReturnType<MenuHost["map"]> = null;
+const backdrop = game.add(new Backdrop(walker, SPAWN, (x, z) => groundAt(x, z)));
+game.add(new Menus(game.events, save, canvas, {
+  backdrop: (on) => (on ? backdrop.start() : backdrop.stop()),
+  front: (on) => {
+    if (on && backdrop.active) { backdrop.hold(); walker.placeAt(SPAWN.x, groundAt(SPAWN.x, SPAWN.z), SPAWN.z, 0); }
+    walker.showFront(on);
+  },
+  look: (l) => walker.setLook(l),
+  map: () => mapInfo,
+  pose: () => walker.pose,
+  teleport: (x, z) => {
+    if (walker.indoors) return "Step outside first";
+    walker.placeAt(x, groundAt(x, z) + 0.3, z, walker.pose.yaw);
+    return null;
+  },
+}));
+game.add({ // K: reset when stuck, to the closest open ground
+  update: () => {
+    if (!input.pressed("KeyK") || walker.indoors) return;
+    const p = walker.body.position, spot = mapInfo?.data.landing(p.x, p.z, (x, z) => chunkAvailable(mapInfo!.available, x, z)) ?? { x: p.x, z: p.z };
+    walker.placeAt(spot.x, groundAt(spot.x, spot.z) + 0.3, spot.z, walker.pose.yaw);
+  },
+});
 const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
 game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
 const time = game.add(new TimeOfDay(game.events, save.timeOfDay));
@@ -90,6 +117,7 @@ game.events.emit("loadProgress", { done: 0, total: 1 });
 // Terrain first, so paths and trees can be draped on it. Without a baked terrain everything stays on the flat placeholder.
 void loadTerrain(scene).then((terrain) => {
   const heightAt = terrain?.heightAt;
+  if (heightAt) groundAt = heightAt;
   if (import.meta.env.DEV) Object.assign(window, { heightAt: heightAt ?? (() => 0) }); // screenshot harness places cameras relative to ground
   if (terrain) {
     // Stream terrain meshes by distance. The first ring is built now so there is ground under the player on frame one.
@@ -99,6 +127,7 @@ void loadTerrain(scene).then((terrain) => {
     ground.dispose();
     game.add(new SafeGround(walker, terrain.available, terrain.heightAt));
     walker.body.position.y += terrain.heightAt(SPAWN.x, SPAWN.z); // lift spawn onto the terrain
+    void MapData.load(terrain.available).then((d) => { if (d) { mapInfo = { data: d, available: terrain.available }; hud.minimap.setData(d); } });
   }
   game.add(new SnowFight(scene, game.events, input, walker, save, heightAt ?? (() => 0)));
   game.add(new Drone(scene, game.events, input, walker, heightAt ?? (() => 0)));

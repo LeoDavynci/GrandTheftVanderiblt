@@ -40,16 +40,27 @@ export function wallKickVelocity(nx: number, nz: number): { vx: number; vy: numb
 
 export interface V3 { x: number; y: number; z: number }
 
+/** A web hit level with the player, lower, or only slightly above (up to zipMaxAboveFeet) is a zip: a forward boost with lift. Taller and within swing range is a swing; taller but farther than that is still a zip (boost toward it). */
+export const webKind = (hitY: number, feetY: number, dist: number): "zip" | "swing" => (hitY - feetY > FM.swing.zipMaxAboveFeet && dist <= FM.swing.range ? "swing" : "zip");
+
+/** Zip velocity from the chest toward a target (zipSpeed along the aim), never steeper than zipMaxDive downward so a zip at the ground skims instead of diving, plus zipLift upward. */
+export function zipVelocity(from: V3, to: V3): V3 {
+  const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z, h = Math.hypot(dx, dz) || 1e-6;
+  const ny = Math.min(Math.max(dy / h, -FM.swing.zipMaxDive), FM.swing.zipMaxClimb); // slope as rise over run, then renormalised
+  const l = Math.hypot(1, ny), k = FM.swing.zipSpeed / l;
+  return { x: (dx / h) * k, y: ny * k + FM.swing.zipLift, z: (dz / h) * k };
+}
+
 /** A swing anchor must be within range of the player, high enough above the feet, and not face up like a floor (terrain, ground). */
 export function swingAnchorOk(hitY: number, feetY: number, ny: number, dist: number): boolean {
   return dist <= FM.swing.range && hitY - feetY >= FM.swing.minAnchorHeightAboveFeet && Math.abs(ny) <= FM.swing.floorNy;
 }
 
 /** Inelastic rope: past len, pull the point back onto the sphere and drop the outward radial velocity. Slack rope changes nothing. */
-export function ropeConstrain(p: V3, v: V3, a: V3, len: number): { p: V3; v: V3 } {
+export function ropeConstrain(p: V3, v: V3, a: V3, len: number, bounce = 0): { p: V3; v: V3 } {
   const dx = p.x - a.x, dy = p.y - a.y, dz = p.z - a.z, d = Math.hypot(dx, dy, dz);
   if (d <= len || d === 0) return { p, v };
-  const ux = dx / d, uy = dy / d, uz = dz / d, out = Math.max(v.x * ux + v.y * uy + v.z * uz, 0);
+  const ux = dx / d, uy = dy / d, uz = dz / d, out = Math.max(v.x * ux + v.y * uy + v.z * uz, 0) * (1 + bounce); // bounce > 0 springs part of the outward speed back in
   return {
     p: { x: a.x + ux * len, y: a.y + uy * len, z: a.z + uz * len },
     v: { x: v.x - ux * out, y: v.y - uy * out, z: v.z - uz * out },
@@ -76,7 +87,7 @@ export function swingStep(p: V3, v: V3, a: V3, len: number, target: number, stee
   const sp = Math.hypot(vx, vy, vz);
   if (sp > s.maxSpeed) { const k = s.maxSpeed / sp; vx *= k; vy *= k; vz *= k; }
   const nlen = Math.max(len - s.reelSpeed * dt, target);
-  return { ...ropeConstrain({ x: p.x + vx * dt, y: p.y + vy * dt, z: p.z + vz * dt }, { x: vx, y: vy, z: vz }, a, nlen), len: nlen };
+  return { ...ropeConstrain({ x: p.x + vx * dt, y: p.y + vy * dt, z: p.z + vz * dt }, { x: vx, y: vy, z: vz }, a, nlen, s.bounce), len: nlen };
 }
 
 /** Velocity on letting go: scaled up by releaseBoost. */
