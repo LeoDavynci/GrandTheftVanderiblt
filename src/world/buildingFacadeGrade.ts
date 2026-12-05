@@ -6,6 +6,7 @@ import type { HeightAt } from "./buildingBase";
 import { signedArea, tri, vert, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { doorOpening, openingStation, overlapsHeight, type FacadeOpening } from "./buildingFacadeOpenings";
+import { pointInRing } from "./buildingParts";
 
 const F = CONFIG.facade;
 
@@ -32,18 +33,22 @@ export function* terrainStations(a: Pt, b: Pt): Iterable<number> {
   }
 }
 
-/** The foundation follows grass and opt-in walkable decks. Trim, railings and window boxes do not affect it. */
+/** The foundation follows terrain, founded courtyard surfaces and opt-in walkable decks. */
 export function facadeGround(mass: Massing | undefined, baseY: number, heightAt: HeightAt): HeightAt {
   const decks = mass?.slabs?.filter((slab) => slab.facadeGrade && slab.y0 !== undefined) ?? [];
+  const courtSurfaces = mass?.pavements?.filter((surface) => surface.foundation === true) ?? [];
   return (x, z) => {
     const ground = terrainSurfaceAt(heightAt, x, z);
     let high = Number.isFinite(ground) ? ground : baseY;
-    if (decks.length) {
+    if (decks.length || courtSurfaces.length) {
       const [u, w] = toGrid(mass!.grid, x, z);
       for (const deck of decks) {
         if (u >= deck.u[0] && u <= deck.u[1] && w >= deck.w[0] && w <= deck.w[1]) {
           high = Math.max(high, baseY + deck.y0! + deck.h);
         }
+      }
+      for (const surface of courtSurfaces) {
+        if (pointInRing(u, w, surface.points)) high = Math.max(high, baseY + surface.y);
       }
     }
     return high;

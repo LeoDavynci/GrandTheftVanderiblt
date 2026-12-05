@@ -1,4 +1,4 @@
-import type { FeatureWindow, Massing, Pavement, Slab, Volume } from "./buildingSpecs";
+import type { FeatureWindow, Massing, Pavement, PavementTone, Slab, Volume } from "./buildingSpecs";
 import { KISSAM_FRONT_PAVING, KISSAM_FRONT_RAILS, KISSAM_FRONT_STAIR, KISSAM_GRID } from "./kissamFrontFit";
 
 // The plan's West End edge runs along u. Positive w points into campus.
@@ -31,7 +31,7 @@ function stone(u: Slab["u"], w: Slab["w"], y0: number, h: number): Slab {
   return { u, w, y0, h, tone: "stone" };
 }
 
-function paving(points: Pavement["points"], tone: Pavement["tone"] = "paving"): Pavement {
+function paving(points: Pavement["points"], tone: PavementTone = "paving"): Pavement {
   return { points, tone };
 }
 

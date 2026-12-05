@@ -45,9 +45,9 @@ The exterior reconstruction registers the six Vanderbilt plan sheets to the OSM 
 
 ## E. Bronson Ingram College
 
-The building fit uses the OpenStreetMap footprint and four court rings, a USGS roof grid for the main wings, and fresh Google Maps 3D and Street View captures for the exterior details. The full-return USGS surface shows the octagonal tower's rim near 33.7 m and the pinnacles near 34.6 m above the lowest footprint vertex. The tower's upper returns are missing from the building-class raster. They are distinct from the 30 to 31 m chimneys along the Kirkland flank.
+The December 5 reconstruction registers the supplied Hastings floor plans to the OpenStreetMap footprint and four courtyard rings. USGS roof elevations establish the main wings and octagonal belfry, whose rim and pinnacles are about 33.7 m and 34.6 m above the footprint datum. Google Maps 3D, dated Street View panoramas, and architectural photographs establish the exterior profiles and site approaches.
 
-Run the screenshot harness with `fit-ebi` for matched roof, plan and street views. The Kirkland Circle frames show the timber door and iron gate, their separate railed stairs, and the raised walkway beside them. Trees and glare obscure some of the low West End openings, and the older pedestrian panoramas inside the block predate the college. The third independent review scored 83.5/100. See the [EBI fit report](fit-reports/e-bronson-ingram-college.md) for the remaining differences and in-game checks.
+Run the screenshot harness with `fit-ebi` for the matched roof, street, vaulted passage, and courtyard views. The third independent review scored 90.55/100. Tree cover obscures the lower West End openings and parts of the Kirkland retaining edge. The entry checks and remaining estimates are in the [EBI fit report](fit-reports/e-bronson-ingram-college.md).
 
 ## Warren, Moore and Kissam
 

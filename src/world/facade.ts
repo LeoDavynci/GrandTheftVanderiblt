@@ -97,7 +97,7 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
   // Simple flat wall: one color, faint horizontal courses, no per-brick noise. The window cell tiles cleanly.
   ctx.fillStyle = css(pal.base);
   ctx.fillRect(0, 0, size, size);
-  if (!F.flat && (k.wall === "brick_rect" || k.wall === "brick_ebi")) { // flat style skips per-brick joints and uses the faint courses below
+  if (k.wall === "brick_ebi" || (!F.flat && k.wall === "brick_rect")) {
     const masonry = k.wall === "brick_ebi" ? F.ebiMasonry : F.alumniMasonry;
     const course = cell / masonry.courses, brick = cell / masonry.bricksPerBay;
     const joint = Math.max(1, course * masonry.mortarSize);

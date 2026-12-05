@@ -7,12 +7,33 @@ import { ZEPPOS } from "../../shared/zepposFit";
 import type { CoveredPassage, Massing } from "../../shared/buildingSpecs";
 import { appendBuildingGeometry } from "../../src/world/buildings";
 import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
+import { facadeGround } from "../../src/world/buildingFacadeGrade";
 import { emptyMesh } from "../../src/world/buildingGeometry";
 import { addPassage } from "../../src/world/buildingMasonry";
 import { addCoveredVault } from "../../src/world/buildingVault";
 import { stairProfile } from "../../src/world/buildingParts2";
 import { addHipRoof, addMassing, addSeamGableRoof, gridPoint, plazaRing, seamPanels, slabSpan, volumePlan, volumeRing } from "../../src/world/buildingMassing";
 import { CONFIG } from "../../src/core/config";
+
+it("uses the same finished courtyard grade for footing and wall clearance", () => {
+  const massing: Massing = {
+    grid: 58.9, volumes: [],
+    pavements: [
+      { points: [[0, 0], [8, 0], [8, 8], [0, 8]], y: 2, tone: "lawn", foundation: true },
+      { points: [[0, 3], [8, 3], [8, 5], [0, 5]], y: 2.05, tone: "patio", foundation: true },
+    ],
+  };
+  const baseY = -4;
+  const specs = new Map([["court", { id: "court", roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_red", massing }]]);
+  const floorAt = buildingWalkSurfaces([{ id: "court", footprint: [[0, 0]], height: 12 }], specs, () => baseY);
+  const wallGrade = facadeGround(massing, baseY, () => baseY);
+  for (const [w, y] of [[1, 2], [4, 2.05]] as const) {
+    const point = gridPoint(massing.grid, 4, w);
+    expect(floorAt(...point)).toBeCloseTo(baseY + y);
+    expect(wallGrade(...point)).toBeCloseTo(baseY + y);
+  }
+  expect(floorAt(...gridPoint(massing.grid, 9, 4))).toBe(-Infinity);
+});
 
 it("finds Carmichael’s finished courtyard, vault, ramp and stair surfaces in the rotated grid", () => {
   const fields = { id: "carmichael", roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_red" };
@@ -332,6 +353,30 @@ describe("massing facade openings", () => {
 });
 
 describe("covered passages", () => {
+  it("matches the stair treads and landings to the finished walk surface", () => {
+    const passage: CoveredPassage = {
+      u: [0, 12], w: [-1.8, 1.8], floor: [5.15, 4.76], top: 9.2, foundation: true,
+      mouth: { width: 2.7, spring: 2.43, height: 3.25 }, vault: { width: 3.05, spring: 2.47, height: 3.4 },
+      steps: { start: 9, tread: 0.32, risers: 3 }, bands: [], recesses: [],
+    };
+    const mesh = emptyMesh();
+    addCoveredVault(emptyMesh(), mesh, 90, passage, 0);
+    const massing: Massing = { grid: 90, volumes: [], passages: [passage] };
+    const specs = new Map([["vault", { id: "vault", roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_red", massing }]]);
+    const floorAt = buildingWalkSurfaces([{ id: "vault", footprint: [[0, 0]], height: 12 }], specs, () => 0);
+    for (const [x, y] of [[8.5, 5.15], [9.16, 5.02], [9.48, 4.89], [10.25, 4.76]] as const) {
+      const ray = new Ray(new Vector3(x, 6, 0), Vector3.Down());
+      let closest = Infinity;
+      for (let i = 0; i < mesh.indices.length; i += 3) {
+        const [a, b, c] = mesh.indices.slice(i, i + 3).map((j) => Vector3.FromArray(mesh.positions, j * 3));
+        const hit = ray.intersectsTriangle(a!, b!, c!);
+        if (hit) closest = Math.min(closest, hit.distance);
+      }
+      expect(6 - closest).toBeCloseTo(y);
+      expect(floorAt(x, 0)).toBeCloseTo(y);
+    }
+  });
+
   it("has a larger clear section between both mouths and opens each side wall to its recessed door", () => {
     const p: CoveredPassage = {
       u: [0, 12], w: [-3.5, 3.5], floor: [0, 0], top: 6,

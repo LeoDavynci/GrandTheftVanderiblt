@@ -78,9 +78,9 @@ export function addStoneRibs(mesh: MeshData, ring: readonly Pt[], bottom: number
 }
 
 /** Open passage under a raised wing with solid jambs and a pointed soffit. */
-export function addPassage(mesh: MeshData, grid: number, u: [number, number], w: [number, number], base: number, top: number, arcade = false, trim: number = arcade ? K.arcadeTrim : K.gateTrim, stone = false): void {
+export function addPassage(mesh: MeshData, grid: number, u: [number, number], w: [number, number], base: number, top: number, arcade = false, trim: number = arcade ? K.arcadeTrim : K.gateTrim, stone = false, cloister = false): void {
   const color = stone ? S.stone : S.brick;
-  const frameColor = stone ? S.white : S.stone;
+  const frameColor = stone && !cloister ? S.white : S.stone;
   const centerU = (u[0] + u[1]) / 2;
   const halfOpening = (u[1] - u[0]) * (arcade ? K.arcadeOpening : K.gateOpening) / 2;
   const left = centerU - halfOpening, right = centerU + halfOpening;
@@ -90,7 +90,7 @@ export function addPassage(mesh: MeshData, grid: number, u: [number, number], w:
     const [x, z] = gridPoint(grid, (lo + hi) / 2, (w[0] + w[1]) / 2);
     addBox(mesh, x, base, z, w[1] - w[0], top - base, hi - lo, grid * RAD, color);
   }
-  const springFraction = arcade ? K.arcadeSpring : K.archSpring;
+  const springFraction = cloister ? K.cloisterSpring : arcade ? K.arcadeSpring : K.archSpring;
   const spring = base + (top - base) * springFraction;
   const rise = (top - base) * (K.archTip - springFraction);
   // Two circular arcs meet at the center. A vertical tangent joins each jamb.

@@ -7,7 +7,8 @@ import { clipPolygonToChunk, polygonMesh, type Pt } from "./pathsGeometry";
 
 interface Pavers { length: number; width: number; variation: readonly number[] }
 
-export function pavementLift({ y, tone }: Pavement): number {
+export function pavementLift({ y, tone, foundation }: Pavement): number {
+  if (foundation) return 0;
   const { plazaLift, checkerH } = CONFIG.massing;
   return y === undefined ? plazaLift - (tone === "plaza" ? 0 : checkerH) : checkerH;
 }

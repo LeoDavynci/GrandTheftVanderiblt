@@ -1,5 +1,5 @@
 import { WEST_END_TOWER, WEST_END_TOWER_ACCESS, WEST_END_TOWER_SHOULDERS } from "./westEndTower";
-import type { Arcade, CoveredPassage, FeatureWindow, FittedDoor, Massing, Pavement, Slab, Volume } from "./buildingSpecs";
+import type { Arcade, CoveredPassage, FeatureWindow, FittedDoor, Massing, Pavement, PavementTone, Slab, Volume } from "./buildingSpecs";
 
 // The first-floor plot registers to the 25th Avenue wall, both courts and
 // the tower. Upper sheets locate the raised pavilion and the stepped bays.
@@ -61,7 +61,7 @@ const light = (u: number, w: number, y: number, width: number, height: number,
 const door = (u: number, w: number, y: number, axis: "u" | "w", flip = false, width = 2.05): FittedDoor =>
   ({ u, w, y, axis, flip, width, height: 3.05, arch: 0.66, pointed: true, glazed: true, hood: true });
 
-const paving = (points: Pavement["points"], tone: Pavement["tone"] = "flagstone"): Pavement => ({ points, tone });
+const paving = (points: Pavement["points"], tone: PavementTone = "flagstone"): Pavement => ({ points, tone });
 const deck = (u: Span, w: Span, top: number): Slab =>
   ({ u, w, y0: top - 0.15, h: 0.15, tone: "patio", facadeGrade: true });
 

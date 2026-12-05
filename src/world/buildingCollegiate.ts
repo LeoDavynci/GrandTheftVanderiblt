@@ -1,4 +1,4 @@
-// Collegiate Gothic trim, dormers and the open stone lantern over a fitted tower.
+// Collegiate Gothic windows, trim and dormers.
 import type { FeatureWindow, RothschildWindowProfile } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
@@ -84,17 +84,19 @@ export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number)
   return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns,
     profile: w.profile, lancets: w.lancets, clearGlass: w.clearGlass };
 }
-export function towerWindows(ring: Pt[], bottom: number, top: number): WindowFace[] {
+export function towerWindows(ring: Pt[], base: number): WindowFace[] {
   const windows: WindowFace[] = [];
-  const sign = Math.sign(signedArea(ring)), height = top - bottom, settings = C.tower;
+  const sign = Math.sign(signedArea(ring)), settings = C.tower;
   for (let i = 0; i < ring.length; i++) {
     const [x, z] = ring[i]!, [tx, tz] = ring[(i + 1) % ring.length]!;
     const dx = tx - x, dz = tz - z, length = Math.hypot(dx, dz);
-    const mid = { x: (x + tx) / 2, z: (z + tz) / 2, nx: sign * dz / length, nz: -sign * dx / length,
-      width: length * settings.lightWidth, trim: settings.trim };
-    const upper = height * (settings.upperTop - settings.upperSill);
-    windows.push({ ...mid, y: bottom + height * settings.upperSill, height: upper, arch: upper * settings.pointedRise });
-    windows.push({ ...mid, y: bottom + height * settings.lowerSill, height: height * (settings.lowerTop - settings.lowerSill) });
+    // The final chamfer turns into the 23rd Avenue wing. Fit its lights to the exposed part.
+    const { center, width } = i === ring.length - 1 ? settings.circleLight : { center: 0.5, width: settings.lightWidth };
+    const mid = { x: x + dx * center, z: z + dz * center, nx: sign * dz / length, nz: -sign * dx / length,
+      width: length * width, columns: 2, profile: "oriel" as const };
+    for (const [sill, head] of settings.lights) {
+      windows.push({ ...mid, y: base + sill, height: head - sill });
+    }
   }
   return windows;
 }
