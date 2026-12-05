@@ -32,6 +32,7 @@ import { loadAmbientLife } from "./systems/ambientLife";
 import { Crowd } from "./systems/crowd";
 import { funSettings, loadSave } from "./core/save";
 import { Hud } from "./ui/hud";
+import { Crosshair } from "./ui/crosshair";
 import { LoadingScreen } from "./ui/loading";
 import { Menus } from "./ui/menus";
 import { LandmarkDiscovery } from "./systems/landmarks";
@@ -60,6 +61,7 @@ game.add(new DebugOverlay(game.engine, scene, input, game.events, {
 if (import.meta.env.DEV) Object.assign(window, { game, walker, streamerStats: () => streamer && { loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs } }); // console debugging only
 new LoadingScreen(game.events);
 game.add(new Hud(game.events));
+game.add(new Crosshair(() => walker.webAim));
 const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events));
 const save = loadSave();
 game.add(new Menus(game.events, save, canvas));
