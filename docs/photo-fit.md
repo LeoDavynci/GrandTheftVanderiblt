@@ -53,6 +53,10 @@ The building fit uses the OpenStreetMap footprint and four court rings, a USGS r
 
 Run the screenshot harness with `fit-ebi` for matched roof, plan and street views. The Kirkland Circle frames show the timber door and iron gate, their separate railed stairs, and the raised walkway beside them. Trees and glare obscure some of the low West End openings, and the older pedestrian panoramas inside the block predate the college. The third independent review scored 83.5/100. See the [EBI fit report](fit-reports/e-bronson-ingram-college.md) for the remaining differences and in-game checks.
 
+## Ingram Commons
+
+The ten residence fits use the supplied floor plans, registered to the campus grid and the USGS roof envelope. The Commons Center uses the available exterior references and terrain data. The [Ingram Commons fit report](fit-reports/ingram-commons.md) records source coverage, measured and estimated details, and the visual and collision checks. Capture the district with the `fit-commons-` camera prefix.
+
 ## Campus-wide building pass
 
 Regenerate with `npm run build:lidar-massing`, followed by `npm run build:specs` and `npm run validate:buildings`. The mesh check calls the same geometry generator as chunk streaming for every record, using a level test surface. It checks spec IDs, finite vertices, mesh attributes and triangle indices. The `campus-fit-` camera views sample the merged result on the game terrain.
@@ -78,3 +82,8 @@ Memorial's arena roof uses joined slopes at its upturned ends and blank brick on
 The independent visual review found an overlap in Memorial's lower roof, uniform roof and wall materials where the references show differences, and a hospital camera that centered the clinic. The follow-up separates the overlapping roofs, adds panel seams, varies Stevenson and Owen's materials, and centers the hospital. A mesh regression test covers the zero-area faces the review found in the small pointed roof caps.
 
 Render the in-game sample with `node --import tsx tests/e2e/screenshots.ts main-fit --clean`. These views cover roof massing and courtyard openings. The photo set lacks enough matched street-level views to score complete buildings. The [coverage report](building-plan-coverage.md) lists the remaining large footprint fallbacks for the full map.
+
+
+## Wyatt Center and the Commons perimeter
+
+See the [Wyatt and Commons perimeter report](fit-reports/peabody-commons-followup.md) for the dome and portico refit, western Commons Center terrace, surrounding exterior changes, and matched in-game checks.

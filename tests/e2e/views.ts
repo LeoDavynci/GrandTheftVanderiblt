@@ -1,7 +1,70 @@
+import { gridPoint } from "../../shared/grid";
+
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number] }
 
+// Building centers and outward bearings in the individual Commons fit grids.
+const COMMONS: { slug: string; grid: number; u: number; w: number; bearing: number; span: number; height: number }[] = [
+  { slug: "west-house", grid: 6.1, u: -821, w: 375.44, bearing: 0, span: 56, height: 15 },
+  { slug: "north-house", grid: 6.9, u: -741, w: 385.4, bearing: 180, span: 56, height: 20 },
+  { slug: "east-house", grid: 6.1, u: -822, w: 498.72, bearing: 0, span: 56, height: 15 },
+  { slug: "gillette-house", grid: 7.2, u: -736, w: 512.8, bearing: 180, span: 58, height: 21 },
+  { slug: "memorial-house", grid: 6, u: -784.86, w: 541, bearing: -90, span: 38, height: 15 },
+  { slug: "hank-ingram-house", grid: 7.3, u: -754.95, w: 644.5, bearing: -90, span: 68, height: 24 },
+  { slug: "stambaugh-house", grid: 6.2, u: -819, w: 585.42, bearing: 0, span: 48, height: 21 },
+  { slug: "murray-house", grid: 7.9, u: -833.39, w: 652, bearing: -90, span: 46, height: 19 },
+  { slug: "crawford-house", grid: 6.1, u: -853.2, w: 544, bearing: 90, span: 46, height: 23 },
+  { slug: "sutherland-house", grid: 6.6, u: -880, w: 592, bearing: 0, span: 48, height: 20 },
+  { slug: "center", grid: 5.3, u: -668, w: 575, bearing: 180, span: 64, height: 22 },
+];
+
+function commonsViews(): View[] {
+  return COMMONS.flatMap(({ slug, grid, u, w, bearing, span, height }) => {
+    const [x, z] = gridPoint(grid, u, w);
+    const center = slug === "center";
+    const view = (angle: string, turn: number, distance: number, eye: number, aim: number, aimDistance = 0): View => {
+      const [dx, dz] = gridPoint(grid + bearing + turn, distance, 0);
+      const [tx, tz] = gridPoint(grid + bearing, aimDistance, 0);
+      return { name: `fit-commons-${slug}-${angle}`, pos: [x + dx, eye, z + dz], target: [x + tx, aim, z + tz] };
+    };
+    return [
+      view("front", 0, span * 0.94, 2.5, height * 0.4),
+      view("rear", 180, span * 0.94, 2.5, height * 0.4),
+      view("oblique", 38, span * 0.81, height * 1.46, height * 0.4),
+      view("rear-oblique", 222, span * 0.82, height * 1.58, height * 0.4),
+      view("top", 0, 0.8, span * 1.45, 0),
+      view("approach", 0, center ? 34 : 17, 2.0, 4.4, center ? 24 : 6.5),
+    ];
+  });
+}
+
+function peabodyView(name: string, grid: number, eye: [number, number, number], aim: [number, number, number]): View {
+  const point = ([u, w, y]: [number, number, number]): [number, number, number] => {
+    const [x, z] = gridPoint(grid, u, w);
+    return [x, y, z];
+  };
+  return { name: `fit-peabody-${name}`, pos: point(eye), target: point(aim) };
+}
+
 export const VIEWS: View[] = [
+  ...commonsViews(),
+  peabodyView("wyatt-mall", 6.4, [-786, 442, 3.5], [-845, 442, 12]),
+  peabodyView("wyatt-portico", 6.4, [-819, 421, 2.6], [-843, 442, 8.5]),
+  peabodyView("wyatt-annex", 6.4, [-895, 392, 3], [-881, 414, 5]),
+  peabodyView("deans-quad", 6.1, [-717, 595, 3.2], [-704, 620, 6]),
+  peabodyView("administration-mall", 5.8, [-656, 436, 3.3], [-651, 398, 7]),
+  peabodyView("payne-mall", 4.5, [-606, 419, 3.2], [-607, 456, 7]),
+  peabodyView("mayborn-connector", 5.5, [-584, 470, 9.4], [-566, 512, 6.5]),
+  peabodyView("wyatt-south", 6.4, [-926, 408, 22], [-878, 444, 11]),
+  peabodyView("commons-west", 5.3, [-686, 517, 3.1], [-656, 543, 8]),
+  peabodyView("commons-east-aerial", 5.3, [-650, 750, 100], [-650, 605, 6]),
+  peabodyView("hobbs-lawn", 6.1, [-660, 532, 2.8], [-696, 529, 8]),
+  peabodyView("jesup-mall", 4.9, [-695, 429, 2.6], [-710, 462, 7]),
+  peabodyView("cohen-mall", 5.7, [-728, 429, 2.6], [-703, 392, 7]),
+  peabodyView("library-mall", 4.8, [-641, 421, 2.6], [-603, 384, 7]),
+  { name: "fit-commons-west-house-loggia", pos: [318.95, 2.0, -864.39], target: [323.37, 2.6, -867.27] },
+  { name: "fit-commons-east-house-loggia", pos: [375.19, 2.0, -870.90], target: [370.47, 2.6, -872.96] },
+  { name: "fit-commons-district", pos: [647, 109, -996], target: [460, 4, -807] },
   { name: "in-tree-crown", pos: [-8, 11, -24], target: [-8, 11, 10] }, // camera inside a tree crown (dither check)
   { name: "aerial-campus", pos: [0, 420, -330], target: [0, 0, 0] }, // layout check against a map
   { name: "aerial-topdown", pos: [0, 600, -1], target: [0, 0, 0] },

@@ -53,7 +53,8 @@ export function addCylinder(m: MeshData, cx: number, y0: number, cz: number, r: 
   for (let i = 0; i < seg; i++) tri(m, top, tops[i]!, tops[(i + 1) % seg]!, [0, 1, 0]);
   for (let i = 0; i < seg; i++) {
     const a0 = ring[i]!, a1 = ring[(i + 1) % seg]!;
-    const nm: V = [Math.sin((a0 + a1) / 2), 0, Math.cos((a0 + a1) / 2)];
+    const mid = a0 + Math.PI / seg; // The last face crosses the 2π seam.
+    const nm: V = [Math.sin(mid), 0, Math.cos(mid)];
     const q = [[a0, y0], [a1, y0], [a1, y0 + h], [a0, y0 + h]].map(([a, y]) => vert(m, [cx + Math.sin(a!) * r, y!, cz + Math.cos(a!) * r], nm, [0, 0], c));
     tri(m, q[0]!, q[1]!, q[2]!, nm);
     tri(m, q[0]!, q[2]!, q[3]!, nm);
@@ -79,7 +80,7 @@ export function addPyramid(m: MeshData, cx: number, y0: number, cz: number, half
 }
 
 /** Spherical cap dome of base radius r and rise h. */
-export function addDome(m: MeshData, cx: number, y0: number, cz: number, r: number, h: number, c: Rgba, seg = 16, rings = 5): void {
+export function addDome(m: MeshData, cx: number, y0: number, cz: number, r: number, h: number, c: Rgba, seg = 16, rings = 5, cap?: { fraction: number; tone: Rgba }): void {
   const R = (r * r + h * h) / (2 * h); // sphere radius for this cap
   const cy = y0 + h - R;
   const maxPhi = Math.asin(Math.min(1, r / R));
@@ -89,8 +90,9 @@ export function addDome(m: MeshData, cx: number, y0: number, cz: number, r: numb
     return { p: [cx + nn[0] * R, cy + nn[1] * R, cz + nn[2] * R], n: nn };
   };
   for (let ri = 0; ri < rings; ri++) {
+    const tone = cap && ri < Math.round(rings * cap.fraction) ? cap.tone : c;
     for (let si = 0; si < seg; si++) {
-      const q = [at(ri, si), at(ri + 1, si), at(ri + 1, si + 1), at(ri, si + 1)].map((v) => ({ id: vert(m, v.p, v.n, [0, 0], c), n: v.n }));
+      const q = [at(ri, si), at(ri + 1, si), at(ri + 1, si + 1), at(ri, si + 1)].map((v) => ({ id: vert(m, v.p, v.n, [0, 0], tone), n: v.n }));
       tri(m, q[0]!.id, q[1]!.id, q[2]!.id, q[0]!.n);
       if (ri > 0) tri(m, q[0]!.id, q[2]!.id, q[3]!.id, q[0]!.n);
     }

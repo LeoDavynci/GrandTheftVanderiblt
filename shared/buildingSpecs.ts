@@ -23,14 +23,14 @@ export interface BuildingInput {
 
 // Photo-fit massing: boxes in a rotated grid, optionally above a footprint shell of height `shellHeight`. u runs along bearing `grid` (degrees, 0 = north,
 // clockwise), w runs 90 degrees clockwise from u. Meters. Heights are above the building base. Fitted from reference photos, see docs/photo-fit.md.
-export type RoofTone = "slate" | "teal" | "copper" | "sage" | "membrane" | "gravel" | "helipad";
-// A flat roof can rise or fall by slopeU meters from u[0] to u[1]. Solid walls use a tone instead of window bays.
-export interface Volume { u: [number, number]; w: [number, number]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; ridgeFlat?: number; slopeU?: number; solidWall?: "brick" | "stone" | "alumniBrick"; parapet?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; bands?: number[]; brickDiaper?: boolean }
+export type RoofTone = "terracotta" | "slate" | "teal" | "copper" | "sage" | "membrane" | "gravel" | "helipad";
+// A flat volume can use an outline of grid points or rise by slopeU meters from u[0] to u[1]. Solid walls use a tone instead of window bays.
+export interface Volume { u: [number, number]; w: [number, number]; outline?: [number, number][]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; ridgeFlat?: number; slopeU?: number; solidWall?: "brick" | "stone" | "alumniBrick"; parapet?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; bands?: number[]; brickDiaper?: boolean }
 // Plain box on the grid (patio, low wall, chimney). y0 is the base above the building base, h the height.
 // turn rotates the box clockwise by degrees about its center, relative to the building grid.
 // tone picks a config color (default light stone). cap adds a 0.15 m stone cap on top of a ground slab (no y0). Ground slabs follow the terrain.
 // foundation extends a fixed slab down to the building skirt at exposed grades.
-export type SlabTone = "iron" | "patio" | "stone" | "door" | "glass" | "brick" | "cobble" | "cobble2" | "sky" | "white" | "paving" | "helipad" | "deck";
+export type SlabTone = "terracotta" | "iron" | "patio" | "stone" | "door" | "glass" | "brick" | "cobble" | "cobble2" | "sky" | "white" | "paving" | "helipad" | "deck";
 export interface Slab { u: [number, number]; w: [number, number]; y0?: number; h: number; turn?: number; brick?: boolean; tone?: SlabTone; cap?: boolean; capTone?: SlabTone; facadeGrade?: boolean; foundation?: true; checker?: { tone: SlabTone; nu: number; nw: number } }
 // Entrance stair faces +u by default. Axis "w" faces +w, and flip reverses it. Rise is the total climb.
 // y0 sets the foot above the building base when the flight meets a fitted landing. Trim adds newels and rails.
@@ -41,11 +41,11 @@ export interface Ramp { u: [number, number]; w: [number, number]; y: [number, nu
 export interface Pavement { points: [number, number][]; y?: number; tone: "paving" | "plaza" | "patio" | "cobble2" | "flagstone" | "promenade" | "promenadeBorder" }
 export interface ArchDoor { u: number; w: number; y: number; width: number; height: number; rise: number }
 // A fitted entrance lies on a wall and faces +u unless an axis or flip is supplied. Its y is the threshold above the building base.
-export interface FittedDoor { u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; pointed?: boolean; glazed?: boolean; iron?: boolean; hood?: boolean; visual?: false }
+export interface FittedDoor { u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; pointed?: boolean; glazed?: boolean; fanlight?: true; iron?: boolean; hood?: boolean; visual?: false }
 // Width and height include the masonry surround. Depth projects a bay from the wall.
 export type RothschildWindowProfile = "sash" | "oriel" | "tracery";
-export interface FeatureWindow { u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean }
-export interface VaultSection { width: number; spring: number; height: number }
+export interface FeatureWindow { u: number; w: number; turn?: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean; round?: boolean }
+export interface VaultSection { width: number; spring: number; height: number; round?: true }
 export interface PassageRecess { u: number; side: -1 | 1; depth: number; width: number; height: number; rise: number }
 export interface CoveredPassage {
   u: [number, number];
@@ -57,9 +57,14 @@ export interface CoveredPassage {
   bands: number[];
   foundation?: true;
   lanterns?: number[];
+  pediment?: { eave: number; ridge: number; width: number; depth: number };
   recesses: PassageRecess[];
 }
-export interface Massing { grid: number; volumes: Volume[]; shellHeight?: number; walks?: { points: [number, number][]; width: number }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number }; arcade?: { u: [number, number]; w: [number, number]; y: number; top: number; bays: number }; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; slabs?: Slab[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; patioTables?: { u: number; w: number; y: number; tone: SlabTone }[]; baseH?: number; baseTone?: "stone"; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
+// The portico rests against the wall at (u, w) and projects along its outward axis.
+export interface Portico { u: number; w: number; axis?: "u" | "w"; flip?: boolean; width: number; depth: number; base: number; eave: number; ridge: number; columns: number; roofColor?: RoofTone; cornice?: true; capital?: "corinthian"; oculus?: "round" | "fan" }
+export interface Loggia { points: [number, number][]; width: number; roofY: number; rails?: true }
+export interface Dome { u: number; w: number; base: number; radius: number; drum: number; rise: number }
+export interface Massing { dome?: Dome; porticos?: Portico[]; loggias?: Loggia[]; grid: number; volumes: Volume[]; shellHeight?: number; walks?: { points: [number, number][]; width: number }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number }; arcade?: { u: [number, number]; w: [number, number]; y: number; top: number; bays: number }; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; slabs?: Slab[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; umbrellaTone?: "teal"; patioTables?: { u: number; w: number; y: number; tone: SlabTone }[]; baseH?: number; baseTone?: "stone"; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
 
 export interface BuildingSpec {
   id: string;
@@ -413,20 +418,28 @@ export const LANDMARKS: Record<string, Override> = {
   "Historic Old Gym": { family: "F1", recipe: "old-gym", levels: 2, parts: ["P01", "P04", "P23"], confidence: "low", needsPhoto: true, notes: "Fresh oblique shows a low main ridge and the pointed corner turret." },
   "Vaughn House": { family: "F1", recipe: "vaughn-house", levels: 2, roof: "gable", parapet: false, parts: ["P03", "P21", "P34", "P31"], confidence: "medium" },
   "Vaughn Home": { family: "F1", recipe: "vaughn-house", levels: 2, roof: "gable", parapet: false, parts: ["P03", "P21", "P34", "P31"], confidence: "medium" },
-  "Wyatt Center": { family: "F2", recipe: "wyatt", levels: 3, parts: ["P01", "P07", "P10", "P12", "P13", "P14", "P35"], confidence: "high" },
-  "Peabody Library": { family: "F2", recipe: "peabody-library", levels: 2, parts: ["P01", "P07", "P10", "P11"], confidence: "high" },
-  "Home Economics Building": { family: "F2", recipe: "home-economics", levels: 3, parts: ["P01", "P07", "P10", "P12", "P31"], confidence: "medium" },
-  "Mayborn Building": { family: "F2", recipe: "mayborn-mirror-of-home-ec", levels: 2, parts: ["P01", "P07", "P10", "P12", "P31"], confidence: "medium" },
-  "Peabody Administation Building": { family: "F2", recipe: "peabody-generic", confidence: "medium" },
-  "Payne Building": { family: "F2", recipe: "peabody-generic", levels: 3 },
-  "Jesup Psychology Building": { family: "F2", recipe: "peabody-generic", levels: 3 },
-  "Hobbs Laboratory": { family: "F2", recipe: "peabody-generic", levels: 4 },
-  "Cohen Memorial Hall": { family: "F2", recipe: "cohen", levels: 3, parts: ["P01", "P07", "P11", "P10"], confidence: "medium" },
-  "Hank Ingram House": { family: "F2", recipe: "peabody-dorm", levels: 7, confidence: "medium" },
-  "Stambaugh House": { family: "F2", recipe: "peabody-dorm", levels: 4, confidence: "medium" },
-  "Murray House": { family: "F2", recipe: "peabody-dorm", levels: 4, confidence: "medium" },
-  "Memorial House": { family: "F2", recipe: "peabody-dorm", levels: 3, confidence: "medium" },
-  "Commons Center": { family: "F2", recipe: "commons-center", levels: 3, parts: ["P01", "P07", "P11", "P30", "P31"], confidence: "medium" },
+  "Wyatt Center": { family: "F2", recipe: "wyatt", levels: 3, wall: "brick_peabody_plain", confidence: "high", needsPhoto: false },
+  "Peabody Library": { family: "F2", wall: "brick_peabody", recipe: "peabody-library", levels: 2, parts: ["P01", "P07", "P10", "P11"], confidence: "high" },
+  "Home Economics Building": { family: "F2", recipe: "home-economics", levels: 3, wall: "brick_peabody", parts: ["P01", "P07", "P10", "P12", "P31"], confidence: "medium" },
+  "Mayborn Building": { family: "F2", recipe: "mayborn", levels: 2, wall: "brick_peabody", needsPhoto: true },
+  "Peabody Administation Building": { family: "F2", wall: "brick_peabody", recipe: "peabody-generic", confidence: "medium" },
+  "Payne Building": { family: "F2", recipe: "payne", levels: 3, wall: "brick_peabody", needsPhoto: true },
+  "Jesup Psychology Building": { family: "F2", wall: "brick_peabody", recipe: "peabody-generic", levels: 3 },
+  "Dean's Residence": { family: "F2", recipe: "commons-dean", levels: 2, wall: "brick_peabody", needsPhoto: true },
+  "Hill Center": { family: "F4", recipe: "hill-center", levels: 2, wall: "brick_rect", needsPhoto: true },
+  "Hobbs Laboratory": { family: "F4", recipe: "hobbs", levels: 4, wall: "brick_rothschild", needsPhoto: true },
+  "Cohen Memorial Hall": { family: "F2", wall: "brick_peabody", recipe: "cohen", levels: 3, parts: ["P01", "P07", "P11", "P10"], confidence: "medium" },
+  "Crawford House": { family: "F2", recipe: "peabody-dorm", levels: 6, floorHeight: 3.42, wall: "brick_peabody", confidence: "medium", needsPhoto: true },
+  "East House": { family: "F2", recipe: "peabody-dorm", levels: 3, floorHeight: 4.15, wall: "brick_peabody", confidence: "medium", needsPhoto: true },
+  "Gillette House": { family: "F2", recipe: "peabody-dorm", levels: 6, floorHeight: 3.14, wall: "brick_peabody", confidence: "medium", needsPhoto: false },
+  "Hank Ingram House": { family: "F2", recipe: "peabody-dorm", levels: 7, floorHeight: 3.31, wall: "brick_peabody", confidence: "medium", needsPhoto: true },
+  "Memorial House": { family: "F2", recipe: "peabody-dorm", levels: 5, floorHeight: 3.50, wall: "brick_peabody", confidence: "medium", needsPhoto: true },
+  "Murray House": { family: "F2", recipe: "peabody-dorm", levels: 6, floorHeight: 3.49, wall: "brick_peabody", confidence: "medium", needsPhoto: true },
+  "North House": { family: "F2", recipe: "peabody-dorm", levels: 6, floorHeight: 3.33, wall: "brick_peabody", confidence: "medium", needsPhoto: true },
+  "Stambaugh House": { family: "F2", recipe: "peabody-dorm", levels: 5, floorHeight: 3.53, wall: "brick_peabody", confidence: "medium", needsPhoto: true },
+  "Sutherland House": { family: "F2", recipe: "peabody-dorm", levels: 5, floorHeight: 3.46, wall: "brick_peabody", confidence: "medium", needsPhoto: true },
+  "West House": { family: "F2", recipe: "peabody-dorm", levels: 4, floorHeight: 4.35, wall: "brick_peabody", confidence: "medium", needsPhoto: false },
+  "Commons Center": { family: "F2", recipe: "commons-center", levels: 3, floorHeight: 5.75, parts: ["P07", "P30", "P31"], wall: "brick_peabody", confidence: "medium", needsPhoto: true },
   "Rand Hall": { family: "F4", recipe: "rand", levels: 3, wall: "brick_rect", confidence: "medium", needsPhoto: true },
   "Sarratt Student Center": { family: "F4", recipe: "sarratt", levels: 3, confidence: "medium" },
   "Featheringill / Jacobs Hall": { family: "F3", recipe: "featheringill", levels: 4, confidence: "medium" },

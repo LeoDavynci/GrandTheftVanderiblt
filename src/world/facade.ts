@@ -3,14 +3,24 @@ import { CONFIG } from "../core/config";
 
 const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
-export type WallKind = "brick_red" | "brick_warm" | "brick_rect" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_red_dark" | "concrete" | "limestone";
+export type WallKind = "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_red_dark" | "concrete" | "limestone";
 export type TrimKind = "white" | "stone" | "glass";
-export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect";
+export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "sash";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
+
+export function masonryTexture(wall: WallKind) {
+  return wall === "brick_rothschild" || wall === "brick_peabody_plain" ? F.rothschildMasonry : undefined;
+}
+
+export function wallPalette(wall: WallKind) {
+  return F.palette[wall === "brick_peabody_plain" ? "brick_peabody" : wall];
+}
+
 
 /** Collapse the spec vocabulary into the few facade textures we draw. Family picks the window style; trim is normalised per style to keep the material count small. */
 export function facadeKey(wall: string, trim: string, family?: string): FacadeKey {
-  if (wall === "brick_rothschild") return { wall, trim: "stone", style: "punched" };
+  if (wall === "brick_rothschild" || wall === "brick_peabody_plain") return { wall, trim: "stone", style: "punched" };
+  if (wall === "brick_peabody") return { wall, trim: "white", style: "sash" };
   const w: WallKind = wall === "brick_red_dark" || wall === "brick_warm" || wall === "brick_rect" || wall === "brick_college" || wall === "brick_ebi" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
   let t: TrimKind = trim === "white_column" ? "white" : trim === "glass" ? "glass" : "stone";
   const fam = family ? FS.byFamily[family] : undefined;
@@ -93,7 +103,7 @@ function drawGlow(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, sty
 }
 
 function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: () => number): void {
-  const pal = F.palette[k.wall], cell = size / F.tileBays;
+  const pal = wallPalette(k.wall), cell = size / F.tileBays;
   // Simple flat wall: one color, faint horizontal courses, no per-brick noise. The window cell tiles cleanly.
   ctx.fillStyle = css(pal.base);
   ctx.fillRect(0, 0, size, size);
@@ -115,8 +125,9 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
   void r;
 }
 
-function drawRothschildBrick(ctx: CanvasRenderingContext2D): void {
-  const m = F.rothschildMasonry, pal = F.palette.brick_rothschild, random = rng(m.seed);
+function drawMasonry(ctx: CanvasRenderingContext2D, wall: WallKind): void {
+  const m = F.rothschildMasonry, pal = wallPalette(wall);
+  const random = rng(m.seed);
   const width = m.size / m.columns, height = m.size / m.courses;
   ctx.fillStyle = css(pal.line);
   ctx.fillRect(0, 0, m.size, m.size);
@@ -156,7 +167,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       if (!F.flat) { ctx.strokeStyle = css(trim, 0.6); ctx.lineWidth = e * 0.9; ctx.setLineDash([fr * 1.4, fr * 1.6]); ctx.stroke(); ctx.setLineDash([]); }
     } else { const sr = k.style === "rect" ? fr * 2 : fr; ctx.fillRect(ox + wx - sr, oy + wy - sr, ww + sr * 2, wh + sr * 2); } // rect: wider cream surround
     const g = ctx.createLinearGradient(0, oy + wy, 0, oy + wy + wh);
-    const gl = k.wall === "brick_college" || k.wall === "brick_rect" || k.wall === "brick_ebi" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
+    const gl = k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_ebi" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
     g.addColorStop(0, css(gl, F.flat ? 0.9 : 1.1));
     g.addColorStop(1, css(gl, F.flat ? 0.9 : 0.75));
     ctx.fillStyle = g;
@@ -170,7 +181,10 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.beginPath(); ctx.moveTo(ox + wx + ww * 0.15, oy + wy + wh); ctx.lineTo(ox + wx + ww * 0.55, oy + wy + wh); ctx.lineTo(ox + wx + ww * 0.95, oy + wy + wh * 0.3); ctx.lineTo(ox + wx + ww * 0.55, oy + wy + wh * 0.3); ctx.closePath(); ctx.fill();
     }
     ctx.fillStyle = css(trim);
-    if (F.flat) { /* plain pane, no mullions */ } else if (k.style === "ribbon") for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx + (ww * m) / 4 - 1.5, oy + wy, 3, wh);
+    if (k.style === "sash") {
+      ctx.fillRect(ox + wx + ww / 2 - 1.4, oy + wy, 2.8, wh);
+      for (let row = 1; row < 4; row++) ctx.fillRect(ox + wx, oy + wy + wh * row / 4 - 1.4, ww, row === 2 ? 3.4 : 2.0);
+    } else if (F.flat) { /* plain pane, no mullions */ } else if (k.style === "ribbon") for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx + (ww * m) / 4 - 1.5, oy + wy, 3, wh);
     else if (k.style === "rect") { // 3 columns by 4 rows of panes
       for (let m = 1; m < 3; m++) ctx.fillRect(ox + wx + (ww * m) / 3 - 1, oy + wy, 2, wh);
       for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx, oy + wy + (wh * m) / 4 - 1, ww, 2);
@@ -180,9 +194,9 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       if (k.style === "gothic") { ctx.fillRect(ox + wx + ww / 4 - 1, oy + wy + wh * 0.1, 2, wh * 0.3); ctx.fillRect(ox + wx + (ww * 3) / 4 - 1, oy + wy + wh * 0.1, 2, wh * 0.3); } // tracery lights
     }
     ctx.restore();
-    if (F.flat) return;
+    if (F.flat && k.style !== "sash") return;
     if (k.style !== "ribbon") ctx.fillRect(ox + wx - fr * 1.6, oy + wy + wh + fr, ww + fr * 3.2, fr * 1.4); // sill
-    if (k.style === "punched" || k.style === "house" || k.style === "rect") ctx.fillRect(ox + wx - fr * 1.6, oy + wy - fr * 2.4, ww + fr * 3.2, fr * 1.4); // lintel
+    if (k.style === "punched" || k.style === "house" || k.style === "rect" || k.style === "sash") ctx.fillRect(ox + wx - fr * 1.6, oy + wy - fr * 2.4, ww + fr * 3.2, fr * 1.4); // lintel
   });
 }
 
@@ -195,12 +209,12 @@ export class FacadeMaterials {
     const id = facadeId(k);
     let m = this.cache.get(id);
     if (m) return m;
-    const masonry = k.wall === "brick_rothschild";
-    const size = masonry ? F.rothschildMasonry.size : F.texSize;
+    const masonry = masonryTexture(k.wall);
+    const size = masonry?.size ?? F.texSize;
     const tex = new DynamicTexture(`facade_${id}`, size, this.scene, true);
     const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
     const styles = masonry ? [] : bayStyles(id.length * 7919 + id.charCodeAt(0) * 31 + id.charCodeAt(id.length - 1));
-    if (masonry) drawRothschildBrick(ctx);
+    if (masonry) drawMasonry(ctx, k.wall);
     else draw(ctx, k, size, styles);
     tex.update(true);
     tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;

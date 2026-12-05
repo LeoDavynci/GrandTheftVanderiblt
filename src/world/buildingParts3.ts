@@ -31,8 +31,8 @@ function frame(plan: GablePlan, back: boolean) {
 }
 
 /** Door set into the front wall, slabs slightly proud of the facade. sill is the door threshold above baseY. Centered unless a house. */
-export function addEntranceDoor(m: MeshData, plan: GablePlan, family: string | undefined, baseY: number, sill: number, wallH: number, seed: string, size?: { width: number; height: number }): void {
-  const k = K.door, style = doorStyle(family);
+export function addEntranceDoor(m: MeshData, plan: GablePlan, family: string | undefined, baseY: number, sill: number, wallH: number, seed: string, size?: { width: number; height: number; glazed?: boolean }): void {
+  const k = K.door, style = size?.glazed ? "glass" : doorStyle(family);
   const { box, width } = frame(plan, false);
   const y = baseY + sill, avail = wallH - sill;
   if (!size && avail < k.minWallH) return;
@@ -79,7 +79,9 @@ export function addSitedEntranceDoor(mesh: MeshData, door: BuildingEntrance, fam
     for (let i = 1; i < indices.length - 1; i++) tri(mesh, indices[0]!, indices[i]!, indices[i + 1]!, normal);
   };
   face(door.width + trim * 2, door.height + trim, projection, stone);
-  face(door.width, door.height, projection + leafOffset, door.iron ? CONFIG.landmarkParts2.dark : K.wood);
+  const { fanlight } = door;
+  face(door.width, door.height, projection + leafOffset,
+    door.iron ? CONFIG.landmarkParts2.dark : fanlight ? CONFIG.massing.tones.white : K.wood);
   const { box } = frame(doorPlan(door), false);
   const { door: detail } = CONFIG.massing.collegiate;
   const depth = projection + leafOffset;
@@ -92,6 +94,28 @@ export function addSitedEntranceDoor(mesh: MeshData, door: BuildingEntrance, fam
       box(mesh, depth, depth + detail.barDepth, door.width * t / 2, barWidth, y, height, barColor);
     }
     for (const level of detail.crossbars) box(mesh, depth, depth + detail.barDepth * 2, 0, door.width, y + door.height * level, detail.barWidth * 2, barColor);
+  } else if (fanlight) {
+    const { margin, spokes, rows, columns } = CONFIG.massing.archDoor.fanlight;
+    const trimTone = CONFIG.massing.tones.white, glass = CONFIG.massing.tones.glass;
+    const paneDepth = depth + leafOffset, spring = y + door.height - arch;
+    const radius = door.width / 2 - margin;
+    const point = (distance: number, high: number): V =>
+      [x + nx * paneDepth + nz * distance, high, z + nz * paneDepth - nx * distance];
+    const pivot = point(0, spring + margin);
+    for (let i = 0; i < spokes; i++) {
+      const a = i * Math.PI / spokes, b = (i + 1) * Math.PI / spokes;
+      const arcPoint = (angle: number): V => point(radius * Math.cos(angle), spring + (arch - margin) * Math.sin(angle));
+      const triangle = [pivot, arcPoint(a + margin / 3), arcPoint(b - margin / 3)];
+      const ids = triangle.map((p) => vert(mesh, p, normal, [0, 0], glass));
+      tri(mesh, ids[0]!, ids[1]!, ids[2]!, normal);
+    }
+    const paneH = (spring - y - margin * 2) / (rows + 1);
+    const paneW = (door.width - margin * 2) / columns;
+    for (let row = 1; row <= rows; row++) for (let col = 0; col < columns; col++) {
+      box(mesh, depth, paneDepth, -radius + paneW * (col + 0.5), paneW - margin, y + paneH * row,
+        paneH - margin, glass);
+    }
+    box(mesh, depth, paneDepth + leafOffset, 0, door.width, spring - margin / 2, margin, trimTone);
   } else if (door.glazed) {
     const g = CONFIG.massing.archDoor.glazing;
     const span = door.width * g.span, width = span / g.columns;

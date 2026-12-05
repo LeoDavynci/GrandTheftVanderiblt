@@ -1,4 +1,7 @@
 import type { Colliders } from "../props/colliders";
+import { CAMPUS_FITS_COMMONS } from "../../shared/campusFitsCommons";
+import { WYATT_CENTER } from "../../shared/wyattCenterFit";
+import { COMMONS_CENTER } from "../../shared/commonsCenterFit";
 import { CAMPUS_FITS_CORE } from "../../shared/campusFitsCore";
 import { CARMICHAEL, CARMICHAEL_SHRUBS } from "../../shared/carmichaelFit";
 import { gridPoint, toGrid } from "../../shared/grid";
@@ -9,6 +12,7 @@ import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet } from "../props/instanceSet";
 import { placeStreetProps, type PropPoint } from "../props/streetProps";
+import { pointInRing } from "./buildingParts";
 import { buildingBase } from "./buildingBase";
 import { fittedTerracePaths, type PathJson } from "./paths";
 
@@ -93,8 +97,19 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const raw = placeStreetProps(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S);
   const rand = CAMPUS_FITS_CORE["way/1465205768"];
   const deck = rand?.slabs?.filter((slab) => slab.facadeGrade) ?? [];
+  const commons = [...Object.values(CAMPUS_FITS_COMMONS), ...Object.values(COMMONS_CENTER), ...Object.values(WYATT_CENTER)];
+  const commonsPaving = commons.flatMap((fit) => fit?.pavements?.map(({ points }) =>
+    points.map(([u, w]) => gridPoint(fit.grid, u, w))) ?? []);
+  const commonsDecks = commons.flatMap((fit) => fit?.slabs?.filter((slab) => slab.facadeGrade).map(({ u, w }) => ({
+    minU: u[0], maxU: u[1], minW: w[0], maxW: w[1], grid: fit.grid,
+  })) ?? []);
   const keep = <T extends { x: number; z: number }>(list: readonly T[]) => list.filter((p) => {
     if (!inPlayZone(p.x, p.z)) return false;
+    if (commonsPaving.some((ring) => pointInRing(p.x, p.z, ring))) return false;
+    if (commonsDecks.some(({ minU, maxU, minW, maxW, grid }) => {
+      const [u, w] = toGrid(grid, p.x, p.z);
+      return u >= minU && u <= maxU && w >= minW && w <= maxW;
+    })) return false;
     if (!rand) return true;
     const [u, w] = toGrid(rand.grid, p.x, p.z);
     return !deck.some((slab) => u >= slab.u[0] && u <= slab.u[1] && w >= slab.w[0] && w <= slab.w[1]);

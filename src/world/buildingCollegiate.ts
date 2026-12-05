@@ -11,7 +11,7 @@ const C = M.collegiate;
 const S = M.tones;
 const K = M.masonry;
 
-export interface WindowFace { x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean }
+export interface WindowFace { x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; round?: boolean }
 
 export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const { x, z, y, nx, nz, width, height } = w;
@@ -32,6 +32,21 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
     }) : [at(half, h), at(-half, h)];
     face(into, [at(-half, 0), at(half, 0), ...top], normal, color, uv);
   };
+  if (w.round) {
+    const ellipse = (inset: number, offset: number, color: readonly number[]): void => {
+      const points = Array.from({ length: K.archSegments * 2 }, (_, i): V => {
+        const angle = Math.PI * i / K.archSegments;
+        const across = (width / 2 - inset) * Math.cos(angle);
+        return [x + nx * offset + nz * across, y + height / 2 + (height / 2 - inset) * Math.sin(angle),
+          z + nz * offset - nx * across];
+      });
+      face(mesh, points, normal, color);
+    };
+    ellipse(0, depth, S.stone);
+    ellipse(trim, depth + k.reveal, S.glass);
+    panel(0, y + (height - k.mullion) / 2, width - trim * 2, k.mullion, depth + 2 * k.reveal, S.stone);
+    return;
+  }
   // The projected body stops at the spring so it keeps the arched silhouette.
   panel(0, y, width, height - arch, depth, S.stone);
   outline(width, height, y, depth + k.reveal, S.stone);
@@ -79,8 +94,9 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
 
 export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number): WindowFace {
   const [x, z] = gridPoint(grid, w.u, w.w), sign = w.flip ? -1 : 1;
-  const [nx, nz] = w.axis === "w" ? gridPoint(grid, 0, sign) : gridPoint(grid, sign, 0);
-  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, lancets: w.lancets };
+  const normalGrid = grid + (w.turn ?? 0);
+  const [nx, nz] = w.axis === "w" ? gridPoint(normalGrid, 0, sign) : gridPoint(normalGrid, sign, 0);
+  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, lancets: w.lancets, round: w.round };
 }
 export function towerWindows(ring: Pt[], bottom: number, top: number): WindowFace[] {
   const windows: WindowFace[] = [];
