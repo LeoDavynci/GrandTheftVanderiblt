@@ -2,6 +2,7 @@
 // Companion to docs/building-reconstruction-guide.md (family and part IDs are defined there).
 // Every OSM building gets a spec: a landmark recipe, else a name rule, else a type rule, else a zone rule.
 
+import { BUTTRICK } from "./fitButtrick";
 import { CARMICHAEL } from "./carmichaelFit";
 import { CHAFFIN_FITS } from "./chaffinFit";
 import { HIGHLAND_TOWERS } from "./highlandTowersFit";
@@ -366,7 +367,7 @@ export const LANDMARKS: Record<string, Override> = {
   "Oliver C. Carmichael College": { family: "F1", recipe: "carmichael", levels: 5, wall: "brick_rothschild", parts: ["P05", "P31"], needsPhoto: true, massing: CARMICHAEL },
   "Benson Science Hall": { family: "F1", recipe: "benson", levels: 3, roof: "mansard", parapet: false, parts: ["P01", "P05", "P06", "P21", "P34"], confidence: "high" },
   "Alumni Hall": { family: "F1", recipe: "alumni-hall", levels: 4, wall: "brick_rect", parts: ["P01", "P04", "P05", "P31"], confidence: "medium", needsPhoto: false, massing: ALUMNI },
-  "Buttrick Hall": { family: "F1", recipe: "buttrick", levels: 4, confidence: "medium" },
+  "Buttrick Hall": { family: "F1", recipe: "buttrick", levels: 4, confidence: "medium", needsPhoto: false, massing: BUTTRICK },
   "Calhoun Hall": { family: "F1", recipe: "calhoun", levels: 4, confidence: "medium" },
   "Garland Hall": { family: "F1", recipe: "garland", levels: 3, confidence: "medium" },
   "Furman Hall": { family: "F1", recipe: "furman", levels: 4, wall: "limestone", confidence: "low", needsPhoto: true, notes: "Fresh oblique shows the two front turrets and a pale facade." },

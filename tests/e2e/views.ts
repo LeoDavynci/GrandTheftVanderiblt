@@ -46,8 +46,24 @@ function peabodyView(name: string, grid: number, eye: [number, number, number], 
   return { name: `fit-peabody-${name}`, pos: point(eye), target: point(aim) };
 }
 
+
+// Buttrick Hall (way/180245096): long north-south wing, grid 5.7, centre near grid (-260, 47) = local (21, -263).
+function buttrickViews(): View[] {
+  const [cx, cz] = gridPoint(5.7, -260, 47);
+  const ring = [["n", 0], ["ne", 45], ["e", 90], ["se", 135], ["s", 180], ["sw", 225], ["w", 270], ["nw", 315]] as const;
+  const eye = ring.map(([angle, bearing]): View => {
+    const reach = bearing % 180 === 0 ? 75 : bearing === 315 ? 38 : bearing === 225 ? 48 : 62; // N and S stand back for the long wing; NW and SW are pulled in to clear neighbours
+    const [dx, dz] = gridPoint(bearing + 5.7, reach, 0);
+    return { name: `fit-buttrick-${angle}`, pos: [cx + dx, 2.5, cz + dz], target: [cx, 8, cz] };
+  });
+  return [...eye,
+    { name: "fit-buttrick-bird-plan", pos: [cx, 170, cz], target: [cx, 0, cz - 1] },
+    { name: "fit-buttrick-bird-oblique", pos: [cx - 70, 70, cz - 80], target: [cx, 8, cz] }];
+}
+
 export const VIEWS: View[] = [
   ...commonsViews(),
+  ...buttrickViews(),
   peabodyView("wyatt-mall", 6.4, [-786, 442, 3.5], [-845, 442, 12]),
   peabodyView("wyatt-portico", 6.4, [-819, 421, 2.6], [-843, 442, 8.5]),
   peabodyView("wyatt-annex", 6.4, [-895, 392, 3], [-881, 414, 5]),
