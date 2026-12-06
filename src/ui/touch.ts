@@ -32,6 +32,10 @@ export class TouchControls {
       const up = (): void => { this.key(code, false); b.classList.remove("on"); };
       b.onpointerup = up; b.onpointercancel = up;
     }
+    // Fullscreen needs a user gesture, so ask on the first touch (and again if the player leaves it). iPhone Safari has no fullscreen API: use Add to Home Screen.
+    const goFull = (): void => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => undefined); };
+    window.addEventListener("pointerdown", goFull, { capture: true });
+    for (const t of ["gesturestart", "dblclick"]) document.addEventListener(t, (e) => e.preventDefault(), { passive: false }); // iOS pinch zoom and double-tap zoom
     window.addEventListener("blur", () => { for (const c of [...this.held]) this.key(c, false); });
   }
 
