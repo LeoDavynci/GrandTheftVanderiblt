@@ -121,6 +121,13 @@ export const CONFIG = {
     grassTile: 8, speckleTile: 3, texSize: 256, patchScale: 0.045, // meters per texture tile, noise frequency for big grass patches
     grassBlades: 0, speckles: 0, patchContrast: 0.25, slabJoints: false, // flat bright lawn with soft patches, plain pavement
     brickWalk: { tile: 1.6, cells: 16, mortar: "#987869", colors: ["#a66e50", "#b17c5e", "#b88365", "#9f6853", "#8c6960"], seed: 224, courtWidth: 2.75 },
+    cover: { // GIS planting areas: height above terrain, longest triangle edge, color by kind
+      round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
+      y: 0.05, maxEdge: 4, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
+      shrubs: { spacing: 1.4, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
+        flowers: { count: 22, size: 0.1, lift: 0.03 } }, // round flower heads on a blooming shrub, lift is how far past the leaf ellipsoid they sit, enough to peek out without floating
+      colors: { mulch: [0.42, 0.28, 0.2], rock: [0.6, 0.59, 0.56], gravel: [0.68, 0.64, 0.56], dirt: [0.58, 0.45, 0.31], sand: [0.86, 0.77, 0.55], turf: [0.28, 0.55, 0.25] } as Record<string, readonly [number, number, number]>,
+    },
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
   lamps: { spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], rothschildHeight: 3.0, glow: [1, 0.85, 0.5] as const },
@@ -160,6 +167,7 @@ export const CONFIG = {
     evergreenGenera: ["Magnolia", "Ilex"] as readonly string[],
     coniferGenera: ["Pinus", "Thuja", "Juniperus", "Picea", "Abies", "Cedrus", "Tsuga", "Cupressus", "Cryptomeria", "Metasequoia", "Taxodium", "Chamaecyparis"] as readonly string[],
     maxHeight: 29, // m, tallest point of any tree including crown and leaf clumps
+    lawn: { margin: 0.6, maxMove: 12, step: 0.75 }, // build time: a trunk on paving moves up to maxMove to lawn, margin in from its edge
     sizeMul: 1.3, // scales every tree's height and crown radius from the OSM data
     crownWide: 1.35, crownTall: 1.2, // crown-only stretch on top of sizeMul: lobe width and half height (bottom edge fixed), trunks unchanged
     trunk: { bottom: 0.14, top: 0.07, limb: 0.055, lobeReach: 0.85 }, // unit-tree diameters: the trunk is thick and tapers, limbs start at its top
@@ -215,7 +223,7 @@ export const CONFIG = {
     fleeLeapHeight: 0.35, fleeLeapSec: 0.85, fleeLeapFrac: 0.45, // while fleeing, every fleeLeapSec a leap of this height takes fleeLeapFrac of the cycle, with a small scamper in between
     climbPitch: 1.45, climbPitchSec: 0.2, // nose-up angle on a trunk in radians (about 83 degrees), and seconds of climbing to reach it
     birdCount: 20, radiusMin: 25, radiusMax: 70, speedMin: 0.1, speedMax: 0.25, altMin: 35, altMax: 65, flapHz: 3, minElevDeg: 3, birdSize: 1.2,
-    leafCount: 40, leafRadius: 30, fallSpeed: 0.7, sway: 0.6, leafSize: 0.12,
+    leafCount: 60, leafRefill: 2.5, leafRadius: 10, fallSpeed: 0.7, sway: 0.6, leafSize: 0.13,
   },
   // Procedural student avatar and ride models. Angles in radians, swing is positive forward.
   avatar: {

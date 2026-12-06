@@ -1,6 +1,7 @@
 import { Color3, Mesh, Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
+import { inArea, type GroundArea } from "./groundCover";
 import { massingKeepOuts } from "../props/massingKeepOut";
 import { grassCell } from "../props/grassField";
 import { writeMatrix } from "../props/instanceLod";
@@ -80,15 +81,19 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0): Pro
   } catch { return null; } // optional data, no grass tufts without it
   let specs: { id: string; massing?: Massing }[] = [];
   try { const sr = await fetch("/world/building-specs.json"); if (sr.ok) specs = await sr.json(); } catch { /* grass still avoids OSM paths and plazas */ }
+  let ground: GroundArea[] = [];
+  try { const gr = await fetch("/world/ground.json"); if (gr.ok) ground = await gr.json(); } catch { /* optional, tufts then grow over the beds */ }
+  const areaBoxes = ground.map((a) => { const xs = a.rings[0]!.map((q) => q[0]), zs = a.rings[0]!.map((q) => q[1]); return { a, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; });
   const { all, boxes, plazas } = makeGroundTest(buildings.map((b) => b.footprint), [...paths.flatMap(fittedTerracePaths), ...specs.flatMap((sp) => massingKeepOuts(sp.massing))], G.dryEdge.inset);
   // The whole-campus test scans every building and plaza per point, so a cell first narrows both lists to the ones near it.
   const plazaBoxes = plazas.map((p) => { const xs = p.points.map((q) => q[0]), zs = p.points.map((q) => q[1]); return { p, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; });
   const cellFree = (cx: number, cz: number): ((x: number, z: number) => boolean) => {
     const x0 = cx * G.cell, x1 = x0 + G.cell, z0 = cz * G.cell, z1 = z0 + G.cell;
     const near = <T extends { x0: number; x1: number; z0: number; z1: number }>(l: readonly T[]): T[] => l.filter((b) => b.x1 >= x0 && b.x0 <= x1 && b.z1 >= z0 && b.z0 <= z1);
-    const bs = near(boxes), ps = near(plazaBoxes);
+    const bs = near(boxes), ps = near(plazaBoxes), as = near(areaBoxes);
     return (x, z) => inPlayZone(x, z) && !bs.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && pointInPolygon(x, z, b.f))
-      && clearance(all, x, z) >= G.dryEdge.inset && !ps.some((b) => pointInPolygon(x, z, b.p.points));
+      && clearance(all, x, z) >= G.dryEdge.inset && !ps.some((b) => pointInPolygon(x, z, b.p.points))
+      && !as.some((b) => inArea(x, z, b.a));
   };
   const cellFrees = new Map<string, ReturnType<typeof cellFree>>();
   const cellFreeAt = (cx: number, cz: number): ReturnType<typeof cellFree> => {

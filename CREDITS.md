@@ -34,4 +34,4 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 
 Add one row per model, texture, sound, and font.
 
-- Campus tree inventory (data/gis/vanderbilt_campus_geodata.json, merged into public/world/trees.json): source and license to be confirmed.
+- Campus tree inventory and landscape polygons (data/gis/vanderbilt_campus_geodata.json, merged into public/world/trees.json, planting areas into public/world/ground.json): source and license to be confirmed.

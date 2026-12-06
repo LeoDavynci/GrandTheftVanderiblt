@@ -14,11 +14,14 @@ import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet } from "../props/instanceSet";
 import { massingKeepOuts } from "../props/massingKeepOut";
-import { makeGroundTest, placeStreetProps, type PropPoint } from "../props/streetProps";
+import { makeGroundTest, placeStreetProps, rand01, type PropPoint } from "../props/streetProps";
 import { pointInRing } from "./buildingParts";
 import { buildingBase } from "./buildingBase";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import { fittedTerracePaths, type PathJson } from "./paths";
+import { bedPlants, type GroundArea } from "./groundCover";
+import { createFoliageMaterial } from "./foliageMaterial";
+import { LEAF, shrubLevels } from "./trees";
 
 const S = CONFIG.streetProps;
 type HeightAt = (x: number, z: number) => number;
@@ -37,13 +40,18 @@ function merged(name: string, parts: Mesh[]): Mesh {
   return m;
 }
 
-// Unit meshes sit on y=0. Hedges and flower beds share one white blob that instance colors tint.
-function blobLevels(scene: Scene): Mesh[] {
-  return [6, 3].map((seg, k) => {
-    const s = MeshBuilder.CreateSphere("b", { diameter: 1, segments: seg }, scene);
-    s.position.y = 0.4; s.bakeCurrentTransformIntoVertices();
-    return merged(`street_blob_${k}`, [paint(s, [1, 1, 1])]);
-  });
+// Unit meshes sit on y=0.
+// Flower heads scattered from the crown to near the ground of a unit shrub (centre y 0.4, half width 0.5, half height 0.38), tinted per instance.
+function flowerLevels(scene: Scene): Mesh[] {
+  const F = CONFIG.ground.cover.shrubs.flowers;
+  return [F.count, Math.ceil(F.count / 3)].map((count, level) => merged(`street_flower_${level}`, Array.from({ length: count }, (_, i) => {
+    // Even steps in height with a golden-angle turn, jittered so no ring or spiral shows.
+    const up = 0.95 - (i + rand01(1, i) * 0.8) / count * 1.45, ring = Math.sqrt(1 - up * up), turn = i * 2.39996 + rand01(2, i);
+    const head = MeshBuilder.CreateSphere("f", { diameter: F.size * (0.8 + 0.4 * rand01(3, i)) * (level ? 1.5 : 1), segments: level ? 2 : 4 }, scene);
+    head.position.set(Math.cos(turn) * ring * (0.5 + F.lift), 0.4 + up * (0.38 + F.lift), Math.sin(turn) * ring * (0.5 + F.lift));
+    head.bakeCurrentTransformIntoVertices();
+    return paint(head, [1, 1, 1]);
+  })));
 }
 
 // Bins and bollards: one cylinder tinted per instance.
@@ -86,8 +94,7 @@ function kissamRackLevels(scene: Scene): Mesh[] {
   });
 }
 
-const HEDGE: readonly Rgb[] = [[0.16, 0.36, 0.14], [0.2, 0.42, 0.16], [0.13, 0.3, 0.12]];
-const FLOWER: readonly Rgb[] = [[0.9, 0.2, 0.3], [0.95, 0.8, 0.2], [0.7, 0.35, 0.85], [0.95, 0.95, 0.9]];
+const FLOWER: readonly Rgb[] = [[0.9, 0.2, 0.3], [0.95, 0.8, 0.2], [0.95, 0.95, 0.9]];
 const BIN: Rgb = [0.12, 0.25, 0.18], BOLLARD: Rgb = [0.35, 0.36, 0.38];
 
 interface Item { p: PropPoint; y?: number; size: readonly number[]; color: Rgb }
@@ -142,6 +149,16 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const CC = CONFIG.colliders;
   for (const [list, rad, h] of [[r.bins, CC.binR, S.binSize[1]], [r.bollards, CC.bollardR, S.bollardSize[1]], [r.racks, CC.rackR, S.rackSize[1]]] as const)
     for (const q of list) colliders?.add({ x: q.x, z: q.z, r: rad, y0: heightAt(q.x, q.z), h });
+  let ground: GroundArea[] = [];
+  try { const gr = await fetch("/world/ground.json"); if (gr.ok) ground = await gr.json(); } catch { /* optional, beds then stay bare */ }
+  const B = CONFIG.ground.cover.shrubs;
+  const open = makeGroundTest(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S.pathMargin);
+  const shrubs: Item[] = keep(bedPlants(ground, B.spacing, B.seed)).filter((p) => open.free(p.x, p.z)).map((p) => {
+    const q = (p.t * 7.31) % 1; // second draw, so size and color vary independently of the kind
+    return { p, size: vary(p.t > 1 - B.leafyFrac ? B.leafy : B.size, q), color: pick(LEAF, q) }; // the same greens as the trees
+  });
+  const foliage = createFoliageMaterial(scene, "shrubFoliage", false); // the camera is never inside a bush
+  let clock = 0;
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();
   const carmichael = buildings.find((building) => building.id === "relation/19167610");
@@ -150,15 +167,20 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     const { baseY } = buildingBase(carmichael.footprint, heightAt);
     CARMICHAEL_SHRUBS.forEach((shrub, i) => {
       const [x, z] = gridPoint(CARMICHAEL.grid, shrub.u, shrub.w);
-      const t = i % HEDGE.length / HEDGE.length;
-      campusShrubs.push({ p: { x, z, t, yaw: 0 }, y: baseY + shrub.y, size: vary(S.hedgeSize, t), color: pick(HEDGE, t) });
+      const t = i % LEAF.length / LEAF.length;
+      campusShrubs.push({ p: { x, z, t, yaw: 0 }, y: baseY + shrub.y, size: vary(S.hedgeSize, t), color: pick(LEAF, t) });
     });
   }
-  const blobs: Item[] = [
+  const hedges: Item[] = [
     ...campusShrubs,
-    ...r.hedges.map((p) => ({ p, size: vary(S.hedgeSize, p.t), color: pick(HEDGE, p.t) })),
-    ...r.flowers.map((p) => ({ p, size: S.flowerSize, color: pick(FLOWER, p.t) })),
+    ...r.hedges.map((p) => ({ p, size: vary(S.hedgeSize, p.t), color: pick(LEAF, p.t) })),
+    ...r.flowers.map((p) => ({ p, size: B.size, color: pick(LEAF, p.t) })), // full bush shape: a flattened one buries its flowers
   ];
+  // Blooming shrubs are ordinary green ones with flower heads in the same transform.
+  const blooms: Item[] = [
+    ...hedges.slice(hedges.length - r.flowers.length),
+    ...shrubs.filter(({ p }) => p.t < B.bloomFrac),
+  ].map((item) => ({ ...item, color: pick(FLOWER, (item.p.t * 13.7) % 1) }));
   const posts: Item[] = [
     ...r.bins.map((p) => ({ p, size: S.binSize, color: BIN })),
     ...r.bollards.map((p) => ({ p, size: S.bollardSize, color: BOLLARD })),
@@ -171,10 +193,11 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
   });
   const sets = [
-    makeSet(scene, blobLevels(scene), blobs, heightAt, mat),
+    makeSet(scene, shrubLevels(scene, foliage.mat), [...hedges, ...shrubs], heightAt, foliage.mat),
+    makeSet(scene, flowerLevels(scene), blooms, heightAt, mat),
     makeSet(scene, postLevels(scene), posts, heightAt, mat),
     makeSet(scene, rackLevels(scene), racks, heightAt, mat),
     makeSet(scene, kissamRackLevels(scene), kissamRacks, heightAt, mat),
   ].filter((s): s is InstanceSet => s !== null);
-  return { update: (dt) => sets.forEach((s) => s.update(dt)), dispose: () => { sets.forEach((s) => s.dispose()); mat.dispose(); } };
+  return { update: (dt) => { clock += dt; foliage.setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => { sets.forEach((s) => s.dispose()); mat.dispose(); foliage.mat.dispose(); } };
 }

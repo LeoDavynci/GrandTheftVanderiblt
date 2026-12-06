@@ -93,6 +93,7 @@ describe("birds", () => {
 
 describe("leaves", () => {
   it("spawn in the crown and fall until they land", () => {
+    expect(stepLeaf(spawnLeaf({ ...tree, color: [0.6, 0.2, 0.1] }, 5, mulberry32(3)), 0.1, 0, { fallSpeed: 1, sway: 1 }).leaf.color).toEqual([0.6, 0.2, 0.1]); // keeps its tree color
     let l = spawnLeaf(tree, 5, mulberry32(3));
     expect(Math.hypot(l.x - tree.x, l.z - tree.z)).toBeLessThanOrEqual(tree.crownRadius);
     expect(l.y).toBeCloseTo(13);

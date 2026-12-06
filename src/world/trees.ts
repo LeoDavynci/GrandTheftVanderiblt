@@ -16,7 +16,7 @@ export interface TreesJson {
 type HeightAt = (x: number, z: number) => number;
 
 const TRUNK: [number, number, number] = [0.36, 0.28, 0.22];
-const LEAF: [number, number, number][] = [[0.2, 0.5, 0.18], [0.24, 0.55, 0.2], [0.18, 0.45, 0.17], [0.27, 0.55, 0.18]]; // color variants, kept close in red so tinting does not turn trunks red
+export const LEAF: [number, number, number][] = [[0.2, 0.5, 0.18], [0.24, 0.55, 0.2], [0.18, 0.45, 0.17], [0.27, 0.55, 0.18]]; // color variants, kept close in red so tinting does not turn trunks red
 const CONIFER: [number, number, number] = [0.1, 0.34, 0.17];
 // Instance color multipliers relative to LEAF[0] (spring light, deep dark) picked by deterministic hash. Autumn colors are separate meshes.
 const SPECIAL: [number, number, number][] = [[1.25, 1.2, 1.1], [0.7, 0.75, 0.8]];
@@ -135,9 +135,9 @@ export function barkClumpScale(x: number, y: number, z: number, trunkHeight: num
 }
 
 /** A crown is a set of camera-facing clumps, with the radius in color alpha and offsets in UV. */
-function billboardCrown(scene: Scene, seed: number, leaf: Rgb, shape: TreeShape, volume: CrownVolume, detailed: boolean): Mesh {
+function billboardCrown(scene: Scene, seed: number, leaf: Rgb, shape: TreeShape, volume: CrownVolume, detailed: boolean, clumps?: number): Mesh {
   const K = CONFIG.trees.clumps;
-  const n = detailed ? K.near : K.mid;
+  const n = clumps ?? (detailed ? K.near : K.mid);
   const { uvTilePadding, variants } = K.atlas;
   const pos: number[] = [], col: number[] = [], nor: number[] = [], idx: number[] = [], uv: number[] = [];
   const { vertices, indices } = bundleCard(detailed);
@@ -350,6 +350,21 @@ export function treeLevels(scene: Scene, mat: StandardMaterial, variant: Variant
   ];
 }
 
+/** Shrubs wear the tree foliage: leaf clump cards around a solid core (the cards shrink away right beside the camera), unit sized and white so instance color tints them. */
+export function shrubLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
+  const S = CONFIG.ground.cover.shrubs;
+  const shape: TreeShape = { w: 1, trunkH: 0, lobes: [[0, 0.4, 0, 0.5, 0.38]] };
+  const volume = crownVolume(shape), white: Rgb = [1, 1, 1];
+  const core = () => {
+    const m = solidCrown(scene, shape, volume, CONFIG.trees.proxy.farSubdivisions, S.seed, white);
+    m.scaling.setAll(S.coreScale); m.position.y = volume.center[1] * (1 - S.coreScale); m.bakeCurrentTransformIntoVertices();
+    return m;
+  };
+  const near = [core(), billboardCrown(scene, S.seed, white, shape, volume, false, S.clumps)];
+  const far = solidCrown(scene, shape, volume, CONFIG.trees.proxy.farSubdivisions, S.seed, white, true);
+  return [merged(near, "street_shrub_0_", mat, near[1]), merged([far], "street_shrub_1_", mat, far)];
+}
+
 function benchLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
   const box = (w: number, h: number, d: number, y: number, z: number) => {
     const b = MeshBuilder.CreateBox("b", { width: w, height: h, depth: d }, scene);
@@ -379,6 +394,13 @@ export function treeVariant(t: { x: number; z: number; genus?: string }): Varian
   if (CONFIG.trees.evergreenGenera.includes(t.genus ?? "")) return "green";
   const q = hash(t.x * 0.731 + t.z * 1.377), A = CONFIG.trees.autumnFrac;
   return q >= A ? "green" : q < A / 4 ? "yellow" : q < A / 2 ? "gold" : q < (3 * A) / 4 ? "orange" : "red";
+}
+/** Pure: the crown color of a broadleaf tree, for its falling leaves. */
+export function leafColor(t: { x: number; z: number; genus?: string }): Rgb {
+  const v = treeVariant(t);
+  if (v !== "green") return AUTUMN[v];
+  const dark = CONFIG.trees.evergreenGenera.includes(t.genus ?? "") ? SPECIAL[1]! : [1, 1, 1];
+  return [LEAF[0]![0] * dark[0]!, LEAF[0]![1] * dark[1]!, LEAF[0]![2] * dark[2]!];
 }
 /** Pure: tall narrow crowns are conifers (aspect = height over crown radius). */
 export function treeSpecies(t: TreesJson["trees"][number]): Species {
