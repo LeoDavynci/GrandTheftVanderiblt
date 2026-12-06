@@ -326,7 +326,10 @@ function trunkMesh(scene: Scene, height: number, tessellation: number): Mesh {
 
 export function treeLevels(scene: Scene, mat: StandardMaterial, variant: Variant = "green", tag = "", shapeIdx = 0): Mesh[] {
   const T = CONFIG.trees, K = T.clumps;
-  const shape = T.shapes[shapeIdx]!, volume = crownVolume(shape);
+  const raw = T.shapes[shapeIdx]!, W = T.crownWide, H = T.crownTall;
+  // Wider and taller crowns only: lobes spread out in x and z, grow in half height, and keep their bottom edge so the trunk and its first branches stay as they were.
+  const shape: TreeShape = { ...raw, lobes: raw.lobes.map(([x, y, z, r, hh]) => [x * W, y + hh * (H - 1), z * W, r * W, hh * H] as const) };
+  const volume = crownVolume(shape);
   const seed = tag.length * 5 + 1 + shapeIdx * 17;
   const dry = variant === "green" ? K.brownFrac * K.brownMix * hash(seed + 28) : 0;
   const base = variant === "green" ? LEAF[0]! : AUTUMN[variant];
@@ -385,7 +388,7 @@ export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = ()
   const m = new Float32Array(trees.length * 16), c = new Float32Array(trees.length * 4);
   const T = CONFIG.trees;
   trees.forEach((t, i) => {
-    const h = Math.max(t.height, 1), r = Math.max(t.crownRadius, 0.5);
+    const h = Math.max(t.height, 1) * T.sizeMul, r = Math.max(t.crownRadius, 0.5) * T.sizeMul;
     writeMatrix(m, i, t.x, heightAt(t.x, t.z), t.z, hash(i) * Math.PI * 2, r, h, r);
     const k = 0.85 + 0.3 * hash(i + 7); // brightness variant
     if (species === "conifer") { c.set([k * (0.9 + 0.2 * hash(i + 3)), k, k * (0.9 + 0.2 * hash(i + 5)), 1], i * 4); return; }
@@ -399,10 +402,10 @@ export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = ()
   return { matrices: m, colors: c };
 }
 
-/** Quality scales the detailed radius and draw limit. The solid crown has a fixed world distance. */
+/** Quality scales all three distances together so the levels stay in order on every tier. */
 export function treeLodDistances(lodMul: number): [number, number, number] {
   const [detail, singleCrown, limit] = CONFIG.props.treeLodFar;
-  return [detail * lodMul, singleCrown, limit * lodMul];
+  return [detail * lodMul, singleCrown * lodMul, limit * lodMul];
 }
 
 export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, colliders?: Colliders): Promise<System | null> {
@@ -424,7 +427,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     heightAt && lift !== undefined ? terrainSurfaceAt(heightAt, x, z) + lift : heightAt?.(x, z) ?? 0;
   for (const t of data.trees) { // trunks block the player, crowns do not
     const y0 = heightAt?.(t.x, t.z) ?? 0;
-    colliders?.add({ x: t.x, z: t.z, r: Math.min(CC.trunkMax, Math.max(CC.trunkMin, t.crownRadius * CC.trunkFrac)), y0, h: Math.max(t.height, 2) });
+    colliders?.add({ x: t.x, z: t.z, r: Math.min(CC.trunkMax, Math.max(CC.trunkMin, t.crownRadius * CONFIG.trees.sizeMul * CC.trunkFrac)), y0, h: Math.max(t.height * CONFIG.trees.sizeMul, 2) });
   }
   for (const b of data.benches) colliders?.add({ x: b.x, z: b.z, r: CC.benchR, y0: benchGround(b), h: CC.benchH });
   const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage"), benchMat = levelMaterial(scene);

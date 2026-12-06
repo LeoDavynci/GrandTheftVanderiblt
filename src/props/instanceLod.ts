@@ -13,12 +13,13 @@ export function allocBuckets(instanceCount: number, levels: number): Buckets {
 }
 
 /** Yaw (radians about +y) plus per-axis scale plus translation, written into out at instance index i. */
-export function writeMatrix(out: Float32Array, i: number, x: number, y: number, z: number, yaw: number, sx: number, sy: number, sz: number): void {
-  const o = i * 16, c = Math.cos(yaw), s = Math.sin(yaw);
+export function writeMatrix(out: Float32Array, i: number, x: number, y: number, z: number, yaw: number, sx: number, sy: number, sz: number, pitch = 0): void {
+  // pitch tips the +z (forward) axis up by that many radians, after yaw. Zero is the plain yaw-only matrix.
+  const o = i * 16, c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
   out.fill(0, o, o + 16);
   out[o] = c * sx; out[o + 2] = -s * sx;
-  out[o + 5] = sy;
-  out[o + 8] = s * sz; out[o + 10] = c * sz;
+  out[o + 4] = -s * sp * sy; out[o + 5] = cp * sy; out[o + 6] = -c * sp * sy;
+  out[o + 8] = s * cp * sz; out[o + 9] = sp * sz; out[o + 10] = c * cp * sz;
   out[o + 12] = x; out[o + 13] = y; out[o + 14] = z; out[o + 15] = 1;
 }
 

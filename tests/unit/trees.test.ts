@@ -48,14 +48,14 @@ describe("tree crowns", () => {
     const nearBranch = barkClumpScale(0.3, 0.5, 0.24, trunk, tip);
     expect(nearBranch).toBeGreaterThan(1);
     expect(nearBranch).toBeLessThan(max);
-    expect(barkClumpScale(0.3, 0.5, 0.55, trunk, tip)).toBe(1);
+    expect(barkClumpScale(0.3, 0.5, 0.7, trunk, tip)).toBe(1);
   });
 
-  it("switches to the fuzzy solid crown at 200 meters at every quality tier", () => {
+  it("switches to the fuzzy solid crown at 350 meters at every quality tier", () => {
     for (const tier of Object.values(CONFIG.quality.tiers)) {
       const [near, proxy, limit] = treeLodDistances(tier.lodMul);
       expect(near).toBeLessThan(proxy);
-      expect(proxy).toBe(200);
+      expect(proxy).toBeCloseTo(350 * tier.lodMul);
       expect(limit).toBeGreaterThan(proxy);
     }
   });
