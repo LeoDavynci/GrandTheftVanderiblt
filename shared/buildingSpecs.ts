@@ -3,6 +3,7 @@
 // Every OSM building gets a spec: a landmark recipe, else a name rule, else a type rule, else a zone rule.
 
 import { BUTTRICK } from "./fitButtrick";
+import { FURMAN } from "./fitFurman";
 import { CARMICHAEL } from "./carmichaelFit";
 import { CHAFFIN_FITS } from "./chaffinFit";
 import { HIGHLAND_TOWERS } from "./highlandTowersFit";
@@ -372,7 +373,7 @@ export const LANDMARKS: Record<string, Override> = {
   "Buttrick Hall": { family: "F1", recipe: "buttrick", levels: 4, wall: "brick_buttrick", confidence: "medium", needsPhoto: false, massing: BUTTRICK },
   "Calhoun Hall": { family: "F1", recipe: "calhoun", levels: 4, wall: "brick_calhoun", confidence: "medium", needsPhoto: false, massing: CALHOUN },
   "Garland Hall": { family: "F1", recipe: "garland", levels: 3, wall: "brick_rect", confidence: "medium", needsPhoto: false, massing: GARLAND },
-  "Furman Hall": { family: "F1", recipe: "furman", levels: 4, wall: "limestone", confidence: "low", needsPhoto: true, notes: "Fresh oblique shows the two front turrets and a pale facade." },
+  "Furman Hall": { family: "F1", recipe: "furman", levels: 4, wall: "limestone_rect", confidence: "low", needsPhoto: false, massing: FURMAN, notes: "Fresh oblique shows the two front turrets and a pale facade." },
   "Wilson Hall": { family: "F1", recipe: "wilson-hall", confidence: "low", needsPhoto: true },
   "Neely Auditorium": { family: "F1", recipe: "neely", levels: 2, parts: ["P01", "P11", "P07"], confidence: "low", needsPhoto: true },
   "Historic Old Gym": { family: "F1", recipe: "old-gym", levels: 2, parts: ["P01", "P04", "P23"], confidence: "low", needsPhoto: true, notes: "Fresh oblique shows a low main ridge and the pointed corner turret." },

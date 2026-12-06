@@ -1,4 +1,5 @@
 import { gridPoint } from "../../shared/grid";
+import { toLocal } from "../../shared/coords";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number }
@@ -36,6 +37,18 @@ function commonsViews(): View[] {
       view("approach", 0, center ? 34 : 17, 2.0, 4.4, center ? 24 : 6.5),
     ];
   });
+}
+
+// Furman Hall: 8 eye-level headings around the building (camera bearing from the center, looking back at it) and 2 birds-eye.
+function furmanViews(): View[] {
+  const c = toLocal({ lat: 36.147927, lon: -86.801333 });
+  const ring = ([0, 45, 90, 135, 180, 225, 270, 315] as const).map((b): View => {
+    const r = 40;
+    return { name: `fit-furman-${["n", "ne", "e", "se", "s", "sw", "w", "nw"][b / 45]}`, pos: [c.x + r * Math.sin(b * Math.PI / 180), 2.5, c.z + r * Math.cos(b * Math.PI / 180)], target: [c.x, 9, c.z] };
+  });
+  return [...ring,
+    { name: "fit-furman-bird-front", pos: [c.x + 35, 70, c.z - 45], target: [c.x, 8, c.z] },
+    { name: "fit-furman-bird-top", pos: [c.x, 120, c.z + 0.5], target: [c.x, 0, c.z] }];
 }
 
 function peabodyView(name: string, grid: number, eye: [number, number, number], aim: [number, number, number]): View {
@@ -89,6 +102,7 @@ function garlandViews(): View[] {
 }
 
 export const VIEWS: View[] = [
+  ...furmanViews(),
   ...commonsViews(),
   ...buttrickViews(),
   ...garlandViews(),
