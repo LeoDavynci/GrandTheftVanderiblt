@@ -442,7 +442,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     if (v.y0 !== undefined && !crown) {
       addFlatRoof(roofs, ring, [], bottom, M.tones.patio, earcut, undefined, true);
     }
-    if (plinth && mass.baseTone === "stone") addAshlarPlinth(detailOf(roofs), ring, baseY - 0.3, baseY + plinth);
+    if (plinth && mass.baseTone === "stone") addAshlarPlinth(detailOf(roofs), ring, baseY - 0.3, baseY + plinth, mass.baseWarm);
     else if (plinth) addBand(detailOf(roofs), ring, baseY - 0.3, baseY + plinth, K.bandOut * 1.6, M.baseStone, bandOpenings);
     if (v.quoins) addQuoins(detailOf(roofs), ring, start + plinth, eaveY);
     if (v.bands) for (const y of v.bands) {

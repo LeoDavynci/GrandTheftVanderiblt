@@ -22,6 +22,7 @@ export const CONFIG = {
       brick_mayfield: { base: [0.67, 0.43, 0.3], line: [0.62, 0.52, 0.42] },
       brick_buttrick: { base: [0.66, 0.32, 0.24], line: [0.85, 0.82, 0.75] }, // Buttrick Hall brick (#A8523C) with cream mortar
       brick_rect: { base: [0.61, 0.37, 0.29], line: [0.72, 0.68, 0.6] }, // muted brick at Alumni Hall
+      brick_calhoun: { base: [0.62, 0.36, 0.27], line: [0.72, 0.68, 0.6] },
       brick_red_dark: { base: [0.42, 0.18, 0.14], line: [0.6, 0.56, 0.5] },
       concrete: { base: [0.66, 0.65, 0.62], line: [0.5, 0.5, 0.48] },
       limestone: { base: [0.82, 0.76, 0.62], line: [0.68, 0.62, 0.5] },
@@ -95,7 +96,7 @@ export const CONFIG = {
       },
       dormer: { width: 2.14, height: 2.05, depth: 1.95, rise: 0.62, margin: 2.4, across: 0.63, sink: 0.1, capOver: 0.13 },
       door: { ironBars: 9, barWidth: 0.045, barDepth: 0.025, crossbars: [0.26, 0.71], hoodOver: 0.53, hoodRise: 0.92, hoodWidth: 0.13 },
-      ashlar: { course: 0.44, block: 1.02, joint: 0.028, face: 0.116, mortar: 0.93, variation: [0.96, 1, 0.98, 1, 0.97] },
+      ashlar: { warm: [1.06, 0.97, 0.8] as const, course: 0.44, block: 1.02, joint: 0.028, face: 0.116, mortar: 0.93, variation: [0.96, 1, 0.98, 1, 0.97] },
       quoins: { rise: 0.52, short: 0.26, long: 0.51, depth: 0.065 },
       pavers: { color: [0.49, 0.46, 0.43, 1] as const, length: 0.53, width: 0.27, variation: [0.94, 1, 0.97, 1.04, 1.06, 0.98, 1.02] },
       terraceBrick: { color: [0.58, 0.42, 0.34, 1] as const, length: 0.48, width: 0.24, variation: [0.91, 0.97, 1.04, 1.08, 1.0] },
@@ -187,8 +188,9 @@ export const CONFIG = {
     byFamily: { F1: "gothic", F5: "gothic", F11: "gothic", F2: "arch", F7: "house", F3: "ribbon", F4: "ribbon", F6: "ribbon" } as Readonly<Record<string, string>>,
     window: {
       punched: { w: 1.3, h: 1.9, sill: 0.9 }, gothic: { w: 1.3, h: 2.5, sill: 0.8 }, arch: { w: 1.4, h: 2.5, sill: 0.7 },
-      house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, tall: { w: 1.2, h: 2.6, sill: 0.8 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
+      house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, tall: { w: 1.2, h: 2.6, sill: 0.8 }, tri: { w: 3.0, h: 2.2, sill: 0.9 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
     },
+    triTrim: [0.78, 0.7, 0.55] as const, triMullion: 0.4, // Calhoun grouped windows: buff limestone frame, mullion width in meters
     shutter: [0.2, 0.3, 0.24] as const, spandrel: [0.36, 0.4, 0.42] as const, tracery: 0.42, // tracery is the fraction of window height where the transom sits
   },
   ambient: {
