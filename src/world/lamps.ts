@@ -25,17 +25,24 @@ function paint(m: Mesh, [r, g, b]: readonly [number, number, number]): Mesh {
 function levels(scene: Scene, kind: "pole" | "head"): Mesh[] {
   const make = (tess: number) => {
     const parts: Mesh[] = [];
+    const cyl = (h: number, dt: number, db: number, y: number, c: readonly [number, number, number]) => {
+      const m = MeshBuilder.CreateCylinder("c", { height: h, diameterTop: dt, diameterBottom: db, tessellation: tess }, scene);
+      m.position.y = y; m.bakeCurrentTransformIntoVertices();
+      parts.push(paint(m, c));
+    };
+    const iron = [0.12, 0.13, 0.14] as const, dark = [0.08, 0.08, 0.09] as const;
     if (kind === "pole") {
-      const pole = MeshBuilder.CreateCylinder("p", { height: 0.92, diameterTop: 0.012, diameterBottom: 0.022, tessellation: tess }, scene);
-      pole.position.y = 0.46; pole.bakeCurrentTransformIntoVertices();
-      parts.push(paint(pole, [0.12, 0.13, 0.14]));
-      const base = MeshBuilder.CreateCylinder("b", { height: 0.06, diameter: 0.05, tessellation: tess }, scene);
-      base.position.y = 0.03; base.bakeCurrentTransformIntoVertices();
-      parts.push(paint(base, [0.1, 0.1, 0.11]));
+      cyl(0.04, 0.05, 0.06, 0.02, dark); // plinth
+      cyl(0.12, 0.026, 0.05, 0.1, iron); // flared base
+      cyl(0.02, 0.034, 0.034, 0.17, dark); // base collar
+      cyl(0.64, 0.016, 0.024, 0.5, iron); // shaft
+      cyl(0.015, 0.03, 0.03, 0.6, dark); // mid ring
+      cyl(0.03, 0.03, 0.045, 0.835, dark); // socket the globe sits in
+      cyl(0.012, 0.05, 0.05, 0.855, dark); // collar ring under the globe
     } else {
-      const head = MeshBuilder.CreateSphere("h", { diameter: 0.07, segments: tess > 5 ? 6 : 3 }, scene);
-      head.position.y = 0.96; head.bakeCurrentTransformIntoVertices();
-      parts.push(paint(head, [1, 0.95, 0.8]));
+      const globe = MeshBuilder.CreateSphere("h", { diameter: 0.13, segments: tess > 5 ? 10 : 4 }, scene);
+      globe.position.y = 0.93; globe.bakeCurrentTransformIntoVertices(); // Vanderbilt style round globe
+      parts.push(paint(globe, [1, 0.95, 0.8]));
     }
     return Mesh.MergeMeshes(parts, true, true, undefined, false, false) as Mesh;
   };

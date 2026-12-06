@@ -24,5 +24,12 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 
 | Tree foliage bundle masks and overlap shading | Original procedural game texture | Project source |
 | Reference photos (not shipped, study only) | Wikimedia Commons, see data/reference/ATTRIBUTION.md | Public domain, CC0, CC BY, CC BY-SA per file |
+| Birds ambience loop (public/assets/audio/birds.ogg) | [isaiah658 on OpenGameArt, Ambient Bird Sounds](https://opengameart.org/content/ambient-bird-sounds) | CC0 |
+| Birds and wind ambience loop (public/assets/audio/wind-birds.ogg) | [OpenGameArt, Birds and Wind Ambient](https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth) | CC0 |
+| Footstep sounds (public/assets/audio/sfx/step-*.ogg Sand set for grass, stone-*.ogg Stone set for pavement) | [Fantozzi's Footsteps (Grass/Sand & Stone), OpenGameArt](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | CC0 |
+| Web thwip sounds (thwip-3, 4, 5, converted to mp3) | [Swishes Sound Pack, OpenGameArt](https://opengameart.org/content/swishes-sound-pack) | CC0 |
+| Leaf rustle sounds (rustle-01 to 04, converted to mp3) | [20 Rustles (dry leaves), qubodup, OpenGameArt](https://opengameart.org/content/20-rustles-dry-leaves) | CC0 |
+| Wind rush loop (air.ogg) | wind.ogg from [Icy Heights, OpenGameArt](https://opengameart.org/content/icy-heights) | CC0 |
+| Helicopter rotor loop (public/assets/audio/sfx/helicopter.mp3) | [Helicopter Sounds by aquinn, OpenGameArt](https://opengameart.org/content/helicopter-sounds) | CC0 |
 
 Add one row per model, texture, sound, and font.

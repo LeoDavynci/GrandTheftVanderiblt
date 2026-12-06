@@ -1,6 +1,7 @@
 import "./ui.css";
 import credits from "../../CREDITS.md?raw";
 import { CONFIG } from "../core/config";
+import { formatClock } from "./format";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { keyLabel } from "../core/input";
@@ -24,13 +25,14 @@ export interface MenuHost {
   look(l: Look): void;
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
   pose(): MapPose;
+  time: { hour(): number; set(h: number): void; frozen(): boolean; setFrozen(on: boolean): void };
 }
 
 // Fixed bindings shown on the Controls tab. Fun mode keys are rebindable on their own tab.
 const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
   ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Sprint", "L Shift"], ["Jump", "Space"], ["Slide", "C"], ["Reset if stuck", "K"]]],
-  ["Get around", [["Enter or exit door", "B"], ["Ride", "E"], ["Drone", "P"], ["First person", "V"]]],
-  ["World", [["Open map", "M"], ["Landmark log", "L"], ["Speedrun", "T"], ["Squirrel hunt", "G"], ["Snowballs", "H"]]],
+  ["Get around", [["Door, or call your bike", "B"], ["Ride", "E"], ["Drone", "P"], ["First person", "V"]]],
+  ["World", [["Open map", "M"], ["Landmark log", "L"]]],
 ];
 
 // Order, copy, and whether each toy has a rebindable key. Ledge grab ignores the master switch.
@@ -105,6 +107,7 @@ export class Menus implements System {
     this.stopCapture?.();
     const sub = (x: Screen) => x === "map" || x === "character" || x === "log" || x === "credits";
     if (sub(next) && !sub(this.screen)) this.back = this.inTitle ? "title" : "settings"; // remember where Back goes
+    if (next !== "none" && document.pointerLockElement) document.exitPointerLock(); // M and L do not release the lock like Esc does, so the cursor stayed hidden
     this.screen = next;
     this.root.hidden = next === "none";
     this.root.className = `u-screen s-${next}${next === "title" ? " loading-menu-title-fit" : ""}`;
@@ -217,6 +220,12 @@ export class Menus implements System {
     this.slider(body, "Resolution", this.save.settings.resolution ?? (CONFIG.pixel.enabled ? 1 / CONFIG.pixel.level : 1), CONFIG.ui.resolutionRange, 0.05, (v) => { this.save.settings.resolution = v; });
     const row = (label: string, on: boolean, set: (on: boolean) => void) => { const r = el("div", "u-krow", "", body); el("span", "", label, r); this.pill(r, label, on, (v) => { set(v); this.commit(); }); };
     row("Show FPS", this.save.settings.showFps !== false, (v) => { this.save.settings.showFps = v; });
+    const tr = el("div", "u-row", "", body), tl = el("span", "", `Time of day  ${formatClock(this.host.time.hour())}`, tr), ts = el("input", "", "", tr);
+    ts.type = "range"; ts.min = "0"; ts.max = "24"; ts.step = "0.25"; ts.value = String(this.host.time.hour());
+    ts.oninput = () => { this.host.time.set(Number(ts.value)); tl.textContent = `Time of day  ${formatClock(this.host.time.hour())}`; };
+    const fr = el("div", "u-krow", "", body); el("span", "", "Freeze time", fr);
+    this.pill(fr, "Freeze time", this.host.time.frozen(), (v) => this.host.time.setFrozen(v));
+    row("Key hints", this.save.settings.showHints !== false, (v) => { this.save.settings.showHints = v; });
     row("Minimap north-up", this.save.settings.northUp === true, (v) => { this.save.settings.northUp = v; });
     el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
   }

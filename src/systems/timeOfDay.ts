@@ -9,11 +9,19 @@ export const advanceHour = (hour: number, dt: number, dayMinutes: number): numbe
 // Owns the game clock and tells the UI about it. Lighting (P2-1) will read the same hour later.
 export class TimeOfDay implements System {
   private lastMinute = -1;
+  frozen = false; // set from the settings panel to hold the sun where it is
 
   constructor(private events: EventBus, public hour: number = CONFIG.time.startHour) {}
 
+  /** Jump the clock to an hour (0..24). Works while frozen. */
+  set(hour: number): void {
+    this.hour = ((hour % 24) + 24) % 24;
+    this.lastMinute = Math.floor(this.hour * 60);
+    this.events.emit("timeChanged", { hour: this.hour });
+  }
+
   update(dt: number): void {
-    this.hour = advanceHour(this.hour, dt, CONFIG.time.dayLengthMinutes);
+    if (!this.frozen) this.hour = advanceHour(this.hour, dt, CONFIG.time.dayLengthMinutes);
     const minute = Math.floor(this.hour * 60);
     if (minute !== this.lastMinute) { this.lastMinute = minute; this.events.emit("timeChanged", { hour: this.hour }); }
   }

@@ -86,10 +86,10 @@ export class BuildingAccess implements System {
   }
 
   update(): void {
-    const pressed = this.input.pressed(E.interaction.key);
     const pose = this.walker.pose;
-    const target = this.walker.enabled && !this.walker.riding && !this.walker.flying
+    const target = this.walker.enabled && !this.walker.riding
       ? walkingDoor(this.room ? this.room.exits : this.entrances, pose) : undefined;
+    const pressed = target ? this.input.pressed(E.interaction.key) : false; // with no door in reach the B tap is left for calling the bike
     if (target && pressed) {
       if (this.room) this.leave();
       else if (target.travel) {

@@ -1,0 +1,105 @@
+import { CONFIG } from "../core/config";
+import type { EventBus } from "../core/events";
+import type { System } from "../core/game";
+import type { Colliders } from "../props/colliders";
+import { airGain, rustleGain, smooth, stepInterval, SurfaceMap, type SurfacePath } from "./playerAudioMath";
+
+const K = CONFIG.audio;
+const DIR = "/assets/audio/sfx/";
+const FILES = {
+  stoneL: ["stone-L1.ogg", "stone-L2.ogg", "stone-L3.ogg"],
+  stoneR: ["stone-R1.ogg", "stone-R2.ogg", "stone-R3.ogg"],
+  stepL: ["step-L1.ogg", "step-L2.ogg", "step-L3.ogg"],
+  stepR: ["step-R1.ogg", "step-R2.ogg", "step-R3.ogg"],
+  thwip: ["thwip-3.mp3", "thwip-4.mp3", "thwip-5.mp3"],
+  rustle: ["rustle-01.mp3", "rustle-02.mp3", "rustle-03.mp3", "rustle-04.mp3"],
+  air: ["air.ogg"],
+} as const;
+type Bank = keyof typeof FILES;
+interface Motion { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number }
+const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)]!;
+
+/** Recorded sound effects (CC0, see CREDITS.md): footsteps that change between grass and pavement, web thwip, wind rush in the air, rustling leaves near trees. */
+export class PlayerAudio implements System {
+  readonly runWhenPaused = true;
+  private ctx: AudioContext | null = null;
+  private master!: GainNode;
+  private banks: Partial<Record<Bank, AudioBuffer[]>> = {};
+  private air: { gain: GainNode; src: AudioBufferSourceNode } | null = null;
+  private volume: number;
+  private paused = false;
+  private stepT = 0;
+  private rustleT = 0;
+  private lastShots = 0;
+  private left = false;
+  private surface: SurfaceMap | null = null;
+
+  constructor(events: EventBus, volume: number, private motion: () => Motion, private pos: () => { x: number; z: number }, private colliders: Colliders, private indoors: () => boolean) {
+    this.volume = volume;
+    events.on("settingsChanged", (s) => { this.volume = s.volume; this.setMaster(); });
+    events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.setMaster(); });
+    const start = () => {
+      window.removeEventListener("pointerdown", start); window.removeEventListener("keydown", start);
+      void this.build();
+    };
+    window.addEventListener("pointerdown", start); window.addEventListener("keydown", start);
+  }
+
+  private setMaster(): void { if (this.master) this.master.gain.value = this.paused ? 0 : this.volume; }
+
+  private async build(): Promise<void> {
+    const ctx = new AudioContext();
+    this.master = ctx.createGain(); this.master.connect(ctx.destination); this.setMaster();
+    await Promise.all((Object.keys(FILES) as Bank[]).map(async (k) => {
+      this.banks[k] = await Promise.all(FILES[k].map(async (f) => {
+        try { return await ctx.decodeAudioData(await (await fetch(DIR + f)).arrayBuffer()); } catch { return null; }
+      })).then((list) => list.filter((b): b is AudioBuffer => b !== null));
+    }));
+    const wind = this.banks.air?.[0];
+    if (wind) {
+      const src = ctx.createBufferSource(), gain = ctx.createGain();
+      src.buffer = wind; src.loop = true; gain.gain.value = 0;
+      src.connect(gain).connect(this.master); src.start(0, Math.random() * wind.duration);
+      this.air = { gain, src };
+    }
+    try { this.surface = new SurfaceMap((await (await fetch("/world/paths.json")).json()) as SurfacePath[], K.step.hardEdge); } catch { /* no paths: everything is grass */ }
+    this.ctx = ctx; // update() starts once everything is decoded
+    void ctx.resume();
+  }
+
+  private play(bank: Bank, gain: number, rate = 1): void {
+    const ctx = this.ctx, buf = this.banks[bank] ? pick(this.banks[bank]!) : null;
+    if (!ctx || !buf) return;
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf; src.playbackRate.value = rate; g.gain.value = gain;
+    src.connect(g).connect(this.master); src.start();
+  }
+
+  update(dt: number): void {
+    const ctx = this.ctx;
+    if (!ctx || this.paused) return;
+    const m = this.motion(), t = ctx.currentTime;
+    // Footsteps alternate feet; running is faster, louder and a little higher pitched.
+    const running = m.hs >= K.step.runSpeed, every = m.grounded && !m.riding ? stepInterval(m.hs, running, K.step.walkLen, K.step.runLen) : Infinity;
+    this.stepT += dt;
+    if (this.stepT >= every) {
+      this.stepT = 0; this.left = !this.left;
+      const p = this.pos(), hard = this.indoors() || this.surface?.at(p.x, p.z) === "hard";
+      this.play(hard ? (this.left ? "stoneL" : "stoneR") : this.left ? "stepL" : "stepR", running ? K.step.runGain : K.step.gain, (running ? 1.15 : 1) * (0.94 + Math.random() * 0.12));
+    } else if (!Number.isFinite(every)) this.stepT = 0.05;
+    // Web shot.
+    if (m.shots !== this.lastShots) { this.lastShots = m.shots; this.play("thwip", K.thwip.gain, 0.95 + Math.random() * 0.1); }
+    // Wind rush while flying through the air, faster playback and louder with speed.
+    if (this.air) {
+      this.air.gain.gain.setTargetAtTime(airGain(m.speed, !m.grounded || m.swinging, K.air.minSpeed, K.air.fullSpeed) * K.air.gain, t, 0.15);
+      this.air.src.playbackRate.setTargetAtTime(0.9 + smooth(K.air.minSpeed, K.air.fullSpeed, m.speed) * 0.4, t, 0.3);
+    }
+    // Leaves: random rustles near trees, louder the closer the trunk.
+    const p = this.pos(), near = rustleGain(this.colliders.nearestTree(p.x, p.z, K.rustle.range), K.rustle.range);
+    this.rustleT -= dt;
+    if (near > 0.05 && this.rustleT <= 0) {
+      this.rustleT = K.rustle.minGapSec + Math.random() * (K.rustle.maxGapSec - K.rustle.minGapSec);
+      this.play("rustle", near * K.rustle.gain, 0.9 + Math.random() * 0.2);
+    }
+  }
+}

@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { Colliders } from "../../src/props/colliders";
+import { airGain, rustleGain, stepInterval, SurfaceMap } from "../../src/systems/playerAudioMath";
+
+describe("player audio math", () => {
+  it("steps faster when running and not at all when standing", () => {
+    expect(stepInterval(0, false, 0.8, 1.3)).toBe(Infinity);
+    expect(stepInterval(5.5, true, 0.8, 1.3)).toBeLessThan(stepInterval(2, false, 0.8, 1.3));
+  });
+  it("wind rush is silent on foot and ramps with speed in the air", () => {
+    expect(airGain(40, false, 8, 34)).toBe(0);
+    expect(airGain(5, true, 8, 34)).toBe(0);
+    expect(airGain(20, true, 8, 34)).toBeGreaterThan(0);
+    expect(airGain(50, true, 8, 34)).toBe(1);
+  });
+  it("leaves are loud at a trunk and gone out of range", () => {
+    expect(rustleGain(0, 16)).toBe(1);
+    expect(rustleGain(Infinity, 16)).toBe(0);
+    expect(rustleGain(16, 16)).toBe(0);
+  });
+  it("nearestTree ignores non-tree colliders", () => {
+    const c = new Colliders();
+    c.add({ x: 3, z: 0, r: 0.3, y0: 0, h: 8 });
+    c.add({ x: 10, z: 0, r: 0.5, y0: 0, h: 10, tree: true });
+    expect(c.nearestTree(0, 0, 20)).toBe(10);
+    expect(c.nearestTree(0, 0, 5)).toBe(Infinity);
+  });
+});
+
+describe("SurfaceMap", () => {
+  const map = new SurfaceMap([
+    { kind: "sidewalk", width: 3, points: [[0, 0], [10, 0]] },
+    { kind: "plaza", width: 0, area: true, points: [[20, 20], [30, 20], [30, 30], [20, 30]] },
+    { kind: "lawn", width: 0, area: true, points: [[-50, -50], [50, -50], [50, 50], [-50, 50]] },
+  ], 0.4);
+  it("is paved on a walk or plaza and grass elsewhere, lawn included", () => {
+    expect(map.at(5, 1)).toBe("hard");
+    expect(map.at(25, 25)).toBe("hard");
+    expect(map.at(5, 5)).toBe("grass");
+    expect(map.at(40, 40)).toBe("grass");
+  });
+});

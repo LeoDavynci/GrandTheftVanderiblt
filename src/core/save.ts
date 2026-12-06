@@ -42,7 +42,7 @@ export interface SaveData {
   bestRunSec?: number;
   bestSnowScore?: number;
   look?: Look; // character screen choice, normalized on load
-  settings: { sensitivity: number; volume: number; firstPerson: boolean; quality?: Tier; resolution?: number; showFps?: boolean; northUp?: boolean; fun?: FunSettings }; // quality unset means pick from hardware
+  settings: { sensitivity: number; volume: number; firstPerson: boolean; quality?: Tier; resolution?: number; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings }; // quality unset means pick from hardware
 }
 
 export const defaultSave = (): SaveData => ({

@@ -9,6 +9,9 @@ import { Minimap, type MapPose } from "./mapView";
 
 export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string }
 
+// Bottom left reminders of features players might not know about. Shown unless turned off in settings.
+const KEY_HINTS: readonly (readonly [string, string])[] = [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], ["C", "Slide"], ["K", "Reset if stuck"]];
+
 // In-game HUD: minimap and place name top left, clock and weather top center, fps and settings button top right, hint bottom center.
 // Reactive: it listens to the event bus and only polls the small getters it is handed.
 export class Hud implements System {
@@ -22,6 +25,7 @@ export class Hud implements System {
   private readonly toast = el("div", "u-panel u-abs u-toast out");
   private readonly fps = el("div", "u-fps");
   private readonly hint = el("div", "u-hint");
+  private readonly keys = el("div", "u-keys");
   private toastLeft = 0;
   private fpsAvg = 60;
   private weatherT = 0;
@@ -48,6 +52,9 @@ export class Hud implements System {
 
     this.hint.textContent = "ESC  SETTINGS    M  MAP";
     this.root.appendChild(this.hint);
+    for (const [k, name] of KEY_HINTS) { const r = el("div", "u-keyrow", "", this.keys); el("kbd", "", k, r); el("span", "", name, r); }
+    this.keys.hidden = opts.settings.showHints === false;
+    this.root.appendChild(this.keys);
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", this.root);
 
     const ringBox = el("div", "u-abs", "", this.root);
@@ -67,7 +74,7 @@ export class Hud implements System {
       events.on("toast", ({ title, body }) => this.showToast(title, body, "")),
       events.on("modeStatus", ({ text }) => { this.status.textContent = text; this.status.hidden = text === ""; }),
       events.on("doorPrompt", ({ text }) => { this.hint.textContent = text || "ESC  SETTINGS    M  MAP"; }),
-      events.on("settingsChanged", (s) => { this.fps.hidden = s.showFps === false; }),
+      events.on("settingsChanged", (s) => { this.fps.hidden = s.showFps === false; this.keys.hidden = s.showHints === false; }),
     );
   }
 

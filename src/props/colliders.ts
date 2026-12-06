@@ -1,6 +1,6 @@
 // Circle colliders for things Babylon cannot collide with: thin instances (trees, lamps, benches, props) and the walking crowd.
 // Pure: no engine imports, so it is unit tested. Units are meters, +x east, +z north.
-export interface Circle { x: number; z: number; r: number; y0: number; h: number } // y0 = ground under it, h = height
+export interface Circle { x: number; z: number; r: number; y0: number; h: number; tree?: boolean } // y0 = ground under it, h = height
 
 const CELL = 16;
 const key = (cx: number, cz: number): number => cx * 100003 + cz;
@@ -15,6 +15,15 @@ export class Colliders {
     const list = this.cells.get(k);
     if (list) list.push(c); else this.cells.set(k, [c]);
     this.count++;
+  }
+
+  /** Horizontal distance from (x, z) to the closest tree trunk within maxDist, or Infinity. */
+  nearestTree(x: number, z: number, maxDist: number): number {
+    let best = Infinity;
+    const r = Math.ceil(maxDist / CELL), cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+    for (let ix = cx - r; ix <= cx + r; ix++) for (let iz = cz - r; iz <= cz + r; iz++)
+      for (const c of this.cells.get(key(ix, iz)) ?? []) if (c.tree) best = Math.min(best, Math.hypot(c.x - x, c.z - z));
+    return best <= maxDist ? best : Infinity;
   }
 
   /** A source of moving circles, called on every resolve. Keep it cheap. */

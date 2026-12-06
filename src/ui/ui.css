@@ -123,3 +123,42 @@ body.is-title .u-hud { display: none; }
 /* Title screen tour: black dip between buildings and the building name */
 .u-tour-fade { position: absolute; inset: 0; background: #000; pointer-events: none; opacity: 1; }
 .u-tour-cap { position: absolute; left: 22px; bottom: 18px; font-size: 11px; letter-spacing: .24em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .7); pointer-events: none; }
+
+/* Drone FPV overlay: white telemetry, corner brackets, scanlines and static over the feed. */
+.u-dronehud { position: absolute; inset: 0; color: #fff; font: 600 clamp(11px, 1.15vw, 16px)/1 "SF Mono", ui-monospace, Menlo, monospace; letter-spacing: .04em; text-shadow: 0 0 4px rgba(0, 0, 0, .7); }
+.u-dronehud > * { position: absolute; pointer-events: none; }
+.u-dh-noise { inset: 0; width: 100%; height: 100%; image-rendering: pixelated; opacity: calc(.45 + var(--dh-static, 0) * .55); mix-blend-mode: overlay; }
+.u-dronehud { --dh-static: 0; }
+.u-dh-vig { opacity: calc(1 + var(--dh-static, 0)); }
+.u-dh-lost { left: 50%; top: 38%; transform: translateX(-50%); font-size: clamp(20px, 3vw, 44px); letter-spacing: .18em; padding: .3em .7em; background: rgba(0, 0, 0, .85); text-shadow: none; animation: dh-blink 0.8s steps(2) infinite; }
+.u-dh-scan { inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .22) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; animation: dh-roll 6s linear infinite; }
+.u-dh-vig { inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .5) 100%); }
+@keyframes dh-roll { to { background-position-y: 30px; } }
+.u-dh-corner { width: 7vw; height: 7vw; min-width: 44px; min-height: 44px; border: 0 solid #fff; filter: drop-shadow(0 0 2px rgba(0, 0, 0, .6)); }
+.u-dh-corner.tl { left: 3.5vw; top: 5vh; border-width: 3px 0 0 3px; border-top-left-radius: 14px; }
+.u-dh-corner.tr { right: 3.5vw; top: 5vh; border-width: 3px 3px 0 0; border-top-right-radius: 14px; }
+.u-dh-corner.bl { left: 3.5vw; bottom: 5vh; border-width: 0 0 3px 3px; border-bottom-left-radius: 14px; }
+.u-dh-corner.br { right: 3.5vw; bottom: 5vh; border-width: 0 3px 3px 0; border-bottom-right-radius: 14px; }
+.u-dh-rec { left: 6.5vw; top: 7vh; display: flex; align-items: center; gap: .6em; }
+.u-dh-rec i { width: .7em; height: .7em; border-radius: 50%; background: #e5303f; animation: dh-blink 1s steps(2) infinite; }
+@keyframes dh-blink { 50% { opacity: 0; } }
+.u-dh-t { white-space: nowrap; }
+.u-dh-t.rssi { left: 26%; top: 7vh; } .u-dh-t.clock { left: 46%; top: 7vh; } .u-dh-t.gps { left: 66%; top: 7vh; }
+.u-dh-t.bat { right: 6.5vw; top: 7vh; display: flex; align-items: center; gap: .35em; }
+.u-dh-cell { display: inline-block; width: 2.4em; height: 1em; border: 2px solid #fff; border-radius: 2px; padding: 1px; }
+.u-dh-cell i { display: block; height: 100%; background: #e5303f; }
+.u-dronehud.low .u-dh-t.bat { animation: dh-blink 1s steps(2) infinite; }
+.u-dh-t.vs { left: 4vw; top: 50%; transform: translateY(-50%); } .u-dh-t.alt { right: 4vw; top: 50%; transform: translateY(-50%); }
+.u-dh-t.dist { left: 26%; bottom: 7vh; } .u-dh-t.gs { left: 58%; bottom: 7vh; }
+.u-dh-line { top: 50%; height: 2px; background: #fff; }
+.u-dh-line.l { left: 12%; width: 18%; } .u-dh-line.r { right: 12%; width: 18%; }
+.u-dh-cross { left: 50%; top: 50%; width: 0; height: 0; }
+.u-dh-cross::before, .u-dh-cross::after { content: ""; position: absolute; background: #fff; }
+.u-dh-cross::before { left: -1px; top: -3.2vh; width: 2px; height: 6.4vh; } .u-dh-cross::after { left: -3.2vh; top: -1px; width: 6.4vh; height: 2px; }
+.u-dh-cross i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; background: #b3283a; border: 1px solid #fff; }
+body.is-drone .u-hud { display: none; }
+
+/* Key reminders, bottom left. */
+.u-keys { position: absolute; left: 18px; bottom: 22px; display: grid; gap: 6px; font-size: 12px; letter-spacing: .08em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
+.u-keyrow { display: flex; align-items: center; gap: 10px; }
+.u-keyrow kbd { font: inherit; font-weight: 600; min-width: 46px; padding: 3px 8px; text-align: center; color: var(--fg); background: var(--panel); border: 1px solid var(--border-soft); border-radius: 8px; backdrop-filter: blur(8px); text-shadow: none; }
