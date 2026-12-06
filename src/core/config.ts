@@ -5,6 +5,7 @@ export const CONFIG = {
   moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4 },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius
   peabodyBridge: {
+    sign: { widthFraction: 0.62, bandHeight: 0.56, radius: 0.73 },
     vegetationClearance: 2.8, stairRise: 0.16, deckThickness: 0.18, girderDepth: 0.38, railHeight: 1.15, picketPitch: 0.17,
     railWidth: 0.065, postPitch: 2.35, pierPitch: 8.5,
     trussBays: 12, trussEndHeight: 2.35, trussCrownRise: 1.38, trussMember: 0.15,

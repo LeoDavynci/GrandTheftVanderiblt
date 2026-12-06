@@ -12,3 +12,5 @@ Both campus approaches meet the game's existing paths. Their slopes and the stai
 - [Metro Planning Commission report, October 2001](https://www.nashville.gov/sites/default/files/2021-10/Planning-October-25-2001-Staff-Report.pdf#page=37)
 - [Bridge photograph](https://commons.wikimedia.org/wiki/File:Peabodybridge.jpg)
 - [Mapped crossing](https://www.openstreetmap.org/way/203006126)
+
+Vanderbilt’s [street photograph](https://news.vanderbilt.edu/files/20201112JR001-1600.jpg) shows spaced gold serif capitals on two dark curved name panels, divided by a gold-rimmed circular V. The model repeats the sign on both traffic-facing sides. The typeface, sizes, and finish are approximations.
