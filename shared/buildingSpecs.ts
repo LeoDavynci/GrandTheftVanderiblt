@@ -9,6 +9,7 @@ import { HIGHLAND_GARAGE } from "./highlandGarageFit";
 import { MAYFIELD_FITS } from "./mayfieldFit";
 import { KISSAM, MOORE, WARREN } from "./warrenMooreFit";
 import { ZEPPOS } from "./zepposFit";
+import { GARLAND } from "./fitGarland";
 
 export type Family = "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7" | "F8" | "F9" | "F10" | "F11";
 export type RoofKind = "flat" | "gable" | "hip" | "mansard";
@@ -368,7 +369,7 @@ export const LANDMARKS: Record<string, Override> = {
   "Alumni Hall": { family: "F1", recipe: "alumni-hall", levels: 4, wall: "brick_rect", parts: ["P01", "P04", "P05", "P31"], confidence: "medium", needsPhoto: false, massing: ALUMNI },
   "Buttrick Hall": { family: "F1", recipe: "buttrick", levels: 4, confidence: "medium" },
   "Calhoun Hall": { family: "F1", recipe: "calhoun", levels: 4, confidence: "medium" },
-  "Garland Hall": { family: "F1", recipe: "garland", levels: 3, confidence: "medium" },
+  "Garland Hall": { family: "F1", recipe: "garland", levels: 3, confidence: "medium", needsPhoto: false, massing: GARLAND },
   "Furman Hall": { family: "F1", recipe: "furman", levels: 4, wall: "limestone", confidence: "low", needsPhoto: true, notes: "Fresh oblique shows the two front turrets and a pale facade." },
   "Wilson Hall": { family: "F1", recipe: "wilson-hall", confidence: "low", needsPhoto: true },
   "Neely Auditorium": { family: "F1", recipe: "neely", levels: 2, parts: ["P01", "P11", "P07"], confidence: "low", needsPhoto: true },

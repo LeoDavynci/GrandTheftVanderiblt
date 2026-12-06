@@ -46,8 +46,23 @@ function peabodyView(name: string, grid: number, eye: [number, number, number], 
   return { name: `fit-peabody-${name}`, pos: point(eye), target: point(aim) };
 }
 
+// Garland Hall: 8 eye-level headings on an ellipse around the center in grid 6.6, plus two birds-eye views.
+function garlandViews(): View[] {
+  const grid = 6.6, cu = -170, cw = 140;
+  const at = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(grid, u, w); return [x, y, z]; };
+  const names = ["south", "south-east", "east", "north-east", "north", "north-west", "west", "south-west"];
+  const eye = names.map((angle, i): View => {
+    const a = (i * 45 * Math.PI) / 180;
+    return { name: `fit-garland-${angle}`, pos: at(cu - Math.cos(a) * 52, cw + Math.sin(a) * 40, 2.5), target: at(cu, cw, 9) };
+  });
+  return [...eye,
+    { name: "fit-garland-bird-west", pos: at(cu + 30, cw - 70, 75), target: at(cu, cw, 4) },
+    { name: "fit-garland-bird-overhead", pos: at(cu, cw, 150), target: at(cu, cw, 0) }];
+}
+
 export const VIEWS: View[] = [
   ...commonsViews(),
+  ...garlandViews(),
   peabodyView("wyatt-mall", 6.4, [-786, 442, 3.5], [-845, 442, 12]),
   peabodyView("wyatt-portico", 6.4, [-819, 421, 2.6], [-843, 442, 8.5]),
   peabodyView("wyatt-annex", 6.4, [-895, 392, 3], [-881, 414, 5]),
