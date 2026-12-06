@@ -1,0 +1,125 @@
+import { Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
+import { CONFIG } from "../core/config";
+import type { System } from "../core/game";
+import type { Input } from "../core/input";
+import { merge, paint, vertexColorMaterial } from "../player/avatar";
+import { wheelSpin } from "../player/avatarAnim";
+import type { Walker } from "../player/walker";
+
+const R = CONFIG.rides;
+type Kind = "scooter" | "bike";
+
+interface Ride { kind: Kind; root: TransformNode; wheels: TransformNode[]; spin: number; x: number; z: number; y: number }
+
+type RGB = readonly [number, number, number];
+const COLORS: Record<Kind, RGB> = { scooter: [0.1, 0.7, 0.45], bike: [0.85, 0.3, 0.15] };
+const TIRE: RGB = [0.08, 0.08, 0.09], SPOKE: RGB = [0.75, 0.75, 0.78], METAL: RGB = [0.3, 0.3, 0.33], SEAT: RGB = [0.1, 0.1, 0.12];
+
+// Parked scooters and bikes at racks. B calls your own bike to your side. E mounts the nearest one in range, E again dismounts beside it.
+// Each ride is 3 draw calls (frame plus two wheels) sharing one vertex-colored material.
+// shortcut: plain meshes, switch to thin instances if racks grow past about 50.
+export class Rides implements System {
+  private rides: Ride[] = [];
+  private current: Ride | null = null;
+  private mine: Ride;
+
+  constructor(scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number) {
+    const mat = vertexColorMaterial(scene, "rides");
+    for (const r of R.racks) {
+      const x = origin.x + r.dx, z = origin.z + r.dz;
+      this.rides.push({ ...this.build(scene, r.kind, mat), kind: r.kind, spin: 0, x, z, y: heightAt(x, z) });
+    }
+    for (const r of this.rides) this.place(r, 0);
+    this.mine = { ...this.build(scene, "bike", mat), kind: "bike", spin: 0, x: 0, z: 0, y: 0 }; // your own bike, summoned with B
+    this.mine.root.setEnabled(false);
+    this.rides.push(this.mine);
+  }
+
+  /** B: put your bike on the ground just ahead of you, wherever it was left. */
+  private callBike(): void {
+    const p = this.walker.pose, m = this.mine, d = R.callDistance;
+    m.x = p.x + Math.sin(p.yaw) * d; m.z = p.z + Math.cos(p.yaw) * d; m.y = this.heightAt(m.x, m.z);
+    m.root.setEnabled(true);
+    this.place(m, p.yaw + Math.PI / 2); // parked sideways so it reads as a bike
+  }
+
+  /** Local +z is forward, origin at ground level under the rider. */
+  private build(scene: Scene, kind: Kind, mat: StandardMaterial): { root: TransformNode; wheels: TransformNode[] } {
+    const root = new TransformNode(kind, scene);
+    const col = COLORS[kind];
+    const box = (w: number, h: number, d: number, c: RGB, y: number, z: number) => paint(MeshBuilder.CreateBox("b", { width: w, height: h, depth: d }, scene), c, 0, y, z);
+    // A rod between two points in the (y, z) plane, cylinders point along y so tilt about x.
+    const rod = (y0: number, z0: number, y1: number, z1: number, rad: number, c: RGB) => {
+      const m = paint(MeshBuilder.CreateCylinder("r", { diameter: rad * 2, height: Math.hypot(y1 - y0, z1 - z0), tessellation: 6 }, scene), c, 0, (y0 + y1) / 2, (z0 + z1) / 2);
+      m.rotation.x = Math.atan2(z1 - z0, y1 - y0);
+      return m;
+    };
+    const parts: Mesh[] = [];
+    let wheelR: number, front: number, rear: number;
+    if (kind === "scooter") {
+      const M = CONFIG.rideModel.scooter;
+      wheelR = M.wheelR; front = M.frontZ; rear = M.rearZ;
+      parts.push(box(0.16, 0.04, front - rear - 0.1, col, M.deckY, (front + rear) / 2 - 0.05), rod(wheelR, front, M.barY, M.barZ, 0.02, METAL), box(0.5, 0.04, 0.04, METAL, M.barY, M.barZ), box(0.12, 0.02, 0.2, col, wheelR * 2 + 0.01, rear));
+    } else {
+      const M = CONFIG.rideModel.bike;
+      wheelR = M.wheelR; front = M.frontZ; rear = M.rearZ;
+      const bb: [number, number] = [0.3, -0.05], seat: [number, number] = [M.seatY - 0.05, M.seatZ], head: [number, number] = [M.barY - 0.1, M.barZ - 0.04];
+      parts.push(
+        rod(bb[0], bb[1], seat[0], seat[1], 0.022, col), rod(seat[0], seat[1], head[0], head[1], 0.022, col), rod(bb[0], bb[1], head[0], head[1], 0.025, col),
+        rod(bb[0], bb[1], wheelR, rear, 0.018, col), rod(seat[0], seat[1], wheelR, rear, 0.018, col), rod(wheelR, front, M.barY, M.barZ, 0.02, METAL),
+        box(0.16, 0.05, 0.26, SEAT, M.seatY, M.seatZ), box(0.55, 0.04, 0.04, METAL, M.barY, M.barZ), box(0.3, 0.03, 0.1, METAL, bb[0], bb[1]),
+      );
+    }
+    merge(parts, kind + "Frame", mat).parent = root;
+    const wheels = [front, rear].map((z) => {
+      const n = new TransformNode("wheel", scene);
+      n.parent = root;
+      n.position.set(0, wheelR, z);
+      const tire = paint(MeshBuilder.CreateCylinder("t", { diameter: wheelR * 2, height: 0.05, tessellation: 14 }, scene), TIRE);
+      const spokeA = box(0.07, wheelR * 1.7, 0.02, SPOKE, 0, 0), spokeB = box(0.07, 0.02, wheelR * 1.7, SPOKE, 0, 0);
+      tire.rotation.z = Math.PI / 2; // axle along x
+      merge([tire, spokeA, spokeB], "wheelMesh", mat).parent = n;
+      return n;
+    });
+    return { root, wheels };
+  }
+
+  private place(r: Ride, yaw: number): void {
+    r.root.position.set(r.x, r.y, r.z);
+    r.root.rotation.y = yaw;
+  }
+
+  update(): void {
+    const w = this.walker;
+    if (this.current) {
+      const p = w.pose, c = this.current;
+      c.spin = wheelSpin(c.spin, Math.hypot(p.x - c.x, p.z - c.z), CONFIG.rideModel[c.kind].wheelR);
+      for (const wh of c.wheels) wh.rotation.x = c.spin;
+      Object.assign(c, { x: p.x, y: p.y, z: p.z });
+      this.place(c, p.yaw);
+    }
+    if (this.input.pressed("KeyB") && !w.indoors && !this.current && w.enabled) this.callBike();
+    if (!this.input.pressed("KeyE") || w.indoors) return;
+    if (this.current) {
+      // Step off to the right of the ride, then leave it where it stands.
+      const p = w.pose;
+      w.dismount();
+      w.body.position.x += Math.cos(p.yaw) * R.dismountSide;
+      w.body.position.z -= Math.sin(p.yaw) * R.dismountSide;
+      this.current = null;
+      return;
+    }
+    const p = w.pose;
+    let best: Ride | null = null; let bestD: number = R.mountRange;
+    for (const r of this.rides) {
+      const d = Math.hypot(r.x - p.x, r.z - p.z);
+      if (d < bestD) { best = r; bestD = d; }
+    }
+    if (best) {
+      this.current = best;
+      best.x = p.x; // so the first frame of riding does not spin the wheels by the walk to the ride
+      best.z = p.z;
+      w.mount(CONFIG[best.kind]);
+    }
+  }
+}
