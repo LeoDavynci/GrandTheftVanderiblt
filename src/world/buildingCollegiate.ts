@@ -117,10 +117,11 @@ export function towerWindows(ring: Pt[], base: number): WindowFace[] {
 }
 
 /** Limestone courses sit over the foundation strip. Upper wall tiles retain their independent window geometry. */
-export function addAshlarPlinth(mesh: MeshData, ring: Pt[], bottom: number, top: number): void {
+export function addAshlarPlinth(mesh: MeshData, ring: Pt[], bottom: number, top: number, warm = false): void {
   const k = C.ashlar, sign = Math.sign(signedArea(ring)), courses = Math.max(1, Math.round((top - bottom) / k.course));
   const step = (top - bottom) / courses;
-  const tint = (n: number) => [S.stone[0] * n, S.stone[1] * n, S.stone[2] * n, 1];
+  const w = warm ? k.warm : [1, 1, 1] as const;
+  const tint = (n: number) => [S.stone[0] * n * w[0], S.stone[1] * n * w[1], S.stone[2] * n * w[2], 1];
   addBand(mesh, ring, bottom, top, k.face - k.joint / 2, tint(k.mortar));
   for (let i = 0; i < ring.length; i++) {
     const [x, z] = ring[i]!, [a, b] = ring[(i + 1) % ring.length]!;

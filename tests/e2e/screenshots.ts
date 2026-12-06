@@ -7,7 +7,7 @@ import { createServer } from "vite";
 import { VIEWS } from "./views";
 
 const OUT = resolve("tests/e2e/out");
-const PORT = 5199;
+const PORT = Number(process.env.FIT_PORT ?? 5199);
 mkdirSync(OUT, { recursive: true });
 
 const server = await createServer({ server: { port: PORT, strictPort: true }, logLevel: "warn" });
@@ -32,7 +32,7 @@ try {
     const g = (window as unknown as { game: { scene: { meshes: { name: string }[] } } }).game;
     return g.scene.meshes.some((m) => m.name.startsWith("treeL0")) && g.scene.meshes.some((m) => m.name.startsWith("paths_"));
   }, undefined, { timeout: 30_000 }).catch(() => console.warn("paths or trees did not load, shooting anyway"));
-  await page.getByRole("button", { name: "PLAY", exact: true }).click();
+  await page.getByRole("button", { name: "PLAY", exact: true }).click({ timeout: 240_000 });
 
   const args = process.argv.slice(2);
   const only = args.find((a) => !a.startsWith("--")); // optional name prefix, e.g. fit-kirkland

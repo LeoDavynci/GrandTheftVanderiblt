@@ -6,10 +6,10 @@ Every one of the 1117 OSM buildings has a spec. Buildings missing a spec: 0.
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 21 |
-| Individually reviewed LiDAR drafts | 57 |
-| Automatic LiDAR fit | 750 |
-| OSM footprint fallback | 289 |
+| Existing landmark massing | 25 |
+| Individually reviewed LiDAR drafts | 56 |
+| Automatic LiDAR fit | 748 |
+| OSM footprint fallback | 288 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -34,7 +34,7 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | type | 65 |
 | zone | 750 |
 
-Landmark recipes: 77. Buildings flagged needsPhoto: 251.
+Landmark recipes: 77. Buildings flagged needsPhoto: 250.
 
 ## Largest named footprint fallbacks
 
@@ -95,7 +95,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Fifth Third Bank | way/544658933 | F9 | family default |
 | FISI Building | way/592153794 | F9 | family default |
 | Freeman Hall | way/543948937 | F9 | family default |
-| Furman Hall | way/261715434 | F1 | furman |
 | Gabhart Student Center | way/543948945 | F9 | family default |
 | General Board of Higher Education and Ministry | way/558056300 | F11 | family default |
 | Hail Hall | way/543948930 | F9 | family default |

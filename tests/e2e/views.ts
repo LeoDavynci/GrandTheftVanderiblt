@@ -1,4 +1,5 @@
 import { gridPoint } from "../../shared/grid";
+import { toLocal } from "../../shared/coords";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number }
@@ -38,6 +39,18 @@ function commonsViews(): View[] {
   });
 }
 
+// Furman Hall: 8 eye-level headings around the building (camera bearing from the center, looking back at it) and 2 birds-eye.
+function furmanViews(): View[] {
+  const c = toLocal({ lat: 36.147927, lon: -86.801333 });
+  const ring = ([0, 45, 90, 135, 180, 225, 270, 315] as const).map((b): View => {
+    const r = 40;
+    return { name: `fit-furman-${["n", "ne", "e", "se", "s", "sw", "w", "nw"][b / 45]}`, pos: [c.x + r * Math.sin(b * Math.PI / 180), 2.5, c.z + r * Math.cos(b * Math.PI / 180)], target: [c.x, 9, c.z] };
+  });
+  return [...ring,
+    { name: "fit-furman-bird-front", pos: [c.x + 35, 70, c.z - 45], target: [c.x, 8, c.z] },
+    { name: "fit-furman-bird-top", pos: [c.x, 120, c.z + 0.5], target: [c.x, 0, c.z] }];
+}
+
 function peabodyView(name: string, grid: number, eye: [number, number, number], aim: [number, number, number]): View {
   const point = ([u, w, y]: [number, number, number]): [number, number, number] => {
     const [x, z] = gridPoint(grid, u, w);
@@ -46,8 +59,53 @@ function peabodyView(name: string, grid: number, eye: [number, number, number], 
   return { name: `fit-peabody-${name}`, pos: point(eye), target: point(aim) };
 }
 
+
+// Buttrick Hall (way/180245096): long north-south wing, grid 5.7, centre near grid (-260, 47) = local (21, -263).
+function buttrickViews(): View[] {
+  const [cx, cz] = gridPoint(5.7, -260, 47);
+  const ring = [["n", 0], ["ne", 45], ["e", 90], ["se", 135], ["s", 180], ["sw", 225], ["w", 270], ["nw", 315]] as const;
+  const eye = ring.map(([angle, bearing]): View => {
+    const reach = bearing % 180 === 0 ? 75 : bearing === 315 ? 38 : bearing === 225 ? 48 : 62; // N and S stand back for the long wing; NW and SW are pulled in to clear neighbours
+    const [dx, dz] = gridPoint(bearing + 5.7, reach, 0);
+    return { name: `fit-buttrick-${angle}`, pos: [cx + dx, 2.5, cz + dz], target: [cx, 8, cz] };
+  });
+  return [...eye,
+    { name: "fit-buttrick-bird-plan", pos: [cx, 170, cz], target: [cx, 0, cz - 1] },
+    { name: "fit-buttrick-bird-oblique", pos: [cx - 70, 70, cz - 80], target: [cx, 8, cz] }];
+}
+// Calhoun Hall fit views: center at grid (u -92, w 130), 8 headings at 2.5 m eye height plus 2 birds-eye.
+const CALHOUN_VIEWS: View[] = (() => {
+  const [cx, cz] = gridPoint(5.2, -92, 130);
+  const names = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+  const eye = names.map((n, i): View => {
+    if (n === "w") { const [dx, dz] = gridPoint(5.2, -80, 98); return { name: "fit-calhoun-w", pos: [dx, 2.5, dz], target: gridPoint(5.2, -80, 118).flatMap((v, j) => j ? [4, v] : [v]) as [number, number, number] }; } // 20 m west of the door, facing it
+    const b = i * 45 * Math.PI / 180;
+    return { name: `fit-calhoun-${n}`, pos: [cx + Math.sin(b) * 52, 2.5, cz + Math.cos(b) * 52], target: [cx, 9, cz] };
+  });
+  return [...eye,
+    { name: "fit-calhoun-bird-top", pos: [cx, 120, cz - 1], target: [cx, 0, cz] },
+    { name: "fit-calhoun-bird-oblique", pos: [cx - 50, 55, cz - 50], target: [cx, 8, cz] }];
+})();
+
+// Garland Hall: 8 eye-level headings on an ellipse around the center in grid 6.6, plus two birds-eye views.
+function garlandViews(): View[] {
+  const grid = 6.6, cu = -170, cw = 140;
+  const at = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(grid, u, w); return [x, y, z]; };
+  const names = ["south", "south-east", "east", "north-east", "north", "north-west", "west", "south-west"];
+  const eye = names.map((angle, i): View => {
+    const a = (i * 45 * Math.PI) / 180;
+    return { name: `fit-garland-${angle}`, pos: at(cu - Math.cos(a) * 55, cw + Math.sin(a) * 55, 2.5), target: at(cu, cw, 14) };
+  });
+  return [...eye,
+    { name: "fit-garland-bird-west", pos: at(cu + 30, cw - 70, 75), target: at(cu, cw, 4) },
+    { name: "fit-garland-bird-overhead", pos: at(cu, cw, 150), target: at(cu, cw, 0) }];
+}
+
 export const VIEWS: View[] = [
+  ...furmanViews(),
   ...commonsViews(),
+  ...buttrickViews(),
+  ...garlandViews(),
   peabodyView("wyatt-mall", 6.4, [-786, 442, 3.5], [-845, 442, 12]),
   peabodyView("wyatt-portico", 6.4, [-819, 421, 2.6], [-843, 442, 8.5]),
   peabodyView("wyatt-annex", 6.4, [-895, 392, 3], [-881, 414, 5]),
@@ -358,4 +416,14 @@ export const VIEWS: View[] = [
   { name: "grass-lawn-morning", pos: [-88.1, 3.3, -55.3], target: [-81.3, 0.15, -49.3], hour: 11.52 },
   { name: "grass-lawn-afternoon", pos: [-88.1, 3.3, -55.3], target: [-81.3, 0.15, -49.3], hour: 17.08 },
   { name: "grass-lawn-path", pos: [-5.5, 1.25, -69], target: [-12, 0.1, -65], hour: 11.52 },
+  // Featheringill / Jacobs Hall (way/178414029): L-shaped, south bar along z -420 to -360, east wing along x 0 to 22.
+  { name: "fit-fgh-campus", pos: [-30, 120, -520], target: [-30, 8, -365] },
+  { name: "fit-fgh-plan", pos: [-30, 190, -362], target: [-30, 5, -363] },
+  { name: "fit-fgh-south", pos: [-30, 2.5, -445], target: [-30, 8, -410] },
+  { name: "fit-fgh-southwest", pos: [-105, 2.5, -440], target: [-60, 8, -400] },
+  { name: "fit-fgh-east", pos: [45, 2.5, -360], target: [15, 8, -362] },
+  { name: "fit-fgh-north", pos: [10, 2.5, -285], target: [10, 8, -320] },
+  { name: "fit-fgh-court", pos: [-30, 2.5, -345], target: [-35, 8, -375] },
+  { name: "fit-fgh-ne-oblique", pos: [70, 40, -280], target: [0, 8, -360] },
+  ...CALHOUN_VIEWS,
 ];
