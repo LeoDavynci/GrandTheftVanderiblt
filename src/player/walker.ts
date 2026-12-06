@@ -12,7 +12,6 @@ import { approach, jumpSpeed, moveDir } from "./math";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 
-const F = CONFIG.flight;
 const S = CONFIG.student;
 const M = CONFIG.moves;
 const C = CONFIG.camera;
@@ -33,6 +32,9 @@ export class Walker implements System {
   private vz = 0;
   private vy = 0;
   private grounded = false;
+  private camZoom = 1; // third person distance multiplier, eased toward zoomTarget
+  private zoomTarget = 1;
+  private shots = 0; // webs fired so far
   private collided = false;
   private groundT = 0; // time since the last real ground hit
   private coyote = 0;
@@ -50,7 +52,6 @@ export class Walker implements System {
   private climbTo: [number, number, number] = [0, 0, 0];
   fun: FunSettings = defaultFun();
   private jumpsLeft = 0;
-  private airT = 0; // seconds since last grounded
   private chargeT = 0;
   private gliding = false;
   private wallRunning = false;
@@ -81,7 +82,6 @@ export class Walker implements System {
   sensitivityScale = 1; // from the settings menu
   enabled = true; // false while another system (the drone) owns input and camera
   indoors = false;
-  flying = false;
   private firstPerson = false;
   private blend = 0; // 0 third person, 1 first person
   private fixedView: { pos: Vector3; target: Vector3 } | null = null;
@@ -163,43 +163,22 @@ export class Walker implements System {
   }
 
   update(dt: number): void {
-    // With double jump on, an air Space is a jump. The exception is the second tap of a double tap that began with a ground jump (airborne under the tap window, no air jump used), which toggles flight.
-    this.airT = this.grounded ? 0 : this.airT + dt;
-    const flightTap = this.airT * 1000 < F.doubleTapMs && this.jumpsLeft === FM.doubleJump.count;
-    const airJump = !this.flying && !this.grounded && !this.indoors && this.toy("doubleJump") && !flightTap;
-    const toggleFlight = this.input.doubleSpace(F.doubleTapMs) && !airJump;
     if (!this.enabled) { this.stopSwing(); return; }
-    if (toggleFlight && !this.indoors && !this.ride) {
-      this.input.pressed("Space");
-      this.flying = !this.flying;
-      this.mode = "walk";
-      this.vx = this.vy = this.vz = 0;
-      this.coyote = this.buffer = this.slideT = 0;
-      this.grounded = false;
-      this.endFun();
-    }
     if (this.input.pressed("KeyV")) this.firstPerson = !this.firstPerson;
     this.blend = stepBlend(this.blend, this.firstPerson ? 1 : 0, dt, C.blendSec);
     const { dx, dy } = this.input.look();
+    this.zoomTarget = Math.min(C.zoom.max, Math.max(C.zoom.min, this.zoomTarget * Math.exp(this.input.scroll() * C.zoom.speed))); // wheel sets where the third person camera wants to be
+    this.camZoom += (this.zoomTarget - this.camZoom) * (1 - Math.exp(-C.zoom.smooth * dt)); // and it eases there
     this.yaw += dx * C.sensitivity * this.sensitivityScale;
     this.pitch = Math.min(Math.max(this.pitch - dy * C.sensitivity * this.sensitivityScale, C.pitchMinDeg * DEG), C.pitchMaxDeg * DEG);
 
-    if (this.flying) this.updateFlight(dt);
-    else if (this.mode === "hang") this.updateHang(dt);
+    if (this.mode === "hang") this.updateHang(dt);
     else if (this.mode === "climb") this.updateClimb(dt);
     else if (this.ride) this.updateRide(dt);
     else this.updateWalk(dt);
     this.updateAvatar(dt);
     this.placeCamera();
     this.updateScan();
-  }
-
-  private updateFlight(dt: number): void {
-    const i = this.input;
-    i.pressed("Space");
-    const dir = moveDir(this.yaw, +i.held("KeyW") - +i.held("KeyS"), +i.held("KeyD") - +i.held("KeyA"));
-    const up = +i.held("Space") - +i.held("KeyC");
-    this.body.moveWithCollisions(new Vector3(dir.x * F.speed * dt, up * F.verticalSpeed * dt, dir.z * F.speed * dt));
   }
 
   private updateAvatar(dt: number): void {
@@ -411,7 +390,7 @@ export class Walker implements System {
 
   /** Swing toy usable right now: Fun Mode on, on foot, outside, in control. */
   private get webReady(): boolean {
-    return this.enabled && this.fun.enabled && this.fun.toys.swing && !this.ride && !this.flying && !this.indoors && this.mode === "walk";
+    return this.enabled && this.fun.enabled && this.fun.toys.swing && !this.ride && !this.indoors && this.mode === "walk";
   }
 
   /** Crosshair state: off when the swing toy is unusable, hit when the screen center has a valid anchor in range. One ray per call. */
@@ -535,12 +514,14 @@ for (let i = 0; i < K.raysPerFrame; i++) {
       this.vx = v.x; this.vy = v.y; this.vz = v.z;
       this.swingFly = true; // keep the speed, light steering only
       if (this.grounded) { this.grounded = false; this.coyote = this.buffer = 0; this.vy = Math.max(this.vy, FM.swing.groundPop / 4); }
+      this.shots++;
       this.webFlash = FM.swing.shootSec * 1.5;
       this.zipPoseT = A.squirrel.maxSec;
       this.rope.setEnabled(true);
       return true;
     }
     this.swingPivot = swingPivot(w.pt, w.nx, w.nz, p);
+    this.shots++;
     this.swingShoot = FM.swing.shootSec;
     this.swinging = true;
     this.swingFly = false;
@@ -621,6 +602,11 @@ for (let i = 0; i < K.raysPerFrame; i++) {
     this.ride = null;
     this.vx = Math.sin(this.yaw) * this.rideV;
     this.vz = Math.cos(this.yaw) * this.rideV;
+  }
+
+  /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, and a counter that ticks each time a web is fired. */
+  get motion(): { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number } {
+    return { hs: Math.hypot(this.vx, this.vz), speed: Math.hypot(this.vx, this.vy, this.vz), grounded: this.grounded, swinging: this.swinging, riding: !!this.ride, shots: this.shots };
   }
 
   /** Feet position and heading, for the ride mesh to follow. */
@@ -748,7 +734,7 @@ for (let i = 0; i < K.raysPerFrame; i++) {
     const head = this.body.position.add(new Vector3(0, S.eyeHeight - S.height / 2, 0));
     const cp = Math.cos(this.pitch);
     const look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
-    let dist = blendedDistance(this.ride ? C.distance.scooter : C.distance.student, this.blend);
+    let dist = blendedDistance((this.ride ? C.distance.scooter : C.distance.student) * this.camZoom, this.blend);
     // Pull the camera in front of any wall between the head and where it wants to be.
     if (dist > 0) {
       const hit = this.scene.pickWithRay(new Ray(head, look.scale(-1), dist + 0.3), (m) => m.checkCollisions && m !== this.body);

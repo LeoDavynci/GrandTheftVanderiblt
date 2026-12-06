@@ -2,7 +2,7 @@ import { NullEngine, Scene, StandardMaterial, VertexBuffer } from "@babylonjs/co
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { bundleAtlasData, bundleLeaves } from "../../src/world/foliageAtlas";
-import { barkClumpScale, treeInstances, treeLevels, treeLodDistances, treeSpecies, treeVariant } from "../../src/world/trees";
+import { barkClumpScale, cappedTreeHeight, treeInstances, treeLevels, treeLodDistances, treeSpecies, treeVariant } from "../../src/world/trees";
 
 const tree = (height: number, crownRadius: number) => ({ x: 1, z: 2, height, crownRadius });
 
@@ -139,5 +139,13 @@ describe("treeInstances", () => {
   it("keeps conifer tints near neutral", () => {
     const { colors } = treeInstances(list, undefined, "conifer");
     for (let i = 0; i < colors.length; i++) if (i % 4 < 3) expect(colors[i]!).toBeLessThan(1.5);
+  });
+});
+
+describe("cappedTreeHeight", () => {
+  it("keeps the tallest tree top under maxHeight and leaves short trees alone", () => {
+    expect(cappedTreeHeight(80)).toBeLessThan(CONFIG.trees.maxHeight);
+    expect(cappedTreeHeight(80) * 1.2).toBeLessThanOrEqual(CONFIG.trees.maxHeight);
+    expect(cappedTreeHeight(5)).toBe(5 * CONFIG.trees.sizeMul);
   });
 });

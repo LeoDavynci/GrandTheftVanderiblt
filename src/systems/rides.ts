@@ -15,20 +15,32 @@ type RGB = readonly [number, number, number];
 const COLORS: Record<Kind, RGB> = { scooter: [0.1, 0.7, 0.45], bike: [0.85, 0.3, 0.15] };
 const TIRE: RGB = [0.08, 0.08, 0.09], SPOKE: RGB = [0.75, 0.75, 0.78], METAL: RGB = [0.3, 0.3, 0.33], SEAT: RGB = [0.1, 0.1, 0.12];
 
-// Parked scooters and bikes at racks. E mounts the nearest one in range, E again dismounts beside it.
+// Parked scooters and bikes at racks. B calls your own bike to your side. E mounts the nearest one in range, E again dismounts beside it.
 // Each ride is 3 draw calls (frame plus two wheels) sharing one vertex-colored material.
 // shortcut: plain meshes, switch to thin instances if racks grow past about 50.
 export class Rides implements System {
   private rides: Ride[] = [];
   private current: Ride | null = null;
+  private mine: Ride;
 
-  constructor(scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, heightAt: (x: number, z: number) => number) {
+  constructor(scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number) {
     const mat = vertexColorMaterial(scene, "rides");
     for (const r of R.racks) {
       const x = origin.x + r.dx, z = origin.z + r.dz;
       this.rides.push({ ...this.build(scene, r.kind, mat), kind: r.kind, spin: 0, x, z, y: heightAt(x, z) });
     }
     for (const r of this.rides) this.place(r, 0);
+    this.mine = { ...this.build(scene, "bike", mat), kind: "bike", spin: 0, x: 0, z: 0, y: 0 }; // your own bike, summoned with B
+    this.mine.root.setEnabled(false);
+    this.rides.push(this.mine);
+  }
+
+  /** B: put your bike on the ground just ahead of you, wherever it was left. */
+  private callBike(): void {
+    const p = this.walker.pose, m = this.mine, d = R.callDistance;
+    m.x = p.x + Math.sin(p.yaw) * d; m.z = p.z + Math.cos(p.yaw) * d; m.y = this.heightAt(m.x, m.z);
+    m.root.setEnabled(true);
+    this.place(m, p.yaw);
   }
 
   /** Local +z is forward, origin at ground level under the rider. */
@@ -86,7 +98,8 @@ export class Rides implements System {
       Object.assign(c, { x: p.x, y: p.y, z: p.z });
       this.place(c, p.yaw);
     }
-    if (!this.input.pressed("KeyE") || w.indoors || w.flying) return;
+    if (this.input.pressed("KeyB") && !w.indoors && !this.current && w.enabled) this.callBike();
+    if (!this.input.pressed("KeyE") || w.indoors) return;
     if (this.current) {
       // Step off to the right of the ride, then leave it where it stands.
       const p = w.pose;

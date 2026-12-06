@@ -32,12 +32,26 @@ describe("skyState continuity", () => {
   it("sky, light and ambient do not snap through sunset or sunrise", () => {
     for (const edge of [6, 19.5]) {
       const a = skyState(edge - 0.01), b = skyState(edge + 0.01);
-      expect(dist(a.sky, b.sky)).toBeLessThan(0.05);
+      expect(dist(a.sky, b.sky)).toBeLessThan(0.1); // golden and blue hour ramp quickly here, but never jump
       expect(Math.abs(a.sunIntensity - b.sunIntensity)).toBeLessThan(0.05);
       expect(dist(a.toLight, b.toLight)).toBeLessThan(0.1);
     }
   });
   it("the shadow light never drops below the minimum elevation", () => {
     for (let h = 0; h < 24; h += 0.25) expect(skyState(h).toLight[1]).toBeGreaterThan(0.15);
+  });
+});
+
+describe("golden and blue hour", () => {
+  it("golden hour has a warmer sun and a warmer horizon than midday", () => {
+    const gold = skyState(18.6), noon = skyState(12.75);
+    expect(gold.sunColor[2] / gold.sunColor[0]).toBeLessThan(noon.sunColor[2] / noon.sunColor[0]);
+    expect(gold.sky[0]).toBeGreaterThan(gold.sky[2]);
+  });
+  it("blue hour is cool: blue-dominant sky and shade, and brighter than deep night", () => {
+    const blue = skyState(20.0), night = skyState(1);
+    expect(blue.sky[2]).toBeGreaterThan(blue.sky[0]);
+    expect(blue.ambientColor[2]).toBeGreaterThan(blue.ambientColor[0]);
+    expect(blue.sky[2]).toBeGreaterThan(night.sky[2]);
   });
 });

@@ -383,12 +383,19 @@ export function treeSpecies(t: TreesJson["trees"][number]): Species {
   return t.height >= T.coniferMinHeight && t.height / Math.max(t.crownRadius, 0.5) >= T.coniferAspect ? "conifer" : "broad";
 }
 
+/** Pure: scaled tree height capped so the crown's top (unit crown top plus leaf clump overhang) stays under maxHeight. */
+export function cappedTreeHeight(rawHeight: number): number {
+  const T = CONFIG.trees;
+  const unitTop = Math.max(1, ...T.shapes.flatMap((s) => s.lobes.map((l) => l[1] + l[4] * T.crownTall + T.clumps.sizeRange[1])));
+  return Math.min(Math.max(rawHeight, 1) * T.sizeMul, T.maxHeight / unitTop);
+}
+
 /** Pure: instance matrices and colors for a tree list of one species (ground via heightAt, default flat). */
 export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = () => 0, species: Species = "broad", variant: Variant = "green") {
   const m = new Float32Array(trees.length * 16), c = new Float32Array(trees.length * 4);
   const T = CONFIG.trees;
   trees.forEach((t, i) => {
-    const h = Math.max(t.height, 1) * T.sizeMul, r = Math.max(t.crownRadius, 0.5) * T.sizeMul;
+    const h = cappedTreeHeight(t.height), r = Math.max(t.crownRadius, 0.5) * T.sizeMul;
     writeMatrix(m, i, t.x, heightAt(t.x, t.z), t.z, hash(i) * Math.PI * 2, r, h, r);
     const k = 0.85 + 0.3 * hash(i + 7); // brightness variant
     if (species === "conifer") { c.set([k * (0.9 + 0.2 * hash(i + 3)), k, k * (0.9 + 0.2 * hash(i + 5)), 1], i * 4); return; }
@@ -427,7 +434,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     heightAt && lift !== undefined ? terrainSurfaceAt(heightAt, x, z) + lift : heightAt?.(x, z) ?? 0;
   for (const t of data.trees) { // trunks block the player, crowns do not
     const y0 = heightAt?.(t.x, t.z) ?? 0;
-    colliders?.add({ x: t.x, z: t.z, r: Math.min(CC.trunkMax, Math.max(CC.trunkMin, t.crownRadius * CONFIG.trees.sizeMul * CC.trunkFrac)), y0, h: Math.max(t.height * CONFIG.trees.sizeMul, 2) });
+    colliders?.add({ x: t.x, z: t.z, r: Math.min(CC.trunkMax, Math.max(CC.trunkMin, t.crownRadius * CONFIG.trees.sizeMul * CC.trunkFrac)), y0, h: Math.max(cappedTreeHeight(t.height), 2), tree: true });
   }
   for (const b of data.benches) colliders?.add({ x: b.x, z: b.z, r: CC.benchR, y0: benchGround(b), h: CC.benchH });
   const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage"), benchMat = levelMaterial(scene);

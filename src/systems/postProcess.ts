@@ -5,7 +5,7 @@ import { bloomFor, exposureFor } from "../world/nightMath";
 const P = CONFIG.postProcess;
 const NAME = "defaultPipeline";
 
-// FXAA, mild bloom, ACES tone mapping, vignette and a warm grade on the walker camera (the drone camera gets none yet). Toggle with setEnabled.
+// FXAA, mild bloom, ACES tone mapping, vignette and a warm grade on the walker camera, which the drone also flies. Toggle with setEnabled.
 export class PostProcess {
   enabled = false;
   private pipeline: DefaultRenderingPipeline | null = null;

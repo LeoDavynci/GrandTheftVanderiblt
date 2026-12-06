@@ -1,7 +1,7 @@
 import { Color3, Color4, MeshBuilder, StandardMaterial } from "@babylonjs/core";
 import { chunkOf } from "../shared/coords";
 import { chunkKey } from "./world/chunkStreamer";
-import { SPAWN } from "../shared/world";
+import { PLAYER_SPAWN, SPAWN } from "../shared/world";
 import { CONFIG } from "./core/config";
 import { Game } from "./core/game";
 import { Input } from "./core/input";
@@ -17,6 +17,9 @@ import { PostProcess } from "./systems/postProcess";
 import { nightAmount } from "./world/nightMath";
 import { skyState } from "./world/sky";
 import { Quality, resolveTier, tierSettings } from "./systems/quality";
+import { AmbientAudio } from "./systems/ambientAudio";
+import { PlayerAudio } from "./systems/playerAudio";
+import { SkyTraffic } from "./systems/skyTraffic";
 import { Weather } from "./systems/weather";
 import { loadLamps } from "./world/lamps";
 import { loadStreetProps } from "./world/streetProps";
@@ -58,7 +61,7 @@ ground.checkCollisions = true;
 let streamer: ChunkManager | null = null; // set once terrain is loaded
 const input = new Input(canvas);
 input.setEnabled(false);
-const walker = game.add(new Walker(scene, input, { x: SPAWN.x, y: 0, z: SPAWN.z }));
+const walker = game.add(new Walker(scene, input, { x: PLAYER_SPAWN.x, y: 0, z: PLAYER_SPAWN.z }));
 walker.enabled = false;
 game.add(new DebugOverlay(game.engine, scene, input, game.events, {
   chunks: () => streamer?.loadedCount ?? 0,
@@ -67,12 +70,13 @@ game.add(new DebugOverlay(game.engine, scene, input, game.events, {
 if (import.meta.env.DEV) Object.assign(window, { game, walker, streamerStats: (reset = false) => streamer && (reset && (streamer.maxFrameMs = streamer.maxOpMs = 0), { loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs, maxFrameMs: streamer.maxFrameMs, layerMs: streamer.layerMs }) }); // console debugging only
 new LoadingScreen(game.events);
 const save = loadSave();
+game.add(new AmbientAudio(game.events, save.settings.volume));
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind }));
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
 const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events));
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
 let mapInfo: ReturnType<MenuHost["map"]> = null;
-const backdrop = game.add(new Backdrop(walker, SPAWN, (x, z) => groundAt(x, z)));
+const backdrop = game.add(new Backdrop(walker, PLAYER_SPAWN, (x, z) => groundAt(x, z)));
 let startupComplete = false;
 const startTitleTour = (): void => {
   input.setEnabled(false);
@@ -90,12 +94,13 @@ game.add(new Menus(game.events, save, canvas, {
     }
   },
   front: (on) => {
-    if (on && backdrop.active) { backdrop.hold(); walker.placeAt(SPAWN.x, groundAt(SPAWN.x, SPAWN.z), SPAWN.z, 0); }
+    if (on && backdrop.active) { backdrop.hold(); walker.placeAt(PLAYER_SPAWN.x, groundAt(PLAYER_SPAWN.x, PLAYER_SPAWN.z), PLAYER_SPAWN.z, PLAYER_SPAWN.yaw); }
     walker.showFront(on);
   },
   look: (l) => walker.setLook(l),
   map: () => mapInfo,
   pose: () => walker.pose,
+  time: { hour: () => time.hour, set: (h) => time.set(h), frozen: () => time.frozen, setFrozen: (on) => { time.frozen = on; } },
   teleport: (x, z) => {
     if (walker.indoors) return "Step outside first";
     walker.placeAt(x, groundAt(x, z) + 0.3, z, walker.pose.yaw);
@@ -110,7 +115,7 @@ game.add({ // K: reset when stuck, to the closest open ground
   },
 });
 const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
-game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
+if (CONFIG.features.soloModes) game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
 const time = game.add(new TimeOfDay(game.events, save.timeOfDay));
 const tier = resolveTier(save.settings.quality);
 const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierSettings(tier).shadowMapMul, tierSettings(tier).cascades));
@@ -122,7 +127,9 @@ if (import.meta.env.DEV) Object.assign(window, { postFx: (on?: boolean) => post.
 game.add({ update: () => post.setNight(walker.indoors ? 0 : nightAmount(skyState(time.hour).elevationDeg)) }); // bloom and exposure rise after dark
 game.events.on("indoorsChanged", ({ indoors }) => lighting.setIndoors(indoors));
 const colliders = new Colliders();
+game.add(new SkyTraffic(scene, game.events, save.settings.volume, () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));
 walker.colliders = colliders;
+game.add(new PlayerAudio(game.events, save.settings.volume, () => walker.motion, () => walker.body.position, colliders, () => walker.indoors));
 const quality = new Quality(game.engine, post);
 quality.apply(tier, save.settings.resolution);
 walker.sensitivityScale = save.settings.sensitivity;
@@ -149,7 +156,7 @@ async function prepareWorld(): Promise<void> {
   const heightAt = terrain?.heightAt;
   if (heightAt) groundAt = heightAt;
   if (import.meta.env.DEV) Object.assign(window, { heightAt: groundAt }); // screenshot cameras sit relative to ground
-  walker.placeAt(SPAWN.x, groundAt(SPAWN.x, SPAWN.z), SPAWN.z, 0);
+  walker.placeAt(PLAYER_SPAWN.x, groundAt(PLAYER_SPAWN.x, PLAYER_SPAWN.z), PLAYER_SPAWN.z, PLAYER_SPAWN.yaw);
   progress(1);
 
   let blocked = (_x: number, _z: number, _y: number) => false;
@@ -172,7 +179,7 @@ async function prepareWorld(): Promise<void> {
     game.add(new SafeGround(walker, terrain.available, terrain.heightAt));
     if (map) { mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }
   }
-  game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
+  if (CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   game.add(new Drone(scene, game.events, input, walker, groundAt));
   game.add(new Rides(scene, input, walker, SPAWN, groundAt));
   const crowd = game.add(new Crowd(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, colliders, (x, z) => {

@@ -134,5 +134,13 @@
 
 /* Optional main-menu title fit. Add loading-menu-title-fit to the existing .s-title. */
 .s-title:where(.loading-menu-title-fit) .u-title {
-  font-size: clamp(2rem, 5.2vw, 4.75rem);
+  /* Identical to #loading-screen .loading-title so the name does not change between the loading screen and the menu. */
+  color: #f6efe7; /* --loading-title, which is scoped to the overlay */
+  font-family: var(--loading-theme-font, Inter, system-ui, sans-serif);
+  font-size: clamp(2.125rem, 5.8vw, 5.125rem);
+  font-weight: 550;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  padding-left: 0;
+  text-wrap: balance;
 }

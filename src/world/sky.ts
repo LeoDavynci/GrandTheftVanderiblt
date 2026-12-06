@@ -22,6 +22,9 @@ const DAY_SKY: Rgb = [0.55, 0.8, 0.98], DUSK_SKY: Rgb = [0.92, 0.55, 0.38], NIGH
 const DAY_ZENITH: Rgb = [0.12, 0.4, 0.9], DUSK_ZENITH: Rgb = [0.28, 0.3, 0.58], NIGHT_ZENITH: Rgb = [0.008, 0.012, 0.04];
 const DAY_SUN: Rgb = [1, 0.96, 0.88], LOW_SUN: Rgb = [1, 0.6, 0.32], MOON: Rgb = [0.45, 0.55, 0.85];
 
+// Golden hour (sun roughly 2 to 20 degrees up): amber sun, honey horizon, warm bounce in the shade. Blue hour (sun 2 to 10 degrees down): cool violet-blue sky, a rose glow at the horizon, blue shade.
+const GOLD_SUN: Rgb = [1, 0.66, 0.3], GOLD_SKY: Rgb = [1, 0.6, 0.3], GOLD_ZENITH: Rgb = [0.3, 0.5, 0.85], GOLD_AMBIENT: Rgb = [1, 0.78, 0.55];
+const BLUE_SKY: Rgb = [0.42, 0.4, 0.72], BLUE_ZENITH: Rgb = [0.07, 0.12, 0.38], BLUE_AMBIENT: Rgb = [0.52, 0.62, 1];
 const MOON_DIR: [number, number, number] = (() => { const l = Math.hypot(-0.4, 0.75, 0.5); return [-0.4 / l, 0.75 / l, 0.5 / l]; })();
 const MIN_LIGHT_Y = 0.16; // the light never gets lower than about 9 degrees, so shadows never stretch to infinity at dusk
 const NIGHT_AMBIENT: Rgb = [0.5, 0.56, 0.85];
@@ -46,16 +49,23 @@ export function skyState(hour: number): SkyState {
   for (let i = 0; i < 3; i++) toLight[i] = (dir[i]! * sunI + MOON_DIR[i]! * moonI) / total;
   toLight[1] = Math.max(toLight[1], MIN_LIGHT_Y);
   const len = Math.hypot(...toLight);
+  const golden = smooth(-2, 4, elev) * (1 - smooth(10, 22, elev)); // bell over the low-sun band
+  const blue = smooth(-12, -5, elev) * (1 - smooth(-4, 0, elev)); // bell just after sunset or before sunrise
+  const sunColor = mix(mix(MOON, sunCol, sunI / total), GOLD_SUN, golden * (sunI / total));
+  const sky = mix(mix(NIGHT_SKY, warmSky, day), BLUE_SKY, blue * 0.85);
+  const horizonGold = mix(sky, GOLD_SKY, golden);
+  const zenith = mix(mix(NIGHT_ZENITH, mix(DAY_ZENITH, DUSK_ZENITH, low * 0.7), day), mix(GOLD_ZENITH, BLUE_ZENITH, blue), Math.max(golden * 0.35, blue * 0.85));
+  const ambientBase = mix(NIGHT_AMBIENT, mix([1, 1, 1], warmSky, 0.35), day);
   return {
     elevationDeg: elev,
     toSun: sunUp ? dir : MOON_DIR,
     toLight: [toLight[0] / len, toLight[1] / len, toLight[2] / len],
     sunIntensity: total,
-    sunColor: mix(MOON, sunCol, sunI / total),
+    sunColor,
     ambient: AMBIENT_NIGHT + (AMBIENT_DAY - AMBIENT_NIGHT) * day,
-    ambientColor: mix(NIGHT_AMBIENT, mix([1, 1, 1], warmSky, 0.35), day),
-    sky: mix(NIGHT_SKY, warmSky, day),
-    zenith: mix(NIGHT_ZENITH, mix(DAY_ZENITH, DUSK_ZENITH, low * 0.7), day),
+    ambientColor: mix(mix(ambientBase, GOLD_AMBIENT, golden * 0.8), BLUE_AMBIENT, blue * 0.8),
+    sky: horizonGold,
+    zenith,
   };
 }
 

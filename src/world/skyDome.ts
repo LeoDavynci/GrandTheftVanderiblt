@@ -5,7 +5,6 @@ import { starVisibility } from "./nightMath";
 
 const K = CONFIG.sky;
 const N = CONFIG.night;
-const H = K.hills;
 
 Effect.ShadersStore["skyDomeVertexShader"] = `
 precision highp float;
@@ -36,7 +35,6 @@ uniform vec2 cloudWind;
 uniform float cloudCoverage;
 uniform float cloudSoft;
 uniform float cloudToon;
-uniform float hillAmt;
 uniform vec2 cloudFade;
 uniform float starAmt;
 uniform vec4 starCfg; // cell, density, brightness, twinkle speed
@@ -55,6 +53,14 @@ float fbm(vec2 p) {
   for (int i = 0; i < 4; i++) { v += a * vnoise(p); p = p * 2.03 + 17.0; a *= 0.5; }
   return v;
 }
+// Noise that tiles exactly once around the full circle (k cells), so atan() wrapping leaves no vertical seam.
+float pn(float a, float k, float y) {
+  float x = a * k * 0.15915494;
+  float i = floor(x), f = x - i, yi = floor(y), yf = y - yi;
+  f = f * f * (3.0 - 2.0 * f); yf = yf * yf * (3.0 - 2.0 * yf);
+  float i0 = mod(i, k), i1 = mod(i + 1.0, k);
+  return mix(mix(hash(vec2(i0, yi)), hash(vec2(i1, yi)), f), mix(hash(vec2(i0, yi + 1.0)), hash(vec2(i1, yi + 1.0)), f), yf);
+}
 float hash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 void main() {
   vec3 d = normalize(vDir);
@@ -62,15 +68,6 @@ void main() {
   vec3 col = mix(horizon, zenith, pow(h, 0.55));
   float s = max(dot(d, sunDir), 0.0);
   col += sunColor * (pow(s, discPower) * 3.0 + pow(s, haloPower) * haloStrength);
-  if (d.y < 0.2) {
-    // Distant hills: two flat blue-grey ridges (far, near) cut into the horizon, hazier with distance. Only drawn by day: night sets hillAmt to 0.
-    float ang = atan(d.x, d.z);
-    float far = ${H.farBase.toFixed(4)} + ${H.farAmp.toFixed(4)} * (0.6 * vnoise(vec2(ang * 2.2, 3.0)) + 0.4 * vnoise(vec2(ang * 6.0, 4.0)));
-    float near = ${H.nearBase.toFixed(4)} + ${H.nearAmp.toFixed(4)} * (0.65 * vnoise(vec2(ang * 3.5, 11.0)) + 0.35 * vnoise(vec2(ang * 9.0, 12.0)));
-    vec3 hz = horizon;
-    if (d.y < far) col = mix(col, mix(hz, vec3(0.34, 0.5, 0.68), ${H.farMix.toFixed(2)}), hillAmt);
-    if (d.y < near) col = mix(col, mix(hz, vec3(0.26, 0.42, 0.58), ${H.nearMix.toFixed(2)}), hillAmt);
-  }
   if (starAmt > 0.01 && d.y > ${N.starMinY.toFixed(3)}) {
     // Stars: one jittered point per cell of a grid over the direction, stretched flatter toward the horizon.
     vec3 g = d * starCfg.x;
@@ -100,13 +97,25 @@ void main() {
       dens = 0.0; lit = 1.0;
       for (int l = 0; l < 3; l++) {
         float fl = float(l), s = fl * 13.7;
-        float n = 0.42 * vnoise(vec2(ang * 4.0 + s, s)) + 0.28 * vnoise(vec2(ang * 11.0 + s, 2.0 + s)) + 0.18 * vnoise(vec2(ang * 29.0 + s, 5.0)) + 0.12 * vnoise(vec2(ang * 61.0 + s, 8.0));
-        float base = 0.04 + fl * 0.045 + 0.025 * vnoise(vec2(ang * 1.5 + s, 9.0));
-        float top = base + max(n - thr, 0.0) * (0.2 + 0.07 * fl);
-        float rag = 0.012 * (vnoise(vec2(ang * 90.0 + s, d.y * 140.0)) - 0.5);
+        float n = 0.42 * pn(ang, 25.0, s) + 0.28 * pn(ang, 69.0, 2.0 + s) + 0.18 * pn(ang, 182.0, 5.0 + s) + 0.12 * pn(ang, 383.0, 8.0 + s);
+        float base = 0.04 + fl * 0.1 + 0.025 * pn(ang, 9.0, 9.0 + s);
+        float top = base + max(n - thr, 0.0) * (${CONFIG.clouds.height.toFixed(3)} + 0.04 * fl);
+        float rag = 0.012 * (pn(ang, 565.0, d.y * 140.0 + s) - 0.5);
         if (d.y > base && d.y < top + rag && top > base + 0.012) {
           float t = (d.y - base) / max(top - base, 0.001);
           dens = 1.0; lit = t > 0.55 ? 1.0 : (t > 0.22 ? 0.55 : 0.0); // nearer layers overwrite farther ones
+        }
+      }
+      // Overhead cumulus: flat three-tone patches on a plane projection, fading into the horizon banks so the whole sky has clouds, not just a ring.
+      if (dens < 0.5) {
+        vec2 q = d.xz / (d.y + 0.2) * ${CONFIG.clouds.overhead.scale.toFixed(3)} + cloudWind * time * ${CONFIG.clouds.toonDrift.toFixed(2)};
+        float on = fbm(q);
+        float ot = 1.0 - ${CONFIG.clouds.overhead.coverage.toFixed(3)};
+        float fadeO = smoothstep(${CONFIG.clouds.overhead.fadeStart.toFixed(3)}, ${CONFIG.clouds.overhead.fadeEnd.toFixed(3)}, d.y);
+        ot += (1.0 - fadeO) * 0.3; // patches shrink toward the horizon instead of cutting off on a line
+        if (on > ot) {
+          float k = (on - ot) / max(1.0 - ot, 0.001);
+          dens = 1.0; lit = k > 0.35 ? 1.0 : (k > 0.12 ? 0.55 : 0.0);
         }
       }
     } else {
@@ -137,7 +146,7 @@ export class SkyDome {
     this.mesh.alwaysSelectAsActiveMesh = true;
     this.mat = new ShaderMaterial("skyDome", scene, "skyDome", {
       attributes: ["position"],
-      uniforms: ["worldViewProjection", "horizon", "zenith", "sunDir", "sunColor", "discPower", "haloPower", "haloStrength", "time", "cloudLight", "cloudShade", "cloudOpacity", "cloudScale", "cloudWind", "cloudCoverage", "cloudSoft", "cloudToon", "hillAmt", "cloudFade", "starAmt", "starCfg", "moonDir", "moonColor", "moonCfg", "moonAmt"],
+      uniforms: ["worldViewProjection", "horizon", "zenith", "sunDir", "sunColor", "discPower", "haloPower", "haloStrength", "time", "cloudLight", "cloudShade", "cloudOpacity", "cloudScale", "cloudWind", "cloudCoverage", "cloudSoft", "cloudToon", "cloudFade", "starAmt", "starCfg", "moonDir", "moonColor", "moonCfg", "moonAmt"],
     });
     this.mat.backFaceCulling = false;
     this.mat.fogEnabled = false;
@@ -154,7 +163,6 @@ export class SkyDome {
     this.mat.setVector4("starCfg", new Vector4(N.starCell, N.starDensity, N.starBright, N.starTwinkle));
     this.mat.setVector3("moonColor", new Vector3(...N.moonColor));
     this.mat.setVector3("moonCfg", new Vector3(N.moonSize, N.moonHalo, N.moonHaloStrength));
-    this.mat.setFloat("hillAmt", 1);
     this.mat.setFloat("starAmt", 0);
     this.mat.setFloat("moonAmt", 0);
     this.mesh.material = this.mat;
@@ -176,7 +184,6 @@ export class SkyDome {
     // Night extras are derived here, so no new call is needed: stars from zenith darkness, moon when the sun is hidden.
     const stars = starVisibility(zenith);
     this.mat.setFloat("starAmt", stars);
-    this.mat.setFloat("hillAmt", 1 - stars); // hills fade out as the stars come up
     this.mat.setVector3("moonDir", new Vector3(...toSun));
     this.mat.setFloat("moonAmt", sunVisible ? 0 : stars);
   }

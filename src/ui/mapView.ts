@@ -143,14 +143,36 @@ export function buildWorldMap(data: MapData, player: MapPose, onPick: (p: MapPic
     const w = cv.getBoundingClientRect().width;
     if (w > 0) k = cv.width / w;
     g.drawImage(data.canvas, 0, 0);
-    for (const pl of data.places) dot(pl.x, pl.z, 4, "#4a4137", "#fff7e3");
     const [qx, qy] = worldToMap(data.bounds, data.pxPerM, player.x, player.z);
     g.save(); g.translate(qx, qy); g.rotate(player.yaw); g.scale(k * 0.8, k * 0.8);
     g.fillStyle = "#fff"; g.strokeStyle = "#3b3a36"; g.lineWidth = 2;
     g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 5); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke(); g.restore();
     if (pick) dot(pick.x, pick.z, 6, "#d9392b", "#fff");
   };
+  // Wheel or pinch zooms toward the cursor, drag pans. The canvas is scaled with CSS, so marks stay one size (draw reads the displayed width).
+  let zoom = 1, tx = 0, ty = 0, moved = 0;
+  wrap.style.overflow = "hidden";
+  const apply = () => {
+    const w = cv.offsetWidth, h = cv.offsetHeight;
+    tx = Math.min(0, Math.max(w * (1 - zoom), tx)); ty = Math.min(0, Math.max(h * (1 - zoom), ty));
+    cv.style.transformOrigin = "0 0"; cv.style.transform = `translate(${tx}px, ${ty}px) scale(${zoom})`;
+    draw();
+  };
+  wrap.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const r = cv.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top; // cursor in the scaled canvas
+    const nz = Math.min(U.mapZoomMax, Math.max(1, zoom * Math.exp(-e.deltaY * 0.002))), f = nz / zoom;
+    tx -= cx * (f - 1); ty -= cy * (f - 1); zoom = nz;
+    apply();
+  }, { passive: false });
+  cv.onpointerdown = (e) => {
+    moved = 0; const sx = e.clientX, sy = e.clientY, stx = tx, sty = ty;
+    cv.setPointerCapture(e.pointerId);
+    cv.onpointermove = (m) => { moved = Math.max(moved, Math.hypot(m.clientX - sx, m.clientY - sy)); if (moved > 4) { tx = stx + m.clientX - sx; ty = sty + m.clientY - sy; apply(); } };
+    cv.onpointerup = () => { cv.onpointermove = cv.onpointerup = null; };
+  };
   cv.onclick = (e) => {
+    if (moved > 4) return; // that was a pan, not a pick
     const r = cv.getBoundingClientRect(), sx = cv.width / r.width;
     const px = (e.clientX - r.left) * sx, py = (e.clientY - r.top) * sx;
     let [x, z] = mapToWorld(data.bounds, data.pxPerM, px, py), label: string | null = null;
