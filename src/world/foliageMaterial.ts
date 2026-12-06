@@ -53,18 +53,19 @@ export const windPhase = (x: number, z: number) => x * 0.37 + z * 0.53;
 
 class WindPlugin extends MaterialPluginBase {
   time = 0;
-  constructor(mat: StandardMaterial, private bundleMap: RawTexture) {
+  constructor(mat: StandardMaterial, private bundleMap: RawTexture, private nearShrink: boolean) {
     super(mat, "TreeWind", 200, {});
     this._enable(true);
   }
   getClassName() { return "WindPlugin"; }
-  getUniforms() { return { ubo: [{ name: "windTime", size: 1, type: "float" }], vertex: "uniform float windTime;" }; }
+  getUniforms() { return { ubo: [{ name: "windTime", size: 1, type: "float" }, { name: "nearShrink", size: 1, type: "float" }], vertex: "uniform float windTime; uniform float nearShrink;" }; }
   getSamplers(samplers: string[]) { samplers.push("bundleMap"); }
   getActiveTextures(textures: BaseTexture[]) { textures.push(this.bundleMap); }
   hasTexture(texture: BaseTexture) { return texture === this.bundleMap; }
   dispose(forceDisposeTextures?: boolean) { if (forceDisposeTextures) this.bundleMap.dispose(); }
   bindForSubMesh(ub: UniformBuffer) {
     ub.updateFloat("windTime", this.time);
+    ub.updateFloat("nearShrink", this.nearShrink ? 1 : 0);
     ub.setTexture("bundleMap", this.bundleMap);
   }
   getCustomCode(shaderType: string): { [point: string]: string } | null {
@@ -138,6 +139,7 @@ class WindPlugin extends MaterialPluginBase {
           float treeRadius = length(finalWorld[0].xyz);
           float radius = color.a * treeRadius;
           float scale = smoothstep(${F.shrinkNear.toFixed(2)}, ${F.shrinkFar.toFixed(2)}, dist);
+          scale = mix(1.0, scale, nearShrink); // a uniform, since materials with the same defines share one compiled shader
           if (scale < 1.0) {
             vec4 clipCenter = viewProjection * vec4(bc, 1.0);
             float clipDepth = max(clipCenter.w, 0.001);
@@ -174,7 +176,7 @@ class WindPlugin extends MaterialPluginBase {
 }
 
 /** Tree material: leaf speckle texture plus wind sway. Advance with setTime. Shadow casters do not sway (the shadow pass uses its own shader). */
-export function createFoliageMaterial(scene: Scene, name: string): { mat: StandardMaterial; setTime: (t: number) => void } {
+export function createFoliageMaterial(scene: Scene, name: string, nearShrink = true): { mat: StandardMaterial; setTime: (t: number) => void } {
   const mat = new StandardMaterial(name, scene);
   mat.specularColor.set(0, 0, 0);
   mat.backFaceCulling = false; // leaf cards are flat and seen from both sides
@@ -185,6 +187,6 @@ export function createFoliageMaterial(scene: Scene, name: string): { mat: Standa
   bundleMap.name = "foliageBundles";
   bundleMap.wrapU = bundleMap.wrapV = Texture.WRAP_ADDRESSMODE;
   bundleMap.gammaSpace = false;
-  const plugin = new WindPlugin(mat, bundleMap);
+  const plugin = new WindPlugin(mat, bundleMap, nearShrink);
   return { mat, setTime: (t) => { plugin.time = t * F.windSpeed; } };
 }

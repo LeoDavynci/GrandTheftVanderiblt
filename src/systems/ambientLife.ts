@@ -9,7 +9,7 @@ import { writeMatrix } from "../props/instanceLod";
 import { makeGroundTest } from "../props/streetProps";
 import { treeHitsBuilding } from "../props/treeClearance";
 import { inPlayZone } from "../../shared/playZone";
-import { treeSpecies } from "../world/trees";
+import { leafColor, treeSpecies } from "../world/trees";
 import { skyState } from "../world/sky";
 import { buildAmbientMeshes } from "../world/ambientMeshes";
 
@@ -29,6 +29,7 @@ export class AmbientLife implements System {
   private sBuf = new Float32Array(16 * A.squirrelCount);
   private bBuf = new Float32Array(16 * A.birdCount);
   private lBuf = new Float32Array(16 * A.leafCount);
+  private cBuf = new Float32Array(4 * A.leafCount).fill(1);
   private center = { x: 0, z: 0 };
   private started = false;
   /** True inside a building. Defaults to open ground until footprints load. */
@@ -48,6 +49,7 @@ export class AmbientLife implements System {
     this.meshes = buildAmbientMeshes(scene);
     ([[this.meshes.squirrel, this.sBuf], [this.meshes.bird, this.bBuf], [this.meshes.leaf, this.lBuf]] as const)
       .forEach(([m, b]) => m.thinInstanceSetBuffer("matrix", b, 16, false));
+    this.meshes.leaf.thinInstanceSetBuffer("color", this.cBuf, 4, false);
   }
 
   update(dt: number): void {
@@ -101,22 +103,26 @@ export class AmbientLife implements System {
 
   private updateLeaves(dt: number): void {
     const p = this.player();
-    const pool = this.near.filter((t) => Math.hypot(t.x - p.x, t.z - p.z) <= A.leafRadius);
+    const inReach = (x: number, z: number) => Math.hypot(x - p.x, z - p.z) <= A.leafRadius;
+    const pool = this.near.filter((t) => Math.hypot(t.x - p.x, t.z - p.z) <= A.leafRadius + t.crownRadius); // any crown reaching into range
     const spawn = (stagger: boolean): Leaf | null => {
       const tree = pool[Math.floor(this.rng() * pool.length)];
-      return tree ? spawnLeaf(tree, this.heightAt(tree.x, tree.z), this.rng, stagger ? this.rng() : 1) : null;
+      const leaf = tree ? spawnLeaf(tree, this.heightAt(tree.x, tree.z), this.rng, stagger ? this.rng() : 1) : null;
+      return leaf && inReach(leaf.x, leaf.z) ? leaf : null;
     };
     this.leaves.forEach((l0, i) => {
-      let l = l0 ?? (this.t < 1 || this.rng() < 0.02 ? spawn(this.t < 1) : null); // idle slots refill slowly so leaves stay sparse
+      let l = l0 ?? (this.t < 1 || this.rng() < A.leafRefill * dt ? spawn(this.t < 1) : null); // idle slots refill gradually so leaves do not fall in waves
       if (l && l0) {
         const r = stepLeaf(l, dt, this.heightAt(l.x, l.z), A);
-        l = r.landed || Math.hypot(r.leaf.x - p.x, r.leaf.z - p.z) > A.radius ? null : r.leaf;
+        l = r.landed || !inReach(r.leaf.x, r.leaf.z) ? null : r.leaf;
       }
       this.leaves[i] = l;
-      if (l) writeMatrix(this.lBuf, i, l.x, l.y, l.z, l.phase, A.leafSize, 1, A.leafSize);
+      if (l?.color) this.cBuf.set(l.color, i * 4);
+      if (l) writeMatrix(this.lBuf, i, l.x, l.y, l.z, l.phase, A.leafSize, 1, A.leafSize, Math.sin(l.phase * 1.7) * 1.4); // tumble, a level leaf is edge-on and invisible
       else writeMatrix(this.lBuf, i, 0, FAR, 0, 0, 0, 0, 0);
     });
     this.meshes.leaf.thinInstanceBufferUpdated("matrix");
+    this.meshes.leaf.thinInstanceBufferUpdated("color");
   }
 
   dispose(): void { Object.values(this.meshes).forEach((m) => m.dispose()); }
@@ -137,8 +143,8 @@ export async function loadAmbientLife(
   // Same trees the renderer draws: broadleaf, in the play zone, clear of buildings, at the same enlarged size. Otherwise squirrels run up trees that are not there.
   const T = CONFIG.trees;
   trees = trees
-    .filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, T.buildingClearFrac))
-    .map((t) => ({ ...t, height: t.height * T.sizeMul, crownRadius: t.crownRadius * T.sizeMul }));
+    .filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : T.buildingClearFrac))
+    .map((t) => ({ ...t, color: leafColor(t), height: t.height * T.sizeMul, crownRadius: t.crownRadius * T.sizeMul }));
   const life = new AmbientLife(scene, trees, heightAt, player, hour);
   life.setBuildings(makeGroundTest(footprints, [], 0).inBuilding);
   return life;

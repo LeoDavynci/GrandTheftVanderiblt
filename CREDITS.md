@@ -42,4 +42,4 @@ The 21st Avenue pedestrian bridge at Edgehill uses original meshes and procedura
 
 MRB bridge approach geometry was modeled from the mapped path and visual observation of [Google Street View, March 2026](https://www.google.com/maps/@?api=1&map_action=pano&pano=FtYssXJfB2RP18wJqpukhQ). All geometry is procedural.
 
-Peabody bridge name band and V medallion are an original rendering of the installed Vanderbilt University sign. Appearance reference: [Vanderbilt University street photograph](https://news.vanderbilt.edu/files/20201112JR001-1600.jpg). Vanderbilt University name and marks belong to Vanderbilt University.
+- Campus tree inventory and landscape polygons (data/gis/vanderbilt_campus_geodata.json, merged into public/world/trees.json, planting areas into public/world/ground.json): source and license to be confirmed.

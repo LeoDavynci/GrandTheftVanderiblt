@@ -1,6 +1,6 @@
-import { Color3, DynamicTexture, Mesh, Scene, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
+import { Color3, Mesh, Scene, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
-import { emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
+import { emptyMesh, type MeshData, type V } from "./buildingGeometry";
 import { FacadeMaterials, facadeKey } from "./facade";
 import { face } from "./buildingMasonry";
 import { addBox } from "./buildingParts";
@@ -207,68 +207,9 @@ function addRoute(layers: Layers, points: Vector3[], groundAt: (x: number, z: nu
   pier(end, false, setback);
 }
 
-/** Both street-facing signs follow the bowed chord. The center medallion hangs below the name band. */
-function addBridgeSigns(scene: Scene, a: Vector3, b: Vector3): void {
-  const mesh = emptyMesh(), sign = K.sign;
-  const axis = b.subtract(a).normalize(), side = new Vector3(-axis.z, 0, axis.x);
-  const mid = Vector3.Center(a, b), span = Vector3.Distance(a, b);
-  const texture = new DynamicTexture("peabodySignArtwork", { width: 2048, height: 256 }, scene, true);
-  const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
-  ctx.fillStyle = "#201f20";
-  ctx.fillRect(0, 0, 2048, 256);
-  ctx.fillStyle = "#c8a56a";
-  ctx.font = '48px Georgia, serif';
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  for (const [word, center] of [["VANDERBILT", 455], ["UNIVERSITY", 1337]] as const) {
-    [...word].forEach((letter, i) => ctx.fillText(letter, center + (i - (word.length - 1) / 2) * 78, 35));
-  }
-  ctx.strokeStyle = "#c8a56a";
-  ctx.lineWidth = 7;
-  ctx.beginPath(); ctx.arc(1920, 128, 119, 0, 2 * Math.PI); ctx.stroke();
-  ctx.font = '170px Georgia, serif';
-  ctx.fillText("V", 1920, 139);
-  texture.update();
-  for (const direction of [-1, 1]) {
-    const normal = side.scale(direction), forward = axis.scale(-direction);
-    const halfLength = span * sign.widthFraction / 2;
-    const vertex = (x: number, y: number, depth: number, u: number, v: number) => {
-      const p = mid.add(forward.scale(x)).add(normal.scale(halfWidth + 0.25 + depth));
-      p.y += y;
-      return vert(mesh, tuple(p), tuple(normal), [u / 2048, 1 - v / 256]);
-    };
-    const crown = (x: number) => K.trussEndHeight + K.trussCrownRise * (1 - 4 * x * x / (span * span));
-    let prevTop = 0, prevBottom = 0;
-    for (let j = 0; j <= K.trussBays; j++) {
-      const f = j / K.trussBays, x = (2 * f - 1) * halfLength;
-      const bottom = vertex(x, crown(x) + 0.03, 0, 1792 * f, 70);
-      const top = vertex(x, crown(x) + sign.bandHeight, 0, 1792 * f, 0);
-      if (j) {
-        tri(mesh, prevBottom, bottom, top, tuple(normal));
-        tri(mesh, prevBottom, top, prevTop, tuple(normal));
-      }
-      prevTop = top; prevBottom = bottom;
-    }
-    const centerY = crown(0) + sign.bandHeight - sign.radius;
-    const center = vertex(0, centerY, 0.035, 1920, 128);
-    let previous = 0;
-    for (let j = 0; j <= 48; j++) {
-      const angle = j * Math.PI / 24, x = Math.cos(angle), y = Math.sin(angle);
-      const rim = vertex(x * sign.radius, centerY + y * sign.radius, 0.035, 1920 + x * 125, 128 - y * 125);
-      if (j) tri(mesh, center, previous, rim, tuple(normal));
-      previous = rim;
-    }
-  }
-  const mat = new StandardMaterial("peabodySignFinish", scene);
-  mat.diffuseTexture = texture;
-  mat.specularColor = Color3.Black();
-  materialize(scene, "peabodyBridgeSigns", mesh, mat, false);
-}
-
 export function buildPeabodyBridge(scene: Scene, groundAt: (x: number, z: number) => number): void {
   const layout = peabodyBridgeLayout(groundAt);
   const layers = { structural: emptyMesh(), details: emptyMesh(), brickwork: emptyMesh(), fence: emptyMesh(), barriers: emptyMesh() };
-  addBridgeSigns(scene, vec(layout.span[0]), vec(layout.span[1]));
   const main = [...layout.west, ...layout.east].map(vec);
   const branch = [...layout.werthan, layout.stair[1]].map(vec);
   const exit = branch[1]!.subtract(branch[0]!);

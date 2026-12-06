@@ -13,7 +13,7 @@ export function mulberry32(seed: number): Rng {
   };
 }
 
-export interface TreeLite { x: number; z: number; height: number; crownRadius: number }
+export interface TreeLite { x: number; z: number; height: number; crownRadius: number; genus?: string; color?: readonly [number, number, number] }
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const hash = (i: number, k: number): number => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -112,20 +112,20 @@ export function birdPose(i: number, t: number, cx: number, cz: number, P: BirdPa
 /** Birds fly only in daylight. */
 export const birdsAbroad = (elevationDeg: number, P: BirdParams): boolean => elevationDeg > P.minElevDeg;
 
-export interface Leaf { x: number; y: number; z: number; phase: number }
+export interface Leaf { x: number; y: number; z: number; phase: number; color?: TreeLite["color"] }
 export interface LeafParams { fallSpeed: number; sway: number }
 
 /** New leaf in a tree's crown. startFrac 1 is the crown top, smaller starts lower (used to stagger the first batch). */
 export function spawnLeaf(tree: TreeLite, baseY: number, rng: Rng, startFrac = 1): Leaf {
   const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * tree.crownRadius;
-  return { x: tree.x + Math.cos(a) * r, z: tree.z + Math.sin(a) * r, y: baseY + tree.height * 0.8 * startFrac, phase: rng() * 6.28 };
+  return { x: tree.x + Math.cos(a) * r, z: tree.z + Math.sin(a) * r, y: baseY + tree.height * 0.8 * startFrac, phase: rng() * 6.28, color: tree.color };
 }
 
 /** Drift and fall. landed is true once the leaf reaches groundY. */
 export function stepLeaf(l: Leaf, dt: number, groundY: number, P: LeafParams): { leaf: Leaf; landed: boolean } {
   const phase = l.phase + dt * 2.5, y = l.y - P.fallSpeed * dt;
   return {
-    leaf: { x: l.x + Math.cos(phase) * P.sway * dt, z: l.z + Math.sin(phase * 1.3) * P.sway * dt, y, phase },
+    leaf: { ...l, x: l.x + Math.cos(phase) * P.sway * dt, z: l.z + Math.sin(phase * 1.3) * P.sway * dt, y, phase },
     landed: y <= groundY,
   };
 }

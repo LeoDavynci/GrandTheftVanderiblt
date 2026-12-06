@@ -45,10 +45,18 @@ export function buildAmbientMeshes(scene: Scene): { squirrel: Mesh; bird: Mesh; 
   vd.normals = [];
   VertexData.ComputeNormals(vd.positions, vd.indices, vd.normals);
   vd.applyToMesh(bird);
-  const leaf = MeshBuilder.CreateGround("leaf", { width: 1, height: 1 }, scene);
+  // Flat pointed oval, length 1 along z: two arcs meeting in a tip at each end.
+  const leaf = new Mesh("leaf", scene);
+  const side = [-0.35, -0.15, 0.1, 0.32].map((z) => [0.3 * (1 - (2 * z) ** 2), z] as const);
+  const rim = [[0, -0.5], ...side, [0, 0.5], ...[...side].reverse().map(([x, z]) => [-x, z] as const)] as const;
+  const ld = new VertexData();
+  ld.positions = rim.flatMap(([x, z]) => [x, 0, z]);
+  ld.indices = rim.slice(2).flatMap((_, i) => [0, i + 1, i + 2]);
+  ld.normals = rim.flatMap(() => [0, 1, 0]);
+  ld.applyToMesh(leaf);
   return {
     squirrel: finish(squirrel, "ambientSquirrel", [0.5, 0.36, 0.28], scene),
     bird: finish(bird, "ambientBird", [0.12, 0.12, 0.15], scene),
-    leaf: finish(leaf, "ambientLeaf", [0.85, 0.5, 0.15], scene),
+    leaf: finish(leaf, "ambientLeaf", [1, 1, 1], scene),
   };
 }
