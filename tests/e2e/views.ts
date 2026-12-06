@@ -53,7 +53,7 @@ function garlandViews(): View[] {
   const names = ["south", "south-east", "east", "north-east", "north", "north-west", "west", "south-west"];
   const eye = names.map((angle, i): View => {
     const a = (i * 45 * Math.PI) / 180;
-    return { name: `fit-garland-${angle}`, pos: at(cu - Math.cos(a) * 52, cw + Math.sin(a) * 40, 2.5), target: at(cu, cw, 9) };
+    return { name: `fit-garland-${angle}`, pos: at(cu - Math.cos(a) * 40, cw + Math.sin(a) * 31, 2.5), target: at(cu, cw, 9) };
   });
   return [...eye,
     { name: "fit-garland-bird-west", pos: at(cu + 30, cw - 70, 75), target: at(cu, cw, 4) },
