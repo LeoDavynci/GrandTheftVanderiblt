@@ -1,0 +1,50 @@
+# Garland Hall (slug garland) fit report, round 3 (final)
+
+Branch fit/garland, commit 2460da9. Rubric-only score (tools/fit/score.ts does not exist). Denominator 100.
+
+## Score: 67 / 100 (round 2: 61, delta +6). Does NOT reach 90.
+
+Freshness: clean set mtimes 19:49:52 to 19:50:07, after the last edit; normal set (19:35 to 19:37) is stale and ignored.
+`git diff c209ea5 -- shared/buildingSpecs.ts`: only the Garland entry (wall brick_rect, needsPhoto false, massing GARLAND), the GARLAND import, and the two new tone names added to the Volume.solidWall and SlabTone unions. config.ts adds only the garlandPanel and garlandGlass keys. Both tones are referenced only in shared/fitGarland.ts. Shared tones and other buildings unaffected.
+npm test: pass (62 files, 360 tests). npm run build: pass (chunk size warning only).
+
+| Item | R2 | R3 | Delta | Verdict |
+|---|---|---|---|---|
+| Plan (20) | 13 | 14 | +1 | CLOSE |
+| Heights (15) | 10 | 11 | +1 | CLOSE |
+| Roofs (10) | 7 | 7 | 0 | CLOSE |
+| Facade (15) | 10 | 10 | 0 | CLOSE |
+| Site parts (25) | 11 | 14 | +3 | CLOSE (barely) |
+| Colors (10) | 5 | 6 | +1 | CLOSE |
+| Regressions (5) | 5 | 5 | 0 | MATCH |
+
+## Per item
+**Plan 14/20.** Overhead shows wings, addition and a blue top-floor block. Chamfer kept. Addition footprint and north end still unverified (no overhead reference).
+**Heights 11/15.** Entrance bay now 18.2 m (was 20); in west-clean it sits just above the 17.1 m wall with a parapet, like futurevu. Addition 20 and 22 m still estimates.
+**Roofs 7/10.** Parapet and set-back glass top present. Top floor is a small block at the north end only in overhead; no metal cap.
+**Facade 10/15.** Unchanged by design: grouped windows and limestone ground-floor windows skipped. Windows are one repeating brick_rect size; base is windowless stone 4 m. Fix: groups of 2 or 3 narrow 0.9 x 2.0 m windows on brick floors, 1.4 x 2.2 m windows in the stone base (+3).
+**Site parts 14/25** (about 3.6 per part, 7 parts).
+- Entrance bay 3 of 4: piers, 2 x 3 m dark window recess, arched door all visible in west-clean. Arch still reads small (about 3.3 m visually vs 5 m) and the bay is flat grey without tracery. Fix: confirm arch 5 m; add 0.3 m stone string course at y 8 and 14.5 m.
+- Stair 0.5 of 3.6: not readable in west-clean at eye 2.5 m. Door foot sits at grass level, no steps or cheek walls visible. Fix: raise the west camera to 6 m for review, and check stair w extent against the bay face (stair at w 123.2 flipped; steps should extend to w about 118).
+- Planter walls 0.5: not visible in west-clean at all (hidden by the lawn or not rendered at that angle). Fix: verify the 1.5 m walls at u -190 to -175 and -168 to -153 are in view; extend 4 m past the stair.
+- Glass ground floor of addition 1.5: now teal, not grey concrete. In south-east-clean it reads as a flat teal band with no mullions. Fix: add a 1.2 m vertical mullion rhythm or a darker 0.9 opacity glass with frame lines.
+- Copper box 1.5: smooth panel, reads brick-red (#b5543d) not copper; acceptable. Parapet present.
+- Ramp 0: not visible in any view. Ground rail 0: not visible. Paver walk 1.5: visible but no longer in frame at east.
+**Colors 6/10.** Panel and glass tones improved; stone base still grey (#77776a) vs cream; glass top floor too small to read.
+**Regressions 5/5.** Wing gables and plan hold.
+
+## East camera at 55 m
+Now blocked: east-clean frames a neighbouring 3-storey brick building in the foreground, with only the top of the Garland addition (red panel and crenellated parapet) visible behind it. Not usable for judging the east face. Fix: move the east eye to u -190, w +45 from the addition east face and raise to 10 m, or shoot from the north-east where north-east-clean shows a wing and the addition corner.
+
+## Reaches 90?
+No. 67 of 100. The 23 point gap is mostly facade windows (about 5), stair and planter and ramp visibility (about 8), addition and heights unverified (about 6), colors (4).
+
+## Top 5 remaining fixes
+1. Make stair, planter walls and ramp visible and correct: stair steps to w 118, cheek walls, ramp seen from the south-west; use a 6 m west review camera (+5).
+2. Facade windows: grouped 0.9 x 2.0 m narrow windows, 1.4 x 2.2 m windows in the stone base (+4).
+3. Glass ground floor mullions and a larger pale-glass top floor (22 m to the full addition footprint) with 0.4 m metal cap (+3).
+4. Stone base color #77776a to #c9bfa8 and entrance bay string courses (+2).
+5. Reframe east camera past the neighbour (+2, enables judging).
+
+## Could not judge (denominator kept at 100)
+East and north faces of the addition, exact addition height and north end, ramp and stair riser count, wing north and west faces, gable-head details. Capture: eye-level east and north-east photos from the paver plaza (about 20 m from the addition), a Google 3D overhead of the addition footprint, and a close west photo of the stair and planter walls.
