@@ -1,3 +1,4 @@
+import { distanceToPeabodyBridge } from "./peabodyBridgeLayout";
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
 import type { System } from "../core/game";
 import { CONFIG } from "../core/config";
@@ -454,8 +455,13 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   }
   let footprints: [number, number][][] = [];
   try { footprints = ((await (await fetch("/world/buildings.json")).json()) as { footprint: [number, number][] }[]).map((b) => b.footprint); } catch { /* optional, trees then ignore buildings */ }
-  // Conifers are not placed at all. Surveyed (genus) trees may overhang walls, only a trunk inside a footprint hides one.
-  data = { trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)), benches: data.benches.filter((b) => inPlayZone(b.x, b.z)) }; // nothing is built outside the play zone
+  // Conifers are omitted. Surveyed trees can overhang walls if their trunks are outside the footprint.
+  data = {
+    trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad"
+      && distanceToPeabodyBridge(t.x, t.z) > CONFIG.peabodyBridge.vegetationClearance
+      && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)),
+    benches: data.benches.filter((b) => inPlayZone(b.x, b.z)),
+  };
   const CC = CONFIG.colliders;
   const benchGround = ({ x, z, lift }: TreesJson["benches"][number]): number =>
     heightAt && lift !== undefined ? terrainSurfaceAt(heightAt, x, z) + lift : heightAt?.(x, z) ?? 0;

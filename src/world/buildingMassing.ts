@@ -42,27 +42,48 @@ export function volumePlan(grid: number, v: Volume): GablePlan {
 }
 
 /** Hipped roof over a gable plan: four slopes, ridge shortened by the half width at both ends (45 degree hips). */
-export function addHipRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], overhang = 0.3): void {
+export function addHipRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], overhang = 0.3, glazed = false): void {
   const px = -p.az, pz = p.ax;
   const L = p.half + overhang, W = p.halfAcross + overhang, R = Math.max(0, L - W);
   const pt = (s: number, t: number, y: number, len = L): V => [p.cx + p.ax * len * s + px * W * t, y, p.cz + p.az * len * s + pz * W * t];
   const ry = eaveY + ridgeH;
-  const face = (pts: V[]): void => {
+  const roofFace = (pts: V[]): void => {
     const [a, b, c] = pts as [V, V, V];
     const u: V = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v: V = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
     let n: V = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     const l = Math.hypot(...n) || 1;
     n = [n[0] / l, n[1] / l, n[2] / l];
     if (n[1] < 0) n = [-n[0], -n[1], -n[2]];
-    const ids = pts.map((q) => vert(m, q, n, [0, 0], rgba));
-    for (let i = 1; i + 1 < ids.length; i++) tri(m, ids[0]!, ids[i]!, ids[i + 1]!, n);
+    face(m, pts, n, glazed ? M.roofGlass.frameColor : rgba);
+    if (!glazed) return;
+    const [left, right, ridgeRight] = pts as [V, V, V];
+    const ridgeLeft = pts[3] ?? ridgeRight;
+    const glass = M.roofGlass;
+    const span = Math.hypot(right[0] - left[0], right[2] - left[2]);
+    const cols = Math.max(1, Math.round(span / glass.pane));
+    const rows = Math.max(1, Math.round(Math.hypot(W, ridgeH) / glass.pane));
+    const panePoint = (u: number, v: number): V => {
+      const p: V = [0, 0, 0];
+      for (const k of [0, 1, 2] as const) {
+        const eave = left[k] + (right[k] - left[k]) * u;
+        const ridge = ridgeLeft[k] + (ridgeRight[k] - ridgeLeft[k]) * u;
+        p[k] = eave + (ridge - eave) * v + n[k] * glass.lift;
+      }
+      return p;
+    };
+    const inset = glass.frame / (2 * glass.pane);
+    for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+      const u0 = (col + inset) / cols, u1 = (col + 1 - inset) / cols;
+      const v0 = (row + inset) / rows, v1 = (row + 1 - inset) / rows;
+      face(detailOf(m), [panePoint(u0, v0), panePoint(u1, v0), panePoint(u1, v1), panePoint(u0, v1)], n, glass.glazing);
+    }
   };
   for (const t of [-1, 1]) {
     const front = [pt(-1, t, eaveY), pt(1, t, eaveY), pt(1, 0, ry, R)];
     if (R > 0) front.push(pt(-1, 0, ry, R));
-    face(front);
+    roofFace(front);
   }
-  for (const s of [-1, 1]) face([pt(s, -1, eaveY), pt(s, 1, eaveY), pt(s, 0, ry, R)]);
+  for (const s of [-1, 1]) roofFace([pt(s, -1, eaveY), pt(s, 1, eaveY), pt(s, 0, ry, R)]);
 }
 
 /** Panel breakpoints along a slope of length `len`: n equal panels, each ending in a rib of width `rib`. Returns [start, ribStart, end] per panel. */
@@ -386,7 +407,7 @@ function addLoggia(mesh: MeshData, grid: number, loggia: Loggia, baseY: number, 
 }
 
 export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, baseY: number, floorHeight: number, earcut: Earcut,
-  groundAt: (x: number, z: number) => number, facade: { groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number }; wallsFor?: (wall: string) => { data: MeshData; window: { w: number; h: number; sill: number } }; textureMeters?: { width: number; height: number } }): void {
+  groundAt: (x: number, z: number) => number, facade: { groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number }; wallsFor?: (wall: string) => { data: MeshData; textureMeters?: { width: number; height: number }; window: { w: number; h: number; sill: number } }; textureMeters?: { width: number; height: number } }): void {
   const volumes = mass.volumes.map((volume) => ({
     volume, ring: volumeRing(mass.grid, volume), foot: baseY + (volume.y0 ?? -CONFIG.terrain.buildingSkirt),
     top: baseY + volume.eave, slope: volumeWallSlope(mass.grid, volume),
@@ -444,18 +465,22 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const solid = v.solidWall ? M.tones[v.solidWall] : undefined;
     const crown = v.crown || v.openCrown;
     const plinth = v.y0 === undefined && !solid ? Math.max(0, Math.min(mass.baseH ?? M.baseH, occupiedHeight - F.minWindowBand - F.gradeClearance)) : 0;
+    const alt = v.facade ? facade.wallsFor?.(v.facade) : undefined; // per-volume wall kind, drawn into its own mesh
+    const textureMeters = alt ? alt.textureMeters : facade.textureMeters;
     if (v.openCrown && ring === belfryRing) addBelfryCrown(roofs, ring, bottom, eaveY, earcut);
     else if (v.openCrown) addOpenLantern(roofs, ring, bottom, eaveY, earcut);
     else if (v.crown) addStoneCrown(roofs, ring, bottom, eaveY, earcut);
     else if (v.towerLights) addBelfryShaft(roofs, ring, belfryRing ?? ring, bottom, start, eaveY, earcut);
     else if (solid) addWalls(roofs, ring, bottom, eaveY, mass.bayWidth ?? F.bayWidth, floorH, false, { slope, color: solid });
-    else if (facade.textureMeters) addWalls(walls, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters: facade.textureMeters });
+    else if (textureMeters) addWalls(alt?.data ?? walls, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters });
     const windows: FacadeOpening[] = [];
-    const alt = v.facade ? facade.wallsFor?.(v.facade) : undefined; // per-volume wall kind, drawn into its own mesh
     const ground = v.groundFacade ? facade.wallsFor?.(v.groundFacade) : undefined; // per-floor: the lowest storey uses its own wall kind
-    if (!crown && !solid && !facade.textureMeters) addSitedWalls(alt?.data ?? walls, roofs, ring, {
+    const fittedFront = v.fittedGableFront ? gridPoint(mass.grid, +(v.ridgeAlong === "u"), +(v.ridgeAlong === "w")) : undefined;
+    if (!crown && !solid && !textureMeters) addSitedWalls(alt?.data ?? walls, roofs, ring, {
       ...facade, window: alt?.window ?? facade.window, groundWindows: ground?.data, panels: windowObstructions, start, bottom, top: eaveY, floors, bayWidth: v.bayWidth ?? mass.bayWidth ?? F.bayWidth, slope,
-      blocked: volumes.length > 1 ? (opening) => windowAgainstCorner(opening, volumes, K.bandOut) : undefined,
+      blocked: volumes.length > 1 || fittedFront ? (opening) =>
+        (fittedFront !== undefined && opening.nx * fittedFront[0] + opening.nz * fittedFront[1] > 0.99)
+        || windowAgainstCorner(opening, volumes, K.bandOut) : undefined,
       recordWindow: v.bands || v.y0 === undefined ? (opening) => windows.push(opening) : undefined,
       groundAt: (x, z) => Math.max(facade.groundAt(x, z), plinth ? baseY + plinth : -Infinity, v.plainBase === undefined ? -Infinity : baseY + v.plainBase) });
     const bandOpenings = [...openings, ...windows];
@@ -478,7 +503,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
         v.ridgeFlat, v.ridgeColor && M.tones[v.ridgeColor], v.gableGlazing);
       if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined, v.ridgeFlat);
     }
-    else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc);
+    else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc, v.glazedHip ? 0 : undefined, v.glazedHip);
     else if (!crown && !v.towerLights) {
       addFlatRoof(roofs, ring, [], eaveY, v.roofColor ? rc : M.flatRoof, earcut, slope);
       if (slope && v.smoothRoof === false) {

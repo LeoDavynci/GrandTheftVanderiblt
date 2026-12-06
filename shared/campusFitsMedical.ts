@@ -1,4 +1,4 @@
-import type { Massing, Slab, Volume } from "./buildingSpecs";
+import type { FeatureWindow, Massing, Slab, Volume } from "./buildingSpecs";
 
 const flat = (u: Volume["u"], w: Volume["w"], eave: number, y0?: number): Volume =>
   ({ u, w, eave, roof: "flat", ...(y0 === undefined ? {} : { y0 }) });
@@ -18,6 +18,11 @@ function helipadMark(u: number, w: number, y0: number): Slab[] {
 export const CAMPUS_FITS_MEDICAL: Readonly<Partial<Record<string, Massing>>> = {
   "relation/10973063": { // Medical Center North
     grid: 6.3,
+    // Street View shows a row of pale arched window surrounds beside the bridge.
+    featureWindows: Array.from({ length: 10 }, (_, i): FeatureWindow => ({
+      u: -438.6 + i * 3.86, w: 284.7, axis: "w", y: 8.0, width: 1.65,
+      height: 3.0, arch: 0.68, columns: 2,
+    })),
     // Split the main wings around the OSM court and preserve the tall southeast roof plate.
     volumes: [
       flat([-544.7, -508.3], [245.7, 270.4], 58.6),
@@ -51,7 +56,7 @@ export const CAMPUS_FITS_MEDICAL: Readonly<Partial<Record<string, Massing>>> = {
       flat([-453.7, -401.7], [234, 249.6], 20),
       flat([-452.4, -401.7], [187.2, 201.5], 22.6),
       flat([-443.3, -400.4], [267.8, 275.6], 31.4),
-      flat([-440.7, -401.7], [275.6, 284.7], 27.9),
+      { ...flat([-440.7, -401.7], [275.6, 284.7], 27.9), facade: "brick_wilson" },
       flat([-439.4, -419.9], [144.3, 156], 22.7),
       flat([-439.4, -400.4], [249.6, 258.7], 9.6),
       flat([-439.4, -404.3], [258.7, 267.8], 21.4),

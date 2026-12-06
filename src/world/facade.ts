@@ -3,23 +3,25 @@ import { CONFIG } from "../core/config";
 
 const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
-export type WallKind = "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone";
+export type WallKind = "brick_alumni_lawn_plain" | "brick_alumni_lawn" | "brick_student_center" | "brick_wilson" | "brick_wilson_windows" | "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone";
 export type TrimKind = "white" | "stone" | "glass";
-export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch";
+export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 export function masonryTexture(wall: WallKind) {
-  return wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain" ? F.rothschildMasonry : undefined;
+  return wall === "brick_alumni_lawn_plain" || wall === "brick_student_center" || wall === "brick_wilson" || wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain" ? F.rothschildMasonry : undefined;
 }
 
 export function wallPalette(wall: WallKind) {
-  return F.palette[wall === "brick_peabody_plain" ? "brick_peabody" : wall];
+  return F.palette[wall === "brick_alumni_lawn_plain" ? "brick_alumni_lawn" : wall === "brick_student_center" ? "brick_warm" : wall === "brick_peabody_plain" ? "brick_peabody" : wall === "brick_wilson_windows" ? "brick_wilson" : wall];
 }
 
 
 /** Collapse the spec vocabulary into the few facade textures we draw. Family picks the window style; trim is normalised per style to keep the material count small. */
 export function facadeKey(wall: string, trim: string, family?: string): FacadeKey {
-  if (wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain") return { wall, trim: "stone", style: "punched" };
+  if (wall === "brick_alumni_lawn") return { wall, trim: "white", style: "casement" };
+  if (wall === "brick_wilson_windows") return { wall, trim: "stone", style: "wilson" };
+  if (wall === "brick_alumni_lawn_plain" || wall === "brick_student_center" || wall === "brick_wilson" || wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain") return { wall, trim: "stone", style: "punched" };
   if (wall === "brick_peabody") return { wall, trim: "white", style: "sash" };
   const w: WallKind = wall === "brick_red_dark" || wall === "brick_buttrick" || wall === "brick_warm" || wall === "brick_rect" || wall === "brick_calhoun" || wall === "brick_fgh" || wall === "brick_fgh_tower" || wall === "brick_fgh_ground" || wall === "brick_college" || wall === "brick_ebi" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
   if (wall === "limestone_rect") return { wall: "limestone", trim: "stone", style: "trilight" }; // opt-in: Furman Hall rectangular mullioned windows on limestone
@@ -115,7 +117,7 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
   // Simple flat wall: one color, faint horizontal courses, no per-brick noise. The window cell tiles cleanly.
   ctx.fillStyle = css(pal.base);
   ctx.fillRect(0, 0, size, size);
-  if (k.wall === "brick_ebi" || (!F.flat && (k.wall === "brick_rect" || k.wall === "brick_calhoun"))) {
+  if (k.wall === "brick_alumni_lawn" || k.wall === "brick_wilson_windows" || k.wall === "brick_ebi" || (!F.flat && (k.wall === "brick_rect" || k.wall === "brick_calhoun"))) {
     const masonry = k.wall === "brick_ebi" ? F.ebiMasonry : F.alumniMasonry;
     const course = cell / masonry.courses, brick = cell / masonry.bricksPerBay;
     const joint = Math.max(1, course * masonry.mortarSize);
@@ -169,7 +171,20 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       ctx.fillRect(ox + wx + ww + fr, oy + wy, ww * 0.5, wh);
     }
     ctx.fillStyle = css(trim, arched ? 0.92 : 1);
-    if (arched) { // stone surround with voussoir joints
+    if (k.style === "wilson") {
+      // The limestone key breaks up a brick lintel above a recessed bronze frame.
+      ctx.fillStyle = css(F.palette.brick_wilson.base, 0.84);
+      ctx.fillRect(ox + wx - fr, oy + wy - 2 * fr, ww + 2 * fr, wh + 3 * fr);
+      ctx.fillStyle = css(trim);
+      const center = ox + wx + ww / 2;
+      ctx.beginPath();
+      ctx.moveTo(center - fr, oy + wy - 2 * fr);
+      ctx.lineTo(center + fr, oy + wy - 2 * fr);
+      ctx.lineTo(center + fr / 2, oy + wy);
+      ctx.lineTo(center - fr / 2, oy + wy);
+      ctx.closePath();
+      ctx.fill();
+    } else if (arched) { // stone surround with voussoir joints
       const e = fr * 2.2;
       winPath(ctx, k.style, ox + wx - e, oy + wy - e, ww + e * 2, wh + e);
       ctx.fill();
@@ -177,7 +192,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     } else if (k.style === "tri") { ctx.fillStyle = css(FS.triTrim); ctx.fillRect(ox + wx - fr * 0.6, oy + wy - fr * 0.6, ww + fr * 1.2, wh + fr * 1.2); // thin buff frame
     } else { const sr = k.style === "rect" ? fr * 2 : fr; ctx.fillRect(ox + wx - sr, oy + wy - sr, ww + sr * 2, wh + sr * 2); } // rect: wider cream surround
     const g = ctx.createLinearGradient(0, oy + wy, 0, oy + wy + wh);
-    const gl = k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
+    const gl = k.style === "casement" || k.wall === "brick_wilson_windows" || k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
     g.addColorStop(0, css(gl, F.flat ? 0.9 : 1.1));
     g.addColorStop(1, css(gl, F.flat ? 0.9 : 0.75));
     ctx.fillStyle = g;
@@ -186,12 +201,31 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     ctx.save();
     winPath(ctx, k.style, ox + wx, oy + wy, ww, wh);
     ctx.clip();
-    if (F.flat) { // storybook glass: a darker top band and one light diagonal glint, no gradient
+    if (F.flat && k.style !== "wilson" && k.style !== "casement") { // storybook glass: a darker top band and one light diagonal glint, no gradient
       ctx.fillStyle = "rgba(0,10,30,0.28)"; ctx.fillRect(ox + wx, oy + wy, ww, wh * 0.3);
       ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.beginPath(); ctx.moveTo(ox + wx + ww * 0.15, oy + wy + wh); ctx.lineTo(ox + wx + ww * 0.55, oy + wy + wh); ctx.lineTo(ox + wx + ww * 0.95, oy + wy + wh * 0.3); ctx.lineTo(ox + wx + ww * 0.55, oy + wy + wh * 0.3); ctx.closePath(); ctx.fill();
     }
     ctx.fillStyle = css(trim);
-    if (k.style === "trilight") { // Furman Hall: three lights and a transom, drawn even in flat style
+    if (k.style === "casement") {
+      const bar = fr * 0.48;
+      ctx.fillRect(ox + wx + ww / 2 - bar / 2, oy + wy, bar, wh);
+      for (const fraction of [0.25, 0.5, 0.75]) {
+        ctx.fillRect(ox + wx, oy + wy + wh * fraction - bar / 2, ww, bar);
+      }
+    } else if (k.style === "wilson") {
+      const mid = ox + wx + ww / 2, top = oy + wy, apex = top + wh * 0.26;
+      ctx.strokeStyle = css(F.palette.brick_wilson.base, 0.63);
+      ctx.lineWidth = Math.max(1, fr * 0.38);
+      ctx.beginPath();
+      ctx.moveTo(mid, top);
+      ctx.lineTo(ox + wx + ww, (top + apex) / 2);
+      ctx.lineTo(mid, apex);
+      ctx.lineTo(ox + wx, (top + apex) / 2);
+      ctx.closePath();
+      ctx.moveTo(mid, apex);
+      ctx.lineTo(mid, top + wh);
+      ctx.stroke();
+    } else if (k.style === "trilight") { // Furman Hall: three lights and a transom, drawn even in flat style
       for (let m = 1; m < 3; m++) ctx.fillRect(ox + wx + (ww * m) / 3 - 1.5, oy + wy, 3, wh);
       ctx.fillRect(ox + wx, oy + wy + wh * 0.3 - 1.5, ww, 3);
     } else if (k.style === "sash") {

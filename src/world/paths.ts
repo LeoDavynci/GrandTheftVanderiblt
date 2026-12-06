@@ -1,3 +1,4 @@
+import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { brickWalkTexture, speckleTexture } from "./groundTextures";
 import { areaMesh, featherMesh, type GroundArea } from "./groundCover";
 import { lawnDirtNoise, lawnTint } from "./terrainMath";
@@ -38,6 +39,19 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
   if (path.id === "way/1120485797" && path.kind === "road") return [];
   const kissam = (u: number, w: number): Pt => gridPoint(KISSAM_GRID, u, w);
   switch (path.id) {
+    // The elevated MRB gallery supplies the remaining paved surface through the building.
+    case "way/203006128":
+      return path.kind === "sidewalk" && path.points.length === 9
+        ? [{ ...path, points: path.points.slice(0, 6) }] : [path];
+    // The center spur is paved by Cole's brick forecourt. Its two diagonal walks meet the side edges.
+    case "way/1053160433":
+      return path.kind === "sidewalk" ? [] : [path];
+    case "way/1053160431":
+    case "way/1053160432": {
+      if (path.kind !== "sidewalk" || path.points.length !== 2) return [path];
+      const edge = path.id === "way/1053160431" ? gridPoint(58.4, -205.95, 92.75) : gridPoint(58.4, -206.8, 87.95);
+      return [{ ...path, points: [path.points[0]!, edge] }];
+    }
     // End the mapped Kissam walk strokes at the fitted paving so they do not cut across the stairs or beds.
     case "way/351759892":
       return [
@@ -212,7 +226,10 @@ export async function loadPathChunks(scene: Scene, heightAt?: HeightAt): Promise
   try {
     const res = await fetch("/world/paths.json");
     if (!res.ok) throw new Error(String(res.status));
-    byChunk = indexByChunk(((await res.json()) as PathJson[]).flatMap(fittedTerracePaths));
+    const paths = (await res.json()) as PathJson[];
+    // The bridge supplies its own elevated deck and does not create a street-level crosswalk.
+    const visible = heightAt ? paths.filter(path => !isPeabodyBridgeWay(path.id)) : paths;
+    byChunk = indexByChunk(visible.flatMap(fittedTerracePaths));
   } catch (e) {
     console.warn("paths.json missing, run npx tsx tools/build/paths.ts", e); // missing data must never blank the screen
     return null;

@@ -1,3 +1,4 @@
+import { distanceToPeabodyBridge } from "./peabodyBridgeLayout";
 import type { Colliders } from "../props/colliders";
 import { CAMPUS_FITS_COMMONS } from "../../shared/campusFitsCommons";
 import { WYATT_CENTER } from "../../shared/wyattCenterFit";
@@ -133,7 +134,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     minU: u[0], maxU: u[1], minW: w[0], maxW: w[1], grid: fit.grid,
   })) ?? []);
   const keep = <T extends { x: number; z: number }>(list: readonly T[]) => list.filter((p) => {
-    if (!inPlayZone(p.x, p.z) || !zepposGround.free(p.x, p.z)) return false;
+    if (!inPlayZone(p.x, p.z) || distanceToPeabodyBridge(p.x, p.z) <= CONFIG.peabodyBridge.vegetationClearance || !zepposGround.free(p.x, p.z)) return false;
     const lewis = S.lewisApproach;
     if (Math.hypot(p.x - lewis.x, p.z - lewis.z) < lewis.clearRadius) return false;
     if (commonsPaving.some((ring) => pointInRing(p.x, p.z, ring))) return false;

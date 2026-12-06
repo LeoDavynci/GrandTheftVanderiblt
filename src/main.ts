@@ -29,6 +29,8 @@ import { Drone } from "./systems/drone";
 import { DebugOverlay } from "./ui/debugOverlay";
 import { loadBuildingChunks } from "./world/buildings";
 import { terrainSurfaceAt } from "./world/buildingFacadeGrade";
+import { peabodyPedestrianFloor } from "./world/peabodyBridgeLayout";
+import { buildPeabodyBridge } from "./world/peabodyBridge";
 import { loadPathChunks } from "./world/paths";
 import { loadTerrain } from "./world/terrain";
 import { ChunkManager } from "./world/chunkManager";
@@ -162,7 +164,10 @@ async function prepareWorld(): Promise<void> {
   // Terrain heights are needed to drape roads and place buildings before their chunk meshes are built.
   const terrain = await startupAsset("terrain", () => loadTerrain(scene));
   const heightAt = terrain?.heightAt;
-  if (heightAt) groundAt = heightAt;
+  if (heightAt) {
+    groundAt = heightAt;
+    buildPeabodyBridge(scene, heightAt);
+  }
   if (import.meta.env.DEV) Object.assign(window, { heightAt: groundAt }); // screenshot cameras sit relative to ground
   walker.placeAt(PLAYER_SPAWN.x, groundAt(PLAYER_SPAWN.x, PLAYER_SPAWN.z), PLAYER_SPAWN.z, PLAYER_SPAWN.yaw);
   progress(1);
@@ -192,11 +197,12 @@ async function prepareWorld(): Promise<void> {
   game.add(new Rides(scene, input, walker, SPAWN, groundAt));
   task("crowd", "start");
   await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
+  const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;
   const crowd = game.add(new Crowd(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, colliders, (x, z) => {
     if (!terrain) return true;
     const { cx, cz } = chunkOf({ x, z });
     return terrain.available.has(chunkKey(cx, cz));
-  }, blocked, fittedFloorAt));
+  }, blocked, (x, z) => Math.max(bridgeFloor(x, z), fittedFloorAt(x, z))));
   colliders.addDynamic(crowd.colliderSource);
   task("crowd", "done");
   for (const system of [lamps?.system, props, trees, grass, ambient]) if (system) game.add(system);

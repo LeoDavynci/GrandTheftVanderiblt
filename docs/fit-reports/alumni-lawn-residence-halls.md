@@ -1,0 +1,23 @@
+# Cole, Tolman, and McGill Hall
+
+This pass covers the buildings as seen from Alumni Lawn, their roof outlines, and the walks up to their central entrances. The previous models used automatically fitted roof sections and the same wide bands of windows for all three halls.
+
+| Hall | Visible changes | Basis |
+| --- | --- | --- |
+| Cole | Connected the central roof to the two cross wings, added the chimney and two small courtyard gables, and modeled the two projecting stone window bays framing the pointed entrance. The front reaches the second level from the higher lawn grade. | [Vanderbilt courtyard photograph](https://cdn.vanderbilt.edu/vu-wpfsx/wp-content/uploads/sites/122/2026/04/20220614JR021-900x600.jpg) |
+| Tolman | Joined the three wings, restored the shallow projecting gables and paired chimneys, and modeled the triple windows, limestone door surround, green door, and stepped brick court. | [Vanderbilt exterior photograph](https://cdn.vanderbilt.edu/vu-wpfsx/wp-content/uploads/sites/122/2026/04/20220614JR016-900x600.jpg) and [independent photograph](https://commons.wikimedia.org/wiki/File:Tolman_Hall.png) |
+| McGill | Rebuilt the long roof with two cross wings, small entrance gables and two chimneys. Grouped windows flank the green entrance at the end of the existing straight walk. | [Vanderbilt lawn photograph](https://cdn.vanderbilt.edu/vu-wpfsx/wp-content/uploads/sites/122/2025/11/McGill-House.jpg) |
+
+The building outlines and existing walks come from the game's OpenStreetMap data. Roof heights follow the half-meter laser scan. The county aerial labeled 2026 shows the roof layouts through leafless trees. Photo publication dates and aerial layer names do not establish an exact capture date. Trim depths, door dimensions, roof colors, and individual window spacing are estimates. The rear and side walls have weaker photo coverage. [Metro Nashville aerial](https://maps.nashville.gov/arcgis/rest/services/Imagery/2026Imagery_WGS84/MapServer)
+
+Matched lawn-level views exposed two details corrected in the final pass. The gable ends at Tolman and McGill now carry a centered window stack into the roof triangle. Cole's diagonal walks now meet the sides of its continuous brick forecourt. With trees and prop collisions enabled, a browser player walked to each front door, saw the correct building name, entered, and returned outside. The production build, all 377 automated tests, and mesh and entrance validation for all 1,117 buildings passed.
+
+## Front wall details
+
+Cole's courtyard photograph shows two distinct window arrangements. Narrow bedroom windows sit in separate openings with brick between them, while the projecting stone bays and the windows over the entrance share a wider surround. The model now follows that pattern. It also has vertical divisions between the stone window tiers and the two small dark lanterns flanking the door. Each wooden door leaf has a divided upper light and metal kick plate. [Cole courtyard photograph](https://cdn.vanderbilt.edu/vu-wpfsx/wp-content/uploads/sites/122/2026/04/20220614JR021-900x600.jpg)
+
+Tolman's lawn view shows brick shoulders stepping up at the cross-wing gables, small dark openings near the peaks of the shallow bays, capped masonry above the large lower windows, and narrow paired bedroom windows. Two slim vertical lights sit in the green door leaves. McGill has similar small gable openings and paired windows. Pale projecting stone aprons distinguish the middle of its taller gable-window stacks. The game estimates the dimensions and spacing of these details from photographs. [Tolman exterior](https://www.vanderbilt.edu/student-affairs/housing/traditional-housing/) · [McGill exterior](https://www.vanderbilt.edu/student-affairs/housing/living-learning-communities/)
+
+Vanderbilt's facilities inventory lists five levels for each residence hall. The lawn-facing photographs expose fewer complete rows of windows. The reconstruction follows the visible rows on each face. Architectural historian Mary Anne Hunting identifies a common Warfield design for McGill and Tolman and explains how Cole followed in a later stage of campus planning. [Facilities inventory, page 1](https://cdn.vanderbilt.edu/vu-URL/wp-content/uploads/sites/322/2023/08/02140359/FacilitySummaryInformationOrderedByNumber.pdf#page=1) · [Vanderbilt architectural history](https://news.vanderbilt.edu/2014/09/26/as-campus-buildings-rise-and-fall-edward-durell-stones-vision-endures/)
+
+The exterior-detail build passed a Chromium walkthrough for each residence hall. The player followed the existing entrance walk with collisions enabled, received the correct hall's entrance prompt, entered the lobby, and exited to the exterior landing.

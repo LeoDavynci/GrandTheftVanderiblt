@@ -6,6 +6,7 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | --- | --- | --- |
 | Campus Overpass snapshot and OpenStreetMap-derived database layers (building footprints and specs, paths, benches, and footprint-matched LiDAR data) | [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | LiDAR-derived terrain elevations, vegetation, and roof and building heights | [USGS 3DEP, TN_DavidsonCounty_D22](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services) | Public domain |
+| David K. Wilson Hall exterior, masonry and glazing | Original game geometry and procedural materials. Exterior references include [Architectural Record, August 1990, pp. 88–89](https://www.usmodernist.org/AR/AR-1990-08.pdf#page=60), [World Architecture 61, pp. 74–75](https://www.usmodernist.org/WORLD/WA-1997-61.pdf#page=76), [Vanderbilt Psychology](https://as.vanderbilt.edu/psychology/news/), and [Metro Nashville aerial imagery](https://maps.nashville.gov/arcgis/rest/services/Imagery/2026Imagery_WGS84/MapServer). | Project source. Reference photography and published drawings retain their original rights. |
 | Rothschild College exterior model and procedural brick, slate and glazing | Original game geometry and materials, with Vanderbilt floor-plan sheets, OpenStreetMap, USGS LiDAR and exterior imagery used for study | Project source |
 | Rothschild College study imagery (local reference archive) | Google Maps, Vanderbilt University, David M. Schwarz Architects, HASTINGS Architecture, Hall + Merrick + McCaugherty, Layton Construction | Respective source rights |
 | Ingram Commons residence houses and Commons Center exteriors | Original game geometry and procedural masonry, with the supplied residence plans, OpenStreetMap and USGS LiDAR used for study | Project source |
@@ -23,6 +24,7 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Zeppos College and West End Tower study imagery (local reference archive) | User-supplied photos and Google Maps captures, Vanderbilt University, David M. Schwarz Architects, HASTINGS Architecture, Bybee Stone | Respective source rights |
 
 | Tree foliage bundle masks and overlap shading | Original procedural game texture | Project source |
+| Rand and Sarratt exterior refinement | [Campus entrance plan](https://www.vanderbilt.edu/student-access/wp-content/uploads/sites/95/2025/09/AccessibleEntrancestoSarrattRand.pdf), [Vanderbilt Fleming Yard photos](https://engineering.vanderbilt.edu/2019/09/11/engineering-professor-students-dive-into-fleming-yard-renovation/), [Metro aerial imagery](https://maps.nashville.gov/arcgis/rest/services/Imagery/2026Imagery_WGS84/MapServer) | Original game geometry and procedural materials. University and Metro imagery used for visual reference only. |
 | Reference photos (not shipped, study only) | Wikimedia Commons, see data/reference/ATTRIBUTION.md | Public domain, CC0, CC BY, CC BY-SA per file |
 | Birds ambience loop (public/assets/audio/birds.ogg) | [isaiah658 on OpenGameArt, Ambient Bird Sounds](https://opengameart.org/content/ambient-bird-sounds) | CC0 |
 | Birds and wind ambience loop (public/assets/audio/wind-birds.ogg) | [OpenGameArt, Birds and Wind Ambient](https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth) | CC0 |
@@ -33,5 +35,11 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Helicopter rotor loop (public/assets/audio/sfx/helicopter.mp3) | [Helicopter Sounds by aquinn, OpenGameArt](https://opengameart.org/content/helicopter-sounds) | CC0 |
 
 Add one row per model, texture, sound, and font.
+
+Cole, Tolman, and McGill Hall use original geometry and drawn materials. Exterior references include Vanderbilt's [Cole and Tolman photographs](https://www.vanderbilt.edu/student-affairs/housing/traditional-housing/), [McGill photograph](https://cdn.vanderbilt.edu/vu-wpfsx/wp-content/uploads/sites/122/2025/11/McGill-House.jpg), and [Metro Nashville's 2026 aerial imagery](https://maps.nashville.gov/arcgis/rest/services/Imagery/2026Imagery_WGS84/MapServer). Photograph and aerial copyrights remain with their respective owners. Reference imagery is not distributed in the game.
+
+The 21st Avenue pedestrian bridge at Edgehill uses original meshes and procedural materials. Its route follows OpenStreetMap. Vanderbilt's [construction announcement](https://news.vanderbilt.edu/2002/08/14/21st-avenue-pedestrian-bridge-placement-scheduled-overnight-saturday-60229/) describes the span, brick columns and iron rails. [Metro Planning's project review](https://www.nashville.gov/sites/default/files/2021-10/Planning-October-25-2001-Staff-Report.pdf#page=37) provides the proposed clear width and road clearance. [Peabodybridge.jpg by SenatorDF](https://commons.wikimedia.org/wiki/File:Peabodybridge.jpg) and [VanderbiltFootbridge.JPG](https://commons.wikimedia.org/wiki/File:VanderbiltFootbridge.JPG) were visual references. Their pixels are not used as game textures.
+
+MRB bridge approach geometry was modeled from the mapped path and visual observation of [Google Street View, March 2026](https://www.google.com/maps/@?api=1&map_action=pano&pano=FtYssXJfB2RP18wJqpukhQ). All geometry is procedural.
 
 - Campus tree inventory and landscape polygons (data/gis/vanderbilt_campus_geodata.json, merged into public/world/trees.json, planting areas into public/world/ground.json): source and license to be confirmed.
