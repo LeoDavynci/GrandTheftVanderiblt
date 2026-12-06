@@ -21,7 +21,7 @@
   z-index: var(--loading-z-index, 1000);
   box-sizing: border-box;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto minmax(min-content, 1fr);
+  grid-template-rows: var(--loading-title-top, 38vh) auto minmax(min-content, 1fr); /* title top is fixed, so nothing below it can shift it */
   justify-items: center;
   overflow: auto;
   overscroll-behavior: contain;
@@ -109,7 +109,7 @@
   block-size: 100%;
   border-radius: inherit;
   background-image: linear-gradient(90deg, var(--loading-brass), var(--loading-brass-light));
-  transition: inline-size var(--loading-duration) var(--loading-standard-ease);
+  /* no width transition: startup blocks the main thread, so an animated width is still at 0 when the frame paints */
 }
 
 #loading-screen .loading-footer {
@@ -143,4 +143,17 @@
   letter-spacing: -0.035em;
   padding-left: 0;
   text-wrap: balance;
+}
+
+/* Same top edge as the loading title: its row offset plus the overlay padding. The menu hangs below the title. */
+.s-title:where(.loading-menu-title-fit) .u-title-mid {
+  place-content: start center;
+  padding-top: calc(38vh + clamp(1rem, 3.1vh, 2rem));
+}
+
+#loading-screen #loading-detail {
+  min-block-size: 1.25rem;
+  margin: 0;
+  color: var(--loading-attribution);
+  font-size: 0.8125rem;
 }

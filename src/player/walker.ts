@@ -70,7 +70,8 @@ export class Walker implements System {
   private webTilt: 1 | -1 = 1; // which way the body leans while swinging: away from the anchor
   private webHand: 0 | 1 = 1; // alternates each web, so they leave the left and right hands in turn
   private zipPoseT = 0; // seconds left in the flying squirrel pose
-  private rollT = 0; // seconds left in the landing roll
+  private rollT = 0; // seconds left in the current roll (landing roll or double-jump flip)
+  private rollDur = 1; // total seconds of that roll
   private webAir = false; // a web launched us and we have not landed yet
   private wasGrounded = true;
   private webFlash = 0; // seconds left drawing a zip web
@@ -187,7 +188,7 @@ export class Walker implements System {
     this.time += dt;
     this.zipPoseT = this.grounded ? 0 : tick(this.zipPoseT, dt); // squirrel until we land
     if (this.collided && !this.grounded) this.zipPoseT = 0; // slammed into something: straighten up
-    if (this.grounded && !this.wasGrounded && this.webAir && this.flatBelow()) this.rollT = A.tumble.sec; // landed flat after a web: roll out of it
+    if (this.grounded && !this.wasGrounded && this.webAir && this.flatBelow()) this.rollT = this.rollDur = A.tumble.sec; // landed flat after a web: roll out of it
     if (this.grounded) this.webAir = false;
     this.wasGrounded = this.grounded;
     this.rollT = tick(this.rollT, dt);
@@ -199,11 +200,11 @@ export class Walker implements System {
       if (Math.abs(side) > 1) this.webTilt = side > 0 ? -1 : 1;
     }
     const pose = avatarPose({
-      mode: this.mode, speed: hs, grounded: this.grounded || this.wallRunning, vy: this.vy, slide: this.slideT > 0 || this.chargeT > 0, // crouch while charging
+      mode: this.mode, speed: hs, grounded: this.grounded || this.wallRunning, vy: this.vy, slide: this.slideT > 0 || this.chargeT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined, // crouch while charging
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.phase, time: this.time, climbT: this.climbT,
       glide: this.gliding && !this.swinging,
-      web: this.swinging ? "swing" : this.zipPoseT > 0 ? "squirrel" : null, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.maxSpeed), zipT: A.squirrel.maxSec - this.zipPoseT, tumbleP: this.rollT > 0 ? 1 - this.rollT / A.tumble.sec : null,
+      web: this.swinging ? "swing" : this.zipPoseT > 0 ? "squirrel" : null, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.maxSpeed), zipT: A.squirrel.maxSec - this.zipPoseT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
     });
     this.avatar.apply(pose, dt);
     this.avatar.setGlider(this.gliding && !this.swinging);
@@ -258,6 +259,7 @@ export class Walker implements System {
       this.vy = jumpSpeed(FM.doubleJump.height, S.gravity);
       this.jumpsLeft--;
       this.buffer = 0;
+      this.rollT = this.rollDur = FM.doubleJump.rollSec; // flip on the second jump
     }
     if (fun) {
       const c = capSpeed(this.vx, this.vz, FM.maxSpeed);

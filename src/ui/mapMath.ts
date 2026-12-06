@@ -39,11 +39,11 @@ export function orbitPose(t: number, c: { x: number; z: number }, r: number, h: 
 
 export interface TourStop { name: string; x: number; z: number; r: number; h: number }
 
-/** Title screen tour: which stop is showing at time t, its orbit camera, and the black overlay opacity (full right after a jump so streaming can catch up, and again just before the next one). */
+/** Title screen tour: which stop is showing at time t, its orbit camera, and the overlay opacity. The overlay is full right after a jump so streaming can catch up, then fades out to reveal the new stop; the backdrop fills it with the last frame of the old stop, so it reads as a cross fade. */
 export function tourPose(t: number, stops: readonly TourStop[], dwell: number, sweepDeg: number, holdSec: number, fadeSec: number): { index: number; stop: TourStop; fade: number; pose: ReturnType<typeof orbitPose> } {
   const k = Math.floor(t / dwell), index = k % stops.length, local = t - k * dwell, stop = stops[index] as TourStop;
-  const fadeIn = local < holdSec ? 1 : Math.max(0, 1 - (local - holdSec) / fadeSec), fadeOut = Math.max(0, (local - (dwell - fadeSec)) / fadeSec);
-  return { index, stop, fade: Math.max(fadeIn, fadeOut), pose: orbitPose(local + index * 7.3, stop, stop.r, stop.h, (dwell * 360) / sweepDeg) };
+  const fade = local < holdSec ? 1 : Math.max(0, 1 - (local - holdSec) / fadeSec);
+  return { index, stop, fade, pose: orbitPose(local + index * 7.3, stop, stop.r, stop.h, (dwell * 360) / sweepDeg) };
 }
 
 /** Centroid of a polygon's vertices; good enough to pin a building on the map. */

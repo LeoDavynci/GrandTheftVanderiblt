@@ -1,8 +1,8 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
 export const CONFIG = {
-  student: { walk: 2.0, sprint: 5.5, jumpHeight: 0.9, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20, accel: 40 },
+  student: { walk: 2.0, sprint: 8.25, jumpHeight: 0.9, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20, accel: 40 },
   // Parkour and air feel, values borrowed from the reference game's tuning (meters, seconds).
-  moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 1.5, slideMinSpeed: 4 },
+  moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4 },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius
   facade: {
     bayWidth: 3.6, floorHeight: 4, texSize: 512, tileBays: 2, courses: 10, litFraction: 0.55, minFloor: 2.8, maxFloor: 6,
@@ -218,7 +218,9 @@ export const CONFIG = {
     web: { swing: { reach: 2.7, other: -0.6, lean: 0.3, leg: -0.12, knee: 0.05, out: 0.25, tiltBase: 0.12, tiltSpeed: 0.5 } },
     squirrel: { lean: 1.35, reach: 3.0, trail: -0.2, trailOut: 0.35, armOut: 0.1, leg: -1.2, knee: 0.25, elbow: 0.05, shootSec: 0.25, maxSec: 3 },
     tumble: { sec: 0.55, drop: -0.4, arm: 1.3, elbow: 1.5, leg: 1.4, knee: 1.8, lean: 0.8 },
-    slideDrop: 0.45, slideLean: -0.5, slideLeg: 1.2, slideArm: -0.6, hangArm: 2.9, climbArm: 2.4, climbSwing: 0.5, hangSway: 0.1,
+    slideDrop: 0.7, slideLean: -0.7, // slideDrop 0.7 puts the hips 0.15 m above the ground (hip height 0.85): sitting, legs out front, hands braced behind
+    slideLeg: 1.5, slideArm: -0.9, slideIn: 0.15, slideOut: 0.75, slideTilt: 0.2, // slide: fraction of the slide spent dropping in, fraction where the rise starts, sideways bank (rad)
+    hangArm: 2.9, climbArm: 2.4, climbSwing: 0.5, hangSway: 0.1,
     // Joints: knee and elbow flex in radians (always bends one way), torso twist against the hips, trunk roll, hip side shift in meters.
     kneeStance: 0.12, kneeWalk: 0.9, kneeRun: 1.5, elbowRest: 0.15, elbowWalk: 0.3, elbowRun: 1.0, elbowSwing: 0.4,
     twist: 0.25, roll: 0.04, hipShift: 0.02, footRoll: 0.5, headFollow: 0.6, headTwist: 0.7, idleRoll: 0.015, idleHz: 0.25,
@@ -357,7 +359,7 @@ export const CONFIG = {
   }, // per-layer gain, multiplied by the Volume setting
   ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], resolutionRange: [0.25, 1],
     minimapPx: 160, minimapRadiusM: 90, mapZoomMax: 6, mapPxPerM: 0.55, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
-    menuTour: { dwellSec: 12, sweepDeg: 110, holdSec: 1.4, fadeSec: 0.9, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds fully black after a jump, fade back in
+    menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view
     settingsPanelPx: 380,
     touch: { deadZone: 0.25, sprintAt: 0.92, lookScale: 1.4 } }, // phone controls: stick dead zone, stick fraction that sprints, drag pixels to mouse pixels
   paths: {
@@ -384,7 +386,7 @@ export const CONFIG = {
     // seconds between webs, zip boost speed m/s, extra upward kick on a zip m/s, highest anchor above the feet that still zips m, steepest zip dive as rise over run, hop m/s when swinging from an anchor lower than hopBelow m above the feet, tree and pole aim assist m, shortest prop that can hold a web m
     swing: { range: 40, webRange: 100, scan: { winW: 0.34, winH: 0.32, cols: 7, rows: 4, raysPerFrame: 1, minSep: 0.045 }, zipMaxClimb: 1.2, minAnchorHeightAboveFeet: 1.8, maxSpeed: 40, reelSpeed: 12, gravity: 20, releaseBoost: 1.1, floorNy: 0.9, steerAccel: 26, flySteer: 6, minRope: 3, lowClear: 0.5, standoff: 4, blockFrac: 0.3, shootSec: 0.1, groundPop: 6, cooldownSec: 0.5, zipSpeed: 32, zipLift: 7, zipMaxAboveFeet: 1.5, bounce: 0.25, zipMaxDive: 0.3, hopSpeed: 7.5, hopBelow: 12, aimAssist: 1.2, minPropHeight: 2.5 },
     wallRun: { maxSec: 2, gravityScale: 0.15, speed: 7, kickSpeed: 8, kickUp: 9, probeDist: 0.8 }, // max run time s, gravity multiplier, run speed m/s, wall kick out m/s, kick up m/s, wall probe m
-    doubleJump: { height: 1.5, count: 1 }, // second jump height m, extra jumps allowed
+    doubleJump: { height: 1.5, count: 1, rollSec: 0.6 }, // second jump height m, extra jumps allowed
     glider: { sinkSpeed: 2.5, forwardSpeed: 14, turnAccel: 8 }, // fall rate m/s, forward m/s, turn accel m/s^2
     charge: { maxHoldSec: 1.2, minHeight: 2, maxHeight: 9, forwardBoost: 6 }, // full charge time s, jump height range m, forward speed added m/s
   },

@@ -121,7 +121,11 @@ body.is-title .u-hud { display: none; }
 @media (prefers-reduced-motion: reduce) { #ui * { transition: none !important; } }
 
 /* Title screen tour: black dip between buildings and the building name */
-.u-tour-fade { position: absolute; inset: 0; background: #000; pointer-events: none; opacity: 1; }
+/* Same dusk gradient as the loading screen (colors copied from loading.css) so the tour fades through it instead of black. */
+.u-tour-fade { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 1; background-color: #14141e;
+  background-image: radial-gradient(ellipse 79% 91% at 102% 108%, #b47b59 0%, #855545 26%, #553b45 53%, transparent 82%),
+    radial-gradient(ellipse 72% 84% at 5% 5%, #24273d, transparent 83%),
+    linear-gradient(128deg, #14141e 12%, #1c1b2a 48%, #3b2d38 100%); }
 .u-tour-cap { position: absolute; left: 22px; bottom: 18px; font-size: 11px; letter-spacing: .24em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .7); pointer-events: none; }
 
 /* Drone FPV overlay: white telemetry, corner brackets, scanlines and static over the feed. */

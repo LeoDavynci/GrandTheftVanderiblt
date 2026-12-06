@@ -1,3 +1,4 @@
+import type { LoadTaskId, LoadTaskState } from "./loadTasks";
 import type { FunSettings } from "./save";
 
 // Typed event bus so systems never import each other. Add events to GameEvents as systems appear.
@@ -8,6 +9,7 @@ export interface GameEvents {
   hijackProgress: { t: number }; // 0 hides the ring, 1 is complete
   landmarkFound: { id: string; name: string };
   loadProgress: { done: number; total: number };
+  loadTask: { id: LoadTaskId; state: LoadTaskState }; // one startup job began or finished, for the loading screen checklist
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it
   doorPrompt: { text: string };
   indoorsChanged: { indoors: boolean };

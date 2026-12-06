@@ -3,6 +3,7 @@ import { chunkOf } from "../shared/coords";
 import { chunkKey } from "./world/chunkStreamer";
 import { PLAYER_SPAWN, SPAWN } from "../shared/world";
 import { CONFIG } from "./core/config";
+import { LOAD_TASKS, type LoadTaskId, type LoadTaskState } from "./core/loadTasks";
 import { Game } from "./core/game";
 import { Input } from "./core/input";
 import { Walker } from "./player/walker";
@@ -143,18 +144,23 @@ game.events.emit("modeChanged", { mode: "student" });
 const progress = (done: number): void => game.events.emit("loadProgress", { done, total: 3 });
 progress(0);
 
-async function startupAsset<T>(name: string, pending: Promise<T>): Promise<T | null> {
+const task = (id: LoadTaskId, state: LoadTaskState): void => game.events.emit("loadTask", { id, state });
+
+async function startupAsset<T>(id: LoadTaskId, start: () => Promise<T>): Promise<T | null> {
+  task(id, "start");
   try {
-    return await pending;
+    return await start();
   } catch (error) {
-    console.warn(`Could not load ${name} at startup`, error);
+    console.warn(`Could not load ${LOAD_TASKS[id]} at startup`, error);
     return null;
+  } finally {
+    task(id, "done");
   }
 }
 
 async function prepareWorld(): Promise<void> {
   // Terrain heights are needed to drape roads and place buildings before their chunk meshes are built.
-  const terrain = await startupAsset("terrain", loadTerrain(scene));
+  const terrain = await startupAsset("terrain", () => loadTerrain(scene));
   const heightAt = terrain?.heightAt;
   if (heightAt) groundAt = heightAt;
   if (import.meta.env.DEV) Object.assign(window, { heightAt: groundAt }); // screenshot cameras sit relative to ground
@@ -164,15 +170,15 @@ async function prepareWorld(): Promise<void> {
   let blocked = (_x: number, _z: number, _y: number) => false;
   let fittedFloorAt = (_x: number, _z: number) => -Infinity;
   const [buildings, paths, lamps, props, trees, grass, ambient, map] = await Promise.all([
-    startupAsset("buildings", loadBuildingChunks(scene, groundAt, (b) => discovery.setBuildings(b), (key, doors) => buildingAccess.setChunk(key, doors),
+    startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => discovery.setBuildings(b), (key, doors) => buildingAccess.setChunk(key, doors),
       (obstacles, surfaces) => { blocked = obstacles; fittedFloorAt = surfaces; })),
-    startupAsset("paths", loadPathChunks(scene, heightAt)),
-    startupAsset("lamps", loadLamps(scene, heightAt, colliders)),
-    startupAsset("street props", loadStreetProps(scene, heightAt, colliders)),
-    startupAsset("trees", loadTrees(scene, heightAt, tierSettings(tier).lodMul, colliders)),
-    startupAsset("grass", loadGrass(scene, heightAt)),
-    startupAsset("ambient life", loadAmbientLife(scene, groundAt, () => walker.body.position, () => time.hour)),
-    terrain ? startupAsset("map", MapData.load(terrain.available)) : null,
+    startupAsset("paths", () => loadPathChunks(scene, heightAt)),
+    startupAsset("lamps", () => loadLamps(scene, heightAt, colliders)),
+    startupAsset("props", () => loadStreetProps(scene, heightAt, colliders)),
+    startupAsset("trees", () => loadTrees(scene, heightAt, tierSettings(tier).lodMul, colliders)),
+    startupAsset("grass", () => loadGrass(scene, heightAt)),
+    startupAsset("ambient", () => loadAmbientLife(scene, groundAt, () => walker.body.position, () => time.hour)),
+    terrain ? startupAsset("map", () => MapData.load(terrain.available)) : null,
   ]);
 
   if (terrain) {
@@ -184,16 +190,21 @@ async function prepareWorld(): Promise<void> {
   if (CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   game.add(new Drone(scene, game.events, input, walker, groundAt));
   game.add(new Rides(scene, input, walker, SPAWN, groundAt));
+  task("crowd", "start");
+  await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
   const crowd = game.add(new Crowd(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, colliders, (x, z) => {
     if (!terrain) return true;
     const { cx, cz } = chunkOf({ x, z });
     return terrain.available.has(chunkKey(cx, cz));
   }, blocked, fittedFloorAt));
   colliders.addDynamic(crowd.colliderSource);
+  task("crowd", "done");
   for (const system of [lamps?.system, props, trees, grass, ambient]) if (system) game.add(system);
   progress(2);
 
+  task("area", "start");
   await game.warmUp(() => (streamer?.areaReady ?? true) && (grass?.ready ?? true));
+  task("area", "done");
   if (terrain) ground.dispose();
   startupComplete = true;
   startTitleTour();

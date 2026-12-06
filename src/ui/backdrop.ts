@@ -17,17 +17,27 @@ export class Backdrop implements System {
   private t = 0;
   private stop_: number | null = null; // stop the body is currently parked at
   private home: { x: number; y: number; z: number; yaw: number } | null = null;
-  private readonly fade = el("div", "u-tour-fade", "", uiRoot());
+  private readonly fade = el("canvas", "u-tour-fade", "", uiRoot()); // holds the last frame of the previous stop, so the jump dissolves instead of cutting through black
+  private snapUntil = 0; // tour time until which every rendered frame is copied into fade
   private readonly caption = el("div", "u-tour-cap", "", uiRoot());
 
   constructor(private walker: Walker, _center: { x: number; z: number }, private groundAt: (x: number, z: number) => number) {
     this.fade.hidden = this.caption.hidden = true;
+    const scene = walker.camera.getScene(), engine = scene.getEngine();
+    scene.onAfterRenderObservable.add(() => { // the drawing buffer is only readable inside the frame that rendered it
+      const src = engine.getRenderingCanvas();
+      if (!this.on || this.t > this.snapUntil || !src || !src.width) return;
+      if (this.fade.width !== src.width || this.fade.height !== src.height) { this.fade.width = src.width; this.fade.height = src.height; } // full resolution, so the held frame matches the live view and does not look soft
+      this.fade.getContext("2d")?.drawImage(src, 0, 0);
+    });
   }
 
   start(): void {
     this.on = true;
     this.t = 0;
     this.stop_ = null;
+    this.snapUntil = 0;
+    this.fade.width = this.fade.height = 1; // clears the old frame: the first stop fades in from the CSS gradient
     this.home ??= { ...this.walker.pose };
     this.walker.enabled = false;
     this.walker.hideAvatar();
@@ -51,6 +61,8 @@ export class Backdrop implements System {
     if (!this.on) return;
     this.t += dt;
     const w = tourPose(this.t, TOUR_STOPS, T.dwellSec, T.sweepDeg, T.holdSec, T.fadeSec), s = w.stop, g = this.groundAt(s.x, s.z), cam = this.walker.camera;
+    const left = T.dwellSec - (this.t % T.dwellSec);
+    this.snapUntil = left < 0.3 ? this.t + 0.3 : 0; // copy frames only in the last moments of a stop
     if (this.stop_ !== w.index) {
       this.stop_ = w.index;
       this.walker.placeAt(s.x, g + 0.3, s.z, 0);

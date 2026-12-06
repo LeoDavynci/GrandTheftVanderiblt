@@ -4,6 +4,7 @@ const A = CONFIG.avatar;
 const S = CONFIG.student;
 const TAU = Math.PI * 2;
 const clamp01 = (x: number): number => Math.min(Math.max(x, 0), 1);
+const smoothstep01 = (x: number): number => { const t = clamp01(x); return t * t * (3 - 2 * t); };
 
 export type RideKind = "scooter" | "bike";
 
@@ -13,6 +14,7 @@ export interface AvatarState {
   grounded: boolean;
   vy: number;
   slide: boolean;
+  slideP?: number; // 0..1 through a slide; omitted holds the full slide pose (charge crouch)
   ride: RideKind | null;
   phase: number; // gait phase, radians
   time: number; // seconds, for idle motion
@@ -87,7 +89,11 @@ export function avatarPose(s: AvatarState): AvatarPose {
     return { ...p, legL: r.legL + w, legR: r.legR - w, armL: r.arm, armR: r.arm, lean: r.lean, drop: r.drop, shiftZ: r.shiftZ,
       kneeL: r.knee + w * r.kneePedal, kneeR: r.knee - w * r.kneePedal, elbowL: r.elbow, elbowR: r.elbow };
   }
-  if (s.slide) return { ...p, legL: A.slideLeg, legR: A.slideLeg, armL: A.slideArm, armR: A.slideArm, lean: A.slideLean, drop: -A.slideDrop, kneeL: 0.2, kneeR: 0.2, elbowL: 0.4, elbowR: 0.4 };
+  if (s.slide) { // drop in fast, glide, then stand back up; the trailing hand and a small bank keep it from looking like a frozen pose
+    const q = s.slideP, e = q == null ? 1 : Math.min(smoothstep01(q / A.slideIn), smoothstep01((1 - q) / (1 - A.slideOut)));
+    return { ...p, legL: A.slideLeg * e, legR: A.slideLeg * e * 0.85, armL: A.slideArm * e, armR: -A.slideArm * 0.5 * e, armOut: 0.3 * e, lean: A.slideLean * e, drop: -A.slideDrop * e,
+      kneeL: 0.1 * e, kneeR: 0.4 * e, elbowL: 0.4, elbowR: 0.4, tilt: A.slideTilt * e };
+  }
   if (!s.grounded) {
     const up = Math.min(Math.max(s.vy / A.vyRef, -1), 1); // +1 rising fast, -1 falling fast
     const arm = A.airArm + A.airArmRise * up;

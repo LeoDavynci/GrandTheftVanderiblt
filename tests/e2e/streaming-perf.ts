@@ -3,7 +3,7 @@
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 
-const SPEED = Number(process.env.SPEED ?? 30); // m/s, a sprint is 5.5 so 30 stresses streaming harder than any real walk
+const SPEED = Number(process.env.SPEED ?? 30); // m/s, a sprint is 8.25 so 30 stresses streaming harder than any real walk
 const server = await createServer({ server: { port: 5196, strictPort: true }, logLevel: "silent" });
 await server.listen();
 const browser = await chromium.launch({

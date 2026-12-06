@@ -33,7 +33,8 @@ describe("avatar animation", () => {
   });
   it("slide crouches and leans back, hang reaches up, riding puts hands forward", () => {
     const sl = avatarPose({ ...base, slide: true });
-    expect(sl.drop).toBeLessThan(0);
+    expect(sl.drop).toBeLessThanOrEqual(-0.65); // hips almost on the ground (hip height 0.85)
+    expect(sl.legL).toBeGreaterThan(1.4); // legs straight out in front
     expect(sl.lean).toBeLessThan(0);
     expect(avatarPose({ ...base, mode: "hang" }).armL).toBeGreaterThan(2.5);
     const bike = avatarPose({ ...base, ride: "bike", phase: 0 });

@@ -28,10 +28,11 @@ describe("mapMath", () => {
     expect(Math.hypot(p.pos[0] - 5, p.pos[2] + 5)).toBeCloseTo(70);
     expect(p.target[0]).toBe(5);
   });
-  it("tour advances through the stops, wraps, and is black right after each jump", () => {
+  it("tour advances through the stops, wraps, and is covered right after each jump and never fades out before the next one", () => {
     const stops = [{ name: "a", x: 0, z: 0, r: 10, h: 5 }, { name: "b", x: 100, z: 0, r: 10, h: 5 }];
     expect(tourPose(0.5, stops, 10, 100, 1, 1).fade).toBe(1);
     expect(tourPose(5, stops, 10, 100, 1, 1).fade).toBe(0);
+    expect(tourPose(9.9, stops, 10, 100, 1, 1).fade).toBe(0); // no fade to black ahead of the jump
     expect(tourPose(10.2, stops, 10, 100, 1, 1).stop.name).toBe("b");
     expect(tourPose(20.2, stops, 10, 100, 1, 1).index).toBe(0);
     const p = tourPose(15, stops, 10, 100, 1, 1);

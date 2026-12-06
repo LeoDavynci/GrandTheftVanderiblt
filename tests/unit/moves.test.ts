@@ -1,3 +1,4 @@
+import { CONFIG } from "../../src/core/config";
 import { describe, expect, it } from "vitest";
 import { rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "../../src/player/moves";
 
@@ -26,7 +27,7 @@ describe("moves", () => {
   it("wall right is perpendicular", () => expect(wallRight(0, 1)).toEqual({ x: -1, z: 0 }));
   it("slide needs speed", () => {
     expect(slideSpeed(2)).toBe(0);
-    expect(slideSpeed(5.5)).toBeCloseTo(7);
+    expect(slideSpeed(5.5)).toBeCloseTo(5.5 + CONFIG.moves.slideBoost);
   });
   const spec = { maxSpeed: 8, accel: 5, brake: 10, turnRate: 2, drag: 1.5, hopHeight: 0.5 };
   it("rides accelerate to the cap, brake and never reverse", () => {
