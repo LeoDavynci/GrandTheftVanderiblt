@@ -17,8 +17,8 @@ export const FURMAN: Massing = {
     wing([107.6, 120.6], [80.2, 108.3], 17.9),
     wing([86.6, 107.6], [73.3, 93.4], 8.5, { roofColor: "membrane", quoins: false }),
     // Two short octagonal turrets with crenellated tops (Furman_Hall.png).
-    wing([87.9, 92.5], [106.5, 110.7], 20.9, { chamfer: 1.05, crown: true, bands: [1.6, 5.8, 9.9, 13.9, 17.5] }),
-    wing([100.5, 105.7], [106.5, 110.7], 21, { chamfer: 1.1, crown: true, bands: [1.6, 5.8, 9.9, 13.9, 17.5] }),
+    wing([87.9, 92.5], [106.5, 110.7], 20.9, { chamfer: 1.05, bands: [1.6, 5.8, 9.9, 13.9, 17.5] }),
+    wing([100.5, 105.7], [106.5, 110.7], 21, { chamfer: 1.1, bands: [1.6, 5.8, 9.9, 13.9, 17.5] }),
   ],
   // Deep arched entrance centered between the turrets, reached by a short flight from the front walk.
   archDoors: [{ u: 96.5, w: 109.2, y: 1.4, width: 3.3, height: 4.6, rise: 1.4 }],
