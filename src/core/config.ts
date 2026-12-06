@@ -146,6 +146,8 @@ export const CONFIG = {
     arcWall: { height: 0.9, thick: 0.5, segs: 16 },
   },
   trees: { flat: true, billboard: true,
+    sizeMul: 1.3, // scales every tree's height and crown radius from the OSM data
+    crownWide: 1.35, crownTall: 1.2, // crown-only stretch on top of sizeMul: lobe width and half height (bottom edge fixed), trunks unchanged
     trunk: { bottom: 0.14, top: 0.07, limb: 0.055, lobeReach: 0.85 }, // unit-tree diameters: the trunk is thick and tapers, limbs start at its top
     // Crown shapes picked by position by weight w. trunkH is where the limbs start, lobes are [x, y, z, radius, half height] ellipsoids the clumps fill: round ball, tall column, flat umbrella, lumpy cluster, layered tiers.
     shapes: [
@@ -156,8 +158,8 @@ export const CONFIG = {
       { w: 0.18, trunkH: 0.25, lobes: [[0, 0.34, 0, 0.95, 0.2], [0, 0.56, 0, 0.7, 0.2], [0, 0.78, 0, 0.45, 0.2], [0, 0.95, 0, 0.22, 0.12]] },
     ] as readonly { w: number; trunkH: number; lobes: readonly (readonly [number, number, number, number, number])[] }[], clumps: {
       near: 300, mid: 90, midSizeMul: 1.36, rx: 1.0, ry: 0.55, cy: 0.62,
-      groups: 19, minGroups: 2, groupReach: [0.51, 0.64], groupSpread: 0.3,
-      sizeRange: [0.13, 0.20], barkFillRadius: 0.48, barkFillBoost: 0.55,
+      groups: 19, minGroups: 2, groupReach: [0.4, 0.55], groupSpread: 0.3,
+      sizeRange: [0.13, 0.20], barkFillRadius: 0.62, barkFillBoost: 1.0, // clumps beside the trunk and limbs grow up to 1 + boost = 2x, within fill radius of the wood
       brownFrac: 0.3, brownMix: 0.65, brown: [0.55, 0.4, 0.2] as const,
       leafRelief: 0.16,
       lightingBlend: [0.52, 1.13], shadeFilter: [0.79, 0.92, 1.45], sunFilter: [1.28, 1.0, 0.87],
@@ -193,6 +195,8 @@ export const CONFIG = {
     squirrelCount: 12, speed: 1.2, fleeSpeed: 5.5, freezeDist: 6, boltDist: 2.5, trunkReach: 0.4, climbSpeed: 2.5, climbMax: 3.5,
     respawnMin: 3, respawnMax: 8, spawnMin: 20, spawnMax: 55, leash: 70, idleMin: 1, idleMax: 3, forageMin: 1, forageMax: 3, noTreeFleeSec: 2,
     hopHz: 6, hopHeight: 0.08, squirrelScale: 1,
+    fleeLeapHeight: 0.35, fleeLeapSec: 0.85, fleeLeapFrac: 0.45, // while fleeing, every fleeLeapSec a leap of this height takes fleeLeapFrac of the cycle, with a small scamper in between
+    climbPitch: 1.45, climbPitchSec: 0.2, // nose-up angle on a trunk in radians (about 83 degrees), and seconds of climbing to reach it
     birdCount: 20, radiusMin: 25, radiusMax: 70, speedMin: 0.1, speedMax: 0.25, altMin: 35, altMax: 65, flapHz: 3, minElevDeg: 3, birdSize: 1.2,
     leafCount: 40, leafRadius: 30, fallSpeed: 0.7, sway: 0.6, leafSize: 0.12,
   },
@@ -298,7 +302,7 @@ export const CONFIG = {
   // Hand-made circle colliders (meters). Trunk radius is a fraction of crown radius, clamped.
   colliders: { trunkFrac: 0.06, trunkMin: 0.15, trunkMax: 0.5, lampR: 0.15, benchR: 0.55, binR: 0.3, bollardR: 0.12, rackR: 0.45, personR: 0.3, personH: 1.8, benchH: 0.5 },
   // Grass tufts around the camera (src/world/grass.ts): grid cell and spacing in meters, kept fraction, cells loaded each way, instance cap, blade size.
-  grass: { cell: 12, spacing: 0.75, keep: 0.8, seed: 9117, radiusCells: 4, max: 30000, pathMargin: 0.5, height: 0.095, width: 0.028, lean: 0.085, rootDepth: 0.012, cellsPerFrame: 2, dryAt: 0.56, dryTall: 0.12, bareGain: 3, tuftJitter: 0.035,
+  grass: { cell: 12, spacing: 0.75, keep: 0.8, seed: 9117, radiusCells: 4, max: 30000, pathMargin: 0.5, height: 0.095, width: 0.028, lean: 0.085, rootDepth: 0.012, cellsPerFrame: 2, frameBudgetMs: 4, fillRebuildMs: 150, dryAt: 0.56, dryTall: 0.12, bareGain: 3, tuftJitter: 0.035,
     // Tuft variants (blade count, spread radius, lean and height multipliers), each blade inside also has its own random angle, length, lean and width.
     variants: [{ blades: 5, spread: 0.22, lean: 0.8, height: 1 }, { blades: 8, spread: 0.34, lean: 1.2, height: 0.85 }, { blades: 4, spread: 0.15, lean: 1.5, height: 1.3 }, { blades: 6, spread: 0.28, lean: 1, height: 0.7 }] as const,
     profile: [[0.42, 0], [1, 0.55], [0.44, 1], [0, 0.8]] as const, bend: 0.9, // width and height multipliers from the root to the drooping tip
@@ -323,7 +327,7 @@ export const CONFIG = {
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 1.5, maxAltitude: 120, range: 300, spawnAhead: 2, radius: 0.4 }, // range: max meters from the player, inside the streamed radius
   camera: { distance: { student: 3.0, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 70, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 },
   time: { dayLengthMinutes: 24, startHour: 10.5 },
-  streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, startupRenderTimeoutMs: 30000 },
+  streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, opBudgetMs: 4, startupRenderTimeoutMs: 30000 },
   ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], resolutionRange: [0.25, 1],
     minimapPx: 160, minimapRadiusM: 90, mapPxPerM: 0.55, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
     menuTour: { dwellSec: 12, sweepDeg: 110, holdSec: 1.4, fadeSec: 0.9, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds fully black after a jump, fade back in
@@ -412,5 +416,5 @@ export const CONFIG = {
       bookTintC: [0.20, 0.24, 0.38] as const,
     },
   },
-  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [48, 200, 380], benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
+  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [200, 350, 384], benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
 } as const;

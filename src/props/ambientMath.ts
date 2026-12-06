@@ -41,7 +41,8 @@ export interface SquirrelParams {
   climbSpeed: number; climbMax: number; respawnMin: number; respawnMax: number; spawnMin: number; spawnMax: number;
   leash: number; idleMin: number; idleMax: number; forageMin: number; forageMax: number; noTreeFleeSec: number;
 }
-export interface SquirrelCtx { px: number; pz: number; findTree: (x: number, z: number) => TreeLite | null; rng: Rng }
+/** blocked is true inside a building: squirrels never spawn, forage or flee into one. */
+export interface SquirrelCtx { px: number; pz: number; findTree: (x: number, z: number) => TreeLite | null; rng: Rng; blocked?: (x: number, z: number) => boolean }
 
 export const newSquirrel = (rng: Rng): Squirrel =>
   ({ state: "gone", t: rng() * 2, x: 0, z: 0, heading: 0, climbY: 0, hasTree: false, treeX: 0, treeZ: 0 });
@@ -51,7 +52,8 @@ export function stepSquirrel(s: Squirrel, dt: number, c: SquirrelCtx, P: Squirre
   const range = (a: number, b: number): number => lerp(a, b, c.rng());
   const dP = Math.hypot(s.x - c.px, s.z - c.pz);
   const respawn = (): Squirrel => {
-    const p = ringPoint(c.px, c.pz, P.spawnMin, P.spawnMax, c.rng);
+    let p = ringPoint(c.px, c.pz, P.spawnMin, P.spawnMax, c.rng);
+    for (let k = 0; k < 8 && c.blocked?.(p.x, p.z); k++) p = ringPoint(c.px, c.pz, P.spawnMin, P.spawnMax, c.rng);
     return { ...s, state: "idle", t: range(P.idleMin, P.idleMax), x: p.x, z: p.z, heading: c.rng() * Math.PI * 2, climbY: 0, hasTree: false };
   };
   if (s.state === "gone") return s.t - dt <= 0 ? respawn() : { ...s, t: s.t - dt };
@@ -68,6 +70,7 @@ export function stepSquirrel(s: Squirrel, dt: number, c: SquirrelCtx, P: Squirre
     const t = s.t - dt;
     if (s.state === "idle") return t <= 0 ? { ...s, state: "forage", t: range(P.forageMin, P.forageMax), heading: c.rng() * Math.PI * 2 } : { ...s, t };
     const moved = { ...s, t, x: s.x + Math.sin(s.heading) * P.speed * dt, z: s.z + Math.cos(s.heading) * P.speed * dt };
+    if (c.blocked?.(moved.x, moved.z)) return { ...s, state: "idle", t: range(P.idleMin, P.idleMax) }; // stop at a wall
     return t <= 0 ? { ...moved, state: "idle", t: range(P.idleMin, P.idleMax) } : moved;
   }
   if (s.state === "flee") {
@@ -75,11 +78,14 @@ export function stepSquirrel(s: Squirrel, dt: number, c: SquirrelCtx, P: Squirre
     if (!s.hasTree) {
       const t = s.t - dt;
       const moved = { ...s, t, x: s.x + Math.sin(s.heading) * step, z: s.z + Math.cos(s.heading) * step };
+      if (c.blocked?.(moved.x, moved.z)) return { ...s, state: "gone", t: range(P.respawnMin, P.respawnMax) }; // ducks out of sight at a wall
       return t <= 0 ? { ...moved, state: "gone", t: range(P.respawnMin, P.respawnMax) } : moved;
     }
     const dx = s.treeX - s.x, dz = s.treeZ - s.z, d = Math.hypot(dx, dz);
     if (d <= P.trunkReach + step) return { ...s, state: "climb", climbY: 0, heading: Math.atan2(dx, dz) };
-    return { ...s, heading: Math.atan2(dx, dz), x: s.x + (dx / d) * step, z: s.z + (dz / d) * step };
+    const nx = s.x + (dx / d) * step, nz = s.z + (dz / d) * step;
+    if (c.blocked?.(nx, nz)) return { ...s, hasTree: false, heading: Math.atan2(s.x - c.px, s.z - c.pz), t: P.noTreeFleeSec };
+    return { ...s, heading: Math.atan2(dx, dz), x: nx, z: nz };
   }
   const climbY = s.climbY + P.climbSpeed * dt; // climb
   return climbY >= P.climbMax ? { ...s, state: "gone", climbY: 0, t: range(P.respawnMin, P.respawnMax) } : { ...s, climbY };

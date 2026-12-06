@@ -41,6 +41,24 @@ describe("squirrel state machine", () => {
     for (let i = 0; i < 100 && s.state === "flee"; i++) s = stepSquirrel(s, 0.05, ctx(-1, 0), P);
     expect(s.state).toBe("gone");
   });
+  it("never forages into a building", () => {
+    const wall = (x: number): boolean => x > 0.05;
+    let s: Squirrel = { ...base, state: "forage", t: 5, heading: Math.PI / 2 }; // heading east, wall just ahead
+    for (let i = 0; i < 20; i++) s = stepSquirrel(s, 0.1, { ...ctx(40, 0), blocked: wall }, P);
+    expect(s.x).toBeLessThanOrEqual(0.05);
+  });
+  it("vanishes instead of running through a building when it flees with no tree", () => {
+    const wall = (x: number): boolean => x > 0.5;
+    let s = stepSquirrel({ ...base, x: 0, z: 0 }, 0.1, { ...ctx(-1, 0), findTree: () => null, blocked: wall }, P);
+    for (let i = 0; i < 100 && s.state === "flee"; i++) s = stepSquirrel(s, 0.05, { ...ctx(-1, 0), findTree: () => null, blocked: wall }, P);
+    expect(s.state).toBe("gone");
+    expect(s.x).toBeLessThanOrEqual(0.5);
+  });
+  it("respawns outside buildings", () => {
+    const inside = (x: number): boolean => x > 0; // east half is a building
+    const s = stepSquirrel({ ...base, state: "gone", t: 0 }, 0.1, { ...ctx(0, 0), blocked: inside }, P);
+    expect(s.x).toBeLessThanOrEqual(0);
+  });
   it("respawns when the player leaves it behind", () => {
     const s = stepSquirrel(base, 0.1, ctx(P.leash + 10, 0), P);
     expect(Math.hypot(s.x - (P.leash + 10), s.z)).toBeLessThanOrEqual(P.spawnMax + 1e-6);

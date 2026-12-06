@@ -200,7 +200,17 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   const meshes = new Map<string, Mesh[]>();
   return {
     name: "buildings",
-    load: (cx, cz) => {
+    load: (cx, cz) => { for (const _ of steps(cx, cz)); },
+    loadSteps: (cx, cz) => steps(cx, cz),
+    unload: (cx, cz) => {
+      const k = chunkKey(cx, cz);
+      meshes.get(k)?.forEach((m) => m.dispose()); // geometry only, shared materials stay
+      meshes.delete(k);
+      onEntrances?.(k, []);
+    },
+  };
+  // One yield per building so a dense chunk can be built over several frames.
+  function* steps(cx: number, cz: number): Generator<void> {
       const k = chunkKey(cx, cz);
       const list = groups.get(k);
       if (!list || meshes.has(k)) return;
@@ -214,6 +224,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         let w = walls.get(id);
         if (!w) walls.set(id, (w = { key, data: emptyMesh() }));
         entrances.push(...appendBuildingGeometry(w.data, roofs, b, spec, heightAt, neighborAt));
+        yield;
       }
       const made: Mesh[] = [];
       for (const [id, w] of walls) {
@@ -241,12 +252,5 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       }
       meshes.set(k, made);
       onEntrances?.(k, entrances);
-    },
-    unload: (cx, cz) => {
-      const k = chunkKey(cx, cz);
-      meshes.get(k)?.forEach((m) => m.dispose()); // geometry only, shared materials stay
-      meshes.delete(k);
-      onEntrances?.(k, []);
-    },
-  };
+  }
 }

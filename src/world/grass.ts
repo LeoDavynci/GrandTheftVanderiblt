@@ -4,7 +4,7 @@ import type { System } from "../core/game";
 import { massingKeepOuts } from "../props/massingKeepOut";
 import { grassCell } from "../props/grassField";
 import { writeMatrix } from "../props/instanceLod";
-import { clearance, makeGroundTest, type PropPoint } from "../props/streetProps";
+import { clearance, makeGroundTest, pointInPolygon, type PropPoint } from "../props/streetProps";
 import type { Massing } from "../../shared/buildingSpecs";
 import { inPlayZone } from "../../shared/playZone";
 import { tileNoise } from "./foliageMaterial";
@@ -80,8 +80,23 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0): Pro
   } catch { return null; } // optional data, no grass tufts without it
   let specs: { id: string; massing?: Massing }[] = [];
   try { const sr = await fetch("/world/building-specs.json"); if (sr.ok) specs = await sr.json(); } catch { /* grass still avoids OSM paths and plazas */ }
-  const { free, all } = makeGroundTest(buildings.map((b) => b.footprint), [...paths.flatMap(fittedTerracePaths), ...specs.flatMap((sp) => massingKeepOuts(sp.massing))], G.dryEdge.inset);
-  const freeGround = (x: number, z: number): boolean => inPlayZone(x, z) && free(x, z);
+  const { all, boxes, plazas } = makeGroundTest(buildings.map((b) => b.footprint), [...paths.flatMap(fittedTerracePaths), ...specs.flatMap((sp) => massingKeepOuts(sp.massing))], G.dryEdge.inset);
+  // The whole-campus test scans every building and plaza per point, so a cell first narrows both lists to the ones near it.
+  const plazaBoxes = plazas.map((p) => { const xs = p.points.map((q) => q[0]), zs = p.points.map((q) => q[1]); return { p, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; });
+  const cellFree = (cx: number, cz: number): ((x: number, z: number) => boolean) => {
+    const x0 = cx * G.cell, x1 = x0 + G.cell, z0 = cz * G.cell, z1 = z0 + G.cell;
+    const near = <T extends { x0: number; x1: number; z0: number; z1: number }>(l: readonly T[]): T[] => l.filter((b) => b.x1 >= x0 && b.x0 <= x1 && b.z1 >= z0 && b.z0 <= z1);
+    const bs = near(boxes), ps = near(plazaBoxes);
+    return (x, z) => inPlayZone(x, z) && !bs.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && pointInPolygon(x, z, b.f))
+      && clearance(all, x, z) >= G.dryEdge.inset && !ps.some((b) => pointInPolygon(x, z, b.p.points));
+  };
+  const cellFrees = new Map<string, ReturnType<typeof cellFree>>();
+  const cellFreeAt = (cx: number, cz: number): ReturnType<typeof cellFree> => {
+    const k = `${cx},${cz}`;
+    let f = cellFrees.get(k);
+    if (!f) cellFrees.set(k, (f = cellFree(cx, cz)));
+    return f;
+  };
   const edgeDryAt = (x: number, z: number): number =>
     Math.min(1, Math.max(0, (G.pathMargin + G.dryEdge.feather - clearance(all, x, z)) / G.dryEdge.feather));
   const mat = new StandardMaterial("grassMat", scene), spotMat = new StandardMaterial("grassSpotMat", scene);
@@ -113,10 +128,13 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0): Pro
     L.mesh.thinInstanceCount = 0;
   }
   const cache = new Map<string, GrassPoint[]>(), cfg = { cell: G.cell, spacing: G.spacing, keep: G.keep, seed: G.seed };
-  let lastKey = "", ready = false;
+  let lastKey = "", ready = false, lastRebuild = 0;
 
   let total = 0;
-  const place = ({ x, z, t, yaw, edgeDry }: GrassPoint, near: boolean): void => {
+  // Everything about a tuft except the camera taper is fixed, so it is computed once per point and only copied on rebuild.
+  interface Baked { vi: number; m: Float32Array; c: Float32Array; sm: Float32Array; flower: { m: Float32Array; c: [number, number, number, number] } | null; extra?: GrassPoint | null }
+  const baked = new WeakMap<GrassPoint, Baked>();
+  const bake = ({ x, z, t, yaw, edgeDry }: GrassPoint): Baked => {
     // Dry straw grows in big coherent patches (low-frequency noise, wrapped every 240 m), taller than the green lawn, like the Stanford fields.
     const u = ((x / 240) % 1 + 1) % 1, v = ((z / 240) % 1 + 1) % 1;
     const nz = 0.65 * tileNoise(u, v, 6, G.seed) + 0.35 * tileNoise(u, v, 24, G.seed + 1);
@@ -132,28 +150,48 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0): Pro
     const base = (0.7 + 0.8 * t1) * (1 + dry * G.dryTall);
     const spread = base * (1 - edgeDry * (1 - G.dryEdge.scale));
     const sx = spread * (0.7 + 0.6 * t2), sz = spread * (0.7 + 0.6 * t3), sy = base * (0.65 + 0.7 * hash(t * 313 + 5));
-    const y = heightAt(x, z), T = tufts[vi]!;
-    writeMatrix(T.m, T.n, x, y - G.rootDepth, z, yaw, sx, sy, sz);
-    const offset = T.n * 4;
-    for (let c = 0; c < turf.length; c++) {
-      const green = CONFIG.terrain.color[c]! * turf[c]! * shade;
-      T.c[offset + c] = green + (straw[c]! - green) * dry;
+    const y = heightAt(x, z);
+    const m = new Float32Array(16), c = new Float32Array(4), sm = new Float32Array(16);
+    writeMatrix(m, 0, x, y - G.rootDepth, z, yaw, sx, sy, sz);
+    for (let k = 0; k < turf.length; k++) {
+      const green = CONFIG.terrain.color[k]! * turf[k]! * shade;
+      c[k] = green + (straw[k]! - green) * dry;
     }
-    T.c[offset + 3] = 1;
-    T.n++;
+    c[3] = 1;
     const r = G.spotRadius * (0.8 + 0.5 * hash(t * 313 + 6)) * Math.max(sx, sz);
-    writeMatrix(spots.m, spots.n++, x, y + 0.02, z, 0, r, 1, r);
-    if (near && edgeDry === 0 && flowers.n < G.flower.max && hash(t * 313 + 7) < G.flower.chance) {
-      const size = G.flower.minSize + (G.flower.maxSize - G.flower.minSize) * t2;
-      const color = G.flower.colors[t3 < 0.5 ? 0 : 1];
-      writeMatrix(flowers.m, flowers.n, x, y + G.flower.height * sy, z, yaw, size, 1, size);
-      flowers.c.set([...color, 1], flowers.n++ * 4);
+    writeMatrix(sm, 0, x, y + 0.02, z, 0, r, 1, r);
+    let flower: Baked["flower"] = null;
+    if (hash(t * 313 + 7) < G.flower.chance) {
+      const size = G.flower.minSize + (G.flower.maxSize - G.flower.minSize) * t2, fm = new Float32Array(16);
+      writeMatrix(fm, 0, x, y + G.flower.height * sy, z, yaw, size, 1, size);
+      flower = { m: fm, c: [...G.flower.colors[t3 < 0.5 ? 0 : 1]!, 1] as [number, number, number, number] };
+    }
+    return { vi, m, c, sm, flower };
+  };
+  let bakeDeadline = Infinity, pending = false; // tufts not yet baked when the frame budget ran out show up on the next rebuild
+  const place = (p: GrassPoint, near: boolean): Baked | null => {
+    let B = baked.get(p);
+    if (!B) {
+      if (performance.now() > bakeDeadline) { pending = true; return null; }
+      baked.set(p, (B = bake(p)));
+    }
+    const T = tufts[B.vi]!;
+    T.m.set(B.m, T.n * 16);
+    T.c.set(B.c, T.n * 4);
+    T.n++;
+    spots.m.set(B.sm, spots.n++ * 16);
+    if (near && p.edgeDry === 0 && flowers.n < G.flower.max && B.flower) {
+      flowers.m.set(B.flower.m, flowers.n * 16);
+      flowers.c.set(B.flower.c, flowers.n++ * 4);
     }
     total++;
+    return B;
   };
 
   const rebuild = (cx: number, cz: number, camX: number, camZ: number): void => {
     total = 0;
+    pending = false;
+    bakeDeadline = performance.now() + G.frameBudgetMs;
     for (const L of layers) L.n = 0;
     for (let i = -G.radiusCells; i <= G.radiusCells && total < G.max; i++) for (let j = -G.radiusCells; j <= G.radiusCells && total < G.max; j++) {
       if (i * i + j * j > G.radiusCells * G.radiusCells + 1) continue; // round, not square
@@ -162,11 +200,15 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0): Pro
         // Density tapers with distance from the camera: each tuft has a fixed random rank and survives while its rank is under the falloff, so far lawns thin out smoothly instead of popping.
         const dist = Math.hypot(p.x - camX, p.z - camZ), keepFrac = Math.min(1, Math.max(0, (G.taperFar - dist) / (G.taperFar - G.taperNear))) ** G.taperPow;
         if (hash(p.t * 211 + 9) >= keepFrac) continue;
-        place(p, dist < G.denseDist);
-        if (dist < G.denseDist && total < G.max) { // extra bunches close to the camera, at an offset with their own random look
-          const t2 = (p.t * 7.31 + 0.37) % 1, a2 = hash(p.t * 53 + 1) * Math.PI * 2, o = G.denseOffset * (0.5 + hash(p.t * 53 + 2));
-          const x = p.x + Math.cos(a2) * o, z = p.z + Math.sin(a2) * o;
-          if (freeGround(x, z)) place({ x, z, t: t2, yaw: p.yaw + 2.1, edgeDry: edgeDryAt(x, z) }, Math.hypot(x - camX, z - camZ) < G.denseDist);
+        const B = place(p, dist < G.denseDist);
+        if (B && dist < G.denseDist && total < G.max) { // extra bunches close to the camera, at an offset with their own random look
+          if (B.extra === undefined && performance.now() > bakeDeadline) pending = true; // the ground test below is part of the frame budget too
+          else if (B.extra === undefined) {
+            const t2 = (p.t * 7.31 + 0.37) % 1, a2 = hash(p.t * 53 + 1) * Math.PI * 2, o = G.denseOffset * (0.5 + hash(p.t * 53 + 2));
+            const x = p.x + Math.cos(a2) * o, z = p.z + Math.sin(a2) * o;
+            B.extra = cellFreeAt(Math.floor(x / G.cell), Math.floor(z / G.cell))(x, z) ? { x, z, t: t2, yaw: p.yaw + 2.1, edgeDry: edgeDryAt(x, z) } : null;
+          }
+          if (B.extra) place(B.extra, Math.hypot(B.extra.x - camX, B.extra.z - camZ) < G.denseDist);
         }
       }
     }
@@ -189,14 +231,17 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0): Pro
       for (let i = -G.radiusCells; i <= G.radiusCells; i++) for (let j = -G.radiusCells; j <= G.radiusCells; j++)
         if (i * i + j * j <= G.radiusCells * G.radiusCells + 1 && !cache.has(`${cx + i},${cz + j}`)) need.push([cx + i, cz + j, i * i + j * j]);
       need.sort((a, b) => a[2] - b[2]);
+      const t0 = performance.now();
       for (const [x, z] of need.slice(0, G.cellsPerFrame)) {
-        const points = grassCell(x, z, cfg, freeGround);
+        if (performance.now() - t0 > G.frameBudgetMs) break; // at least one cell per frame, more only while the budget lasts
+        const points = grassCell(x, z, cfg, cellFreeAt(x, z));
         cache.set(`${x},${z}`, points.map((p) => ({ ...p, edgeDry: edgeDryAt(p.x, p.z) })));
       }
-      ready = need.length <= G.cellsPerFrame;
+      ready = need.length <= G.cellsPerFrame && !pending;
       const gx = cam.globalPosition.x, gz = cam.globalPosition.z, key = `${Math.floor(gx / G.refreshStep)},${Math.floor(gz / G.refreshStep)},${ready ? "d" : "p"}`; // the taper follows the camera, so refresh every few meters
-      if (need.length > 0 || key !== lastKey) { rebuild(cx, cz, gx, gz); lastKey = key; }
-      if (cache.size > 400) for (const k of cache.keys()) { const [x, z] = k.split(",").map(Number) as [number, number]; if (Math.abs(x - cx) > G.radiusCells + 3 || Math.abs(z - cz) > G.radiusCells + 3) cache.delete(k); }
+      const now = performance.now();
+      if (key !== lastKey || ((need.length > 0 || pending) && now - lastRebuild >= G.fillRebuildMs)) { rebuild(cx, cz, gx, gz); lastKey = key; lastRebuild = now; } // while filling, rebuild a few times a second, not every frame
+      if (cache.size > 400) for (const k of cache.keys()) { const [x, z] = k.split(",").map(Number) as [number, number]; if (Math.abs(x - cx) > G.radiusCells + 3 || Math.abs(z - cz) > G.radiusCells + 3) { cache.delete(k); cellFrees.delete(k); } }
     },
     dispose() { layers.forEach((L) => L.mesh.dispose()); mat.dispose(); spotMat.dispose(); flowerMat.dispose(); },
   };

@@ -6,6 +6,10 @@ import {
   type Leaf, type Squirrel, type TreeLite,
 } from "../props/ambientMath";
 import { writeMatrix } from "../props/instanceLod";
+import { makeGroundTest } from "../props/streetProps";
+import { treeHitsBuilding } from "../props/treeClearance";
+import { inPlayZone } from "../../shared/playZone";
+import { treeSpecies } from "../world/trees";
 import { skyState } from "../world/sky";
 import { buildAmbientMeshes } from "../world/ambientMeshes";
 
@@ -27,6 +31,15 @@ export class AmbientLife implements System {
   private lBuf = new Float32Array(16 * A.leafCount);
   private center = { x: 0, z: 0 };
   private started = false;
+  /** True inside a building. Defaults to open ground until footprints load. */
+  private blocked: (x: number, z: number) => boolean = () => false;
+  setBuildings(inBuilding: (x: number, z: number) => boolean): void { this.blocked = inBuilding; }
+  /** Straight line from a to b crosses no building (sampled every ~1 m). */
+  private pathClear(ax: number, az: number, bx: number, bz: number): boolean {
+    const n = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az)));
+    for (let k = 1; k <= n; k++) if (this.blocked(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n)) return false;
+    return true;
+  }
 
   constructor(
     scene: Scene, private trees: readonly TreeLite[], private heightAt: HeightAt,
@@ -50,13 +63,22 @@ export class AmbientLife implements System {
   }
 
   private updateSquirrels(dt: number, p: { x: number; z: number }): void {
-    const ctx = { px: p.x, pz: p.z, rng: this.rng, findTree: (x: number, z: number) => nearestTree(this.near, x, z, A.treeSearch) };
+    const ctx = {
+      px: p.x, pz: p.z, rng: this.rng, blocked: this.blocked,
+      // only trees the squirrel can reach without crossing a building
+      findTree: (x: number, z: number) => nearestTree(this.near.filter((t) => this.pathClear(x, z, t.x, t.z)), x, z, A.treeSearch),
+    };
     this.squirrels.forEach((s0, i) => {
       const s = (this.squirrels[i] = stepSquirrel(s0, dt, ctx, A));
       if (s.state === "gone") { writeMatrix(this.sBuf, i, 0, FAR, 0, 0, 0, 0, 0); return; }
-      const moving = s.state === "forage" || s.state === "flee";
-      const hop = moving ? Math.abs(Math.sin(this.t * A.hopHz * Math.PI + i)) * A.hopHeight : 0;
-      writeMatrix(this.sBuf, i, s.x, this.heightAt(s.x, s.z) + hop + s.climbY, s.z, s.heading, A.squirrelScale, A.squirrelScale, A.squirrelScale);
+      let hop = s.state === "forage" ? Math.abs(Math.sin(this.t * A.hopHz * Math.PI + i)) * A.hopHeight : 0, pitch = 0;
+      if (s.state === "flee") {
+        // Scamper with a bigger leap now and then: a parabola over part of each cycle, nose up on the way up and down on the way down.
+        const u = ((this.t + i * 0.37) % A.fleeLeapSec) / A.fleeLeapSec;
+        if (u < A.fleeLeapFrac) { const q = u / A.fleeLeapFrac; hop = A.fleeLeapHeight * 4 * q * (1 - q); pitch = (0.5 - q) * 0.9; }
+        else hop = Math.abs(Math.sin(this.t * A.hopHz * Math.PI + i)) * A.hopHeight;
+      } else if (s.state === "climb") pitch = A.climbPitch * Math.min(1, s.climbY / (A.climbSpeed * A.climbPitchSec)); // turns to face up the trunk
+      writeMatrix(this.sBuf, i, s.x, this.heightAt(s.x, s.z) + hop + s.climbY, s.z, s.heading, A.squirrelScale, A.squirrelScale, A.squirrelScale, pitch);
     });
     this.meshes.squirrel.thinInstanceBufferUpdated("matrix");
     this.meshes.squirrel.isVisible = true;
@@ -103,10 +125,21 @@ export class AmbientLife implements System {
 export async function loadAmbientLife(
   scene: Scene, heightAt: HeightAt, player: () => { x: number; z: number }, hour: () => number,
 ): Promise<AmbientLife> {
-  let trees: TreeLite[] = [];
+  let trees: TreeLite[] = [], footprints: [number, number][][] = [];
   try {
     const res = await fetch("/world/trees.json");
     if (res.ok) trees = ((await res.json()) as { trees: TreeLite[] }).trees;
   } catch { /* no trees: squirrels just run off, no leaves */ }
-  return new AmbientLife(scene, trees, heightAt, player, hour);
+  try {
+    const res = await fetch("/world/buildings.json");
+    if (res.ok) footprints = ((await res.json()) as { footprint: [number, number][] }[]).map((b) => b.footprint);
+  } catch { /* no buildings: nothing to keep squirrels out of */ }
+  // Same trees the renderer draws: broadleaf, in the play zone, clear of buildings, at the same enlarged size. Otherwise squirrels run up trees that are not there.
+  const T = CONFIG.trees;
+  trees = trees
+    .filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, T.buildingClearFrac))
+    .map((t) => ({ ...t, height: t.height * T.sizeMul, crownRadius: t.crownRadius * T.sizeMul }));
+  const life = new AmbientLife(scene, trees, heightAt, player, hour);
+  life.setBuildings(makeGroundTest(footprints, [], 0).inBuilding);
+  return life;
 }
