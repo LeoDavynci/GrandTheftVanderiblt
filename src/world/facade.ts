@@ -3,9 +3,9 @@ import { CONFIG } from "../core/config";
 
 const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
-export type WallKind = "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "concrete" | "limestone";
+export type WallKind = "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone";
 export type TrimKind = "white" | "stone" | "glass";
-export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "sash";
+export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 export function masonryTexture(wall: WallKind) {
@@ -21,11 +21,12 @@ export function wallPalette(wall: WallKind) {
 export function facadeKey(wall: string, trim: string, family?: string): FacadeKey {
   if (wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain") return { wall, trim: "stone", style: "punched" };
   if (wall === "brick_peabody") return { wall, trim: "white", style: "sash" };
-  const w: WallKind = wall === "brick_red_dark" || wall === "brick_warm" || wall === "brick_rect" || wall === "brick_college" || wall === "brick_ebi" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
+  const w: WallKind = wall === "brick_red_dark" || wall === "brick_buttrick" || wall === "brick_warm" || wall === "brick_rect" || wall === "brick_college" || wall === "brick_ebi" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
   let t: TrimKind = trim === "white_column" ? "white" : trim === "glass" ? "glass" : "stone";
   const fam = family ? FS.byFamily[family] : undefined;
   const style: WindowStyle = fam === "gothic" || fam === "arch" || fam === "house" || fam === "ribbon" ? fam : t === "glass" ? "ribbon" : "punched";
   if (w === "brick_college" || w === "brick_ebi") return { wall: w, trim: "stone", style: "punched" };
+  if (w === "brick_buttrick") return { wall: w, trim: "stone", style: "tall" }; // opt-in: Buttrick Hall tall 1.2 x 2.6 m windows with stone sills
   if (w === "brick_rect") return { wall: w, trim: "white", style: "rect" }; // opt-in: Alumni Hall rectangular 3 x 4 pane windows, cream stone surround
   if (style === "gothic" || style === "arch") t = "stone";
   else if (style === "house") t = "white";

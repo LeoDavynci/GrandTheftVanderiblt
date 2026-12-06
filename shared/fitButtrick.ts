@@ -33,25 +33,37 @@ const volumes: Volume[] = [
   { u: [-235, -232], w: [50, 53], eave: 20, roof: "flat", roofColor: "slate", parapet: true },
 ];
 
-// Stone terrace in front of the north wing: the two pointed entrance arches face west onto it.
+// Stone terrace west of the pavilion and the new block north of it (ext03: oriel beside the two pointed entrance arches).
+// Side follows the project page (entrance courtyard at the pavilion end); extents est.
+const TERRACE_U: [number, number] = [-262, -235];
+const TERRACE_W0 = 24.6;
 const slabs: Slab[] = [
-  { u: [-236, -217.5], w: [36, 47], h: TERRACE_H, tone: "stone", cap: true },
+  { u: TERRACE_U, w: [TERRACE_W0, WEST_FACE], h: TERRACE_H, tone: "limestone", cap: true },
 ];
-// 0.4 m stone retaining wall rim on the terrace edge, open at the stair (u -229 to -224).
-const rim = (u: [number, number], w: [number, number]): Slab => ({ u, w, y0: TERRACE_H, h: 0.4, tone: "stone", cap: false });
-slabs.push(rim([-236, -229], [35.6, 36]), rim([-224, -217.5], [35.6, 36]), rim([-217.9, -217.5], [36, 47]),
-  // est: 0.6 m copper-green cap on the oriel (SlabTone has no copper, sky is the nearest green-blue)
-  { u: [-253.6, -250.4], w: [30.2, 32.6], y0: 5.6, h: 0.6, tone: "sky" });
+// est: 1.1 m limestone wall rim (ext03) on the west and south edges, open at the stair (u -246 to -241).
+const rim = (u: [number, number], w: [number, number]): Slab => ({ u, w, y0: TERRACE_H, h: 1.1, tone: "limestone", cap: false });
+slabs.push(rim([-262, -246], [TERRACE_W0, TERRACE_W0 + 0.4]), rim([-241, -235], [TERRACE_W0, TERRACE_W0 + 0.4]),
+  rim([-262, -261.6], [TERRACE_W0, WEST_FACE - 5]));
+// Crow-stepped pavilion shoulders (ext03): two limestone steps each side of the gable.
+for (const [u0, u1] of [[-261, -259.4], [-244.6, -243]] as [number, number][])
+  slabs.push({ u: [u0, u1], w: [WEST_FACE, WEST_FACE + 0.5], y0: 18.6, h: 0.9, tone: "limestone" });
+slabs.push({ u: [-259.4, -257.8], w: [WEST_FACE, WEST_FACE + 0.5], y0: 19.5, h: 0.8, tone: "limestone" },
+  { u: [-246.2, -244.6], w: [WEST_FACE, WEST_FACE + 0.5], y0: 19.5, h: 0.8, tone: "limestone" },
+  // est: 0.6 m copper-green cap on the oriel
+  { u: [-253.6, -250.4], w: [30.2, 32.6], y0: 5.6, h: 0.6, tone: "copperGreen" });
 const stairs: Stair[] = [
-  { u: -226.5, w: 36, axis: "w", flip: true, width: 5, rise: TERRACE_H, light: true },
+  { u: -243.5, w: TERRACE_W0, axis: "w", flip: true, width: 5, rise: TERRACE_H, light: true },
 ];
-const doors: FittedDoor[] = [-229.5, -223.5].map((u) => ({ u, w: 47, y: TERRACE_H, width: 2.6, height: 4, axis: "w", flip: true, pointed: true, arch: 1.4 }));
+// Two pointed arched entrances on the new block just north of the pavilion.
+const doors: FittedDoor[] = [-240.6, -237.2].map((u) => ({ u, w: WEST_FACE, y: TERRACE_H, width: 2.2, height: 4, axis: "w", flip: true, pointed: true, arch: 1.4 }));
 
 // est: 1.2 m iron fence on the sunken areaway (gallery7); side not photo-confirmed, placed west of the south wing.
 const groundRails: [number, number][][] = [[[-298, 30.5], [-286, 30.5]]];
 const oriel: FeatureWindow = { u: -252, w: 31, axis: "w", flip: true, y: 1.8, width: 3, height: 3.8, depth: 0.8, columns: 3, profile: "oriel" };
 const featureWindows: FeatureWindow[] = [
   oriel,
+  // est: 6 x 6 m stone arch hood on the pavilion gable face (ext03)
+  { u: -252, w: WEST_FACE, axis: "w", flip: true, y: 11.5, width: 6, height: 6, arch: 1, columns: 3, depth: 0.3, profile: "tracery" },
   ...[-298, -292, -286, -280, -274, -268, -238].map((u) => oculus(u, WEST_FACE, true, OCULUS_Y)),
   ...[-266, -260, -254, -248, -242, -236].map((u) => oculus(u, EAST_FACE, false, OCULUS_Y)),
 ];
