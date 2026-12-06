@@ -7,7 +7,7 @@ import { createServer } from "vite";
 import { VIEWS } from "./views";
 
 const OUT = resolve("tests/e2e/out");
-const PORT = 5199;
+const PORT = Number(process.env.FIT_PORT ?? 5199);
 mkdirSync(OUT, { recursive: true });
 
 const server = await createServer({ server: { port: PORT, strictPort: true }, logLevel: "warn" });
