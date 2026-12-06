@@ -358,4 +358,13 @@ export const VIEWS: View[] = [
   { name: "grass-lawn-morning", pos: [-88.1, 3.3, -55.3], target: [-81.3, 0.15, -49.3], hour: 11.52 },
   { name: "grass-lawn-afternoon", pos: [-88.1, 3.3, -55.3], target: [-81.3, 0.15, -49.3], hour: 17.08 },
   { name: "grass-lawn-path", pos: [-5.5, 1.25, -69], target: [-12, 0.1, -65], hour: 11.52 },
+  // Featheringill / Jacobs Hall (way/178414029): L-shaped, south bar along z -420 to -360, east wing along x 0 to 22.
+  { name: "fit-fgh-campus", pos: [-30, 120, -520], target: [-30, 8, -365] },
+  { name: "fit-fgh-plan", pos: [-30, 190, -362], target: [-30, 5, -363] },
+  { name: "fit-fgh-south", pos: [-30, 2.5, -445], target: [-30, 8, -410] },
+  { name: "fit-fgh-southwest", pos: [-105, 2.5, -440], target: [-60, 8, -400] },
+  { name: "fit-fgh-east", pos: [45, 2.5, -360], target: [15, 8, -362] },
+  { name: "fit-fgh-north", pos: [10, 2.5, -285], target: [10, 8, -320] },
+  { name: "fit-fgh-court", pos: [-30, 2.5, -345], target: [-35, 8, -375] },
+  { name: "fit-fgh-ne-oblique", pos: [70, 40, -280], target: [0, 8, -360] },
 ];

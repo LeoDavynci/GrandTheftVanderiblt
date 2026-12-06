@@ -399,7 +399,7 @@ export const LANDMARKS: Record<string, Override> = {
   "Commons Center": { family: "F2", recipe: "commons-center", levels: 3, floorHeight: 5.75, parts: ["P07", "P30", "P31"], wall: "brick_peabody", confidence: "medium", needsPhoto: true },
   "Rand Hall": { family: "F4", recipe: "rand", levels: 3, wall: "brick_rect", confidence: "medium", needsPhoto: true },
   "Sarratt Student Center": { family: "F4", recipe: "sarratt", levels: 3, confidence: "medium" },
-  "Featheringill / Jacobs Hall": { family: "F3", recipe: "featheringill", levels: 4, confidence: "medium" },
+  "Featheringill / Jacobs Hall": { family: "F3", recipe: "featheringill", levels: 4, wall: "brick_college", confidence: "medium" }, // Commons photos: red brick, grouped punched windows with stone sills, arched ground floor
   "Owen Graduate School of Management": { family: "F4", recipe: "owen", levels: 3, parts: ["P01", "P14", "P30", "P32"], confidence: "medium" },
   "Jean & Alexander Heard Library": { family: "F3", recipe: "central-library", levels: 4, parapet: true, confidence: "medium", notes: "Parapet stepped. Check the photo is this building." },
   "Eskind Biomedical Library": { family: "F3", recipe: "eskind", confidence: "low", needsPhoto: true },
