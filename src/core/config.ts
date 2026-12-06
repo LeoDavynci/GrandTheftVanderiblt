@@ -151,6 +151,14 @@ export const CONFIG = {
     arcWall: { height: 0.9, thick: 0.5, segs: 16 },
   },
   trees: { flat: true, billboard: true,
+    inventory: { // GIS tree inventory merge (tools/build/inventory.ts), DBH in inches
+      matchRadius: 5, duplicateRadius: 1, maxHeightRatio: 2,
+      height: { base: 3, perInch: 0.55, max: 20 }, crown: { base: 1, perInch: 0.2, max: 5.4 },
+    },
+    // Index into shapes below: 0 round, 1 column, 2 umbrella, 3 lumpy, 4 layered. Unlisted genera are picked by position.
+    genusShape: { Acer: 0, Celtis: 0, Tilia: 0, Liriodendron: 1, Ginkgo: 1, Betula: 1, Carpinus: 1, Lagerstroemia: 2, Cornus: 2, Cercis: 2, Amelanchier: 2, Quercus: 3, Ulmus: 3, Platanus: 3, Magnolia: 4, Ilex: 4 } as Readonly<Record<string, number>>,
+    evergreenGenera: ["Magnolia", "Ilex"] as readonly string[],
+    coniferGenera: ["Pinus", "Thuja", "Juniperus", "Picea", "Abies", "Cedrus", "Tsuga", "Cupressus", "Cryptomeria", "Metasequoia", "Taxodium", "Chamaecyparis"] as readonly string[],
     maxHeight: 29, // m, tallest point of any tree including crown and leaf clumps
     sizeMul: 1.3, // scales every tree's height and crown radius from the OSM data
     crownWide: 1.35, crownTall: 1.2, // crown-only stretch on top of sizeMul: lobe width and half height (bottom edge fixed), trunks unchanged

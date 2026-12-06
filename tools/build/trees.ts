@@ -1,13 +1,14 @@
-// Lidar trees plus OSM benches -> public/world/trees.json (local meters). Run: npm run build:trees
+// Campus GIS tree inventory (data/gis/, gitignored, copied by hand) merged with lidar trees, plus OSM benches -> public/world/trees.json (local meters). Run: npm run build:trees
 // shortcut: OSM natural=tree points are ignored (lidar already covers them), add them if lidar misses street trees.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toLocal } from "../../shared/coords";
 import { gridPoint } from "../../shared/grid";
 import { KISSAM_FRONT_BENCHES, KISSAM_FRONT_PAVING, KISSAM_GRID, inKissamFront } from "../../shared/kissamFrontFit";
 import { pavementLift } from "../../src/world/buildingPaving";
+import { inPlayZone } from "../../shared/playZone";
+import { isGone, mergeInventory, type InventoryTree, type TreeOut } from "./inventory";
 
 interface OsmNode { type: string; lat?: number; lon?: number; tags?: Record<string, string> }
-interface TreeOut { x: number; z: number; height: number; crownRadius: number }
 export interface BenchOut { x: number; z: number; yaw: number; lift?: number }
 
 // Fit the LiDAR detections to the planted strip at Kissam and the beds beside Moore's entry.
@@ -31,6 +32,19 @@ export function fitMayfieldTrees(trees: readonly TreeOut[]): TreeOut[] {
   });
 }
 
+interface TreeFeature {
+  geometry: { coordinates: [number, number] };
+  properties: { GENUS: string | null; DBH: number | null; CONDITION: string | null; STATUS: string | null };
+}
+
+function readInventory(): InventoryTree[] {
+  const { trees } = JSON.parse(readFileSync("data/gis/vanderbilt_campus_geodata.json", "utf8")) as { trees: { features: TreeFeature[] } };
+  return trees.features.map(({ geometry: { coordinates: [lon, lat] }, properties: p }) => {
+    const genus = p.GENUS?.trim();
+    return { ...toLocal({ lat, lon }), dbh: p.DBH ?? 0, ...(genus ? { genus } : {}), gone: isGone(p.CONDITION, p.STATUS) };
+  }).filter(({ x, z }) => inPlayZone(x, z));
+}
+
 export function osmToBenches(els: OsmNode[]): BenchOut[] {
   const out: BenchOut[] = [];
   for (const e of els) {
@@ -44,7 +58,8 @@ export function osmToBenches(els: OsmNode[]): BenchOut[] {
 
 if (process.argv[1]?.endsWith("trees.ts")) {
   const { trees: raw } = JSON.parse(readFileSync("data/lidar/out/trees.json", "utf8")) as { trees: TreeOut[] };
-  const trees = fitMayfieldTrees(raw.map((tree) => warrenMoorePlantings.get(`${tree.x},${tree.z}`) ?? tree));
+  const fitted = fitMayfieldTrees(raw.map((tree) => warrenMoorePlantings.get(`${tree.x},${tree.z}`) ?? tree));
+  const trees = mergeInventory(fitted, readInventory(), new Set(fitted.filter((tree, i) => tree !== raw[i])));
   const benches = osmToBenches(JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements).filter(({ x, z }) => !inKissamFront(x, z));
   const lift = pavementLift(KISSAM_FRONT_PAVING[0]!);
   for (const bench of KISSAM_FRONT_BENCHES) {

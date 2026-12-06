@@ -10,7 +10,7 @@ import { createFoliageMaterial } from "./foliageMaterial";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
 
 export interface TreesJson {
-  trees: { x: number; z: number; height: number; crownRadius: number }[];
+  trees: { x: number; z: number; height: number; crownRadius: number; genus?: string }[];
   benches: { x: number; z: number; yaw: number; lift?: number }[];
 }
 type HeightAt = (x: number, z: number) => number;
@@ -363,7 +363,9 @@ function benchLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
 
 export interface TreeShape { w: number; trunkH: number; lobes: readonly (readonly [number, number, number, number, number])[] } // lobes: x, y, z, radius, half height, in unit-tree space
 /** Pure: crown shape index by position, weighted by each shape's w, so the choice does not depend on list order. */
-export function treeShape(t: { x: number; z: number }): number {
+export function treeShape(t: { x: number; z: number; genus?: string }): number {
+  const known = CONFIG.trees.genusShape[t.genus ?? ""];
+  if (known !== undefined) return known;
   const S = CONFIG.trees.shapes, tot = S.reduce((a, x) => a + x.w, 0);
   let q = hash(t.x * 1.913 + t.z * 0.577 + 3) * tot;
   for (let i = 0; i < S.length; i++) if ((q -= S[i]!.w) < 0) return i;
@@ -373,13 +375,15 @@ export function treeShape(t: { x: number; z: number }): number {
 export type Species = "broad" | "conifer";
 export type Variant = "green" | "yellow" | "gold" | "orange" | "red";
 /** Pure: autumn trees are picked by position, so the choice does not depend on list order. */
-export function treeVariant(t: { x: number; z: number }): Variant {
+export function treeVariant(t: { x: number; z: number; genus?: string }): Variant {
+  if (CONFIG.trees.evergreenGenera.includes(t.genus ?? "")) return "green";
   const q = hash(t.x * 0.731 + t.z * 1.377), A = CONFIG.trees.autumnFrac;
   return q >= A ? "green" : q < A / 4 ? "yellow" : q < A / 2 ? "gold" : q < (3 * A) / 4 ? "orange" : "red";
 }
 /** Pure: tall narrow crowns are conifers (aspect = height over crown radius). */
 export function treeSpecies(t: TreesJson["trees"][number]): Species {
   const T = CONFIG.trees;
+  if (t.genus) return T.coniferGenera.includes(t.genus) ? "conifer" : "broad";
   return t.height >= T.coniferMinHeight && t.height / Math.max(t.crownRadius, 0.5) >= T.coniferAspect ? "conifer" : "broad";
 }
 
@@ -402,7 +406,8 @@ export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = ()
     const [lr, lg, lb] = LEAF[i % LEAF.length]!, q = hash(i * 3 + 1);
     if (variant !== "green") { c.set([k, k, k, 1], i * 4); return; } // autumn color is baked into the mesh
     let mult: [number, number, number] = [lr / LEAF[0]![0]!, lg / LEAF[0]![1]!, lb / LEAF[0]![2]!];
-    if (q < T.lightFrac) mult = SPECIAL[0]!;
+    if (T.evergreenGenera.includes(trees[i]!.genus ?? "")) mult = SPECIAL[1]!;
+    else if (q < T.lightFrac) mult = SPECIAL[0]!;
     else if (q < T.lightFrac + T.darkFrac) mult = SPECIAL[1]!;
     c.set([mult[0] * k, mult[1] * k, mult[2] * k, 1], i * 4);
   });
@@ -427,8 +432,8 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   }
   let footprints: [number, number][][] = [];
   try { footprints = ((await (await fetch("/world/buildings.json")).json()) as { footprint: [number, number][] }[]).map((b) => b.footprint); } catch { /* optional, trees then ignore buildings */ }
-  // Conifers are not placed at all.
-  data = { trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, CONFIG.trees.buildingClearFrac)), benches: data.benches.filter((b) => inPlayZone(b.x, b.z)) }; // nothing is built outside the play zone
+  // Conifers are not placed at all. Surveyed (genus) trees may overhang walls, only a trunk inside a footprint hides one.
+  data = { trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)), benches: data.benches.filter((b) => inPlayZone(b.x, b.z)) }; // nothing is built outside the play zone
   const CC = CONFIG.colliders;
   const benchGround = ({ x, z, lift }: TreesJson["benches"][number]): number =>
     heightAt && lift !== undefined ? terrainSurfaceAt(heightAt, x, z) + lift : heightAt?.(x, z) ?? 0;

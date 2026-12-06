@@ -33,3 +33,5 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Helicopter rotor loop (public/assets/audio/sfx/helicopter.mp3) | [Helicopter Sounds by aquinn, OpenGameArt](https://opengameart.org/content/helicopter-sounds) | CC0 |
 
 Add one row per model, texture, sound, and font.
+
+- Campus tree inventory (data/gis/vanderbilt_campus_geodata.json, merged into public/world/trees.json): source and license to be confirmed.
