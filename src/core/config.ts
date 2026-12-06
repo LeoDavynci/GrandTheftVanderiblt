@@ -21,6 +21,7 @@ export const CONFIG = {
       brick_peabody: { base: [0.58, 0.33, 0.27], line: [0.62, 0.55, 0.48] },
       brick_mayfield: { base: [0.67, 0.43, 0.3], line: [0.62, 0.52, 0.42] },
       brick_rect: { base: [0.61, 0.37, 0.29], line: [0.72, 0.68, 0.6] }, // muted brick at Alumni Hall
+      brick_calhoun: { base: [0.62, 0.36, 0.27], line: [0.72, 0.68, 0.6] },
       brick_red_dark: { base: [0.42, 0.18, 0.14], line: [0.6, 0.56, 0.5] },
       concrete: { base: [0.66, 0.65, 0.62], line: [0.5, 0.5, 0.48] },
       limestone: { base: [0.82, 0.76, 0.62], line: [0.68, 0.62, 0.5] },
@@ -186,8 +187,9 @@ export const CONFIG = {
     byFamily: { F1: "gothic", F5: "gothic", F11: "gothic", F2: "arch", F7: "house", F3: "ribbon", F4: "ribbon", F6: "ribbon" } as Readonly<Record<string, string>>,
     window: {
       punched: { w: 1.3, h: 1.9, sill: 0.9 }, gothic: { w: 1.3, h: 2.5, sill: 0.8 }, arch: { w: 1.4, h: 2.5, sill: 0.7 },
-      house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
+      house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, tri: { w: 3.0, h: 2.2, sill: 0.9 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
     },
+    triTrim: [0.78, 0.7, 0.55] as const, triMullion: 0.4, // Calhoun grouped windows: buff limestone frame, mullion width in meters
     shutter: [0.2, 0.3, 0.24] as const, spandrel: [0.36, 0.4, 0.42] as const, tracery: 0.42, // tracery is the fraction of window height where the transom sits
   },
   ambient: {

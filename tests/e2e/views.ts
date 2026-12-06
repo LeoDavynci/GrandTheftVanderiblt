@@ -52,6 +52,7 @@ const CALHOUN_VIEWS: View[] = (() => {
   const [cx, cz] = gridPoint(5.2, -92, 130);
   const names = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
   const eye = names.map((n, i): View => {
+    if (n === "w") { const [dx, dz] = gridPoint(5.2, -80, 98); return { name: "fit-calhoun-w", pos: [dx, 2.5, dz], target: gridPoint(5.2, -80, 118).flatMap((v, j) => j ? [4, v] : [v]) as [number, number, number] }; } // 20 m west of the door, facing it
     const b = i * 45 * Math.PI / 180;
     return { name: `fit-calhoun-${n}`, pos: [cx + Math.sin(b) * 52, 2.5, cz + Math.cos(b) * 52], target: [cx, 9, cz] };
   });
