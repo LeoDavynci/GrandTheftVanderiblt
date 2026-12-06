@@ -101,7 +101,29 @@ function garlandViews(): View[] {
     { name: "fit-garland-bird-overhead", pos: at(cu, cw, 150), target: at(cu, cw, 0) }];
 }
 
+// Featheringill / Jacobs Hall: center at grid (u -368, w 8) in grid 5.9, local about (-30, -367). 8 eye-level headings
+// (camera bearing from the center, looking back) plus 2 birds-eye. Reaches keep each sight line clear of neighbours
+// (Vaughn Home and Bryan Building crowd the north court, so n and nw stand inside it).
+function featheringillViews(): View[] {
+  const c = toLocal({ lat: 36.144893, lon: -86.80314 });
+  const reach: Record<string, number> = { n: 44, ne: 100, e: 70, se: 85, s: 60, sw: 85, w: 56, nw: 34 };
+  // Door close-ups: 7 m out along each door's outward axis, 1.8 m up, looking at the door.
+  const doorView = (name: string, u: number, w: number, axis: "u" | "w", sign: 1 | -1): View => {
+    const [x, z] = gridPoint(5.9, u, w), [nx, nz] = axis === "w" ? gridPoint(5.9, 0, sign) : gridPoint(5.9, sign, 0);
+    return { name: `fit-featheringill-door-${name}`, pos: [x + nx * 7, 1.8, z + nz * 7], target: [x, 2.2, z] };
+  };
+  const doors = [doorView("atrium-south", -404.6, 33.2, "u", -1), doorView("atrium-north", -370.3, 32.8, "u", 1), doorView("pavilion", -319.05, 56, "w", 1), doorView("westbay", -427.3, -29.85, "u", -1), doorView("tower-passage", -408, 39.7, "u", -1), doorView("court-ramp", -359.3, 14, "u", 1)];
+  const eye = (["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const).map((angle, i): View => {
+    const [dx, dz] = gridPoint(5.9 + i * 45, reach[angle]!, 0);
+    return { name: `fit-featheringill-${angle}`, pos: [c.x + dx, 2.5, c.z + dz], target: [c.x, 9, c.z] };
+  });
+  return [...eye, ...doors,
+    { name: "fit-featheringill-bird-top", pos: [c.x, 190, c.z + 0.5], target: [c.x, 0, c.z] },
+    { name: "fit-featheringill-bird-oblique", pos: [c.x + 70, 75, c.z + 85], target: [c.x, 8, c.z] }];
+}
+
 export const VIEWS: View[] = [
+  ...featheringillViews(),
   ...furmanViews(),
   ...commonsViews(),
   ...buttrickViews(),

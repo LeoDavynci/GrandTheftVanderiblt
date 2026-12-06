@@ -65,6 +65,7 @@ interface SitedFacade {
   foundation: readonly number[];
   entrances: readonly BuildingEntrance[];
   window: { w: number; h: number; sill: number };
+  groundWindows?: MeshData; // wall mesh for the lowest storey only, with its own tile (per-floor override)
   panels?: readonly FacadeOpening[];
   blocked?: (opening: FacadeOpening) => boolean;
   recordWindow?: (opening: FacadeOpening) => void;
@@ -174,14 +175,18 @@ export function addSitedWalls(windows: MeshData, foundation: MeshData, ring: rea
         if (cells.some((cell) => cell.hidden)) {
           for (const { bay, row, y0, y1, hidden } of cells) {
             if (hidden) quad(foundation, bay, bay + 1, y0, y1, 0, 0, f.foundation);
-            else quad(windows, bay, bay + 1, y0, y1, row, row + 1);
+            else quad(row === 0 && f.groundWindows ? f.groundWindows : windows, bay, bay + 1, y0, y1, row, row + 1);
           }
           return;
         }
       }
-      const next = floor + 1;
-      if (raised && floor < f.floors) quad(windows, left, right, bottom, f.start + next * height, floor, next);
-      quad(windows, left, right, raised ? f.start + next * height : bottom, f.top, raised ? next : floor, f.floors);
+      const next = floor + 1, low = f.groundWindows;
+      if (raised && floor < f.floors) quad(floor === 0 && low ? low : windows, left, right, bottom, f.start + next * height, floor, next);
+      const from = raised ? next : floor, y0 = raised ? f.start + next * height : bottom;
+      if (low && from === 0 && f.floors > 1) { // lowest storey on its own tile, the rest on the volume's tile
+        quad(low, left, right, y0, f.start + height, 0, 1);
+        quad(windows, left, right, f.start + height, f.top, 1, f.floors);
+      } else quad(from === 0 && low ? low : windows, left, right, y0, f.top, from, f.floors);
     };
     let left = 0, run = layout(0);
     for (let bay = 1; bay < bays; bay++) {

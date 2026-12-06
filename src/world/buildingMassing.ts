@@ -1,7 +1,7 @@
 // Photo-fit massing: turns a spec's volumes into walls, roofs and a tower. Pure math plus mesh writes, no Babylon.
 import { CONFIG } from "../core/config";
 import { gridPoint } from "../../shared/grid";
-import type { ArchDoor, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
+import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
 import { addFlatRoof, addWalls, detailOf, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import { addPassage, addRoofCoping, addStoneCrown, addStoneRibs, face } from "./buildingMasonry";
 import { addCloisterBay, addCoveredVault } from "./buildingVault";
@@ -257,6 +257,24 @@ function addRamp(mesh: MeshData, grid: number, ramp: Ramp, baseY: number, earcut
   }
 }
 
+/** Stone arch hood: a stone arch face with a darker brick panel set inside it, both a little proud of the wall. */
+function addArchHood(mesh: MeshData, grid: number, hood: ArchHood, baseY: number): void {
+  const p = featureWindowFace(grid, { u: hood.u, w: hood.w, axis: hood.axis, flip: hood.flip, y: hood.y, width: hood.width, height: hood.height }, baseY);
+  const normal: V = [p.nx, 0, p.nz], d = M.hood;
+  const face = (inset: number, depth: number, color: readonly number[]): void => {
+    const half = hood.width / 2 - inset, rise = Math.min((hood.rise ?? hood.width / 2) - inset * 0.5, hood.height);
+    const arc = Array.from({ length: d.samples + 1 }, (_, i): Pt => {
+      const a = i * Math.PI / d.samples;
+      return [half * Math.cos(a), hood.height - rise + rise * Math.sin(a)];
+    });
+    const ids = ([[-half, inset ? d.panelFoot : 0], [half, inset ? d.panelFoot : 0], ...arc] as Pt[]).map(([across, h]) =>
+      vert(mesh, [p.x + p.nx * depth + p.nz * across, p.y + h, p.z + p.nz * depth - p.nx * across], normal, [0, 0], color));
+    for (let i = 1; i < ids.length - 1; i++) tri(mesh, ids[0]!, ids[i]!, ids[i + 1]!, normal);
+  };
+  face(0, d.projection, M.tones.stone);
+  face(hood.frame ?? d.frame, d.projection + d.panelOver, M.tones.brickDeep);
+}
+
 function addArchDoor(mesh: MeshData, grid: number, door: ArchDoor, baseY: number): void {
   const d = M.archDoor;
   const [nx, nz] = gridPoint(grid, 1, 0);
@@ -368,7 +386,7 @@ function addLoggia(mesh: MeshData, grid: number, loggia: Loggia, baseY: number, 
 }
 
 export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, baseY: number, floorHeight: number, earcut: Earcut,
-  groundAt: (x: number, z: number) => number, facade: { groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number }; textureMeters?: { width: number; height: number } }): void {
+  groundAt: (x: number, z: number) => number, facade: { groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number }; wallsFor?: (wall: string) => { data: MeshData; window: { w: number; h: number; sill: number } }; textureMeters?: { width: number; height: number } }): void {
   const volumes = mass.volumes.map((volume) => ({
     volume, ring: volumeRing(mass.grid, volume), foot: baseY + (volume.y0 ?? -CONFIG.terrain.buildingSkirt),
     top: baseY + volume.eave, slope: volumeWallSlope(mass.grid, volume),
@@ -421,7 +439,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   for (const { volume: v, ring, top: eaveY, foot: bottom, slope } of volumes) {
     const start = baseY + (v.y0 ?? 0);
     const occupiedHeight = eaveY - start;
-    const floors = Math.max(1, Math.round(occupiedHeight / floorHeight));
+    const floors = v.floors ?? Math.max(1, Math.round(occupiedHeight / floorHeight)); // v.floors overrides the spec floor height
     const floorH = occupiedHeight / floors;
     const solid = v.solidWall ? M.tones[v.solidWall] : undefined;
     const crown = v.crown || v.openCrown;
@@ -433,8 +451,10 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     else if (solid) addWalls(roofs, ring, bottom, eaveY, mass.bayWidth ?? F.bayWidth, floorH, false, { slope, color: solid });
     else if (facade.textureMeters) addWalls(walls, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters: facade.textureMeters });
     const windows: FacadeOpening[] = [];
-    if (!crown && !solid && !facade.textureMeters) addSitedWalls(walls, roofs, ring, {
-      ...facade, panels: windowObstructions, start, bottom, top: eaveY, floors, bayWidth: mass.bayWidth ?? F.bayWidth, slope,
+    const alt = v.facade ? facade.wallsFor?.(v.facade) : undefined; // per-volume wall kind, drawn into its own mesh
+    const ground = v.groundFacade ? facade.wallsFor?.(v.groundFacade) : undefined; // per-floor: the lowest storey uses its own wall kind
+    if (!crown && !solid && !facade.textureMeters) addSitedWalls(alt?.data ?? walls, roofs, ring, {
+      ...facade, window: alt?.window ?? facade.window, groundWindows: ground?.data, panels: windowObstructions, start, bottom, top: eaveY, floors, bayWidth: v.bayWidth ?? mass.bayWidth ?? F.bayWidth, slope,
       blocked: volumes.length > 1 ? (opening) => windowAgainstCorner(opening, volumes, K.bandOut) : undefined,
       recordWindow: v.bands || v.y0 === undefined ? (opening) => windows.push(opening) : undefined,
       groundAt: (x, z) => Math.max(facade.groundAt(x, z), plinth ? baseY + plinth : -Infinity, v.plainBase === undefined ? -Infinity : baseY + v.plainBase) });
@@ -605,6 +625,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     addDome(roofs, x, baseY + finial.y, z, finial.r, finial.r, M.tones.stone);
   }
   for (const door of mass.archDoors ?? []) addArchDoor(roofs, mass.grid, door, baseY);
+  for (const hood of mass.hoods ?? []) addArchHood(roofs, mass.grid, hood, baseY);
   for (const panel of panels) addFeatureWindow(roofs, panel);
   for (const sl of slabs) {
     const [cx, cz] = gridPoint(mass.grid, (sl.u[0] + sl.u[1]) / 2, (sl.w[0] + sl.w[1]) / 2);

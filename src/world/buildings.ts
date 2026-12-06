@@ -99,7 +99,7 @@ function addParts(m: MeshData, b: BuildingJson, parts: readonly string[], h: Hei
 }
 
 /** Shared mesh path for streaming and the campus-wide build check. */
-export function appendBuildingGeometry(walls: MeshData, roofs: MeshData, b: BuildingJson, spec: SpecJson | undefined, heightAt: HeightAt, neighborAt?: NeighborAt): BuildingEntrance[] {
+export function appendBuildingGeometry(walls: MeshData, roofs: MeshData, b: BuildingJson, spec: SpecJson | undefined, heightAt: HeightAt, neighborAt?: NeighborAt, wallsFor?: (key: FacadeKey) => MeshData): BuildingEntrance[] {
   const baseY = buildingBase(b.footprint, heightAt).baseY;
   const mass = spec?.massing;
   const shellHeight = mass?.shellHeight;
@@ -121,7 +121,11 @@ export function appendBuildingGeometry(walls: MeshData, roofs: MeshData, b: Buil
   for (const door of entrances) addSitedEntranceDoor(roofs, door, spec?.family);
   const key = facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family);
   const facade = { groundAt, foundation: [...wallPalette(key.wall).base, 1], window: CONFIG.facadeStyles.window[key.style], entrances,
-    textureMeters: masonryTexture(key.wall) };
+    textureMeters: masonryTexture(key.wall),
+    wallsFor: wallsFor && ((wall: string) => {
+      const alt = facadeKey(wall, spec?.trim ?? "limestone", spec?.family);
+      return { data: wallsFor(alt), window: CONFIG.facadeStyles.window[alt.style] };
+    }) };
   if (mass && spec) {
     addMassing(walls, roofs, mass, baseY, spec.floorHeight, earcut, heightAt, facade);
     // An elevation fit replaces the shell. The configured columns still belong in front of it.
@@ -223,7 +227,13 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         const id = facadeId(key);
         let w = walls.get(id);
         if (!w) walls.set(id, (w = { key, data: emptyMesh() }));
-        entrances.push(...appendBuildingGeometry(w.data, roofs, b, spec, heightAt, neighborAt));
+        const altWalls = (k: FacadeKey): MeshData => {
+          const altId = facadeId(k);
+          let a = walls.get(altId);
+          if (!a) walls.set(altId, (a = { key: k, data: emptyMesh() }));
+          return a.data;
+        };
+        entrances.push(...appendBuildingGeometry(w.data, roofs, b, spec, heightAt, neighborAt, altWalls));
         yield;
       }
       const made: Mesh[] = [];

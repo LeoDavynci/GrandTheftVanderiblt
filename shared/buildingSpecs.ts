@@ -33,9 +33,9 @@ export interface BuildingInput {
 
 // Photo-fit massing: boxes in a rotated grid, optionally above a footprint shell of height `shellHeight`. u runs along bearing `grid` (degrees, 0 = north,
 // clockwise), w runs 90 degrees clockwise from u. Meters. Heights are above the building base. Fitted from reference photos, see docs/photo-fit.md.
-export type RoofTone = "terracotta" | "slate" | "teal" | "copper" | "bronze" | "sage" | "membrane" | "gravel" | "helipad";
+export type RoofTone = "terracotta" | "slate" | "teal" | "copper" | "bronze" | "sage" | "membrane" | "gravel" | "helipad" | "slateBlue";
 // A flat volume can use an outline. Its roof can rise or fall along u or w from the first coordinate to the last. Solid walls use a tone instead of window bays.
-export interface Volume { u: [number, number]; w: [number, number]; outline?: [number, number][]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; ridgeFlat?: number; ridgeColor?: RoofTone; slopeU?: number; slopeW?: number; solidWall?: "brick" | "stone" | "alumniBrick" | "towerConcrete" | "garlandPanel" | "garlandGlass"; parapet?: boolean; coping?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; gableGlazing?: number; bands?: number[]; brickDiaper?: boolean }
+export interface Volume { u: [number, number]; w: [number, number]; outline?: [number, number][]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; ridgeFlat?: number; ridgeColor?: RoofTone; slopeU?: number; slopeW?: number; solidWall?: "brick" | "stone" | "alumniBrick" | "towerConcrete" | "garlandPanel" | "garlandGlass"; parapet?: boolean; coping?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; gableGlazing?: number; bands?: number[]; brickDiaper?: boolean; facade?: string; groundFacade?: string; floors?: number; bayWidth?: number }
 // Plain box on the grid (patio, low wall, chimney). y0 is the base above the building base, h the height.
 // turn rotates the box clockwise by degrees about its center, relative to the building grid.
 // tone picks a config color (default light stone). cap adds a 0.15 m stone cap on top of a ground slab (no y0). Ground slabs follow the terrain.
@@ -58,7 +58,7 @@ export type Pavement = { points: [number, number][] } & (
 export interface ArchDoor { u: number; w: number; y: number; width: number; height: number; rise: number }
 // A fitted entrance lies on a wall and faces +u unless an axis or flip is supplied. Its y is the threshold above the building base.
 export interface DoorTravel { u: number; w: number; y: number; turn: number; prompt: string }
-export interface FittedDoor { u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; pointed?: boolean; glazed?: boolean; fanlight?: true; iron?: boolean; hood?: boolean; visual?: false; travel?: DoorTravel }
+export interface FittedDoor { u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; pointed?: boolean; glazed?: boolean; storefront?: true; fanlight?: true; iron?: boolean; hood?: boolean; visual?: false; travel?: DoorTravel }
 // Width and height include the masonry surround. Depth projects a bay from the wall.
 export type RothschildWindowProfile = "sash" | "oriel" | "tracery";
 export interface FeatureWindow { u: number; w: number; turn?: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean; clearGlass?: boolean; round?: boolean }
@@ -85,7 +85,9 @@ export interface Loggia { points: [number, number][]; width: number; roofY: numb
 export interface Dome { u: number; w: number; base: number; radius: number; drum: number; rise: number }
 // The cover extends from the arch face to the backing wall on the perpendicular axis.
 export interface Arcade { u: [number, number]; w: [number, number]; y: number; top: number; bays: number; bearingOffset?: 90; trim?: number; stone?: boolean; axis?: "w"; cover?: [number, number] }
-export interface Massing { dome?: Dome; porticos?: Portico[]; loggias?: Loggia[]; grid: number; volumes: Volume[]; westEndTower?: true; shellHeight?: number; walks?: { points: [number, number][]; width: number }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number; floor?: number }; arcade?: Arcade | Arcade[]; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; groundRails?: [number, number][][]; slabs?: Slab[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; umbrellaTone?: "teal"; patioTables?: { u: number; w: number; y: number; tone: SlabTone }[]; baseH?: number; baseTone?: "stone"; baseWarm?: true; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
+// Stone arch hood over a recessed brick panel, set on a wall face. Axis and flip pick the outward normal like FeatureWindow. Rise defaults to a semicircle.
+export interface ArchHood { u: number; w: number; axis?: "u" | "w"; flip?: boolean; y: number; width: number; height: number; rise?: number; frame?: number }
+export interface Massing { hoods?: ArchHood[]; dome?: Dome; porticos?: Portico[]; loggias?: Loggia[]; grid: number; volumes: Volume[]; westEndTower?: true; shellHeight?: number; walks?: { points: [number, number][]; width: number }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number; floor?: number }; arcade?: Arcade | Arcade[]; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; groundRails?: [number, number][][]; slabs?: Slab[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; umbrellaTone?: "teal" | "umbrellaGreen"; patioTables?: { u: number; w: number; y: number; tone: SlabTone }[]; baseH?: number; baseTone?: "stone"; baseWarm?: true; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
 
 export interface BuildingSpec {
   id: string;
@@ -360,6 +362,116 @@ const ALUMNI: Massing = {
   ],
 };
 
+// Featheringill / Jacobs Hall (way/178414029), lidar grid 5.9: u runs north, w runs east. Plan snapped to the OSM ring.
+// Eaves and ridges are the USGS lidar fit (rmse 0.62 m) and are not lowered. Only four blurry Street View shots exist
+// (red brick, stone-trimmed punched windows, low west wing with rows of windows, paved service drive by a tall end wall).
+// Everything else is marked "estimate: context clue". Grade (sampled from the baked terrain, meters above the building
+// base) is about 2.0 at the atrium, 1.3 to 1.9 on the east and south sides, and falls to 0 to 0.7 on the west court.
+const FGH_FLOOR = 2.05; // estimate: context clue, ground floor just above the highest grade on the ring (2.02 at the atrium court end)
+const FGH_GABLE = { roof: "gable", roofColor: "slateBlue", groundFacade: "brick_fgh_ground" } as const; // estimate: context clue, dark gray standing seam metal roofs (Commons photos)
+const FEATHERINGILL: Massing = {
+  grid: 5.9, baseH: 0, // the 3D crop shows brick to grade, the ground storey tile carries the arches
+  volumes: [
+    // Low west wing (photo sv-west-lot-e90: 3 storeys, pitched roof). Lidar eave 10.5, ridge 4.4.
+    { u: [-423.9, -369.8], w: [-39.1, -18.1], eave: 10.5, ridge: 4.4, ridgeAlong: "u", floors: 3, ...FGH_GABLE },
+    // South entrance bay on the west wing, from the OSM notch toward Kirkland Pl. Height estimate: context clue (lidar missed it, too small).
+    { u: [-427.3, -423.9], w: [-34.8, -24.9], eave: 8.5, ridge: 2.2, ridgeAlong: "u", floors: 2, ...FGH_GABLE },
+    // Core, five storeys at the south (lidar eave 18.8, ridge 1.1) and a flat block to the north (lidar 15.1).
+    { u: [-408, -388.5], w: [-18.1, 29.4], eave: 18.8, ridge: 1.1, ridgeAlong: "w", floors: 3, ...FGH_GABLE },
+    { u: [-388.5, -367.3], w: [-18.1, 29.2], eave: 15.1, roof: "flat", coping: true, floors: 3, groundFacade: "brick_fgh_ground" },
+    // Stair tower in the north notch (lidar 16.4).
+    { u: [-369.8, -363.9], w: [-20.3, -10], eave: 16.4, roof: "flat", coping: true, floors: 3 },
+    // Adams Atrium (2002) joining the 1950 Jacobs Hall core to the east wing: three storeys (lidar 14.2, rise 3.7).
+    // estimate: context clue, glass walls and a glazed gable along the atrium (the lidar put the ridge across it).
+    { u: [-404.6, -370.3], w: [29.2, 36.4], eave: 14.2, ridge: 3.7, ridgeAlong: "u", solidWall: "garlandGlass", gableGlazing: 4, roof: "gable", roofColor: "membrane" },
+    // East wing along 24th Ave S, four storeys (lidar eave 14.6, ridge 3.4).
+    { u: [-403.7, -309.6], w: [36.4, 52.8], eave: 14.6, ridge: 3.4, ridgeAlong: "u", floors: 3, ...FGH_GABLE },
+    // Tall stair or mechanical tower at the south end of the east wing (lidar 27).
+    // Google 3D crop g3d-tower-oblique: small windows three wide, so bays of 1.8 m on the 5.4 m face.
+    // User photo user-tower-piers-oblique: the tower stands on square limestone piers over an open walk-through passage, a glass door inside.
+    // estimate: context clue, shaft starts 5.4 m up (one storey of piers), six storeys of small windows above.
+    { u: [-408, -403.6], w: [37, 42.4], y0: 5.4, eave: 27, roof: "flat", coping: true, facade: "brick_fgh_tower", bayWidth: 1.8, floors: 6 },
+    // 24th Ave S entrance pavilion (lidar eave 14.9, ridge 1.1, gable facing the street).
+    { u: [-322.6, -315.5], w: [52.8, 56], eave: 14.9, ridge: 1.1, ridgeAlong: "w", floors: 3, ...FGH_GABLE },
+  ],
+  doors: [
+    // estimate: context clue for all four. Glass doors at both atrium ends, arched doors at the pavilion and the west wing bay.
+    { u: -370.3, w: 32.8, y: FGH_FLOOR, width: 3, height: 3.4, glazed: true, storefront: true },
+    { u: -404.6, w: 33.2, y: FGH_FLOOR, width: 3, height: 3.4, flip: true, glazed: true, storefront: true },
+    // Glass door at the back of the passage under the tower, in the east wing end wall (photo user-tower-passage-door).
+    { u: -403.7, w: 39.7, y: FGH_FLOOR, width: 2.6, height: 3.2, flip: true, glazed: true, storefront: true },
+    { u: -319.05, w: 56, y: FGH_FLOOR, width: 2.4, height: 3.4, axis: "w", arch: 0.8, fanlight: true }, // white leaf with a fan of glass to match the white-framed arched windows (estimate: context clue)
+    { u: -427.3, w: -29.85, y: FGH_FLOOR, width: 2, height: 3, flip: true, arch: 0.8, fanlight: true },
+  ],
+  stairs: [
+    // Rises are FGH_FLOOR minus the sampled grade at each foot. Placement estimate: context clue.
+    { u: -319.05, w: 58.2, width: 3.4, axis: "w", y0: 1.25, rise: FGH_FLOOR - 1.25, light: true, rails: true, trim: true },
+    { u: -404.6, w: 33.2, width: 3.4, flip: true, y0: 1.81, rise: FGH_FLOOR - 1.81, light: true },
+    { u: -427.3, w: -29.85, width: 3, flip: true, y0: 1.5, rise: FGH_FLOOR - 1.5, light: true, brickCheeks: true },
+    // Court terrace: west flight down the falling grade, north flight toward the service drive.
+    { u: -364.3, w: 3, width: 2.6, axis: "w", flip: true, y0: 0.58, rise: FGH_FLOOR - 0.58, light: true, brickCheeks: true, slopedCheeks: true },
+    { u: -361.3, w: 25, width: 3, y0: 1.24, rise: FGH_FLOOR - 1.24, light: true, brickCheeks: true, slopedCheeks: true },
+  ],
+  // User photo user-court-patio: green umbrellas and tables on the court terrace. estimate: context clue for count and spacing.
+  patioTables: [8, 12.5, 17, 21].map((w) => ({ u: -364.3, w, y: FGH_FLOOR, tone: "iron" as const })),
+  umbrellas: [8, 12.5, 17, 21].map((w) => ({ u: -364.3, w })),
+  umbrellaY: FGH_FLOOR, umbrellaTone: "umbrellaGreen", // user photo user-court-patio: green umbrellas
+  hoods: [
+    // Photo user-tower-piers-oblique: pale stone arch hoods over recessed arched panels, two per face, one storey above the piers.
+    // estimate: context clue for the face count and sizes. South, east and west faces; the north face joins the wing.
+    ...[38.5, 40.9].map((w): ArchHood => ({ u: -408, w, flip: true, y: 9, width: 1.7, height: 3.4 })),
+    ...[-406.9, -405.0].map((u): ArchHood => ({ u, w: 42.4, axis: "w", y: 9, width: 1.5, height: 3.4 })),
+    ...[-406.9, -405.0].map((u): ArchHood => ({ u, w: 37, axis: "w", flip: true, y: 9, width: 1.5, height: 3.4 })),
+  ],
+  ramps: [
+    // User: the patio has ramps going up along its long side. estimate: context clue, one railed ramp outside the court terrace edge, rising west to east with the terrace.
+    { u: [-361.3, -359.3], w: [5, 22], y: [0.65, FGH_FLOOR], axis: "w", rails: true, tone: "stone", foundation: true },
+    // estimate: context clue, railed accessible ramp up to the 24th Ave S entrance terrace from the higher ground to the south.
+    { u: [-332, -324], w: [56.2, 58.2], y: [1.65, FGH_FLOOR], axis: "u", rails: true, tone: "stone", foundation: true },
+  ],
+  slabs: [
+    // Round 3. estimate: context clue. Low brick wall by the tower piers, river-rock strip along the east wing base, tower cornice and parapet.
+    { u: [-410.2, -409.5], w: [35.4, 43.8], h: 0.9, tone: "brick", cap: true },
+    // River rock: ground slabs sit at the height of the terrain at their center, so lay it in 4 m pieces along the slope.
+    ...Array.from({ length: 15 }, (_, i): Slab => ({ u: [-398 + i * 4, -394 + i * 4], w: [52.8, 54.3], h: 0.3, tone: "cobble" })),
+    // East wing upper-floor brick piers: limestone pilasters on the bay lines every third bay (26 bays of 3.62 m), above the ground arches.
+    ...[3, 6, 9, 12, 15, 18, 21].map((k): Slab => ({ u: [-403.7 + k * 3.62 - 0.3, -403.7 + k * 3.62 + 0.3], w: [52.8, 52.95], y0: 4.9, h: 9.7, tone: "limestone" })),
+    // Atrium end walls: dark metal mullions and transoms over the glass (estimate: context clue, photo user-tower-passage-door shows a glass door with sidelights).
+    ...[-370.3, -404.6].flatMap((u): Slab[] => {
+      const out = u > -380 ? [u, u + 0.1] as [number, number] : [u - 0.1, u] as [number, number];
+      return [
+        ...[29.9, 35.7].map((w): Slab => ({ u: out, w: [w - 0.05, w + 0.05], y0: FGH_FLOOR, h: 12.15, tone: "iron" })),
+        ...[31.0, 34.6].map((w): Slab => ({ u: out, w: [w - 0.05, w + 0.05], y0: 5.7, h: 8.5, tone: "iron" })),
+        ...[5.7, 8.8, 11.9].map((y): Slab => ({ u: out, w: [29.2, 36.4], y0: y, h: 0.12, tone: "iron" })),
+      ];
+    }),
+    { u: [-408.3, -403.3], w: [36.7, 42.7], y0: 26.45, h: 0.55, tone: "limestone" },
+    ...[[-408.3, -403.3, 36.7, 36.95], [-408.3, -403.3, 42.45, 42.7], [-408.3, -408.05, 36.7, 42.7], [-403.55, -403.3, 36.7, 42.7]].map(([u0, u1, w0, w1]): Slab =>
+      ({ u: [u0!, u1!], w: [w0!, w1!], y0: 27, h: 0.5, tone: "limestone" })),
+    // Passage floor and four limestone piers under the tower (photos user-tower-piers-oblique, user-tower-passage-door).
+    ...alumniDeck([-408, -403.6], [37, 42.4], FGH_FLOOR, "patio", 0),
+    // Stone course over the piers, and small stone corner blocks under the hoods (photo user-tower-piers-oblique). estimate: context clue.
+    { u: [-408.2, -403.4], w: [36.8, 42.6], y0: 5.4, h: 0.4, tone: "limestone" },
+    ...[37.6, 39.7, 41.8].map((w): Slab => ({ u: [-408.18, -408], w: [w - 0.35, w + 0.35], y0: 7.4, h: 0.5, tone: "limestone" })),
+    ...[-407.2, -404.8].flatMap((u): Slab[] => [
+      { u: [u - 0.35, u + 0.35], w: [42.4, 42.58], y0: 7.4, h: 0.5, tone: "limestone" },
+      { u: [u - 0.35, u + 0.35], w: [36.82, 37], y0: 7.4, h: 0.5, tone: "limestone" },
+    ]),
+    ...[[-408, -406.7, 37, 38.3], [-408, -406.7, 41.1, 42.4], [-404.9, -403.6, 37, 38.3], [-404.9, -403.6, 41.1, 42.4]].map(([u0, u1, w0, w1]): Slab =>
+      ({ u: [u0!, u1!], w: [w0!, w1!], y0: 0, h: 5.4, tone: "limestone", foundation: true })),
+    // estimate: context clue, entrance terrace in front of the 24th Ave S pavilion.
+    ...alumniDeck([-324, -314], [56, 58.2], FGH_FLOOR, "patio", 0),
+    // estimate: context clue, court terrace at floor level along the core and atrium. Its brick body is the retaining
+    // wall where the court falls west (1.5 m drop at w 3), with a stone-capped parapet and openings for the two flights.
+    ...alumniDeck([-367.3, -361.3], [3, 29.2], FGH_FLOOR, "patio", 0),
+    ...alumniDeck([-370.3, -361.3], [29.2, 36.4], FGH_FLOOR, "patio", 0),
+    ...alumniCoping([-361.7, -361.3], [3, 23.2], FGH_FLOOR, 0.5),
+    ...alumniCoping([-361.7, -361.3], [26.8, 36.4], FGH_FLOOR, 0.5),
+    ...alumniCoping([-367.3, -365.9], [3, 3.4], FGH_FLOOR, 0.5),
+    ...alumniCoping([-362.7, -361.7], [3, 3.4], FGH_FLOOR, 0.5),
+  ],
+};
+
 // Exact OSM names. Recipes are in the guide, section 5. Anything marked needsPhoto still has a plan, but only a family default.
 export const LANDMARKS: Record<string, Override> = {
   "Twenty Fifth Avenue Staff Parking Garage": { family: "F6", recipe: "25th-avenue-garage", levels: 11, floorHeight: 3.12, parts: [], confidence: "medium", needsPhoto: false, massing: HIGHLAND_GARAGE },
@@ -403,7 +515,7 @@ export const LANDMARKS: Record<string, Override> = {
   "Commons Center": { family: "F2", recipe: "commons-center", levels: 3, floorHeight: 5.75, parts: ["P07", "P30", "P31"], wall: "brick_peabody", confidence: "medium", needsPhoto: true },
   "Rand Hall": { family: "F4", recipe: "rand", levels: 3, wall: "brick_rect", confidence: "medium", needsPhoto: true },
   "Sarratt Student Center": { family: "F4", recipe: "sarratt", levels: 3, confidence: "medium" },
-  "Featheringill / Jacobs Hall": { family: "F3", recipe: "featheringill", levels: 4, wall: "brick_college", confidence: "medium" }, // Commons photos: red brick, grouped punched windows with stone sills, arched ground floor
+  "Featheringill / Jacobs Hall": { family: "F3", recipe: "featheringill", levels: 3, wall: "brick_fgh", confidence: "medium", needsPhoto: false, massing: FEATHERINGILL }, // Commons photos: red brick, grouped punched windows with stone sills, arched ground floor
   "Owen Graduate School of Management": { family: "F4", recipe: "owen", levels: 3, parts: ["P01", "P14", "P30", "P32"], confidence: "medium" },
   "Jean & Alexander Heard Library": { family: "F3", recipe: "central-library", levels: 4, parapet: true, confidence: "medium", notes: "Parapet stepped. Check the photo is this building." },
   "Eskind Biomedical Library": { family: "F3", recipe: "eskind", confidence: "low", needsPhoto: true },

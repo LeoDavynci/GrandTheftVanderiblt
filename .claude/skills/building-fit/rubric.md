@@ -7,7 +7,7 @@ Score one building out of 100 by comparing the clean renders (`fit-<slug>-*-clea
 | Plan and silhouette from above | 20 | Wings, courtyards, notches, overall outline against the top-down and bird views |
 | Heights within 10 percent | 15 | Eave, ridge, tower, parapet against the photo angles |
 | Roof shapes and colors | 10 | Flat, gable, hip, towers, caps, mechanical, color |
-| Facade | 15 | Wall color, base course, trim bands, floor count, window rhythm |
+| Facade | 15 | Wall color, base course, trim bands, floor count, and per facade zone (wing, tower, ground floor) the window tile: pane grouping, size, sill and lintel, arches. Score each zone separately; a generic punched grid where the photo shows grouped or arched windows is OFF for that zone |
 | Site parts | 25 | Every stair, ramp, patio, fence, retaining wall, terrace and level change present, placed and sized. Split points evenly across the parts the photos show; a missing part scores 0 for its share |
 | Colors and materials | 10 | Brick, stone, slate, glass against the photos |
 | No regressions | 5 | Views that matched last round still match |

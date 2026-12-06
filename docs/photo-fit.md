@@ -1,6 +1,6 @@
 # Photo-fit workflow
 
-How a building goes from reference photos to a fitted model. Done so far: Kirkland Hall, Alumni Hall.
+How a building goes from reference photos to a fitted model. Done so far: Kirkland Hall, Alumni Hall, Featheringill / Jacobs Hall (partial, 77 of 100).
 
 1. Collect. Save 6 to 10 shots in `data/reference/<building>/` (gitignored): one oblique aerial, and Street View from each side. Google Maps URL trick for Street View: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=<lat>,<lon>&heading=<deg>&pitch=10&fov=90`, then wait about 15 s for the image to sharpen. Private reference only, never textures or shipped (PRD data licensing).
 2. Fit. Write a `Massing` in `shared/buildingSpecs.ts` and attach it to the landmark: a rotated grid (`grid` bearing, `u`, `w`), boxes with eave height, flat or gable roof, parapet flag, optional tower. Axes come from the OSM footprint: list its edge bearings, then the vertices in (u, w). Heights come from lidar and from photo angles.
@@ -28,6 +28,10 @@ Use `fit-alumni-site` in the screenshot harness for seven clean comparison angle
 The entrance pass adds the glazed lawn door and two recessed tower doors, continuous stone-capped patio walls with three stair openings, and window sills raised above the walkable deck. The fresh Google Street View comparison uses the September 2013 lawn panorama and March 2026 Kirkland imagery. The outer lawn openings are partly obscured, so their positions are approximate. Render the `fit-alumni-entrances` views to inspect the thresholds and wall returns.
 
 Every baked building has a playable door. Hand-fitted sites use their configured entrances. Other doors are placed on exterior walls using local terrain and neighboring shells, so their positions are estimates. Press **B** at a door to enter or leave a small generated lobby. Facade windows use the rendered terrain and fitted deck heights, with solid wall where a complete window cannot fit. The campus mesh check verifies entrance coverage and checks for approaches blocked by neighboring shells.
+
+## Featheringill / Jacobs Hall status
+
+Four rounds, rubric-only score 77 of 100 (74 to 77 in the last round), below the 90 bar. Facade tiles per zone (triple-window wings, one big arch per bay on the ground storey, small-window tower), a tower on limestone piers with a passage and glass door, stone arch hoods, storefront atrium doors, three storeys, a patio ramp and tables are modelled. Plan, tower height in meters, the atrium entrances and the patio ramp placement could not be judged: they need a Google 3D top-down or 60 degree oblique, a NE oblique of the tower top, ground photos of each entrance, and a person for scale. See the [fit report](fit-reports/featheringill-hall.md).
 
 ## Lidar massing pipeline (free, all buildings)
 
