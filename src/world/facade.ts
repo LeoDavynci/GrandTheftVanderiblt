@@ -5,7 +5,7 @@ const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
 export type WallKind = "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "concrete" | "limestone";
 export type TrimKind = "white" | "stone" | "glass";
-export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "sash";
+export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "sash" | "tri";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 export function masonryTexture(wall: WallKind) {
@@ -22,7 +22,7 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain") return { wall, trim: "stone", style: "punched" };
   if (wall === "brick_peabody") return { wall, trim: "white", style: "sash" };
   const w: WallKind = wall === "brick_red_dark" || wall === "brick_warm" || wall === "brick_rect" || wall === "brick_college" || wall === "brick_ebi" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
-  if (wall === "limestone_rect") return { wall: "limestone", trim: "stone", style: "rect" }; // opt-in: Furman Hall rectangular mullioned windows on limestone
+  if (wall === "limestone_rect") return { wall: "limestone", trim: "stone", style: "tri" }; // opt-in: Furman Hall rectangular mullioned windows on limestone
   let t: TrimKind = trim === "white_column" ? "white" : trim === "glass" ? "glass" : "stone";
   const fam = family ? FS.byFamily[family] : undefined;
   const style: WindowStyle = fam === "gothic" || fam === "arch" || fam === "house" || fam === "ribbon" ? fam : t === "glass" ? "ribbon" : "punched";
@@ -183,7 +183,10 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.beginPath(); ctx.moveTo(ox + wx + ww * 0.15, oy + wy + wh); ctx.lineTo(ox + wx + ww * 0.55, oy + wy + wh); ctx.lineTo(ox + wx + ww * 0.95, oy + wy + wh * 0.3); ctx.lineTo(ox + wx + ww * 0.55, oy + wy + wh * 0.3); ctx.closePath(); ctx.fill();
     }
     ctx.fillStyle = css(trim);
-    if (k.style === "sash") {
+    if (k.style === "tri") { // Furman Hall: three lights and a transom, drawn even in flat style
+      for (let m = 1; m < 3; m++) ctx.fillRect(ox + wx + (ww * m) / 3 - 1.5, oy + wy, 3, wh);
+      ctx.fillRect(ox + wx, oy + wy + wh * 0.3 - 1.5, ww, 3);
+    } else if (k.style === "sash") {
       ctx.fillRect(ox + wx + ww / 2 - 1.4, oy + wy, 2.8, wh);
       for (let row = 1; row < 4; row++) ctx.fillRect(ox + wx, oy + wy + wh * row / 4 - 1.4, ww, row === 2 ? 3.4 : 2.0);
     } else if (F.flat) { /* plain pane, no mullions */ } else if (k.style === "ribbon") for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx + (ww * m) / 4 - 1.5, oy + wy, 3, wh);
