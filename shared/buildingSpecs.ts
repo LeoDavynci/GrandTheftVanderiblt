@@ -370,7 +370,7 @@ export const LANDMARKS: Record<string, Override> = {
   "Buttrick Hall": { family: "F1", recipe: "buttrick", levels: 4, confidence: "medium" },
   "Calhoun Hall": { family: "F1", recipe: "calhoun", levels: 4, confidence: "medium" },
   "Garland Hall": { family: "F1", recipe: "garland", levels: 3, confidence: "medium" },
-  "Furman Hall": { family: "F1", recipe: "furman", levels: 4, wall: "limestone", confidence: "low", needsPhoto: false, massing: FURMAN, notes: "Fresh oblique shows the two front turrets and a pale facade." },
+  "Furman Hall": { family: "F1", recipe: "furman", levels: 4, wall: "limestone_rect", confidence: "low", needsPhoto: false, massing: FURMAN, notes: "Fresh oblique shows the two front turrets and a pale facade." },
   "Wilson Hall": { family: "F1", recipe: "wilson-hall", confidence: "low", needsPhoto: true },
   "Neely Auditorium": { family: "F1", recipe: "neely", levels: 2, parts: ["P01", "P11", "P07"], confidence: "low", needsPhoto: true },
   "Historic Old Gym": { family: "F1", recipe: "old-gym", levels: 2, parts: ["P01", "P04", "P23"], confidence: "low", needsPhoto: true, notes: "Fresh oblique shows a low main ridge and the pointed corner turret." },
