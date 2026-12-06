@@ -162,3 +162,35 @@ body.is-drone .u-hud { display: none; }
 .u-keys { position: absolute; left: 18px; bottom: 22px; display: grid; gap: 6px; font-size: 12px; letter-spacing: .08em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
 .u-keyrow { display: flex; align-items: center; gap: 10px; }
 .u-keyrow kbd { font: inherit; font-weight: 600; min-width: 46px; padding: 3px 8px; text-align: center; color: var(--fg); background: var(--panel); border: 1px solid var(--border-soft); border-radius: 8px; backdrop-filter: blur(8px); text-shadow: none; }
+
+/* Touch controls (body.is-touch, set by ui/touch.ts). Stick bottom left, look drag everywhere else, buttons bottom right. */
+.u-touch { display: none; position: absolute; inset: 0; }
+body.is-touch .u-touch { display: block; }
+body.is-touch.is-title .u-touch { display: none; }
+.u-touch * { touch-action: none; -webkit-tap-highlight-color: transparent; }
+.u-tlook { position: absolute; inset: 0; pointer-events: auto; }
+.u-tstick { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); width: 170px; height: 170px; pointer-events: auto; display: grid; place-items: center; }
+.u-tbase { width: 130px; height: 130px; border-radius: 50%; background: var(--panel); border: 1px solid var(--border); display: grid; place-items: center; }
+.u-tknob { width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 255, 255, .35); border: 1px solid rgba(255, 255, 255, .5); }
+.u-tpad { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, 64px); gap: 10px; justify-items: end; }
+.u-tbtn { pointer-events: auto; width: 64px; height: 64px; border-radius: 50%; font: inherit; font-size: 10px; letter-spacing: .12em; color: var(--fg); background: var(--panel); border: 1px solid var(--border); padding: 0; backdrop-filter: blur(10px); }
+.u-tbtn.big { width: 86px; height: 86px; grid-column: 1 / -1; font-size: 12px; background: rgba(255, 255, 255, .2); }
+.u-tbtn.top { position: absolute; top: 18px; right: 70px; width: 40px; height: 40px; font-size: 9px; letter-spacing: 0; }
+.u-tbtn.on { background: rgba(255, 255, 255, .45); }
+
+/* HUD on phones: no keyboard hints, smaller minimap, name text tucked away. */
+body.is-touch .u-fps, body.is-touch .u-keys, body.is-touch .u-hint, body.is-touch .u-credit, body.is-touch .u-mini-sub { display: none; }
+body.is-touch .u-mini-box { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); width: 110px; }
+body.is-touch .u-mini { width: 110px !important; height: 110px !important; }
+body.is-touch .u-mini-name { width: 110px; margin-left: 0; font-size: 10px; }
+body.is-touch .u-top { top: 10px; }
+body.is-touch .u-clock { font-size: 16px; }
+body.is-touch .u-topright { top: 10px; right: max(10px, env(safe-area-inset-right)); }
+body.is-touch .u-toast { right: auto !important; left: 50%; bottom: auto !important; top: 56px; transform: translateX(-50%); max-width: 70vw !important; }
+body.is-touch .u-toast.out { transform: translateX(-50%) translateY(-8px); }
+@media (orientation: landscape) and (max-height: 520px) {
+  body.is-touch .u-mini-box, body.is-touch .u-mini { width: 84px !important; } body.is-touch .u-mini { height: 84px !important; }
+  body.is-touch .u-mini-name { display: none; }
+  .u-tstick { width: 150px; height: 150px; } .u-tbase { width: 112px; height: 112px; } .u-tknob { width: 48px; height: 48px; }
+  .u-tpad { grid-template-columns: repeat(3, 56px); gap: 8px; } .u-tbtn { width: 56px; height: 56px; } .u-tbtn.big { width: 76px; height: 76px; grid-column: auto; grid-row: span 2; }
+}

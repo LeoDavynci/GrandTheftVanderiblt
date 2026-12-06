@@ -56,6 +56,9 @@ export class Input {
   /** Mouse wheel scroll (positive is toward you) since the last call. */
   scroll(): number { const w = this.wheelY; this.wheelY = 0; return w; }
 
+  /** Finger drag from the touch look zone, counted like mouse movement (there is no pointer lock on phones). */
+  addLook(dx: number, dy: number): void { if (this.enabled) { this.dx += dx; this.dy += dy; } }
+
   /** Mouse movement since the last call. */
   look(): { dx: number; dy: number } {
     const r = { dx: this.dx, dy: this.dy };

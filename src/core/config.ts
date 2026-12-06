@@ -277,10 +277,12 @@ export const CONFIG = {
   },
   quality: {
     tiers: {
-      low: { shadowMapMul: 0.5, cascades: 1, lodMul: 0.6, post: false, crowdMul: 0.5, scaling: 1.5 },
-      medium: { shadowMapMul: 1, cascades: 2, lodMul: 0.85, post: true, crowdMul: 0.8, scaling: 1.15 },
-      high: { shadowMapMul: 1, cascades: 2, lodMul: 1, post: true, crowdMul: 1, scaling: 1 },
+      mobile: { shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, crowdMul: 0.4, scaling: 1.5 }, // phones: no shadow pass, no post-process
+      low: { shadowMapMul: 0.5, cascades: 1, shadows: true, lodMul: 0.6, post: false, crowdMul: 0.5, scaling: 1.5 },
+      medium: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 0.85, post: true, crowdMul: 0.8, scaling: 1.15 },
+      high: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 1, post: true, crowdMul: 1, scaling: 1 },
     },
+    adapt: { slowFps: 40, fastFps: 56, slowSec: 2, fastSec: 6, step: 0.25, maxLevel: 3 }, // adaptive resolution (mobile tier): below slowFps for slowSec coarsens a step, above fastFps for fastSec refines one
     lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
   },
   night: {
@@ -349,7 +351,8 @@ export const CONFIG = {
   ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], resolutionRange: [0.25, 1],
     minimapPx: 160, minimapRadiusM: 90, mapZoomMax: 6, mapPxPerM: 0.55, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
     menuTour: { dwellSec: 12, sweepDeg: 110, holdSec: 1.4, fadeSec: 0.9, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds fully black after a jump, fade back in
-    settingsPanelPx: 380 },
+    settingsPanelPx: 380,
+    touch: { deadZone: 0.25, sprintAt: 0.92, lookScale: 1.4 } }, // phone controls: stick dead zone, stick fraction that sprints, drag pixels to mouse pixels
   paths: {
     // Default widths in meters by highway tag, used when OSM has no width tag.
     widths: { motorway: 12, trunk: 10, primary: 9, secondary: 8, tertiary: 7, residential: 6, unclassified: 6, living_street: 5, service: 3.5, pedestrian: 4, footway: 2, path: 1.5, cycleway: 2, track: 3, steps: 2 } as Record<string, number>,

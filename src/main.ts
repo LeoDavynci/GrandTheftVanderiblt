@@ -38,6 +38,7 @@ import { Crowd } from "./systems/crowd";
 import { funSettings, loadSave } from "./core/save";
 import { Hud } from "./ui/hud";
 import { Crosshair } from "./ui/crosshair";
+import { TouchControls } from "./ui/touch";
 import { LoadingScreen } from "./ui/loading";
 import { Menus, type MenuHost } from "./ui/menus";
 import { Backdrop } from "./ui/backdrop";
@@ -72,6 +73,7 @@ new LoadingScreen(game.events);
 const save = loadSave();
 game.add(new AmbientAudio(game.events, save.settings.volume));
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind }));
+new TouchControls(input);
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
 const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events));
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
@@ -118,7 +120,7 @@ const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, (
 if (CONFIG.features.soloModes) game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
 const time = game.add(new TimeOfDay(game.events, save.timeOfDay));
 const tier = resolveTier(save.settings.quality);
-const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierSettings(tier).shadowMapMul, tierSettings(tier).cascades));
+const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierSettings(tier).shadowMapMul, tierSettings(tier).cascades, tierSettings(tier).shadows));
 const weather = game.add(new Weather(scene, lighting));
 if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | null) => weather.setWeather(k) });
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
@@ -130,7 +132,7 @@ const colliders = new Colliders();
 game.add(new SkyTraffic(scene, game.events, save.settings.volume, () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));
 walker.colliders = colliders;
 game.add(new PlayerAudio(game.events, save.settings.volume, () => walker.motion, () => walker.body.position, colliders, () => walker.indoors));
-const quality = new Quality(game.engine, post);
+const quality = game.add(new Quality(game.engine, post));
 quality.apply(tier, save.settings.resolution);
 walker.sensitivityScale = save.settings.sensitivity;
 walker.setFirstPerson(save.settings.firstPerson, true);

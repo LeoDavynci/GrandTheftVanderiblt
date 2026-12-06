@@ -25,7 +25,7 @@ export class Lighting implements System {
   private indoors = false;
 
   /** shadowScale and cascades come from the quality tier and only apply at construction. */
-  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, shadowScale = 1, cascades: number = F.cascadeCount) {
+  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, shadowScale = 1, cascades: number = F.cascadeCount, shadowsOn = true) {
     this.ambient = new HemisphericLight("ambient", new Vector3(0, 1, 0), scene);
     this.ambient.groundColor = new Color3(...L.groundColor);
     this.sun = new DirectionalLight("sun", new Vector3(0, -1, 0), scene);
@@ -56,6 +56,7 @@ export class Lighting implements System {
     sg.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
     sg.transparencyShadow = false;
     this.shadows = sg;
+    this.sun.shadowEnabled = shadowsOn; // off skips the whole shadow pass; the contact blob below still grounds the player
 
     this.dome = new SkyDome(scene);
     scene.fogMode = Scene.FOGMODE_LINEAR;
