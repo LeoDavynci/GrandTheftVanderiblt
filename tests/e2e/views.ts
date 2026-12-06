@@ -46,6 +46,20 @@ function peabodyView(name: string, grid: number, eye: [number, number, number], 
   return { name: `fit-peabody-${name}`, pos: point(eye), target: point(aim) };
 }
 
+
+// Calhoun Hall fit views: center at grid (u -92, w 130), 8 headings at 2.5 m eye height plus 2 birds-eye.
+const CALHOUN_VIEWS: View[] = (() => {
+  const [cx, cz] = gridPoint(5.2, -92, 130);
+  const names = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+  const eye = names.map((n, i): View => {
+    const b = i * 45 * Math.PI / 180;
+    return { name: `fit-calhoun-${n}`, pos: [cx + Math.sin(b) * 52, 2.5, cz + Math.cos(b) * 52], target: [cx, 9, cz] };
+  });
+  return [...eye,
+    { name: "fit-calhoun-bird-top", pos: [cx, 120, cz - 1], target: [cx, 0, cz] },
+    { name: "fit-calhoun-bird-oblique", pos: [cx - 50, 55, cz - 50], target: [cx, 8, cz] }];
+})();
+
 export const VIEWS: View[] = [
   ...commonsViews(),
   peabodyView("wyatt-mall", 6.4, [-786, 442, 3.5], [-845, 442, 12]),
@@ -367,4 +381,5 @@ export const VIEWS: View[] = [
   { name: "fit-fgh-north", pos: [10, 2.5, -285], target: [10, 8, -320] },
   { name: "fit-fgh-court", pos: [-30, 2.5, -345], target: [-35, 8, -375] },
   { name: "fit-fgh-ne-oblique", pos: [70, 40, -280], target: [0, 8, -360] },
+  ...CALHOUN_VIEWS,
 ];
