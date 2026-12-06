@@ -21,7 +21,7 @@ const DEG = Math.PI / 180;
 
 // On-foot player: WASD, shift sprint, space jump, mouse look, third-person camera that does not clip walls.
 /** A web target: where it lands, the wall normal facing us, and whether the surface is a floor. */
-interface WebHit { pt: Vector3; nx: number; nz: number; floor: boolean; wall?: boolean } // wall: pt is still the raw spot, not yet moved up to the roofline
+interface WebHit { pt: Vector3; nx: number; nz: number; floor: boolean; wall?: boolean; aimPoint?: Vector3 } // wall: pt is still the raw spot, not yet moved up to the roofline
 
 export class Walker implements System {
   readonly body: Mesh;
@@ -63,7 +63,7 @@ export class Walker implements System {
   private swingLen = 0;
   private swingTarget = 0;
   private swingShoot = 0; // seconds until the fired web reaches the anchor
-  private scanD: number[] = []; // screen distance of each slot's ray from the center
+  private webBuffer = 0; // time remaining to catch an anchor after a fresh press
   private scan: (WebHit | null)[] = []; // latest result per scan grid slot
   private scanIdx = 0;
   private webCool = 0; // seconds until the next web may be fired
@@ -164,7 +164,7 @@ export class Walker implements System {
   }
 
   update(dt: number): void {
-    if (!this.enabled) { this.stopSwing(); return; }
+    if (!this.enabled) { this.webBuffer = 0; this.stopSwing(); return; }
     if (this.input.pressed("KeyV")) this.firstPerson = !this.firstPerson;
     this.blend = stepBlend(this.blend, this.firstPerson ? 1 : 0, dt, C.blendSec);
     const { dx, dy } = this.input.look();
@@ -330,7 +330,7 @@ export class Walker implements System {
 
   private endFun(): void {
     this.gliding = this.wallRunning = this.swingFly = false;
-    this.chargeT = 0;
+    this.chargeT = this.webBuffer = 0;
     this.stopSwing();
   }
 
@@ -346,7 +346,9 @@ export class Walker implements System {
     this.rPrev = r; this.mousePrev = m;
     const want = fun && this.toy("swing") && (r || m);
     this.webCool = tick(this.webCool, dt);
-    if (want && fire && this.webCool <= 0) this.fireWeb(); // spam: a fresh web replaces whatever we hold
+    if (want && fire) this.webBuffer = FM.swing.inputGrace;
+    else this.webBuffer = want ? tick(this.webBuffer, dt) : 0;
+    if (this.webBuffer > 0 && this.webCool === 0 && this.fireWeb()) this.webBuffer = 0;
     if (this.swinging && !want) { // let go: keep the momentum, boosted, and the air jumps come back
       if (this.swingShoot === 0) {
         const v = swingRelease({ x: this.vx, y: this.vy, z: this.vz });
@@ -395,9 +397,9 @@ export class Walker implements System {
     return this.enabled && this.fun.enabled && this.fun.toys.swing && !this.ride && !this.indoors && this.mode === "walk";
   }
 
-  /** Crosshair state: off when the swing toy is unusable, hit when the screen center has a valid anchor in range. One ray per call. */
+  /** The crosshair lights up for the same assisted anchor the next shot would use. */
   get webAim(): "off" | "miss" | "hit" {
-    return !this.webReady ? "off" : this.webRay() ? "hit" : "miss";
+    return !this.webReady ? "off" : this.webTarget() ? "hit" : "miss";
   }
 
   /**
@@ -445,21 +447,21 @@ export class Walker implements System {
   private settle(w: WebHit): void {
     if (!w.wall) return;
     w.wall = false;
+    w.aimPoint = w.pt;
     const IN = 0.6, top = this.scene.pickWithRay(new Ray(new Vector3(w.pt.x - w.nx * IN, w.pt.y + 200, w.pt.z - w.nz * IN), new Vector3(0, -1, 0), 400), this.solid);
     if (top?.hit && top.pickedPoint && top.pickedPoint.y > w.pt.y) w.pt = new Vector3(w.pt.x, top.pickedPoint.y, w.pt.z);
   }
 
-  /** A few rays per frame through a grid inside the scan window, so every slot is refreshed about every tenth of a second. */
+  /** Spread the grid search across frames to bound the cost of aim assistance. */
   private updateScan(): void {
     const K = FM.swing.scan, n = K.cols * K.rows;
     if (!this.webReady) { this.scan.length = 0; return; }
     const eng = this.scene.getEngine(), hs = eng.getHardwareScalingLevel(), W = eng.getRenderWidth() * hs, H = eng.getRenderHeight() * hs; // picking rays use CSS pixels
-for (let i = 0; i < K.raysPerFrame; i++) {
+    for (let i = 0; i < K.raysPerFrame; i++) {
       const slot = this.scanIdx++ % n, col = slot % K.cols, row = Math.floor(slot / K.cols);
       const u = (col + 0.5) / K.cols - 0.5, v = (row + 0.5) / K.rows - 0.5; // -0.5..0.5 across the window
       const ray = this.scene.createPickingRay(W * (0.5 + u * K.winW), H * (0.5 + v * K.winH), Matrix.Identity(), this.camera);
       this.scan[slot] = this.castWeb(ray.origin, ray.direction);
-      this.scanD[slot] = Math.hypot(u * K.winW, v * K.winH);
     }
   }
 
@@ -484,8 +486,15 @@ for (let i = 0; i < K.raysPerFrame; i++) {
     this.targetFrame = f;
     this.targetMemo = null;
     const c = this.webRay(), list: { w: WebHit; d: number }[] = [];
-    this.scan.forEach((w, i) => { if (w) list.push({ w, d: this.scanD[i] ?? 1 }); });
-    if (c) list.push({ w: c, d: 0 }); // what the center points at wins
+    for (const w of this.scan) {
+      if (!w) continue;
+      const sp = this.project(w.aimPoint ?? w.pt);
+      if (!sp) continue;
+      const dx = sp.x - 0.5, dy = sp.y - 0.5;
+      if (Math.abs(dx) <= FM.swing.scan.winW / 2 && Math.abs(dy) <= FM.swing.scan.winH / 2)
+        list.push({ w, d: Math.hypot(dx, dy) });
+    }
+    if (c) list.unshift({ w: c, d: 0 }); // what the center points at wins
     list.sort((a, b) => a.d - b.d);
     for (const { w } of list) { // the ray picks the object, the marker sits at that object's top
       this.settle(w);

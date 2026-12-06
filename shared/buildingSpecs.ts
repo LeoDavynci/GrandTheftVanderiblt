@@ -12,6 +12,10 @@ import { MAYFIELD_FITS } from "./mayfieldFit";
 import { KISSAM, MOORE, WARREN } from "./warrenMooreFit";
 import { ZEPPOS } from "./zepposFit";
 import { CALHOUN } from "./fitCalhoun";
+import { COLE } from "./fitCole";
+import { TOLMAN } from "./fitTolman";
+import { MCGILL } from "./fitMcGill";
+import { WILSON } from "./fitWilson";
 import { GARLAND } from "./fitGarland";
 
 export type Family = "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7" | "F8" | "F9" | "F10" | "F11";
@@ -35,7 +39,7 @@ export interface BuildingInput {
 // clockwise), w runs 90 degrees clockwise from u. Meters. Heights are above the building base. Fitted from reference photos, see docs/photo-fit.md.
 export type RoofTone = "terracotta" | "slate" | "teal" | "copper" | "bronze" | "sage" | "membrane" | "gravel" | "helipad" | "slateBlue";
 // A flat volume can use an outline. Its roof can rise or fall along u or w from the first coordinate to the last. Solid walls use a tone instead of window bays.
-export interface Volume { u: [number, number]; w: [number, number]; outline?: [number, number][]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; ridgeFlat?: number; ridgeColor?: RoofTone; slopeU?: number; slopeW?: number; solidWall?: "brick" | "stone" | "alumniBrick" | "towerConcrete" | "garlandPanel" | "garlandGlass"; parapet?: boolean; coping?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; gableGlazing?: number; bands?: number[]; brickDiaper?: boolean; facade?: string; groundFacade?: string; floors?: number; bayWidth?: number }
+export interface Volume { u: [number, number]; w: [number, number]; outline?: [number, number][]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; fittedGableFront?: true; ridgeFlat?: number; ridgeColor?: RoofTone; slopeU?: number; slopeW?: number; solidWall?: "brick" | "stone" | "alumniBrick" | "towerConcrete" | "garlandPanel" | "garlandGlass"; parapet?: boolean; coping?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; gableGlazing?: number; glazedHip?: true; bands?: number[]; brickDiaper?: boolean; facade?: string; groundFacade?: string; floors?: number; bayWidth?: number }
 // Plain box on the grid (patio, low wall, chimney). y0 is the base above the building base, h the height.
 // turn rotates the box clockwise by degrees about its center, relative to the building grid.
 // tone picks a config color (default light stone). cap adds a 0.15 m stone cap on top of a ground slab (no y0). Ground slabs follow the terrain.
@@ -50,7 +54,7 @@ export interface Stair { u: number; w: number; width: number; flip?: boolean; ax
 // Canopy thickness gives an overhead cover a sloping underside.
 export interface Ramp { u: [number, number]; w: [number, number]; y: [number, number]; axis?: "u" | "w"; rails?: boolean; tone?: SlabTone; foundation?: true; canopyThickness?: number }
 // Paving follows terrain unless y sets the deck elevation above the building base.
-export type PavementTone = "paving" | "plaza" | "patio" | "cobble2" | "flagstone" | "promenade" | "promenadeBorder" | "terraceBrick";
+export type PavementTone = "deck" | "white" | "paving" | "plaza" | "patio" | "cobble2" | "flagstone" | "promenade" | "promenadeBorder" | "terraceBrick";
 export type Pavement = { points: [number, number][] } & (
   { y?: number; tone: PavementTone; foundation?: never } |
   { y: number; tone: "lawn" | "patio" | "paving"; foundation: true }
@@ -58,10 +62,10 @@ export type Pavement = { points: [number, number][] } & (
 export interface ArchDoor { u: number; w: number; y: number; width: number; height: number; rise: number }
 // A fitted entrance lies on a wall and faces +u unless an axis or flip is supplied. Its y is the threshold above the building base.
 export interface DoorTravel { u: number; w: number; y: number; turn: number; prompt: string }
-export interface FittedDoor { u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; pointed?: boolean; glazed?: boolean; storefront?: true; fanlight?: true; iron?: boolean; hood?: boolean; visual?: false; travel?: DoorTravel }
+export interface FittedDoor { paint?: "green"; u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; pointed?: boolean; glazed?: boolean; storefront?: true; fanlight?: true; iron?: boolean; hood?: boolean; visual?: false; travel?: DoorTravel }
 // Width and height include the masonry surround. Depth projects a bay from the wall.
 export type RothschildWindowProfile = "sash" | "oriel" | "tracery";
-export interface FeatureWindow { u: number; w: number; turn?: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean; clearGlass?: boolean; round?: boolean }
+export interface FeatureWindow { transomFraction?: number; u: number; w: number; turn?: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean; clearGlass?: boolean; round?: boolean }
 export interface VaultSection { width: number; spring: number; height: number; round?: true }
 export interface PassageRecess { u: number; side: -1 | 1; depth: number; width: number; height: number; rise: number }
 export interface CoveredPassage {
@@ -481,12 +485,15 @@ export const LANDMARKS: Record<string, Override> = {
   "Rothschild College": { family: "F1", recipe: "rothschild", wall: "brick_rothschild", levels: 4, needsPhoto: true },
   "Oliver C. Carmichael College": { family: "F1", recipe: "carmichael", levels: 5, wall: "brick_rothschild", parts: ["P05", "P31"], needsPhoto: true, massing: CARMICHAEL },
   "Benson Science Hall": { family: "F1", recipe: "benson", levels: 3, roof: "mansard", parapet: false, parts: ["P01", "P05", "P06", "P21", "P34"], confidence: "high" },
+  "Cole Hall": { family: "F1", recipe: "cole-hall", levels: 3, wall: "brick_alumni_lawn", trim: "limestone", roof: "gable", parts: [], confidence: "medium", needsPhoto: true, massing: COLE },
+  "Tolman Hall": { family: "F1", recipe: "tolman-hall", levels: 3, wall: "brick_alumni_lawn", trim: "limestone", roof: "gable", parts: [], confidence: "medium", needsPhoto: true, massing: TOLMAN },
+  "McGill Hall": { family: "F1", recipe: "mcgill-hall", levels: 3, wall: "brick_alumni_lawn", trim: "limestone", roof: "gable", parts: [], confidence: "medium", needsPhoto: true, massing: MCGILL },
   "Alumni Hall": { family: "F1", recipe: "alumni-hall", levels: 4, wall: "brick_rect", parts: ["P01", "P04", "P05", "P31"], confidence: "medium", needsPhoto: false, massing: ALUMNI },
   "Buttrick Hall": { family: "F1", recipe: "buttrick", levels: 4, wall: "brick_buttrick", confidence: "medium", needsPhoto: false, massing: BUTTRICK },
   "Calhoun Hall": { family: "F1", recipe: "calhoun", levels: 4, wall: "brick_calhoun", confidence: "medium", needsPhoto: false, massing: CALHOUN },
   "Garland Hall": { family: "F1", recipe: "garland", levels: 3, wall: "brick_rect", confidence: "medium", needsPhoto: false, massing: GARLAND },
   "Furman Hall": { family: "F1", recipe: "furman", levels: 4, wall: "limestone_rect", confidence: "low", needsPhoto: false, massing: FURMAN, notes: "Fresh oblique shows the two front turrets and a pale facade." },
-  "Wilson Hall": { family: "F1", recipe: "wilson-hall", confidence: "low", needsPhoto: true },
+  "Wilson Hall": { family: "F1", recipe: "wilson-hall", levels: 5, wall: "brick_wilson_windows", trim: "limestone", roof: "flat", parts: [], confidence: "medium", needsPhoto: true, massing: WILSON },
   "Neely Auditorium": { family: "F1", recipe: "neely", levels: 2, parts: ["P01", "P11", "P07"], confidence: "low", needsPhoto: true },
   "Historic Old Gym": { family: "F1", recipe: "old-gym", levels: 2, parts: ["P01", "P04", "P23"], confidence: "low", needsPhoto: true, notes: "Fresh oblique shows a low main ridge and the pointed corner turret." },
   "Vaughn House": { family: "F1", recipe: "vaughn-house", levels: 2, roof: "gable", parapet: false, parts: ["P03", "P21", "P34", "P31"], confidence: "medium" },
@@ -514,7 +521,7 @@ export const LANDMARKS: Record<string, Override> = {
   "West House": { family: "F2", recipe: "peabody-dorm", levels: 4, floorHeight: 4.35, wall: "brick_peabody", confidence: "medium", needsPhoto: false },
   "Commons Center": { family: "F2", recipe: "commons-center", levels: 3, floorHeight: 5.75, parts: ["P07", "P30", "P31"], wall: "brick_peabody", confidence: "medium", needsPhoto: true },
   "Rand Hall": { family: "F4", recipe: "rand", levels: 3, wall: "brick_rect", confidence: "medium", needsPhoto: true },
-  "Sarratt Student Center": { family: "F4", recipe: "sarratt", levels: 3, confidence: "medium" },
+  "Sarratt Student Center": { family: "F4", recipe: "sarratt", levels: 3, wall: "brick_warm", confidence: "medium", needsPhoto: true },
   "Featheringill / Jacobs Hall": { family: "F3", recipe: "featheringill", levels: 3, wall: "brick_fgh", confidence: "medium", needsPhoto: false, massing: FEATHERINGILL }, // Commons photos: red brick, grouped punched windows with stone sills, arched ground floor
   "Owen Graduate School of Management": { family: "F4", recipe: "owen", levels: 3, parts: ["P01", "P14", "P30", "P32"], confidence: "medium" },
   "Jean & Alexander Heard Library": { family: "F3", recipe: "central-library", levels: 4, parapet: true, confidence: "medium", notes: "Parapet stepped. Check the photo is this building." },

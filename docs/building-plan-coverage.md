@@ -6,20 +6,20 @@ Every one of the 1117 OSM buildings has a spec. Buildings missing a spec: 0.
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 26 |
+| Existing landmark massing | 30 |
 | Individually reviewed LiDAR drafts | 56 |
-| Automatic LiDAR fit | 747 |
+| Automatic LiDAR fit | 743 |
 | OSM footprint fallback | 288 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
 | Family | Count |
 |---|---|
-| F1 | 19 |
+| F1 | 22 |
 | F10 | 65 |
 | F11 | 13 |
 | F2 | 41 |
-| F3 | 98 |
+| F3 | 95 |
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 35 |
@@ -29,12 +29,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 77 |
+| landmark | 80 |
 | name | 225 |
 | type | 65 |
-| zone | 750 |
+| zone | 747 |
 
-Landmark recipes: 77. Buildings flagged needsPhoto: 250.
+Landmark recipes: 80. Buildings flagged needsPhoto: 254.
 
 ## Largest named footprint fallbacks
 
@@ -83,6 +83,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Children's Hospital at Vanderbilt | way/370044426 | F6 | family default |
 | Children's Hospital Outpatient Clinics | way/370044425 | F6 | family default |
 | Chuy's | way/575898137 | F9 | family default |
+| Cole Hall | way/207111375 | F1 | cole-hall |
 | Commons Center | way/370608816 | F2 | commons-center |
 | Cornerstone Financial Credit Union | way/544397702 | F9 | family default |
 | Crawford House | way/544597175 | F2 | peabody-dorm |
@@ -122,6 +123,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Martin's Bar-B-Que Joint | way/347331057 | F9 | family default |
 | Massey Performing Arts Center | way/543948932 | F9 | family default |
 | Mayborn Building | way/370608830 | F2 | mayborn |
+| McGill Hall | way/207111363 | F1 | mcgill-hall |
 | Medical Arts | way/370611108 | F6 | family default |
 | Medical Center East North Tower | way/370608822 | F6 | med-center-tower |
 | Medical Center East South Tower | way/370608823 | F6 | med-center-tower |
@@ -148,6 +150,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Robinson Research Building | way/370611113 | F6 | family default |
 | Rothschild College | relation/14057334#0 | F1 | rothschild |
 | Rothschild College | relation/14057334#1 | F1 | rothschild |
+| Sarratt Student Center | way/1465205624 | F4 | sarratt |
 | Scarritt-Bennett Center | way/558056302 | F5 | scarritt |
 | South Garage | way/370044424 | F6 | family default |
 | St. Albert's Hall | way/544053311 | F11 | family default |
@@ -161,6 +164,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | The Moore Building | way/1115328363 | F9 | family default |
 | The Upper Room | way/766475989 | F11 | family default |
 | The Vanderbilt Clinic | relation/14747568 | F6 | family default |
+| Tolman Hall | way/207111369 | F1 | tolman-hall |
 | United States Post Office | way/544397693 | F9 | family default |
 | Universal Music Publishing Group Nashville | way/450607590 | F9 | family default |
 | University Catholic | way/543962488 | F11 | family default |

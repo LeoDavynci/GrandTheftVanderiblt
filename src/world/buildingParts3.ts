@@ -31,7 +31,7 @@ function frame(plan: GablePlan, back: boolean) {
 }
 
 /** Door set into the front wall, slabs slightly proud of the facade. sill is the door threshold above baseY. Centered unless a house. */
-export function addEntranceDoor(m: MeshData, plan: GablePlan, family: string | undefined, baseY: number, sill: number, wallH: number, seed: string, size?: { width: number; height: number; glazed?: boolean; storefront?: boolean }): void {
+export function addEntranceDoor(m: MeshData, plan: GablePlan, family: string | undefined, baseY: number, sill: number, wallH: number, seed: string, size?: { width: number; height: number; paint?: BuildingEntrance["paint"]; glazed?: boolean; storefront?: boolean }): void {
   const k = K.door, style = size?.glazed ? "glass" : doorStyle(family);
   const { box, width } = frame(plan, false);
   const y = baseY + sill, avail = wallH - sill;
@@ -62,7 +62,7 @@ export function addEntranceDoor(m: MeshData, plan: GablePlan, family: string | u
     const sw = k.surround;
     for (const s of [-1, 1]) box(m, e, p, o + s * (dw / 2 + sw / 2), sw, y, dh + k.lintel * 0.5, stone);
     box(m, e, p, o, dw + sw * 2, y + dh, k.lintel, stone);
-    for (const s of [-1, 1]) box(m, e, p * 0.5, o + s * dw / 4, dw / 2 - 0.03, y, dh, CONFIG.entrances.wood);
+    for (const s of [-1, 1]) box(m, e, p * 0.5, o + s * dw / 4, dw / 2 - 0.03, y, dh, size?.paint ? CONFIG.entrances[size.paint] : CONFIG.entrances.wood);
   } else if (style === "glass") {
     box(m, e, p * 0.7, o, dw + 0.2, y, dh + 0.15, K.steel);
     for (const s of [-1, 1]) box(m, e, p, o + s * dw / 4, dw / 2 - 0.1, y + 0.05, dh - 0.1, K.glass);
@@ -99,7 +99,7 @@ export function addSitedEntranceDoor(mesh: MeshData, door: BuildingEntrance, fam
   face(door.width + trim * 2, door.height + trim, projection, stone);
   const { fanlight } = door;
   face(door.width, door.height, projection + leafOffset,
-    door.iron ? CONFIG.landmarkParts2.dark : fanlight ? CONFIG.massing.tones.white : K.wood);
+    door.iron ? CONFIG.landmarkParts2.dark : fanlight ? CONFIG.massing.tones.white : door.paint ? CONFIG.entrances[door.paint] : K.wood);
   const { box } = frame(doorPlan(door), false);
   const { door: detail } = CONFIG.massing.collegiate;
   const depth = projection + leafOffset;

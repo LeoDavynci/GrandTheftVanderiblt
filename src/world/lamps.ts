@@ -1,3 +1,4 @@
+import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { Color3, DynamicTexture, Mesh, MeshBuilder, Scene, StandardMaterial, VertexBuffer, Constants } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
@@ -55,7 +56,7 @@ function levels(scene: Scene, kind: "pole" | "head"): Mesh[] {
 export function allLamps(paths: readonly PathJson[]): LampPoint[] {
   const out: LampPoint[] = [];
   paths.forEach((p, i) => {
-    if (p.area || !L.kinds.includes(p.kind)) return;
+    if (p.area || isPeabodyBridgeWay(p.id) || !L.kinds.includes(p.kind)) return;
     out.push(...lampPoints(p.points, L.spacing, p.width / 2 + L.sideGap, i % 2 === 0));
   });
   return out;

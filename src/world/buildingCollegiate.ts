@@ -11,7 +11,7 @@ const C = M.collegiate;
 const S = M.tones;
 const K = M.masonry;
 
-export interface WindowFace { x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; clearGlass?: boolean; round?: boolean }
+export interface WindowFace { transomFraction?: number; x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; clearGlass?: boolean; round?: boolean }
 
 export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const { x, z, y, nx, nz, width, height } = w;
@@ -80,6 +80,8 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
       panel(0, y + trim + straight * 0.54, span, straight * 0.18, gridDepth + k.reveal, roth.spandrel);
     }
     if (!arch) panel(0, y - k.reveal, width + trim * 0.6, k.mullion, depth + 3 * k.reveal, S.stone);
+  } else if (w.transomFraction !== undefined) {
+    panel(0, y + height * w.transomFraction, span, k.mullion, depth + 3 * k.reveal, S.stone);
   } else {
     for (let row = 1; row < rows; row++) panel(0, y + (height - arch) * row / rows, span, k.mullion, depth + 3 * k.reveal, S.stone);
   }
@@ -97,7 +99,7 @@ export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number)
   const [x, z] = gridPoint(grid, w.u, w.w), sign = w.flip ? -1 : 1;
   const normalGrid = grid + (w.turn ?? 0);
   const [nx, nz] = w.axis === "w" ? gridPoint(normalGrid, 0, sign) : gridPoint(normalGrid, sign, 0);
-  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, lancets: w.lancets, round: w.round, clearGlass: w.clearGlass };
+  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, transomFraction: w.transomFraction, lancets: w.lancets, round: w.round, clearGlass: w.clearGlass };
 }
 export function towerWindows(ring: Pt[], base: number): WindowFace[] {
   const windows: WindowFace[] = [];

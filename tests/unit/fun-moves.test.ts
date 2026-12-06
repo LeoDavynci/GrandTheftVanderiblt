@@ -49,6 +49,18 @@ describe("funMoves", () => {
     const inside = { x: 1, y: 5, z: 1 }, v = { x: 1, y: -9, z: 2 };
     expect(ropeConstrain(inside, v, a, 8)).toEqual({ p: inside, v });
   });
+  it("keeps the reel's upward pull when releasing a taut web", () => {
+    const anchor = { x: 0, y: 10, z: 0 };
+    const step = swingStep({ x: 0, y: 0, z: 0 }, { x: 4, y: 0, z: 0 }, anchor, 10, 6, { x: 0, z: 0 }, 1 / 60);
+    const release = swingRelease(step.v);
+    expect(release.y).toBeGreaterThanOrEqual(FM.swing.reelSpeed);
+    expect(release.x).toBeGreaterThan(0);
+  });
+  it("softens a late release while preserving forward momentum", () => {
+    const released = swingRelease({ x: 12, y: -18, z: 0 });
+    expect(released.y).toBe(-FM.swing.releaseMaxDescent);
+    expect(released.x).toBeCloseTo(12 * FM.swing.releaseBoost);
+  });
   it("anchor filter rejects low, far, and floor-like hits", () => {
     const h = FM.swing.minAnchorHeightAboveFeet;
     expect(swingAnchorOk(h + 1, 0, 0, 10)).toBe(true);
