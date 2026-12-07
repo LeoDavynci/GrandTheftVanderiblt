@@ -1,4 +1,4 @@
-import { CascadedShadowGenerator, Color3, DirectionalLight, DynamicTexture, HemisphericLight, Mesh, MeshBuilder, type AbstractMesh, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
+import { CascadedShadowGenerator, Color3, DirectionalLight, DynamicTexture, HemisphericLight, Matrix, Mesh, MeshBuilder, RenderTargetTexture, type AbstractMesh, type Camera, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { isShadowCaster, isShadowReceiver } from "./shadowRules";
@@ -9,7 +9,7 @@ import type { TimeOfDay } from "./timeOfDay";
 
 const L = CONFIG.lighting;
 const F = CONFIG.shadowFx;
-const REFRESH_SEC = 0; // every frame: the sun direction drives shadows, and stepping it twice a second made them jump
+const CACHE_LIGHT_DOT = Math.cos(F.cacheLightAngleDeg * Math.PI / 180);
 
 // Sun and moon by time of day, ambient fill, sky and fog color, and a shadow map that follows the player.
 export class Lighting implements System {
@@ -18,7 +18,10 @@ export class Lighting implements System {
   private shadows: ShadowGenerator;
   private cascaded = false;
   private blob: Mesh;
-  private since = REFRESH_SEC;
+  private shadowCache = {
+    camera: null as Camera | null, view: Matrix.Zero(), projection: Matrix.Zero(), focus: Vector3.Zero(), light: Vector3.Zero(),
+    dirty: true, refreshAt: 0, settleAt: 0, gameTime: -1,
+  };
   private dome: SkyDome;
   private elapsed = 0;
   private wx: WeatherEffects = NEUTRAL_EFFECTS;
@@ -43,7 +46,7 @@ export class Lighting implements System {
       c.lambda = F.cascadeLambda;
       c.shadowMaxZ = F.cascadeDistance;
       c.stabilizeCascades = true; // stops shimmer when the camera turns
-      c.bias = F.cascadeBias;
+      c.bias = F.cascadeBias / shadowScale; // Coarser shadow maps need more depth bias to prevent self-shadowing stripes.
       c.normalBias = F.cascadeNormalBias;
       sg = c;
       this.cascaded = true;
@@ -53,7 +56,7 @@ export class Lighting implements System {
       sg.normalBias = L.normalBias;
     }
     sg.usePercentageCloserFiltering = true;
-    sg.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
+    sg.filteringQuality = ShadowGenerator.QUALITY_LOW; // The 1x1 PCF kernel keeps cast shadow edges crisp.
     sg.transparencyShadow = false;
     this.shadows = sg;
     this.sun.shadowEnabled = shadowsOn; // off skips the whole shadow pass; the contact blob below still grounds the player
@@ -65,6 +68,7 @@ export class Lighting implements System {
     scene.meshes.forEach((m) => this.register(m));
     // Merged meshes are renamed after creation, so read the name on the next frame.
     scene.onNewMeshAddedObservable.add((m) => scene.onBeforeRenderObservable.addOnce(() => { if (!m.isDisposed()) this.register(m); }));
+    if (this.cascaded && shadowsOn) scene.onBeforeCameraRenderObservable.add((camera) => this.refreshCascades(camera));
     this.blob = this.makeBlob();
     this.apply();
   }
@@ -73,9 +77,43 @@ export class Lighting implements System {
   private register(m: AbstractMesh): void {
     if (isShadowCaster(m.name)) {
       this.shadows.addShadowCaster(m as Mesh);
-      m.onDisposeObservable.addOnce(() => this.shadows.removeShadowCaster(m as Mesh));
+      this.shadowCache.dirty = true;
+      m.onDisposeObservable.addOnce(() => {
+        this.shadows.removeShadowCaster(m as Mesh);
+        this.shadowCache.dirty = true;
+      });
     }
     if (isShadowReceiver(m.name)) m.receiveShadows = true;
+  }
+
+  private refreshCascades(camera: Camera): void {
+    if (this.indoors || !this.sun.shadowEnabled || !this.scene.shadowsEnabled) return;
+    const map = this.shadows.getShadowMap();
+    if (!map) return;
+    const cache = this.shadowCache;
+    if (map.refreshRate !== RenderTargetTexture.REFRESHRATE_RENDER_ONCE) {
+      map.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
+      cache.dirty = true;
+    }
+    const now = performance.now() / 1000;
+    const view = camera.getViewMatrix(), projection = camera.getProjectionMatrix(), focus = this.focus();
+    const moved = camera !== cache.camera || !view.equalsWithEpsilon(cache.view, F.cacheMotionEpsilon)
+      || !projection.equals(cache.projection) || !focus.equalsWithEpsilon(cache.focus, F.cacheMotionEpsilon);
+    // Tree and prop instances may refill on the next tick after the camera stops.
+    if (moved) cache.settleAt = this.elapsed + CONFIG.props.refillSec;
+    const settling = this.elapsed < cache.settleAt && this.elapsed !== cache.gameTime;
+    const lightMoved = Vector3.Dot(this.sun.direction, cache.light) < CACHE_LIGHT_DOT;
+    if (!cache.dirty && !moved && !settling && !lightMoved && now < cache.refreshAt) return;
+
+    cache.camera = camera;
+    cache.view.copyFrom(view);
+    cache.projection.copyFrom(projection);
+    cache.focus.copyFrom(focus);
+    cache.light.copyFrom(this.sun.direction);
+    cache.gameTime = this.elapsed;
+    cache.refreshAt = now + F.cacheSec;
+    cache.dirty = false;
+    map.resetRefreshCounter();
   }
 
   /** Soft dark disc under the player, a cheap contact shadow that the shadow map is too coarse to give. */
@@ -118,6 +156,7 @@ export class Lighting implements System {
       this.ambient.diffuse.set(i.ambientColor[0], i.ambientColor[1], i.ambientColor[2]);
       this.ambient.groundColor.set(i.groundColor[0], i.groundColor[1], i.groundColor[2]);
     } else {
+      this.shadowCache.dirty = true;
       this.scene.fogMode = Scene.FOGMODE_LINEAR;
       this.ambient.groundColor.set(L.groundColor[0], L.groundColor[1], L.groundColor[2]);
       this.apply();
@@ -172,10 +211,11 @@ export class Lighting implements System {
     this.blob.position.set(f.x, f.y - CONFIG.student.height / 2 + 0.03, f.z);
     if (this.indoors) return;
     this.dome.setTime((this.elapsed += dt) % 100000); // wrapped so float precision holds in long sessions
-    if (this.cascaded) { if ((this.since += dt) >= REFRESH_SEC) { this.since = 0; this.apply(); } return; } // cascades follow the camera on their own
-    const snap = (L.shadowHalfExtent * 2) / L.shadowMapSize * 8;
-    const c = new Vector3(Math.round(f.x / snap) * snap, f.y, Math.round(f.z / snap) * snap);
-    this.sun.position = c.subtract(this.sun.direction.scale(L.sunDistance));
-    if ((this.since += dt) >= REFRESH_SEC) { this.since = 0; this.apply(); }
+    if (!this.cascaded) {
+      const snap = (L.shadowHalfExtent * 2) / L.shadowMapSize * 8;
+      const c = new Vector3(Math.round(f.x / snap) * snap, f.y, Math.round(f.z / snap) * snap);
+      this.sun.position = c.subtract(this.sun.direction.scale(L.sunDistance));
+    }
+    this.apply();
   }
 }

@@ -1,3 +1,4 @@
+import { distanceToPeabodyBridge } from "./peabodyBridgeLayout";
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
 import type { System } from "../core/game";
 import { CONFIG } from "../core/config";
@@ -17,7 +18,7 @@ export interface TreesJson {
 type HeightAt = (x: number, z: number) => number;
 
 const TRUNK: [number, number, number] = [0.36, 0.28, 0.22];
-const LEAF: [number, number, number][] = [[0.2, 0.5, 0.18], [0.24, 0.55, 0.2], [0.18, 0.45, 0.17], [0.27, 0.55, 0.18]]; // color variants, kept close in red so tinting does not turn trunks red
+export const LEAF: [number, number, number][] = [[0.2, 0.5, 0.18], [0.24, 0.55, 0.2], [0.18, 0.45, 0.17], [0.27, 0.55, 0.18]]; // color variants, kept close in red so tinting does not turn trunks red
 const CONIFER: [number, number, number] = [0.1, 0.34, 0.17];
 // Instance color multipliers relative to LEAF[0] (spring light, deep dark) picked by deterministic hash. Autumn colors are separate meshes.
 const SPECIAL: [number, number, number][] = [[1.25, 1.2, 1.1], [0.7, 0.75, 0.8]];
@@ -136,9 +137,9 @@ export function barkClumpScale(x: number, y: number, z: number, trunkHeight: num
 }
 
 /** A crown is a set of camera-facing clumps, with the radius in color alpha and offsets in UV. */
-function billboardCrown(scene: Scene, seed: number, leaf: Rgb, shape: TreeShape, volume: CrownVolume, detailed: boolean): Mesh {
+function billboardCrown(scene: Scene, seed: number, leaf: Rgb, shape: TreeShape, volume: CrownVolume, detailed: boolean, clumps?: number): Mesh {
   const K = CONFIG.trees.clumps;
-  const n = detailed ? K.near : K.mid;
+  const n = clumps ?? (detailed ? K.near : K.mid);
   const { uvTilePadding, variants } = K.atlas;
   const pos: number[] = [], col: number[] = [], nor: number[] = [], idx: number[] = [], uv: number[] = [];
   const { vertices, indices } = bundleCard(detailed);
@@ -351,6 +352,21 @@ export function treeLevels(scene: Scene, mat: StandardMaterial, variant: Variant
   ];
 }
 
+/** Shrubs wear the tree foliage: leaf clump cards around a solid core (the cards shrink away right beside the camera), unit sized and white so instance color tints them. */
+export function shrubLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
+  const S = CONFIG.ground.cover.shrubs;
+  const shape: TreeShape = { w: 1, trunkH: 0, lobes: [[0, 0.4, 0, 0.5, 0.38]] };
+  const volume = crownVolume(shape), white: Rgb = [1, 1, 1];
+  const core = () => {
+    const m = solidCrown(scene, shape, volume, CONFIG.trees.proxy.farSubdivisions, S.seed, white);
+    m.scaling.setAll(S.coreScale); m.position.y = volume.center[1] * (1 - S.coreScale); m.bakeCurrentTransformIntoVertices();
+    return m;
+  };
+  const near = [core(), billboardCrown(scene, S.seed, white, shape, volume, false, S.clumps)];
+  const far = solidCrown(scene, shape, volume, CONFIG.trees.proxy.farSubdivisions, S.seed, white, true);
+  return [merged(near, "street_shrub_0_", mat, near[1]), merged([far], "street_shrub_1_", mat, far)];
+}
+
 function benchLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
   const box = (w: number, h: number, d: number, y: number, z: number) => {
     const b = MeshBuilder.CreateBox("b", { width: w, height: h, depth: d }, scene);
@@ -380,6 +396,13 @@ export function treeVariant(t: { x: number; z: number; genus?: string }): Varian
   if (CONFIG.trees.evergreenGenera.includes(t.genus ?? "")) return "green";
   const q = hash(t.x * 0.731 + t.z * 1.377), A = CONFIG.trees.autumnFrac;
   return q >= A ? "green" : q < A / 4 ? "yellow" : q < A / 2 ? "gold" : q < (3 * A) / 4 ? "orange" : "red";
+}
+/** Pure: the crown color of a broadleaf tree, for its falling leaves. */
+export function leafColor(t: { x: number; z: number; genus?: string }): Rgb {
+  const v = treeVariant(t);
+  if (v !== "green") return AUTUMN[v];
+  const dark = CONFIG.trees.evergreenGenera.includes(t.genus ?? "") ? SPECIAL[1]! : [1, 1, 1];
+  return [LEAF[0]![0] * dark[0]!, LEAF[0]![1] * dark[1]!, LEAF[0]![2] * dark[2]!];
 }
 /** Pure: tall narrow crowns are conifers (aspect = height over crown radius). */
 export function treeSpecies(t: TreesJson["trees"][number]): Species {
@@ -421,7 +444,7 @@ export function treeLodDistances(lodMul: number): [number, number, number] {
   return [detail * lodMul, singleCrown * lodMul, limit * lodMul];
 }
 
-export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, colliders?: Colliders): Promise<System | null> {
+export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, colliders?: Colliders, shadowsOn = true): Promise<System | null> {
   let data: TreesJson;
   try {
     const res = await fetch("/world/trees.json");
@@ -433,8 +456,13 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   }
   let footprints: [number, number][][] = [];
   try { footprints = ((await (await fetch("/world/buildings.json")).json()) as { footprint: [number, number][] }[]).map((b) => b.footprint); } catch { /* optional, trees then ignore buildings */ }
-  // Conifers are not placed at all. Surveyed (genus) trees may overhang walls, only a trunk inside a footprint hides one.
-  data = { trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && !inTreeClearing(t.x, t.z) && treeSpecies(t) === "broad" && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)).concat(plantedTrees()), benches: data.benches.filter((b) => inPlayZone(b.x, b.z)) }; // nothing is built outside the play zone
+  // Conifers are omitted. Surveyed trees can overhang walls if their trunks are outside the footprint.
+  data = {
+    trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !inTreeClearing(t.x, t.z)
+      && distanceToPeabodyBridge(t.x, t.z) > CONFIG.peabodyBridge.vegetationClearance
+      && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)).concat(plantedTrees()),
+    benches: data.benches.filter((b) => inPlayZone(b.x, b.z)),
+  };
   const CC = CONFIG.colliders;
   const benchGround = ({ x, z, lift }: TreesJson["benches"][number]): number =>
     heightAt && lift !== undefined ? terrainSurfaceAt(heightAt, x, z) + lift : heightAt?.(x, z) ?? 0;
@@ -454,7 +482,14 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     if (!list.length) continue;
     const { matrices, colors } = treeInstances(list, heightAt, species, variant);
     const levels = species === "conifer" ? coniferLevels(scene, mat) : treeLevels(scene, mat, variant, variant === "green" ? "g" + si : variant + "_" + si, si);
-    sets.push(new InstanceSet(scene, levels, matrices, colors, opts));
+    const shadowLevels = shadowsOn ? levels.slice(0, -1).map((level) => {
+      const proxy = levels.at(-1)!.clone(`treeShadow_${level.name}`);
+      proxy.makeGeometryUnique(); // Thin-instance buffers belong to the geometry and each LOD has its own instances.
+      proxy.material = benchMat;
+      proxy.layerMask = 0; // Only the explicit shadow render list can see this mesh.
+      return proxy;
+    }) : [];
+    sets.push(new InstanceSet(scene, levels, matrices, colors, opts, shadowLevels));
   }
   if (data.benches.length) {
     const m = new Float32Array(data.benches.length * 16), c = new Float32Array(data.benches.length * 4).fill(1);

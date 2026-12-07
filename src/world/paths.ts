@@ -1,4 +1,7 @@
+import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { brickWalkTexture, speckleTexture } from "./groundTextures";
+import { areaMesh, featherMesh, type GroundArea } from "./groundCover";
+import { lawnDirtNoise, lawnTint } from "./terrainMath";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CARMICHAEL_PROMENADE_END, CARMICHAEL_PROMENADE_SIDEWALK } from "../../shared/carmichaelFit";
 import { KISSAM_GRID } from "../../shared/kissamFrontFit";
@@ -36,6 +39,19 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
   if (path.id === "way/1120485797" && path.kind === "road") return [];
   const kissam = (u: number, w: number): Pt => gridPoint(KISSAM_GRID, u, w);
   switch (path.id) {
+    // The elevated MRB gallery supplies the remaining paved surface through the building.
+    case "way/203006128":
+      return path.kind === "sidewalk" && path.points.length === 9
+        ? [{ ...path, points: path.points.slice(0, 6) }] : [path];
+    // The center spur is paved by Cole's brick forecourt. Its two diagonal walks meet the side edges.
+    case "way/1053160433":
+      return path.kind === "sidewalk" ? [] : [path];
+    case "way/1053160431":
+    case "way/1053160432": {
+      if (path.kind !== "sidewalk" || path.points.length !== 2) return [path];
+      const edge = path.id === "way/1053160431" ? gridPoint(58.4, -205.95, 92.75) : gridPoint(58.4, -206.8, 87.95);
+      return [{ ...path, points: [path.points[0]!, edge] }];
+    }
     // End the mapped Kissam walk strokes at the fitted paving so they do not cut across the stairs or beds.
     case "way/351759892":
       return [
@@ -110,7 +126,7 @@ function indexByChunk(data: PathJson[]): Map<string, Item[]> {
 
 // One mesh per chunk with per-vertex colors, plus a brick mesh where present. Curbs run along road edges.
 // shortcut: flat y offsets, curbs are raised flat strips with no vertical face; heightAt drapes on terrain.
-function buildChunkMeshes(scene: Scene, items: Item[], cx: number, cz: number, mat: StandardMaterial, brickMat: StandardMaterial, heightAt?: HeightAt): Mesh[] {
+function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx: number, cz: number, mat: StandardMaterial, brickMat: StandardMaterial, heightAt?: HeightAt): Mesh[] {
   const d: MeshData = { positions: [], indices: [] };
   const brick: MeshData = { positions: [], indices: [] };
   const colors: number[] = [];
@@ -126,6 +142,18 @@ function buildChunkMeshes(scene: Scene, items: Item[], cx: number, cz: number, m
     if (st) addColors(st.mesh, st.colors);
     return !!st;
   };
+  const cover = CONFIG.ground.cover;
+  const lawn = (x: number, z: number): [number, number, number] => {
+    const tint = lawnTint(x, z, 1, lawnDirtNoise(x, z));
+    return [0, 1, 2].map((i) => CONFIG.terrain.color[i]! * tint[i]!) as [number, number, number];
+  };
+  for (const a of ground) {
+    const color = cover.colors[a.kind] ?? [1, 0, 1];
+    flat(areaMesh(a.rings, cover.y, cover.maxEdge, heightAt), color);
+    if (!cover.soft.includes(a.kind)) continue;
+    const band = featherMesh(a.rings, cover.y - 0.005, cover.feather, cover.maxEdge, [...color, 1], (x, z) => [...lawn(x, z), 1], heightAt);
+    addColors(band, band.colors);
+  }
   const roads: RoadRef[] = [];
   const foot: Pt[][] = [];
   for (const p of items) {
@@ -198,10 +226,25 @@ export async function loadPathChunks(scene: Scene, heightAt?: HeightAt): Promise
   try {
     const res = await fetch("/world/paths.json");
     if (!res.ok) throw new Error(String(res.status));
-    byChunk = indexByChunk(((await res.json()) as PathJson[]).flatMap(fittedTerracePaths));
+    const paths = (await res.json()) as PathJson[];
+    // The bridge supplies its own elevated deck and does not create a street-level crosswalk.
+    const visible = heightAt ? paths.filter(path => !isPeabodyBridgeWay(path.id)) : paths;
+    byChunk = indexByChunk(visible.flatMap(fittedTerracePaths));
   } catch (e) {
     console.warn("paths.json missing, run npx tsx tools/build/paths.ts", e); // missing data must never blank the screen
     return null;
+  }
+  // Each planting area is drawn whole in the chunk holding its first corner: they are far smaller than the load radius.
+  const ground = new Map<string, GroundArea[]>();
+  try {
+    const res = await fetch("/world/ground.json");
+    if (!res.ok) throw new Error(String(res.status));
+    for (const a of (await res.json()) as GroundArea[]) {
+      const [x, z] = a.rings[0]![0]!, k = chunkKey(Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE));
+      (ground.get(k) ?? ground.set(k, []).get(k)!).push(a);
+    }
+  } catch (e) {
+    console.warn("ground.json missing, run npm run build:ground", e);
   }
   const pathMaterial = (name: string, texture: StandardMaterial["diffuseTexture"]): StandardMaterial => {
     const material = new StandardMaterial(name, scene);
@@ -220,9 +263,9 @@ export async function loadPathChunks(scene: Scene, heightAt?: HeightAt): Promise
   return {
     name: "paths",
     load: (cx, cz) => {
-      const k = chunkKey(cx, cz), items = byChunk.get(k);
-      if (!items || meshes.has(k)) return;
-      meshes.set(k, buildChunkMeshes(scene, items, cx, cz, mat, brickMat, heightAt));
+      const k = chunkKey(cx, cz), items = byChunk.get(k) ?? [], areas = ground.get(k) ?? [];
+      if ((!items.length && !areas.length) || meshes.has(k)) return;
+      meshes.set(k, buildChunkMeshes(scene, items, areas, cx, cz, mat, brickMat, heightAt));
     },
     unload: (cx, cz) => {
       const k = chunkKey(cx, cz);

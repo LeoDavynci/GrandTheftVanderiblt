@@ -1,7 +1,14 @@
-import type { Massing, Slab, Volume } from "./buildingSpecs";
+import type { FeatureWindow, Massing, Slab, Volume } from "./buildingSpecs";
 
 const flat = (u: Volume["u"], w: Volume["w"], eave: number, y0?: number): Volume =>
   ({ u, w, eave, roof: "flat", ...(y0 === undefined ? {} : { y0 }) });
+
+// Broad panes separated by narrow brick piers behind the Fleming Yard seating deck.
+const randYardWindows: FeatureWindow[] = [-132.9, -127.6, -122.3, -117, -108.9, -104.1].flatMap(u =>
+  [{ y: 4.55, height: 2.75 }, { y: 8.55, height: 2.55 }].map(row => ({
+    ...row, u, w: 116.7, axis: "w", flip: true, width: u > -111 ? 4.12 : 4.67, columns: 3, transomFraction: 0.76, clearGlass: true,
+  })),
+);
 
 // Plan bounds come from local OSM rings in the shared grid. Roof heights come from the 0.5 m USGS
 // building-return grids, adjusted to the runtime terrain base. The DSM and DTM help identify open areas.
@@ -9,8 +16,8 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
   "way/1465205768": { // Rand Hall
     grid: 58.8,
     volumes: [
-      { ...flat([-135.9, -111.7], [116.7, 128.8], 12.2), roofColor: "slate" },
-      flat([-111.7, -101], [116.7, 128.8], 12.2),
+      { ...flat([-135.9, -111.7], [116.7, 128.8], 12.2), roofColor: "slate", facade: "brick_student_center", bands: [] },
+      { ...flat([-111.7, -101], [116.7, 128.8], 12.2), facade: "brick_student_center", bands: [], roofColor: "membrane" },
       { ...flat([-141.1, -135.9], [128.8, 134.2], 13.7), roofColor: "slate" },
       { ...flat([-141.1, -135.9], [134.2, 140], 11.2), roofColor: "slate" },
       { ...flat([-135.9, -118.7], [128.8, 133], 12.9), roofColor: "slate" },
@@ -32,12 +39,18 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
       flat([-105.6, -102.5], [171.5, 174], 12.5),
       flat([-105.6, -99.6], [174, 181.9], 12.6),
       flat([-108, -99.6], [181.9, 190.3], 12.6),
-      flat([-117.7, -114.2], [128.6, 133.1], 17.1, 12.1),
-      { u: [-119, -117], w: [185.4, 187.4], y0: 12.6, eave: 12.75, roof: "hip", ridge: 0.65, roofColor: "slate", smoothRoof: true },
-      { u: [-115, -113], w: [185.4, 187.4], y0: 12.6, eave: 12.75, roof: "hip", ridge: 0.65, roofColor: "slate", smoothRoof: true },
+      { ...flat([-117.7, -114.2], [128.6, 133.1], 17.1, 12.1), solidWall: "towerConcrete", roofColor: "slate" },
+      { u: [-124.8, -122.4], w: [179.2, 181.4], y0: 12.5, eave: 12.75, roof: "hip", ridge: 0.65, ridgeAlong: "u", solidWall: "towerConcrete", glazedHip: true },
+      { u: [-120.2, -117.8], w: [179.2, 181.4], y0: 12.5, eave: 12.75, roof: "hip", ridge: 0.65, ridgeAlong: "u", solidWall: "towerConcrete", glazedHip: true },
     ],
     // The long ramp sits between staggered masonry walls. The broad lower apron turns toward Fleming Yard.
     slabs: [
+      // The deck photograph shows small, dark hooded fixtures on the brick piers between windows.
+      ...[-130.25, -124.95, -119.65, -106.5].flatMap((u): Slab[] => [
+        { u: [u - 0.19, u + 0.19], w: [116.47, 116.71], y0: 6.48, h: 0.13, tone: "iron" },
+        { u: [u - 0.13, u + 0.13], w: [116.51, 116.69], y0: 6.40, h: 0.08, tone: "white" },
+      ]),
+      { u: [-135.9, -101.05], w: [116.51, 116.72], y0: 7.45, h: 0.81, tone: "towerConcrete" },
       // North plaza and the later Fleming Yard deck, with a planting break around the existing tree.
       { u: [-125.5, -102.2], w: [110.5, 116.8], y0: 3.05, h: 1.2, tone: "cobble2", facadeGrade: true },
       { u: [-125.5, -102.2], w: [104.8, 110.5], y0: 3.05, h: 1.2, tone: "deck", facadeGrade: true },
@@ -94,6 +107,7 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
       { u: -107.9, w: 103.1, y: 4.25, tone: "sky" },
     ],
     featureWindows: [
+      ...randYardWindows,
       { u: -101, w: 122.8, y: 8.5, width: 10.6, height: 2.3, columns: 8, depth: 0.06 },
       { u: -101.7, w: 138.6, y: 8.5, width: 18.2, height: 2.3, columns: 13, depth: 0.06 },
       { u: -101, w: 118.5, y: 4.55, width: 1.8, height: 3.6, columns: 2, depth: 0.06 },
@@ -107,17 +121,24 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
   "way/1465205624": { // Sarratt Student Center
     grid: 58.8,
     volumes: [
-      flat([-206.2, -187], [135, 152.9], 10.6),
+      { ...flat([-206.2, -187], [135, 152.9], 10.6), facade: "brick_student_center", bands: [], roofColor: "membrane" },
       flat([-187, -181], [135, 154.4], 12.8),
       flat([-181, -175], [126, 155], 12.8),
       flat([-175, -172], [122.6, 155], 12.8),
       flat([-176.7, -171.8], [101.5, 111.2], 14.3),
       flat([-173.1, -160.9], [87.5, 92.3], 14.3),
       flat([-172.5, -161], [92.3, 101.5], 14.3),
-      flat([-171.8, -152], [92.3, 111.5], 14.3),
+      { ...flat([-171.8, -152], [92.3, 111.5], 14.3), facade: "brick_student_center", bands: [], roofColor: "membrane" },
       flat([-171.8, -152], [111.5, 125.1], 15.7),
-      flat([-172, -162], [101.5, 110.9], 18.6, 14.3),
-      flat([-152, -137.1], [110.9, 124.9], 14.7),
+      { ...flat([-172, -162], [101.5, 110.9], 18.6, 14.3), solidWall: "towerConcrete", roofColor: "slate" },
+      { ...flat([-152, -137.1], [110.9, 124.9], 14.7), facade: "brick_student_center", bands: [], roofColor: "membrane" },
+      // The entrance plan shows a short masonry return and a pier in front of the recessed wall.
+      { ...flat([-151.9, -146.7], [106.65, 111], 14.05), facade: "brick_student_center", bands: [] },
+      { ...flat([-138.45, -137.55], [106.65, 107.55], 14.05), facade: "brick_student_center", bands: [] },
+      // The glass hip projects over the recessed yard wall. The two narrower lights turn around the court.
+      { u: [-153.3, -137.2], w: [105.8, 116.6], y0: 13.95, eave: 14.85, roof: "hip", ridgeAlong: "u", ridge: 2.2, glazedHip: true, solidWall: "towerConcrete" },
+      { u: [-168.8, -149.3], w: [117.3, 121.6], y0: 14.7, eave: 15.82, roof: "hip", ridgeAlong: "u", ridge: 0.85, glazedHip: true, solidWall: "towerConcrete" },
+      { u: [-155.2, -150.4], w: [124.2, 146.25], y0: 13.8, eave: 14.84, roof: "hip", ridgeAlong: "w", ridge: 0.85, glazedHip: true, solidWall: "towerConcrete" },
       flat([-152, -136.5], [124.9, 128.8], 14),
       flat([-172, -144.1], [125.1, 136.8], 13.8),
       // The surface raster drops to 2–5 m in the inner recess and on the Rand-facing setback.
@@ -127,6 +148,43 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
       flat([-162.2, -144.1], [146.5, 161.8], 18.4),
       flat([-144.1, -141.45], [128.9, 143], 13.4),
       flat([-144.1, -141.05], [143, 160], 9.8),
+    ],
+    slabs: [
+      { u: [-152.12, -151.49], w: [92.65, 105.65], y0: 8.55, h: 0.87, tone: "towerConcrete" },
+      { u: [-152.12, -151.49], w: [92.65, 105.65], y0: 13.42, h: 0.65, tone: "towerConcrete" },
+      { u: [-151.95, -137.1], w: [110.4, 111.02], y0: 8.55, h: 0.87, tone: "towerConcrete" },
+    ],
+    featureWindows: [
+      ...[95.75, 102].flatMap(w => [5.25, 9.78].map(y => ({
+        u: -152, w, y, width: 4.95, height: 2.61, columns: 3, clearGlass: true,
+      }))),
+      ...[-148.4, -141.6].map(u => ({
+        u, w: 110.9, axis: "w" as const, flip: true, y: 9.78, width: 5.25, height: 2.61, columns: 3, clearGlass: true,
+      })),
+      // Fixed glass flanks the framed doorway under the northeast covered entrance.
+      ...[-145.24, -140.16].map((u): FeatureWindow => ({
+        u, w: 110.9, axis: "w", flip: true, y: 4.13, width: 2.08, height: 2.78,
+        columns: 2, transomFraction: 0.78, clearGlass: true,
+      })),
+    ],
+    doors: [
+      { u: -181, w: 133.25, y: 1.97, width: 1.8, height: 2.6, flip: true, glazed: true },
+      { u: -176.4, w: 155, axis: "w", y: 1.57, width: 2.35, height: 2.45, glazed: true },
+      { u: -142.7, w: 110.9, axis: "w", flip: true, y: 3.83, width: 1.30, height: 2.84, glazed: true, storefront: true },
+    ],
+    pavements: [
+      // Diagonal walk visible from Alumni Lawn to the yard through the winter canopy.
+      { points: [[-149.6, 74.7], [-145.7, 74.5], [-144.3, 77.6], [-140.4, 86.2],
+        [-138.2, 93.5], [-135.7, 97.8], [-135.35, 104.15], [-143.4, 103.85],
+        [-142.4, 98], [-143.7, 94.8], [-145.7, 88], [-147.3, 82.2], [-149.5, 78.1]], tone: "plaza" },
+      // The public approach wraps the planted center of Fleming Yard.
+      { points: [[-152.05, 92.65], [-148.75, 92.65], [-148.3, 98.7], [-146.7, 102.1],
+        [-143.4, 103.85], [-135.35, 104.15], [-132.3, 102.4], [-131.25, 100.8],
+        [-128.9, 100.8], [-130.25, 104.3], [-133.5, 107.3], [-135.75, 108.85],
+        [-135.75, 116.7], [-137.2, 116.7], [-137.2, 110.96], [-152.05, 110.96]], tone: "patio" },
+      // Cinema landing and flush concrete connection to the service-side sidewalk.
+      { points: [[-180.65, 154.95], [-174.7, 154.95], [-174.7, 157.2],
+        [-178.9, 157.2], [-179.95, 160.2], [-181.75, 159.65]], tone: "patio" },
     ],
   },
 

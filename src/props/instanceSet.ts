@@ -10,18 +10,23 @@ export class InstanceSet implements System {
   private timer: number;
 
   /** Level meshes become thin-instance hosts and must not be reused elsewhere. */
-  constructor(private scene: Scene, readonly levels: Mesh[], private matrices: Float32Array, private colors: Float32Array, private opts: InstanceSetOptions) {
+  constructor(private scene: Scene, readonly levels: Mesh[], private matrices: Float32Array, private colors: Float32Array, private opts: InstanceSetOptions, private shadowLevels: readonly Mesh[] = []) {
     if (levels.length !== opts.farDist.length) throw new Error("InstanceSet: need one far distance per level");
     this.buckets = allocBuckets(matrices.length / 16, levels.length);
     levels.forEach((m, k) => {
-      m.alwaysSelectAsActiveMesh = true; // culling is done in refill
-      m.isPickable = false;
-      m.thinInstanceSetBuffer("matrix", this.buckets.matrices[k]!, 16, false);
+      this.initLevel(m, k);
       m.thinInstanceSetBuffer("color", this.buckets.colors[k]!, 4, false);
-      m.thinInstanceCount = 0;
-      m.isVisible = false; // a level with no instances must not render: Babylon compiles an instance-color shader without INSTANCES and fails
     });
+    shadowLevels.forEach((m, k) => this.initLevel(m, k));
     this.timer = opts.refillSec; // refill on the first update
+  }
+
+  private initLevel(m: Mesh, k: number): void {
+    m.alwaysSelectAsActiveMesh = true; // culling is done in refill
+    m.isPickable = false;
+    m.thinInstanceSetBuffer("matrix", this.buckets.matrices[k]!, 16, false);
+    m.thinInstanceCount = 0;
+    m.isVisible = false; // Babylon renders an empty thin-instance host as an ordinary mesh
   }
 
   update(dt: number): void {
@@ -36,14 +41,18 @@ export class InstanceSet implements System {
     const o = this.opts, b = this.buckets;
     bucketInstances(this.matrices, this.colors, p, f, o.farDist, o.nearRadius, o.cosHalf, b);
     this.levels.forEach((m, k) => {
-      const c = b.counts[k]!;
-      m.thinInstanceCount = c;
-      m.isVisible = c > 0;
-      // upload only the used range
-      m.thinInstancePartialBufferUpdate("matrix", b.matrices[k]!.subarray(0, c * 16), 0);
-      m.thinInstancePartialBufferUpdate("color", b.colors[k]!.subarray(0, c * 4), 0);
+      this.uploadLevel(m, k);
+      m.thinInstancePartialBufferUpdate("color", b.colors[k]!.subarray(0, b.counts[k]! * 4), 0);
     });
+    this.shadowLevels.forEach((m, k) => this.uploadLevel(m, k));
   }
 
-  dispose(): void { this.levels.forEach((m) => m.dispose()); }
+  private uploadLevel(m: Mesh, k: number): void {
+    const count = this.buckets.counts[k]!;
+    m.thinInstanceCount = count;
+    m.isVisible = count > 0;
+    m.thinInstancePartialBufferUpdate("matrix", this.buckets.matrices[k]!.subarray(0, count * 16), 0);
+  }
+
+  dispose(): void { for (const m of [...this.levels, ...this.shadowLevels]) m.dispose(); }
 }

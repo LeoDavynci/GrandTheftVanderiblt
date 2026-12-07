@@ -37,7 +37,7 @@ const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])
 
 // Order, copy, and whether each toy has a rebindable key. Ledge grab ignores the master switch.
 const TOY_ROWS: readonly { toy: FunToy; name: string; desc: string; hasKey: boolean }[] = [
-  { toy: "swing", name: "Web swing", desc: "hold to swing from the building ahead (left click works too)", hasKey: true },
+  { toy: "swing", name: "Web swing", desc: "hold on a diamond to swing, release to coast. Circles zip you forward. Left click works too", hasKey: true },
   { toy: "wallRun", name: "Wall run", desc: "hold beside a wall in the air; jump to kick off", hasKey: true },
   { toy: "doubleJump", name: "Double jump", desc: "jump again in the air", hasKey: false },
   { toy: "glider", name: "Glider", desc: "press in the air to open or stow", hasKey: true },

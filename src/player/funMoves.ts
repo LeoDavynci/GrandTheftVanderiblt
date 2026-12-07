@@ -56,11 +56,13 @@ export function swingAnchorOk(hitY: number, feetY: number, ny: number, dist: num
   return dist <= FM.swing.range && hitY - feetY >= FM.swing.minAnchorHeightAboveFeet && Math.abs(ny) <= FM.swing.floorNy;
 }
 
-/** Inelastic rope: past len, pull the point back onto the sphere and drop the outward radial velocity. Slack rope changes nothing. */
-export function ropeConstrain(p: V3, v: V3, a: V3, len: number, bounce = 0): { p: V3; v: V3 } {
+/** A taut rope limits motion away from the pivot relative to the shortening rope. Slack leaves velocity alone. */
+export function ropeConstrain(p: V3, v: V3, a: V3, len: number, bounce = 0, reelSpeed = 0): { p: V3; v: V3 } {
   const dx = p.x - a.x, dy = p.y - a.y, dz = p.z - a.z, d = Math.hypot(dx, dy, dz);
   if (d <= len || d === 0) return { p, v };
-  const ux = dx / d, uy = dy / d, uz = dz / d, out = Math.max(v.x * ux + v.y * uy + v.z * uz, 0) * (1 + bounce); // bounce > 0 springs part of the outward speed back in
+  const ux = dx / d, uy = dy / d, uz = dz / d;
+  const radialSpeed = v.x * ux + v.y * uy + v.z * uz;
+  const out = Math.max(radialSpeed + reelSpeed, 0) * (1 + bounce);
   return {
     p: { x: a.x + ux * len, y: a.y + uy * len, z: a.z + uz * len },
     v: { x: v.x - ux * out, y: v.y - uy * out, z: v.z - uz * out },
@@ -87,8 +89,19 @@ export function swingStep(p: V3, v: V3, a: V3, len: number, target: number, stee
   const sp = Math.hypot(vx, vy, vz);
   if (sp > s.maxSpeed) { const k = s.maxSpeed / sp; vx *= k; vy *= k; vz *= k; }
   const nlen = Math.max(len - s.reelSpeed * dt, target);
-  return { ...ropeConstrain({ x: p.x + vx * dt, y: p.y + vy * dt, z: p.z + vz * dt }, { x: vx, y: vy, z: vz }, a, nlen, s.bounce), len: nlen };
+  const reelSpeed = dt > 0 ? Math.max(0, len - nlen) / dt : 0;
+  const constrained = ropeConstrain({ x: p.x + vx * dt, y: p.y + vy * dt, z: p.z + vz * dt }, { x: vx, y: vy, z: vz }, a, nlen, s.bounce, reelSpeed);
+  const speed = Math.hypot(constrained.v.x, constrained.v.y, constrained.v.z);
+  if (speed > s.maxSpeed) {
+    const scale = s.maxSpeed / speed;
+    constrained.v = { x: constrained.v.x * scale, y: constrained.v.y * scale, z: constrained.v.z * scale };
+  }
+  return { ...constrained, len: nlen };
 }
 
-/** Velocity on letting go: scaled up by releaseBoost. */
-export const swingRelease = (v: V3): V3 => ({ x: v.x * FM.swing.releaseBoost, y: v.y * FM.swing.releaseBoost, z: v.z * FM.swing.releaseBoost });
+/** Carry the swing into flight. Ease a steep descent if the player lets go late. */
+export const swingRelease = (v: V3): V3 => ({
+  x: v.x * FM.swing.releaseBoost,
+  y: Math.max(v.y * FM.swing.releaseBoost, -FM.swing.releaseMaxDescent),
+  z: v.z * FM.swing.releaseBoost,
+});

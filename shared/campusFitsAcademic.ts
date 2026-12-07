@@ -52,6 +52,36 @@ function stvFence([u0, u1]: Slab["u"], [w0, w1]: Slab["w"], h: number, gap = 0.3
   return out;
 }
 
+// East-facing arcade observed from the Peabody bridge. The north terrace turns west
+// and reaches campus grade at the west end while the avenue remains below.
+const mrbGallery: Slab[] = [
+  { u: [-400.45, -365.9], w: [288.55, 294.7], y0: 5.72, h: 0.40, tone: "patio", facadeGrade: true },
+  { u: [-365.9, -362.15], w: [245.15, 294.7], y0: 5.72, h: 0.40, tone: "patio", facadeGrade: true },
+  { u: [-362.15, -359.6], w: [245.15, 251], y0: 5.72, h: 0.40, tone: "patio", facadeGrade: true },
+  { u: [-399.2, -365.9], w: [288.40, 288.60], y0: 5.72, h: 5.98, tone: "limestone" },
+  { u: [-399.2, -366.5], w: [288.5, 294.7], y0: 11.45, h: 0.25, tone: "limestone" },
+  { u: [-365.9, -362.15], w: [294.35, 294.65], y0: 6.12, h: 1.05, tone: "stone" },
+  { u: [-362.42, -362.15], w: [251, 294.65], y0: 6.12, h: 1.05, tone: "stone" },
+];
+for (const station of [-398.7, -392.4, -386.1, -379.8, -373.5, -367.2]) {
+  mrbGallery.push(
+    { u: [station - 0.48, station + 0.48], w: [293.6, 294.7], y0: 0, h: 11.45, tone: "limestone" },
+    { u: [station - 0.13, station + 0.13], w: [293.49, 293.61], y0: 8.6, h: 0.72, tone: "iron" },
+    { u: [station - 0.085, station + 0.085], w: [293.47, 293.50], y0: 8.7, h: 0.52, tone: "white" },
+  );
+}
+// Black guard along the open side between the stone columns.
+mrbGallery.push({ u: [-400.4, -365.9], w: [293.48, 293.56], y0: 7.15, h: 0.08, tone: "iron" });
+for (let u = -400.32; u < -365.9; u += 0.16) {
+  mrbGallery.push({ u: [u, u + 0.025], w: [293.49, 293.53], y0: 6.12, h: 1.04, tone: "iron" });
+}
+for (const start of [-396.5, -390.2, -383.9]) {
+  mrbGallery.push({ u: [start, start + 3.7], w: [288.60, 288.65], y0: 7.2, h: 2.8, tone: "slate" });
+  for (let j = 0; j < 14; j++) {
+    mrbGallery.push({ u: [start, start + 3.7], w: [288.65, 288.72], y0: 7.22 + j * 0.20, h: 0.055, tone: "towerConcrete" });
+  }
+}
+
 // Plans follow local OSM rings. Roof heights use the 0.5 m USGS building-return grid,
 // relative to the runtime terrain base. Rectangles approximate beveled and curved walls.
 // Facades and small rooftop details still need closer reference views.
@@ -472,23 +502,25 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
 
   "way/544597154": { // Biological Sciences Building / Medical Research Building III
     grid: 6.5,
+    slabs: mrbGallery,
     volumes: [
       flat([-399.1, -384.2], [195, 196], 41.3),
       flat([-399.25, -370.8], [196, 245.1], 49.4),
       flat([-370.8, -367.4], [197.3, 210.3], 42.3),
       flat([-367.4, -362.7], [207.4, 210.3], 42.3),
-      flat([-370.8, -360], [210.3, 245.1], 45.9),
+      // Set the ground floor behind the mapped campus sidewalk at the west exit.
+      flat([-370.8, -361.8], [210.3, 245.1], 45.9),
+      flat([-361.8, -360], [210.3, 245.1], 45.9, 11.7),
       flat([-399.4, -371.6], [245.1, 257], 51.5),
       flat([-399.4, -371.6], [257, 283.8], 49.3),
       flat([-371.6, -365.25], [245.1, 283.8], 45.4),
-      flat([-365.25, -362.6], [245.1, 267.5], 18.7),
-      flat([-365.25, -362.6], [267.5, 286.9], 6.1),
-      flat([-399.35, -365.25], [283.8, 286.9], 46),
-      flat([-399.2, -366.5], [286.9, 289.7], 40.8),
-      flat([-399.1, -371.6], [289.7, 291.5], 30.5),
-      flat([-371.6, -366.5], [289.7, 291.5], 38),
-      flat([-366.5, -362.6], [286.9, 291.5], 6.1),
-      flat([-399.1, -371.6], [291.5, 294.7], 30.5),
+      flat([-365.25, -362.6], [245.1, 267.5], 18.7, 11.7),
+      flat([-399.35, -365.9], [283.8, 286.9], 46),
+      flat([-399.2, -366.5], [286.9, 288.5], 40.8),
+      flat([-399.2, -366.5], [288.5, 289.7], 40.8, 11.7),
+      flat([-399.1, -371.6], [289.7, 291.5], 30.5, 11.7),
+      flat([-371.6, -366.5], [289.7, 291.5], 38, 11.7),
+      flat([-399.1, -371.6], [291.5, 294.7], 30.5, 11.7),
 
       // Broad returns rise above the main roof at both sides of the plant areas.
       flat([-398, -390.4], [208.4, 232], 57.6, 49.4),

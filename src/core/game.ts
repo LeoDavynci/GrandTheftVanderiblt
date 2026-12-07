@@ -18,7 +18,8 @@ export class Game {
 
   constructor(canvas: HTMLCanvasElement) {
     // shortcut: WebGL2 only, swap to WebGPUEngine with fallback in Phase 2 after the perf baseline.
-    this.engine = new Engine(canvas, true, { stencil: true });
+    // Opaque canvas: foliage writes its leaf marker into alpha, which made copied frames (title cross fade) flash bright.
+    this.engine = new Engine(canvas, true, { stencil: true, alpha: false });
     this.scene = new Scene(this.engine);
     window.addEventListener("resize", () => this.engine.resize());
     this.events.on("pauseChanged", ({ paused }) => { this.paused = paused; });

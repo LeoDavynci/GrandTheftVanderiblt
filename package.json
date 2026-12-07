@@ -18,6 +18,7 @@
     "data:validate": "tsx tools/validate/index.ts",
     "build:paths": "tsx tools/build/paths.ts",
     "build:trees": "tsx tools/build/trees.ts",
+    "build:ground": "tsx tools/build/ground.ts",
     "data:roofs": "tools/python/.venv/bin/python tools/python/roofs.py",
     "data:terrain": "tools/python/.venv/bin/python tools/python/terrain.py",
     "perf:stream": "tsx tests/e2e/streaming-perf.ts"

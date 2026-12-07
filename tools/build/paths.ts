@@ -46,7 +46,7 @@ export function osmToPaths(els: OsmWay[]): PathOut[] {
   const out: PathOut[] = [];
   for (const e of els) {
     if (e.type !== "way" || !e.tags || !e.geometry || e.geometry.length < 2) continue;
-    if (CONFIG.footbridge.replacesPaths.includes(`way/${e.id}`)) continue; // drawn as raised geometry, a flat ribbon would cross the road at grade
+    if (CONFIG.replacedPaths.includes(`way/${e.id}`)) continue; // replaced by fitted paving
     const g = e.geometry;
     const closed = g.length >= 4 && g[0]!.lat === g[g.length - 1]!.lat && g[0]!.lon === g[g.length - 1]!.lon;
     const c = classify(e.tags, closed);

@@ -5,6 +5,15 @@ export const CONFIG = {
   // Parkour and air feel, values borrowed from the reference game's tuning (meters, seconds).
   moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4 },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius
+  peabodyBridge: {
+    sign: { widthFraction: 0.62, bandHeight: 0.56, radius: 0.73 },
+    vegetationClearance: 2.8, stairRise: 0.16, deckThickness: 0.18, girderDepth: 0.38, railHeight: 1.15, picketPitch: 0.17,
+    railWidth: 0.065, postPitch: 2.35, pierPitch: 8.5,
+    trussBays: 12, trussEndHeight: 2.35, trussCrownRise: 1.38, trussMember: 0.15,
+    pierWidth: 0.84, portalHeight: 3.18, approachPierHeight: 1.28, meshPitch: 0.085,
+    concrete: [0.72, 0.70, 0.64, 1], steel: [0.39, 0.43, 0.45, 1],
+    iron: [0.18, 0.20, 0.20, 1], cap: [0.81, 0.78, 0.68, 1],
+  },
   facade: {
     bayWidth: 3.6, floorHeight: 4, texSize: 512, tileBays: 2, courses: 10, litFraction: 0.55, minFloor: 2.8, maxFloor: 6,
     gradeClearance: 0.25, gradeProbe: 0.06, minWindowBand: 1.25, windowTrimFraction: 0.065,
@@ -20,6 +29,8 @@ export const CONFIG = {
       brick_rothschild: { base: [0.58, 0.32, 0.24], line: [0.52, 0.37, 0.29] },
       brick_peabody: { base: [0.58, 0.33, 0.27], line: [0.62, 0.55, 0.48] },
       brick_mayfield: { base: [0.67, 0.43, 0.3], line: [0.62, 0.52, 0.42] },
+      brick_alumni_lawn: { base: [0.55, 0.34, 0.27], line: [0.70, 0.61, 0.51] },
+      brick_wilson: { base: [0.59, 0.36, 0.29], line: [0.64, 0.53, 0.45] },
       brick_buttrick: { base: [0.66, 0.32, 0.24], line: [0.85, 0.82, 0.75] }, // Buttrick Hall brick (#A8523C) with cream mortar
       brick_rect: { base: [0.61, 0.37, 0.29], line: [0.72, 0.68, 0.6] }, // muted brick at Alumni Hall
       brick_calhoun: { base: [0.62, 0.36, 0.27], line: [0.72, 0.68, 0.6] },
@@ -73,6 +84,7 @@ export const CONFIG = {
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
   massing: { baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
     tones: { ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const },
+    roofGlass: { pane: 1.35, frame: 0.10, lift: 0.04, glazing: [0.43, 0.49, 0.53, 1] as const, frameColor: [0.59, 0.62, 0.62, 1] as const },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18 }, // pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
     masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
     collegiate: {
@@ -130,6 +142,13 @@ export const CONFIG = {
     grassTile: 8, speckleTile: 3, texSize: 256, patchScale: 0.045, // meters per texture tile, noise frequency for big grass patches
     grassBlades: 0, speckles: 0, patchContrast: 0.25, slabJoints: false, // flat bright lawn with soft patches, plain pavement
     brickWalk: { tile: 1.6, cells: 16, mortar: "#987869", colors: ["#a66e50", "#b17c5e", "#b88365", "#9f6853", "#8c6960"], seed: 224, courtWidth: 2.75 },
+    cover: { // GIS planting areas: height above terrain, longest triangle edge, color by kind
+      round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
+      y: 0.05, maxEdge: 4, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
+      shrubs: { spacing: 1.4, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
+        flowers: { count: 22, size: 0.1, lift: 0.03 } }, // round flower heads on a blooming shrub, lift is how far past the leaf ellipsoid they sit, enough to peek out without floating
+      colors: { mulch: [0.42, 0.28, 0.2], rock: [0.6, 0.59, 0.56], gravel: [0.68, 0.64, 0.56], dirt: [0.58, 0.45, 0.31], sand: [0.86, 0.77, 0.55], turf: [0.28, 0.55, 0.25] } as Record<string, readonly [number, number, number]>,
+    },
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
   lamps: { spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], rothschildHeight: 3.0, glow: [1, 0.85, 0.5] as const },
@@ -188,6 +207,7 @@ export const CONFIG = {
     evergreenGenera: ["Magnolia", "Ilex"] as readonly string[],
     coniferGenera: ["Pinus", "Thuja", "Juniperus", "Picea", "Abies", "Cedrus", "Tsuga", "Cupressus", "Cryptomeria", "Metasequoia", "Taxodium", "Chamaecyparis"] as readonly string[],
     maxHeight: 29, // m, tallest point of any tree including crown and leaf clumps
+    lawn: { margin: 0.6, maxMove: 12, step: 0.75 }, // build time: a trunk on paving moves up to maxMove to lawn, margin in from its edge
     sizeMul: 1.3, // scales every tree's height and crown radius from the OSM data
     crownWide: 1.35, crownTall: 1.2, // crown-only stretch on top of sizeMul: lobe width and half height (bottom edge fixed), trunks unchanged
     trunk: { bottom: 0.14, top: 0.07, limb: 0.055, lobeReach: 0.85 }, // unit-tree diameters: the trunk is thick and tapers, limbs start at its top
@@ -228,6 +248,8 @@ export const CONFIG = {
     byFamily: { F1: "gothic", F5: "gothic", F11: "gothic", F2: "arch", F7: "house", F3: "ribbon", F4: "ribbon", F6: "ribbon" } as Readonly<Record<string, string>>,
     window: {
       punched: { w: 1.3, h: 1.9, sill: 0.9 }, gothic: { w: 1.3, h: 2.5, sill: 0.8 }, arch: { w: 1.4, h: 2.5, sill: 0.7 },
+      casement: { w: 1.08, h: 1.77, sill: 0.86 },
+      wilson: { w: 1.42, h: 1.88, sill: 0.92 },
       house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, tall: { w: 1.2, h: 2.6, sill: 0.8 }, tri: { w: 3.0, h: 2.2, sill: 0.9 }, trilight: { w: 1.5, h: 2.0, sill: 0.9 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
       triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, // bigArch: one tall round-headed window per bay on the ground storey // Featheringill: triple-window bay, and the tower's small windows (3 per face at bayWidth 1.8)
     },
@@ -244,7 +266,7 @@ export const CONFIG = {
     fleeLeapHeight: 0.35, fleeLeapSec: 0.85, fleeLeapFrac: 0.45, // while fleeing, every fleeLeapSec a leap of this height takes fleeLeapFrac of the cycle, with a small scamper in between
     climbPitch: 1.45, climbPitchSec: 0.2, // nose-up angle on a trunk in radians (about 83 degrees), and seconds of climbing to reach it
     birdCount: 20, radiusMin: 25, radiusMax: 70, speedMin: 0.1, speedMax: 0.25, altMin: 35, altMax: 65, flapHz: 3, minElevDeg: 3, birdSize: 1.2,
-    leafCount: 40, leafRadius: 30, fallSpeed: 0.7, sway: 0.6, leafSize: 0.12,
+    leafCount: 60, leafRefill: 2.5, leafRadius: 10, fallSpeed: 0.7, sway: 0.6, leafSize: 0.13,
   },
   // Procedural student avatar and ride models. Angles in radians, swing is positive forward.
   avatar: {
@@ -283,26 +305,8 @@ export const CONFIG = {
     steps: { joint: 0.32, jointHalf: 0.03, jointMul: 0.6 }, // treads as dark nosing lines, not real risers
   },
   // Ground-level entrance parts (src/world/buildingParts3.ts): doors, P32 canopy, P33 loading dock, P36 steeple.
-  // Pedestrian bridge over 21st Avenue (OSM way 203006126 and its elevated sidewalk 742727373), src/world/footbridge.ts.
-  // Points are local x,z from OSM. y values are world heights in meters; "ground" means terrain plus groundLift.
-  footbridge: {
-    replacesPaths: ["way/203006126", "way/742727373", "way/764482809", "way/764482810", "way/764482806", "way/764482808", "way/722827997", "way/764482811", "way/764482813"] as readonly string[], // flat path ribbons replaced by modeled structures (bridge, elevated sidewalk, Stevenson spiral)
-    // Deck network: polylines of [x, z, y] where y is a world height or null for ground.
-    deck: [
-      [[243.3, -430.7, null], [238.9, -464.8, 1.6], [246.7, -465.7, 1.6]], // north ramp down to the lower walk (estimate: grade -4.5 m)
-      [[246.7, -465.7, 1.6], [286.5, -470.2, 1.6], [325.7, -474.7, null]], // main span over 21st Ave, landing at grade on the east
-      [[246.7, -465.7, 1.6], [243.9, -492, null], [238.8, -538.4, null]], // elevated sidewalk south to grade
-    ] as readonly (readonly (readonly [number, number, number | null])[])[],
-    truss: { from: [250.7, -466.1], to: [286.5, -470.2] } as const, // arched truss between the brick pillars, spans 21st Ave
-    width: 3.2, deckThick: 0.5, groundLift: 0.12, landing: 3.4,
-    arch: { rise: 3.6, spring: 0.3, post: 3, chord: 0.28, postSize: 0.18, brace: 0.12, crossClear: 2.7 },
-    pillar: { size: 1.5, top: 3.2, cap: 0.55, capOver: 0.12 }, // brick pillars with limestone caps, top above the deck
-    rail: { h: 1.1, post: 2, size: 0.08 }, support: { size: 0.4, every: 9, minGap: 0.6 },
-    meshAlpha: 0.35,
-    colors: { deck: [0.68, 0.67, 0.63, 1], steel: [0.27, 0.29, 0.31, 1], brick: [0.58, 0.29, 0.21, 1], limestone: [0.85, 0.82, 0.74, 1], mesh: [0.35, 0.37, 0.39] },
-    // The lidar ground model caught the deck as a ridge across the road. Lower terrain inside this corridor to the line between the two probes.
-    flatten: { from: [246.7, -465.7], to: [325.7, -474.7], halfWidth: 4, probe: 7 },
-  },
+  // OSM paths left out by tools/build/paths.ts: the Stevenson courtyard paving and spiral stair replace them.
+  replacedPaths: ["way/764482809", "way/764482810", "way/764482806", "way/764482808", "way/722827997", "way/764482811", "way/764482813"] as readonly string[],
   // Spiral stair part for photo-fit massing (src/world/spiralStair.ts).
   spiralStair: { riser: 0.18, tread: 0.2, overlap: 1.15, parapet: 1.0, wall: 0.15, drumCap: 1.0, openTop: 3 },
   entrances: {
@@ -312,6 +316,7 @@ export const CONFIG = {
     canopy: { depth: 2.5, overhang: 0.8, thick: 0.14, clear: 3.1, post: 0.14, minWallH: 3.6 },
     dock: { bayW: 3.2, bayH: 3.0, platformH: 1.1, platformDepth: 1.2, bumper: 0.25, minWallH: 4.2, sideOffset: 0.25 },
     steeple: { minH: 3, maxH: 8, hFrac: 0.4, maxRadius: 1.5, radiusFrac: 0.3, drumFrac: 0.35, seg: 8 },
+    green: [0.16, 0.29, 0.24, 1] as const,
     wood: [0.36, 0.22, 0.12, 1] as const, glass: [0.45, 0.62, 0.7, 1] as const, steel: [0.22, 0.24, 0.27, 1] as const,
     houseDoor: [0.5, 0.18, 0.15, 1] as const, rollDoor: [0.62, 0.64, 0.66, 1] as const, bumper: [0.08, 0.08, 0.08, 1] as const,
     slab: [0.62, 0.6, 0.56, 1] as const, cap: [0.3, 0.42, 0.38, 1] as const,
@@ -324,7 +329,11 @@ export const CONFIG = {
   // Terrain look: normalY above grassNy is pure grass, below rockNy full rock. Dirt noise above dirtThreshold ramps in worn bare patches. Tints are target colors.
   terrainLook: { grassNy: 0.94, rockNy: 0.78, rockColor: [0.6, 0.52, 0.38] as const, patchVariation: 0.22, dirtScale: 0.11, dirtOffset: [37.5, -91.25] as const, dirtThreshold: 0.68, dirtMax: 0.5, dirtColor: [0.72, 0.58, 0.38] as const },
   // Shadows: cascades false falls back to the single follow-player map. Blob is the soft contact shadow under the player.
-  shadowFx: { cascades: true, cascadeCount: 2, cascadeMapSize: 1024, cascadeDistance: 200, cascadeLambda: 0.6, cascadeBias: 0.0004, cascadeNormalBias: 0.03, blobRadius: 0.75, blobAlpha: 0.4 },
+  shadowFx: {
+    cascades: true, cascadeCount: 2, cascadeMapSize: 1024, cascadeDistance: 200, cascadeLambda: 0.6,
+    cascadeBias: 0.0045, cascadeNormalBias: 0.03, cacheSec: 5, cacheMotionEpsilon: 0.001, cacheLightAngleDeg: 3,
+    blobRadius: 0.75, blobAlpha: 0.4,
+  },
   crowd: {
     count: 60, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, nearLod: 35, // meters from the player
     speedMin: 1.2, speedMax: 1.6, heightVar: 0.07, hipY: 0.8, legX: 0.09, torsoH: 0.6, farWidth: 1.3, // far LOD stretches the torso box to the full height
@@ -442,12 +451,18 @@ export const CONFIG = {
   funMode: {
     keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyX", ledgeGrab: "KeyC", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air
     maxSpeed: 40, // global speed cap, m/s
-    // swing range m (farther anchors zip instead), web reach m, scan window as screen fractions with its sample grid, rays per frame and marker spacing as a screen fraction, steepest zip climb as rise over run,
-    // min anchor height m, speed cap m/s, rope reel-in speed m/s while longer than the ground-safe length, swing gravity m/s^2, release speed multiplier,
-    // anchors facing up more than floorNy are floors, steering accel m/s^2 while swinging (W pumps forward, A and D swing sideways), steering accel after release, shortest rope m, rope bottom stays this far above the attach feet height m, pivot sits this far out from the wall so the swing bottom clears it m,
-    // detach if a collision lets through less than blockFrac of the wanted move, web travel time s, upward pop when fired from the ground m/s,
-    // seconds between webs, zip boost speed m/s, extra upward kick on a zip m/s, highest anchor above the feet that still zips m, steepest zip dive as rise over run, hop m/s when swinging from an anchor lower than hopBelow m above the feet, tree and pole aim assist m, shortest prop that can hold a web m
-    swing: { range: 40, webRange: 100, scan: { winW: 0.34, winH: 0.32, cols: 7, rows: 4, raysPerFrame: 1, minSep: 0.045 }, zipMaxClimb: 1.2, minAnchorHeightAboveFeet: 1.8, maxSpeed: 40, reelSpeed: 12, gravity: 20, releaseBoost: 1.1, floorNy: 0.9, steerAccel: 26, flySteer: 6, minRope: 3, lowClear: 0.5, standoff: 4, blockFrac: 0.3, shootSec: 0.1, groundPop: 6, cooldownSec: 0.5, zipSpeed: 32, zipLift: 7, zipMaxAboveFeet: 1.5, bounce: 0.25, zipMaxDive: 0.3, hopSpeed: 7.5, hopBelow: 12, aimAssist: 1.2, minPropHeight: 2.5 },
+    swing: {
+      // A held press can catch a target or the end of the cooldown for this many seconds.
+      inputGrace: 0.25, cooldownSec: 0.28, shootSec: 0.1,
+      range: 48, webRange: 100,
+      scan: { winW: 0.38, winH: 0.36, cols: 7, rows: 4, raysPerFrame: 1, minSep: 0.045 },
+      aimAssist: 1.2, minPropHeight: 2.5, floorNy: 0.9, minAnchorHeightAboveFeet: 1.8,
+      // Rope lengths and clearances in meters, speeds in m/s and accelerations in m/s².
+      minRope: 3, lowClear: 1.3, standoff: 4, reelSpeed: 16, bounce: 0.25,
+      maxSpeed: 40, gravity: 20, steerAccel: 26, flySteer: 10, releaseBoost: 1.1, releaseMaxDescent: 7,
+      blockFrac: 0.3, groundPop: 6, hopSpeed: 7.5, hopBelow: 12,
+      zipMaxClimb: 1.2, zipMaxDive: 0.3, zipMaxAboveFeet: 1.5, zipSpeed: 32, zipLift: 7,
+    },
     wallRun: { maxSec: 2, gravityScale: 0.15, speed: 7, kickSpeed: 8, kickUp: 9, probeDist: 0.8 }, // max run time s, gravity multiplier, run speed m/s, wall kick out m/s, kick up m/s, wall probe m
     doubleJump: { height: 1.5, count: 1, rollSec: 0.6 }, // second jump height m, extra jumps allowed
     glider: { sinkSpeed: 2.5, forwardSpeed: 14, turnAccel: 8 }, // fall rate m/s, forward m/s, turn accel m/s^2

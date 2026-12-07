@@ -1,3 +1,4 @@
+import { repairPeabodyTerrainChunk } from "./peabodyBridgeLayout";
 import { grassTexture } from "./groundTextures";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CHUNK_SIZE, TERRAIN_SPACING } from "../../shared/world";
@@ -5,7 +6,6 @@ import { chunkName } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
-import { flattenUnderFootbridge } from "./footbridgeGeometry";
 import { applyTerrainCuts } from "./terrainCuts";
 import { CELLS, decodeChunk, lawnDirtNoise, lawnTint, TerrainHeights, VERTS } from "./terrainMath";
 
@@ -29,13 +29,13 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
     await Promise.all(manifest.chunks.map(async (c) => {
       const res = await fetch(`/world/${c.terrain}`);
       if (!res.ok) throw new Error(`${c.terrain}: ${res.status}`);
-      heights.set(c.cx, c.cz, decodeChunk(await res.arrayBuffer()));
+      const grid = decodeChunk(await res.arrayBuffer());
+      heights.set(c.cx, c.cz, repairPeabodyTerrainChunk(c.cx, c.cz, grid));
     }));
   } catch (e) {
     console.warn("terrain missing, run npm run data:terrain", e); // missing data must never blank the screen
     return null;
   }
-  flattenUnderFootbridge(heights);
   applyTerrainCuts(heights);
   const mat = new StandardMaterial("terrainMat", scene);
   mat.diffuseTexture = grassTexture(scene, CONFIG.terrain.color);

@@ -1,11 +1,15 @@
 // Campus GIS tree inventory (data/gis/, gitignored, copied by hand) merged with lidar trees, plus OSM benches -> public/world/trees.json (local meters). Run: npm run build:trees
 // shortcut: OSM natural=tree points are ignored (lidar already covers them), add them if lidar misses street trees.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import type { BuildingSpec } from "../../shared/buildingSpecs";
 import { toLocal } from "../../shared/coords";
 import { gridPoint } from "../../shared/grid";
+import { CONFIG } from "../../src/core/config";
+import { inArea } from "../../src/world/groundCover";
 import { KISSAM_FRONT_BENCHES, KISSAM_FRONT_PAVING, KISSAM_GRID, inKissamFront } from "../../shared/kissamFrontFit";
 import { pavementLift } from "../../src/world/buildingPaving";
 import { inPlayZone } from "../../shared/playZone";
+import { moveOntoLawn } from "./lawn";
 import { isGone, mergeInventory, type InventoryTree, type TreeOut } from "./inventory";
 
 interface OsmNode { type: string; lat?: number; lon?: number; tags?: Record<string, string> }
@@ -45,6 +49,33 @@ function readInventory(): InventoryTree[] {
   }).filter(({ x, z }) => inPlayZone(x, z));
 }
 
+type Ring = [number, number][];
+interface AreaFeature { geometry: { type: string; coordinates: unknown } | null; properties: { SURFTYPE: string | null } }
+
+/** True on GIS lawn or planting, and not under a fitted building's patio, deck or plaza (those cover the lawn outline). */
+function softGround(): { soft: (x: number, z: number) => boolean; onPaving: (x: number, z: number) => boolean } {
+  const gis = JSON.parse(readFileSync("data/gis/vanderbilt_campus_geodata.json", "utf8")) as Record<string, { features: AreaFeature[] }>;
+  const planted = new Set(["Mulch", "Planter", "Dirt"]);
+  const areas = ["grass", "ground_cover", "other_landscape"].flatMap((layer) => gis[layer]!.features.flatMap(({ geometry: g, properties: p }) => {
+    if (!g || (layer === "other_landscape" && !planted.has(p.SURFTYPE ?? ""))) return [];
+    const polygons = (g.type === "Polygon" ? [g.coordinates] : g.coordinates) as [number, number][][][];
+    return polygons.filter((rings) => rings[0]?.length).map((rings) => ({ kind: layer, rings: rings.map((r) => r.map(([lon, lat]): [number, number] => { const q = toLocal({ lat, lon }); return [q.x, q.z]; })) }));
+  }));
+  const specs = JSON.parse(readFileSync("public/world/building-specs.json", "utf8")) as BuildingSpec[];
+  const paved = specs.flatMap(({ massing: m }) => !m ? [] : [
+    ...(m.pavements ?? []).filter((p) => p.tone !== "lawn").map((p) => ({ kind: "paved", rings: [p.points.map(([u, w]) => gridPoint(m.grid, u, w))] })),
+    ...(m.slabs ?? []).map(({ u, w }) => ({ kind: "paved", rings: [([[u[0], w[0]], [u[1], w[0]], [u[1], w[1]], [u[0], w[1]]] as Ring).map(([a, b]) => gridPoint(m.grid, a, b))] })),
+  ]);
+  // Bounding boxes first: testing every outline for every sample spot takes many minutes.
+  const boxed = (list: typeof areas) => list.map((a) => {
+    const xs = a.rings[0]!.map((p) => p[0]), zs = a.rings[0]!.map((p) => p[1]);
+    return { a, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+  });
+  const inside = (list: ReturnType<typeof boxed>) => (x: number, z: number) => list.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inArea(x, z, b.a));
+  const onPlanting = inside(boxed(areas)), onPaving = inside(boxed(paved));
+  return { soft: (x, z) => onPlanting(x, z) && !onPaving(x, z), onPaving };
+}
+
 export function osmToBenches(els: OsmNode[]): BenchOut[] {
   const out: BenchOut[] = [];
   for (const e of els) {
@@ -59,7 +90,12 @@ export function osmToBenches(els: OsmNode[]): BenchOut[] {
 if (process.argv[1]?.endsWith("trees.ts")) {
   const { trees: raw } = JSON.parse(readFileSync("data/lidar/out/trees.json", "utf8")) as { trees: TreeOut[] };
   const fitted = fitMayfieldTrees(raw.map((tree) => warrenMoorePlantings.get(`${tree.x},${tree.z}`) ?? tree));
-  const trees = mergeInventory(fitted, readInventory(), new Set(fitted.filter((tree, i) => tree !== raw[i])));
+  const merged = mergeInventory(fitted, readInventory(), new Set(fitted.filter((tree, i) => tree !== raw[i])));
+  const { margin, maxMove, step } = CONFIG.trees.lawn, { soft, onPaving } = softGround();
+  const moved = moveOntoLawn(merged, soft, margin, maxMove, step);
+  // A trunk still on a fitted patio or deck has no lawn close enough, so it goes. Plain sidewalk trees stay.
+  const trees = moved.filter((t) => !onPaving(t.x, t.z));
+  console.log(`${moved.filter((t, i) => t !== merged[i]).length} trees moved onto lawn, ${moved.length - trees.length} removed from patios`);
   const benches = osmToBenches(JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements).filter(({ x, z }) => !inKissamFront(x, z));
   const lift = pavementLift(KISSAM_FRONT_PAVING[0]!);
   for (const bench of KISSAM_FRONT_BENCHES) {

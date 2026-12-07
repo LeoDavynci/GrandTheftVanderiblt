@@ -122,10 +122,10 @@ export function appendBuildingGeometry(walls: MeshData, roofs: MeshData, b: Buil
   const key = facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family);
   const facade = { groundAt, foundation: [...wallPalette(key.wall).base, 1], window: CONFIG.facadeStyles.window[key.style], entrances,
     textureMeters: masonryTexture(key.wall),
-    wallsFor: wallsFor && ((wall: string) => {
+    wallsFor: (wall: string) => {
       const alt = facadeKey(wall, spec?.trim ?? "limestone", spec?.family);
-      return { data: wallsFor(alt), window: CONFIG.facadeStyles.window[alt.style] };
-    }) };
+      return { data: wallsFor?.(alt) ?? walls, textureMeters: masonryTexture(alt.wall), window: CONFIG.facadeStyles.window[alt.style] };
+    } };
   if (mass && spec) {
     addMassing(walls, roofs, mass, baseY, spec.floorHeight, earcut, heightAt, facade);
     // An elevation fit replaces the shell. The configured columns still belong in front of it.
