@@ -23,7 +23,7 @@ export function stairProfile(riseTotal: number, exact: boolean): { n: number; ri
 }
 
 /** Entrance stair (P01): landing, solid steps down to grade, and cheek walls that step down with the flight. Returns the step count. */
-export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, riseTotal: number, stone: Rgba, cheek?: StairCheek, minWidth: number = K.stair.minWidth, tread: number = K.stair.tread, exactRise = false): number {
+export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, riseTotal: number, stone: Rgba, cheek?: StairCheek, minWidth: number = K.stair.minWidth, tread: number = K.stair.tread, exactRise = false, bare = false): number {
   const k = { ...K.stair, tread };
   const { n, rise, top } = stairProfile(riseTotal, exactRise);
   const { f, at } = frame(plan);
@@ -42,7 +42,7 @@ export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, ri
     place(d, d + k.tread, 0, k.tread, top - i * rise, w, stone);
   }
   const reach = k.landing + (n - 1) * k.tread;
-  for (const side of [-1, 1]) {
+  for (const side of bare ? [] : [-1, 1]) {
     const o = side * (w / 2 + cheekW / 2);
     place(0, k.landing, o, k.landing, top + (cheek?.top ?? k.cheekTop), cheekW, stone, true);
     if (cheek?.sloped && n > 1) {

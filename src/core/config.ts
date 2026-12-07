@@ -42,6 +42,7 @@ export const CONFIG = {
       brick_stevenson_chem: { base: [0.6, 0.34, 0.26], line: [0.74, 0.71, 0.65] },
       concrete_stevenson_chem: { base: [0.8, 0.79, 0.75], line: [0.66, 0.65, 0.62] },
       brick_stevenson_top: { base: [0.6, 0.33, 0.25], line: [0.74, 0.71, 0.65] },
+      concrete_mrb: { base: [0.76, 0.76, 0.73], line: [0.68, 0.68, 0.65] },
       concrete_stevenson_ground: { base: [0.8, 0.75, 0.64], line: [0.66, 0.62, 0.54] }, // cream infill panels in the recessed ground storey
       stone_stevenson_stair: { base: [0.78, 0.71, 0.58], line: [0.66, 0.6, 0.5] }, // tan concrete stair towers // pale precast on the chemistry block north face
       brick_red_dark: { base: [0.42, 0.18, 0.14], line: [0.6, 0.56, 0.5] },
@@ -143,6 +144,7 @@ export const CONFIG = {
     grassBlades: 0, speckles: 0, patchContrast: 0.25, slabJoints: false, // flat bright lawn with soft patches, plain pavement
     brickWalk: { tile: 1.6, cells: 16, mortar: "#987869", colors: ["#a66e50", "#b17c5e", "#b88365", "#9f6853", "#8c6960"], seed: 224, courtWidth: 2.75 },
     cover: { // GIS planting areas: height above terrain, longest triangle edge, color by kind
+      removed: [{ grid: 5.5, u: [-303, -294], w: [174, 203] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall
       round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
       y: 0.05, maxEdge: 4, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
       shrubs: { spacing: 1.4, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
@@ -181,7 +183,7 @@ export const CONFIG = {
   trees: {
     // Surveyed and lidar trees are dropped inside these boxes (building grid frame) and replaced by the planted list.
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
-    clearings: [{ grid: 5.5, u: [-392, -300], w: [153, 190] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
+    clearings: [{ grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
     // Hand placed trees and bushes, all on green: grid, u, w, height m, crown radius m.
     planted: [
       // The tall stand in the middle patio bed.
@@ -196,6 +198,21 @@ export const CONFIG = {
       [5.5, -373, 170.5, 1.3, 0.8], [5.5, -380.5, 166, 1.3, 0.8], [5.5, -365.5, 179, 1.2, 0.7], [5.5, -370, 178, 1.2, 0.7],
       [5.5, -360, 172, 1.4, 0.9], [5.5, -360, 179, 1.4, 0.9], [5.5, -346, 177.5, 1.4, 0.9], [5.5, -340.5, 176.5, 1.4, 0.9], [5.5, -340, 169, 1.4, 0.9],
       [5.5, -367.5, 200.5, 1.5, 0.9], [5.5, -364, 201.5, 1.5, 0.9], [5.5, -336.5, 200, 1.5, 0.9],
+      // The two broad trees in the rear service yard.
+      [5.5, -401.5, 132.5, 12, 4.5], [5.5, -433, 116, 13, 4.8],
+      // Shrubs along the covered walk and the back wall of the nursing lawn.
+      ...[225, 228, 231.5, 235, 238.5].map((w): [number, number, number, number, number] => [6.2, -356, w, 1.4, 0.9]),
+      ...[-353, -350, -345, -341.5, -338, -333, -330].map((u): [number, number, number, number, number] => [6.2, u, 241, 1.3, 0.9]),
+      // Young tree in the rock bed, and trees below the retaining wall (user street views).
+      [5.5, -295, 115.2, 5, 1.4], [5.5, -295, 164, 6, 2], [5.5, -295, 190, 6.5, 2.2], [5.5, -306, 202, 9, 2.8],
+      // Shade trees standing on the round brick plaza, and the ivy and small trees behind its long wall.
+      [5.5, -352, 99, 15, 5], [5.5, -357, 105, 13, 4], [5.5, -348, 105.5, 12, 3.8],
+      [5.5, -352, 83.5, 13, 3.5], [5.5, -362, 87, 11, 3], [5.5, -343, 85, 10, 3],
+      ...Array.from({ length: 22 }, (_, i): [number, number, number, number, number] => { const b = ((170 + i * 6.5) * Math.PI) / 180, r = 11.9 + (i % 2) * 1.4; return [5.5, -352 + r * Math.cos(b), 98 + r * Math.sin(b), 0.6 + (i % 3) * 0.2, 1.1]; }),
+      // Low planting between the NMR drum and its garden fence.
+      ...[-60, -40, -20, 0, 20, 45, 230, 250, 270, 290].map((b, i): [number, number, number, number, number] => [5.5, -309.8 + (13 + (i % 2)) * Math.cos((b * Math.PI) / 180), 95.6 + (13 + (i % 2)) * Math.sin((b * Math.PI) / 180), 0.8 + (i % 3) * 0.2, 1]),
+      // Shrubs in the fenced garden west of the Mathematics entry.
+      ...([[-302.5, 122], [-300, 125.5], [-302.5, 127], [-298, 122.5]] as const).map(([u, w], i): [number, number, number, number, number] => [5.5, u, w, 1.1 + (i % 3) * 0.4, 0.9]),
     ] as readonly (readonly [number, number, number, number, number])[],
     flat: true, billboard: true,
     inventory: { // GIS tree inventory merge (tools/build/inventory.ts), DBH in inches
@@ -306,7 +323,7 @@ export const CONFIG = {
   },
   // Ground-level entrance parts (src/world/buildingParts3.ts): doors, P32 canopy, P33 loading dock, P36 steeple.
   // OSM paths left out by tools/build/paths.ts: the Stevenson courtyard paving and spiral stair replace them.
-  replacedPaths: ["way/764482809", "way/764482810", "way/764482806", "way/764482808", "way/722827997", "way/764482811", "way/764482813"] as readonly string[],
+  replacedPaths: ["way/764482809", "way/764482810", "way/764482806", "way/764482808", "way/722827997", "way/764482811", "way/764482813", "way/617554505", "way/203006128", "way/722827996"] as readonly string[],
   // Spiral stair part for photo-fit massing (src/world/spiralStair.ts).
   spiralStair: { riser: 0.18, tread: 0.2, overlap: 1.15, parapet: 1.0, wall: 0.15, drumCap: 1.0, openTop: 3 },
   entrances: {
@@ -446,7 +463,7 @@ export const CONFIG = {
   terrain: {
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
-    cuts: [{ grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number }[], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
+    cuts: [{ grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number }[], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
      buildingSkirt: 4 },
   funMode: {
     keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyX", ledgeGrab: "KeyC", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air

@@ -50,8 +50,9 @@ export type SlabTone = "terracotta" | "alumniBrick" | "iron" | "patio" | "stone"
 export interface SpiralStair { u: number; w: number; inner: number; outer: number; top: number; from: number; sweep: number }
 export interface Slab { u: [number, number]; w: [number, number]; y0?: number; h: number; turn?: number; brick?: boolean; tone?: SlabTone; cap?: boolean; capTone?: SlabTone; facadeGrade?: boolean; foundation?: true; faceW?: -1 | 1; checker?: { tone: SlabTone; nu: number; nw: number } }
 // Entrance stair faces +u by default. Axis "w" faces +w, and flip reverses it. Rise is the total climb.
+// Bare drops the side walls, for a flight whose landing another flight turns off.
 // y0 sets the foot above the building base when the flight meets a fitted landing. Trim adds newels and rails.
-export interface Stair { u: number; w: number; width: number; flip?: boolean; axis?: "u" | "w"; rise?: number; y0?: number; trim?: boolean; light?: boolean; tone?: SlabTone; brickCheeks?: boolean; slopedCheeks?: boolean; cheekHeight?: number; cheekWidth?: number; rails?: boolean; railSpacing?: number; minW?: number; lift?: number; tread?: number; follow?: [number, number] }
+export interface Stair { u: number; w: number; width: number; flip?: boolean; axis?: "u" | "w"; rise?: number; y0?: number; trim?: boolean; light?: boolean; tone?: SlabTone; brickCheeks?: boolean; slopedCheeks?: boolean; cheekHeight?: number; cheekWidth?: number; rails?: boolean; railSpacing?: number; minW?: number; lift?: number; tread?: number; follow?: [number, number]; bare?: true }
 // Ramp endpoint heights correspond to the low and high coordinates on its axis, in meters above the building base.
 // Canopy thickness gives an overhead cover a sloping underside.
 export interface Ramp { u: [number, number]; w: [number, number]; y: [number, number]; axis?: "u" | "w"; rails?: boolean; tone?: SlabTone; foundation?: true; canopyThickness?: number }
