@@ -1,3 +1,4 @@
+import { OFFCAMPUS } from "./offcampus";
 // Reconstruction plan for every building. Pure functions, no I/O.
 // Companion to docs/building-reconstruction-guide.md (family and part IDs are defined there).
 // Every OSM building gets a spec: a landmark recipe, else a name rule, else a type rule, else a zone rule.
@@ -39,7 +40,7 @@ export interface BuildingInput {
 // clockwise), w runs 90 degrees clockwise from u. Meters. Heights are above the building base. Fitted from reference photos, see docs/photo-fit.md.
 export type RoofTone = "terracotta" | "slate" | "teal" | "copper" | "bronze" | "sage" | "membrane" | "gravel" | "helipad" | "slateBlue";
 // A flat volume can use an outline. Its roof can rise or fall along u or w from the first coordinate to the last. Solid walls use a tone instead of window bays.
-export interface Volume { u: [number, number]; w: [number, number]; outline?: [number, number][]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; fittedGableFront?: true; ridgeFlat?: number; ridgeColor?: RoofTone; slopeU?: number; slopeW?: number; solidWall?: "brick" | "stone" | "alumniBrick" | "towerConcrete" | "garlandPanel" | "garlandGlass" | "white"; parapet?: boolean; coping?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; gableGlazing?: number; glazedHip?: true; bands?: number[]; brickDiaper?: boolean; facade?: string; groundFacade?: string; floors?: number; bayWidth?: number }
+export interface Volume { u: [number, number]; w: [number, number]; outline?: [number, number][]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; fittedGableFront?: true; ridgeFlat?: number; ridgeColor?: RoofTone; slopeU?: number; slopeW?: number; solidWall?: "brick" | "stone" | "alumniBrick" | "towerConcrete" | "garlandPanel" | "garlandGlass" | "white"; parapet?: boolean; battlement?: true; coping?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; gableGlazing?: number; glazedHip?: true; bands?: number[]; brickDiaper?: boolean; facade?: string; groundFacade?: string; floors?: number; bayWidth?: number }
 // Plain box on the grid (patio, low wall, chimney). y0 is the base above the building base, h the height.
 // turn rotates the box clockwise by degrees about its center, relative to the building grid.
 // tone picks a config color (default light stone). cap adds a 0.15 m stone cap on top of a ground slab (no y0). Ground slabs follow the terrain.
@@ -159,23 +160,69 @@ export interface Override extends Partial<Omit<BuildingSpec, "id" | "name" | "so
   recipe: string;
 }
 
-// Cross plan fitted to the OSM footprint (all edges are at 59, 149, 239 or 329 degrees). Flat parapeted ends and wings, a pitched slate
-// roof over the crossing, a tall clock tower at the east (front) end. Tower top estimated from a Street View angle, roof pitch from aerial.
+// Kirkland Hall, December 2026 refit (data/reference/kirkland). Grid 59: +u is the ENE front, +w is bearing 149 (SSE, the south wing).
+// The w sign was checked against OSM, lidar and photos: the tower (lidar cells over 40 m at u 8.2..15.4, w 6.9..14.1) is on +w, left of the
+// portal seen from the front. Plan from the OSM vertices; heights from the class 6 lidar (roof 20 m, battlement tops 21.6 to 22 m, rear arm
+// ridge 23 m, tower crown 52.6 m, porch beside the tower 4 to 5 m). Roof shapes and colors from the Google Earth obliques and top-down.
+const KIRKLAND_FLOOR = 2.6; // estimate: front and rear door sills above the base, from the Street View stair (about 16 risers)
+const KIRKLAND_SHAFT: [[number, number], [number, number]] = [[9, 15], [7.4, 13.2]]; // tower shaft, lidar crown minus a 0.3 m overhang
+const KIRKLAND_STAGE: [[number, number], [number, number]] = [[8.8, 15.2], [7.2, 13.4]]; // white stone belfry stage
+const kirklandTowerFaces = (y: number, width: number, height: number, extra: Partial<FeatureWindow>, [[u0, u1], [w0, w1]] = KIRKLAND_SHAFT): FeatureWindow[] => [
+  { u: u1, w: (w0 + w1) / 2, y, width, height, ...extra },
+  { u: u0, w: (w0 + w1) / 2, y, width, height, flip: true, ...extra },
+  { u: (u0 + u1) / 2, w: w1, y, width, height, axis: "w", ...extra },
+  { u: (u0 + u1) / 2, w: w0, y, width, height, axis: "w", flip: true, ...extra },
+];
+// Corner buttresses: brick piers rising through the battlement with a stone cap (photos; sizes estimated).
+const kirklandButtress = ([u, w]: [number, number]): Slab[] => [
+  { u: [u - 0.65, u + 0.65], w: [w - 0.65, w + 0.65], y0: 0, h: 21.4, tone: "brick" },
+  { u: [u - 0.5, u + 0.5], w: [w - 0.5, w + 0.5], y0: 21.4, h: 1.2, tone: "limestone" },
+];
 const KIRKLAND: Massing = {
   grid: 59,
+  baseH: 1.2, // estimate: brick runs nearly to grade over a low stone base course
   volumes: [
-    { u: [-3.7, 13.2], w: [-10.1, 12.7], eave: 15.5, roof: "hip", ridge: 5, ridgeAlong: "w" },
-    { u: [-3.5, 13.4], w: [12.7, 25.7], eave: 15.5, roof: "flat", parapet: true },
-    { u: [-3.8, 13.1], w: [-28, -10.1], eave: 15.5, roof: "flat", parapet: true },
-    { u: [-22.6, -3.7], w: [-10.1, 6.9], eave: 15.5, roof: "flat", parapet: true },
-    { u: [-25.9, -22.6], w: [-7.8, 5.2], eave: 15.5, roof: "flat", parapet: true },
-    { u: [13.2, 19.2], w: [-10.4, 7.4], eave: 15.5, roof: "flat", parapet: true },
-    { u: [13.2, 17.3], w: [7.4, 12.6], eave: 15.5, roof: "flat", parapet: true },
+    // Cross bar (both wings and the crossing): flat white roof behind a tall stone battlement, four storeys of paired arched windows.
+    { u: [-3.7, 13.3], w: [-28, 25.7], eave: 20, roof: "flat", roofColor: "membrane", battlement: true, floors: 4, facade: "brick_warm" },
+    // Low slate hip over the crossing, ridge along w. Extent from the top-down (estimate); lidar keeps it under about 22.5 m.
+    { u: [-2, 11.5], w: [-22, 18.5], y0: 19.6, eave: 20, roof: "hip", ridge: 2.4, ridgeAlong: "w", solidWall: "stone", roofColor: "slate" },
+    // Rear arm: light green metal gable along u (ridge 23 m in lidar) between battlements.
+    { u: [-22.6, -3.7], w: [-10.1, 6.9], eave: 20, roof: "gable", ridge: 3, ridgeAlong: "u", roofColor: "copper", battlement: true, floors: 4, facade: "brick_warm" },
+    // Rear gable end bay with the big pointed window, a little lower (lidar 19.2 m at the sides, 20.8 m on the ridge line).
+    { u: [-25.9, -22.6], w: [-7.8, 5.2], eave: 19, roof: "gable", ridge: 2, ridgeAlong: "u", roofColor: "copper", floors: 4, facade: "brick_warm" },
+    // Front block with the portal, and the north stair hall projection.
+    { u: [13.3, 19.2], w: [-10.4, 7.4], eave: 20, roof: "flat", roofColor: "membrane", battlement: true, floors: 4, facade: "brick_warm" },
+    { u: [13.1, 14.9], w: [-15.8, -10.4], eave: 20, roof: "flat", roofColor: "membrane", battlement: true, floors: 4, facade: "brick_warm" },
+    // Low porch at the tower foot (OSM notch u 15.4..17.3; lidar 4 to 5 m).
+    { u: [15.4, 17.3], w: [7.4, 12.6], eave: 4.5, roof: "flat", roofColor: "membrane", parapet: true, floors: 1, facade: "brick_warm" },
+    // Clock tower: brick shaft with stone courses, then a white stone belfry stage with a battlement (crown 52.6 m in lidar).
+    { u: KIRKLAND_SHAFT[0], w: KIRKLAND_SHAFT[1], eave: 41, roof: "flat", solidWall: "brick", bands: [20.6, 27.5, 34, 39.2] },
+    { u: KIRKLAND_STAGE[0], w: KIRKLAND_STAGE[1], y0: 41, eave: 50.9, roof: "flat", roofColor: "membrane", solidWall: "white", battlement: true },
   ],
-  tower: { u: 16, w: -1.5, top: 44 },
-  stair: { u: 19.2, w: -1.5, width: 6 },
+  featureWindows: [
+    ...kirklandTowerFaces(35.2, 3, 3, { round: true }), // clock faces, centre about 36.7 m (estimate from the obliques)
+    ...kirklandTowerFaces(42.2, 1.5, 7.2, { arch: 0.75, columns: 1 }, KIRKLAND_STAGE), // tall pointed openings in the white stage
+    // Rear arm: five tall pointed windows per side over two storeys of ordinary windows (earth-north, earth-rear).
+    ...[-20.4, -16.9, -13.4, -9.9, -6.4].flatMap((u): FeatureWindow[] => [
+      { u, w: -10.1, axis: "w", flip: true, y: 10.6, width: 1.9, height: 7.6, arch: 0.95 },
+      { u, w: 6.9, axis: "w", y: 10.6, width: 1.9, height: 7.6, arch: 0.95 },
+    ]),
+    { u: -25.9, w: -1.3, flip: true, y: 5.6, width: 4.8, height: 12, arch: 2.6, columns: 3 }, // big pointed window in the rear gable end
+  ],
+  slabs: [
+    ...([[19.2, 7.4], [19.2, -10.4], [13.3, 25.7], [-3.7, 25.7], [13.1, -28], [-3.7, -28], [-22.6, -10.1], [-22.6, 6.9], [-25.9, -7.8], [-25.9, 5.2]] as [number, number][]).flatMap(kirklandButtress),
+    // Corner pinnacles on the belfry stage (lidar crown 52.6 m).
+    ...([[8.8, 7.2], [15.2, 7.2], [15.2, 13.4], [8.8, 13.4]] as [number, number][]).map(([u, w]): Slab => ({ u: [u - 0.5, u + 0.5], w: [w - 0.5, w + 0.5], y0: 50.9, h: 1.7, tone: "white" })),
+  ],
+  // Central straight flight up to the pointed portal (with its gable), two curved flights in the inside corners of the front block.
+  stair: { u: 19.2, w: -1.5, width: 5, y0: 0, rise: KIRKLAND_FLOOR, light: true },
   portal: true,
-  arc: { u: 33, w: -1.5, radius: 6 }, // placement estimated from the Google aerial, check against a ground photo
+  spirals: [
+    { u: 14.9, w: -10.4, inner: 1, outer: 4.2, top: KIRKLAND_FLOOR, from: -5, sweep: -70 },
+    { u: 17.3, w: 7.4, inner: 1, outer: 4.2, top: KIRKLAND_FLOOR, from: 5, sweep: 70 },
+  ],
+  stairs: [{ u: -25.9, w: -1.3, width: 3.6, flip: true, y0: 1.2, rise: KIRKLAND_FLOOR - 1.2, light: true }], // rear porch steps (lidar 3.1 m landing, rear grade about 1.8 m)
+  arc: { u: 33.6, w: -1.5, radius: 5.2, capped: true, fill: true }, // semicircular planter at the foot of the front walk, from the top-down
 };
 
 // Alumni Hall in the OSM-aligned grid, +u toward Kirkland and +w toward the south wing.
@@ -684,7 +731,7 @@ function build(b: BuildingInput, family: Family, source: SpecSource, zone: Zone,
 
 export function specFor(b: BuildingInput): BuildingSpec {
   const zone = zoneOf(b.lat, b.lon);
-  const lm = HIGHLAND_TOWERS[b.id] ?? highlandLodge(b.id) ?? (b.name ? LANDMARKS[b.name] : undefined);
+  const lm = OFFCAMPUS[b.id] ?? HIGHLAND_TOWERS[b.id] ?? highlandLodge(b.id) ?? (b.name ? LANDMARKS[b.name] : undefined);
   if (lm) return build(b, lm.family, "landmark", zone, lm);
   if (b.area < SMALL_AREA) return build(b, "F10", "type", zone, {});
   const rule = NAME_RULES.find((r) => r.test(b));

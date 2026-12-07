@@ -1,5 +1,6 @@
 import { gridPoint } from "../../shared/grid";
 import { toLocal } from "../../shared/coords";
+import { OFFCAMPUS_VIEWS } from "./offcampus";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number }
@@ -191,6 +192,7 @@ function stevensonViews(): View[] {
 }
 
 export const VIEWS: View[] = [
+  ...OFFCAMPUS_VIEWS,
   ...stevensonViews(),
   ...featheringillViews(),
   ...furmanViews(),
@@ -267,17 +269,26 @@ export const VIEWS: View[] = [
   { name: "fit-highland-mayfield-c-entrance", pos: [-328, 1.65, -934.5], target: [-315, 2.5, -945] },
   { name: "fit-highland-mayfield-d-entrance", pos: [-263, 1.65, -926], target: [-274, 2.5, -930] },
   { name: "fit-highland-mayfield-e-entrance", pos: [-251, 1.65, -919], target: [-244.6, 2.5, -917.7] },
-  // Photo-fit views: same angles as data/reference/kirkland-gmaps (Street View pano position and heading, eye height 2.5 m).
-  { name: "fit-kirkland-east", pos: [57.9, 2.5, 4.9], target: [-2.1, 8, 4.9] },
-  { name: "fit-kirkland-se", pos: [57.3, 2.5, -28.3], target: [0.9, 8, -7.8] },
-  { name: "fit-kirkland-north", pos: [2.6, 2.5, 47.7], target: [2.6, 8, -12.3] },
-  { name: "fit-kirkland-south", pos: [2.8, 2.5, -41.0], target: [2.8, 8, 19.0] },
-  { name: "fit-kirkland-front", pos: [37.8, 3, 24.5], target: [15.7, 6, 11.2] },
-  { name: "fit-kirkland-portal", pos: [30.5, 2.2, 17.2], target: [15.7, 5, 11.2] },
-  { name: "fit-kirkland-bird-front", pos: [62, 55, 40], target: [0, 8, 0] },
-  { name: "fit-kirkland-bird-back", pos: [-55, 55, -35], target: [0, 8, 0] },
-  { name: "fit-kirkland-bird-top", pos: [0, 110, -1], target: [0, 0, 0] },
-  { name: "fit-kirkland-aerial", pos: [-40, 70, -70], target: [0, 8, 0] },
+  // Kirkland Hall fit views (data/reference/kirkland): 8 headings 58 m out at eye height, obliques matched to the Google Earth captures, close views of the stairs, portal and rear gable.
+  { name: "fit-kirkland-n", pos: [-2.2, 2.5, 57.8], target: [-2.2, 10, -0.2] },
+  { name: "fit-kirkland-ne", pos: [38.8, 2.5, 40.8], target: [-2.2, 10, -0.2] },
+  { name: "fit-kirkland-e", pos: [55.8, 2.5, -0.2], target: [-2.2, 10, -0.2] },
+  { name: "fit-kirkland-se", pos: [38.8, 2.5, -41.2], target: [-2.2, 10, -0.2] },
+  { name: "fit-kirkland-s", pos: [-2.2, 2.5, -58.2], target: [-2.2, 10, -0.2] },
+  { name: "fit-kirkland-sw", pos: [-43.2, 2.5, -41.2], target: [-2.2, 10, -0.2] },
+  { name: "fit-kirkland-w", pos: [-60.2, 2.5, -0.2], target: [-2.2, 10, -0.2] },
+  { name: "fit-kirkland-nw", pos: [-43.2, 2.5, 40.8], target: [-2.2, 10, -0.2] },
+  { name: "fit-kirkland-bird-front", pos: [81.7, 75, 44.4], target: [-2.2, 8, -0.2] },
+  { name: "fit-kirkland-bird-rear", pos: [-81.7, 60, -42.4], target: [-2.2, 8, -0.2] },
+  { name: "fit-kirkland-oblique-front", pos: [55.3, 40, 23.1], target: [-2.2, 14, -0.2] },
+  { name: "fit-kirkland-oblique-south", pos: [23.4, 55, -70.6], target: [-2.2, 10, -0.2] },
+  { name: "fit-kirkland-oblique-north", pos: [-36.0, 55, 72.3], target: [-2.2, 10, -0.2] },
+  { name: "fit-kirkland-bird-top", pos: [-2.2, 110, -1.2], target: [-2.2, 0, -0.2] },
+  { name: "fit-kirkland-street-front", pos: [28.1, 1.8, 30.9], target: [14.2, 6, 13.2] },
+  { name: "fit-kirkland-door-portal", pos: [25.8, 1.8, 17.3], target: [15.7, 4, 11.2] },
+  { name: "fit-kirkland-stair-north", pos: [13.5, 2.5, 28.0], target: [8.0, 1.5, 17.7] },
+  { name: "fit-kirkland-stair-south", pos: [30.4, 2.5, 1.9], target: [19.5, 1.5, 2.4] },
+  { name: "fit-kirkland-rear-gable", pos: [-35.1, 2.5, -19.3], target: [-23.1, 10, -12.1] },
   // Alumni Hall fit views: eye level 42 m out from the building center on each compass heading (name = side the camera is on).
   { name: "fit-alumni-n", pos: [-47.8, 2.5, 13.5], target: [-47.8, 8, -28.5] },
   { name: "fit-alumni-ne", pos: [-18.1, 2.5, 1.2], target: [-47.8, 8, -28.5] },
