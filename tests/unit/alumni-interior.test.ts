@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vitest";
+import { ALUMNI_INTERIOR_PLAN as PLAN, type AlumniRect } from "../../shared/alumniInteriorPlan";
+import { LANDMARKS } from "../../shared/buildingSpecs";
+import { gridPoint } from "../../shared/grid";
+import { CONFIG } from "../../src/core/config";
+import { alumniBlockers, buildAlumniInterior, clipSegment, freeRuns } from "../../src/world/alumniInterior";
+import { walkingDoor, type BuildingEntrance } from "../../src/world/buildingEntrances";
+
+type P = readonly [number, number];
+const A = CONFIG.alumniInterior;
+const R = CONFIG.student.radius;
+const zone = (id: string) => PLAN.zones.find((z) => z.id === id)!;
+const portal = (id: string) => PLAN.portals.find((p) => p.id === id)!;
+const center = (r: AlumniRect): P => [(r.u[0] + r.u[1]) / 2, (r.w[0] + r.w[1]) / 2];
+const spawnOf = (id: string): P => [portal(id).spawnU, portal(id).spawnW];
+
+function blockedAt(blockers: readonly AlumniRect[], [u, w]: P, r = R): AlumniRect | undefined {
+  return blockers.find((b) => u + r > b.u[0] && u - r < b.u[1] && w + r > b.w[0] && w - r < b.w[1]);
+}
+
+/** Walk the polyline in 0.1 m steps and report the first spot the player's footprint would hit. */
+function firstBlock(blockers: readonly AlumniRect[], route: readonly P[]): string | undefined {
+  for (let i = 1; i < route.length; i++) {
+    const [a, b] = [route[i - 1]!, route[i]!];
+    const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1);
+    for (let s = 0; s <= steps; s++) {
+      const p: P = [a[0] + ((b[0] - a[0]) * s) / steps, a[1] + ((b[1] - a[1]) * s) / steps];
+      const hit = blockedAt(blockers, p);
+      if (hit) return `leg ${i} at (${p[0].toFixed(2)}, ${p[1].toFixed(2)}) hits u ${hit.u.join("..")} w ${hit.w.join("..")}`;
+    }
+  }
+  return undefined;
+}
+
+describe("Alumni Hall level 1 interior", () => {
+  it("has the public rooms, sealed offices and stays under the 50k triangle interior budget", () => {
+    expect(PLAN.zones.map((z) => z.id).sort()).toEqual(["bistro", "grad", "hallEast", "hallWest", "lounge"]);
+    expect(PLAN.walls.length).toBeGreaterThan(200);
+    expect(PLAN.closedDoors.length).toBeGreaterThanOrEqual(12);
+    expect(PLAN.portals).toHaveLength(7);
+    // The lounge is the 1,791 SF room on the plan; the fitted floor should be within 10 percent.
+    const lounge = zone("lounge");
+    const area = (lounge.u[1] - lounge.u[0]) * (lounge.w[1] - lounge.w[0]);
+    expect(area / (1791 * 0.0929)).toBeGreaterThan(0.9);
+    expect(area / (1791 * 0.0929)).toBeLessThan(1.1);
+
+    const built = buildAlumniInterior();
+    const tris = (built.solid.indices.length + built.detail.indices.length + built.glass.indices.length + built.glow.indices.length) / 3;
+    expect(tris).toBeGreaterThan(5000);
+    expect(tris).toBeLessThan(50000);
+    expect(built.lights.length).toBeLessThanOrEqual(10);
+  });
+
+  it("fits inside the exterior shell from the building spec", () => {
+    const massing = LANDMARKS["Alumni Hall"]!.massing!;
+    const u = massing.volumes.flatMap((v) => v.u), w = massing.volumes.flatMap((v) => v.w);
+    for (const z of PLAN.zones) {
+      expect(z.u[0]).toBeGreaterThan(Math.min(...u) - 0.5);
+      expect(z.u[1]).toBeLessThan(Math.max(...u) + 0.5);
+      expect(z.w[0]).toBeGreaterThan(Math.min(...w) - 0.5);
+      expect(z.w[1]).toBeLessThan(Math.max(...w) + 0.5);
+    }
+  });
+
+  it("can walk from every arrival to every public room", () => {
+    const blockers = alumniBlockers();
+    const isl = PLAN.features.boothIsland;
+    const southAisle = isl.u[0] - 1.25, northAisle = isl.u[1] + 0.85;
+    const [loungeA, loungeB, gradDoor, stairDoor, aisleDoor] = PLAN.openDoors.map(center) as [P, P, P, P, P];
+    const west = zone("hallWest"), east = zone("hallEast"), lounge = zone("lounge"), grad = zone("grad");
+    const routes: Record<string, P[]> = {
+      "west lawn door to lounge": [spawnOf("lawnWest"), [loungeA[0] - 1, west.w[0] + 1.2], [loungeA[0], loungeA[1] + 0.8], loungeA, [loungeA[0], lounge.w[1] - 1.2]],
+      "lounge second door": [[loungeB[0], lounge.w[1] - 1.2], loungeB, [loungeB[0], west.w[0] + 1.2]],
+      "lounge west door to center": [spawnOf("loungeWest"), [spawnOf("loungeWest")[0], lounge.w[1] - 1.2]],
+      "west hall along the bistro aisle to the east hall": [
+        spawnOf("lawnWest"), [southAisle + 0.4, spawnOf("lawnWest")[1]], [southAisle + 0.4, isl.w[0]], [southAisle, isl.w[0] + 1.0],
+        [southAisle, isl.w[1] + 1.0], [aisleDoor[0], aisleDoor[1] - 1.0], aisleDoor, [aisleDoor[0], east.w[0] + 1.0], spawnOf("lawnEast"),
+      ],
+      "center lawn door into the aisle": [spawnOf("lawnCenter"), [southAisle, spawnOf("lawnCenter")[1]]],
+      "Kirkland door around the booths": [spawnOf("kirkland"), [northAisle, isl.w[1] + 0.75], [southAisle, isl.w[1] + 0.75]],
+      "east hall into the graduate school": [spawnOf("lawnEast"), [gradDoor[0], gradDoor[1] - 1.0], gradDoor, [gradDoor[0], grad.w[0] + 3.0], center(grad)],
+      "terrace door past the stair to 111": [spawnOf("terrace"), [-53.6, spawnOf("terrace")[1]], [-53.6, stairDoor[1]], stairDoor, [stairDoor[0] - 3.8, stairDoor[1]], spawnOf("lawnEast")],
+      "graduate east door": [spawnOf("gradEast"), center(grad)],
+    };
+    for (const [name, route] of Object.entries(routes)) expect(firstBlock(blockers, route), name).toBeUndefined();
+  });
+
+  it("drops the player inside the door nearest the one used outside and lets them leave", () => {
+    const massing = LANDMARKS["Alumni Hall"]!.massing!;
+    const built = buildAlumniInterior();
+    const outside = [...(massing.doors ?? []), ...(massing.archDoors ?? [])];
+    expect(outside.length).toBe(6);
+    const expected = ["lawnCenter", "lawnWest", "lawnEast", "loungeWest", "terrace", "kirkland"];
+    outside.forEach((d, i) => {
+      const [x, z] = gridPoint(PLAN.grid, d.u, d.w);
+      const door: BuildingEntrance = { building: A.buildingId, x, z, y: 2.2, nx: 0, nz: 1, width: 1.5, height: 2.7 };
+      const arrival = built.spawn(door);
+      const want = portal(expected[i]!);
+      const [sx, sz] = gridPoint(PLAN.grid, want.spawnU, want.spawnW);
+      expect(Math.hypot(arrival.x - sx, arrival.z - sz), `door ${i}`).toBeLessThan(1e-6);
+      expect(arrival.y).toBe(A.elevation);
+    });
+    for (const [i, p] of PLAN.portals.entries()) {
+      const s = p.flip ? -1 : 1;
+      const [iu, iw] = p.axis === "u" ? [p.at[0] + s * 0.6, p.at[1]] : [p.at[0], p.at[1] + s * 0.6];
+      const [x, z] = gridPoint(PLAN.grid, iu, iw);
+      expect(walkingDoor(built.exits, { x, y: A.elevation, z }), p.id).toBe(built.exits[i]);
+    }
+  });
+
+  it("clips and splits spans for the ceiling ribs and wall paneling", () => {
+    const r: AlumniRect = { u: [0, 4], w: [0, 2] };
+    expect(clipSegment([-1, -1], [5, 5], r)).toEqual([[0, 0], [2, 2]]);
+    expect(clipSegment([5, 0], [6, 1], r)).toBeUndefined();
+    expect(freeRuns(0, 10, [[2, 3], [2.5, 4], [9.9, 11]])).toEqual([[0, 2], [4, 9.9]]);
+  });
+});
