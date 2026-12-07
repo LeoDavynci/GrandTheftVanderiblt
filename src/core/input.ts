@@ -13,6 +13,8 @@ export class Input {
   private enabled = true;
   private down = new Set<string>();
   private taps = new Set<string>();
+  private spaceTap: number | undefined;
+  private spaceInterval = Infinity;
   private wheelY = 0;
   private dx = 0;
   private dy = 0;
@@ -22,6 +24,10 @@ export class Input {
       if (!this.enabled || e.repeat || this.down.has(e.code)) return;
       this.down.add(e.code);
       this.taps.add(e.code);
+      if (e.code === "Space") {
+        this.spaceInterval = e.timeStamp - (this.spaceTap ?? -Infinity);
+        this.spaceTap = e.timeStamp;
+      }
     });
     window.addEventListener("mousedown", (e) => { if (this.enabled && e.button === 0 && document.pointerLockElement === canvas) { this.taps.add("Mouse0"); this.down.add("Mouse0"); } });
     window.addEventListener("mouseup", (e) => { if (e.button === 0) this.down.delete("Mouse0"); });
@@ -42,6 +48,8 @@ export class Input {
   private reset(): void {
     this.down.clear();
     this.taps.clear();
+    this.spaceTap = undefined;
+    this.spaceInterval = Infinity;
     this.dx = this.dy = this.wheelY = 0;
   }
 
@@ -52,6 +60,13 @@ export class Input {
 
   /** True once per key press (not while held). Call at most once per code per frame. */
   pressed(code: string): boolean { return this.taps.delete(code); }
+
+  doubleSpace(maxMs: number): boolean {
+    if (!this.taps.has("Space") || this.spaceInterval > maxMs) return false;
+    this.spaceTap = undefined;
+    this.spaceInterval = Infinity;
+    return true;
+  }
 
   /** Mouse wheel scroll (positive is toward you) since the last call. */
   scroll(): number { const w = this.wheelY; this.wheelY = 0; return w; }

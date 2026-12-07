@@ -12,6 +12,7 @@ import { approach, jumpSpeed, moveDir } from "./math";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 
+const F = CONFIG.flight;
 const S = CONFIG.student;
 const M = CONFIG.moves;
 const C = CONFIG.camera;
@@ -52,6 +53,8 @@ export class Walker implements System {
   private climbTo: [number, number, number] = [0, 0, 0];
   fun: FunSettings = defaultFun();
   private jumpsLeft = 0;
+  private airT = 0; // seconds since last grounded
+  flying = false;
   private chargeT = 0;
   private gliding = false;
   private wallRunning = false;
@@ -164,7 +167,21 @@ export class Walker implements System {
   }
 
   update(dt: number): void {
+    // With double jump on, an air Space is a jump. The exception is the second tap of a double tap that began with a ground jump (airborne under the tap window, no air jump used), which toggles flight.
+    this.airT = this.grounded ? 0 : this.airT + dt;
+    const flightTap = this.airT * 1000 < F.doubleTapMs && this.jumpsLeft === FM.doubleJump.count;
+    const airJump = !this.flying && !this.grounded && !this.indoors && this.toy("doubleJump") && !flightTap;
+    const toggleFlight = this.input.doubleSpace(F.doubleTapMs) && !airJump;
     if (!this.enabled) { this.stopSwing(); return; }
+    if (toggleFlight && !this.indoors && !this.ride) {
+      this.input.pressed("Space");
+      this.flying = !this.flying;
+      this.mode = "walk";
+      this.vx = this.vy = this.vz = 0;
+      this.coyote = this.buffer = this.slideT = 0;
+      this.grounded = false;
+      this.endFun();
+    }
     if (this.input.pressed("KeyV")) this.firstPerson = !this.firstPerson;
     this.blend = stepBlend(this.blend, this.firstPerson ? 1 : 0, dt, C.blendSec);
     const { dx, dy } = this.input.look();
@@ -173,13 +190,22 @@ export class Walker implements System {
     this.yaw += dx * C.sensitivity * this.sensitivityScale;
     this.pitch = Math.min(Math.max(this.pitch - dy * C.sensitivity * this.sensitivityScale, C.pitchMinDeg * DEG), C.pitchMaxDeg * DEG);
 
-    if (this.mode === "hang") this.updateHang(dt);
+    if (this.flying) this.updateFlight(dt);
+    else if (this.mode === "hang") this.updateHang(dt);
     else if (this.mode === "climb") this.updateClimb(dt);
     else if (this.ride) this.updateRide(dt);
     else this.updateWalk(dt);
     this.updateAvatar(dt);
     this.placeCamera();
     this.updateScan();
+  }
+
+  private updateFlight(dt: number): void {
+    const i = this.input;
+    i.pressed("Space");
+    const dir = moveDir(this.yaw, +i.held("KeyW") - +i.held("KeyS"), +i.held("KeyD") - +i.held("KeyA"));
+    const up = +i.held("Space") - +i.held("KeyC");
+    this.body.moveWithCollisions(new Vector3(dir.x * F.speed * dt, up * F.verticalSpeed * dt, dir.z * F.speed * dt));
   }
 
   private updateAvatar(dt: number): void {
@@ -392,7 +418,7 @@ export class Walker implements System {
 
   /** Swing toy usable right now: Fun Mode on, on foot, outside, in control. */
   private get webReady(): boolean {
-    return this.enabled && this.fun.enabled && this.fun.toys.swing && !this.ride && !this.indoors && this.mode === "walk";
+    return this.enabled && this.fun.enabled && this.fun.toys.swing && !this.ride && !this.flying && !this.indoors && this.mode === "walk";
   }
 
   /** Crosshair state: off when the swing toy is unusable, hit when the screen center has a valid anchor in range. One ray per call. */
