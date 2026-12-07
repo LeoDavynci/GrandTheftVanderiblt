@@ -3,9 +3,9 @@ import { CONFIG } from "../core/config";
 
 const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
-export type WallKind = "brick_alumni_lawn_plain" | "brick_alumni_lawn" | "brick_student_center" | "brick_wilson" | "brick_wilson_windows" | "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone" | "brick_stevenson" | "brick_stevenson_math" | "brick_stevenson_chem" | "concrete_stevenson_chem" | "brick_stevenson_top" | "concrete_stevenson_ground" | "concrete_mrb" | "stone_stevenson_stair";
+export type WallKind = "brick_alumni_lawn_plain" | "brick_alumni_lawn" | "brick_student_center" | "brick_wilson" | "brick_wilson_windows" | "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_alumni_wing" | "brick_alumni_core" | "brick_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone" | "brick_stevenson" | "brick_stevenson_math" | "brick_stevenson_chem" | "concrete_stevenson_chem" | "brick_stevenson_top" | "concrete_stevenson_ground" | "concrete_mrb" | "stone_stevenson_stair";
 export type TrimKind = "white" | "stone" | "glass";
-export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel";
+export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 export function masonryTexture(wall: WallKind) {
@@ -23,7 +23,7 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "brick_wilson_windows") return { wall, trim: "stone", style: "wilson" };
   if (wall === "brick_alumni_lawn_plain" || wall === "brick_student_center" || wall === "brick_wilson" || wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain") return { wall, trim: "stone", style: "punched" };
   if (wall === "brick_peabody") return { wall, trim: "white", style: "sash" };
-  const w: WallKind = wall === "brick_red_dark" || wall === "brick_buttrick" || wall === "brick_warm" || wall === "brick_rect" || wall === "brick_calhoun" || wall === "brick_fgh" || wall === "brick_fgh_tower" || wall === "brick_fgh_ground" || wall === "brick_college" || wall === "brick_ebi" || wall === "brick_stevenson" || wall === "brick_stevenson_math" || wall === "brick_stevenson_chem" || wall === "concrete_stevenson_chem" || wall === "brick_stevenson_top" || wall === "concrete_stevenson_ground" || wall === "stone_stevenson_stair" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
+  const w: WallKind = wall === "brick_red_dark" || wall === "brick_buttrick" || wall === "brick_warm" || wall === "brick_rect" || wall === "brick_alumni_wing" || wall === "brick_alumni_core" || wall === "brick_calhoun" || wall === "brick_fgh" || wall === "brick_fgh_tower" || wall === "brick_fgh_ground" || wall === "brick_college" || wall === "brick_ebi" || wall === "brick_stevenson" || wall === "brick_stevenson_math" || wall === "brick_stevenson_chem" || wall === "concrete_stevenson_chem" || wall === "brick_stevenson_top" || wall === "concrete_stevenson_ground" || wall === "stone_stevenson_stair" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
   if (wall === "concrete_mrb") return { wall, trim: "stone", style: "pair" }; // opt-in: MRB III, pale panels with rows of small paired windows
   if (wall === "limestone_rect") return { wall: "limestone", trim: "stone", style: "trilight" }; // opt-in: Furman Hall rectangular mullioned windows on limestone
   let t: TrimKind = trim === "white_column" ? "white" : trim === "glass" ? "glass" : "stone";
@@ -42,6 +42,8 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (w === "brick_college" || w === "brick_ebi") return { wall: w, trim: "stone", style: "punched" };
   if (w === "brick_buttrick") return { wall: w, trim: "stone", style: "tall" }; // opt-in: Buttrick Hall tall 1.2 x 2.6 m windows with stone sills
   if (w === "brick_calhoun") return { wall: w, trim: "stone", style: "tri" }; // opt-in: Calhoun Hall grouped tall windows, buff trim, no floor bands
+  if (w === "brick_alumni_core") return { wall: w, trim: "white", style: "rect3" }; // opt-in: Alumni Hall cores and spine, rect windows with two mullions and a transom
+  if (w === "brick_alumni_wing") return { wall: w, trim: "white", style: "quad" }; // opt-in: Alumni Hall wings, grouped four-light windows 2.4 m wide
   if (w === "brick_rect") return { wall: w, trim: "white", style: "rect" }; // opt-in: Alumni Hall rectangular 3 x 4 pane windows, cream stone surround
   if (style === "gothic" || style === "arch") t = "stone";
   else if (style === "house") t = "white";
@@ -125,7 +127,7 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
   // Simple flat wall: one color, faint horizontal courses, no per-brick noise. The window cell tiles cleanly.
   ctx.fillStyle = css(pal.base);
   ctx.fillRect(0, 0, size, size);
-  if (k.wall === "brick_alumni_lawn" || k.wall === "brick_wilson_windows" || k.wall === "brick_ebi" || (!F.flat && (k.wall === "brick_rect" || k.wall === "brick_calhoun"))) {
+  if (k.wall === "brick_alumni_lawn" || k.wall === "brick_wilson_windows" || k.wall === "brick_ebi" || (!F.flat && (k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun"))) {
     const masonry = k.wall === "brick_ebi" ? F.ebiMasonry : F.alumniMasonry;
     const course = cell / masonry.courses, brick = cell / masonry.bricksPerBay;
     const joint = Math.max(1, course * masonry.mortarSize);
@@ -204,9 +206,9 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       ctx.fill();
       if (!F.flat) { ctx.strokeStyle = css(trim, 0.6); ctx.lineWidth = e * 0.9; ctx.setLineDash([fr * 1.4, fr * 1.6]); ctx.stroke(); ctx.setLineDash([]); }
     } else if (k.style === "tri") { ctx.fillStyle = css(FS.triTrim); ctx.fillRect(ox + wx - fr * 0.6, oy + wy - fr * 0.6, ww + fr * 1.2, wh + fr * 1.2); // thin buff frame
-    } else { const sr = k.style === "rect" ? fr * 2 : fr; ctx.fillRect(ox + wx - sr, oy + wy - sr, ww + sr * 2, wh + sr * 2); } // rect: wider cream surround
+    } else { const sr = k.style === "rect" || k.style === "quad" || k.style === "rect3" ? fr * 2 : fr; ctx.fillRect(ox + wx - sr, oy + wy - sr, ww + sr * 2, wh + sr * 2); } // rect: wider cream surround
     const g = ctx.createLinearGradient(0, oy + wy, 0, oy + wy + wh);
-    const gl = k.style === "casement" || k.wall === "brick_wilson_windows" || k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" || k.wall === "brick_stevenson" || k.wall === "brick_stevenson_math" || k.wall === "brick_stevenson_chem" || k.wall === "concrete_stevenson_chem" || k.wall === "brick_stevenson_top" || k.wall === "concrete_stevenson_ground" || k.wall === "stone_stevenson_stair" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
+    const gl = k.style === "casement" || k.wall === "brick_wilson_windows" || k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" || k.wall === "brick_stevenson" || k.wall === "brick_stevenson_math" || k.wall === "brick_stevenson_chem" || k.wall === "concrete_stevenson_chem" || k.wall === "brick_stevenson_top" || k.wall === "concrete_stevenson_ground" || k.wall === "stone_stevenson_stair" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
     g.addColorStop(0, css(gl, F.flat ? 0.9 : 1.1));
     g.addColorStop(1, css(gl, F.flat ? 0.9 : 0.75));
     ctx.fillStyle = g;
@@ -249,6 +251,10 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       ctx.fillStyle = css(FS.triTrim);
       const mw = cell * FS.triMullion / F.bayWidth;
       for (let m = 1; m < 3; m++) ctx.fillRect(ox + wx + (ww * m) / 3 - mw / 2, oy + wy, mw, wh);
+    } else if (k.style === "quad" || k.style === "rect3") { // Alumni: four (wings) or three (cores, spine) lights and a transom, drawn even in flat mode
+      const mw = Math.max(2, cell * FS.quadMullion / F.bayWidth), lights = k.style === "quad" ? 4 : 3;
+      for (let m = 1; m < lights; m++) ctx.fillRect(ox + wx + (ww * m) / lights - mw / 2, oy + wy, mw, wh);
+      ctx.fillRect(ox + wx, oy + wy + wh * FS.quadTransom - mw / 2, ww, mw);
     } else if (k.style === "triple") { // Featheringill: three panes divided by thin stone mullions, drawn even in flat mode
       const mw = Math.max(2, cell * FS.tripleMullion / F.bayWidth);
       for (let m = 1; m < 3; m++) ctx.fillRect(ox + wx + (ww * m) / 3 - mw / 2, oy + wy, mw, wh);

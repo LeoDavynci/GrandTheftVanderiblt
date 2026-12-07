@@ -2,6 +2,7 @@ import { gridPoint } from "../../shared/grid";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { type MeshData } from "./buildingGeometry";
 import { addBox } from "./buildingParts";
+import type { ElevatorLeaf } from "./elevatorPart";
 
 const RAD = Math.PI / 180;
 
@@ -13,7 +14,24 @@ export interface InteriorBuild {
   glow: MeshData;
   exits: BuildingEntrance[];
   lights: Array<{ x: number; y: number; z: number; range: number; intensity: number }>;
+  /** Which of the building's outside doors an inside exit comes out of. Without it you return the way you came. */
+  outsideFor?: (exit: BuildingEntrance, doors: readonly BuildingEntrance[]) => BuildingEntrance | undefined;
   spawn: (outside: BuildingEntrance) => { x: number; y: number; z: number; yaw: number };
+  /** Extra floors, invisible walking ramps and elevator doors for multi-storey interiors. */
+  storeys?: InteriorStorey[];
+  walk?: MeshData;
+  clear?: MeshData; // see-through glass
+  elevators?: InteriorElevator[];
+}
+
+export interface InteriorStorey { id: string; solid: MeshData; detail: MeshData; glow: MeshData; glass: MeshData; lights: InteriorBuild["lights"] }
+
+export interface InteriorElevator extends BuildingEntrance {
+  leaves: ElevatorLeaf[];
+  yaw: number;
+  car: string;
+  floor: string;
+  arrive: { x: number; y: number; z: number; yaw: number };
 }
 
 /** Axis-aligned box on a building grid, given by its u and w spans. */
@@ -51,7 +69,8 @@ export function uwAngledSpan(
   const dz = z1 - z0;
   const len = Math.hypot(dx, dz);
   if (len < 0.05) return;
-  addBox(m, (x0 + x1) * 0.5, y0, (z0 + z1) * 0.5, thickness, sy, len, Math.atan2(dx, dz), color);
+  // Run half a thickness past both ends so angled walls meet without a notch.
+  addBox(m, (x0 + x1) * 0.5, y0, (z0 + z1) * 0.5, thickness, sy, len + thickness, Math.atan2(dx, dz), color);
 }
 
 /** Box centered on a grid point and turned by extra degrees relative to the grid. */

@@ -12,7 +12,7 @@ export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPos
 // Bottom left reminders of features players might not know about. Shown unless turned off in settings.
 const KEY_HINTS: readonly (readonly [string, string])[] = [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], ["C", "Slide"], ["K", "Reset if stuck"]];
 
-// In-game HUD: minimap and place name top left, clock and weather top center, fps and settings button top right, hint bottom center.
+// In-game HUD: minimap and place name top left, clock and weather top center, fps and settings button top right, door prompt screen center.
 // Reactive: it listens to the event bus and only polls the small getters it is handed.
 export class Hud implements System {
   readonly runWhenPaused = true;
@@ -24,7 +24,7 @@ export class Hud implements System {
   private readonly ring = el("div", "u-ring");
   private readonly toast = el("div", "u-panel u-abs u-toast out");
   private readonly fps = el("div", "u-fps");
-  private readonly hint = el("div", "u-hint");
+  private readonly prompt = el("div", "u-prompt out");
   private readonly keys = el("div", "u-keys");
   private toastLeft = 0;
   private fpsAvg = 60;
@@ -50,8 +50,12 @@ export class Hud implements System {
     svg.append(hub, rim); gear.appendChild(svg);
     gear.onclick = () => events.emit("openScreen", { screen: "settings" });
 
-    this.hint.textContent = "ESC  SETTINGS    M  MAP";
-    this.root.appendChild(this.hint);
+    const promptText = el("span", "");
+    el("kbd", "", "E", this.prompt);
+    this.prompt.appendChild(promptText);
+    this.root.appendChild(this.prompt);
+    const menu = el("div", "u-prompt out", "", this.root);
+    const fade = el("div", "u-fade out", "", this.root);
     for (const [k, name] of KEY_HINTS) { const r = el("div", "u-keyrow", "", this.keys); el("kbd", "", k, r); el("span", "", name, r); }
     this.keys.hidden = opts.settings.showHints === false;
     this.root.appendChild(this.keys);
@@ -73,7 +77,15 @@ export class Hud implements System {
       events.on("landmarkFound", ({ name }) => this.showToast("New landmark", name, "Open the log with L.")),
       events.on("toast", ({ title, body }) => this.showToast(title, body, "")),
       events.on("modeStatus", ({ text }) => { this.status.textContent = text; this.status.hidden = text === ""; }),
-      events.on("doorPrompt", ({ text }) => { this.hint.textContent = text || "ESC  SETTINGS    M  MAP"; }),
+      events.on("doorPrompt", ({ text }) => { if (text) promptText.textContent = text; this.prompt.classList.toggle("out", !text); }),
+      events.on("elevatorMenu", ({ floors }) => {
+        if (floors.length) {
+          menu.replaceChildren(el("span", "", "Floor"));
+          for (const f of floors) el("kbd", "", f, menu);
+        }
+        menu.classList.toggle("out", !floors.length);
+      }),
+      events.on("fade", ({ on }) => fade.classList.toggle("out", !on)),
       events.on("settingsChanged", (s) => { this.fps.hidden = s.showFps === false; this.keys.hidden = s.showHints === false; }),
     );
   }
