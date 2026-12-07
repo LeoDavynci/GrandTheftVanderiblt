@@ -183,6 +183,24 @@ export function addPortal(m: MeshData, plan: GablePlan, baseY: number, sill: num
   }
 }
 
+/** Tall battlement (Kirkland): a cornice band, a solid parapet centered on every ring edge, and merlons along its top. eaveY is the roof line. */
+export function addBattlement(m: MeshData, ring: readonly Pt[], eaveY: number, stone: Rgba): void {
+  const k = K.battlement;
+  for (let i = 0; i < ring.length; i++) {
+    const [x0, z0] = ring[i]!, [x1, z1] = ring[(i + 1) % ring.length]!;
+    const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
+    if (len < 1e-6) continue;
+    const yaw = Math.atan2(dx, dz), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    addBox(m, mx, eaveY - k.band, mz, k.thick + 2 * k.over, k.band, len + k.thick + 2 * k.over, yaw, stone);
+    addBox(m, mx, eaveY, mz, k.thick, k.wall, len + k.thick, yaw, stone);
+    const count = Math.max(1, Math.round(len / k.pitch)), step = len / count;
+    for (let j = 0; j < count; j++) {
+      const t = ((j + 0.5) * step) / len;
+      addBox(m, x0 + dx * t, eaveY + k.wall, z0 + dz * t, k.thick, k.merlonH, Math.min(k.merlonW, step * 0.6), yaw, stone);
+    }
+  }
+}
+
 /** Low semicircular wall bulging toward (nx, nz), centered on (cx, cz). groundAt keeps each block on the terrain. */
 export function addArcWall(m: MeshData, cx: number, cz: number, nx: number, nz: number, radius: number, groundAt: (x: number, z: number) => number, stone: Rgba, cap?: { height: number; cap: Rgba; capH: number; over: number }, depth = 1): void {
   const k = K.arcWall, h = cap?.height ?? k.height;

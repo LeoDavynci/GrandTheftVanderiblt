@@ -11,7 +11,8 @@ import { addBox } from "../world/buildingParts";
 import { addSitedEntranceDoor } from "../world/buildingParts3";
 import { buildAlumniInterior } from "../world/alumniInterior";
 import { buildEbiInterior } from "../world/ebiInterior";
-import type { InteriorBuild, InteriorElevator } from "../world/interiorParts";
+import { buildKirklandInterior } from "../world/kirklandInterior";
+import type { InteriorBuild, InteriorElevator, InteriorStorey } from "../world/interiorParts";
 import { buildKissamInterior } from "../world/kissamInterior";
 
 const E = CONFIG.entrances;
@@ -29,6 +30,7 @@ const INTERIORS: Record<string, InteriorSource> = {
     name: "kissamInterior", elevation: CONFIG.kissamInterior.elevation, build: () => buildKissamInterior(), lightColor: CONFIG.kissamInterior.pointLightColor,
   },
 };
+INTERIORS[CONFIG.kirklandInterior.buildingId] = { name: "kirklandInterior", elevation: CONFIG.kirklandInterior.elevation, build: buildKirklandInterior, lightColor: [1.0, 0.93, 0.8] };
 type Position = Pick<BuildingEntrance, "x" | "y" | "z">;
 
 interface Lobby {
@@ -260,7 +262,7 @@ export class BuildingAccess implements System {
     const isolate = built.isolateLights === true;
     const perPart = parts.map((part, floor) => ({
       // Level 1 is the base part; storeys sit at their own level. Isolated storeys all stay lit, so they share one level.
-      y: y + (floor && !isolate ? CONFIG.alumniInterior.levels[part.id as keyof typeof CONFIG.alumniInterior.levels] : 0),
+      y: y + ((part as Partial<InteriorStorey>).y ?? (floor && !isolate ? CONFIG.alumniInterior.levels[part.id as keyof typeof CONFIG.alumniInterior.levels] : 0)),
       lights: part.lights.map((l, idx) => {
         const pl = new PointLight(`${source.name}${part.id}Light_${idx}`, new Vector3(l.x, l.y, l.z), this.scene);
         pl.diffuse = new Color3(...source.lightColor);

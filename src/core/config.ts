@@ -47,6 +47,11 @@ export const CONFIG = {
       concrete_mrb: { base: [0.76, 0.76, 0.73], line: [0.68, 0.68, 0.65] },
       concrete_stevenson_ground: { base: [0.8, 0.75, 0.64], line: [0.66, 0.62, 0.54] }, // cream infill panels in the recessed ground storey
       stone_stevenson_stair: { base: [0.78, 0.71, 0.58], line: [0.66, 0.6, 0.5] }, // tan concrete stair towers // pale precast on the chemistry block north face
+      stone_kirkland: { base: [0.66, 0.66, 0.64], line: [0.8, 0.79, 0.75] }, // Kirkland Hall grey stone ground storey
+      stone_kirkland_plain: { base: [0.66, 0.66, 0.64], line: [0.8, 0.79, 0.75] },
+      brick_kirkland: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] }, // Kirkland Hall orange-red brick
+      brick_kirkland_plain: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] },
+      brick_kirkland_top: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] }, // Kirkland Hall top storey: same brick, small paired lights between white bands
       brick_red_dark: { base: [0.42, 0.18, 0.14], line: [0.6, 0.56, 0.5] },
       concrete: { base: [0.66, 0.65, 0.62], line: [0.5, 0.5, 0.48] },
       limestone: { base: [0.82, 0.76, 0.62], line: [0.68, 0.62, 0.5] },
@@ -55,6 +60,7 @@ export const CONFIG = {
     },
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
+    kirklandStone: { courses: 11, blocks: 5, joint: 3, variation: 0.26 }, // Kirkland ground storey stone, per window bay; joint in texture pixels
     rothschildMasonry: {
       size: 1024, width: 25.6, height: 8.32, columns: 112, courses: 104, clinker: [0.43, 0.30, 0.28] as const,
       seed: 305, variation: 0.21, clinkerFraction: 0.09, joint: 0.9,
@@ -181,6 +187,8 @@ export const CONFIG = {
     // Pointed-arch portal (stone frame, dark opening, side piers with pinnacles) and the low semicircular seat wall. Meters.
     portal: { width: 4.6, sideH: 5.5, apexH: 8.8, openW: 2.6, openSide: 3.0, openApex: 5.0, pierW: 0.9, pierH: 6.5, pinnacle: 1.7, out: 0.18 },
     arcWall: { height: 0.9, thick: 0.5, segs: 16 },
+    // Tall stone battlement (opt-in Volume.battlement, Kirkland Hall): cornice band under the eave, solid parapet, merlons on top. Meters.
+    battlement: { band: 1.4, over: 0.15, wall: 0.9, thick: 0.45, merlonW: 1.0, merlonH: 0.75, pitch: 2.0 },
   },
   trees: {
     // Surveyed and lidar trees are dropped inside these boxes (building grid frame) and replaced by the planted list.
@@ -270,9 +278,10 @@ export const CONFIG = {
       casement: { w: 1.08, h: 1.77, sill: 0.86 },
       wilson: { w: 1.42, h: 1.88, sill: 0.92 },
       house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, tall: { w: 1.2, h: 2.6, sill: 0.8 }, tri: { w: 3.0, h: 2.2, sill: 0.9 }, trilight: { w: 1.5, h: 2.0, sill: 0.9 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
-      triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, // bigArch: one tall round-headed window per bay on the ground storey // Featheringill: triple-window bay, and the tower's small windows (3 per face at bayWidth 1.8)
+      triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, kirkPair: { w: 2.1, h: 2.25, sill: 0.9 }, kirkTop: { w: 1.9, h: 1.45, sill: 0.8 }, none: { w: 0, h: 0, sill: 0 }, // bigArch: one tall round-headed window per bay on the ground storey // Featheringill: triple-window bay, and the tower's small windows (3 per face at bayWidth 1.8)
     },
     frame: { column: 0.11, band: 0.13, mullion: 0.012, lights: 2, shade: 0.78, pairMullion: 0.08 }, // Stevenson concrete frame: column width and floor band height as fractions of a bay cell, mullion width as a fraction, lights per band, frame tone multiplier, paired-window mullion fraction
+    kirklandPier: 0.22, // Kirkland paired lights: pier between the two lights as a fraction of the pair width
     quadMullion: 0.12, quadTransom: 0.28, // Alumni wing four-light window: mullion width in meters, transom as a fraction of window height
     tripleMullion: 0.3, // Featheringill triple window mullion in meters
     triTrim: [0.78, 0.7, 0.55] as const, triMullion: 0.4, // Calhoun grouped windows: buff limestone frame, mullion width in meters
@@ -551,6 +560,37 @@ export const CONFIG = {
     doorHeight: 2.4, jamb: 0.12, carMargin: 0.15, depth: 1.7, slideSec: 0.5,
     frame: [0.55, 0.38, 0.2, 1] as const, leaf: [0.66, 0.68, 0.7, 1] as const, seam: [0.3, 0.31, 0.33, 1] as const,
     carWall: [0.5, 0.34, 0.2, 1] as const, carFloor: [0.3, 0.3, 0.32, 1] as const, lamp: [1, 0.95, 0.8, 1] as const,
+  },
+  // Kirkland Hall interior. Plan numbers are level 1 trace pixels (shared/kirklandPlan.ts). Heights are estimates.
+  kirklandInterior: {
+    buildingId: "way/544397715",
+    elevation: 700,
+    grid: 59,
+    pxPerM: 13.3,
+    snapPx: 6,
+    storey: 4.2,
+    slab: 0.15,
+    doorHeight: 2.3,
+    rail: 1.05,
+    treads: 12,
+    footprint: [[320, 482, 366, 414], [296, 507, 414, 655], [52, 750, 655, 868], [222, 575, 868, 890], [297, 504, 890, 952]],
+    footprintTop: [[296, 507, 530, 655], [52, 750, 655, 868], [222, 575, 868, 890], [297, 504, 890, 952]],
+    // Front stair halls: u where flights start, turn and end; w of the outer and inner edges.
+    stairs: [
+      { entry: 7.7, turn: 12.3, end: 14.2, outer: 12.1, inner: 7 },
+      { entry: 7.7, turn: 12.3, end: 14.2, outer: -14, inner: -9.2 },
+    ],
+    // Two cars; doors assumed to face the rear corridor.
+    elevator: { wallPx: 432, yPx: [657, 697], halfPx: 8 },
+    lights: [[401, 460], [401, 580], [401, 755], [300, 755], [500, 755], [137, 750], [665, 750], [401, 870]],
+    lightRange: 16,
+    lightIntensity: 0.55,
+    floorColor: [0.55, 0.46, 0.36, 1],
+    ceilingColor: [0.93, 0.92, 0.89, 1],
+    wallColor: [0.86, 0.83, 0.76, 1],
+    doorColor: [0.34, 0.22, 0.14, 1],
+    stairColor: [0.62, 0.6, 0.56, 1],
+    lampColor: [1, 0.95, 0.82, 1],
   },
   alumniInterior: {
     buildingId: "way/544397714",

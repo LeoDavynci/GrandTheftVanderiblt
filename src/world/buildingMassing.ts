@@ -3,7 +3,7 @@ import { CONFIG } from "../core/config";
 import { gridPoint } from "../../shared/grid";
 import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
 import { addFlatRoof, addWalls, detailOf, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
-import { addPassage, addRoofCoping, addStoneCrown, addStoneRibs, face } from "./buildingMasonry";
+import { addPassage, addRoofCoping, addStoneCrown, addStoneRibs, face, gothicArch } from "./buildingMasonry";
 import { addCloisterBay, addCoveredVault } from "./buildingVault";
 import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
 import { addBelfryCrown, addBelfryShaft } from "./buildingBelfry";
@@ -11,7 +11,7 @@ import { addGroundPavement, pavementLift } from "./buildingPaving";
 import { addSitedWalls, terrainSurfaceAt } from "./buildingFacadeGrade";
 import { doorOpening, openingsOverlap, windowAgainstCorner, windowBeyondWall, type FacadeOpening } from "./buildingFacadeOpenings";
 import type { BuildingEntrance } from "./buildingEntrances";
-import { addArcWall, addEntranceStair, addPortal, stairProfile } from "./buildingParts2";
+import { addArcWall, addBattlement, addEntranceStair, addPortal, stairProfile } from "./buildingParts2";
 import { bufferPolyline } from "./pathsGeometry";
 import { addBand, addBox, addClockTower, addCylinder, addDome, addParapet, addPlinthAndBands } from "./buildingParts";
 
@@ -287,14 +287,14 @@ function addArchHood(mesh: MeshData, grid: number, hood: ArchHood, baseY: number
     const half = hood.width / 2 - inset, rise = Math.min((hood.rise ?? hood.width / 2) - inset * 0.5, hood.height);
     const arc = Array.from({ length: d.samples + 1 }, (_, i): Pt => {
       const a = i * Math.PI / d.samples;
-      return [half * Math.cos(a), hood.height - rise + rise * Math.sin(a)];
+      return [half * Math.cos(a), hood.height - rise + rise * (hood.pointed ? gothicArch(Math.cos(a)) : Math.sin(a))];
     });
     const ids = ([[-half, inset ? d.panelFoot : 0], [half, inset ? d.panelFoot : 0], ...arc] as Pt[]).map(([across, h]) =>
       vert(mesh, [p.x + p.nx * depth + p.nz * across, p.y + h, p.z + p.nz * depth - p.nx * across], normal, [0, 0], color));
     for (let i = 1; i < ids.length - 1; i++) tri(mesh, ids[0]!, ids[i]!, ids[i + 1]!, normal);
   };
   face(0, d.projection, M.tones.stone);
-  face(hood.frame ?? d.frame, d.projection + d.panelOver, M.tones.brickDeep);
+  face(hood.frame ?? d.frame, d.projection + d.panelOver, M.tones[hood.panel ?? "brickDeep"]);
 }
 
 function addArchDoor(mesh: MeshData, grid: number, door: ArchDoor, baseY: number): void {
@@ -477,8 +477,10 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const windows: FacadeOpening[] = [];
     const ground = v.groundFacade ? facade.wallsFor?.(v.groundFacade) : undefined; // per-floor: the lowest storey uses its own wall kind
     const fittedFront = v.fittedGableFront ? gridPoint(mass.grid, +(v.ridgeAlong === "u"), +(v.ridgeAlong === "w")) : undefined;
+    const upperBlank = v.blankFacade ? facade.wallsFor?.(v.blankFacade).data : undefined;
+    const blank = upperBlank && { upper: upperBlank, ground: (v.blankGroundFacade ? facade.wallsFor?.(v.blankGroundFacade).data : undefined) ?? upperBlank };
     if (!crown && !solid && !textureMeters) addSitedWalls(alt?.data ?? walls, roofs, ring, {
-      ...facade, window: alt?.window ?? facade.window, groundWindows: ground?.data, panels: windowObstructions, start, bottom, top: eaveY, floors, bayWidth: v.bayWidth ?? mass.bayWidth ?? F.bayWidth, slope,
+      ...facade, window: alt?.window ?? facade.window, groundWindows: ground?.data, blank, panels: windowObstructions, start, bottom, top: eaveY, floors, bayWidth: v.bayWidth ?? mass.bayWidth ?? F.bayWidth, slope,
       blocked: volumes.length > 1 || fittedFront ? (opening) =>
         (fittedFront !== undefined && opening.nx * fittedFront[0] + opening.nz * fittedFront[1] > 0.99)
         || windowAgainstCorner(opening, volumes, K.bandOut) : undefined,
@@ -518,6 +520,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       }
     }
     if (v.parapet) addParapet(roofs, ring, eaveY, K.stone);
+    if (v.battlement) addBattlement(roofs, ring, eaveY, M.tones.white);
     if (v.coping) addRoofCoping(roofs, ring, eaveY, earcut);
   }
   if (mass.dome) {
@@ -625,7 +628,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const [nx, nz] = st.axis === "w" ? gridPoint(mass.grid, 0, sgn) : gridPoint(mass.grid, sgn, 0), [ax, az] = st.axis === "w" ? gridPoint(mass.grid, 1, 0) : gridPoint(mass.grid, 0, 1);
     const plan: GablePlan = { cx, cz, ax, az, half: st.width * 2 /* stair width is a quarter of the wall width */, halfAcross: 0, rectangularity: 1, front: [nx, nz] };
     const rise = st.rise ?? K.plinthH;
-    const cheek = st.brickCheeks ? { color: M.tones.brick, cap: M.tones.stone, capH: M.capH, over: st.cheekWidth ? M.capOver / 2 : M.capOver,
+    const cheek = st.brickCheeks ? { color: M.tones[st.cheekTone ?? "brick"], cap: M.tones.stone, capH: M.capH, over: st.cheekWidth ? M.capOver / 2 : M.capOver,
       top: st.cheekHeight ?? M.cheekTop, sloped: st.slopedCheeks, width: st.cheekWidth } : undefined;
     const exactRise = st.y0 !== undefined;
     const foot = stairBase(mass.grid, st, baseY, groundAt);
@@ -659,6 +662,12 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const color = sl.tone ? M.tones[sl.tone] : sl.brick ? M.tones.brick : K.stone;
     const sx = sl.w[1] - sl.w[0], sz = sl.u[1] - sl.u[0];
     const bearing = mass.grid + (sl.turn ?? 0), yaw = bearing * RAD;
+    const skin = sl.facade ? facade.wallsFor?.(sl.facade) : undefined;
+    if (skin && sl.y0 !== undefined) { // textured pier: the four sides only, at the same texture scale as the walls
+      const ring = [[sl.u[0], sl.w[0]], [sl.u[1], sl.w[0]], [sl.u[1], sl.w[1]], [sl.u[0], sl.w[1]]].map(([u, w]) => gridPoint(mass.grid, u!, w!));
+      addWalls(skin.data, ring, baseY + sl.y0, baseY + sl.y0 + sl.h, F.bayWidth, F.floorHeight, false, { textureMeters: { width: mass.bayWidth ?? F.bayWidth, height: F.floorHeight } });
+      continue;
+    }
     if (sl.y0 !== undefined) {
       const bottom = sl.foundation ? Math.min(sl.y0, -CONFIG.terrain.buildingSkirt) : sl.y0;
       addBox(roofs, cx, baseY + bottom, cz, sx, sl.y0 + sl.h - bottom, sz, yaw, color, sl.faceW);

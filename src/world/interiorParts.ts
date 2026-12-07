@@ -36,7 +36,7 @@ export interface InteriorBuild extends InteriorLayer {
   elevators?: InteriorElevator[];
 }
 
-export interface InteriorStorey extends InteriorLayer { id: string }
+export interface InteriorStorey extends InteriorLayer { id: string; /** Height above level 1; defaults to the Alumni level of this id. */ y?: number }
 
 export interface InteriorElevator extends BuildingEntrance {
   leaves: ElevatorLeaf[];
