@@ -31,7 +31,7 @@ function frame(plan: GablePlan, back: boolean) {
 }
 
 /** Door set into the front wall, slabs slightly proud of the facade. sill is the door threshold above baseY. Centered unless a house. */
-export function addEntranceDoor(m: MeshData, plan: GablePlan, family: string | undefined, baseY: number, sill: number, wallH: number, seed: string, size?: { width: number; height: number; glazed?: boolean; storefront?: boolean }): void {
+export function addEntranceDoor(m: MeshData, plan: GablePlan, family: string | undefined, baseY: number, sill: number, wallH: number, seed: string, size?: { width: number; height: number; glazed?: boolean; storefront?: boolean; painted?: boolean }): void {
   const k = K.door, style = size?.glazed ? "glass" : doorStyle(family);
   const { box, width } = frame(plan, false);
   const y = baseY + sill, avail = wallH - sill;
@@ -56,6 +56,13 @@ export function addEntranceDoor(m: MeshData, plan: GablePlan, family: string | u
     box(m, e, p, o, totalW, y + dh - tr - f * 0.5, f, s.metal); // transom bar
     box(m, e, p * 0.85, o, totalW - f * 2, y + dh - tr + f * 0.5, tr - f, K.glass); // transom glass
     box(m, e, p, o, totalW, y + dh, f, s.metal); // head
+    return;
+  }
+  if (size?.painted) { // opt-in painted door: one bright solid leaf in a dark metal frame (Stevenson Mathematics red door)
+    const s = K.painted;
+    box(m, e, p * 0.5, o, dw + s.frame * 2, y, dh + s.frame, K.storefront.metal);
+    box(m, e, p, o, dw, y, dh, s.color);
+    box(m, e, p * 1.15, o + dw * s.handle, s.frame, y + dh * 0.42, dh * 0.12, K.storefront.metal); // pull handle
     return;
   }
   if (style === "wood") {

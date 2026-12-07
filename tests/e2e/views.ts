@@ -122,7 +122,37 @@ function featheringillViews(): View[] {
     { name: "fit-featheringill-bird-oblique", pos: [c.x + 70, 75, c.z + 85], target: [c.x, 8, c.z] }];
 }
 
+// Stevenson Center complex and Mathematics, grid 5.5 (u north, w east). Eye views stand at the Street View spots where they exist
+// (s tank, w glass link, n Mathematics entry); the rest are picked to clear Engineering to the west and the medical blocks to the east.
+function stevensonViews(): View[] {
+  const at = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(5.5, u, w); return [x, y, z]; };
+  const eye: [string, number, number, number, number, number][] = [ // angle, eye u, w, aim u, w, aim height
+    ["n", -282, 135, -330, 135, 12], ["ne", -284, 170, -345, 140, 18], ["e", -390, 182, -385, 120, 14], ["se", -452, 122, -420, 105, 10],
+    ["s", -475, 96, -410, 100, 14], ["sw", -465, 58, -410, 100, 14], ["w", -393, 62, -393, 100, 9], ["nw", -340, 75, -370, 115, 14]];
+  const door = (name: string, u: number, w: number, du: number, dw: number): View => ({ name: `fit-stevenson-door-${name}`, pos: at(u + du * 7, w + dw * 7, 1.8), target: at(u, w, 2.2) });
+  return [...eye.map(([a, u, w, tu, tw, ty]): View => ({ name: `fit-stevenson-${a}`, pos: at(u, w, 2.5), target: at(tu, tw, ty) })),
+    door("link", -393.05, 93.7, 0, -1), door("math", -307.3, 126.9, 1, 0),
+    { name: "fit-stevenson-bird-top", pos: at(-375, 125, 230), target: at(-374, 125, 0) },
+    { name: "fit-stevenson-bird-oblique", pos: at(-470, 40, 85), target: at(-385, 115, 12) },
+    { name: "fit-stevenson-courtyard", pos: at(-340, 160, 13), target: at(-352, 176, 0) },
+    { name: "fit-stevenson-patio", pos: at(-398, 172, 30), target: at(-358, 170, 0) },
+    { name: "fit-stevenson-patio-steps", pos: at(-366, 166, 1.7), target: at(-381, 188, 1.5) },
+    { name: "fit-stevenson-north-terrace", pos: at(-336, 186, 12), target: at(-326, 164, 0) },
+    { name: "fit-stevenson-underpass", pos: at(-350, 209, 1.7), target: at(-351, 170, 2.2) },
+    { name: "fit-stevenson-underpass-inside", pos: at(-351, 192, 1.7), target: at(-351, 169, 2.2) },
+    { name: "fit-stevenson-lower-north", pos: at(-358, 176, 1.7), target: at(-338, 166, 0) },
+    { name: "fit-stevenson-lower-southwest", pos: at(-343, 177, 1.7), target: at(-362, 162, 0) },
+    { name: "fit-stevenson-flat-terrace", pos: at(-336, 158, 3.5), target: at(-336, 180, 0) },
+    { name: "fit-stevenson-court-beds", pos: at(-348.5, 190, 2.2), target: at(-349, 170, 0.8) },
+    { name: "fit-stevenson-spiral", pos: at(-348, 179, 1.7), target: at(-351, 169, 2.5) },
+    { name: "fit-stevenson-spiral-top", pos: at(-345, 177, 11), target: at(-350.8, 169, 0.5) },
+    // 21st Avenue footbridge: from the road south of it, then on the deck looking east.
+    { name: "fit-stevenson-bridge", pos: [259, 1.8, -494], target: [268, 6.5, -468] },
+    { name: "fit-stevenson-bridge-deck", pos: [249, 7.5, -466], target: [300, 6.6, -471.7] }];
+}
+
 export const VIEWS: View[] = [
+  ...stevensonViews(),
   ...featheringillViews(),
   ...furmanViews(),
   ...commonsViews(),

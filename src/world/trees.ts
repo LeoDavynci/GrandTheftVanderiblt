@@ -3,6 +3,7 @@ import type { System } from "../core/game";
 import { CONFIG } from "../core/config";
 import { InstanceSet } from "../props/instanceSet";
 import { writeMatrix } from "../props/instanceLod";
+import { inTreeClearing, plantedTrees } from "../props/treeClearings";
 import { treeHitsBuilding } from "../props/treeClearance";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
@@ -433,7 +434,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   let footprints: [number, number][][] = [];
   try { footprints = ((await (await fetch("/world/buildings.json")).json()) as { footprint: [number, number][] }[]).map((b) => b.footprint); } catch { /* optional, trees then ignore buildings */ }
   // Conifers are not placed at all. Surveyed (genus) trees may overhang walls, only a trunk inside a footprint hides one.
-  data = { trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)), benches: data.benches.filter((b) => inPlayZone(b.x, b.z)) }; // nothing is built outside the play zone
+  data = { trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && !inTreeClearing(t.x, t.z) && treeSpecies(t) === "broad" && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)).concat(plantedTrees()), benches: data.benches.filter((b) => inPlayZone(b.x, b.z)) }; // nothing is built outside the play zone
   const CC = CONFIG.colliders;
   const benchGround = ({ x, z, lift }: TreesJson["benches"][number]): number =>
     heightAt && lift !== undefined ? terrainSurfaceAt(heightAt, x, z) + lift : heightAt?.(x, z) ?? 0;

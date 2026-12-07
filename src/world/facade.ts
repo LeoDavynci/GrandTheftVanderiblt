@@ -3,9 +3,9 @@ import { CONFIG } from "../core/config";
 
 const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
-export type WallKind = "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone";
+export type WallKind = "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "brick_stevenson" | "brick_stevenson_math" | "brick_stevenson_chem" | "concrete_stevenson_chem" | "brick_stevenson_top" | "concrete_stevenson_ground" | "stone_stevenson_stair" | "concrete" | "limestone";
 export type TrimKind = "white" | "stone" | "glass";
-export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch";
+export type WindowStyle = "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 export function masonryTexture(wall: WallKind) {
@@ -21,7 +21,7 @@ export function wallPalette(wall: WallKind) {
 export function facadeKey(wall: string, trim: string, family?: string): FacadeKey {
   if (wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain") return { wall, trim: "stone", style: "punched" };
   if (wall === "brick_peabody") return { wall, trim: "white", style: "sash" };
-  const w: WallKind = wall === "brick_red_dark" || wall === "brick_buttrick" || wall === "brick_warm" || wall === "brick_rect" || wall === "brick_calhoun" || wall === "brick_fgh" || wall === "brick_fgh_tower" || wall === "brick_fgh_ground" || wall === "brick_college" || wall === "brick_ebi" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
+  const w: WallKind = wall === "brick_red_dark" || wall === "brick_buttrick" || wall === "brick_warm" || wall === "brick_rect" || wall === "brick_calhoun" || wall === "brick_fgh" || wall === "brick_fgh_tower" || wall === "brick_fgh_ground" || wall === "brick_college" || wall === "brick_ebi" || wall === "brick_stevenson" || wall === "brick_stevenson_math" || wall === "brick_stevenson_chem" || wall === "concrete_stevenson_chem" || wall === "brick_stevenson_top" || wall === "concrete_stevenson_ground" || wall === "stone_stevenson_stair" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
   if (wall === "limestone_rect") return { wall: "limestone", trim: "stone", style: "trilight" }; // opt-in: Furman Hall rectangular mullioned windows on limestone
   let t: TrimKind = trim === "white_column" ? "white" : trim === "glass" ? "glass" : "stone";
   const fam = family ? FS.byFamily[family] : undefined;
@@ -29,6 +29,13 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (w === "brick_fgh") return { wall: w, trim: "stone", style: "triple" }; // opt-in: Featheringill triple-window bays with stone sills and lintels
   if (w === "brick_fgh_ground") return { wall: w, trim: "white", style: "bigArch" }; // opt-in: Featheringill ground storey, one big round-headed window with white frame per bay
   if (w === "brick_fgh_tower") return { wall: w, trim: "stone", style: "slot" }; // opt-in: Featheringill tower, small windows three wide
+  if (w === "brick_stevenson") return { wall: w, trim: "stone", style: "frame" }; // opt-in: Stevenson towers, exposed concrete frame, brick infill, ribbon windows
+  if (w === "brick_stevenson_math") return { wall: w, trim: "stone", style: "frameTall" }; // opt-in: Stevenson Mathematics, concrete columns over brick with tall window bands
+  if (w === "brick_stevenson_chem") return { wall: w, trim: "white", style: "pair" }; // opt-in: Stevenson chemistry block, brick with paired white-framed windows
+  if (w === "concrete_stevenson_chem") return { wall: w, trim: "white", style: "ribbon" }; // opt-in: Stevenson chemistry north face, pale concrete with near-continuous window rows
+  if (w === "brick_stevenson_top") return { wall: w, trim: "stone", style: "frameTop" }; // opt-in: Stevenson top storey, tall dark recessed openings in the frame
+  if (w === "concrete_stevenson_ground") return { wall: w, trim: "white", style: "panel" }; // opt-in: Stevenson recessed ground storey, cream panels with dark glazing
+  if (w === "stone_stevenson_stair") return { wall: w, trim: "stone", style: "tiny" }; // opt-in: Stevenson tan stair towers, one small window per floor
   if (w === "brick_college" || w === "brick_ebi") return { wall: w, trim: "stone", style: "punched" };
   if (w === "brick_buttrick") return { wall: w, trim: "stone", style: "tall" }; // opt-in: Buttrick Hall tall 1.2 x 2.6 m windows with stone sills
   if (w === "brick_calhoun") return { wall: w, trim: "stone", style: "tri" }; // opt-in: Calhoun Hall grouped tall windows, buff trim, no floor bands
@@ -159,6 +166,12 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
   styles.forEach((s, i) => {
     const ox = (i % n) * cell, oy = Math.floor(i / n) * cell;
     const arched = k.style === "gothic" || k.style === "arch" || k.style === "bigArch";
+    if (k.style === "frame" || k.style === "frameTall" || k.style === "frameTop") { // exposed concrete frame: half columns on both cell edges and half floor bands top and bottom, so walls cut at whole bays keep the grid
+      const c = cell * FS.frame.column / 2, b = cell * FS.frame.band / 2;
+      ctx.fillStyle = css(trim, FS.frame.shade);
+      ctx.fillRect(ox, oy, c, cell); ctx.fillRect(ox + cell - c, oy, c, cell);
+      ctx.fillRect(ox, oy, cell, b); ctx.fillRect(ox, oy + cell - b, cell, b);
+    }
     if (k.style === "ribbon") { // spandrel panel under the glass band
       ctx.fillStyle = css(FS.spandrel);
       ctx.fillRect(ox, oy + wy + wh, cell, cell - wy - wh);
@@ -177,7 +190,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     } else if (k.style === "tri") { ctx.fillStyle = css(FS.triTrim); ctx.fillRect(ox + wx - fr * 0.6, oy + wy - fr * 0.6, ww + fr * 1.2, wh + fr * 1.2); // thin buff frame
     } else { const sr = k.style === "rect" ? fr * 2 : fr; ctx.fillRect(ox + wx - sr, oy + wy - sr, ww + sr * 2, wh + sr * 2); } // rect: wider cream surround
     const g = ctx.createLinearGradient(0, oy + wy, 0, oy + wy + wh);
-    const gl = k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
+    const gl = k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" || k.wall === "brick_stevenson" || k.wall === "brick_stevenson_math" || k.wall === "brick_stevenson_chem" || k.wall === "concrete_stevenson_chem" || k.wall === "brick_stevenson_top" || k.wall === "concrete_stevenson_ground" || k.wall === "stone_stevenson_stair" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
     g.addColorStop(0, css(gl, F.flat ? 0.9 : 1.1));
     g.addColorStop(1, css(gl, F.flat ? 0.9 : 0.75));
     ctx.fillStyle = g;
@@ -204,6 +217,12 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     } else if (k.style === "triple") { // Featheringill: three panes divided by thin stone mullions, drawn even in flat mode
       const mw = Math.max(2, cell * FS.tripleMullion / F.bayWidth);
       for (let m = 1; m < 3; m++) ctx.fillRect(ox + wx + (ww * m) / 3 - mw / 2, oy + wy, mw, wh);
+    } else if (k.style === "frame" || k.style === "frameTall") { // Stevenson: the band reads as a row of windows, drawn even in flat mode
+      const mw = Math.max(2, cell * FS.frame.mullion);
+      for (let m = 1; m < FS.frame.lights; m++) ctx.fillRect(ox + wx + (ww * m) / FS.frame.lights - mw / 2, oy + wy, mw, wh);
+    } else if (k.style === "pair") { // Stevenson chemistry: two windows per bay split by a wide white mullion
+      const mw = cell * FS.frame.pairMullion;
+      ctx.fillRect(ox + wx + ww / 2 - mw / 2, oy + wy, mw, wh);
     } else if (F.flat) { /* plain pane, no mullions */ } else if (k.style === "ribbon") for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx + (ww * m) / 4 - 1.5, oy + wy, 3, wh);
     else if (k.style === "rect") { // 3 columns by 4 rows of panes
       for (let m = 1; m < 3; m++) ctx.fillRect(ox + wx + (ww * m) / 3 - 1, oy + wy, 2, wh);

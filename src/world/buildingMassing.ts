@@ -16,6 +16,7 @@ import { bufferPolyline } from "./pathsGeometry";
 import { addBand, addBox, addClockTower, addCylinder, addDome, addParapet, addPlinthAndBands } from "./buildingParts";
 
 import { addWestEndTower } from "./westEndTower";
+import { addSpiralStair } from "./spiralStair";
 
 const F = CONFIG.facade;
 const K = CONFIG.landmarkParts;
@@ -506,6 +507,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const edge = y + drum + rise - sphere + Math.sqrt(sphere * sphere - r * r);
     addCylinder(roofs, x, edge - d.rim, z, r, d.crownLip, d.segments, M.tones.slate);
   }
+  for (const spiral of mass.spirals ?? []) addSpiralStair(roofs, mass.grid, spiral, baseY, groundAt, M.tones.towerConcrete, M.tones.limestone);
   for (const loggia of mass.loggias ?? []) addLoggia(roofs, mass.grid, loggia, baseY, groundAt, earcut);
   for (const portico of mass.porticos ?? []) addFittedPortico(roofs, mass.grid, portico, baseY);
   if (mass.westEndTower) addWestEndTower(roofs, mass.grid, baseY, earcut);
@@ -573,7 +575,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const elevation = pavement.y;
     const lift = pavementLift(pavement);
     const surface = elevation === undefined ? groundAt : () => baseY + elevation;
-    if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "terraceBrick") {
+    if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "terraceBrick" || pavement.tone === "redBrick") {
       const pavers = M.collegiate[pavement.tone];
       addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers, mass.grid);
     } else if (pavement.tone === "flagstone") {

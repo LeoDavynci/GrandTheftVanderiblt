@@ -31,6 +31,7 @@ import { loadBuildingChunks } from "./world/buildings";
 import { terrainSurfaceAt } from "./world/buildingFacadeGrade";
 import { loadPathChunks } from "./world/paths";
 import { loadTerrain } from "./world/terrain";
+import { loadFootbridge } from "./world/footbridge";
 import { ChunkManager } from "./world/chunkManager";
 import { loadTrees } from "./world/trees";
 import { loadGrass } from "./world/grass";
@@ -163,6 +164,7 @@ async function prepareWorld(): Promise<void> {
   const terrain = await startupAsset("terrain", () => loadTerrain(scene));
   const heightAt = terrain?.heightAt;
   if (heightAt) groundAt = heightAt;
+  loadFootbridge(scene, groundAt);
   if (import.meta.env.DEV) Object.assign(window, { heightAt: groundAt }); // screenshot cameras sit relative to ground
   walker.placeAt(PLAYER_SPAWN.x, groundAt(PLAYER_SPAWN.x, PLAYER_SPAWN.z), PLAYER_SPAWN.z, PLAYER_SPAWN.yaw);
   progress(1);

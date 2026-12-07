@@ -5,6 +5,8 @@ import { chunkName } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
+import { flattenUnderFootbridge } from "./footbridgeGeometry";
+import { applyTerrainCuts } from "./terrainCuts";
 import { CELLS, decodeChunk, lawnDirtNoise, lawnTint, TerrainHeights, VERTS } from "./terrainMath";
 
 interface Manifest { chunks: { cx: number; cz: number; terrain: string }[] }
@@ -33,6 +35,8 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
     console.warn("terrain missing, run npm run data:terrain", e); // missing data must never blank the screen
     return null;
   }
+  flattenUnderFootbridge(heights);
+  applyTerrainCuts(heights);
   const mat = new StandardMaterial("terrainMat", scene);
   mat.diffuseTexture = grassTexture(scene, CONFIG.terrain.color);
   mat.diffuseColor = Color3.White();
