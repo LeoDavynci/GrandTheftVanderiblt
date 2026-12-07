@@ -1,5 +1,76 @@
 # Alumni Hall fit report
 
+## 2026-12-07 plan shape round 3
+
+Uncommitted changes on `alumni-interior`. Same scale and strictness as round 2: rubric.md, heights excluded, 85 points. Rubric-only (`tools/fit/score.ts` does not exist). Clean renders are from 00:45 to 00:46 after `npm run build:specs`.
+
+Score: **75/85 (88.2%)**, up from 71.5. FAIL (90% needs 76.5). `npm test` pass (401). `npm run build` pass (chunk-size warning).
+
+| Item | R2 | R3 | Verdict | Fix |
+|---|---:|---:|---|---|
+| Plan and silhouette /20 | 18.5 | 18.5 | CLOSE | Lawn terrace tiers, stair 6, piers and finials are centred at w -1.32; plan 2 puts them at about -0.9. Shift them +0.4 m. |
+| Heights within 10% | Excluded | Excluded | n/a | Photos cannot support it. |
+| Roof shapes and colors /10 | 8.5 | 8.5 | CLOSE | Gable ends still read as flat dark triangles. |
+| Facade /15 | 10.5 | 13 | CLOSE | Five-light end bays and divided tower and spine windows now present. Level 1 bays are blank untextured brick boxes: add brick courses, carry the 1.62 m base around them and add a stone cap. |
+| Site parts /25 | 21.5 | 22 | CLOSE | Apron joints now present, but the tan border barely reads; widen 0.45 to 0.8 m with more contrast. Ramp rails still read as loose posts; thicken the top rail to 0.08 m. |
+| Colors and materials /10 | 8 | 8.5 | CLOSE | Wing base warmer. Gables and shaded brick remain flat. |
+| No regressions /5 | 4.5 | 4.5 | CLOSE | White dotted slivers remain along the wing gable eave in `w`. |
+
+Ranked fixes: (1) textured, based and capped level 1 bays, about +1; (2) apron border and ramp rail, +1.5; (3) gable brick texture, +1.5; (4) terrace +0.4 m shift, +0.5; (5) eave slivers, +0.5.
+
+Correction to round 2: its terrace shift direction does not match this re-measure of plan 2 (26.3 px per m, spine wall x 583 to 1108, centre 845.5). The stair 6 pier circles centre at x 778 and 915 (midpoint 846.5, about w -0.9); S1 is on the sheet's left (negative w) and E2 on its right (positive w), so the fix is +w.
+
+Plans 3 to 6 were checked by eye for outline only: three oriels per spine face, tower step-backs and the stepped lawn terrace over the basement rooms agree with the build.
+
+Unusable: 05 (trees hide the south end), 04 (Kirkland hides the lower rear); a clear south-end capture would help. No `structure/` shots exist.
+
+## 2026-12-07 plan shape round 2
+
+Uncommitted changes on `alumni-interior`. Same scale as round 1: rubric.md, heights excluded, 85 points. Rubric-only (`tools/fit/score.ts` does not exist). All current clean renders are from 00:32 to 00:33 after `npm run build:specs`; the four `oblique-t*` PNGs (Dec 3) are stale and unused.
+
+Score: **71.5/85 (84.1%)**, up from 58.5. FAIL (under 90%). `npm test` pass (401). `npm run build` pass (chunk-size warning).
+
+| Item | R1 | R2 | Delta | Verdict | Fix |
+|---|---:|---:|---:|---|---|
+| Plan and silhouette /20 | 15.5 | 18.5 | +3 | CLOSE | Outline matches plan 2 to about 0.5 m. Lawn tiers sit about 0.4 m toward +w; shift both and stair 6 by -0.4 m. |
+| Heights within 10% | Excluded | Excluded | n/a | n/a | Photos cannot support it. |
+| Roof shapes and colors /10 | 6 | 8.5 | +2.5 | CLOSE | Parapets attached, north wing seams present. Gable ends read as dark untextured triangles above a hard eave line. |
+| Facade /15 | 7.5 | 10.5 | +3 | CLOSE | Wing quads and stair window MATCH or CLOSE. Level 1 end bays OFF: one large pane on the front; plan 2 shows five lights, so add a 5-light window about 3.4 m wide. Upper tower and plain spine windows OFF: single panes; photo 02 shows divided lights, add 2 to 3 mullions. |
+| Site parts /25 | 20 | 21.5 | +1.5 | CLOSE | Terraces, stairs, piers, ramp, stoops, areaway present; grass strip closed. Rear apron still lacks the tan border and joints. Ramp rails read as loose black posts; add a continuous 0.06 m top rail. |
+| Colors and materials /10 | 7.5 | 8 | +0.5 | CLOSE | Terrace now tan. Rear brick and gables flat; add brick courses. Wing base reads as a 1.6 m flat grey slab; photo 03 shows no such strong band, warm it toward brick or stone. |
+| No regressions /5 | 2 | 4.5 | +2.5 | CLOSE | Floating parapets fixed. Dotted white slivers along wing and spine eaves in `w` and `sw` renders (possibly z-fighting; not verified as new). |
+
+Ranked fixes: (1) five-light bay windows, about +1.5; (2) divided tower and spine windows, +1.5; (3) rear apron border and ramp rail, +1.5; (4) gable and rear brick texture, base tone, +2; (5) eave slivers, +0.5; (6) terrace 0.4 m shift, +0.5.
+
+Correction to round 1: an 8x crop of plan 2 puts the end bay at 0.77 m deep, 5.1 m wide at the wall and 3.7 m across the front. The built 0.9, 5.2 and 3.8 m are right; the round 1 request for 1.2 and 5.5 m was wrong.
+
+Notes: `plans.md` still says 27.72 px per m while the code uses 26.3. No `structure/` shots exist. Unusable: 05 (trees hide the south end), 04 (Kirkland hides the lower rear); a clear south-end capture would help.
+
+## 2026-12-07 plan shape round
+
+Uncommitted changes on `alumni-interior`. Scale: rubric.md with heights excluded (85 points), as in the December refit (66, 73, 69). Rubric-only (`tools/fit/score.ts` does not exist). Clean renders were rebuilt after `npm run build:specs` (00:24 to 00:25); the four `oblique-t*` PNGs are stale and unused.
+
+Score: **58.5/85 (68.8%)**. FAIL. `npm test` pass (401). `npm run build` pass (chunk-size warning).
+
+| Item | Score | Verdict | Fix |
+|---|---:|---|---|
+| Plan and silhouette | 15.5/20 | CLOSE | Wings, spine, S1, E2 and both terraces follow plan 2. Tower parapet rings still use the old footprints. Level 1 end bays project 0.6 m; plan shows about 1.1 to 1.3 m and about 5.5 m width (now 4.86). |
+| Heights within 10% | Excluded | n/a | Photos cannot support it; heights unchanged. |
+| Roof shapes and colors | 6/10 | CLOSE | Parapet rings float off the towers with sky visible under them. North wing roof has no standing seams; match the south wing. |
+| Facade | 7.5/15 | CLOSE | Spine oriels CLOSE. Wing zones OFF: single large panes where photos 02 and 03 show grouped 3 to 4 light stone windows about 2.4 m wide. Towers OFF: add a tall multi-light stair window, about 2 x 6 m, on the north tower lawn face. Ground floor CLOSE. |
+| Site parts | 20/25 | CLOSE | Both terraces, stairs 5, 6, 7, piers, ramp, both end stoops and areaway are present and placed. A 1.3 m grass strip (u -46.2 to -44.9) separates the Kirkland terrace from the paving; extend the paving to u -46.2. |
+| Colors and materials | 7.5/10 | CLOSE | Lawn terrace reads flat grey; photo is warm tan pavers (lighten about 20%). Rear brick and gables remain flat. |
+| No regressions | 2/5 | OFF | Floating parapets are new this round. |
+
+Ranked fixes:
+1. `shared/buildingSpecs.ts` lines 395 to 400, set each `alumniParapet` to its volume: tall north `[-62.0,-52.1],[-16.04,-10.92]`; tall south `[-62.0,-52.15],[9.04,14.19]`; mid north `[-52.1,-48.9],[-15.66,-10.92]`; mid south `[-52.15,-48.9],[9.04,13.81]`; low north `[-48.9,-46.13],[-15.66,-9.69]`; low south `[-48.9,-45.06],[7.77,13.81]` (about +8).
+2. Grouped wing windows and tall tower window (about +5).
+3. Deepen end bays to 1.2 m, widen to 5.5 m (about +1.5).
+4. Close the grass strip (about +1).
+5. Tan terrace pavers and north wing seams (about +1.5).
+
+Notes: `plans.md` says 27.72 px per m but the code uses 26.3, which fits the lidar 50.5 m span; update plans.md. `plan-top` is a perspective view from 42 m, so overlay checks are approximate. Unusable: 05 (trees hide the south end), 04 (Kirkland hides the lower rear). No `structure/` shots or Street View this round; a clear south-end capture would help. The `CLAUDE.md` task board edit is unrelated to this fit.
+
 ## December 2026 refit
 
 The comparison uses the fresh captures in `data/reference/alumni-hall/`. Four Google Maps 3D obliques and an overhead view establish the plan. Two March 2026 Street View framings cover the Kirkland side. The older February 2025 panorama has strong glare. All seven `fit-alumni-site-*-clean.png` renders came from the regenerated specs.
