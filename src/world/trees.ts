@@ -443,7 +443,7 @@ export function treeLodDistances(lodMul: number): [number, number, number] {
   return [detail * lodMul, singleCrown * lodMul, limit * lodMul];
 }
 
-export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, colliders?: Colliders): Promise<System | null> {
+export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, colliders?: Colliders, shadowsOn = true): Promise<System | null> {
   let data: TreesJson;
   try {
     const res = await fetch("/world/trees.json");
@@ -481,7 +481,14 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     if (!list.length) continue;
     const { matrices, colors } = treeInstances(list, heightAt, species, variant);
     const levels = species === "conifer" ? coniferLevels(scene, mat) : treeLevels(scene, mat, variant, variant === "green" ? "g" + si : variant + "_" + si, si);
-    sets.push(new InstanceSet(scene, levels, matrices, colors, opts));
+    const shadowLevels = shadowsOn ? levels.slice(0, -1).map((level) => {
+      const proxy = levels.at(-1)!.clone(`treeShadow_${level.name}`);
+      proxy.makeGeometryUnique(); // Thin-instance buffers belong to the geometry and each LOD has its own instances.
+      proxy.material = benchMat;
+      proxy.layerMask = 0; // Only the explicit shadow render list can see this mesh.
+      return proxy;
+    }) : [];
+    sets.push(new InstanceSet(scene, levels, matrices, colors, opts, shadowLevels));
   }
   if (data.benches.length) {
     const m = new Float32Array(data.benches.length * 16), c = new Float32Array(data.benches.length * 4).fill(1);
