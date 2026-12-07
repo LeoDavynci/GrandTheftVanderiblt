@@ -46,3 +46,11 @@ Draw calls under 500. Triangles on screen under 2M. Initial download under
 
 ## Orchestration
 - Multi-part work may be run with the agent team described in ~/.claude/ORCHESTRATION.md.
+
+## Task board
+- Shared board: https://github.com/users/LeoDavynci/projects/1
+- Before starting a task, check the board. Do not start anything assigned to
+  someone else. Assign the card to the current user (gh api user) and move it
+  to In Progress, then to Done when merged.
+- Cards must be issues in this repo (draft cards cannot be linked to PRs), with
+  the files or buildings they touch in the title.
