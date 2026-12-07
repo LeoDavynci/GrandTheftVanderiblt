@@ -24,7 +24,7 @@ export interface InteriorBuild {
   elevators?: InteriorElevator[];
 }
 
-export interface InteriorStorey { id: string; solid: MeshData; detail: MeshData; glow: MeshData; glass: MeshData; lights: InteriorBuild["lights"] }
+export interface InteriorStorey { id: string; /** Height above level 1; defaults to the Alumni level of this id. */ y?: number; solid: MeshData; detail: MeshData; glow: MeshData; glass: MeshData; lights: InteriorBuild["lights"] }
 
 export interface InteriorElevator extends BuildingEntrance {
   leaves: ElevatorLeaf[];
