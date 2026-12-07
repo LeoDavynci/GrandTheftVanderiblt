@@ -29,6 +29,8 @@ The entrance pass adds the glazed lawn door and two recessed tower doors, contin
 
 Every baked building has a playable door. Hand-fitted sites use their configured entrances. Other doors are placed on exterior walls using local terrain and neighboring shells, so their positions are estimates. Press **B** at a door to enter or leave a small generated lobby. Facade windows use the rendered terrain and fitted deck heights, with solid wall where a complete window cannot fit. The campus mesh check verifies entrance coverage and checks for approaches blocked by neighboring shells.
 
+The footprint was then refit to the building floor plans (basement to level 4): 88 of 100 after three rounds, accepted by the owner below the 90 bar. Still open: plain level 1 end bays, flat dark gable ends, lawn terraces about 0.4 m off.
+
 ## Featheringill / Jacobs Hall status
 
 Four rounds, rubric-only score 77 of 100 (74 to 77 in the last round), below the 90 bar. Facade tiles per zone (triple-window wings, one big arch per bay on the ground storey, small-window tower), a tower on limestone piers with a passage and glass door, stone arch hoods, storefront atrium doors, three storeys, a patio ramp and tables are modelled. Plan, tower height in meters, the atrium entrances and the patio ramp placement could not be judged: they need a Google 3D top-down or 60 degree oblique, a NE oblique of the tower top, ground photos of each entrance, and a person for scale. See the [fit report](fit-reports/featheringill-hall.md).

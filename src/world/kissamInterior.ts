@@ -1352,5 +1352,5 @@ export function buildKissamInterior(plan: KissamInteriorPlan = KISSAM_INTERIOR_P
     return { x, y: K.elevation, z, yaw: (g + best.spawnTurn) * RAD };
   };
 
-  return { ...b.L[0], lights: lightsOf(0), exits, spawn, layers: [{ ...b.L[1], lights: lightsOf(1) }] };
+  return { ...b.L[0], lights: lightsOf(0), exits, spawn, storeys: [{ id: "2", ...b.L[1], lights: lightsOf(1) }], isolateLights: true };
 }

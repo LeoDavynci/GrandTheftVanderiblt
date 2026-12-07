@@ -2,6 +2,7 @@ import { gridPoint } from "../../shared/grid";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { addBox } from "./buildingParts";
+import type { ElevatorLeaf } from "./elevatorPart";
 
 const RAD = Math.PI / 180;
 
@@ -19,9 +20,30 @@ export interface InteriorLayer {
 /** Meshes, lights and doors of one generated interior, in world x/z at floor height 0. */
 export interface InteriorBuild extends InteriorLayer {
   exits: BuildingEntrance[];
+  /** Which of the building's outside doors an inside exit comes out of. Without it you return the way you came. */
+  outsideFor?: (exit: BuildingEntrance, doors: readonly BuildingEntrance[]) => BuildingEntrance | undefined;
   spawn: (outside: BuildingEntrance) => { x: number; y: number; z: number; yaw: number };
-  /** Further lighting groups, such as upper floors, so each can use the full light budget. */
-  layers?: InteriorLayer[];
+  /** Extra floors, invisible walking ramps and elevator doors for multi-storey interiors. */
+  storeys?: InteriorStorey[];
+  /**
+   * Keep every storey lit at once, each light reaching only its own storey's meshes, so every storey
+   * gets the full light budget. Use for open atriums where floors see each other. Without it only the
+   * walker's current storey is lit.
+   */
+  isolateLights?: boolean;
+  walk?: MeshData;
+  clear?: MeshData; // see-through glass
+  elevators?: InteriorElevator[];
+}
+
+export interface InteriorStorey extends InteriorLayer { id: string }
+
+export interface InteriorElevator extends BuildingEntrance {
+  leaves: ElevatorLeaf[];
+  yaw: number;
+  car: string;
+  floor: string;
+  arrive: { x: number; y: number; z: number; yaw: number };
 }
 
 /** A point on a building grid with a height: [u, w, y]. */
@@ -156,7 +178,8 @@ export function uwAngledSpan(
   const dz = z1 - z0;
   const len = Math.hypot(dx, dz);
   if (len < 0.05) return;
-  addBox(m, (x0 + x1) * 0.5, y0, (z0 + z1) * 0.5, thickness, sy, len, Math.atan2(dx, dz), color);
+  // Run half a thickness past both ends so angled walls meet without a notch.
+  addBox(m, (x0 + x1) * 0.5, y0, (z0 + z1) * 0.5, thickness, sy, len + thickness, Math.atan2(dx, dz), color);
 }
 
 /** Box centered on a grid point and turned by extra degrees relative to the grid. */

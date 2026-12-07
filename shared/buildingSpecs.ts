@@ -186,7 +186,7 @@ const ALUMNI_LAWN_DECK = 2.24;
 const ALUMNI_KIRKLAND_DECK = 2.12;
 const ALUMNI_SOUTH_LANDING = 1.97;
 
-const alumniDeck = (u: Slab["u"], w: Slab["w"], top: number, tone: "cobble" | "patio" | "stone", base = 0.4): Slab[] => [
+const alumniDeck = (u: Slab["u"], w: Slab["w"], top: number, tone: "cobble" | "patio" | "stone" | "paving", base = 0.4): Slab[] => [
   { u, w, y0: base, h: top - base - 0.12, tone: "brick" },
   { u, w, y0: top - 0.12, h: 0.12, tone, facadeGrade: true },
 ];
@@ -197,7 +197,7 @@ const alumniCoping = (u: Slab["u"], w: Slab["w"], y: number, h: number): Slab[] 
 ];
 
 const alumniTower = (u: Volume["u"], w: Volume["w"], eave: number, bands: number[]): Volume =>
-  ({ u, w, eave, bands, roof: "flat", roofColor: "membrane" });
+  ({ u, w, eave, bands, roof: "flat", roofColor: "membrane", facade: "brick_alumni_core" });
 
 const alumniParapet = ([u0, u1]: Slab["u"], [w0, w1]: Slab["w"], roof: number, h: number): Slab[] => {
   const t = 0.24;
@@ -244,125 +244,194 @@ const roundedAlumniPlaza = alumniBrickPlaza.flatMap(([u, w], i): [number, number
 
 const alumniLawnCoping = (u: Slab["u"], w: Slab["w"]): Slab[] => alumniCoping(u, w, ALUMNI_LAWN_DECK, 0.52);
 
+// Floor plan outline (level 1 sheet, 26.3 px per m so the wings span the lidar 50.5 m and rooms 100 and 117 match
+// their stated areas; the plans.md 27.72 px per m reads about 5 percent small). Wall faces, not roof edges.
+const ALUMNI_SPINE_U: [number, number] = [-62.1, -52.45];
+const ALUMNI_SPINE_W: [number, number] = [-10.92, 9.04];
+const ALUMNI_TOWER_LAWN = -62.0;
+const ALUMNI_WING_U: [number, number] = [-66.82, -47.73];
+const ALUMNI_BAY_FRONT: [number, number] = [-67.72, -46.83]; // 0.9 m bays, a little deeper than the 0.6 to 0.76 m plan read so they show past the eaves
+const ALUMNI_E2_NORTH = -45.06;
+const ALUMNI_KIRKLAND_EDGE = -46.2;
+const ALUMNI_LAWN_UPPER = -68.9;
+const ALUMNI_LAWN_LOWER = -76.68;
+const ALUMNI_EAST_DOOR = 2.21;
+
+// Level 1 polygonal end bay under each wing oriel: 5.2 m at the wall, 3.8 m across the front.
+const alumniBay = (face: number, front: number, w: number): Volume => {
+  const back = face + Math.sign(face - front) * 0.1;
+  const [lo, hi] = front < face ? [front, back] : [back, front];
+  const near = (u: number, d: number): [number, number] => [u, w + d];
+  const pts: [number, number][] = front < face
+    ? [near(front, -1.9), near(face, -2.6), near(back, -2.6), near(back, 2.6), near(face, 2.6), near(front, 1.9)]
+    : [near(back, -2.6), near(face, -2.6), near(front, -1.9), near(front, 1.9), near(face, 2.6), near(back, 2.6)];
+  return { u: [lo, hi], w: [w - 2.6, w + 2.6], outline: pts, eave: 4.9, roof: "flat", roofColor: "copper", bands: [], solidWall: "alumniBrick" };
+};
+
+// Five-light window, 3.4 m wide, on the front face of a level 1 end bay. dir is the outward u direction.
+const alumniBayWindow = (front: number, dir: -1 | 1, w: number): Slab[] => {
+  const at = (d0: number, d1: number): [number, number] => dir > 0 ? [front + d0, front + d1] : [front - d1, front - d0];
+  return [
+    { u: at(0, 0.04), w: [w - 1.82, w + 1.82], y0: 2.3, h: 2.25, tone: "stone" },
+    { u: at(0.04, 0.07), w: [w - 1.7, w + 1.7], y0: 2.42, h: 2.0, tone: "glass" },
+    ...[-1.02, -0.34, 0.34, 1.02].map((d): Slab => ({ u: at(0.04, 0.1), w: [w + d - 0.05, w + d + 0.05], y0: 2.42, h: 2.0, tone: "stone" })),
+    { u: at(0.04, 0.1), w: [w - 1.7, w + 1.7], y0: 3.86, h: 0.07, tone: "stone" },
+  ];
+};
+
 const ALUMNI: Massing = {
   grid: 59,
   bayWidth: 3,
   baseH: 1.62,
+  baseTone: "stone",
+  baseWarm: true,
+  closedEaves: true,
   volumes: [
-    { u: [-66.82, -47.73], w: [-26.15, -16.4], eave: 10.52, roof: "gable", ridge: 2.68, ridgeAlong: "u", roofColor: "copper", smoothRoof: true, bands: [5.25, 8.7] },
+    { u: ALUMNI_WING_U, w: [-26.15, -16.04], eave: 10.52, roof: "gable", ridge: 2.68, ridgeAlong: "u", roofColor: "copper", bands: [5.25, 8.7], facade: "brick_alumni_wing" },
     { u: [-58.7, -55.3], w: [-27.25, -25.4], y0: 7.5, eave: 10.55, roof: "gable", ridge: 1.15, ridgeAlong: "w", roofColor: "copper", smoothRoof: true, solidWall: "alumniBrick" },
-    { u: [-63.16, -51.25], w: [-8.72, 8.1], eave: 12.62, roof: "gable", ridge: 3.32, ridgeAlong: "w", roofColor: "copper", bands: [5.25, 9.42, 12.27] },
-    { u: [-66.17, -47.69], w: [13.95, 24.35], eave: 10.52, roof: "gable", ridge: 2.68, ridgeAlong: "u", roofColor: "copper", bands: [5.25, 8.7] },
-    alumniTower([-60.9, -52.1], [-16.4, -8.72], 16.9, [5.25, 9.42, 13.6, 15.35]),
-    alumniTower([-52.1, -48.9], [-15.5, -8.72], 14.98, [9.42, 12.65, 14.68]),
-    alumniTower([-48.9, -45.28], [-15.5, -8.72], 10.62, [5.25, 9.68, 10.08]),
-    alumniTower([-61.15, -52.15], [7.95, 15.72], 16.9, [5.25, 9.42, 13.6, 15.35]),
-    alumniTower([-52.15, -48.9], [7.95, 14.75], 14.98, [9.42, 12.65, 14.68]),
-    { ...alumniTower([-48.9, -44.38], [6.72, 13.95], 10.62, [5.25, 9.68, 10.08]), solidWall: "alumniBrick" },
+    { u: ALUMNI_SPINE_U, w: ALUMNI_SPINE_W, eave: 12.62, roof: "gable", ridge: 3.32, ridgeAlong: "w", roofColor: "copper", bands: [5.25, 9.42], facade: "brick_alumni_core" },
+    { u: ALUMNI_WING_U, w: [14.19, 24.35], eave: 10.52, roof: "gable", ridge: 2.68, ridgeAlong: "u", roofColor: "copper", bands: [5.25, 8.7], facade: "brick_alumni_wing" },
+    // Hall cores (101 and 108/111) are as wide as the plan halls. Stair S1 and elevator E2 project toward Kirkland.
+    alumniTower([ALUMNI_TOWER_LAWN, -52.1], [-16.04, -10.92], 16.9, [5.25, 9.42, 13.6, 15.35]),
+    alumniTower([-52.1, -48.9], [-15.66, -10.92], 14.98, [9.42, 12.65, 14.68]),
+    alumniTower([-48.9, -46.13], [-15.66, -9.69], 10.62, [5.25, 9.68, 10.08]),
+    alumniTower([ALUMNI_TOWER_LAWN, -52.15], [9.04, 14.19], 16.9, [5.25, 9.42, 13.6, 15.35]),
+    alumniTower([-52.15, -48.9], [9.04, 13.81], 14.98, [9.42, 12.65, 14.68]),
+    { ...alumniTower([-48.9, ALUMNI_E2_NORTH], [7.77, 13.81], 10.62, [5.25, 9.68, 10.08]), solidWall: "alumniBrick" },
+    alumniBay(ALUMNI_WING_U[0], ALUMNI_BAY_FRONT[0], -21.3),
+    alumniBay(ALUMNI_WING_U[1], ALUMNI_BAY_FRONT[1], -21.25),
+    alumniBay(ALUMNI_WING_U[0], ALUMNI_BAY_FRONT[0], 19.15),
+    alumniBay(ALUMNI_WING_U[1], ALUMNI_BAY_FRONT[1], 19.18),
   ],
   stairs: [
-    // OSM's lawn path meets the terrace at w=-1.39. Grade at each foot varies across the lawn.
-    { u: -69.3, w: -1.4, width: 4.2, flip: true, y0: 1.31, rise: ALUMNI_LAWN_DECK - 1.31, light: true, brickCheeks: true, slopedCheeks: true },
-    { u: -66.85, w: -9.35, width: 1.9, minW: 1.9, flip: true, axis: "w", y0: 0.9, rise: ALUMNI_LAWN_DECK - 0.9, light: true, brickCheeks: true, slopedCheeks: true },
-    { u: -65.8, w: 10, width: 1.6, minW: 1.6, flip: true, y0: 1.51, rise: ALUMNI_LAWN_DECK - 1.51, light: true, brickCheeks: true, slopedCheeks: true },
+    // Stair 6: centered on the lower terrace edge between two pairs of round-capped piers. Its landing lies on the deck.
+    { u: ALUMNI_LAWN_LOWER + 2, w: -1.33, width: 4.66, minW: 4.66, flip: true, y0: 1.12, rise: ALUMNI_LAWN_DECK - 1.12, light: true, brickCheeks: true, slopedCheeks: true },
+    // Stair 5 runs toward the north wing from the lower terrace, tucked under the upper terrace wall.
+    { u: -70.4, w: -9.25, width: 2, minW: 2, flip: true, axis: "w", y0: 0.8, rise: ALUMNI_LAWN_DECK - 0.8, light: true, brickCheeks: true, slopedCheeks: true, cheekHeight: 0.52 },
     { u: -57, w: -26.15, width: 4, flip: true, axis: "w", y0: 0.08, rise: 0.88, trim: true, light: true, brickCheeks: true },
-    // The broad rear stair lies in the center of the retaining wall and meets the door at the patio level.
-    { u: -46.75, w: -0.7, width: 3.3, y0: 1.35, rise: ALUMNI_KIRKLAND_DECK - 1.35, light: true, brickCheeks: true, cheekHeight: 0.19, rails: true },
+    // East end stoop mirrors the west one at the grade there.
+    { u: -57.27, w: 24.35, width: 4, axis: "w", y0: 1.33, rise: ALUMNI_EAST_DOOR - 1.33, trim: true, light: true, brickCheeks: true },
+    // Stair 7 climbs from Kirkland to the terrace edge between the four piers. Its landing lies on the deck.
+    { u: ALUMNI_KIRKLAND_EDGE - 2, w: -0.7, width: 3.3, y0: 1.3, rise: ALUMNI_KIRKLAND_DECK - 1.3, tread: 0.36, light: true, brickCheeks: true, cheekHeight: 0.19, rails: true },
   ],
   ramps: [
-    // Street View shows one railed passage between the central patio and the south tower landing.
-    { u: [-49.65, -40.5], w: [4.8, 6.48], y: [ALUMNI_KIRKLAND_DECK, 1.37], rails: true },
+    // Railed ramp along the upper terrace wall, from the grass up onto the south side of the lower terrace.
+    { u: [ALUMNI_LAWN_UPPER - 1.6, ALUMNI_LAWN_UPPER], w: [6.61, 13.1], y: [ALUMNI_LAWN_DECK, 1.4], axis: "w", rails: true, tone: "paving" },
+    // The plan's railed passage runs between the terrace edge wall and the elevator block down to the walk.
+    { u: [-48.9, -42.7], w: [6.4, 7.77], y: [ALUMNI_KIRKLAND_DECK, 1.32], rails: true },
   ],
-  archDoors: [{ u: -51.25, w: -0.7, y: ALUMNI_KIRKLAND_DECK, width: 1.96, height: 2.88, rise: 0.53 }],
+  archDoors: [{ u: ALUMNI_SPINE_U[1], w: -0.7, y: ALUMNI_KIRKLAND_DECK, width: 1.96, height: 2.88, rise: 0.53 }],
   doors: [
-    // The lawn detail shows a single door on the spine and a darker framed opening recessed with each tower.
-    { u: -63.16, w: -1.8, y: ALUMNI_LAWN_DECK, width: 1.5, height: 2.8, flip: true, arch: 0.15, glazed: true },
-    { u: -60.9, w: -13.1, y: ALUMNI_LAWN_DECK, width: 1.7, height: 2.73, flip: true, arch: 0.22 },
-    { u: -61.15, w: 11.9, y: ALUMNI_LAWN_DECK, width: 1.85, height: 2.73, flip: true, arch: 0.22 },
+    // The lawn detail shows a single door on the spine and a darker framed opening in each hall core.
+    { u: ALUMNI_SPINE_U[0], w: -1.8, y: ALUMNI_LAWN_DECK, width: 1.5, height: 2.8, flip: true, arch: 0.15, glazed: true },
+    { u: ALUMNI_TOWER_LAWN, w: -13.1, y: ALUMNI_LAWN_DECK, width: 1.7, height: 2.73, flip: true, arch: 0.22 },
+    { u: ALUMNI_TOWER_LAWN, w: 11.9, y: ALUMNI_LAWN_DECK, width: 1.85, height: 2.73, flip: true, arch: 0.22 },
     { u: -57, w: -26.15, axis: "w", flip: true, y: 0.96, width: 2.1, height: 2.55, visual: false },
-    { u: -44.38, w: 10.31, y: ALUMNI_SOUTH_LANDING, width: 2.32, height: 2.92, visual: false },
+    { u: ALUMNI_E2_NORTH, w: 10.31, y: ALUMNI_SOUTH_LANDING, width: 2.32, height: 2.92, visual: false },
+    { u: -57.27, w: 24.35, axis: "w", y: ALUMNI_EAST_DOOR, width: 2.1, height: 2.55, visual: false },
   ],
   finials: [
     { u: -46.39, w: -2.62, y: 2.77, r: 0.23 }, { u: -46.39, w: 1.22, y: 2.77, r: 0.23 },
-    { u: -43.25, w: -2.62, y: 2.03, r: 0.25 }, { u: -43.25, w: 1.22, y: 2.03, r: 0.25 },
+    { u: -44.42, w: -2.62, y: 2.03, r: 0.25 }, { u: -44.42, w: 1.22, y: 2.03, r: 0.25 },
+    ...[-3.92, 1.26].flatMap((w) => [{ u: -76.4, w, y: 2.96, r: 0.25 }, { u: -78.2, w, y: 1.97, r: 0.25 }]),
   ],
   pavements: [
-    { tone: "patio", points: [[-44.9, -15.8], [-40.2, -19], [-33, -17.2], [-29.9, -8.5], [-30.2, 12.7], [-36.9, 24.3], [-43.3, 24.3], [-44.9, 16.8]] },
+    { tone: "patio", points: [[ALUMNI_KIRKLAND_EDGE, -15.8], [-40.2, -19], [-33, -17.2], [-29.9, -8.5], [-30.2, 12.7], [-36.9, 24.3], [-43.3, 24.3], [ALUMNI_KIRKLAND_EDGE, 16.8]] },
     { tone: "plaza", points: roundedAlumniPlaza },
   ],
   slabs: [
-    // The level lawn terrace has a straight central projection. The unpaved recess beside it is the planter.
-    ...alumniDeck([-65.8, -60.2], [-16.4, 13.95], ALUMNI_LAWN_DECK, "cobble"),
-    ...alumniDeck([-67.8, -65.8], [-9.35, 8.7], ALUMNI_LAWN_DECK, "cobble"),
-    ...alumniDeck([-67.8, -65.8], [11.3, 13.95], ALUMNI_LAWN_DECK, "cobble"),
-    ...alumniDeck([-69.3, -67.8], [-7, 5.4], ALUMNI_LAWN_DECK, "cobble"),
-    ...alumniDeck([-71.3, -69.3], [-7, -4], ALUMNI_LAWN_DECK, "cobble"),
-    ...alumniDeck([-71.3, -69.3], [1.2, 5.4], ALUMNI_LAWN_DECK, "cobble"),
-    // Capped knee walls follow the exposed edges up to the three stair cheeks and the wing walls.
-    ...alumniLawnCoping([-71.3, -70.92], [-6.62, -4]),
-    ...alumniLawnCoping([-71.3, -67.8], [-7, -6.62]),
-    // This retaining return lines up with the outside of the side stair so its full landing stays clear.
-    { u: [-68.18, -67.8], w: [-9.35, -7], y0: 0.4, h: ALUMNI_LAWN_DECK - 0.4, tone: "brick" },
-    ...alumniLawnCoping([-68.18, -67.8], [-9.35, -7]),
-    ...alumniLawnCoping([-65.8, -65.42], [-16.4, -9.35]),
-    ...alumniLawnCoping([-71.3, -70.92], [1.2, 5.02]),
-    ...alumniLawnCoping([-71.3, -67.8], [5.02, 5.4]),
-    ...alumniLawnCoping([-67.8, -67.42], [5.02, 8.7]),
-    ...alumniLawnCoping([-67.8, -67.42], [11.3, 13.95]),
-    ...alumniLawnCoping([-67.42, -66.17], [13.57, 13.95]),
+    // Lawn terrace (roof of basement rooms 014 to 017): a wide upper tier between the wings, then a narrow lower tier.
+    ...alumniDeck([ALUMNI_LAWN_UPPER, ALUMNI_SPINE_U[0]], [-15.75, 13.11], ALUMNI_LAWN_DECK, "paving"),
+    ...alumniDeck([-65.9, ALUMNI_SPINE_U[0]], [-16.04, -15.75], ALUMNI_LAWN_DECK, "paving"),
+    ...alumniDeck([-65.9, ALUMNI_SPINE_U[0]], [13.11, 14.19], ALUMNI_LAWN_DECK, "paving"),
+    ...alumniDeck([ALUMNI_LAWN_LOWER, ALUMNI_LAWN_UPPER], [-9.25, 6.61], ALUMNI_LAWN_DECK, "paving"),
+    // Capped knee walls on every exposed edge, open at the stair 5 landing and between the stair 6 cheeks.
+    ...alumniLawnCoping([ALUMNI_LAWN_UPPER, -65.9], [-15.75, -15.37]),
+    ...alumniLawnCoping([ALUMNI_LAWN_UPPER, -68.52], [-15.37, -9.25]),
+    ...alumniLawnCoping([ALUMNI_LAWN_UPPER, -68.52], [6.61, 12.73]),
+    ...alumniLawnCoping([ALUMNI_LAWN_UPPER, -65.9], [12.73, 13.11]),
+    ...alumniLawnCoping([ALUMNI_LAWN_LOWER, -71.9], [-9.25, -8.87]),
+    ...alumniLawnCoping([ALUMNI_LAWN_LOWER, ALUMNI_LAWN_UPPER - 1.6], [6.23, 6.61]), // open where the ramp lands
+    ...alumniLawnCoping([ALUMNI_LAWN_LOWER, ALUMNI_LAWN_LOWER + 0.38], [-8.87, -4.16]),
+    ...alumniLawnCoping([ALUMNI_LAWN_LOWER, ALUMNI_LAWN_LOWER + 0.38], [1.5, 6.23]),
+    // Round-capped piers at the head and foot of stair 6.
+    ...[-3.92, 1.26].flatMap((w) => [
+      ...alumniCoping([-76.68, -76.12], [w - 0.28, w + 0.28], 1.12, 1.72),
+      ...alumniCoping([-78.48, -77.92], [w - 0.28, w + 0.28], 1.05, 0.8),
+    ]),
+    // Areaway in front of the south wing's lawn bay.
+    ...alumniCoping([ALUMNI_LAWN_UPPER, ALUMNI_BAY_FRONT[0]], [17.27, 21.19], 1.0, 0.45),
 
-    // Kirkland patio. The flanking slab runs end at the stair cheeks, leaving a clear central opening.
-    ...alumniDeck([-51.25, -46.75], [-8.72, 4.8], ALUMNI_KIRKLAND_DECK, "patio"),
-    ...alumniDeck([-46.75, -44.75], [-8.72, -2.85], ALUMNI_KIRKLAND_DECK, "patio"),
-    ...alumniDeck([-46.75, -44.75], [1.45, 4.8], ALUMNI_KIRKLAND_DECK, "patio"),
-    ...alumniDeck([-51.25, -49.65], [4.8, 6.72], ALUMNI_KIRKLAND_DECK, "patio"),
-    ...alumniCoping([-45.12, -44.73], [-8.72, -2.85], ALUMNI_KIRKLAND_DECK, 0.06),
-    ...alumniCoping([-45.12, -44.73], [1.45, 4.75], ALUMNI_KIRKLAND_DECK, 0.06),
+    // Kirkland terrace between S1 and the elevator block: straight edge with a low curb, open at stair 7.
+    ...alumniDeck([ALUMNI_SPINE_U[1], -48.9], [-10.92, 9.04], ALUMNI_KIRKLAND_DECK, "patio"),
+    ...alumniDeck([-48.9, ALUMNI_KIRKLAND_EDGE], [-9.69, 6.4], ALUMNI_KIRKLAND_DECK, "patio"),
+    // Tan border along the apron edges and dark joints on a 1.5 m grid.
+    ...([[[ALUMNI_SPINE_U[1], ALUMNI_SPINE_U[1] + 0.45], [-10.92, 9.04]], [[-47.05, -46.6], [-9.69, 6.4]], [[ALUMNI_SPINE_U[1], -48.9], [-10.92, -10.47]],
+      [[-48.9, -46.6], [-9.69, -9.24]], [[ALUMNI_SPINE_U[1], -46.6], [5.95, 6.4]]] as [Slab["u"], Slab["w"]][]).map(([u, w]): Slab => ({ u, w, y0: ALUMNI_KIRKLAND_DECK - 0.1, h: 0.11, tone: "paving" })),
+    ...Array.from({ length: 10 }, (_, i): Slab => ({ u: [ALUMNI_SPINE_U[1] + 0.45, -47.05], w: [-8.5 + i * 1.5 - 0.03, -8.5 + i * 1.5 + 0.03], y0: ALUMNI_KIRKLAND_DECK - 0.1, h: 0.105, tone: "cobble" })),
+    ...[-50.95, -49.45, -47.95].map((u): Slab => ({ u: [u - 0.03, u + 0.03], w: [-9.24, 5.95], y0: ALUMNI_KIRKLAND_DECK - 0.1, h: 0.105, tone: "cobble" })),
+    ...alumniCoping([-46.6, ALUMNI_KIRKLAND_EDGE], [-9.69, -2.85], ALUMNI_KIRKLAND_DECK, 0.06),
+    ...alumniCoping([-46.6, ALUMNI_KIRKLAND_EDGE], [1.45, 6.4], ALUMNI_KIRKLAND_DECK, 0.06),
     ...alumniCoping([-46.71, -46.07], [-2.94, -2.3], 1.24, 1.41),
     ...alumniCoping([-46.71, -46.07], [0.9, 1.54], 1.24, 1.41),
-    ...alumniCoping([-43.58, -42.92], [-2.95, -2.29], 1.31, 0.60),
-    ...alumniCoping([-43.58, -42.92], [0.89, 1.55], 1.31, 0.60),
+    ...alumniCoping([-44.75, -44.09], [-2.95, -2.29], 1.31, 0.60),
+    ...alumniCoping([-44.75, -44.09], [0.89, 1.55], 1.31, 0.60),
 
-    // South tower door and short adjoining flight. Its plain treads share a clear top landing with the double door.
-    ...alumniDeck([-44.38, -43.05], [6.72, 13.95], ALUMNI_SOUTH_LANDING, "stone", 0.95),
-    { u: [-43.05, -42.75], w: [7.13, 8.48], y0: 1.08, h: 0.74, tone: "stone" },
-    { u: [-42.75, -42.45], w: [7.13, 8.48], y0: 1.08, h: 0.59, tone: "stone" },
-    { u: [-42.45, -42.15], w: [7.13, 8.48], y0: 1.08, h: 0.44, tone: "stone" },
-    { u: [-43.08, -43.02], w: [7.08, 7.14], y0: ALUMNI_SOUTH_LANDING, h: 0.9, tone: "iron" },
-    { u: [-42.53, -42.47], w: [7.08, 7.14], y0: 1.67, h: 1.0, tone: "iron" },
-    { u: [-42.16, -42.1], w: [7.08, 7.14], y0: 1.35, h: 1.13, tone: "iron" },
-    { u: [-43.07, -42.47], w: [7.08, 7.14], y0: 2.62, h: 0.06, tone: "iron" },
-    { u: [-42.53, -42.1], w: [7.08, 7.14], y0: 2.43, h: 0.06, tone: "iron" },
-    { u: [-44.4, -44.17], w: [9.15, 11.47], y0: ALUMNI_SOUTH_LANDING, h: 2.92, tone: "stone" },
-    { u: [-44.17, -44.11], w: [9.39, 10.29], y0: ALUMNI_SOUTH_LANDING, h: 2.63, tone: "door" },
-    { u: [-44.17, -44.11], w: [10.33, 11.23], y0: ALUMNI_SOUTH_LANDING, h: 2.63, tone: "door" },
-    { u: [-44.38, -44.19], w: [8.93, 11.76], y0: 5.95, h: 3.62, tone: "stone" },
-    { u: [-44.19, -44.14], w: [9.13, 11.56], y0: 6.15, h: 3.18, tone: "glass" },
-    ...[9.94, 10.75].map((w): Slab => ({ u: [-44.14, -44.09], w: [w - 0.055, w + 0.055], y0: 6.15, h: 3.18, tone: "stone" })),
-    { u: [-44.14, -44.09], w: [9.13, 11.56], y0: 7.5, h: 0.09, tone: "stone" },
-    ...[-1.14, -0.7, -0.26].map((w): Slab => ({ u: [-51.1, -51.05], w: [w - 0.13, w + 0.13], y0: 3.22, h: 0.99, tone: "glass" })),
+    // Elevator block door and the short DN flight beside it. Its plain treads share a clear top landing with the double door.
+    ...alumniDeck([ALUMNI_E2_NORTH, -43.7], [7.77, 13.81], ALUMNI_SOUTH_LANDING, "stone", 0.95),
+    { u: [-43.7, -43.4], w: [8.45, 9.8], y0: 1.08, h: 0.74, tone: "stone" },
+    { u: [-43.4, -43.1], w: [8.45, 9.8], y0: 1.08, h: 0.59, tone: "stone" },
+    { u: [-43.1, -42.8], w: [8.45, 9.8], y0: 1.08, h: 0.44, tone: "stone" },
+    { u: [-43.73, -43.67], w: [8.4, 8.46], y0: ALUMNI_SOUTH_LANDING, h: 0.9, tone: "iron" },
+    { u: [-43.18, -43.12], w: [8.4, 8.46], y0: 1.67, h: 1.0, tone: "iron" },
+    { u: [-42.81, -42.75], w: [8.4, 8.46], y0: 1.35, h: 1.13, tone: "iron" },
+    { u: [-43.72, -43.12], w: [8.4, 8.46], y0: 2.62, h: 0.06, tone: "iron" },
+    { u: [-43.18, -42.75], w: [8.4, 8.46], y0: 2.43, h: 0.06, tone: "iron" },
+    { u: [-45.08, -44.85], w: [9.15, 11.47], y0: ALUMNI_SOUTH_LANDING, h: 2.92, tone: "stone" },
+    { u: [-44.85, -44.79], w: [9.39, 10.29], y0: ALUMNI_SOUTH_LANDING, h: 2.63, tone: "door" },
+    { u: [-44.85, -44.79], w: [10.33, 11.23], y0: ALUMNI_SOUTH_LANDING, h: 2.63, tone: "door" },
+    { u: [-45.06, -44.87], w: [8.93, 11.76], y0: 5.95, h: 3.62, tone: "stone" },
+    { u: [-44.87, -44.82], w: [9.13, 11.56], y0: 6.15, h: 3.18, tone: "glass" },
+    ...[9.94, 10.75].map((w): Slab => ({ u: [-44.82, -44.77], w: [w - 0.055, w + 0.055], y0: 6.15, h: 3.18, tone: "stone" })),
+    { u: [-44.82, -44.77], w: [9.13, 11.56], y0: 7.5, h: 0.09, tone: "stone" },
+    ...[-1.14, -0.7, -0.26].map((w): Slab => ({ u: [ALUMNI_SPINE_U[1] + 0.15, ALUMNI_SPINE_U[1] + 0.2], w: [w - 0.13, w + 0.13], y0: 3.22, h: 0.99, tone: "glass" })),
 
-    // Each rear oriel has a brick apron, limestone surround, and a single tall mullioned window.
-    ...[-6.05, -0.7, 4.65].flatMap((w) => alumniOriel(-51.25, w, 5.42, 1)),
-    ...[-6.05, -0.7, 4.65].flatMap((w) => alumniOriel(-63.16, w, 5.42, -1)),
-    ...alumniOriel(-66.82, -21.3, 4.9, -1),
-    ...alumniOriel(-66.17, 19.15, 4.9, -1),
+    // Each spine oriel has a brick apron, limestone surround, and a single tall mullioned window (level 2 plan spacing).
+    ...[-7.48, -0.83, 5.83].flatMap((w) => alumniOriel(ALUMNI_SPINE_U[1], w, 5.42, 1)),
+    ...[-7.48, -0.83, 5.83].flatMap((w) => alumniOriel(ALUMNI_SPINE_U[0], w, 5.42, -1)),
+    ...alumniOriel(ALUMNI_WING_U[0], -21.3, 4.9, -1),
+    ...alumniOriel(ALUMNI_WING_U[0], 19.15, 4.9, -1),
+    ...alumniBayWindow(ALUMNI_BAY_FRONT[0], -1, -21.3),
+    ...alumniBayWindow(ALUMNI_BAY_FRONT[1], 1, -21.25),
+    ...alumniBayWindow(ALUMNI_BAY_FRONT[0], -1, 19.15),
+    ...alumniBayWindow(ALUMNI_BAY_FRONT[1], 1, 19.18),
+    // Copper fascia on every eave edge hides the sky that shows through the seam strip joints.
+    ...[ALUMNI_SPINE_U[0] - 0.33, ALUMNI_SPINE_U[1] + 0.29].map((u): Slab => ({ u: [u, u + 0.04], w: [ALUMNI_SPINE_W[0] - 0.1, ALUMNI_SPINE_W[1] + 0.1], y0: 12.47, h: 0.17, tone: "copperGreen" })),
+    ...[-26.48, -15.78, 13.85, 24.61].map((w): Slab => ({ u: [ALUMNI_WING_U[0] - 0.1, ALUMNI_WING_U[1] + 0.1], w: [w, w + 0.04], y0: 10.37, h: 0.17, tone: "copperGreen" })),
     // Wing gables frame another oriel at each end of the Kirkland elevation.
-    ...alumniOriel(-47.73, -21.25, 4.9, 1),
-    ...alumniOriel(-47.69, 19.18, 4.9, 1),
+    ...alumniOriel(ALUMNI_WING_U[1], -21.25, 4.9, 1),
+    ...alumniOriel(ALUMNI_WING_U[1], 19.18, 4.9, 1),
 
     { u: [-58.4, -55.6], w: [-26.5, -26.15], y0: 0.96, h: 3, tone: "stone" },
     { u: [-58.05, -55.95], w: [-26.56, -26.5], y0: 0.96, h: 2.55, tone: "door" },
+    // Stair window on the north hall core lawn face: 2 x 6 m, above the lawn door.
+    { u: [ALUMNI_TOWER_LAWN - 0.1, ALUMNI_TOWER_LAWN], w: [-14.6, -12.4], y0: 5.4, h: 6.2, tone: "stone" },
+    { u: [ALUMNI_TOWER_LAWN - 0.14, ALUMNI_TOWER_LAWN - 0.1], w: [-14.48, -12.52], y0: 5.5, h: 6.0, tone: "glass" },
+    ...[-13.83, -13.17].map((w): Slab => ({ u: [ALUMNI_TOWER_LAWN - 0.17, ALUMNI_TOWER_LAWN - 0.1], w: [w - 0.05, w + 0.05], y0: 5.5, h: 6.0, tone: "stone" })),
+    ...[7.0, 8.5, 10.0].map((y): Slab => ({ u: [ALUMNI_TOWER_LAWN - 0.17, ALUMNI_TOWER_LAWN - 0.1], w: [-14.48, -12.52], y0: y, h: 0.1, tone: "stone" })),
+    // East end double door, drawn only: the interior test pins the six enterable doors.
+    { u: [-58.67, -55.87], w: [24.35, 24.7], y0: ALUMNI_EAST_DOOR, h: 3, tone: "stone" },
+    { u: [-58.32, -56.22], w: [24.7, 24.76], y0: ALUMNI_EAST_DOOR, h: 2.55, tone: "door" },
     { u: [-58.3, -55.7], w: [-27.06, -26.15], y0: 4.35, h: 3.3, tone: "stone" },
     { u: [-58.05, -55.95], w: [-27.15, -27.06], y0: 4.71, h: 2.6, tone: "glass" },
     ...[-57.35, -56.65].map((u): Slab => ({ u: [u - 0.05, u + 0.05], w: [-27.2, -27.06], y0: 4.71, h: 2.6, tone: "stone" })),
 
-    ...alumniParapet([-60.9, -52.1], [-16.4, -8.72], 16.9, 0.57),
-    ...alumniParapet([-61.15, -52.15], [7.95, 15.72], 16.9, 0.57),
-    ...alumniParapet([-52.1, -48.9], [-15.5, -8.72], 14.98, 0.07),
-    ...alumniParapet([-52.15, -48.9], [7.95, 14.75], 14.98, 0.07),
-    ...alumniParapet([-48.9, -45.28], [-15.5, -8.72], 10.62, 0.44),
-    ...alumniParapet([-48.9, -44.38], [6.72, 13.95], 10.62, 0.44),
+    ...alumniParapet([ALUMNI_TOWER_LAWN, -52.1], [-16.04, -10.92], 16.9, 0.57),
+    ...alumniParapet([ALUMNI_TOWER_LAWN, -52.15], [9.04, 14.19], 16.9, 0.57),
+    ...alumniParapet([-52.1, -48.9], [-15.66, -10.92], 14.98, 0.07),
+    ...alumniParapet([-52.15, -48.9], [9.04, 13.81], 14.98, 0.07),
+    ...alumniParapet([-48.9, -46.13], [-15.66, -9.69], 10.62, 0.44),
+    ...alumniParapet([-48.9, ALUMNI_E2_NORTH], [7.77, 13.81], 10.62, 0.44),
     { u: [-58.25, -55.6], w: [-14.85, -11.85], y0: 16.9, h: 0.24, tone: "sky" },
     { u: [-58.85, -55.85], w: [10.25, 12.85], y0: 16.9, h: 0.24, tone: "sky" },
     { u: [-48.05, -46.58], w: [9.13, 10.43], y0: 10.62, h: 0.8, tone: "white" },

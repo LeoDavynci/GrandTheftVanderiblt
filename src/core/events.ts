@@ -12,6 +12,8 @@ export interface GameEvents {
   loadTask: { id: LoadTaskId; state: LoadTaskState }; // one startup job began or finished, for the loading screen checklist
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it
   doorPrompt: { text: string };
+  elevatorMenu: { floors: string[] }; // empty closes it
+  fade: { on: boolean };
   indoorsChanged: { indoors: boolean };
   modeStarted: { kind: string }; // solo modes are exclusive: starting one stops the others
   toast: { title: string; body: string };

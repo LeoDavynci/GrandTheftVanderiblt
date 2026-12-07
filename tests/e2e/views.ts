@@ -289,6 +289,10 @@ export const VIEWS: View[] = [
   { name: "fit-alumni-nw", pos: [-77.5, 2.5, 1.2], target: [-47.8, 8, -28.5] },
   { name: "fit-alumni-bird-front", pos: [-90, 55, -75], target: [-47.8, 6, -28.5] },
   { name: "fit-alumni-bird-top", pos: [-48, 110, -29], target: [-47.8, 0, -28.5] },
+  // Straight down at (u -59, w -1) with plan up (+u, bearing 59) at the top, to lay over the level 1 floor plan.
+  { name: "fit-alumni-plan-top", pos: [-51.6, 42, -29.8], target: [-51.1, 0, -29.5] },
+  // Close look at the north wing lawn end bay (level 1 bay under the oriel).
+  { name: "fit-alumni-bay-lawn", pos: [-74.94, 2.5, -11.19], target: [-68.4, 3, -16.25] },
   // Alumni Hall oblique views matching the two Google 3D references (camera at bearing 285 and 112 degrees from the building center local (-47.8, -28.5)).
   { name: "fit-alumni-oblique-wsw", pos: [-77.7, 21, -20.5], target: [-47.8, 5, -26] },
   { name: "fit-alumni-stair-rear", pos: [-21, 6, -22], target: [-31.6, 0.5, -33.6] },

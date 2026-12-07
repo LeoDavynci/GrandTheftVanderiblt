@@ -86,7 +86,7 @@ describe("Kissam Center interior", () => {
     expect(area / (1469.68 * 0.0929)).toBeLessThan(1.15);
 
     const built = buildKissamInterior();
-    const layers = [built, ...(built.layers ?? [])];
+    const layers = [built, ...(built.storeys ?? [])];
     expect(layers).toHaveLength(2);
     const total = layers.reduce((n, l) => n + tris(l.solid) + tris(l.detail) + tris(l.glass) + tris(l.glow), 0);
     expect(total).toBeGreaterThan(40000);
@@ -170,7 +170,7 @@ describe("Kissam Center interior", () => {
     try {
       const built = buildKissamInterior();
       const mat = new StandardMaterial("m", scene);
-      for (const m of [built.solid, built.layers![0]!.solid]) {
+      for (const m of [built.solid, built.storeys![0]!.solid]) {
         const mesh = new Mesh("solid", scene);
         const v = new VertexData();
         v.positions = m.positions; v.indices = m.indices; v.normals = m.normals;
