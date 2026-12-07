@@ -101,7 +101,7 @@ export class BuildingAccess implements System {
     const pose = this.walker.pose;
     const target = this.walker.enabled && !this.walker.riding && !this.walker.flying
       ? walkingDoor(this.room ? this.room.exits : this.entrances, pose) : undefined;
-    const pressed = target ? this.input.pressed(E.interaction.key) : false; // with no door in reach the B tap is left for calling the bike
+    const pressed = target ? this.input.pressed(E.interaction.key) : false; // with no door in reach the E tap is left for rides
     if (target && pressed) {
       if (this.room) this.leave();
       else if (target.travel) {
@@ -111,7 +111,7 @@ export class BuildingAccess implements System {
       this.setPrompt("");
       return;
     }
-    this.setPrompt(target ? `B  ${this.room ? (target.name ?? "Exit building") : target.travel?.prompt ?? `Enter ${target.name ?? "building"}`}` : "");
+    this.setPrompt(target ? (this.room ? (target.name ?? "Exit building") : target.travel?.prompt ?? `Enter ${target.name ?? "building"}`) : "");
   }
 
   private setPrompt(text: string): void {

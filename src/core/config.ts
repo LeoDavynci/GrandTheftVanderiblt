@@ -338,7 +338,7 @@ export const CONFIG = {
     houseDoor: [0.5, 0.18, 0.15, 1] as const, rollDoor: [0.62, 0.64, 0.66, 1] as const, bumper: [0.08, 0.08, 0.08, 1] as const,
     slab: [0.62, 0.6, 0.56, 1] as const, cap: [0.3, 0.42, 0.38, 1] as const,
     siting: { approach: 0.85, approachFar: 1.65, minimumWidth: 0.68, minimumHeight: 1.1, minimumShellHeight: 2.35, jambMargin: 0.16, lintelMargin: 0.18, alignment: 0.3, slopeCost: 6 },
-    interaction: { key: "KeyB", reach: 1.65, sideReach: 0.35, heightReach: 0.55 },
+    interaction: { key: "KeyE", reach: 1.65, sideReach: 0.35, heightReach: 0.55 },
     room: { elevation: 600, width: 7, depth: 9, height: 3.4, wall: 0.18, spawnInset: 1.5,
       plaster: [0.78, 0.76, 0.67, 1] as const, floor: [0.45, 0.46, 0.44, 1] as const,
     },
