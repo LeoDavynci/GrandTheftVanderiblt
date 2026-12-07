@@ -56,7 +56,7 @@ export class Drone implements System {
   }
 
   update(dt: number): void {
-    if (this.input.pressed("KeyP") && !this.walker.indoors) this.mesh ? this.land() : this.launch();
+    if (this.input.pressed("KeyP") && !this.walker.indoors && !this.walker.flying) this.mesh ? this.land() : this.launch();
     const m = this.mesh;
     if (!m) return;
     const { dx, dy } = this.input.look();

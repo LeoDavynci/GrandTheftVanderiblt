@@ -35,10 +35,13 @@ const stairTop: PlanPoint = [241.05, -539.15];
 const stairFoot: PlanPoint = [228.27, -537.22];
 const mainPlan = [mainEntry, bend, junction, peabodyEntry];
 const sidePlan = [junction, sideTurn, stairTop, stairFoot];
+// Public stair from the lawn up to the south end of the MRB gallery, beside the walk (user's marked screenshot).
+const mrbStairTop: PlanPoint = [246.4, -430.9];
+const mrbStairFoot: PlanPoint = [244.7, -444.2];
 
 export function distanceToPeabodyBridge(x: number, z: number): number {
   let nearest = Infinity;
-  for (const route of [mainPlan, sidePlan]) {
+  for (const route of [mainPlan, sidePlan, [mrbStairTop, mrbStairFoot]]) {
     for (let i = 1; i < route.length; i++) {
       const a = route[i - 1]!, b = route[i]!, dx = b[0] - a[0], dz = b[1] - a[1];
       const t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
@@ -100,6 +103,7 @@ export function peabodyBridgeLayout(groundAt: HeightAt) {
     east: [far, pt(peabodyEntry, atGrade(peabodyEntry))],
     werthan: [join, pt(sideTurn, join.y), sideTop],
     stair: [sideTop, pt(stairFoot, atGrade(stairFoot))] as [BridgePoint, BridgePoint],
+    mrbStair: [pt(mrbStairTop, start.y), pt(mrbStairFoot, atGrade(mrbStairFoot))] as [BridgePoint, BridgePoint],
   };
 }
 

@@ -99,7 +99,7 @@ export class Rides implements System {
       this.place(c, p.yaw);
     }
     if (this.input.pressed("KeyB") && !w.indoors && !this.current && w.enabled) this.callBike();
-    if (!this.input.pressed("KeyE") || w.indoors) return;
+    if (!this.input.pressed("KeyE") || w.indoors || w.flying) return;
     if (this.current) {
       // Step off to the right of the ride, then leave it where it stands.
       const p = w.pose;

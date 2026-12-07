@@ -7,13 +7,14 @@ import {
 describe("Peabody Bridge", () => {
   it("joins both campus sidewalks and the Werthan branch to a continuous deck", () => {
     const ground = (x: number, z: number) => x / 1000 + z / 500;
-    const { west, span, east, werthan, stair } = peabodyBridgeLayout(ground);
+    const { west, span, east, werthan, stair, mrbStair } = peabodyBridgeLayout(ground);
+    expect(mrbStair[0].y).toBe(west[0]!.y);
     expect(west.at(-1)).toEqual(span[0]);
     expect(east[0]).toEqual(span[1]);
     expect(werthan[0]).toEqual(west[2]);
     expect(werthan.at(-1)).toEqual(stair[0]);
     expect(west[0]!.y).toBeCloseTo(ground(250.8, -402.57) + 6.12);
-    for (const p of [east.at(-1)!, stair[1]]) {
+    for (const p of [east.at(-1)!, stair[1], mrbStair[1]]) {
       expect(p.y).toBeCloseTo(ground(p.x, p.z) + CONFIG.paths.heights.sidewalk);
     }
     expect(span[0].y).toBe(span[1].y);

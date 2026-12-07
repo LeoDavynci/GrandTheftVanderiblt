@@ -36,6 +36,25 @@ export class TerrainHeights {
     return sw?.[CELLS * VERTS + CELLS] ?? NaN;
   }
 
+  /** Rewrites the grid vertices inside a world box with fn(x, z, h). All new values are computed before any is written. */
+  adjust(x0: number, z0: number, x1: number, z1: number, fn: (x: number, z: number, h: number) => number): void {
+    const writes: [number, number, number][] = [];
+    for (let i = Math.ceil(x0 / TERRAIN_SPACING); i <= Math.floor(x1 / TERRAIN_SPACING); i++)
+      for (let j = Math.ceil(z0 / TERRAIN_SPACING); j <= Math.floor(z1 / TERRAIN_SPACING); j++) {
+        const h = this.vertex(i, j);
+        if (Number.isNaN(h)) continue;
+        const n = fn(i * TERRAIN_SPACING, j * TERRAIN_SPACING, h);
+        if (n !== h) writes.push([i, j, n]);
+      }
+    for (const [i, j, n] of writes) {
+      const cx = Math.floor(i / CELLS), cz = Math.floor(j / CELLS);
+      for (const ox of i === cx * CELLS ? [cx, cx - 1] : [cx]) for (const oz of j === cz * CELLS ? [cz, cz - 1] : [cz]) {
+        const grid = this.chunks.get(key(ox, oz));
+        if (grid) grid[(j - oz * CELLS) * VERTS + (i - ox * CELLS)] = n; // edge vertices live in two chunks, keep both in step
+      }
+    }
+  }
+
   // Bilinear height in meters above origin ground. NaN where no chunk covers the point.
   heightAt(x: number, z: number): number {
     const gx = x / TERRAIN_SPACING, gz = z / TERRAIN_SPACING;

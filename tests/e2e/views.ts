@@ -124,7 +124,74 @@ function featheringillViews(): View[] {
     { name: "fit-featheringill-bird-oblique", pos: [c.x + 70, 75, c.z + 85], target: [c.x, 8, c.z] }];
 }
 
+// Stevenson Center complex and Mathematics, grid 5.5 (u north, w east). Eye views stand at the Street View spots where they exist
+// (s tank, w glass link, n Mathematics entry); the rest are picked to clear Engineering to the west and the medical blocks to the east.
+function stevensonViews(): View[] {
+  const at62 = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(6.2, u, w); return [x, y, z]; };
+  const at = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(5.5, u, w); return [x, y, z]; };
+  const eye: [string, number, number, number, number, number][] = [ // angle, eye u, w, aim u, w, aim height
+    ["n", -282, 135, -330, 135, 12], ["ne", -284, 170, -345, 140, 18], ["e", -390, 182, -385, 120, 14], ["se", -452, 122, -420, 105, 10],
+    ["s", -475, 96, -410, 100, 14], ["sw", -465, 58, -410, 100, 14], ["w", -393, 62, -393, 100, 9], ["nw", -340, 75, -370, 115, 14]];
+  const door = (name: string, u: number, w: number, du: number, dw: number): View => ({ name: `fit-stevenson-door-${name}`, pos: at(u + du * 7, w + dw * 7, 1.8), target: at(u, w, 2.2) });
+  return [...eye.map(([a, u, w, tu, tw, ty]): View => ({ name: `fit-stevenson-${a}`, pos: at(u, w, 2.5), target: at(tu, tw, ty) })),
+    { name: "fit-stevenson-wall", pos: at(-278, 190, 5), target: at(-300, 180, 1) },
+    { name: "fit-stevenson-wall-corner", pos: at(-288, 214, 5), target: at(-302, 192, 1.5) },
+    { name: "fit-stevenson-math-front", pos: at(-272, 145, 3), target: at(-305, 145, 5) },
+    { name: "fit-stevenson-math-walk", pos: at(-290, 164, 2.2), target: at(-296, 125, 1) },
+    door("link", -393.05, 93.7, 0, -1), door("math", -307.3, 134.7, 1, 0),
+    { name: "fit-stevenson-wall-stair", pos: at(-290, 166, 7), target: at(-303, 183, 1) },
+    { name: "fit-stevenson-wall-stairtop", pos: at(-303.3, 182, 18), target: at(-303, 182, 0) },
+    ...([["east", 90], ["north", 0], ["northwest", 320], ["south", 170]] as const).map(([n, b]): View => ({ name: `fit-nmr-${n}`, pos: at(-309.8 + 25 * Math.cos((b * Math.PI) / 180), 95.6 + 25 * Math.sin((b * Math.PI) / 180), 3), target: at(-309.8, 95.6, 3.5) })),
+    { name: "fit-plaza-top", pos: at(-348.3, 98, 70), target: at(-348, 98, 0) },
+    { name: "fit-plaza-nw", pos: at(-318, 66, 24), target: at(-355, 103, 0) },
+    { name: "fit-plaza-eye", pos: at(-326, 90, 2.4), target: at(-352, 101, 1) },
+    { name: "fit-nmr-above", pos: at(-318, 130, 32), target: at(-309.8, 95.6, 4) },
+    { name: "fit-stevenson-math-fence", pos: at(-278, 112, 14), target: at(-303, 140, 0) },
+    { name: "fit-stevenson-bird-top", pos: at(-375, 125, 230), target: at(-374, 125, 0) },
+    { name: "fit-stevenson-bird-oblique", pos: at(-470, 40, 85), target: at(-385, 115, 12) },
+    { name: "fit-stevenson-chem-bow", pos: at(-285, 175, 55), target: at(-345, 135, 25) },
+    { name: "fit-stevenson-slab-roof", pos: at(-335, 65, 80), target: at(-390, 110, 30) },
+    { name: "fit-stevenson-yard", pos: at(-470, 130, 70), target: at(-410, 128, 0) },
+    { name: "fit-stevenson-yard-steps", pos: at(-399, 163, 4), target: at(-388, 157, 0.5) },
+    { name: "fit-stevenson-chem-east", pos: at(-362, 225, 55), target: at(-360, 145, 27) },
+    { name: "fit-stevenson-chem-east-low", pos: at(-384, 166, 31), target: at(-345, 147, 38) },
+    { name: "fit-stevenson-mb-west", pos: at(-300, 130, 70), target: at(-343, 188, 27) },
+    { name: "fit-stevenson-mb-east", pos: at(-375, 258, 68), target: at(-340, 190, 27) },
+    { name: "fit-nursing-top", pos: at62(-326, 262, 190), target: at62(-325, 262, 0) },
+    { name: "fit-nursing-front", pos: at62(-320, 312, 7), target: at62(-320, 262, 10) },
+    { name: "fit-nursing-oblique", pos: at62(-345, 345, 75), target: at62(-320, 265, 6) },
+    { name: "fit-nursing-porch", pos: at62(-308, 278, 2), target: at62(-315, 263, 5) },
+    { name: "fit-nursing-entry", pos: at62(-309, 291, 5), target: at62(-311, 262, 8) },
+    { name: "fit-nursing-roofs", pos: at62(-255, 185, 85), target: at62(-322, 248, 12) },
+    { name: "fit-nurcourt-lawn", pos: at62(-345, 214, 8), target: at62(-346, 240, 4) },
+    { name: "fit-nurcourt-walk", pos: at62(-359.3, 220, 2), target: at62(-359.5, 245, 2.5) },
+    { name: "fit-nurcourt-alley", pos: at62(-363.8, 246, 3.2), target: at62(-363.8, 285, 3) },
+    { name: "fit-nurcourt-above", pos: at62(-320, 195, 45), target: at62(-352, 240, 0) },
+    { name: "fit-nurcourt-through", pos: at62(-363.7, 266, 7.6), target: at62(-362.8, 225, 1.8) },
+    { name: "fit-nurcourt-corner", pos: at62(-364, 232, 3), target: at62(-357, 248, 1) },
+    { name: "fit-nurcourt-nook", pos: at62(-364.5, 237, 4), target: at62(-360.5, 248, 0) },
+    { name: "fit-nurcourt-nooktop", pos: at62(-364, 246, 16), target: at62(-359, 245.5, 0) },
+    { name: "fit-nurcourt-joint", pos: at62(-345, 232, 14), target: at62(-345, 212, 0) },
+    { name: "fit-stevenson-courtyard", pos: at(-340, 160, 13), target: at(-352, 176, 0) },
+    { name: "fit-stevenson-patio", pos: at(-398, 172, 30), target: at(-358, 170, 0) },
+    { name: "fit-stevenson-patio-steps", pos: at(-366, 166, 1.7), target: at(-381, 188, 1.5) },
+    { name: "fit-stevenson-north-terrace", pos: at(-336, 186, 12), target: at(-326, 164, 0) },
+    { name: "fit-stevenson-underpass", pos: at(-350, 209, 1.7), target: at(-351, 170, 2.2) },
+    { name: "fit-stevenson-underpass-inside", pos: at(-351, 192, 1.7), target: at(-351, 169, 2.2) },
+    { name: "fit-stevenson-lower-north", pos: at(-358, 176, 1.7), target: at(-338, 166, 0) },
+    { name: "fit-stevenson-lower-southwest", pos: at(-343, 177, 1.7), target: at(-362, 162, 0) },
+    { name: "fit-stevenson-flat-terrace", pos: at(-336, 158, 3.5), target: at(-336, 180, 0) },
+    { name: "fit-stevenson-court-beds", pos: at(-348.5, 190, 2.2), target: at(-349, 170, 0.8) },
+    { name: "fit-stevenson-mrb-face", pos: at(-320, 262, 35), target: at(-372, 255, 28) },
+    { name: "fit-stevenson-roofs-north", pos: at(-230, 230, 130), target: at(-375, 235, 25) },
+    { name: "fit-stevenson-roofs-west", pos: at(-350, 90, 120), target: at(-370, 220, 25) },
+    { name: "fit-stevenson-spiral", pos: at(-348, 179, 1.7), target: at(-351, 169, 2.5) },
+    { name: "fit-stevenson-spiral-top", pos: at(-345, 177, 11), target: at(-350.8, 169, 0.5) },
+  ];
+}
+
 export const VIEWS: View[] = [
+  ...stevensonViews(),
   ...featheringillViews(),
   ...furmanViews(),
   ...commonsViews(),
@@ -283,6 +350,7 @@ export const VIEWS: View[] = [
   { name: "fit-peabody-bridge-sign", pos: [265, 2.25, -489], target: [266.17, 8.0, -467.91], hour: 13 },
   { name: "fit-peabody-bridge-avenue", pos: [260.8, 2.15, -503], target: [266.25, 5, -467.9], hour: 14 },
   { name: "fit-peabody-bridge-overview", pos: [310, 38, -427], target: [278, 4, -464], hour: 10 },
+  { name: "fit-peabody-bridge-mrb-stair", pos: [268, 11, -448], target: [244, 3, -436], hour: 12 },
   { name: "fit-peabody-bridge-mrb-entry", pos: [240.4, 7.4, -453.3], target: [244.4, 8.2, -423], hour: 12 },
   { name: "fit-peabody-bridge-mrb-gallery", pos: [244.1, 7.6, -425], target: [248.3, 7.8, -400], hour: 12 },
   { name: "fit-peabody-bridge-main-landing", pos: [241, 3.1, -461.8], target: [284, 5.3, -470], hour: 10 },

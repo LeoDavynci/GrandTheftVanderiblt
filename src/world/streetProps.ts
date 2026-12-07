@@ -23,6 +23,7 @@ import { fittedTerracePaths, type PathJson } from "./paths";
 import { bedPlants, type GroundArea } from "./groundCover";
 import { createFoliageMaterial } from "./foliageMaterial";
 import { LEAF, shrubLevels } from "./trees";
+import { inTreeClearing } from "../props/treeClearings";
 
 const S = CONFIG.streetProps;
 type HeightAt = (x: number, z: number) => number;
@@ -194,7 +195,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
   });
   const sets = [
-    makeSet(scene, shrubLevels(scene, foliage.mat), [...hedges, ...shrubs], heightAt, foliage.mat),
+    makeSet(scene, shrubLevels(scene, foliage.mat), [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z)), heightAt, foliage.mat),
     makeSet(scene, flowerLevels(scene), blooms, heightAt, mat),
     makeSet(scene, postLevels(scene), posts, heightAt, mat),
     makeSet(scene, rackLevels(scene), racks, heightAt, mat),

@@ -30,7 +30,7 @@ export interface MenuHost {
 
 // Fixed bindings shown on the Controls tab. Fun mode keys are rebindable on their own tab.
 const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
-  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Sprint", "L Shift"], ["Jump", "Space"], ["Slide", "C"], ["Reset if stuck", "K"]]],
+  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Sprint", "L Shift"], ["Jump", "Space"], ["Fly (C goes down)", "Space twice"], ["Slide", "C"], ["Reset if stuck", "K"]]],
   ["Get around", [["Door, or call your bike", "B"], ["Ride", "E"], ["Drone", "P"], ["First person", "V"]]],
   ["World", [["Open map", "M"], ["Landmark log", "L"]]],
 ];

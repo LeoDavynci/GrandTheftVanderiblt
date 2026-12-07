@@ -276,6 +276,7 @@ export function buildPeabodyBridge(scene: Scene, groundAt: (x: number, z: number
   // Start this run at the side of the main deck, so the paths meet without overlapping floors or rails.
   branch[0] = Vector3.Lerp(branch[0]!, branch[1]!, Math.min(1, halfWidth / Math.hypot(exit.x, exit.z)));
   addRoute(layers, branch, groundAt, -1, undefined, branch.length - 2);
+  addRoute(layers, layout.mrbStair.map(vec), groundAt, -1, undefined, 0);
   const { structural, details, brickwork, fence, barriers } = layers;
   const mat = new StandardMaterial("peabodyBridgeFinish", scene);
   mat.specularColor = Color3.Black();
