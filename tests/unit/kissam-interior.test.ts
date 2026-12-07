@@ -216,7 +216,7 @@ describe("Kissam Center interior", () => {
       scene.dispose();
       engine.dispose();
     }
-  });
+  }, 20_000); // hundreds of frames of mesh collisions against the full interior
 
   it("drops the player inside the door nearest the one used outside and lets them leave", () => {
     const massing = LANDMARKS["Kissam Center"]!.massing!;

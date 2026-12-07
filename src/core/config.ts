@@ -1,7 +1,7 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
 export const CONFIG = {
   flight: { doubleTapMs: 275, speed: 65, verticalSpeed: 20 }, // double tap Space to toggle, m/s
-  student: { walk: 2.0, sprint: 8.25, jumpHeight: 0.9, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20, accel: 40 },
+  student: { walk: 2.0, sprint: 8.25, jumpHeight: 0.9, stepHeight: 0.35, slopeLimitDeg: 40, edgeClimbDeg: 75, edgeClimbRest: 0.08, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20, accel: 40 },
   // Parkour and air feel, values borrowed from the reference game's tuning (meters, seconds).
   moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4 },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius

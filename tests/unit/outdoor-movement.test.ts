@@ -76,3 +76,62 @@ it("roams without path data and keeps moving NPCs out of blocked terrain", () =>
     engine.dispose();
   }
 });
+
+// The collision ellipsoid slides up any edge below its middle. A planter wall with a rail on top must still stop you.
+it.each([[0.5, 60], [0.7, 60], [0.7, 144], [0.5, 30]])("does not ride up and over a %f m wall at %i fps", (h, fps) => {
+  const keyboard = new EventTarget();
+  vi.stubGlobal("window", keyboard);
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  try {
+    const ground = MeshBuilder.CreateBox("ground", { width: 20, height: 1, depth: 20 }, scene);
+    const wall = MeshBuilder.CreateBox("wall", { width: 6, height: h, depth: 0.6 }, scene);
+    ground.material = wall.material = new StandardMaterial("surface", scene);
+    ground.checkCollisions = wall.checkCollisions = true;
+    ground.position.y = -0.5;
+    wall.position.set(0, h / 2, 2);
+    ground.computeWorldMatrix(true);
+    wall.computeWorldMatrix(true);
+    const walker = new Walker(scene, new Input(new EventTarget() as HTMLCanvasElement), { x: 0, y: 0.1, z: 0 });
+    const update = () => { scene.incrementRenderId(); walker.update(1 / fps); };
+    for (let i = 0; i < fps / 2; i++) update();
+    keyboard.dispatchEvent(Object.assign(new Event("keydown"), { code: "KeyW" }));
+    for (let i = 0; i < 3 * fps; i++) update();
+    expect(walker.pose.z).toBeLessThan(2 - 0.3);
+    expect(walker.pose.y).toBeLessThan(CONFIG.student.stepHeight + 0.01);
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
+
+it("still walks up a stair of 0.17 m risers", () => {
+  const keyboard = new EventTarget();
+  vi.stubGlobal("window", keyboard);
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  try {
+    const mat = new StandardMaterial("surface", scene);
+    const ground = MeshBuilder.CreateBox("ground", { width: 20, height: 1, depth: 30 }, scene);
+    ground.position.y = -0.5;
+    const steps = [ground];
+    for (let i = 1; i <= 10; i++) {
+      const step = MeshBuilder.CreateBox(`step${i}`, { width: 2, height: 0.17 * i, depth: 0.28 }, scene);
+      step.position.set(0, 0.085 * i, 1 + 0.28 * i);
+      steps.push(step);
+    }
+    const top = MeshBuilder.CreateBox("top", { width: 2, height: 1.7, depth: 4 }, scene);
+    top.position.set(0, 0.85, 1 + 0.28 * 10 + 0.14 + 2);
+    steps.push(top);
+    for (const m of steps) { m.material = mat; m.checkCollisions = true; m.computeWorldMatrix(true); }
+    const walker = new Walker(scene, new Input(new EventTarget() as HTMLCanvasElement), { x: 0, y: 0.1, z: 0 });
+    const update = () => { scene.incrementRenderId(); walker.update(1 / 60); };
+    for (let i = 0; i < 30; i++) update();
+    keyboard.dispatchEvent(Object.assign(new Event("keydown"), { code: "KeyW" }));
+    for (let i = 0; i < 4 * 60; i++) update();
+    expect(walker.pose.y).toBeCloseTo(1.7, 1);
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});

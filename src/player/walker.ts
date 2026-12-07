@@ -14,6 +14,7 @@ import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 
 const F = CONFIG.flight;
 const S = CONFIG.student;
+const EDGE_CLIMB = Math.tan(S.edgeClimbDeg * Math.PI / 180);
 const M = CONFIG.moves;
 const C = CONFIG.camera;
 const A = CONFIG.avatar;
@@ -86,6 +87,7 @@ export class Walker implements System {
   sensitivityScale = 1; // from the settings menu
   enabled = true; // false while another system (the drone) owns input and camera
   indoors = false;
+  private edgeRide = 0; // height gained riding an edge since last standing on the floor under us
   dolly = 1; // third person distance multiplier for door transitions
   private firstPerson = false;
   private blend = 0; // 0 third person, 1 first person
@@ -578,9 +580,10 @@ export class Walker implements System {
     if (fall) this.vy -= S.gravity * dt;
     const d = disp ?? new Vector3(this.vx * dt, this.vy * dt, this.vz * dt);
 
-    const before = this.body.position.y;
+    const start = this.body.position.clone(), before = start.y;
     this.collided = false;
     this.body.moveWithCollisions(d);
+    if (this.overClimbed(start, d.y)) this.body.position.copyFrom(start);
     const moved = this.body.position.y - before;
     if (this.colliders) { // thin-instanced props and the crowd are not meshes, so push out of their circles by hand
       const r = this.colliders.resolve(this.body.position.x, this.body.position.z, S.radius, this.feetY());
@@ -594,6 +597,30 @@ export class Walker implements System {
     if (hit || (this.collided && d.y > 0 && moved < d.y - 1e-4)) this.vy = 0;
   }
 
+
+  /**
+   * The collision ellipsoid slides up any edge below its middle, so walking into a low wall or a parapet would carry the
+   * player up and over it, rail and all. Allow that lift only as steeply as a stair riser and only up to one step
+   * above the floor under the player's centre.
+   */
+  private overClimbed(start: Vector3, wantY: number): boolean {
+    const p = this.body.position;
+    const lift = p.y - start.y - Math.max(wantY, 0);
+    if (lift <= 1e-4) {
+      if (p.y < start.y) this.edgeRide = 0; // going down, off a ledge or a stair
+      return false;
+    }
+    if (lift > Math.hypot(p.x - start.x, p.z - start.z) * EDGE_CLIMB) return true;
+    const floor = this.topBelow(p.x, p.z, this.feetY() + 0.05, S.height);
+    if (floor !== null && this.feetY() - floor < S.edgeClimbRest) {
+      this.edgeRide = 0; // standing on what is under us: flat ground, a ramp or a stair tread
+      return false;
+    }
+    this.edgeRide += lift;
+    if (this.edgeRide <= S.stepHeight) return false;
+    this.edgeRide -= lift;
+    return true;
+  }
 
   /** Put the player on solid ground at (x, feetY, z) with no momentum. */
   rescue(x: number, feetY: number, z: number): void {
