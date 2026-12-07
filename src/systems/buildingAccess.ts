@@ -8,10 +8,22 @@ import { walkingDoor, type BuildingEntrance } from "../world/buildingEntrances";
 import { emptyMesh, type MeshData } from "../world/buildingGeometry";
 import { addBox } from "../world/buildingParts";
 import { addSitedEntranceDoor } from "../world/buildingParts3";
+import { buildAlumniInterior } from "../world/alumniInterior";
 import { buildEbiInterior } from "../world/ebiInterior";
+import type { InteriorBuild } from "../world/interiorParts";
 
 const E = CONFIG.entrances;
 const I = CONFIG.ebiInterior;
+
+interface InteriorSource { name: string; elevation: number; build: () => InteriorBuild; lightColor: readonly [number, number, number] }
+
+/** Buildings with a fitted interior, keyed by building id. Every other door opens the generic lobby. */
+const INTERIORS: Record<string, InteriorSource> = {
+  [I.buildingId]: { name: "ebiInterior", elevation: I.elevation, build: () => buildEbiInterior(), lightColor: [1.0, 0.92, 0.78] },
+  [CONFIG.alumniInterior.buildingId]: {
+    name: "alumniInterior", elevation: CONFIG.alumniInterior.elevation, build: () => buildAlumniInterior(), lightColor: CONFIG.alumniInterior.pointLightColor,
+  },
+};
 type Position = Pick<BuildingEntrance, "x" | "y" | "z">;
 
 interface Lobby {
@@ -109,8 +121,9 @@ export class BuildingAccess implements System {
   }
 
   private enter(door: BuildingEntrance, approach: Position): void {
-    if (door.building === I.buildingId) {
-      this.enterEbi(door, approach);
+    const fitted = INTERIORS[door.building];
+    if (fitted) {
+      this.enterFitted(fitted, door, approach);
       return;
     }
     const r = E.room;
@@ -132,19 +145,19 @@ export class BuildingAccess implements System {
     this.walker.placeAt(x, y, exit.z + r.spawnInset, 0);
   }
 
-  private enterEbi(door: BuildingEntrance, approach: Position): void {
-    const built = buildEbiInterior();
-    const y = I.elevation;
+  private enterFitted(source: InteriorSource, door: BuildingEntrance, approach: Position): void {
+    const built = source.build();
+    const y = source.elevation;
     const meshes = [
-      buildMesh("ebiInteriorSolid", built.solid, this.material, this.scene, y, true),
-      buildMesh("ebiInteriorDetail", built.detail, this.material, this.scene, y, false),
-      buildMesh("ebiInteriorGlass", built.glass, this.glassMaterial, this.scene, y, true),
-      buildMesh("ebiInteriorGlow", built.glow, this.glowMaterial, this.scene, y, false),
+      buildMesh(`${source.name}Solid`, built.solid, this.material, this.scene, y, true),
+      buildMesh(`${source.name}Detail`, built.detail, this.material, this.scene, y, false),
+      buildMesh(`${source.name}Glass`, built.glass, this.glassMaterial, this.scene, y, true),
+      buildMesh(`${source.name}Glow`, built.glow, this.glowMaterial, this.scene, y, false),
     ].filter((m): m is Mesh => m !== null);
 
     const lights = built.lights.map((l, idx) => {
-      const pl = new PointLight(`ebiLight_${idx}`, new Vector3(l.x, l.y, l.z), this.scene);
-      pl.diffuse = new Color3(1.0, 0.92, 0.78);
+      const pl = new PointLight(`${source.name}Light_${idx}`, new Vector3(l.x, l.y, l.z), this.scene);
+      pl.diffuse = new Color3(...source.lightColor);
       pl.specular = new Color3(0.25, 0.2, 0.15);
       pl.intensity = l.intensity;
       pl.range = l.range;
