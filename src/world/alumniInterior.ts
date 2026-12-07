@@ -11,6 +11,7 @@ import { CONFIG } from "../core/config";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
 import { addCylinder } from "./buildingParts";
+import { buildElevators, buildStairs, buildStoreys, holesAt, ramp, rectMinus, stairWell } from "./alumniFloors";
 import { uwAngledSpan, uwBox, type InteriorBuild } from "./interiorParts";
 
 const A = CONFIG.alumniInterior;
@@ -20,7 +21,7 @@ type Glow = keyof typeof A.glow;
 type Span = readonly [number, number];
 type FinishZone = AlumniZoneId | "service";
 
-interface Meshes { solid: MeshData; detail: MeshData; glass: MeshData; glow: MeshData }
+interface Meshes { solid: MeshData; detail: MeshData; glass: MeshData; glow: MeshData; clear: MeshData }
 
 const FINISH: Record<FinishZone, { base: Tone; baseH: number; upper: Tone }> = {
   lounge: { base: "oakPanel", baseH: A.loungePanelHeight, upper: "cream" },
@@ -89,7 +90,7 @@ function zoneAt(plan: AlumniInteriorPlan, r: AlumniRect): FinishZone {
 }
 
 class Builder {
-  readonly m: Meshes = { solid: emptyMesh(), detail: emptyMesh(), glass: emptyMesh(), glow: emptyMesh() };
+  readonly m: Meshes = { solid: emptyMesh(), detail: emptyMesh(), glass: emptyMesh(), glow: emptyMesh(), clear: emptyMesh() };
   readonly g: number;
   /** Footprints of colliding geometry at body height, for walkability checks. */
   readonly blockers: AlumniRect[] = [];
@@ -156,12 +157,21 @@ function buildShell(b: Builder): void {
   const all = p.zones;
   const uLo = Math.min(...all.map((z) => z.u[0])) - 1, uHi = Math.max(...all.map((z) => z.u[1])) + 1;
   const wLo = Math.min(...all.map((z) => z.w[0])) - 1, wHi = Math.max(...all.map((z) => z.w[1])) + 1;
-  b.box(solid, [uLo, uHi], [wLo, wHi], -pad, pad - 0.01, tone("stoneBorder"));
+  const floorHoles = holesAt("1"), ceilingHoles = holesAt("2");
+  const slab = (u: Span, w: Span, y: number, h: number, c: readonly number[], holes = floorHoles): void => {
+    for (const r of rectMinus({ u, w }, holes)) b.box(solid, r.u, r.w, y, h, c);
+  };
+  slab([uLo, uHi], [wLo, wHi], -pad, pad - 0.01, tone("stoneBorder"));
+  // And a lid under level 2, for the rooms with no ceiling of their own.
+  slab([uLo, uHi], [wLo, wHi], A.levels["2"] - A.storeySlab - 0.03, 0.02, tone("plaster"), ceilingHoles);
+  // Grass far below, in case anything ever slips outside the walls. The sky behind it is the backdrop colour.
+  const far = A.groundReach;
+  ramp(glow, { axis: "u" }, uLo - far, A.levels.B - 0.3, uHi + far, A.levels.B - 0.3, [wLo - far, wHi + far], tone("grass"));
 
   for (const z of p.zones) {
-    b.box(solid, z.u, z.w, -pad, pad, tone(z.floor));
+    slab(z.u, z.w, -pad, pad, tone(z.floor));
     const ceil = z.ceiling === "tile" ? tone("ceilingTile") : z.ceiling === "strapwork" ? tone("cream", 0.97) : tone("plaster");
-    b.box(solid, [z.u[0] - 0.2, z.u[1] + 0.2], [z.w[0] - 0.2, z.w[1] + 0.2], z.height, A.ceilingThickness, ceil);
+    slab([z.u[0] - 0.2, z.u[1] + 0.2], [z.w[0] - 0.2, z.w[1] + 0.2], z.height, A.ceilingThickness, ceil, ceilingHoles);
   }
   const lounge = b.zone("lounge");
   for (const bay of p.bayFloors) {
@@ -169,7 +179,26 @@ function buildShell(b: Builder): void {
     b.box(solid, bay.u, bay.w, lounge.height, A.ceilingThickness, tone("cream", 0.97));
   }
 
-  for (const wall of p.walls) b.finishedWall(wall.u, wall.w, wall.zone);
+  const wells = A.stairs.filter((s) => "flight" in s).map(stairWell);
+  for (const r of p.rooms) {
+    slab(r.u, r.w, -pad, pad, tone("officeCarpet"));
+    slab(r.u, r.w, A.levels["2"] - A.storeySlab - A.ceilingThickness - 0.01, A.ceilingThickness, tone("ceilingTile"), ceilingHoles);
+  }
+
+  // Each face takes the finish of the room it looks into, so no wainscot shows through on the other side.
+  const facing = (u: number, w: number): FinishZone =>
+    p.zones.find((z) => u > z.u[0] - 0.15 && u < z.u[1] + 0.15 && w > z.w[0] - 0.15 && w < z.w[1] + 0.15)?.id ?? "service";
+  for (const wall of p.walls) {
+    for (const r of rectMinus(wall, wells)) {
+      if (len(r.u) < len(r.w)) {
+        b.finishedWall([r.u[0], mid(r.u)], r.w, facing(r.u[0] - 0.25, mid(r.w)));
+        b.finishedWall([mid(r.u), r.u[1]], r.w, facing(r.u[1] + 0.25, mid(r.w)));
+      } else {
+        b.finishedWall(r.u, [r.w[0], mid(r.w)], facing(mid(r.u), r.w[0] - 0.25));
+        b.finishedWall(r.u, [mid(r.w), r.w[1]], facing(mid(r.u), r.w[1] + 0.25));
+      }
+    }
+  }
 
   // Windows: sill and head in the wall finish, lit glass between, mullions and a transom bar.
   const glassColor = [...CONFIG.ebiInterior.glassDiffuse, 1];
@@ -225,6 +254,7 @@ function buildShell(b: Builder): void {
   for (const d of p.closedDoors) {
     const zone = zoneAt(p, d);
     b.finishedWall(d.u, d.w, zone, d.head);
+    if (d.label.startsWith("Elevator")) continue; // the elevator component draws these
     const thinU = len(d.u) < len(d.w);
     const leafU: Span = thinU ? [mid(d.u) - 0.035, mid(d.u) + 0.035] : d.u;
     const leafW: Span = thinU ? d.w : [mid(d.w) - 0.035, mid(d.w) + 0.035];
@@ -301,8 +331,9 @@ function portalOuter(p: AlumniPortal): AlumniRect {
 function floorLines(b: Builder, z: AlumniZone, along: "u" | "w", spacing: number, c: readonly number[], width = 0.02): void {
   const s = along === "u" ? z.w : z.u;
   for (let at = s[0] + spacing; at < s[1] - 0.05; at += spacing) {
-    if (along === "u") b.box(b.m.detail, z.u, [at - width / 2, at + width / 2], 0, 0.004, c);
-    else b.box(b.m.detail, [at - width / 2, at + width / 2], z.w, 0, 0.004, c);
+    const line: AlumniRect = along === "u" ? { u: z.u, w: [at - width / 2, at + width / 2] } : { u: [at - width / 2, at + width / 2], w: z.w };
+    // Not across a stairwell, where it would hang in mid air.
+    for (const r of rectMinus(line, holesAt("1"))) b.box(b.m.detail, r.u, r.w, 0, 0.004, c);
   }
 }
 
@@ -426,7 +457,7 @@ function buildLounge(b: Builder): void {
 
   // Study tables toward the Kirkland end, lounge groups toward the lawn end.
   const chairC = tone("oakTrim", 1.15);
-  for (const t of [0.6, 0.75, 0.9]) {
+  for (const t of [0.62, 0.78]) {
     for (const s of [0.3, 0.6]) {
       const u = lerp(z.u, t), w = lerp(z.w, s);
       table(b, u, w, 2.6, 1.0);
@@ -444,18 +475,25 @@ function buildLounge(b: Builder): void {
     sofa(b, u - 0.7, w + 1.2, 0.85, [0, -1], tone("fabric"));
     sofa(b, u + 0.7, w + 1.2, 0.85, [0, -1], tone("fabric"));
   }
+  // The Kirkland end is a step higher, with a ramp down beside the west windows.
+  const high = p.features.platform, slope = p.features.ramp;
+  for (const r of [high, ...p.bayFloors.filter((bay) => bay.u[0] > high.u[0])]) b.box(solid, r.u, r.w, 0, A.platformHeight, tone("herringbone", 0.92));
+  ramp(solid, { axis: "u" }, slope.u[0], 0, slope.u[1], A.platformHeight, slope.w, tone("herringbone", 0.8));
+
   for (const t of [0.2, 0.5, 0.8]) chandelier(b, lerp(z.u, t), wMid, ceil, 3.05, 0.6);
 }
 
 function buildHalls(b: Builder): void {
   const p = b.plan;
-  const { solid, detail, glow } = b.m;
+  const { solid, glow } = b.m;
   for (const id of ["hallWest", "hallEast"] as const) {
     const z = b.zone(id);
     floorLines(b, z, "u", 0.6, tone("stoneBorder", 1.4), 0.015);
     floorLines(b, z, "w", 0.6, tone("stoneBorder", 1.4), 0.015);
     for (let u = z.u[0] + 1.2; u < z.u[1] - 0.6; u += 2.4) {
-      b.cyl(glow, u, mid(z.w), z.height - 0.02, 0.11, 0.02, 10, glowColor("panel"));
+      const w = mid(z.w);
+      if (holesAt("2").some((h) => u > h.u[0] && u < h.u[1] && w > h.w[0] && w < h.w[1])) continue;
+      b.cyl(glow, u, w, z.height - 0.02, 0.11, 0.02, 10, glowColor("panel"));
     }
   }
 
@@ -463,25 +501,6 @@ function buildHalls(b: Builder): void {
   const bench = p.features.westBench;
   b.box(solid, bench.u, bench.w, 0, 0.46, tone("oakPanel"));
   b.box(solid, bench.u, [bench.w[0] - 0.04, bench.w[1] + 0.02], 0.46, 0.05, tone("leather"));
-
-  // East stair: stone treads rising toward Kirkland behind a glass guard with a bronze rail.
-  const s = p.features.eastStair;
-  const width: Span = [mid(s.w) - 1.0, mid(s.w) + 1.0];
-  const steps = Math.floor(len(s.u) / A.stairTread);
-  for (let i = 0; i < steps; i++) {
-    const u0 = s.u[0] + i * A.stairTread;
-    b.box(detail, [u0, s.u[1]], width, i * A.stairRiser, A.stairRiser, tone("stoneTile", i % 2 ? 0.95 : 1.02));
-  }
-  for (const w of width) {
-    b.box(solid, s.u, [w - 0.06, w + 0.06], 0, steps * A.stairRiser + 1.0, tone("stoneWall"));
-    b.box(detail, s.u, [w - 0.02, w + 0.02], steps * A.stairRiser + 1.0, 0.05, tone("bronze"));
-  }
-  // Bronze balustrade across the foot: the upper floors are not built yet.
-  const guardU: Span = [s.u[0] - 0.12, s.u[0] - 0.06];
-  b.box(solid, guardU, width, 1.05, 0.05, tone("bronze"));
-  b.box(solid, guardU, width, 0.08, 0.04, tone("bronze"));
-  for (let w = width[0]; w <= width[1] + 1e-6; w += len(width) / 16) b.box(solid, guardU, [w - 0.015, w + 0.015], 0, 1.05, tone("bronze"));
-  b.box(solid, [s.u[1] - 0.15, s.u[1]], width, 0, b.zone("hallEast").height, tone("stoneWall", 0.92));
 }
 
 function buildBistro(b: Builder): void {
@@ -496,10 +515,11 @@ function buildBistro(b: Builder): void {
 
   // Lime banquettes on three sides of the island, backed by oak and a glazed screen.
   const lime = tone("lime"), oak = tone("oakTrim");
+  const open = isl.w[1] - A.boothGap; // the servery end of both long runs stays open
   const seat = A.banquetteSeat;
   const runs: Array<{ u: Span; w: Span; back: "u0" | "u1" | "w0" }> = [
-    { u: [isl.u[1] - 0.6, isl.u[1]], w: [isl.w[0] + 0.6, isl.w[1]], back: "u1" },
-    { u: [isl.u[0], isl.u[0] + 0.6], w: [isl.w[0] + 0.6, isl.w[1]], back: "u0" },
+    { u: [isl.u[1] - 0.6, isl.u[1]], w: [isl.w[0] + 0.6, open], back: "u1" },
+    { u: [isl.u[0], isl.u[0] + 0.6], w: [isl.w[0] + 0.6, open], back: "u0" },
     { u: isl.u, w: [isl.w[0], isl.w[0] + 0.6], back: "w0" },
   ];
   for (const r of runs) {
@@ -511,10 +531,15 @@ function buildBistro(b: Builder): void {
     const wallU: Span = r.back === "u1" ? [r.u[1] - 0.1, r.u[1]] : r.back === "u0" ? [r.u[0], r.u[0] + 0.1] : r.u;
     const wallW: Span = r.back === "w0" ? [r.w[0], r.w[0] + 0.1] : r.w;
     b.box(solid, wallU, wallW, 0, 1.05, oak);
-    // Open oak screen frame above the back; the interior glass material is opaque, so the panes are left out.
-    if (r.back !== "w0") {
-      b.box(solid, wallU, wallW, A.screenHeight, 0.06, oak);
-      for (let w = wallW[0]; w <= wallW[1] + 0.01; w += len(wallW) / 6) b.box(solid, wallU, [w - 0.04, w + 0.04], 1.05, A.screenHeight - 1.05, oak);
+    // A meter of glass in an oak frame above the meter-high wall.
+    const alongW = r.back !== "w0";
+    const thin = (s: Span): Span => [mid(s) - 0.015, mid(s) + 0.015];
+    b.box(b.m.clear, alongW ? thin(wallU) : wallU, alongW ? wallW : thin(wallW), 1.05, A.screenHeight - 1.05, [0.8, 0.9, 0.95, 1]);
+    b.box(solid, wallU, wallW, A.screenHeight, 0.06, oak);
+    const long = alongW ? wallW : wallU;
+    for (let at = long[0]; at <= long[1] + 0.01; at += len(long) / 6) {
+      const post: Span = [at - 0.04, at + 0.04];
+      b.box(solid, alongW ? wallU : post, alongW ? post : wallW, 1.05, A.screenHeight - 1.05, oak);
     }
   }
 
@@ -539,7 +564,7 @@ function buildBistro(b: Builder): void {
     b.cyl(solid, u, w, 0.72, r, 0.04, 14, tone("tableWood"));
   };
   const rowW: number[] = [];
-  for (let w = isl.w[0] + 1.6; w < isl.w[1] - 0.4; w += 1.55) rowW.push(w);
+  for (let w = isl.w[0] + 1.6; w < isl.w[1] - A.boothGap - 0.2; w += 1.55) rowW.push(w);
   for (const w of rowW) {
     roundTable(isl.u[1] - 0.95, w, 0.4);
     tub(isl.u[1] - 1.6, w);
@@ -649,7 +674,7 @@ export function alumniBlockers(plan: AlumniInteriorPlan = ALUMNI_INTERIOR_PLAN):
   return builtRooms(plan).blockers;
 }
 
-/** Pure builder for Alumni Hall's level 1 interior, drawn at floor height 0. */
+/** Pure builder for Alumni Hall's interior. Level 1 is at floor height 0. */
 export function buildAlumniInterior(plan: AlumniInteriorPlan = ALUMNI_INTERIOR_PLAN): InteriorBuild {
   const b = builtRooms(plan);
 
@@ -682,5 +707,24 @@ export function buildAlumniInterior(plan: AlumniInteriorPlan = ALUMNI_INTERIOR_P
     return { x, y: A.elevation, z, yaw: (g + best.spawnTurn) * RAD };
   };
 
-  return { ...b.m, exits, lights, spawn };
+  const walk = emptyMesh();
+  buildStairs(walk, b.m.detail, b.m.solid);
+  const storeys = buildStoreys();
+  const elevators = buildElevators({ "1": { ...b.m, walk }, ...Object.fromEntries(storeys.map((s) => [s.id, { ...s, walk }])) });
+  // The grass is solid too, so a fall outside lands on it.
+  const lawn = A.groundReach, y = A.levels.B - 0.3;
+  ramp(walk, { axis: "u" }, -57 - lawn, y, -57 + lawn, y, [-lawn, lawn]);
+
+  // Leaving by a door comes out of the outside door on the same face: the one nearest it on the plan.
+  const outsideFor = (exit: BuildingEntrance, doors: readonly BuildingEntrance[]): BuildingEntrance | undefined => {
+    const portal = plan.portals[exits.indexOf(exit)];
+    if (!portal) return undefined;
+    const distance = (d: BuildingEntrance): number => {
+      const [u, w] = toGrid(g, d.x, d.z);
+      return Math.hypot(portal.at[0] - u, portal.at[1] - w);
+    };
+    return [...doors].sort((p, q) => distance(p) - distance(q))[0];
+  };
+
+  return { ...b.m, exits, outsideFor, lights, spawn, storeys, walk, elevators };
 }

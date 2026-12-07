@@ -315,6 +315,8 @@ const ALUMNI: Massing = {
     { u: ALUMNI_KIRKLAND_EDGE - 2, w: -0.7, width: 3.3, y0: 1.3, rise: ALUMNI_KIRKLAND_DECK - 1.3, tread: 0.36, light: true, brickCheeks: true, cheekHeight: 0.19, rails: true },
   ],
   ramps: [
+    // Railed ramp along the upper terrace wall, from the grass up onto the south side of the lower terrace.
+    { u: [ALUMNI_LAWN_UPPER - 1.6, ALUMNI_LAWN_UPPER], w: [6.61, 13.1], y: [ALUMNI_LAWN_DECK, 1.4], axis: "w", rails: true, tone: "paving" },
     // The plan's railed passage runs between the terrace edge wall and the elevator block down to the walk.
     { u: [-48.9, -42.7], w: [6.4, 7.77], y: [ALUMNI_KIRKLAND_DECK, 1.32], rails: true },
   ],
@@ -326,6 +328,7 @@ const ALUMNI: Massing = {
     { u: ALUMNI_TOWER_LAWN, w: 11.9, y: ALUMNI_LAWN_DECK, width: 1.85, height: 2.73, flip: true, arch: 0.22 },
     { u: -57, w: -26.15, axis: "w", flip: true, y: 0.96, width: 2.1, height: 2.55, visual: false },
     { u: ALUMNI_E2_NORTH, w: 10.31, y: ALUMNI_SOUTH_LANDING, width: 2.32, height: 2.92, visual: false },
+    { u: -57.27, w: 24.35, axis: "w", y: ALUMNI_EAST_DOOR, width: 2.1, height: 2.55, visual: false },
   ],
   finials: [
     { u: -46.39, w: -2.62, y: 2.77, r: 0.23 }, { u: -46.39, w: 1.22, y: 2.77, r: 0.23 },
@@ -348,7 +351,7 @@ const ALUMNI: Massing = {
     ...alumniLawnCoping([ALUMNI_LAWN_UPPER, -68.52], [6.61, 12.73]),
     ...alumniLawnCoping([ALUMNI_LAWN_UPPER, -65.9], [12.73, 13.11]),
     ...alumniLawnCoping([ALUMNI_LAWN_LOWER, -71.9], [-9.25, -8.87]),
-    ...alumniLawnCoping([ALUMNI_LAWN_LOWER, ALUMNI_LAWN_UPPER], [6.23, 6.61]),
+    ...alumniLawnCoping([ALUMNI_LAWN_LOWER, ALUMNI_LAWN_UPPER - 1.6], [6.23, 6.61]), // open where the ramp lands
     ...alumniLawnCoping([ALUMNI_LAWN_LOWER, ALUMNI_LAWN_LOWER + 0.38], [-8.87, -4.16]),
     ...alumniLawnCoping([ALUMNI_LAWN_LOWER, ALUMNI_LAWN_LOWER + 0.38], [1.5, 6.23]),
     // Round-capped piers at the head and foot of stair 6.

@@ -54,6 +54,8 @@ export class Hud implements System {
     el("kbd", "", "E", this.prompt);
     this.prompt.appendChild(promptText);
     this.root.appendChild(this.prompt);
+    const menu = el("div", "u-prompt out", "", this.root);
+    const fade = el("div", "u-fade out", "", this.root);
     for (const [k, name] of KEY_HINTS) { const r = el("div", "u-keyrow", "", this.keys); el("kbd", "", k, r); el("span", "", name, r); }
     this.keys.hidden = opts.settings.showHints === false;
     this.root.appendChild(this.keys);
@@ -76,6 +78,14 @@ export class Hud implements System {
       events.on("toast", ({ title, body }) => this.showToast(title, body, "")),
       events.on("modeStatus", ({ text }) => { this.status.textContent = text; this.status.hidden = text === ""; }),
       events.on("doorPrompt", ({ text }) => { if (text) promptText.textContent = text; this.prompt.classList.toggle("out", !text); }),
+      events.on("elevatorMenu", ({ floors }) => {
+        if (floors.length) {
+          menu.replaceChildren(el("span", "", "Floor"));
+          for (const f of floors) el("kbd", "", f, menu);
+        }
+        menu.classList.toggle("out", !floors.length);
+      }),
+      events.on("fade", ({ on }) => fade.classList.toggle("out", !on)),
       events.on("settingsChanged", (s) => { this.fps.hidden = s.showFps === false; this.keys.hidden = s.showHints === false; }),
     );
   }

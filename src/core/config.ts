@@ -341,7 +341,9 @@ export const CONFIG = {
     houseDoor: [0.5, 0.18, 0.15, 1] as const, rollDoor: [0.62, 0.64, 0.66, 1] as const, bumper: [0.08, 0.08, 0.08, 1] as const,
     slab: [0.62, 0.6, 0.56, 1] as const, cap: [0.3, 0.42, 0.38, 1] as const,
     siting: { approach: 0.85, approachFar: 1.65, minimumWidth: 0.68, minimumHeight: 1.1, minimumShellHeight: 2.35, jambMargin: 0.16, lintelMargin: 0.18, alignment: 0.3, slopeCost: 6 },
-    interaction: { key: "KeyE", reach: 1.65, sideReach: 0.35, heightReach: 0.55 },
+    // Going through a door: seconds to push in, black hold and pull back; dolly is the camera distance multiplier at the door.
+    transition: { inSec: 0.45, fadeSec: 0.25, holdSec: 0.1, outSec: 0.6, dolly: 0.4, maxStep: 0.05 },
+    interaction: { arriveStep: 1.1, key: "KeyE", reach: 1.65, sideReach: 0.35, heightReach: 0.55 },
     room: { elevation: 600, width: 7, depth: 9, height: 3.4, wall: 0.18, spawnInset: 1.5,
       plaster: [0.78, 0.76, 0.67, 1] as const, floor: [0.45, 0.46, 0.44, 1] as const,
     },
@@ -428,7 +430,7 @@ export const CONFIG = {
   ] as ReadonlyArray<{ kind: "scooter" | "bike"; dx: number; dz: number }> },
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25 },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4 }, // range: max meters from the player, inside the streamed radius
-  camera: { zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { student: 3.0, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 70, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 },
+  camera: { zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 3.0, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 70, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 },
   time: { dayLengthMinutes: 24, startHour: 10.5 },
   streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, opBudgetMs: 4, startupRenderTimeoutMs: 30000 },
   // Things crossing the sky now and then. Times are random seconds between passes, altitudes meters above the player, radius is how far out a pass starts.
@@ -510,7 +512,7 @@ export const CONFIG = {
     greatRoomWindowHead: 4.6,
     doorHeight: 2.55,
     slabPad: 0.25,
-    backdropColor: [0.07, 0.06, 0.05] as const,
+    backdropColor: [0.55, 0.75, 0.95] as const, // blue sky around any interior
     ambientIntensity: 0.72,
     ambientColor: [1.0, 0.96, 0.89] as const,
     groundColor: [0.34, 0.29, 0.24] as const,
@@ -545,9 +547,15 @@ export const CONFIG = {
     },
   },
   // Alumni Hall level 1 (way/544397714). Layout from shared/alumniInteriorPlan.ts; finishes from the 2013 renovation photos.
+  elevator: {
+    doorHeight: 2.4, jamb: 0.12, carMargin: 0.15, depth: 1.7, slideSec: 0.5,
+    frame: [0.55, 0.38, 0.2, 1] as const, leaf: [0.66, 0.68, 0.7, 1] as const, seam: [0.3, 0.31, 0.33, 1] as const,
+    carWall: [0.5, 0.34, 0.2, 1] as const, carFloor: [0.3, 0.3, 0.32, 1] as const, lamp: [1, 0.95, 0.8, 1] as const,
+  },
   alumniInterior: {
     buildingId: "way/544397714",
     elevation: 600,
+    groundReach: 300,
     slabPad: 0.25,
     ceilingThickness: 0.2,
     loungePanelHeight: 2.7,
@@ -564,7 +572,42 @@ export const CONFIG = {
     screenHeight: 2.15,
     banquetteSeat: 0.46,
     stairRiser: 0.17,
-    stairTread: 0.29,
+    grid: 59,
+    // Floor heights above level 1, estimated from the exterior bands.
+    levels: { B: -4, "1": 0, "2": 4.75, "3": 9.2, "4": 12.2 },
+    storeySlab: 0.1,
+    halfWall: 1.0,
+    postSpacing: 0.3,
+    boothGap: 1.5,
+    platformHeight: 0.45,
+    clearAlpha: 0.28,
+    storeys: [
+      { id: "B", height: 3.7, floor: "stoneTile", lights: [[-57.5, -20], [-57.5, -13], [-65, 0], [-57, -10], [-57, 10], [-57.5, 19], [-72, -3], [-72, 5]] },
+      { id: "2", height: 4.3, floor: "herringbone", lights: [[-52, -21], [-62, -21], [-57, -13], [-57, -5], [-57, 5], [-57, 12], [-52, 20], [-62, 20]] },
+      { id: "3", height: 2.85, floor: "officeCarpet", lights: [[-55, -13], [-57, -7], [-57, -1], [-54, 5], [-60, 6], [-55, 12], [-60, 12]] },
+      { id: "4", height: 2.8, floor: "oakPanel", lights: [[-57, -13], [-57, 13]] },
+    ],
+    storeyLight: { range: 12, intensity: 0.75 },
+    // Positions are on the building grid, read off the plans. A switchback has a turn landing; the others are straight flights.
+    stairs: [
+      // S1 goes up its south side, across the back and returns down the north side to the floor above.
+      { id: "S1", axis: "u", entry: -49.15, turn: -47.65, end: -46.65, across: [-14.65, -10.3], flight: 1.15, floors: ["B", "1", "2"] },
+      // S2 is the same shape turned a quarter: entered from the south wing side, up the Kirkland side first.
+      { id: "S2", axis: "w", entry: 12.85, turn: 10.35, end: 9.4, across: [-57.7, -54.8], flight: 1.05, floors: ["B", "1", "2", "3"] },
+      { id: "S3", axis: "w", entry: -11.8, turn: undefined, end: -15.0, across: [-60.85, -59.95], floors: ["3", "4"] },
+      { id: "S4", axis: "u", entry: -60.05, turn: undefined, end: -57.2, across: [12.9, 14.0], floors: ["3", "4"] },
+    ],
+    elevators: [
+      { id: "E1", u: -52.62, w: -13.33, normal: [-1, 0], step: 0.9 },
+      { id: "E2", u: -52.62, w: 11.79, normal: [-1, 0], step: 0.9 },
+    ],
+    elevatorFloors: ["B", "1", "2", "3"],
+    elevatorWidth: 1.3,
+    elevatorFadeSec: 0.3,
+    window: { sill: 0.75, head: 3.0, doorHead: 2.4 },
+    // Level 2 heights measured in the Matterport tour.
+    second: { sill: 1.25, head: 3.95, panelHeight: 3.3, u: -57.1, chandeliers: [-7, -0.7, 5.6], fireplaces: [-9.9, 8.55], lecterns: [[-60, -7.5], [-60, 20]] },
+    lecture: { u: -57.2, w: -17.0, radii: [2.6, 3.8, 5.0, 6.2], sweep: 0.95, pitch: 0.62 },
     pointLightColor: [1.0, 0.9, 0.74] as const,
     // At most ten: the interior material lights ten at once.
     lights: [
@@ -580,6 +623,7 @@ export const CONFIG = {
       { zone: "grad", along: 0.75, y: 3.3, range: 11, intensity: 0.75 },
     ],
     tones: {
+      grass: [0.33, 0.55, 0.22] as const,
       plaster: [0.92, 0.89, 0.82] as const,
       cream: [0.93, 0.88, 0.74] as const,
       oakPanel: [0.42, 0.27, 0.15] as const,

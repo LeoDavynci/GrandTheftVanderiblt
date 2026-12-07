@@ -86,6 +86,7 @@ export class Walker implements System {
   sensitivityScale = 1; // from the settings menu
   enabled = true; // false while another system (the drone) owns input and camera
   indoors = false;
+  dolly = 1; // third person distance multiplier for door transitions
   private firstPerson = false;
   private blend = 0; // 0 third person, 1 first person
   private fixedView: { pos: Vector3; target: Vector3 } | null = null;
@@ -771,7 +772,7 @@ export class Walker implements System {
     const head = this.body.position.add(new Vector3(0, S.eyeHeight - S.height / 2, 0));
     const cp = Math.cos(this.pitch);
     const look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
-    let dist = blendedDistance((this.ride ? C.distance.scooter : C.distance.student) * this.camZoom, this.blend);
+    let dist = blendedDistance((this.ride ? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) * this.camZoom * this.dolly, this.blend);
     // Pull the camera in front of any wall between the head and where it wants to be.
     if (dist > 0) {
       const hit = this.scene.pickWithRay(new Ray(head, look.scale(-1), dist + 0.3), (m) => m.checkCollisions && m !== this.body);

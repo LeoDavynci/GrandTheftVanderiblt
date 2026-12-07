@@ -1,0 +1,46 @@
+import { CONFIG } from "../core/config";
+
+const T = CONFIG.entrances.transition;
+const ease = (t: number): number => t * t * (3 - 2 * t);
+
+/** Going through a door: the camera pushes in, the screen goes black, you are moved, then it clears and pulls back. */
+export class DoorTransition {
+  private act: (() => void) | undefined;
+  private t = 0;
+  private phase: "idle" | "in" | "out" = "idle";
+  private dark = false;
+
+  constructor(private view: { dolly: (scale: number) => void; fade: (on: boolean) => void }) {}
+
+  get busy(): boolean { return this.phase !== "idle"; }
+
+  start(act: () => void): void {
+    this.act = act;
+    this.t = 0;
+    this.phase = "in";
+  }
+
+  update(dt: number): void {
+    if (this.phase === "idle") return;
+    // A long frame (building the interior) must not swallow the whole pull-back.
+    this.t += Math.min(dt, T.maxStep);
+    if (this.phase === "in") {
+      this.view.dolly(1 - (1 - T.dolly) * ease(Math.min(1, this.t / T.inSec)));
+      if (!this.dark && this.t >= T.inSec - T.fadeSec) this.setDark(true);
+      if (this.t < T.inSec + T.holdSec) return;
+      this.act?.();
+      this.phase = "out";
+      this.t = 0;
+      this.setDark(false);
+      return;
+    }
+    const k = Math.min(1, this.t / T.outSec);
+    this.view.dolly(T.dolly + (1 - T.dolly) * ease(k));
+    if (k === 1) this.phase = "idle";
+  }
+
+  private setDark(on: boolean): void {
+    this.dark = on;
+    this.view.fade(on);
+  }
+}

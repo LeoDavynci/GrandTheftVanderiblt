@@ -200,3 +200,4 @@ body.is-touch .u-toast.out { transform: translateX(-50%) translateY(-8px); }
   .u-tstick { width: 150px; height: 150px; } .u-tbase { width: 112px; height: 112px; } .u-tknob { width: 48px; height: 48px; }
   .u-tpad { grid-template-columns: repeat(3, 56px); gap: 8px; } .u-tbtn { width: 56px; height: 56px; } .u-tbtn.big { width: 76px; height: 76px; grid-column: auto; grid-row: span 2; }
 }
+.u-fade { position: absolute; inset: 0; background: #000; pointer-events: none; transition: opacity .25s ease; } .u-fade.out { opacity: 0; }
