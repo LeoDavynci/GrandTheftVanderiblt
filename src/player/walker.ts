@@ -682,6 +682,7 @@ export class Walker implements System {
 
   /** Turn into a squirrel of the given build, or back into the student with null. */
   setSquirrel(build: number | null): void {
+    if (build === null && !this.squirrel) return; // already a student: leave a ride or flight alone
     this.squirrel?.dispose();
     this.squirrel = build === null ? null : new SquirrelRig(this.scene, build);
     this.trunk = null;
@@ -693,6 +694,11 @@ export class Walker implements System {
     this.body.ellipsoid.set(r, build === null ? S.height / 2 : Q.radius, r);
     this.body.ellipsoidOffset.y = build === null ? 0 : Q.radius - S.height / 2; // the small collider rides at the feet
     this.avatar.setVisible(build === null);
+    if (build !== null) return;
+    // stand the student where the squirrel was, now: the character screen is paused and would never place them
+    this.vx = this.vy = this.vz = 0;
+    this.grounded = true;
+    this.updateAvatar(0);
   }
 
   private updateSquirrel(dt: number): void {

@@ -169,7 +169,7 @@ export class Menus implements System {
     const menu = el("div", "u-menu", "", mid);
     this.btn(menu, "PLAY", () => { this.host.squirrel(null); this.play(); }, "primary");
     this.btn(menu, "PLAY AS SQUIRREL", () => { this.host.squirrel(Math.floor(Math.random() * SQUIRREL_BUILDS.length)); this.play(); });
-    this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.front(true); this.show("character"); });
+    this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
   }
@@ -192,7 +192,7 @@ export class Menus implements System {
     else if (this.tab === "display") this.displayTab(body);
     else this.funTab(body);
     const foot = el("div", "u-foot", "", card);
-    this.btn(foot, "CHARACTER", () => { this.host.front(true); this.show("character"); });
+    this.btn(foot, "CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
     this.btn(foot, "LANDMARKS", () => this.show("log"));
     this.btn(foot, "MAP", () => this.show("map"));
     this.btn(foot, "MAIN MENU", () => { this.inTitle = true; this.host.backdrop(true); this.show("title"); });
