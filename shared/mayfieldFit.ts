@@ -97,7 +97,11 @@ function block({ grid, origin: [ou, ow], top, bodies, sheds, windows, entries }:
       u: ou + (axis === "u" ? station : across), w: ow + (axis === "w" ? station : across), y,
       width: DOOR_WIDTH, height: DOOR_HEIGHT, axis, flip, visual: false,
     });
-    panel(face, y, DOOR_HEIGHT, DOOR_WIDTH, "iron", -0.025, 0.068);
+    // A light casing, a wood leaf with a glass lite and a dark handle, so the entry reads as a door and not a dark hole.
+    panel(face, y, DOOR_HEIGHT + 0.07, DOOR_WIDTH + 0.16, "patio", -0.025, 0.05);
+    panel(face, y, DOOR_HEIGHT, DOOR_WIDTH, "door", -0.025, 0.068);
+    panel(face, y + 1.15, 0.7, 0.34, "glass", 0.04, 0.032);
+    panel([axis, flip, station, across + DOOR_WIDTH * 0.36] as Face, y + 1.0, 0.12, 0.05, "iron", 0.04, 0.05);
     panel(face, y + DOOR_HEIGHT, STOOP_WALL_BAND, DOOR_WIDTH + 0.3, "patio", -0.04, 0.44);
     const overDoor = y + DOOR_HEIGHT + STOOP_WALL_BAND;
     const shed = sheds.find(([u0, u1, w0, w1]) => (
