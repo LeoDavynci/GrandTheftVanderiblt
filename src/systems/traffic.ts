@@ -1,4 +1,4 @@
-import { type InstancedMesh, type Mesh, type Scene } from "@babylonjs/core";
+import { type InstancedMesh, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { Avatar } from "../player/avatar";
