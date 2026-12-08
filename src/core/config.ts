@@ -57,6 +57,8 @@ export const CONFIG = {
       siding_tan_grid: { base: [0.78, 0.69, 0.53], line: [0.66, 0.58, 0.44] },
       siding_tan_band: { base: [0.78, 0.69, 0.53], line: [0.66, 0.58, 0.44] },
       siding_red: { base: [0.66, 0.2, 0.15], line: [0.55, 0.16, 0.12] }, // West End strip: red board siding
+      greek_west_stone: { base: [0.76, 0.74, 0.69], line: [0.62, 0.6, 0.56] }, // opt-in: Greek row west, pale grey rough-faced stone house
+      greek_west_buff: { base: [0.76, 0.67, 0.53], line: [0.62, 0.54, 0.42] }, // opt-in: Greek row west, buff brick ranch house
       limestone: { base: [0.82, 0.76, 0.62], line: [0.68, 0.62, 0.5] },
       trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.3, 0.33, 0.36] },
       glassDay: [0.35, 0.48, 0.6], glassCollege: [0.3, 0.37, 0.42], glassPale: [0.68, 0.66, 0.56], // pale = sky reflection

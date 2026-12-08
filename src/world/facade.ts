@@ -3,7 +3,7 @@ import { CONFIG } from "../core/config";
 
 const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
-export type WallKind = "brick_alumni_lawn_plain" | "brick_alumni_lawn" | "brick_student_center" | "brick_wilson" | "brick_wilson_windows" | "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_alumni_wing" | "brick_alumni_core" | "brick_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone" | "brick_stevenson" | "brick_stevenson_math" | "brick_stevenson_chem" | "concrete_stevenson_chem" | "brick_stevenson_top" | "concrete_stevenson_ground" | "concrete_mrb" | "stone_stevenson_stair" | "brick_paint_pink" | "siding_grey" | "siding_tan" | "siding_tan_black" | "siding_tan_grid" | "siding_tan_band" | "siding_red" | "stucco_salmon";
+export type WallKind = "brick_alumni_lawn_plain" | "brick_alumni_lawn" | "brick_student_center" | "brick_wilson" | "brick_wilson_windows" | "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_alumni_wing" | "brick_alumni_core" | "brick_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone" | "brick_stevenson" | "brick_stevenson_math" | "brick_stevenson_chem" | "concrete_stevenson_chem" | "brick_stevenson_top" | "concrete_stevenson_ground" | "concrete_mrb" | "stone_stevenson_stair" | "brick_paint_pink" | "siding_grey" | "siding_tan" | "siding_tan_black" | "siding_tan_grid" | "siding_tan_band" | "siding_red" | "stucco_salmon" | "greek_west_stone" | "greek_west_buff";
 export type TrimKind = "white" | "stone" | "glass";
 export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
@@ -31,6 +31,8 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "siding_tan_grid") return { wall, trim: "glass", style: "grid" }; // opt-in: West End strip tan siding, big black windows with a 3 x 4 pane grid
   if (wall === "siding_tan_band") return { wall, trim: "glass", style: "band" }; // opt-in: West End strip tan siding, one row of short black-framed windows above a high base
   if (wall === "siding_red") return { wall, trim: "white", style: "pair" }; // opt-in: West End strip red board siding with white-framed grouped windows
+  if (wall === "greek_west_stone") return { wall, trim: "white", style: "punched" }; // opt-in: Greek row west, pale grey stone with white-framed sash windows
+  if (wall === "greek_west_buff") return { wall, trim: "stone", style: "tall" }; // opt-in: Greek row west, buff brick with tall narrow dark windows
   if (wall === "stucco_salmon") return { wall, trim: "glass", style: "wide" }; // opt-in: West End strip salmon stucco, wide dark windows
   if (wall === "concrete_mrb") return { wall, trim: "stone", style: "pair" }; // opt-in: MRB III, pale panels with rows of small paired windows
   if (wall === "limestone_rect") return { wall: "limestone", trim: "stone", style: "trilight" }; // opt-in: Furman Hall rectangular mullioned windows on limestone
