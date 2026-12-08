@@ -108,7 +108,7 @@ export function squirrelParts(b: SquirrelBuild) {
   ell(head, { c: H(0, -0.002, 0.06), r: H(0.024, 0.022, 0.028), paint: (d) => (d[1] < -0.2 ? b.belly : b.coat), pitch: -0.15, seg: 8, rings: 5 });
   ell(head, { c: H(0, 0.004, 0.087), r: H(0.008, 0.007, 0.006), paint: NOSE, seg: 6, rings: 4 });
   for (const s of [-1, 1]) {
-    ell(head, { c: H(s * 0.033, 0.023, 0.047), r: H(0.01, 0.01, 0.01), paint: EYE, seg: 8, rings: 5 }); // plain black dot, derpy
+    ell(head, { c: H(s * 0.033, 0.023, 0.047), r: H(0.005, 0.005, 0.005), paint: EYE, seg: 8, rings: 5 }); // plain black dot, derpy
     ell(head, { c: H(s * 0.022, 0.048, 0.012), r: H(0.012, 0.021, 0.006), paint: (d) => (d[2] > 0.5 ? dim(b.belly, 0.85) : b.back), yaw: s * 0.3, seg: 6, rings: 4 });
     cone(head, H(s * 0.024, 0.063, 0.011), H(s * 0.028, 0.063 + 0.014 * b.fluff, 0.006), 0.005 * hs, b.back);
     for (const k of [-1, 0, 1]) sliver(head, H(s * 0.017, -0.004, 0.075), H(s * 0.062, 0.006 + k * 0.012, 0.068 - k * 0.006), 0.0012 * hs, WHISKER);
