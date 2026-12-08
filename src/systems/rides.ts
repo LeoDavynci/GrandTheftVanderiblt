@@ -1,9 +1,10 @@
-import { Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import { Mesh, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { EventBus } from "../core/events";
 import type { Input } from "../core/input";
-import { merge, paint, vertexColorMaterial } from "../player/avatar";
+import { vertexColorMaterial } from "../player/avatar";
+import { buildRideMeshes } from "../world/vehicleMeshes";
 import { wheelSpin } from "../player/avatarAnim";
 import type { Walker } from "../player/walker";
 import type { Car, Traffic } from "./traffic";
@@ -14,10 +15,6 @@ const T = CONFIG.traffic;
 type Kind = "scooter" | "bike";
 
 interface Ride { kind: Kind; root: TransformNode; wheels: TransformNode[]; spin: number; x: number; z: number; y: number }
-
-type RGB = readonly [number, number, number];
-const COLORS: Record<Kind, RGB> = { scooter: [0.1, 0.7, 0.45], bike: [0.85, 0.3, 0.15] };
-const TIRE: RGB = [0.08, 0.08, 0.09], SPOKE: RGB = [0.75, 0.75, 0.78], METAL: RGB = [0.3, 0.3, 0.33], SEAT: RGB = [0.1, 0.1, 0.12];
 
 // Parked scooters and bikes at racks, and hijacking cars from Traffic. B calls your own bike to your side. E mounts the nearest one in range, E again dismounts beside it.
 // Every ride is a hardware instance of one frame and one wheel mesh per kind: 4 draw calls however many are parked.
@@ -62,44 +59,10 @@ export class Rides implements System {
     this.place(m, p.yaw);
   }
 
-  private model(scene: Scene, kind: Kind, mat: StandardMaterial): { frame: Mesh; wheel: Mesh } {
-    const col = COLORS[kind];
-    const box = (w: number, h: number, d: number, c: RGB, y: number, z: number) => paint(MeshBuilder.CreateBox("b", { width: w, height: h, depth: d }, scene), c, 0, y, z);
-    // A rod between two points in the (y, z) plane, cylinders point along y so tilt about x.
-    const rod = (y0: number, z0: number, y1: number, z1: number, rad: number, c: RGB) => {
-      const m = paint(MeshBuilder.CreateCylinder("r", { diameter: rad * 2, height: Math.hypot(y1 - y0, z1 - z0), tessellation: 6 }, scene), c, 0, (y0 + y1) / 2, (z0 + z1) / 2);
-      m.rotation.x = Math.atan2(z1 - z0, y1 - y0);
-      return m;
-    };
-    const parts: Mesh[] = [];
-    let wheelR: number, front: number, rear: number;
-    if (kind === "scooter") {
-      const M = CONFIG.rideModel.scooter;
-      wheelR = M.wheelR; front = M.frontZ; rear = M.rearZ;
-      parts.push(box(0.16, 0.04, front - rear - 0.1, col, M.deckY, (front + rear) / 2 - 0.05), rod(wheelR, front, M.barY, M.barZ, 0.02, METAL), box(0.5, 0.04, 0.04, METAL, M.barY, M.barZ), box(0.12, 0.02, 0.2, col, wheelR * 2 + 0.01, rear));
-    } else {
-      const M = CONFIG.rideModel.bike;
-      wheelR = M.wheelR; front = M.frontZ; rear = M.rearZ;
-      const bb: [number, number] = [0.3, -0.05], seat: [number, number] = [M.seatY - 0.05, M.seatZ], head: [number, number] = [M.barY - 0.1, M.barZ - 0.04];
-      parts.push(
-        rod(bb[0], bb[1], seat[0], seat[1], 0.022, col), rod(seat[0], seat[1], head[0], head[1], 0.022, col), rod(bb[0], bb[1], head[0], head[1], 0.025, col),
-        rod(bb[0], bb[1], wheelR, rear, 0.018, col), rod(seat[0], seat[1], wheelR, rear, 0.018, col), rod(wheelR, front, M.barY, M.barZ, 0.02, METAL),
-        box(0.16, 0.05, 0.26, SEAT, M.seatY, M.seatZ), box(0.55, 0.04, 0.04, METAL, M.barY, M.barZ), box(0.3, 0.03, 0.1, METAL, bb[0], bb[1]),
-      );
-    }
-    const frame = merge(parts, kind + "Frame", mat);
-    const tire = paint(MeshBuilder.CreateCylinder("t", { diameter: wheelR * 2, height: 0.05, tessellation: 14 }, scene), TIRE);
-    const spokeA = box(0.07, wheelR * 1.7, 0.02, SPOKE, 0, 0), spokeB = box(0.07, 0.02, wheelR * 1.7, SPOKE, 0, 0);
-    tire.rotation.z = Math.PI / 2; // axle along x
-    const wheel = merge([tire, spokeA, spokeB], kind + "Wheel", mat);
-    frame.isVisible = wheel.isVisible = false; // only the instances draw
-    return { frame, wheel };
-  }
-
   /** Local +z is forward, origin at ground level under the rider. */
   private build(scene: Scene, kind: Kind, mat: StandardMaterial): { root: TransformNode; wheels: TransformNode[] } {
     let source = this.sources.get(kind);
-    if (!source) this.sources.set(kind, (source = this.model(scene, kind, mat)));
+    if (!source) this.sources.set(kind, (source = buildRideMeshes(scene, kind, mat)));
     const { frame, wheel } = source, M = CONFIG.rideModel[kind];
     const root = new TransformNode(kind, scene);
     frame.createInstance(kind).parent = root;

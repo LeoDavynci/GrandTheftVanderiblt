@@ -1,15 +1,14 @@
-import { type InstancedMesh, Mesh, MeshBuilder, type Scene, VertexData } from "@babylonjs/core";
+import { type InstancedMesh, type Mesh, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
-import { Avatar, merge, paint, vertexColorMaterial } from "../player/avatar";
+import { Avatar } from "../player/avatar";
+import { buildCarMesh } from "../world/vehicleMeshes";
 import { avatarPose } from "../player/avatarAnim";
-import { roundedBoxData } from "../player/roundedBox";
 import { mulberry32 } from "../props/ambientMath";
 import type { Circle } from "../props/colliders";
 import { advance, buildRoadNet, inPath, lanePose, type Road, type RoadNet, type Spot } from "../props/roadMath";
 
 const T = CONFIG.traffic;
-type RGB = readonly [number, number, number];
 type HeightAt = (x: number, z: number) => number;
 type Visit = (source: (c: Circle) => void) => void;
 
@@ -17,36 +16,6 @@ export interface Car {
   mesh: InstancedMesh; x: number; y: number; z: number; yaw: number;
   spot: Spot | null; // null: parked or driven by the player
   driven: boolean; speed: number; stopped: number; offX: number; offZ: number;
-}
-
-/** Local +z is forward, origin on the road under the middle of the car. */
-function carMesh(scene: Scene, color: RGB): Mesh {
-  const mat = vertexColorMaterial(scene, "car");
-  const box = (w: number, h: number, d: number, c: RGB, x: number, y: number, z: number, r = 0.02) => {
-    const m = new Mesh("c", scene), v = roundedBoxData(w, h, d, r), data = new VertexData();
-    data.positions = v.positions; data.normals = v.normals; data.indices = v.indices;
-    data.uvs = new Array((v.positions.length / 3) * 2).fill(0); // merge needs the same attributes as the cylinders
-    data.applyToMesh(m);
-    return paint(m, c, x, y, z);
-  };
-  const GLASS: RGB = [0.12, 0.17, 0.22], TIRE: RGB = [0.07, 0.07, 0.08], HUB: RGB = [0.72, 0.72, 0.76];
-  const parts = [
-    box(1.85, 0.55, 4.3, color, 0, 0.62, 0, 0.18),
-    box(1.66, 0.52, 2.2, GLASS, 0, 1.12, -0.25, 0.2),
-    box(1.7, 0.09, 1.55, color, 0, 1.4, -0.3, 0.04),
-    box(1.7, 0.5, 0.1, color, 0, 1.12, -0.35), // door pillar
-  ];
-  for (const x of [-0.6, 0.6]) parts.push(box(0.38, 0.14, 0.06, [1, 0.96, 0.75], x, 0.68, 2.15), box(0.38, 0.14, 0.06, [0.8, 0.08, 0.06], x, 0.68, -2.15));
-  for (const x of [-0.86, 0.86]) for (const z of [-T.axle, T.axle]) {
-    for (const [d, w, c] of [[0.7, 0.28, TIRE], [0.36, 0.3, HUB]] as const) {
-      const wheel = paint(MeshBuilder.CreateCylinder("w", { diameter: d, height: w, tessellation: 14 }, scene), c, x, 0.35, z);
-      wheel.rotation.z = Math.PI / 2; // axle along x
-      parts.push(wheel);
-    }
-  }
-  const mesh = merge(parts, "carMesh", mat);
-  mesh.isVisible = false; // only the instances draw
-  return mesh;
 }
 
 // Cars cruising the wider roads near the player. Rides hijacks them. One draw call per paint color.
@@ -66,7 +35,7 @@ export class Traffic implements System {
   ) {
     this.net = buildRoadNet(roads.filter((r) => r.width >= T.minRoadWidth && r.points.length > 1));
     this.net.lines.forEach((l, road) => { for (let s = T.spotSpacing / 2; s < l.length; s += T.spotSpacing) this.spots.push({ road, s, dir: this.rng() < 0.5 ? 1 : -1 }); });
-    const sources = T.colors.map((c) => carMesh(scene, c));
+    const sources = T.colors.map((c) => buildCarMesh(scene, c));
     for (let i = 0; i < (this.spots.length ? T.count : 0); i++) {
       const mesh = sources[i % sources.length]!.createInstance("trafficCar");
       mesh.isPickable = false;
