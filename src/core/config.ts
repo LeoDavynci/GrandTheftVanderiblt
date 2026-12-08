@@ -488,6 +488,9 @@ export const CONFIG = {
     { kind: "scooter", dx: 6, dz: 0 }, { kind: "scooter", dx: 7.2, dz: 0 }, { kind: "scooter", dx: 8.4, dz: 0 },
     { kind: "bike", dx: -6, dz: 0 }, { kind: "bike", dx: -7.2, dz: 0 }, { kind: "bike", dx: -8.4, dz: 0 },
   ] as ReadonlyArray<{ kind: "scooter" | "bike"; dx: number; dz: number }> },
+  // Holding Space in the car above minSpeed: it turns turnBoost times harder and slides. grip and recover are how fast (1/s) the travel
+  // direction catches up with the nose while drifting and after letting go; maxSlip is the widest slide angle, radians.
+  drift: { minSpeed: 5, turnBoost: 1.7, grip: 1.6, recover: 5, maxSlip: 1.1 },
   // The player's car. radius is the collision radius, reverse the top backing speed, seated hides the rider.
   car: { maxSpeed: 18, accel: 6, brake: 14, turnRate: 1.3, hopHeight: 0, drag: 2, reverse: 5, radius: 1.1, camDistance: 7.5, seated: true },
   // Cars cruising roads at least minRoadWidth wide. Distances are meters from the player unless noted.

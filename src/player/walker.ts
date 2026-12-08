@@ -10,7 +10,7 @@ import { advancePhase, avatarPose, poseKind, smoothYaw, strideLen, type AvatarSt
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, chargeJumpHeight, glideVelocity, swingPivot, swingRelease, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy, webKind, zipVelocity } from "./funMoves";
 import { approach, jumpSpeed, moveDir } from "./math";
-import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
+import { type RideSpec, rideSpeed, rideTurn, stepSlip, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
@@ -33,6 +33,7 @@ export class Walker implements System {
   readonly camera: UniversalCamera;
   private yaw = 0; // where the camera looks
   private heading = 0; // where the ride points
+  private slip = 0; // radians the car's nose leads its direction of travel while drifting
   squirrel: SquirrelRig | null = null; // set while playing as a squirrel
   paved: (x: number, z: number) => number = () => -Infinity; // drawn pavement height, see roadSurface.pavedTop
   private orbit = { yaw: 0, tip: 0, dist: 1, panX: 0, panY: 0 };
@@ -760,6 +761,7 @@ export class Walker implements System {
   mount(spec: RideSpec): void {
     this.ride = spec;
     this.heading = this.yaw;
+    this.slip = 0;
     // shortcut: a car collides as one circle narrower than it is long, so the nose can clip walls. Use two circles if it shows.
     this.body.ellipsoid.x = this.body.ellipsoid.z = spec.radius ?? S.radius;
     this.endFun();
@@ -773,8 +775,8 @@ export class Walker implements System {
     this.ride = null;
     this.steer = this.lean = 0;
     this.body.ellipsoid.x = this.body.ellipsoid.z = S.radius;
-    this.vx = Math.sin(this.heading) * this.rideV;
-    this.vz = Math.cos(this.heading) * this.rideV;
+    this.vx = Math.sin(this.heading - this.slip) * this.rideV;
+    this.vz = Math.cos(this.heading - this.slip) * this.rideV;
   }
 
   /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, and a counter that ticks each time a web is fired. */
@@ -861,7 +863,9 @@ export class Walker implements System {
     this.buffer = i.held("Space") ? M.jumpBufferSec : tick(this.buffer, dt); // hold Space to keep hopping
     this.steer += (+i.held("KeyD") - +i.held("KeyA") - this.steer) * (1 - Math.exp(-CONFIG.rides.steerRate * dt));
     this.lean = r.seated ? 0 : -this.steer * CONFIG.rides.leanAngle * Math.max(0, Math.min(this.rideV / 3, 1)); // upright when standing still
-    const turned = rideTurn(this.rideV, +i.held("KeyD") - +i.held("KeyA"), r, dt);
+    const drifting = r === CONFIG.car && i.held("Space") && this.rideV > CONFIG.drift.minSpeed;
+    const turned = rideTurn(this.rideV, +i.held("KeyD") - +i.held("KeyA"), r, dt) * (drifting ? CONFIG.drift.turnBoost : 1);
+    this.slip = stepSlip(this.slip, turned, drifting, dt);
     this.heading += turned;
     if (this.firstPerson) this.yaw += turned; // seen from the seat the view turns with the ride; in third person only the mouse moves it
     this.rideV = rideSpeed(this.rideV, +i.held("KeyW") - +i.held("KeyS"), r, dt);
@@ -874,7 +878,7 @@ export class Walker implements System {
       this.grounded = false;
     }
     if (r === CONFIG.car && Math.abs(this.rideV) > CONFIG.avatar.ram.minSpeed) // before moving, so the car does not stop against them
-      this.onRam(this.body.position.x, this.body.position.z, this.rideV > 0 ? this.heading : this.heading + Math.PI, Math.abs(this.rideV));
+      this.onRam(this.body.position.x, this.body.position.z, this.rideV > 0 ? this.heading - this.slip : this.heading + Math.PI, Math.abs(this.rideV));
     this.move(dt);
     // Hitting something head on stops the ride.
     const wanted = Math.abs(this.rideV * dt);

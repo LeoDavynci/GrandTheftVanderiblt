@@ -50,5 +50,13 @@ export function rideSpeed(speed: number, throttle: number, spec: RideSpec, dt: n
 }
 
 /** Heading change in radians. Steering needs motion: a parked ride does not pivot. steer +1 is right (clockwise). */
+/** Pure: the car's slip angle (heading minus direction of travel) after a step that turned the nose by `turned`. Drifting, the travel
+ * lags behind the nose and grips slowly; otherwise it snaps back in line and turning adds no slip. */
+export function stepSlip(slip: number, turned: number, drifting: boolean, dt: number): number {
+  const D = CONFIG.drift;
+  if (!drifting) return slip * Math.exp(-D.recover * dt);
+  return Math.max(-D.maxSlip, Math.min(D.maxSlip, (slip + turned) * Math.exp(-D.grip * dt)));
+}
+
 export const rideTurn = (speed: number, steer: number, spec: RideSpec, dt: number): number =>
   steer * spec.turnRate * Math.max(-1, Math.min(speed / 3, 1)) * dt;
