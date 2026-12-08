@@ -118,14 +118,25 @@ export class Crowd implements System {
     return { live: this.liveFlags.filter(Boolean).length, triangles: parts.reduce((n, { mesh }) => n + (mesh.getTotalIndices() / 3) * mesh.thinInstanceCount, 0), drawCalls: parts.length };
   }
 
-  /** Bops the nearest student in front of a punch from (x, z) facing yaw. */
-  punch(x: number, z: number, yaw: number): boolean {
-    const P = CONFIG.avatar.punch;
-    let best = -1, near: number = P.reach;
+  private nearest(x: number, z: number, allow: (dx: number, dz: number, d: number, i: number) => boolean): number {
+    let best = -1, near: number = CONFIG.avatar.punch.reach;
     this.st.forEach((s, i) => {
       const dx = s.x + s.offX - x, dz = s.z + s.offZ - z, d = Math.hypot(dx, dz);
-      if (s.live && s.down <= 0 && d < near && (dx * Math.sin(yaw) + dz * Math.cos(yaw)) >= d * P.coneCos) { best = i; near = d; }
+      if (s.live && s.down <= 0 && d < near && allow(dx, dz, d, i)) { best = i; near = d; }
     });
+    return best;
+  }
+
+  /** The standing student within reach of feet at (x, y, z), if any (not one far above or below a swinging player). */
+  inReach(x: number, y: number, z: number): { x: number; z: number } | null {
+    const i = this.nearest(x, z, (_dx, _dz, _d, j) => Math.abs(this.floorAt(this.st[j]!.x, this.st[j]!.z) - y) < CONFIG.colliders.personH);
+    const s = this.st[i];
+    return s ? { x: s.x + s.offX, z: s.z + s.offZ } : null;
+  }
+
+  /** Bops the nearest student in front of a punch from (x, z) facing yaw. */
+  punch(x: number, z: number, yaw: number): boolean {
+    const best = this.nearest(x, z, (dx, dz, d) => dx * Math.sin(yaw) + dz * Math.cos(yaw) >= d * CONFIG.avatar.punch.coneCos);
     const s = this.st[best];
     if (!s) return false;
     if (s.partner >= 0) this.endChat(best);

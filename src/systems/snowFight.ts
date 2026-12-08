@@ -36,7 +36,7 @@ export class SnowFight implements System {
   private start(): void {
     this.events.emit("modeStarted", { kind: "snow" });
     this.active = true;
-    this.walker.punchBlocked = true;
+    this.walker.mouseSwingBlocked = true;
     this.score = 0;
     this.left = C.durationSec;
     const p = this.walker.pose;
@@ -59,7 +59,7 @@ export class SnowFight implements System {
 
   private end(report: boolean): void {
     this.active = false;
-    this.walker.punchBlocked = false;
+    this.walker.mouseSwingBlocked = false;
     this.npcMesh?.dispose();
     this.npcMesh = null;
     for (const b of this.balls) b.mesh.dispose();
