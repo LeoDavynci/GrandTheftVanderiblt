@@ -38,6 +38,7 @@ export class PlayerAudio implements System {
     this.volume = volume;
     events.on("settingsChanged", (s) => { this.volume = s.volume; this.setMaster(); });
     events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.setMaster(); });
+    events.on("bop", ({ slap }) => this.bop(slap));
     const start = () => {
       window.removeEventListener("pointerdown", start); window.removeEventListener("keydown", start);
       void this.build();
@@ -73,6 +74,23 @@ export class PlayerAudio implements System {
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = buf; src.playbackRate.value = rate; g.gain.value = gain;
     src.connect(g).connect(this.master); src.start();
+  }
+
+  /** Synthesized so there is no asset to credit: a slap is a sharp burst of bright noise, a thud a falling low tone with a dull knock. */
+  private bop(slap: boolean): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const B = slap ? K.slap : K.thud, t = ctx.currentTime;
+    const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * B.sec), ctx.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
+    const noise = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), g = ctx.createGain();
+    noise.buffer = buf; filter.type = slap ? "highpass" : "lowpass"; filter.frequency.value = B.cutoff; g.gain.value = B.gain;
+    noise.connect(filter).connect(g).connect(this.master); noise.start(t);
+    if (slap) return;
+    const tone = ctx.createOscillator(), tg = ctx.createGain();
+    tone.frequency.setValueAtTime(K.thud.from, t); tone.frequency.exponentialRampToValueAtTime(K.thud.to, t + B.sec);
+    tg.gain.setValueAtTime(B.gain, t); tg.gain.exponentialRampToValueAtTime(0.001, t + B.sec);
+    tone.connect(tg).connect(this.master); tone.start(t); tone.stop(t + B.sec);
   }
 
   update(dt: number): void {

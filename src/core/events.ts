@@ -17,6 +17,7 @@ export interface GameEvents {
   fade: { on: boolean };
   indoorsChanged: { indoors: boolean };
   modeStarted: { kind: string }; // solo modes are exclusive: starting one stops the others
+  bop: { slap: boolean }; // a punch or slap connected
   toast: { title: string; body: string };
   pauseChanged: { paused: boolean };
   settingsChanged: { sensitivity: number; volume: number; firstPerson: boolean; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings };

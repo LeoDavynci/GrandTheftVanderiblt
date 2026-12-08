@@ -1,4 +1,5 @@
 import type { Colliders } from "../props/colliders";
+import { knockAt, launch, ragdollPose } from "./knock";
 import { Color3, type LinesMesh, Matrix, Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
@@ -225,7 +226,8 @@ export class Walker implements System {
     this.pitch = Math.min(Math.max(this.pitch - dy * C.sensitivity * this.sensitivityScale, C.pitchMinDeg * DEG), C.pitchMaxDeg * DEG);
 
     this.near = this.punchTarget(this.body.position.x, this.shownFeetY(), this.body.position.z);
-    if (this.flying) this.updateFlight(dt);
+    if (this.ko >= 0) this.updateKnocked(dt);
+    else if (this.flying) this.updateFlight(dt);
     else if (this.mode === "hang") this.updateHang(dt);
     else if (this.mode === "climb") this.updateClimb(dt);
     else if (this.squirrel) this.updateSquirrel(dt);
@@ -245,13 +247,37 @@ export class Walker implements System {
   }
 
   /** Called when a punch lands its swing: where the player stands and faces. */
-  onPunch: (x: number, z: number, yaw: number) => void = () => {};
+  onPunch: (x: number, z: number, yaw: number, move: number) => void = () => {};
   private punchT = 0;
   private mousePrev = false;
   /** A standing person within punching reach, if any. */
   punchTarget: (x: number, y: number, z: number) => { x: number; z: number } | null = () => null;
   private near: { x: number; z: number } | null = null;
   private punchMove = 0;
+
+  private ko = -1; // seconds into being knocked down, -1 on our feet
+  private koMove = 0;
+  private koV = { x: 0, z: 0 };
+
+  /** Someone gets even: knock the player down. False when that makes no sense (riding, flying, climbing, already down). */
+  hit(yaw: number, move: number): boolean {
+    if (!this.enabled || this.squirrel || this.ride || this.flying || this.mode !== "walk" || this.ko >= 0) return false;
+    this.ko = 0; this.koMove = move; this.koV = launch(move, yaw);
+    this.avatarYaw = yaw + Math.PI;
+    this.punchT = this.slideT = this.vx = this.vy = this.vz = 0;
+    this.endFun();
+    return true;
+  }
+
+  private updateKnocked(dt: number): void {
+    this.input.pressed("Space"); this.input.pressed("Mouse0"); // presses while down do not queue up
+    const before = knockAt(this.koMove, this.ko);
+    this.ko += dt;
+    const now = knockAt(this.koMove, this.ko), fly = before.q < 1 ? 1 : 0;
+    // The arc rises with the launch; once down, a steady pull keeps the capsule on the ground.
+    this.body.moveWithCollisions(new Vector3(this.koV.x * dt * fly, fly ? now.y - before.y : -CONFIG.student.gravity * dt * 0.5, this.koV.z * dt * fly));
+    if (now.done) { this.ko = -1; this.grounded = false; }
+  }
 
   private updatePunch(dt: number): void {
     const P = A.punch, before = this.punchT;
@@ -263,7 +289,7 @@ export class Walker implements System {
       this.punchMove = Math.floor(Math.random() * P.moves.length);
     }
     const hitAt = P.sec * (1 - P.windup - P.strike); // lands as the strike finishes
-    if (before > hitAt && this.punchT <= hitAt) this.onPunch(this.body.position.x, this.body.position.z, this.avatarYaw);
+    if (before > hitAt && this.punchT <= hitAt) this.onPunch(this.body.position.x, this.body.position.z, this.avatarYaw, this.punchMove);
   }
 
   private updateAvatar(dt: number): void {
@@ -315,7 +341,7 @@ export class Walker implements System {
     if (kind !== g.kind) { g.kind = kind; g.blendT = A.blendSec; }
     g.blendT = Math.max(0, g.blendT - dt);
     // Ease only across a change of state; no easing on a ride (the feet would trail the pedals) or while walking (they would skate).
-    this.avatar.apply(avatarPose(state), this.ride || g.blendT <= 0 ? 0 : dt);
+    this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko) : avatarPose(state), this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt);
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.setRiding(!!this.ride);
     this.avatar.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw);

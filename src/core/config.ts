@@ -328,8 +328,12 @@ export const CONFIG = {
       { back: { arm: -0.35, elbow: 1.3, outR: 0.15, twist: 0.35, lean: 0.35 }, hit: { arm: 1.9, elbow: 0.9, outR: -0.1, twist: -0.35, lean: -0.2 } }, // uppercut
       { back: { arm: 0.2, elbow: 0.5, outR: 1.5, twist: 0.7, lean: 0 }, hit: { arm: 1.4, elbow: 0.15, outR: -0.5, twist: -0.8, lean: 0.1 } }, // slap
     ] },
-    // The bopped student flops on their back, lies there, and pops up again. Shares of downSec; slide in meters; drop puts the hips on the ground.
-    knock: { downSec: 2.6, fall: 0.16, rise: 0.25, slide: 0.9, drop: 0.7, arm: 2.6, leg: 0.5 },
+    // Knockdown. launch per punch move (jab back, uppercut up, slap to the attacker's left): speeds in m/s, flips in the air. Then groundSec
+    // lying there; rise is the share of it spent getting up, settle how fast the floppiness dies. drop puts the hips on the ground.
+    knock: { launch: [{ fwd: 7, left: 0, up: 3.5, flips: 0 }, { fwd: 1, left: 0, up: 11, flips: 1 }, { fwd: 0.5, left: 7, up: 3.5, flips: 0 }],
+      groundSec: 2, rise: 0.3, settle: 7, drop: 0.7, arm: 2.6, leg: 0.5 },
+    // Getting even: run after the player for sec seconds, swing within reach, otherwise give up.
+    chase: { sec: 5, speed: 4.5, reach: 1.2 },
     gait: {
       strideWalk: 1.15, strideSprint: 3.2, strideExp: 0.35, dutyWalk: 0.55, dutyRun: 0.26, runBack: 0.1, liftWalk: 0.1, liftRun: 0.42,
       runBlend: [2.2, 4.5] as const, // m/s where the walk shape (heel strike, long contact) turns into the run shape (ball strike, flight)
@@ -506,6 +510,7 @@ export const CONFIG = {
   },
   features: { soloModes: false }, // speedrun (T), squirrel hunt (G) and snowballs (H): code kept, switched off for players for now
   audio: {
+    slap: { sec: 0.12, cutoff: 1800, gain: 1.2 }, thud: { sec: 0.22, cutoff: 500, gain: 1.1, from: 140, to: 45 },
     birds: 0.4, wind: 0.3,
     step: { walkLen: 0.8, runLen: 1.3, runSpeed: 3.6, gain: 0.25, runGain: 0.4, hardEdge: 0.4 }, // meters per footfall, speed that counts as running, extra meters past a path's half width that still counts as paved
     rustle: { range: 16, gain: 0.6, minGapSec: 0.9, maxGapSec: 2.4 }, // meters from a trunk where leaves are heard, and the random pause between rustles

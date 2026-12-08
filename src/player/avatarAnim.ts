@@ -155,13 +155,6 @@ export function avatarPose(s: AvatarState): AvatarPose {
   return { ...p, armR: lerp(p.armR, at("arm"), k), elbowR: lerp(p.elbowR, at("elbow"), k), outR: at("outR") * k, twist: p.twist + at("twist") * k, lean: p.lean + at("lean") * k };
 }
 
-/** Pure: a bopped person q (0..1) of the way through being down: flop onto the back, lie there, get up. */
-export function knockedPose(q: number): AvatarPose {
-  const K = A.knock, k = Math.min(smoothstep01(q / K.fall), smoothstep01((1 - q) / K.rise));
-  const p = basePose({ mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 });
-  return { ...p, tumble: -k * Math.PI / 2, drop: p.drop - K.drop * k, armL: K.arm * k, armR: K.arm * k, armOut: p.armOut + 0.5 * k, legL: K.leg * k, legR: K.leg * 0.4 * k };
-}
-
 function basePose(s: AvatarState): AvatarPose {
   const p: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, outR: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: A.elbowRest, elbowR: A.elbowRest, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, legIn: 0, flat: 0,
     footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0 };
