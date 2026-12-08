@@ -178,4 +178,26 @@ describe("Mayfield stair", () => {
       for (const m of colliders.splice(0)) m.dispose();
     });
   }
+
+  for (const lodgeNo of [9, 8]) {
+    const info = MAYFIELD_LODGES.find((l) => l.lodge === lodgeNo)!;
+    it(`${info.name} (${info.hand}) lets you walk under the stair from the front door side to the hall side`, () => {
+      const lodge = buildMayfieldLodge(info);
+      const mirrored = info.hand === "M";
+      collider("solid", lodge.build.solid);
+      collider("walk", lodge.build.walk!);
+      for (const s of lodge.build.storeys!) collider(s.id, s.solid);
+      const p = (a: number, b: number): [number, number] => {
+        const { u, w } = lodgeToGrid(a, b, mirrored);
+        return [u, w];
+      };
+      const [lo, hi] = STAIR.across;
+      const through = walk(0, [p(1.85, hi + 0.6), p(1.85, (lo + hi) / 2), p(1.85, lo - 0.6)]);
+      expect(through.stuck, `under the stair, feet at ${through.y.toFixed(2)}`).toBeUndefined();
+      expect(through.y).toBeCloseTo(0, 0);
+      const back = walk(0, [p(1.85, lo - 0.6), p(1.85, (lo + hi) / 2), p(1.85, hi + 0.6)]);
+      expect(back.stuck, "back under the stair").toBeUndefined();
+      for (const m of colliders.splice(0)) m.dispose();
+    });
+  }
 });
