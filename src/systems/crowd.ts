@@ -330,13 +330,14 @@ export class Crowd implements System {
     s.yaw = smoothYaw(s.yaw, yaw, dt);
     s.chase -= dt;
     s.moving = 0;
-    if (s.swing > 0) { // mid swing: it lands as the strike finishes
-      const hitAt = P.sec * (1 - P.windup - P.strike), before = s.swing;
+    if (s.swing > 0) { // follow through of a swing that already landed
       s.swing = Math.max(0, s.swing - dt);
-      if (before > hitAt && s.swing <= hitAt && d < P.reach) this.onHitBack(yaw, s.move);
       if (s.swing === 0) s.chase = 0; // got even
     } else if (d < C.reach) {
-      s.swing = P.sec; s.move = Math.floor(this.rng() * P.moves.length); s.chase = P.sec;
+      // The hit lands on contact: waiting for a windup would let a running player slip away. The swing starts at its strike.
+      s.move = Math.floor(this.rng() * P.moves.length);
+      s.swing = s.chase = P.sec * (1 - P.windup);
+      this.onHitBack(yaw, s.move);
     } else {
       const step = s.run * dt, x = s.x + Math.sin(yaw) * step, z = s.z + Math.cos(yaw) * step;
       if (this.walkable(x + s.offX, z + s.offZ, this.floorAt(x + s.offX, z + s.offZ))) { s.x = x; s.z = z; s.moving = s.run; }

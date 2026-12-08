@@ -18,7 +18,7 @@ describe("knockdown", () => {
   it("lands on the back and ends standing", () => {
     for (let m = 0; m < CONFIG.avatar.knock.launch.length; m++) {
       const total = flightSec(m) + CONFIG.avatar.knock.groundSec;
-      expect(Math.cos(ragdollPose(m, flightSec(m) + 0.5).tumble)).toBeCloseTo(0, 3);
+      expect(Math.cos(ragdollPose(m, flightSec(m) + 0.2).tumble)).toBeCloseTo(0, 3);
       expect(ragdollPose(m, total).tumble).toBeCloseTo(0, 6);
       expect(knockAt(m, total).done).toBe(true);
     }
