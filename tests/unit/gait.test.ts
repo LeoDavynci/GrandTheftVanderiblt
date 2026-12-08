@@ -149,3 +149,16 @@ describe("punch and knockdown", () => {
     });
   });
 });
+
+describe("shoes in the air and chase speeds", () => {
+  it("a sprinter's swinging shoe points well down, a planted one stays flat", () => {
+    const swing = ankleAt(0.6, 0.26, 0.4, 0.4, 1, 1), planted = ankleAt(0.13, 0.26, 0.4, 0.4, 1, 1);
+    expect(swing.pitch).toBeLessThan(-0.8);
+    expect(Math.abs(planted.pitch)).toBeLessThan(0.1);
+  });
+  it("some people run faster than the player sprints and some slower", () => {
+    const C = CONFIG.avatar.chase;
+    expect(C.speedMin).toBeLessThan(S.sprint);
+    expect(C.speedMax).toBeGreaterThan(S.sprint);
+  });
+});

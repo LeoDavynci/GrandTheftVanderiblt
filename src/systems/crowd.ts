@@ -56,7 +56,7 @@ export function buildCrowdParts(scene: Scene, looks: readonly Look[], rig: Avata
 }
 
 interface Student {
-  live: boolean; heading: number; roam: number; speed: number; yaw: number; phase: number;
+  live: boolean; heading: number; roam: number; speed: number; run: number; yaw: number; phase: number;
   x: number; z: number; offX: number; offZ: number; scale: number;
   spot: Spot | null; chat: number; partner: number; cool: number; moving: number; // chat seconds left, partner index, cooldown, gait speed
   cur: number; acc: number; yawRate: number; idle: number; wait: boolean; chatT: number; ko: number; move: number; vx: number; vz: number; chase: number; swing: number; // ko: seconds into a knockdown, -1 on their feet; chase: seconds left getting even
@@ -93,7 +93,7 @@ export class Crowd implements System {
   ) {
     walks?.lines.forEach((l, road) => { for (let s = 3; s < l.length; s += 6) this.starts.push({ road, s, dir: 1 }); });
     this.st = Array.from({ length: K.count }, () => ({
-      live: false, heading: 0, roam: 0, speed: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
+      live: false, heading: 0, roam: 0, speed: 0, run: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
       cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, style: gaitStyle(0),
     }));
     this.st.forEach((s, i) => { s.style = gaitStyle(i + 1); });
@@ -183,7 +183,7 @@ export class Crowd implements System {
       const student = this.st[i]!;
       this.turn(student);
       Object.assign(student, {
-        live: true, speed: K.speedMin + this.rng() * (K.speedMax - K.speedMin), yaw: student.heading, phase: this.rng() * 2 * Math.PI,
+        live: true, speed: K.speedMin + this.rng() * (K.speedMax - K.speedMin), run: CONFIG.avatar.chase.speedMin + this.rng() * (CONFIG.avatar.chase.speedMax - CONFIG.avatar.chase.speedMin), yaw: student.heading, phase: this.rng() * 2 * Math.PI,
         x, z, spot, offX: 0, offZ: 0, cur: 0, idle: 0, wait: false, ko: -1, chase: 0, swing: 0, scale: heightScale(this.looks[i]!) * (1 + (this.rng() * 2 - 1) * K.heightVar), chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
       });
       return;
@@ -338,8 +338,8 @@ export class Crowd implements System {
     } else if (d < C.reach) {
       s.swing = P.sec; s.move = Math.floor(this.rng() * P.moves.length); s.chase = P.sec;
     } else {
-      const step = C.speed * dt, x = s.x + Math.sin(yaw) * step, z = s.z + Math.cos(yaw) * step;
-      if (this.walkable(x + s.offX, z + s.offZ, this.floorAt(x + s.offX, z + s.offZ))) { s.x = x; s.z = z; s.moving = C.speed; }
+      const step = s.run * dt, x = s.x + Math.sin(yaw) * step, z = s.z + Math.cos(yaw) * step;
+      if (this.walkable(x + s.offX, z + s.offZ, this.floorAt(x + s.offX, z + s.offZ))) { s.x = x; s.z = z; s.moving = s.run; }
     }
     s.phase = advancePhase(s.phase, s.moving, dt, strideLen(s.moving, s.style.stride));
     if (s.chase <= 0) { // done: back to the closest stretch of sidewalk

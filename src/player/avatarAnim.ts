@@ -126,7 +126,10 @@ export function ankleAt(u: number, duty: number, e: number, lift: number, runT: 
   }
   const t = (u - duty) / (1 - duty);
   const f = -e - back + 2 * e * smoothstep01(t ** (1 + G.kickDelay * runT)); // a runner's heel kicks up behind before the knee drives through
-  return rockFoot(f, lift * Math.sin(Math.PI * t ** (1 - G.kickEarly * runT)), -off + (strike + off) * smoothstep01(t) + extraPitch);
+  const arc = Math.sin(Math.PI * t ** (1 - G.kickEarly * runT));
+  const a = rockFoot(f, lift * arc, -off + (strike + off) * smoothstep01(t) + extraPitch);
+  // The shoe hangs from the kicked-up shin instead of staying level; only the shoe turns, the ankle path is unchanged.
+  return { ...a, pitch: a.pitch - G.swingPoint * lerp(G.swingPointWalk, 1, runT) * roll * arc };
 }
 
 const LEG_MAX = (B.thigh + B.shin) * G.reach;
