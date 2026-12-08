@@ -76,7 +76,7 @@ export class PlayerAudio implements System {
     src.connect(g).connect(this.master); src.start();
   }
 
-  /** Synthesized so there is no asset to credit: a slap is a sharp burst of bright noise, a thud a falling low tone with a dull knock. */
+  /** Synthesized so there is no asset to credit: a slap is a sharp burst of bright noise, a punch a crack over a falling thump. */
   private bop(slap: boolean): void {
     const ctx = this.ctx;
     if (!ctx) return;
@@ -87,6 +87,9 @@ export class PlayerAudio implements System {
     noise.buffer = buf; filter.type = slap ? "highpass" : "lowpass"; filter.frequency.value = B.cutoff; g.gain.value = B.gain;
     noise.connect(filter).connect(g).connect(this.master); noise.start(t);
     if (slap) return;
+    const crack = ctx.createBufferSource(), band = ctx.createBiquadFilter(), cg = ctx.createGain();
+    crack.buffer = buf; band.type = "bandpass"; band.frequency.value = K.thud.crackHz; cg.gain.value = K.thud.crackGain;
+    crack.connect(band).connect(cg).connect(this.master); crack.start(t); crack.stop(t + K.thud.crackSec);
     const tone = ctx.createOscillator(), tg = ctx.createGain();
     tone.frequency.setValueAtTime(K.thud.from, t); tone.frequency.exponentialRampToValueAtTime(K.thud.to, t + B.sec);
     tg.gain.setValueAtTime(B.gain, t); tg.gain.exponentialRampToValueAtTime(0.001, t + B.sec);

@@ -510,7 +510,8 @@ export const CONFIG = {
   },
   features: { soloModes: false }, // speedrun (T), squirrel hunt (G) and snowballs (H): code kept, switched off for players for now
   audio: {
-    slap: { sec: 0.12, cutoff: 1800, gain: 1.2 }, thud: { sec: 0.22, cutoff: 500, gain: 1.1, from: 140, to: 45 },
+    slap: { sec: 0.12, cutoff: 1800, gain: 1.2 }, // The punch stays above what laptop speakers drop: a mid crack over a falling thump.
+    thud: { sec: 0.22, cutoff: 900, gain: 1.6, from: 260, to: 70, crackHz: 2200, crackSec: 0.05, crackGain: 1.4 },
     birds: 0.4, wind: 0.3,
     step: { walkLen: 0.8, runLen: 1.3, runSpeed: 3.6, gain: 0.25, runGain: 0.4, hardEdge: 0.4 }, // meters per footfall, speed that counts as running, extra meters past a path's half width that still counts as paved
     rustle: { range: 16, gain: 0.6, minGapSec: 0.9, maxGapSec: 2.4 }, // meters from a trunk where leaves are heard, and the random pause between rustles
