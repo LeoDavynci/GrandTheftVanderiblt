@@ -223,6 +223,7 @@ function pathMesh(scene: Scene, name: string, d: MeshData, mat: StandardMaterial
   vd.applyToMesh(mesh);
   mesh.material = mat;
   mesh.checkCollisions = false;
+  mesh.freezeWorldMatrix();
   mesh.isPickable = false;
   return mesh;
 }

@@ -50,3 +50,12 @@ export function bucketInstances(
   }
   return out.counts;
 }
+
+/** Turn the first count instances about +y so their local z axis points at the camera. Scale and position are kept. */
+export function faceCamera(matrices: Float32Array, count: number, cam: Vec3): void {
+  for (let i = 0; i < count; i++) {
+    const o = i * 16, x = matrices[o + 12]!, y = matrices[o + 13]!, z = matrices[o + 14]!;
+    const sx = Math.hypot(matrices[o]!, matrices[o + 2]!), sz = Math.hypot(matrices[o + 8]!, matrices[o + 10]!);
+    writeMatrix(matrices, i, x, y, z, Math.atan2(cam.x - x, cam.z - z), sx, matrices[o + 5]!, sz);
+  }
+}

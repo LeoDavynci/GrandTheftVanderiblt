@@ -3,7 +3,7 @@ import { isShadowCaster, isShadowReceiver } from "../../src/systems/shadowRules"
 
 describe("shadow rules", () => {
   it("casts from tree proxies, buildings, near props", () => {
-    for (const n of ["buildings_0_0", "treeShadow_treeL0_12", "treeShadow_treeL1_13", "benchL0_1", "street_post_0", "street_rack_0", "lamp_sidewalk_0"]) expect(isShadowCaster(n), n).toBe(true);
+    for (const n of ["buildingShadow_0_0", "treeShadow_treeL0_12", "treeShadow_treeL1_13", "benchL0_1", "street_post_0", "street_rack_0", "lamp_sidewalk_0"]) expect(isShadowCaster(n), n).toBe(true);
   });
   it("skips far LODs and ground", () => {
     for (const n of ["treeL0_12", "treeL1_13", "treeL2_4", "coniferL1_3", "coniferL2_1", "street_rack_1", "lamp_sidewalk_1", "0_0_terrain", "paths_0_0", "avatarTorsoMesh", "avatarLegMesh", "playerBlob"]) expect(isShadowCaster(n), n).toBe(false);
@@ -19,7 +19,9 @@ describe("shadow rules", () => {
   });
   it("keeps draw-only roof detail out of the shadow map but lets it receive", () => {
     expect(isShadowCaster("buildings_-3_-1_roofdetail")).toBe(false);
-    expect(isShadowCaster("buildings_-3_-1_roof")).toBe(true);
+    expect(isShadowCaster("buildings_-3_-1_roof")).toBe(false); // cast by the merged proxy instead
+    expect(isShadowReceiver("buildings_-3_-1_roof")).toBe(true);
+    expect(isShadowReceiver("buildingShadow_-3_-1")).toBe(false);
     expect(isShadowReceiver("buildings_-3_-1_roofdetail")).toBe(true);
   });
 });

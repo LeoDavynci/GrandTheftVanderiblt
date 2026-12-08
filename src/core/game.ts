@@ -15,12 +15,15 @@ export class Game {
   readonly events = new EventBus();
   private systems: System[] = [];
   paused = false;
+  /** Total ms per system since last reset. Only filled while the F3 overlay is open. */
+  profile: Record<string, number> | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     // shortcut: WebGL2 only, swap to WebGPUEngine with fallback in Phase 2 after the perf baseline.
     // Opaque canvas: foliage writes its leaf marker into alpha, which made copied frames (title cross fade) flash bright.
     this.engine = new Engine(canvas, true, { stencil: true, alpha: false });
     this.scene = new Scene(this.engine);
+    this.scene.skipPointerMovePicking = true; // nothing reacts to hover, and looking around would raycast on every mouse move
     window.addEventListener("resize", () => this.engine.resize());
     this.events.on("pauseChanged", ({ paused }) => { this.paused = paused; });
   }
@@ -54,7 +57,15 @@ export class Game {
   start(): void {
     this.engine.runRenderLoop(() => {
       const dt = Math.min(this.engine.getDeltaTime() / 1000, 0.1); // clamp so tab switches do not teleport
-      for (const s of this.systems) if (!this.paused || s.runWhenPaused) s.update(dt);
+      for (const s of this.systems) {
+        if (this.paused && !s.runWhenPaused) continue;
+        if (!this.profile) { s.update(dt); continue; }
+        const t0 = performance.now();
+        s.update(dt);
+        // shortcut: class names are minified in production builds, add a name field if profiling those matters.
+        const name = s.constructor.name === "Object" ? "other systems" : s.constructor.name;
+        this.profile[name] = (this.profile[name] ?? 0) + performance.now() - t0;
+      }
       this.scene.render();
     });
   }

@@ -176,6 +176,19 @@ function toMesh(name: string, d: MeshData, scene: Scene): Mesh {
   return m;
 }
 
+/** All of a chunk's shadow casting geometry as one draw call. Normals stay for the shadow normal bias. */
+export function mergeShadowData(parts: readonly Pick<MeshData, "positions" | "normals" | "indices">[]): { positions: number[]; normals: number[]; indices: number[] } {
+  const out = { positions: [] as number[], normals: [] as number[], indices: [] as number[] };
+  for (const p of parts) {
+    const base = out.positions.length / 3;
+    // Plain loops: spreading a whole chunk into push() overflows the call stack.
+    for (const v of p.positions) out.positions.push(v);
+    for (const v of p.normals) out.normals.push(v);
+    for (const i of p.indices) out.indices.push(base + i);
+  }
+  return out;
+}
+
 // One mesh per chunk per facade kind, plus one roof mesh. Walls carry a tiled window texture, roofs use vertex colors.
 // Fetches buildings.json once, hands the full list to onData, and returns a streamed layer. Null if the file is missing.
 export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onData?: (b: BuildingJson[]) => void,
@@ -263,6 +276,15 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         accent.isPickable = false;
         made.push(accent);
       }
+      const casters = mergeShadowData([...[...walls.values()].map((w) => w.data), roofs, ...(roofs.accent ? [roofs.accent] : [])]);
+      if (casters.indices.length) {
+        const proxy = new Mesh(`buildingShadow_${cx}_${cz}`, scene);
+        Object.assign(new VertexData(), casters).applyToMesh(proxy);
+        proxy.layerMask = 0; // Only the explicit shadow render list can see this mesh.
+        proxy.isPickable = false;
+        made.push(proxy);
+      }
+      for (const m of made) m.freezeWorldMatrix(); // static: skip the per-frame transform update
       meshes.set(k, made);
       onEntrances?.(k, entrances);
   }

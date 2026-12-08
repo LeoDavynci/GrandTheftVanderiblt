@@ -328,6 +328,23 @@ function trunkMesh(scene: Scene, height: number, tessellation: number): Mesh {
   return mesh;
 }
 
+/** A flat jagged disc standing where the crown is, turned to the camera each refill. Normals point up so it is lit like a canopy top. */
+function blobMesh(scene: Scene, name: string, mat: StandardMaterial, volume: CrownVolume, radius: number, leaf: Rgb, seed: number): Mesh {
+  const n = CONFIG.props.treeBlobSides, cy = volume.center[1];
+  const positions = [0, cy, 0], indices: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, r = 0.8 + 0.3 * hash(seed + i * 7);
+    positions.push(Math.cos(a) * radius * r, cy + Math.sin(a) * (1 - cy) * r, 0);
+    const j = 1 + ((i + 1) % n);
+    indices.push(0, i + 1, j, 0, j, i + 1); // both windings, so culling never hides it
+  }
+  const mesh = new Mesh(name, scene);
+  Object.assign(new VertexData(), { positions, indices, normals: Array.from({ length: n + 1 }, () => [0, 1, 0]).flat(), uvs: new Array((n + 1) * 2).fill(0.5) }).applyToMesh(mesh); // the foliage shader reads uv
+  paint(mesh, leaf, CONFIG.foliage.staticLeafAlpha);
+  mesh.material = mat;
+  return mesh;
+}
+
 export function treeLevels(scene: Scene, mat: StandardMaterial, variant: Variant = "green", tag = "", shapeIdx = 0): Mesh[] {
   const T = CONFIG.trees, K = T.clumps;
   const raw = T.shapes[shapeIdx]!, W = T.crownWide, H = T.crownTall;
@@ -351,6 +368,7 @@ export function treeLevels(scene: Scene, mat: StandardMaterial, variant: Variant
     merged([...branchedTrunk(scene, shape), near], "treeL0_" + tag, mat, near),
     merged([...branchedTrunk(scene, shape, false), mid], "treeL1_" + tag, mat, mid),
     merged([paint(trunkMesh(scene, trunkHeight, T.proxy.farTrunkSides), TRUNK), far], "treeL2_" + tag, mat, far),
+    blobMesh(scene, "treeL3_" + tag, mat, volume, Math.max(...shape.lobes.map(([x, , z, r]) => Math.hypot(x, z) + r)), leaf, seed),
   ];
 }
 
@@ -487,14 +505,15 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     if (!list.length) continue;
     const { matrices, colors } = treeInstances(list, heightAt, species, variant);
     const levels = species === "conifer" ? coniferLevels(scene, mat) : treeLevels(scene, mat, variant, variant === "green" ? "g" + si : variant + "_" + si, si);
-    const shadowLevels = shadowsOn ? levels.slice(0, -1).map((level) => {
-      const proxy = levels.at(-1)!.clone(`treeShadow_${level.name}`);
+    const shadowLevels = shadowsOn ? levels.slice(0, 2).map((level) => {
+      const proxy = levels[2]!.clone(`treeShadow_${level.name}`);
       proxy.makeGeometryUnique(); // Thin-instance buffers belong to the geometry and each LOD has its own instances.
       proxy.material = benchMat;
       proxy.layerMask = 0; // Only the explicit shadow render list can see this mesh.
       return proxy;
     }) : [];
-    sets.push(new InstanceSet(scene, levels, matrices, colors, opts, shadowLevels));
+    sets.push(new InstanceSet(scene, levels, matrices, colors,
+      { ...opts, farDist: [...opts.farDist, p.treeBlobFar * lodMul].slice(0, levels.length), billboardLast: species === "broad" }, shadowLevels));
   }
   if (data.benches.length) {
     const m = new Float32Array(data.benches.length * 16), c = new Float32Array(data.benches.length * 4).fill(1);

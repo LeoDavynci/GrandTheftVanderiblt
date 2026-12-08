@@ -33,3 +33,10 @@ export function formatDebug(s: DebugStats): string[] {
     `chunk ${chunkName(chunkOf({ x: s.x, z: s.z }))}`,
   ];
 }
+
+/** The n most expensive entries as [name, ms per frame], the rest summed into "other systems". */
+export function topCosts(totals: Record<string, number>, frames: number, n: number): [string, number][] {
+  const all = Object.entries(totals).filter(([k]) => k !== "other systems").sort((a, b) => b[1] - a[1]);
+  const rest = all.slice(n).reduce((sum, [, ms]) => sum + ms, totals["other systems"] ?? 0);
+  return [...all.slice(0, n), ["other systems", rest] as [string, number]].map(([k, ms]) => [k, ms / Math.max(1, frames)]);
+}
