@@ -116,6 +116,8 @@ export interface BuildingSpec {
   notes?: string;
   massing?: Massing;
   lidarMassing?: true;
+  groundWall?: string; // street-level storey, shared/facadeVariety.ts
+  bayWidth?: number;
 }
 
 interface FamilyDefault {
