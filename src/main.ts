@@ -72,7 +72,7 @@ const input = new Input(canvas);
 input.setEnabled(false);
 const walker = game.add(new Walker(scene, input, { x: PLAYER_SPAWN.x, y: 0, z: PLAYER_SPAWN.z }));
 walker.enabled = false;
-game.add(new DebugOverlay(game.engine, scene, input, game.events, {
+game.add(new DebugOverlay(game, input, {
   chunks: () => streamer?.loadedCount ?? 0,
   position: () => ({ x: walker.body.position.x, y: walker.body.position.y - CONFIG.student.height / 2, z: walker.body.position.z }),
 }));

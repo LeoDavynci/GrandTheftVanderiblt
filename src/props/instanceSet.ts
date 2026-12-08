@@ -1,8 +1,8 @@
 import type { Mesh, Scene } from "@babylonjs/core";
 import type { System } from "../core/game";
-import { allocBuckets, bucketInstances, type Buckets } from "./instanceLod";
+import { allocBuckets, bucketInstances, faceCamera, type Buckets } from "./instanceLod";
 
-export interface InstanceSetOptions { farDist: readonly number[]; nearRadius: number; cosHalf: number; refillSec: number }
+export interface InstanceSetOptions { farDist: readonly number[]; nearRadius: number; cosHalf: number; refillSec: number; billboardLast?: boolean }
 
 /** Owns one mesh per LOD level (levels[0] is the most detailed) and re-buckets all instances a few times a second. */
 export class InstanceSet implements System {
@@ -40,6 +40,8 @@ export class InstanceSet implements System {
     const p = cam.globalPosition, f = cam.getForwardRay(1).direction;
     const o = this.opts, b = this.buckets;
     bucketInstances(this.matrices, this.colors, p, f, o.farDist, o.nearRadius, o.cosHalf, b);
+    const last = this.levels.length - 1;
+    if (o.billboardLast) faceCamera(b.matrices[last]!, b.counts[last]!, p);
     this.levels.forEach((m, k) => {
       this.uploadLevel(m, k);
       m.thinInstancePartialBufferUpdate("color", b.colors[k]!.subarray(0, b.counts[k]! * 4), 0);

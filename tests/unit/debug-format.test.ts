@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateTextureBytes, formatDebug } from "../../src/ui/debugFormat";
+import { estimateTextureBytes, formatDebug, topCosts } from "../../src/ui/debugFormat";
 
 const base = { fps: 59.6, frameMs: 16.78, drawCalls: 120, triangles: 1234567, textureBytes: 0, npcs: null, chunks: null, x: 0, y: 1.2, z: -30 };
 
@@ -14,6 +14,9 @@ describe("debug overlay format", () => {
     const text = formatDebug(base).join("\n");
     expect(text).toContain("npcs n/a");
     expect(text).toContain("chunks n/a");
+  });
+  it("ranks system costs per frame and folds the rest together", () => {
+    expect(topCosts({ A: 2, B: 8, C: 4, "other systems": 2 }, 2, 2)).toEqual([["B", 4], ["C", 2], ["other systems", 2]]);
   });
   it("estimates texture memory with mips", () => {
     expect(estimateTextureBytes([{ width: 1024, height: 1024 }])).toBe(Math.round(1024 * 1024 * 4 * (4 / 3)));
