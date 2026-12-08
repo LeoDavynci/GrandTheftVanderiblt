@@ -610,13 +610,14 @@ export const CONFIG = {
     spawnStep: 1.2, // how far inside the front door you stand on arrival
     stairTreadColorTop: [0.33, 0.34, 0.32, 1] as const,
     windowFrame: 0.06,
+    transomAt: 0.42, // fraction of a window's height where the horizontal bar sits, as on the exterior sashes
     windowGlassThickness: 0.03,
     doorHeaderTrim: 0.06,
     baseboard: 0.1,
     guardCap: 0.06,
     colors: {
       wall: [0.9, 0.89, 0.84, 1], ceiling: [0.94, 0.93, 0.9, 1], floorWood: [0.62, 0.38, 0.2, 1], floorTile: [0.78, 0.79, 0.77, 1],
-      oak: [0.69, 0.43, 0.17, 1], baseboard: [0.32, 0.2, 0.12, 1], carpet: [0.33, 0.34, 0.32, 1], frame: [0.18, 0.14, 0.11, 1],
+      oak: [0.69, 0.43, 0.17, 1], baseboard: [0.32, 0.2, 0.12, 1], carpet: [0.33, 0.34, 0.32, 1], frame: [0.1, 0.1, 0.11, 1], glass: [0.3, 0.36, 0.42, 1],
       exitDoor: [0.93, 0.93, 0.9, 1], metal: [0.1, 0.1, 0.11, 1], mattress: [0.1, 0.14, 0.3, 1], wood: [0.74, 0.5, 0.25, 1],
       woodDark: [0.55, 0.35, 0.16, 1], deskTop: [0.46, 0.56, 0.64, 1], chair: [0.38, 0.42, 0.48, 1], sofa: [0.45, 0.48, 0.52, 1],
       armchair: [0.15, 0.17, 0.2, 1], tv: [0.05, 0.05, 0.06, 1], fridge: [0.92, 0.92, 0.9, 1], counter: [0.8, 0.76, 0.68, 1],
