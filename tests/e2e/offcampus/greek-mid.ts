@@ -15,13 +15,19 @@ const look = (house: keyof typeof HOUSES, angle: string, heading: number, dist: 
   const h = heading * Math.PI / 180;
   return { name: `fit-greek-mid-${house}-${angle}`, pos: [c.x - dist * Math.sin(h), y, c.z - dist * Math.cos(h)], target: [c.x, aim, c.z] };
 };
+// Street View 2017 pano on the old street, same spot and heading as the sv2017 references.
+const pano = (angle: string, heading: number, aim = 4, reach = 20): View => {
+  const { x, z } = toLocal({ lat: 36.1464074, lon: -86.8065409 });
+  const h = heading * Math.PI / 180;
+  return { name: `fit-greek-mid-${angle}`, pos: [x, 2.5, z], target: [x + reach * Math.sin(h), aim, z + reach * Math.cos(h)] };
+};
 const mid = toLocal({ lat: 36.14638, lon: -86.80654 });
 
 export const GREEK_MID_VIEWS: View[] = [
-  look("pibetaphi", "front", 330, 26),
+  pano("pibetaphi-front", 330),
   look("pibetaphi", "ne", 220, 30),
   look("sigmanu", "front", 330, 28),
-  look("sigmanu", "east", 275, 30),
+  pano("sigmanu-east", 275, 3),
   look("zta", "nw", 130, 30),
   look("zta", "south", 330, 32),
   look("nphc", "west", 105, 32),

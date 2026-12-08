@@ -20,9 +20,9 @@ const glazedDoor = (u: number, w: number, width: number, height: number, extra: 
 const PI_BETA_PHI = house({
   levels: 2, floorHeight: 4.6,
   massing: {
-    grid: 59.3,
+    grid: 59.3, baseH: 0.5, // low stone water table, brick above (default plinth is 3 m)
     volumes: [
-      { u: [-393.9, -378.6], w: [-39.8, -20.7], eave: 9.9, roof: "flat", roofColor: "membrane", parapet: true },
+      { u: [-393.9, -378.6], w: [-39.8, -20.7], eave: 9.9, roof: "flat", roofColor: "membrane" },
       { u: [-390.9, -384.3], w: [-44.6, -39.8], eave: 9.9, roof: "flat", roofColor: "membrane" },
     ],
     porticos: [{ u: -384.4, w: -20.7, axis: "w", width: 8.4, depth: 2.8, base: 0.45, eave: 9.5, ridge: 0, columns: 6, cornice: true }],
@@ -42,7 +42,7 @@ const SN_FACE = -21.5;
 const SIGMA_NU = house({
   levels: 2, floorHeight: 3.3,
   massing: {
-    grid: 58.8,
+    grid: 58.8, baseH: 0.5, // low stone water table, brick above (default plinth is 3 m)
     volumes: [
       { u: [-424.6, -418.2], w: [-46.9, -23.5], eave: 6.8, roof: "flat", roofColor: "slate" },
       { u: [-418.2, -406.2], w: [-46.9, SN_FACE], eave: 6.8, roof: "flat", roofColor: "slate" },
@@ -75,13 +75,14 @@ const ZTA_SOUTH = 53.9;
 const ZETA_TAU_ALPHA = house({
   levels: 2, floorHeight: 3.6,
   massing: {
-    grid: 59.5,
+    grid: 59.5, baseH: 0.5, // low stone water table, brick above (default plinth is 3 m)
     volumes: [
       { u: [-392.0, -381.7], w: [ZTA_FRONT, 48.0], eave: 7.2, roof: "gable", ridge: 2.6, ridgeAlong: "w", roofColor: "slate" },
-      { u: [-399.6, -392.9], w: [20.4, 28.3], chamfer: 2.0, eave: 7.2, roof: "hip", ridge: 2.2, roofColor: "slate" }, // octagonal bay
+      { u: [-399.6, -392.9], w: [20.4, 28.3], chamfer: 2.0, eave: 7.2, roof: "flat", roofColor: "slate" }, // octagonal bay
+      { u: [-398.9, -393.6], w: [21.1, 27.6], y0: 7.2, eave: 7.3, roof: "hip", ridge: 2.1, roofColor: "slate" }, // its roof, square hip as a stand-in for the eight-sided one
       { u: [-396.4, -392.0], w: [25.5, 31.2], eave: 7.0, roof: "flat", roofColor: "slate" },
       { u: [-396.8, -392.0], w: [39.1, 46.6], eave: 7.0, roof: "gable", ridge: 1.8, ridgeAlong: "u", roofColor: "slate" },
-      { u: [-396.1, -381.8], w: [46.6, ZTA_SOUTH], eave: 4.2, roof: "flat", roofColor: "membrane", parapet: true },
+      { u: [-396.1, -381.8], w: [46.6, ZTA_SOUTH], eave: 4.2, roof: "flat", roofColor: "membrane" },
     ],
     porticos: [{ u: -388.0, w: ZTA_FRONT, axis: "w", flip: true, width: 7.6, depth: 2.0, base: 0, eave: 3.9, ridge: 0, columns: 4, cornice: true }],
     slabs: [
@@ -90,8 +91,9 @@ const ZETA_TAU_ALPHA = house({
       { u: [-384.35, -384.2], w: [20.5, ZTA_FRONT], y0: 3.9, h: 0.95, tone: "white" },
     ],
     featureWindows: [
-      ...[-393.6, -390.6, -387.6, -384.6].map((u): FeatureWindow => ({ u, w: ZTA_SOUTH, y: 0.5, width: 1.7, height: 2.6, arch: 0.85, axis: "w" })),
+      ...[-393.6, -390.6, -387.6, -384.6].map((u): FeatureWindow => ({ u, w: ZTA_SOUTH, y: 0.5, width: 1.7, height: 2.6, arch: 0.45, axis: "w" })), // flat rise: feature arches are drawn pointed, the real ones are round
       { u: -386.9, w: 48.0, y: 7.6, width: 0.8, height: 0.9, axis: "w" }, // small window in the south gable
+      { u: -386.9, w: ZTA_FRONT, y: 7.6, width: 1.0, height: 1.0, axis: "w", flip: true, round: true }, // round window in the front gable
     ],
     doors: [glazedDoor(-388.0, ZTA_FRONT, 1.8, 2.5, { flip: true })],
   },
@@ -104,7 +106,7 @@ const NPHC_FRONT = -376.0;
 const NPHC = house({
   levels: 3, floorHeight: 3.9,
   massing: {
-    grid: 58.9,
+    grid: 58.9, baseH: 0.5, // low stone water table, brick above (default plinth is 3 m)
     volumes: [
       { u: [NPHC_FRONT, -360.5], w: [15.2, 38.1], eave: 11.7, roof: "hip", ridge: 2.8, ridgeAlong: "w", roofColor: "slate" },
       { u: [-369.0, -360.5], w: [38.1, 48.3], eave: 11.2, roof: "gable", ridge: 1.6, ridgeAlong: "w", roofColor: "slate" },
