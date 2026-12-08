@@ -357,7 +357,8 @@ function addFittedPortico(mesh: MeshData, grid: number, portico: Portico, baseY:
     }
   }
   if (portico.ridge > 0) addSeamGableRoof(mesh, { cx, cz, ax: nx, az: nz, half: portico.depth / 2,
-    halfAcross: portico.width / 2, rectangularity: 1 }, top, portico.ridge, M.tones[portico.roofColor ?? "teal"], false, true);
+    halfAcross: portico.width / 2, rectangularity: 1 }, top, portico.ridge, M.tones[portico.roofColor ?? "teal"], false, true,
+    false, 0, M.tones.patio, undefined, portico.gableTone && M.tones[portico.gableTone]);
   if (portico.oculus) {
     const fan = portico.oculus === "fan";
     const span = fan ? k.oculus.fanWidth : k.oculus.radius;
