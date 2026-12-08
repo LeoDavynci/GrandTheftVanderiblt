@@ -14,11 +14,12 @@ import { buildEbiInterior } from "../world/ebiInterior";
 import { buildKirklandInterior } from "../world/kirklandInterior";
 import type { InteriorBuild, InteriorElevator, InteriorStorey } from "../world/interiorParts";
 import { buildKissamInterior } from "../world/kissamInterior";
+import { buildMayfieldInterior } from "../world/mayfieldInterior";
 
 const E = CONFIG.entrances;
 const I = CONFIG.ebiInterior;
 
-interface InteriorSource { name: string; elevation: number; build: () => InteriorBuild; lightColor: readonly [number, number, number] }
+interface InteriorSource { name: string; elevation: number; build: (door: BuildingEntrance) => InteriorBuild; lightColor: readonly [number, number, number] }
 
 /** Buildings with a fitted interior, keyed by building id. Every other door opens the generic lobby. */
 const INTERIORS: Record<string, InteriorSource> = {
@@ -31,6 +32,9 @@ const INTERIORS: Record<string, InteriorSource> = {
   },
 };
 INTERIORS[CONFIG.kirklandInterior.buildingId] = { name: "kirklandInterior", elevation: CONFIG.kirklandInterior.elevation, build: buildKirklandInterior, lightColor: [1.0, 0.93, 0.8] };
+for (const id of CONFIG.mayfieldInterior.blocks) {
+  INTERIORS[id] = { name: "mayfieldInterior", elevation: CONFIG.mayfieldInterior.elevation, build: buildMayfieldInterior, lightColor: CONFIG.mayfieldInterior.lightColor };
+}
 type Position = Pick<BuildingEntrance, "x" | "y" | "z">;
 
 interface Lobby {
@@ -242,7 +246,7 @@ export class BuildingAccess implements System {
   }
 
   private enterFitted(source: InteriorSource, door: BuildingEntrance, approach: Position): void {
-    const built = source.build();
+    const built = source.build(door);
     const y = source.elevation;
     const parts = [{ id: "", ...built }, ...(built.storeys ?? [])];
     const partMeshes = parts.map((part) => [
