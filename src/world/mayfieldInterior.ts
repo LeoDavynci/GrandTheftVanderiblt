@@ -163,15 +163,21 @@ class LodgeBuilder {
     const { foot, top, across, risers } = STAIR;
     const rise = LODGE.storey / risers, treads = risers - 1, run = (foot - top) / treads;
     const [b0, b1] = across;
+    // Where the flight is high enough, the space under it is open: you walk from the front door under the stair to the hall.
+    // Those treads become thin slabs. The first one that clears a standing player is where the opening starts.
+    const slabFrom = Array.from({ length: treads }, (_, i) => i).find((i) => rise * (i + 1) - M.stairSoffit >= M.stairClearance) ?? treads;
     for (let i = 0; i < treads; i++) {
-      this.box(this.one.detail, [foot - (i + 1) * run, foot - i * run], [b0, b1], 0, rise * (i + 1), C.carpet!);
+      const open = i >= slabFrom;
+      this.box(this.one.detail, [foot - (i + 1) * run, foot - i * run], [b0, b1], open ? rise * (i + 1) - M.stairSoffit : 0, open ? M.stairSoffit : rise * (i + 1), C.carpet!);
     }
+    const underFrom = foot - slabFrom * run; // east edge of the opening along a
     // The invisible ramp the walker climbs, from the bottom tread to the level 2 hall.
     const g = (a: number, b: number): { u: number; w: number } => lodgeToGrid(a, b, this.mirrored);
     const [bu0, bu1] = sorted(g(foot, b0).u, g(foot, b1).u);
     ramp(this.walk, { axis: "w" }, g(foot, b0).w, 0, g(top, b0).w, LODGE.storey, [bu0, bu1], [1, 1, 1, 1], M.grid);
     // South side: a wall up to the gallery guard. North side: balusters and a sloped oak handrail.
-    this.box(this.one.solid, [top, STAIR.foot + 0.05], [b0 - 0.1, b0], 0, LODGE.storey, C.wall!, true);
+    this.box(this.one.solid, [underFrom, STAIR.foot + 0.05], [b0 - 0.1, b0], 0, LODGE.storey, C.wall!, true);
+    this.box(this.one.solid, [top, underFrom], [b0 - 0.1, b0], M.stairClearance, LODGE.storey - M.stairClearance, C.wall!, true); // over the opening
     const post = 0.035, rail = 0.95;
     const posts = Math.round((foot - top) / 0.2);
     for (let k = 0; k <= posts; k++) {

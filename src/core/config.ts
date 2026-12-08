@@ -699,6 +699,8 @@ export const CONFIG = {
         [3.5, 5.0, 5.2, 6, 0.6], [0.6, 3.5, 5.2, 5, 0.6], [3.4, 3.5, 5.2, 5, 0.6], [3.7, 8.2, 4.8, 8, 0.8]],
     },
     spawnStep: 1.2, // how far inside the front door you stand on arrival
+    stairSoffit: 0.22, // thickness of the stair slab where it is open underneath, meters
+    stairClearance: 1.9, // headroom needed under the stair for the open passage, meters
     stairTreadColorTop: [0.33, 0.34, 0.32, 1] as const,
     windowFrame: 0.06,
     transomAt: 0.42, // fraction of a window's height where the horizontal bar sits, as on the exterior sashes
