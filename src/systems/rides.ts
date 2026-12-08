@@ -1,35 +1,52 @@
-import { Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
+import { Mesh, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
+import type { EventBus } from "../core/events";
 import type { Input } from "../core/input";
-import { merge, paint, vertexColorMaterial } from "../player/avatar";
+import { vertexColorMaterial } from "../player/avatar";
+import { buildCrankMeshes, buildRideMeshes } from "../world/vehicleMeshes";
+import { pedalAt } from "../player/rideFit";
 import { wheelSpin } from "../player/avatarAnim";
 import type { Walker } from "../player/walker";
+import type { Car, Traffic } from "./traffic";
+import type { Rack } from "../world/streetProps";
 
 const R = CONFIG.rides;
+const T = CONFIG.traffic;
 type Kind = "scooter" | "bike";
 
-interface Ride { kind: Kind; root: TransformNode; wheels: TransformNode[]; spin: number; x: number; z: number; y: number }
+interface Ride { kind: Kind; root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[]; spin: number; x: number; z: number; y: number }
 
-type RGB = readonly [number, number, number];
-const COLORS: Record<Kind, RGB> = { scooter: [0.1, 0.7, 0.45], bike: [0.85, 0.3, 0.15] };
-const TIRE: RGB = [0.08, 0.08, 0.09], SPOKE: RGB = [0.75, 0.75, 0.78], METAL: RGB = [0.3, 0.3, 0.33], SEAT: RGB = [0.1, 0.1, 0.12];
-
-// Parked scooters and bikes at racks. B calls your own bike to your side. E mounts the nearest one in range, E again dismounts beside it.
-// Each ride is 3 draw calls (frame plus two wheels) sharing one vertex-colored material.
-// shortcut: plain meshes, switch to thin instances if racks grow past about 50.
+// Parked scooters and bikes at racks, and hijacking cars from Traffic. B calls your own bike to your side. E mounts the nearest one in range, E again dismounts beside it.
+// Every ride is a hardware instance of one frame and one wheel mesh per kind: 4 draw calls however many are parked.
 export class Rides implements System {
   private rides: Ride[] = [];
   private current: Ride | null = null;
   private mine: Ride;
+  private car: Car | null = null;
+  private prompted = "";
+  private cranks: ReturnType<typeof buildCrankMeshes> | null = null;
+  private sources = new Map<Kind, { frame: Mesh; wheel: Mesh }>();
 
-  constructor(scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number) {
+  constructor(scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number, racks: readonly Rack[] = [], private traffic: Traffic | null = null,
+    free: (x: number, z: number, y: number) => boolean = () => true, private events: EventBus | null = null) {
     const mat = vertexColorMaterial(scene, "rides");
     for (const r of R.racks) {
       const x = origin.x + r.dx, z = origin.z + r.dz;
       this.rides.push({ ...this.build(scene, r.kind, mat), kind: r.kind, spin: 0, x, z, y: heightAt(x, z) });
     }
     for (const r of this.rides) this.place(r, 0);
+    racks.forEach((rack, i) => { // one ride beside each rack, alternating kinds
+      const kind: Kind = i % 2 ? "scooter" : "bike";
+      const spot = [R.rackOffset, -R.rackOffset]
+        .map((d) => ({ x: rack.x + Math.cos(rack.yaw) * d, z: rack.z - Math.sin(rack.yaw) * d }))
+        .find((q) => free(q.x, q.z, heightAt(q.x, q.z)));
+      if (!spot) return; // a tree or wall on both sides
+      const { x, z } = spot;
+      const ride = { ...this.build(scene, kind, mat), kind, spin: 0, x, z, y: rack.y ?? heightAt(x, z) };
+      this.place(ride, rack.yaw);
+      this.rides.push(ride);
+    });
     this.mine = { ...this.build(scene, "bike", mat), kind: "bike", spin: 0, x: 0, z: 0, y: 0 }; // your own bike, summoned with B
     this.mine.root.setEnabled(false);
     this.rides.push(this.mine);
@@ -44,44 +61,41 @@ export class Rides implements System {
   }
 
   /** Local +z is forward, origin at ground level under the rider. */
-  private build(scene: Scene, kind: Kind, mat: StandardMaterial): { root: TransformNode; wheels: TransformNode[] } {
+  private build(scene: Scene, kind: Kind, mat: StandardMaterial): { root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[] } {
+    let source = this.sources.get(kind);
+    if (!source) this.sources.set(kind, (source = buildRideMeshes(scene, kind, mat)));
+    const { frame, wheel } = source, M = CONFIG.rideModel[kind];
     const root = new TransformNode(kind, scene);
-    const col = COLORS[kind];
-    const box = (w: number, h: number, d: number, c: RGB, y: number, z: number) => paint(MeshBuilder.CreateBox("b", { width: w, height: h, depth: d }, scene), c, 0, y, z);
-    // A rod between two points in the (y, z) plane, cylinders point along y so tilt about x.
-    const rod = (y0: number, z0: number, y1: number, z1: number, rad: number, c: RGB) => {
-      const m = paint(MeshBuilder.CreateCylinder("r", { diameter: rad * 2, height: Math.hypot(y1 - y0, z1 - z0), tessellation: 6 }, scene), c, 0, (y0 + y1) / 2, (z0 + z1) / 2);
-      m.rotation.x = Math.atan2(z1 - z0, y1 - y0);
-      return m;
-    };
-    const parts: Mesh[] = [];
-    let wheelR: number, front: number, rear: number;
-    if (kind === "scooter") {
-      const M = CONFIG.rideModel.scooter;
-      wheelR = M.wheelR; front = M.frontZ; rear = M.rearZ;
-      parts.push(box(0.16, 0.04, front - rear - 0.1, col, M.deckY, (front + rear) / 2 - 0.05), rod(wheelR, front, M.barY, M.barZ, 0.02, METAL), box(0.5, 0.04, 0.04, METAL, M.barY, M.barZ), box(0.12, 0.02, 0.2, col, wheelR * 2 + 0.01, rear));
-    } else {
-      const M = CONFIG.rideModel.bike;
-      wheelR = M.wheelR; front = M.frontZ; rear = M.rearZ;
-      const bb: [number, number] = [0.3, -0.05], seat: [number, number] = [M.seatY - 0.05, M.seatZ], head: [number, number] = [M.barY - 0.1, M.barZ - 0.04];
-      parts.push(
-        rod(bb[0], bb[1], seat[0], seat[1], 0.022, col), rod(seat[0], seat[1], head[0], head[1], 0.022, col), rod(bb[0], bb[1], head[0], head[1], 0.025, col),
-        rod(bb[0], bb[1], wheelR, rear, 0.018, col), rod(seat[0], seat[1], wheelR, rear, 0.018, col), rod(wheelR, front, M.barY, M.barZ, 0.02, METAL),
-        box(0.16, 0.05, 0.26, SEAT, M.seatY, M.seatZ), box(0.55, 0.04, 0.04, METAL, M.barY, M.barZ), box(0.3, 0.03, 0.1, METAL, bb[0], bb[1]),
-      );
-    }
-    merge(parts, kind + "Frame", mat).parent = root;
-    const wheels = [front, rear].map((z) => {
+    frame.createInstance(kind).parent = root;
+    const wheels = [M.frontZ, M.rearZ].map((z) => {
       const n = new TransformNode("wheel", scene);
       n.parent = root;
-      n.position.set(0, wheelR, z);
-      const tire = paint(MeshBuilder.CreateCylinder("t", { diameter: wheelR * 2, height: 0.05, tessellation: 14 }, scene), TIRE);
-      const spokeA = box(0.07, wheelR * 1.7, 0.02, SPOKE, 0, 0), spokeB = box(0.07, 0.02, wheelR * 1.7, SPOKE, 0, 0);
-      tire.rotation.z = Math.PI / 2; // axle along x
-      merge([tire, spokeA, spokeB], "wheelMesh", mat).parent = n;
+      n.position.set(0, M.wheelR, z);
+      wheel.createInstance("wheel").parent = n;
       return n;
     });
-    return { root, wheels };
+    const pedals: TransformNode[] = []; // bikes only: cranks, right pedal, left pedal
+    if (kind === "bike") {
+      const { crank, pedal } = (this.cranks ??= buildCrankMeshes(scene, mat));
+      crank.isVisible = pedal.isVisible = false;
+      for (const source of [crank, pedal, pedal]) {
+        const m = source.createInstance(source.name);
+        m.parent = root;
+        pedals.push(m);
+      }
+      this.turnPedals(pedals, Math.PI / 3);
+    }
+    return { root, wheels, pedals };
+  }
+
+  private turnPedals([crank, right, left]: TransformNode[], angle: number): void {
+    if (!crank) return;
+    crank.position.set(0, CONFIG.rideModel.bike.bbY, CONFIG.rideModel.bike.bbZ);
+    crank.rotation.x = angle;
+    for (const [node, side] of [[right!, 1], [left!, -1]] as const) {
+      const q = pedalAt(angle, side);
+      node.position.set(q.x, q.y, q.z);
+    }
   }
 
   private place(r: Ride, yaw: number): void {
@@ -89,37 +103,89 @@ export class Rides implements System {
     r.root.rotation.y = yaw;
   }
 
-  update(): void {
+  private hijack(car: Car): void {
     const w = this.walker;
+    this.car = car;
+    this.traffic!.take(car);
+    w.placeAt(car.x, car.y, car.z, car.yaw);
+    w.mount(CONFIG.car);
+  }
+
+  get driving(): boolean { return this.car !== null; }
+
+  /** Someone at (x, z) drags the player out of the car, on their side of it. */
+  pullOut(x: number, z: number): void {
+    if (!this.car) return;
+    const p = this.walker.pose;
+    this.exitCar((x - p.x) * Math.cos(p.yaw) - (z - p.z) * Math.sin(p.yaw) > 0 ? 1 : -1);
+  }
+
+  /** Step out to the right (1) or left (-1), sliding along anything in the way. */
+  private exitCar(side: 1 | -1): void {
+    const w = this.walker, { yaw } = w.pose;
+    w.dismount();
+    this.traffic!.leave(this.car!);
+    this.car = null;
+    w.body.moveWithCollisions(new Vector3(Math.cos(yaw) * T.exitSide * side, 0, -Math.sin(yaw) * T.exitSide * side));
+  }
+
+  /** What E would do right now, shown like the door prompt. */
+  private offer(): string {
+    const w = this.walker, p = w.pose;
+    if (this.car || this.current || w.squirrel || w.indoors || w.flying || !w.enabled) return "";
+    const ride = this.nearestRide(p);
+    if (ride) return `Ride ${ride.kind}`;
+    const car = this.traffic?.nearest(p.x, p.z, T.enterRange);
+    return car ? (car.spot ? "Hijack car" : "Drive car") : "";
+  }
+
+  private nearestRide(p: { x: number; z: number }): Ride | null {
+    let best: Ride | null = null; let bestD: number = R.mountRange;
+    for (const r of this.rides) {
+      const d = Math.hypot(r.x - p.x, r.z - p.z);
+      if (d < bestD && r.root.isEnabled()) { best = r; bestD = d; }
+    }
+    return best;
+  }
+
+  update(): void {
+    const w = this.walker, text = this.offer();
+    if (text !== this.prompted) this.events?.emit("ridePrompt", { text: (this.prompted = text) });
+    if (this.car) this.traffic!.drive(this.car, w.pose);
     if (this.current) {
       const p = w.pose, c = this.current;
       c.spin = wheelSpin(c.spin, Math.hypot(p.x - c.x, p.z - c.z), CONFIG.rideModel[c.kind].wheelR);
       for (const wh of c.wheels) wh.rotation.x = c.spin;
       Object.assign(c, { x: p.x, y: p.y, z: p.z });
       this.place(c, p.yaw);
+      c.root.rotation.z = w.lean;
+      this.turnPedals(c.pedals, w.crank);
+      c.wheels[0]!.rotation.y = w.steer * R.steerAngle; // front wheel
     }
-    if (this.input.pressed("KeyB") && !w.indoors && !this.current && w.enabled) this.callBike();
-    if (!this.input.pressed("KeyE") || w.indoors || w.flying) return;
+    if (this.input.pressed("KeyB") && !w.squirrel && !w.indoors && !this.current && !this.car && w.enabled) this.callBike();
+    if (!this.input.pressed("KeyE") || w.squirrel || w.indoors || w.flying || !w.enabled) return;
+    if (this.car) return this.exitCar(-1); // out of the driver's side
     if (this.current) {
       // Step off to the right of the ride, then leave it where it stands.
       const p = w.pose;
       w.dismount();
+      this.current.root.rotation.z = 0; // parked rides stand straight
+      this.current.wheels[0]!.rotation.y = 0;
       w.body.position.x += Math.cos(p.yaw) * R.dismountSide;
       w.body.position.z -= Math.sin(p.yaw) * R.dismountSide;
       this.current = null;
       return;
     }
     const p = w.pose;
-    let best: Ride | null = null; let bestD: number = R.mountRange;
-    for (const r of this.rides) {
-      const d = Math.hypot(r.x - p.x, r.z - p.z);
-      if (d < bestD) { best = r; bestD = d; }
-    }
+    const best = this.nearestRide(p);
     if (best) {
       this.current = best;
       best.x = p.x; // so the first frame of riding does not spin the wheels by the walk to the ride
       best.z = p.z;
       w.mount(CONFIG[best.kind]);
+      return;
     }
+    const car = this.traffic?.nearest(p.x, p.z, T.enterRange);
+    if (car) this.hijack(car);
   }
 }

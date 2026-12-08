@@ -1,4 +1,4 @@
-import { CascadedShadowGenerator, Color3, DirectionalLight, DynamicTexture, HemisphericLight, Matrix, Mesh, MeshBuilder, RenderTargetTexture, type AbstractMesh, type Camera, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
+import { CascadedShadowGenerator, Color3, DirectionalLight, HemisphericLight, Matrix, Mesh, RenderTargetTexture, type AbstractMesh, type Camera, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { isShadowCaster, isShadowReceiver } from "./shadowRules";
@@ -17,7 +17,6 @@ export class Lighting implements System {
   private ambient: HemisphericLight;
   private shadows: ShadowGenerator;
   private cascaded = false;
-  private blob: Mesh;
   private shadowCache = {
     camera: null as Camera | null, view: Matrix.Zero(), projection: Matrix.Zero(), focus: Vector3.Zero(), light: Vector3.Zero(),
     dirty: true, refreshAt: 0, settleAt: 0, gameTime: -1,
@@ -59,7 +58,7 @@ export class Lighting implements System {
     sg.filteringQuality = ShadowGenerator.QUALITY_LOW; // The 1x1 PCF kernel keeps cast shadow edges crisp.
     sg.transparencyShadow = false;
     this.shadows = sg;
-    this.sun.shadowEnabled = shadowsOn; // off skips the whole shadow pass; the contact blob below still grounds the player
+    this.sun.shadowEnabled = shadowsOn; // off skips the whole shadow pass
 
     this.dome = new SkyDome(scene);
     scene.fogMode = Scene.FOGMODE_LINEAR;
@@ -69,7 +68,6 @@ export class Lighting implements System {
     // Merged meshes are renamed after creation, so read the name on the next frame.
     scene.onNewMeshAddedObservable.add((m) => scene.onBeforeRenderObservable.addOnce(() => { if (!m.isDisposed()) this.register(m); }));
     if (this.cascaded && shadowsOn) scene.onBeforeCameraRenderObservable.add((camera) => this.refreshCascades(camera));
-    this.blob = this.makeBlob();
     this.apply();
   }
 
@@ -114,33 +112,6 @@ export class Lighting implements System {
     cache.refreshAt = now + F.cacheSec;
     cache.dirty = false;
     map.resetRefreshCounter();
-  }
-
-  /** Soft dark disc under the player, a cheap contact shadow that the shadow map is too coarse to give. */
-  private makeBlob(): Mesh {
-    const tex = new DynamicTexture("blobTex", 64, this.scene, true);
-    const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
-    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, `rgba(0,0,0,${F.blobAlpha})`);
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 64, 64);
-    tex.hasAlpha = true;
-    tex.update(true);
-    const mat = new StandardMaterial("blobMat", this.scene);
-    mat.diffuseTexture = tex;
-    mat.useAlphaFromDiffuseTexture = true;
-    mat.disableLighting = true;
-    mat.emissiveColor = Color3.Black();
-    mat.specularColor = Color3.Black();
-    mat.backFaceCulling = false;
-    mat.zOffset = -2; // wins the depth fight with the ground
-    const m = MeshBuilder.CreateDisc("playerBlob", { radius: F.blobRadius, tessellation: 16 }, this.scene);
-    m.rotation.x = Math.PI / 2;
-    m.material = mat;
-    m.layerMask = CONFIG.render.sharedLayerMask;
-    m.isPickable = false;
-    return m;
   }
 
   /** Toggle between outdoor sky/sun/fog and isolated interior fill lighting. */
@@ -208,7 +179,6 @@ export class Lighting implements System {
   update(dt: number): void {
     // The shadow volume rides along with the player, snapped to a coarse grid so shadows do not crawl.
     const f = this.focus();
-    this.blob.position.set(f.x, f.y - CONFIG.student.height / 2 + 0.03, f.z);
     if (this.indoors) return;
     this.dome.setTime((this.elapsed += dt) % 100000); // wrapped so float precision holds in long sessions
     if (!this.cascaded) {

@@ -9,15 +9,19 @@ type Face = [axis: "u" | "w", flip: boolean, station: number, across: number];
 type Shed = [...Rect, axis: Face[0], flip: Face[1], low: number, high: number];
 type WindowBank = [...Face, sill: number];
 
-interface LodgeBlock {
+// Lodge numbers follow the order the bays are listed. Block C matches its plan (units 108 to 110 are lodges 8 to 10). The other blocks have no plan:
+// their doors sit on the bay end that faces the neighbouring lodges, or the free end, so those positions are estimates.
+/** One lodge front door on an end face of its living room bay. Grade is the terrain height at the door above the block base. */
+export interface LodgeEntry { lodge: number; face: Face; grade: number; approach: UV[] }
+
+export interface LodgeBlock {
   grid: number;
   origin: UV;
   top: number;
   bodies: Body[];
   sheds: Shed[];
   windows: WindowBank[];
-  entry: [...Face, grade: number];
-  approach: UV[];
+  entries: LodgeEntry[];
 }
 
 const DOOR_WIDTH = 1.05;
@@ -32,7 +36,7 @@ const COPING_HEIGHT = 0.11;
 const COPING_DEPTH = 0.045;
 const COPING_TOP_REVEAL = 0.008;
 
-function block({ grid, origin: [ou, ow], top, bodies, sheds, windows, entry, approach }: LodgeBlock): Massing {
+function block({ grid, origin: [ou, ow], top, bodies, sheds, windows, entries }: LodgeBlock): Massing {
   const bounds = ([u0, u1, w0, w1]: Rect): Pick<Volume, "u" | "w"> => ({ u: [u0 + ou, u1 + ou], w: [w0 + ow, w1 + ow] });
   const volumes: Volume[] = bodies.map(([u0, u1, w0, w1, eave = top]) => ({
     ...bounds([u0, u1, w0, w1]), eave, roof: "flat", bands: [], roofColor: "gravel",
@@ -83,49 +87,56 @@ function block({ grid, origin: [ou, ow], top, bodies, sheds, windows, entry, app
   }
 
   // The dark entry leaf remains under the projecting brick pier and concrete header.
-  const [axis, flip, station, across, grade] = entry;
-  const face: Face = [axis, flip, station, across];
-  const y = grade + ENTRY_PAVING_LIFT;
-  const door: FittedDoor = {
-    u: ou + (axis === "u" ? station : across), w: ow + (axis === "w" ? station : across), y,
-    width: DOOR_WIDTH, height: DOOR_HEIGHT, axis, flip, visual: false,
-  };
-  panel(face, y, DOOR_HEIGHT, DOOR_WIDTH, "iron", -0.025, 0.068);
-  panel(face, y + DOOR_HEIGHT, STOOP_WALL_BAND, DOOR_WIDTH + 0.3, "patio", -0.04, 0.44);
-  const overDoor = y + DOOR_HEIGHT + STOOP_WALL_BAND;
-  const shed = sheds.find(([u0, u1, w0, w1]) => (
-    axis === "u" ? (station === u0 || station === u1) && across > w0 && across < w1
-      : (station === w0 || station === w1) && across > u0 && across < u1
-  ));
-  if (shed) {
-    const [u0, u1, w0, w1, roofAxis, downhill, low, high] = shed;
-    const along = roofAxis === axis ? station : across;
-    const [start, end] = roofAxis === "u" ? [u0, u1] : [w0, w1];
-    const fraction = (along - start) / (end - start);
-    const eave = low + (high - low) * (downhill ? fraction : 1 - fraction);
-    volumes.push({ ...bounds(faceBounds(face, -0.04, DOOR_WIDTH + 0.3, 0.44)), y0: overDoor, eave, roof: "flat", roofColor: "slate", bands: [] });
-  }
-
+  const doors: FittedDoor[] = [];
   const pavements: Pavement[] = [];
-  for (let i = 1; i < approach.length; i++) {
-    const [u0, w0] = approach[i - 1]!, [u1, w1] = approach[i]!;
-    const length = Math.hypot(u1 - u0, w1 - w0);
-    const du = (u1 - u0) / length * ENTRY_WALK_HALF_WIDTH;
-    const dw = (w1 - w0) / length * ENTRY_WALK_HALF_WIDTH;
-    // The short extension keeps the paving continuous around each junction and at the path centerline.
-    pavements.push({ tone: "patio", points: [
-      [ou + u0 - dw - du * 0.35, ow + w0 + du - dw * 0.35],
-      [ou + u0 + dw - du * 0.35, ow + w0 - du - dw * 0.35],
-      [ou + u1 + dw + du * 0.35, ow + w1 - du + dw * 0.35],
-      [ou + u1 - dw + du * 0.35, ow + w1 + du + dw * 0.35],
-    ] });
+  for (const { lodge, face, grade, approach } of entries) {
+    const [axis, flip, station, across] = face;
+    const y = grade + ENTRY_PAVING_LIFT;
+    doors.push({
+      name: `Mayfield lodge ${lodge}`,
+      u: ou + (axis === "u" ? station : across), w: ow + (axis === "w" ? station : across), y,
+      width: DOOR_WIDTH, height: DOOR_HEIGHT, axis, flip, visual: false,
+    });
+    // A light casing, a wood leaf with a glass lite and a dark handle, so the entry reads as a door and not a dark hole.
+    panel(face, y, DOOR_HEIGHT + 0.07, DOOR_WIDTH + 0.16, "patio", -0.025, 0.05);
+    panel(face, y, DOOR_HEIGHT, DOOR_WIDTH, "door", -0.025, 0.068);
+    panel(face, y + 1.15, 0.7, 0.34, "glass", 0.04, 0.032);
+    panel([axis, flip, station, across + DOOR_WIDTH * 0.36] as Face, y + 1.0, 0.12, 0.05, "iron", 0.04, 0.05);
+    panel(face, y + DOOR_HEIGHT, STOOP_WALL_BAND, DOOR_WIDTH + 0.3, "patio", -0.04, 0.44);
+    const overDoor = y + DOOR_HEIGHT + STOOP_WALL_BAND;
+    const shed = sheds.find(([u0, u1, w0, w1]) => (
+      axis === "u" ? (station === u0 || station === u1) && across > w0 && across < w1
+        : (station === w0 || station === w1) && across > u0 && across < u1
+    ));
+    if (shed) {
+      const [u0, u1, w0, w1, roofAxis, downhill, low, high] = shed;
+      const along = roofAxis === axis ? station : across;
+      const [start, end] = roofAxis === "u" ? [u0, u1] : [w0, w1];
+      const fraction = (along - start) / (end - start);
+      const eave = low + (high - low) * (downhill ? fraction : 1 - fraction);
+      volumes.push({ ...bounds(faceBounds(face, -0.04, DOOR_WIDTH + 0.3, 0.44)), y0: overDoor, eave, roof: "flat", roofColor: "slate", bands: [] });
+    }
+    for (let i = 1; i < approach.length; i++) {
+      const [u0, w0] = approach[i - 1]!, [u1, w1] = approach[i]!;
+      const length = Math.hypot(u1 - u0, w1 - w0);
+      const du = (u1 - u0) / length * ENTRY_WALK_HALF_WIDTH;
+      const dw = (w1 - w0) / length * ENTRY_WALK_HALF_WIDTH;
+      // The short extension keeps the paving continuous around each junction and at the path centerline.
+      pavements.push({ tone: "patio", points: [
+        [ou + u0 - dw - du * 0.35, ow + w0 + du - dw * 0.35],
+        [ou + u0 + dw - du * 0.35, ow + w0 - du - dw * 0.35],
+        [ou + u1 + dw + du * 0.35, ow + w1 - du + dw * 0.35],
+        [ou + u1 - dw + du * 0.35, ow + w1 + du + dw * 0.35],
+      ] });
+    }
   }
-  return { grid, volumes, slabs, pavements, baseH: 0, doors: [door] };
+  return { grid, volumes, slabs, pavements, baseH: 0, doors };
 }
 
-export const MAYFIELD_FITS: Readonly<Record<string, Massing>> = {
+/** Hand-fitted outlines, sheds and doors of the five lodge blocks, keyed by OSM way. */
+export const MAYFIELD_BLOCKS: Readonly<Record<string, LodgeBlock>> = {
   // A, lodges 1-3, follows Morgan Circle on the west and the quad walk on the east.
-  "way/544413658": block({
+  "way/544413658": {
     grid: 3.54, origin: [-885, -270], top: 6.18,
     bodies: [
       [-19.5, -12, -7.8, -1.6], [-12, -9.15, -9.4, -1.6], [-9.15, -6.2, -9.4, 5.6],
@@ -144,11 +155,14 @@ export const MAYFIELD_FITS: Readonly<Record<string, Massing>> = {
       ["w", true, -4.6, -1, 1.04], ["w", true, -9.4, -9.6, 1.08], ["w", true, -7.8, -15.4, 1.08],
       ["u", true, -19.5, -4.7, 1.06], ["w", false, 5.6, -5.2, 1.05],
     ],
-    entry: ["u", true, -2.5, 8.6, 0.32],
-    approach: [[-2.56, 8.6], [-4.15, 8.6], [-4.15, 11.83]],
-  }),
+    entries: [
+      { lodge: 1, face: ["u", true, 10.9, -6.5], grade: 0.1, approach: [[10.84, -6.5], [9.5, -6.5]] },
+      { lodge: 2, face: ["u", true, -2.5, 8.6], grade: 0.32, approach: [[-2.56, 8.6], [-4.15, 8.6], [-4.15, 11.83]] },
+      { lodge: 3, face: ["u", true, -13.35, 0], grade: 0.26, approach: [[-13.41, 0], [-14.75, 0]] },
+    ],
+  },
   // B, lodges 4-7, turns inward along the west side of the main lawn.
-  "way/544413659": block({
+  "way/544413659": {
     grid: 4.92, origin: [-939, -264], top: 6.38,
     bodies: [
       [-26.6, -21.8, 2.4, 6.5], [-21.8, -17.65, 2.4, 7.7], [-17.65, -11.9, 0.1, 6.7],
@@ -167,11 +181,15 @@ export const MAYFIELD_FITS: Readonly<Record<string, Massing>> = {
       // The February 2025 west view shows the stacked pair in the recess north of the broad projection.
       ["u", false, 25.2, 4.75, 1.37], ["w", true, -4.7, 14.45, 1.31], ["u", true, -26.6, 4.45, 1.24],
     ],
-    entry: ["u", true, 5.7, 1.8, 0.61],
-    approach: [[5.64, 1.8], [4.05, 1.8], [3.67, 4.02]],
-  }),
+    entries: [
+      { lodge: 4, face: ["u", true, 16.65, 8.2], grade: 0.74, approach: [[16.59, 8.2], [15.25, 8.2]] },
+      { lodge: 5, face: ["u", true, 5.7, 1.8], grade: 0.61, approach: [[5.64, 1.8], [4.05, 1.8], [3.67, 4.02]] },
+      { lodge: 6, face: ["u", false, -2.35, 1.35], grade: 0.6, approach: [[-2.29, 1.35], [-0.95, 1.35]] },
+      { lodge: 7, face: ["u", false, -13.1, 8], grade: 0.36, approach: [[-13.04, 8], [-11.7, 8]] },
+    ],
+  },
   // C, lodges 8-10, faces north from the south perimeter.
-  "way/544413655": block({
+  "way/544413655": {
     grid: 7.25, origin: [-976, -193], top: 6.72,
     bodies: [
       [-7.7, 0.75, -21.6, -9.7], [-7.7, 0.6, -9.7, 3.2], [-4.6, 0.6, 3.2, 3.5],
@@ -187,11 +205,14 @@ export const MAYFIELD_FITS: Readonly<Record<string, Massing>> = {
       ["u", true, -7.7, -6.6, 1.42], ["u", true, -7.7, -0.75, 1.37], ["w", false, 18.2, 4.3, 1.18],
       ["u", false, 7.8, 5.8, 1.44], ["u", false, 7.8, 16.6, 1.48],
     ],
-    entry: ["w", true, -2.1, 1.9, 0.78],
-    approach: [[1.9, -2.16], [1.9, -3.75], [7.09, -5.91]],
-  }),
+    entries: [
+      { lodge: 8, face: ["w", false, -9.7, 2.4], grade: 0.72, approach: [[2.4, -9.64], [2.4, -8.3]] },
+      { lodge: 9, face: ["w", true, -2.1, 1.9], grade: 0.78, approach: [[1.9, -2.16], [1.9, -3.75], [7.09, -5.91]] },
+      { lodge: 10, face: ["w", true, 8.55, 9.2], grade: 0.91, approach: [[9.2, 8.49], [9.2, 7.15]] },
+    ],
+  },
   // D, lodges 11-13, bends around a small open court.
-  "way/544413656": block({
+  "way/544413656": {
     grid: 4.85, origin: [-956, -197], top: 5.98,
     bodies: [
       [-8.5, -5.4, -9.7, -4.6], [-5.4, 2.9, -11.9, -2], [2.9, 9.2, -11.9, -2.9],
@@ -207,11 +228,14 @@ export const MAYFIELD_FITS: Readonly<Record<string, Massing>> = {
       ["u", false, 13.7, 1.05, 0.94], ["w", true, -11.9, 6.25, 0.95], ["u", true, -8.5, -7.3, 0.97],
       ["u", true, -6.7, 5.1, 0.98], ["w", false, 11.4, 2.5, 0.96], ["w", true, -2, -1.75, 0.94],
     ],
-    entry: ["u", false, 9.5, 6.4, 0.02],
-    approach: [[9.56, 6.4], [11, 6.4], [12.17, 8.32]],
-  }),
+    entries: [
+      { lodge: 11, face: ["u", false, 2.75, -12.9], grade: 0.09, approach: [[2.81, -12.9], [4.15, -12.9]] },
+      { lodge: 12, face: ["u", false, 9.5, 6.4], grade: 0.02, approach: [[9.56, 6.4], [11, 6.4], [12.17, 8.32]] },
+      { lodge: 13, face: ["u", false, 1.55, 12.55], grade: 0.01, approach: [[1.61, 12.55], [2.95, 12.55]] },
+    ],
+  },
   // E, lodges 14-20, steps up from the Lewis side toward the south end of the quad.
-  "way/544413657": block({
+  "way/544413657": {
     grid: 4.72, origin: [-922, -167], top: 8.46,
     bodies: [
       [-41.3, -37, -8.4, -1.8, 9.06], [-37, -36.1, -7.4, -1.8, 9.06],
@@ -240,7 +264,39 @@ export const MAYFIELD_FITS: Readonly<Record<string, Massing>> = {
       ["w", false, 0.35, -33.75, 3.3], ["u", true, -41.3, -5.4, 3.21],
       ["w", true, -8.4, -39.1, 3.35],
     ],
-    entry: ["u", true, -12.7, -1.3, 2.53],
-    approach: [[-12.76, -1.3], [-14.12, -1.3], [-14.12, -4.14]],
-  }),
+    entries: [
+      { lodge: 14, face: ["w", true, 2.3, 37.85], grade: 0.98, approach: [[37.85, 2.24], [37.85, 0.9]] },
+      { lodge: 15, face: ["u", false, 33.65, -6.5], grade: 1.97, approach: [[33.71, -6.5], [35.05, -6.5]] },
+      { lodge: 16, face: ["u", true, 11.8, -8.9], grade: 2.61, approach: [[11.74, -8.9], [10.4, -8.9]] },
+      { lodge: 17, face: ["u", true, -2.6, -7.4], grade: 2.54, approach: [[-2.66, -7.4], [-4, -7.4]] },
+      { lodge: 18, face: ["u", true, -12.7, -1.3], grade: 2.53, approach: [[-12.76, -1.3], [-14.12, -1.3], [-14.12, -4.14]] },
+      { lodge: 19, face: ["u", true, -26.8, -0.5], grade: 2.73, approach: [[-26.86, -0.5], [-28.2, -0.5]] },
+      { lodge: 20, face: ["u", false, -31.15, -8.5], grade: 3.14, approach: [[-31.09, -8.5], [-29.75, -8.5]] },
+    ],
+  },
 };
+
+export const MAYFIELD_FITS: Readonly<Record<string, Massing>> = Object.fromEntries(
+  Object.entries(MAYFIELD_BLOCKS).map(([id, def]) => [id, block(def)]),
+);
+
+/**
+ * T lodges are the plan's lodge 109 as drawn: viewed from outside, the front door is on the left end of the living room bay.
+ * M lodges are its mirror image (lodge 108). Read off each door and the bay it sits on.
+ */
+export type LodgeHand = "T" | "M";
+export interface LodgeInfo { lodge: number; block: string; hand: LodgeHand; name: string }
+
+function handOf(def: LodgeBlock, [axis, flip, station, across]: Face): LodgeHand {
+  const bay = def.sheds.find(([u0, u1, w0, w1, roofAxis]) => (axis === "w" ? roofAxis === "u" : roofAxis === "w")
+    && (axis === "w" ? (station === w0 || station === w1) && across > u0 && across < u1 : (station === u0 || station === u1) && across > w0 && across < w1));
+  if (!bay) throw new Error(`Mayfield door at ${axis}=${station} is not on a living room bay`);
+  const front: UV = bay[4] === "u" ? [bay[5] ? -1 : 1, 0] : [0, bay[5] ? -1 : 1];
+  const toDoor: UV = axis === "u" ? [flip ? -1 : 1, 0] : [0, flip ? -1 : 1];
+  // Turning the bay's outward normal a quarter counterclockwise, seen from above, gives (w, -u).
+  return toDoor[0] * front[1] + toDoor[1] * -front[0] > 0 ? "T" : "M";
+}
+
+export const MAYFIELD_LODGES: readonly LodgeInfo[] = Object.entries(MAYFIELD_BLOCKS)
+  .flatMap(([block, def]) => def.entries.map(({ lodge, face }) => ({ lodge, block, hand: handOf(def, face), name: `Mayfield lodge ${lodge}` })))
+  .sort((a, b) => a.lodge - b.lodge);

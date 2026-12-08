@@ -9,6 +9,8 @@ How a building goes from reference photos to a fitted model. Done so far: Kirkla
 5. Lock. Keep the unit test for the grid math, set `needsPhoto` false, note anything still approximate here.
 
 ## Kirkland Hall status
+
+December 2026 refit: stone ground storey, curved side stairs with porches, walled front paths, and a walkable interior (floors 1 to 4). The last independent score was 86 of 100, before the owner's marked-up fixes. See the [fit report](fit-reports/kirkland-hall.md).
 - Done: cross plan from the footprint, flat parapeted ends and wings, pitched slate roof over the crossing, tower at the east front end, stone plinth and floor bands.
 - Estimated, not measured: tower top 40 m (from one Street View angle), roof pitch 5 m rise, eave 15.5 m.
 - Entrance stair: done, faces +u via `massing.stair` and `GablePlan.front`. Rise is the plinth height, 1.5 m, not measured.

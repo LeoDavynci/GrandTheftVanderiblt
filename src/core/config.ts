@@ -48,6 +48,11 @@ export const CONFIG = {
       concrete_stevenson_ground: { base: [0.8, 0.75, 0.64], line: [0.66, 0.62, 0.54] }, // cream infill panels in the recessed ground storey
       stone_stevenson_stair: { base: [0.78, 0.71, 0.58], line: [0.66, 0.6, 0.5] }, // tan concrete stair towers // pale precast on the chemistry block north face
       brick_paint_pink: { base: [0.86, 0.57, 0.62], line: [0.8, 0.52, 0.57] }, // opt-in: painted pink brick, Hillsboro Village shop row
+      stone_kirkland: { base: [0.66, 0.66, 0.64], line: [0.8, 0.79, 0.75] }, // Kirkland Hall grey stone ground storey
+      stone_kirkland_plain: { base: [0.66, 0.66, 0.64], line: [0.8, 0.79, 0.75] },
+      brick_kirkland: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] }, // Kirkland Hall orange-red brick
+      brick_kirkland_plain: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] },
+      brick_kirkland_top: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] }, // Kirkland Hall top storey: same brick, small paired lights between white bands
       brick_red_dark: { base: [0.42, 0.18, 0.14], line: [0.6, 0.56, 0.5] },
       concrete: { base: [0.66, 0.65, 0.62], line: [0.5, 0.5, 0.48] },
       siding_grey: { base: [0.27, 0.27, 0.28], line: [0.2, 0.2, 0.21] }, // West End strip: dark grey lap siding (Street View 2025)
@@ -66,6 +71,7 @@ export const CONFIG = {
     },
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
+    kirklandStone: { courses: 11, blocks: 5, joint: 3, variation: 0.26 }, // Kirkland ground storey stone, per window bay; joint in texture pixels
     rothschildMasonry: {
       size: 1024, width: 25.6, height: 8.32, columns: 112, courses: 104, clinker: [0.43, 0.30, 0.28] as const,
       seed: 305, variation: 0.21, clinkerFraction: 0.09, joint: 0.9,
@@ -194,6 +200,8 @@ export const CONFIG = {
     // Pointed-arch portal (stone frame, dark opening, side piers with pinnacles) and the low semicircular seat wall. Meters.
     portal: { width: 4.6, sideH: 5.5, apexH: 8.8, openW: 2.6, openSide: 3.0, openApex: 5.0, pierW: 0.9, pierH: 6.5, pinnacle: 1.7, out: 0.18 },
     arcWall: { height: 0.9, thick: 0.5, segs: 16 },
+    // Tall stone battlement (opt-in Volume.battlement, Kirkland Hall): cornice band under the eave, solid parapet, merlons on top. Meters.
+    battlement: { band: 1.4, over: 0.15, wall: 0.9, thick: 0.45, merlonW: 1.0, merlonH: 0.75, pitch: 2.0 },
   },
   trees: {
     // Surveyed and lidar trees are dropped inside these boxes (building grid frame) and replaced by the planted list.
@@ -283,9 +291,10 @@ export const CONFIG = {
       casement: { w: 1.08, h: 1.77, sill: 0.86 },
       wilson: { w: 1.42, h: 1.88, sill: 0.92 },
       house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, tall: { w: 1.2, h: 2.6, sill: 0.8 }, tri: { w: 3.0, h: 2.2, sill: 0.9 }, trilight: { w: 1.5, h: 2.0, sill: 0.9 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
-      triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, wide: { w: 2.5, h: 1.2, sill: 1.1 }, grid: { w: 2.4, h: 3.0, sill: 0.5 }, band: { w: 1.92, h: 1.5, sill: 1.6 }, // West End strip: grid is a 3.0 x 2.4 m window at bayWidth 4.55 and 3.2 m floors; band a 2.4 x 1.3 m window above a 1.4 m base // bigArch: one tall round-headed window per bay on the ground storey // Featheringill: triple-window bay, and the tower's small windows (3 per face at bayWidth 1.8)
+      triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, kirkPair: { w: 2.1, h: 2.25, sill: 0.9 }, kirkTop: { w: 1.9, h: 1.45, sill: 0.8 }, none: { w: 0, h: 0, sill: 0 }, wide: { w: 2.5, h: 1.2, sill: 1.1 }, grid: { w: 2.4, h: 3.0, sill: 0.5 }, band: { w: 1.92, h: 1.5, sill: 1.6 }, // West End strip: grid is a 3.0 x 2.4 m window at bayWidth 4.55 and 3.2 m floors; band a 2.4 x 1.3 m window above a 1.4 m base // bigArch: one tall round-headed window per bay on the ground storey // Featheringill: triple-window bay, and the tower's small windows (3 per face at bayWidth 1.8)
     },
     frame: { column: 0.11, band: 0.13, mullion: 0.012, lights: 2, shade: 0.78, pairMullion: 0.08 }, // Stevenson concrete frame: column width and floor band height as fractions of a bay cell, mullion width as a fraction, lights per band, frame tone multiplier, paired-window mullion fraction
+    kirklandPier: 0.22, // Kirkland paired lights: pier between the two lights as a fraction of the pair width
     quadMullion: 0.12, quadTransom: 0.28, // Alumni wing four-light window: mullion width in meters, transom as a fraction of window height
     tripleMullion: 0.3, // Featheringill triple window mullion in meters
     triTrim: [0.78, 0.7, 0.55] as const, triMullion: 0.4, // Calhoun grouped windows: buff limestone frame, mullion width in meters
@@ -295,15 +304,23 @@ export const CONFIG = {
     radius: 60, treeSearch: 25, seed: 1851, // everything lives within radius of the player
     squirrelCount: 12, speed: 1.2, fleeSpeed: 5.5, freezeDist: 6, boltDist: 2.5, trunkReach: 0.4, climbSpeed: 2.5, climbMax: 3.5,
     respawnMin: 3, respawnMax: 8, spawnMin: 20, spawnMax: 55, leash: 70, idleMin: 1, idleMax: 3, forageMin: 1, forageMax: 3, noTreeFleeSec: 2,
-    hopHz: 6, hopHeight: 0.08, squirrelScale: 1,
+    hopHz: 6, hopHeight: 0.08, squirrelScale: 1, squirrelBuilds: [0, 1, 4, 5] as const, // SQUIRREL_BUILDS indices used for ambient squirrels, one draw call each
     fleeLeapHeight: 0.35, fleeLeapSec: 0.85, fleeLeapFrac: 0.45, // while fleeing, every fleeLeapSec a leap of this height takes fleeLeapFrac of the cycle, with a small scamper in between
     climbPitch: 1.45, climbPitchSec: 0.2, // nose-up angle on a trunk in radians (about 83 degrees), and seconds of climbing to reach it
     birdCount: 20, radiusMin: 25, radiusMax: 70, speedMin: 0.1, speedMax: 0.25, altMin: 35, altMax: 65, flapHz: 3, minElevDeg: 3, birdSize: 1.2,
     leafCount: 60, leafRefill: 2.5, leafRadius: 10, fallSpeed: 0.7, sway: 0.6, leafSize: 0.13,
   },
+  // Player squirrel rig animation (src/world/squirrelMesh.ts). Angles in radians, leg swing positive forward, rates per second.
+  squirrelRig: {
+    blend: 14, strideM: 0.75, maxHz: 9, runMin: 0.15, // gait cycles per meter is 1 / strideM, capped at maxHz
+    boundSwing: 0.85, boundPitch: 0.22, boundBob: 0.035, boundFlex: 0.08, // bounding run: leg swing, body rock, hop height (m), spine stretch (fraction)
+    sitAngle: 1.05, sitMin: 1.5, sitMax: 3.5, idleGapMin: 0.8, idleGapMax: 2.5, sitChance: 0.35, lookChance: 0.35, // idle: sit up, look around or flick the tail after each gap
+    flickSec: 0.55, flickHz: 11, flickAmp: 0.45, lookYaw: 0.7,
+    leapReach: 1.1, leapTrail: 1.2, climbPerM: 2.2, climbMinHz: 1.5, climbSwing: 0.75, climbRoll: 0.12, // climb: scramble cycles per meter, floored to climbMinHz
+  },
   // Procedural student avatar and ride models. Angles in radians, swing is positive forward.
   avatar: {
-    strideM: 1.5, walkSwing: 0.6, runSwing: 1.0, armScale: 0.8, leanRun: 0.2, stepBob: 0.03, breathHz: 0.3, breathAmp: 0.008,
+    strideM: 1.5, armRestOut: 0.09, walkSwing: 0.6, runSwing: 1.0, armScale: 0.8, leanRun: 0.2, breathHz: 0.3, breathAmp: 0, // no vertical breathing: it reads as bobbing
     yawRate: 14, turnMinSpeed: 0.3, vyRef: 6, airArm: 1.0, airArmRise: 1.2, airArmOut: 0.5, airLeg: 0.5,
     // Web poses (radians, positive forward). Swing: the arm on the anchor side reaches for the web, the other trails, legs straight together, body banks away from the anchor (tilt) more with speed.
     // Superman (after a zip, until landing): torso flat, the firing arm shoots first (shootSec) then both arms stretch ahead, legs trailing. Tumble: the landing roll, a tucked forward somersault of tumbleSec seconds.
@@ -312,19 +329,69 @@ export const CONFIG = {
     tumble: { sec: 0.55, drop: -0.4, arm: 1.3, elbow: 1.5, leg: 1.4, knee: 1.8, lean: 0.8 },
     slideDrop: 0.7, slideLean: -0.7, // slideDrop 0.7 puts the hips 0.15 m above the ground (hip height 0.85): sitting, legs out front, hands braced behind
     slideLeg: 1.5, slideArm: -0.9, slideIn: 0.15, slideOut: 0.75, slideTilt: 0.2, // slide: fraction of the slide spent dropping in, fraction where the rise starts, sideways bank (rad)
+    slideTuck: 0.55, slideTuckKnee: 1.3, slideNod: -0.2, // the second leg folds under (share of slideLeg, knee rad), chin up
     hangArm: 2.9, climbArm: 2.4, climbSwing: 0.5, hangSway: 0.1,
-    // Joints: knee and elbow flex in radians (always bends one way), torso twist against the hips, trunk roll, hip side shift in meters.
-    kneeStance: 0.12, kneeWalk: 0.9, kneeRun: 1.5, elbowRest: 0.15, elbowWalk: 0.3, elbowRun: 1.0, elbowSwing: 0.4,
-    twist: 0.25, roll: 0.04, hipShift: 0.02, footRoll: 0.5, headFollow: 0.6, headTwist: 0.7, idleRoll: 0.015, idleHz: 0.25,
-    blendRate: 22, // 1/s, how fast the shown pose chases the target so state changes do not snap
-    ride: {
-      bike: { lean: 0.3, arm: 0.8, legL: 0.5, legR: 0.5, pedal: 0.4, shiftZ: -0.15, drop: -0.08, knee: 0.9, kneePedal: 1.2, elbow: 0.4 },
-      scooter: { lean: 0.2, arm: 0.8, legL: 0.1, legR: -0.35, pedal: 0, shiftZ: -0.15, drop: 0.14, knee: 0.2, kneePedal: 0, elbow: 0.4 },
+    // Joints: elbow flex in radians (always bends one way), torso twist against the hips, trunk roll, hip side shift in meters.
+    elbowRest: 0.15, elbowWalk: 0.3, elbowRun: 1.2, elbowSwing: 0.4,
+    twist: 0.25, roll: 0, hipShift: 0, footRoll: 0.5, headFollow: 0.6, headTwist: 0.7, idleRoll: 0, idleHz: 0.25,
+    blendRate: 22, blendSec: 0.25, // 1/s, how fast the shown pose chases the target, and for how long after a state change (walking itself is not blended, or the feet would skate)
+    inputRate: 8, idleBelow: 0.2, // 1/s smoothing of the acceleration and turn rate fed to the pose; speed (m/s) under which the idle clock runs
+    // Planted-foot gait (avatarAnim.ts): each ankle follows a path relative to the hip and two-bone IK sets thigh and knee.
+    // stride: meters per full cycle (two steps) at walk and at sprint; below walk it shrinks as (v / walk) ^ strideExp, so slow steps are short.
+    // duty: share of the cycle a foot is on the ground (under 0.5 gives a flight phase). lift: ankle rise in swing. heelUp and toeOff: foot pitch
+    // at heel strike and push off (radians); runStrike is the pitch a sprinter lands with (negative lands on the ball). crouch: hips lowered at
+    // walk and sprint. reach: share of the full leg the IK may use, so knees never lock straight and pop.
+    // runBack: a runner's stance sits this far behind the hip (lands under the body, pushes off behind). heelPhase and toePhase: share of
+    // the stance until the foot is flat, and from where the heel lifts.
+    // Left click near someone attacks (one of three at random); farther away the click fires the web. The windup steps in to contact distance, so the fist lands. sec for the whole move; windup, strike and recover are shares of it; reach and cone say who gets bopped.
+    // Each move is the right arm drawn back (back) then struck (hit): swing, elbow bend, outR splays that arm sideways, shoulder twist, trunk lean.
+    punch: { sec: 0.4, windup: 0.35, strike: 0.15, recover: 0.3, reach: 1.7, coneCos: 0.5, markY: 1.2, contact: 0.75, moves: [
+      { back: { arm: -0.5, elbow: 2.1, outR: 0.1, twist: 0.45, lean: 0 }, hit: { arm: 1.55, elbow: 0, outR: 0, twist: -0.45, lean: 0.18 } }, // jab
+      { back: { arm: -0.35, elbow: 1.3, outR: 0.15, twist: 0.35, lean: 0.35 }, hit: { arm: 1.9, elbow: 0.9, outR: -0.1, twist: -0.35, lean: -0.2 } }, // uppercut
+      { back: { arm: 0.2, elbow: 0.5, outR: 1.5, twist: 0.7, lean: 0 }, hit: { arm: 1.4, elbow: 0.15, outR: -0.5, twist: -0.8, lean: 0.1 } }, // slap
+    ] },
+    // Knockdown. launch per punch move (jab back, uppercut up, slap to the attacker's left): speeds in m/s, flips in the air. Then 0 to groundMaxSec
+    // on the ground by pace: the fastest walker pops straight up, the slowest takes the longest; rise is the share of it spent getting up, settle how fast the floppiness dies. drop puts the hips on the ground.
+    knock: { launch: [{ fwd: 7, left: 0, up: 3.5, flips: 0 }, { fwd: 1, left: 0, up: 11, flips: 1 }, { fwd: 0.5, left: 7, up: 3.5, flips: 0 },
+      { fwd: 16, left: 0, up: 6, flips: 1 }], // the last is a car bumper
+      groundMaxSec: 0.7, rise: 0.45, settle: 7, drop: 0.7, arm: 2.6, leg: 0.5 },
+    // Cars: anyone within reach of the car's center on its leading side flies; slower cars (between minSpeed and fullSpeed) throw less far.
+    ram: { launch: 3, minSpeed: 3, fullSpeed: 12, minPower: 0.4, reach: 2.6 },
+    // Getting even: run after the player for sec seconds, swing within reach, otherwise give up.
+    chase: { sec: 5, speedMin: 5, speedMax: 10.5, reach: 1.2, carReach: 2.8, carGraceSec: 1, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run; the player sprints at 8.25
+    // At the player's car (center within carReach) they need carGraceSec with it slower than carShakeSpeed to pull the driver out, then pause grabSec, and keep at least afterPullSec of chase to land the hit.
+    gait: {
+      strideWalk: 1.15, strideSprint: 3.2, strideExp: 0.35, dutyWalk: 0.55, dutyRun: 0.26, runBack: 0.1, liftWalk: 0.1, liftRun: 0.42,
+      runBlend: [2.2, 4.5] as const, // m/s where the walk shape (heel strike, long contact) turns into the run shape (ball strike, flight)
+      heelUp: 0.3, toeOff: 0.55, runStrike: -0.15, heelPhase: 0.15, toePhase: 0.6, crouchWalk: 0.015, crouchRun: 0.06, reach: 0.995,
+      swingPoint: 0.7, swingPointWalk: 0.3, // how far the toes point down while that foot is in the air: sprinting, and the share of it walking
+      heelBack: 0.075, ballFront: 0.15, // ankle to heel and to the ball of the foot (meters, bodyShapes FOOT_BACK and the shoe's widest point)
+      armFwd: 0.08, accelLean: 0.012, accelLeanMax: 0.22, bank: 0.4, bankMax: 0.3, yawRateMax: 4, // lean per m/s2 of forward acceleration, and into turns (runners only)
+      kickDelay: 0.8, kickEarly: 0.4, // run swing shape: how long the foot stays back, and how early the heel peaks
     },
+    // Standing still: weight shifts from leg to leg, the head wanders, and after stretchAfter seconds a big comedic stretch every stretchEvery.
+    // stillSpeed: idle motion fades in below this (m/s). seedSec: per-person time offset. counterRoll: shoulders tip against the hip shift. breathOut: arm splay per breath.
+    idle: { stillSpeed: 0.4, shiftHip: 0.035, shiftSec: 7, seedSec: 3.7, relaxHeel: 0.18, counterRoll: 0.6, breathOut: 0.012, lookAfter: 2.5, look: 0.55, lookSec: 2.7, lookEase: 0.35, lookIn: 0.5,
+      stretchAfter: 9, stretchEvery: 22, stretchSec: 2.6, stretch: { edge: 0.6, toes: 0.35, rise: 0.03, armL: 2.9, armR: 2.85, elbowL: 0.45, elbowR: 0.5, out: 0.3, lean: -0.15, nod: -0.4 } },
+    // Waiting at a crosswalk: look left and right for cars, tap a foot, now and then check a watch.
+    wait: { lookSec: 2.4, look: 0.75, tapHz: 2.2, tap: 0.3, watchEvery: 7, watchSec: 1.6, seedSec: 5, watch: { arm: 0.55, elbow: 1.9, nod: 0.45, look: -0.25, edge: 0.3 } },
+    // Chatting in pairs: the talker gestures in beats, the listener nods; they swap every turnSec and the listener laughs at the swap.
+    chat: { turnSec: 3.2, beatHz: 2.1, laughSec: 0.7,
+      talk: { armL: 0.35, armR: 0.45, waveL: 0.2, waveR: 0.25, elbowL: 1.15, elbowR: 1.25, beat: 0.35, out: 0.12, nod: 0.07, lean: 0.04 },
+      listen: { nod: 0.13, nodHz: 0.55 }, laugh: { lean: -0.14, nod: -0.25, shake: 0, shakeHz: 9, out: 0.1 } },
+    // Landing squash, scaled by impact speed from minVy to fullVy (m/s): hips drop and the trunk folds, in over inSec, out with time constant outSec.
+    land: { minVy: 3, fullVy: 12, drop: 0.2, lean: 0.3, inSec: 0.05, outSec: 0.14, arm: 0.4, out: 0.35, nod: 0.15 },
+    // Jump, [thigh, knee] for the lead and trailing leg when rising, at the apex and falling; arms flail once falling faster than flailFrom of vyRef.
+    air: { lead: { rise: [0.95, 1.5], apex: [0.6, 1.3], fall: [0.3, 0.45] }, trail: { rise: [-0.3, 0.7], apex: [0.45, 1.2], fall: [0.12, 0.35] },
+      flailFrom: 0.6, flail: 0.9, flailRate: 14, lean: 0.1, leanRise: 0.1, elbow: 0.5, nodRise: -0.15, nodFall: 0.2 },
   },
+  // The avatar rig's measurements (meters), used to fit the rider to each ride. They mirror player/avatar.ts.
+  riderBody: { hipY: 0.85, hipX: 0.1, thigh: 0.43, shin: 0.34, ankle: 0.08, footAhead: 0.05, shoulder: 0.5, shoulderX: 0.2, upperArm: 0.3, forearm: 0.32 },
   rideModel: {
-    scooter: { wheelR: 0.1, frontZ: 0.5, rearZ: -0.5, deckY: 0.12, barY: 1.0, barZ: 0.45 },
-    bike: { wheelR: 0.34, frontZ: 0.7, rearZ: -0.55, seatY: 0.8, seatZ: -0.15, barY: 0.98, barZ: 0.56 },
+    // grip: where each hand rests. hip and lean: where the rider's pelvis sits and how far the back tips forward.
+    scooter: { wheelR: 0.1, frontZ: 0.5, rearZ: -0.5, deckY: 0.12, barY: 1.0, barZ: 0.45, gripX: 0.22, gripY: 1.0, gripZ: 0.45, hipY: 0.93, hipZ: -0.11, lean: 0.3, frontFootZ: 0.14, rearFootZ: -0.2 },
+    bike: { wheelR: 0.34, frontZ: 0.7, rearZ: -0.55, seatY: 0.8, seatZ: -0.15, barY: 0.98, barZ: 0.56, gripX: 0.245, gripY: 0.985, gripZ: 0.525, hipY: 0.92, hipZ: -0.19, lean: 0.6,
+      bbY: 0.3, bbZ: -0.05, crankR: 0.16, pedalX: 0.135, metersPerCrank: 5 },
   },
   pathStyle: {
     markY: 0.08, crosswalkY: 0.14, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline
@@ -333,7 +400,7 @@ export const CONFIG = {
     yellow: [0.9, 0.72, 0.15] as const, white: [0.9, 0.9, 0.88] as const,
     zebra: { bar: 0.5, pitch: 1, depth: 3, margin: 0.8 },
     cross: { minRoad: 5, maxCos: 0.6, tol: 1, dedupe: 5 }, // maxCos: reject footways that run along the road
-    road: { edgeInset: 0.5, edgeMul: 0.8, wornHalf: 0, wornMul: 1, step: 6, tint: 0.03 },
+    road: { edgeInset: 0.5, edgeMul: 0.8, wornHalf: 0, wornMul: 1, step: 3, maxGap: 2, tint: 0.03 },
     sidewalk: { edgeInset: 0.12, edgeMul: 0.92, joint: 0, jointHalf: 0.03, jointMul: 0.72, tint: 0.015 },
     steps: { joint: 0.32, jointHalf: 0.03, jointMul: 0.6 }, // treads as dark nosing lines, not real risers
   },
@@ -363,22 +430,24 @@ export const CONFIG = {
   },
   // Terrain look: normalY above grassNy is pure grass, below rockNy full rock. Dirt noise above dirtThreshold ramps in worn bare patches. Tints are target colors.
   terrainLook: { grassNy: 0.94, rockNy: 0.78, rockColor: [0.6, 0.52, 0.38] as const, patchVariation: 0.22, dirtScale: 0.11, dirtOffset: [37.5, -91.25] as const, dirtThreshold: 0.68, dirtMax: 0.5, dirtColor: [0.72, 0.58, 0.38] as const },
-  // Shadows: cascades false falls back to the single follow-player map. Blob is the soft contact shadow under the player.
+  // Shadows: cascades false falls back to the single follow-player map.
   shadowFx: {
     cascades: true, cascadeCount: 2, cascadeMapSize: 1024, cascadeDistance: 200, cascadeLambda: 0.6,
     cascadeBias: 0.0045, cascadeNormalBias: 0.03, cacheSec: 5, cacheMotionEpsilon: 0.001, cacheLightAngleDeg: 3,
-    blobRadius: 0.75, blobAlpha: 0.4,
+   
   },
   crowd: {
-    count: 60, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, nearLod: 35, // meters from the player
-    speedMin: 1.2, speedMax: 1.6, heightVar: 0.07, hipY: 0.8, legX: 0.09, torsoH: 0.6, farWidth: 1.3, // far LOD stretches the torso box to the full height
-    roamMinSec: 5, roamMaxSec: 15, spawnAttempts: 8,
+    count: 60, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // meters from the player
+    speedMin: 1, speedMax: 2.6, heightVar: 0.02, roamMinSec: 5, roamMaxSec: 15, spawnAttempts: 8,
     sepRadius: 0.9, sepStrength: 1.2, offsetMax: 1.4, offsetRate: 4, // separation push and its smoothing, meters and 1/s
     sidestep: { radius: 7, minSpeed: 3.5, offset: 1.6 }, // step aside when the player or a ride comes at speed
     chat: { dist: 2.2, chancePerSec: 0.25, minSec: 4, maxSec: 9, cooldownSec: 15 },
-    shirts: [[0.8, 0.25, 0.2], [0.25, 0.45, 0.8], [0.9, 0.8, 0.25], [0.3, 0.65, 0.4], [0.85, 0.85, 0.85], [0.55, 0.3, 0.7], [0.15, 0.15, 0.18], [0.9, 0.5, 0.2]] as const,
-    pants: [[0.2, 0.23, 0.32], [0.12, 0.12, 0.14], [0.45, 0.38, 0.28], [0.55, 0.58, 0.65]] as const,
-    skins: [[1.0, 0.85, 0.72], [0.95, 0.72, 0.55], [0.78, 0.55, 0.38], [0.55, 0.37, 0.25], [0.38, 0.25, 0.17]] as const,
+    // Per-student variety, uniform in each [min, max]: stride, arm swing and swing lift multipliers, slouch (rad), extra elbow bend (rad),
+    // extra arm splay (rad) and hip sway multiplier. Hashed from the slot index so it does not use up the spawn random stream.
+    style: { stride: [0.9, 1.1], arms: [0.55, 1.4], lift: [0.7, 1.4], slouch: [-0.04, 0.12], elbow: [0, 0.3], out: [0, 0.06], sway: [0.5, 2.2] },
+    accel: 2.5, decel: 6, // m/s2: students ease into their pace and brake at curbs (feet stay planted because the gait follows the eased speed)
+    // Each student gets a random look (player/character.ts randomLook). Chances: a skin tone and natural hair color typical of the heritage, a woman one height step shorter.
+    lookOdds: { heritageTone: 0.85, naturalHair: 0.75, shorterWoman: 0.6 },
   },
   weather: {
     seed: 7, blockHours: 6, rainChance: 0.14, fogChance: 0.08, cloudyChance: 0.2, startHour: 0, // one weather roll per block of game hours
@@ -415,7 +484,8 @@ export const CONFIG = {
     staticLeafAlpha: 0.98, // reserved vertex marker above billboard radii and below the bark threshold
     proxyLeafAlpha: 0.985, // marker for the distant crown's leaf-shaped fringe
     windAmp: 0.02, windSpeed: 1.6, windStart: 0.4, windFull: 1.0, // sway as a fraction of tree height, rad/s, local height (0..1) where bending starts and peaks
-    charShadeLow: 0.8, charShadeHigh: 1.1, // baked per-part vertex shade, bottom to top of each body part
+    charShadeLow: 0.58, charShadeHigh: 1.12, // baked shade on people: facing back to facing front
+    charShadeSide: 0.16, // extra on the +x side, taken from the other, so the two sides differ
   },
   // Hand-made circle colliders (meters). Trunk radius is a fraction of crown radius, clamped.
   colliders: { trunkFrac: 0.06, trunkMin: 0.15, trunkMax: 0.5, lampR: 0.15, benchR: 0.55, binR: 0.3, bollardR: 0.12, rackR: 0.45, personR: 0.3, personH: 1.8, benchH: 0.5 },
@@ -437,11 +507,26 @@ export const CONFIG = {
   scooter: { maxSpeed: 8, accel: 5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
   bike: { maxSpeed: 10, accel: 3.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
   // Parked rides, meters east and north of the spawn point. Press E nearby to mount, E again to hop off.
-  rides: { mountRange: 2, callDistance: 1.6, dismountSide: 1.2, racks: [
+  rides: { mountRange: 2, callDistance: 1.6, dismountSide: 1.2, rackOffset: 0.8, steerAngle: 0.45, leanAngle: 0.2, steerRate: 8, clearR: 0.3, kissamEvery: 3, racks: [
     { kind: "scooter", dx: 6, dz: 0 }, { kind: "scooter", dx: 7.2, dz: 0 }, { kind: "scooter", dx: 8.4, dz: 0 },
     { kind: "bike", dx: -6, dz: 0 }, { kind: "bike", dx: -7.2, dz: 0 }, { kind: "bike", dx: -8.4, dz: 0 },
   ] as ReadonlyArray<{ kind: "scooter" | "bike"; dx: number; dz: number }> },
-  squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25 },
+  // Holding Space in the car above minSpeed: it turns turnBoost times harder and slides. grip and recover are how fast (1/s) the travel
+  // direction catches up with the nose while drifting and after letting go; maxSlip is the widest slide angle, radians.
+  drift: { minSpeed: 5, turnBoost: 1.7, grip: 1.6, recover: 5, maxSlip: 1.1 },
+  // The player's car (top speed 90 mph). radius is the collision radius, reverse the top backing speed, seated hides the rider.
+  car: { maxSpeed: 40.23, accel: 6, brake: 14, turnRate: 1.3, hopHeight: 0, drag: 2, reverse: 5, radius: 1.1, camDistance: 7.5, seated: true },
+  // Cars cruising roads at least minRoadWidth wide. Distances are meters from the player unless noted.
+  traffic: {
+    count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, warmSec: 2, spawnAttempts: 40, gap: 12,
+    speed: 7, accel: 3, brake: 12, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6,
+    enterRange: 3, exitSide: 2.1, axle: 1.35, colliderR: 1, colliderH: 1.5,
+    colors: [[0.72, 0.1, 0.1], [0.12, 0.25, 0.6], [0.88, 0.88, 0.86], [0.1, 0.1, 0.12], [0.9, 0.68, 0.1]] as const,
+  },
+  // Junctions of roads at least minWidth wide. Both crossing roads at signalWidth or more get lights, others stop signs.
+  junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
+  squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25,
+    dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4 }, // range: max meters from the player, inside the streamed radius
   camera: { zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 3.0, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 70, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 },
   time: { dayLengthMinutes: 24, startHour: 10.5 },
@@ -455,13 +540,15 @@ export const CONFIG = {
   },
   features: { soloModes: false }, // speedrun (T), squirrel hunt (G) and snowballs (H): code kept, switched off for players for now
   audio: {
+    slap: { sec: 0.12, cutoff: 1800, gain: 1.2 }, // The punch stays above what laptop speakers drop: a mid crack over a falling thump.
+    thud: { sec: 0.22, cutoff: 900, gain: 1.6, from: 260, to: 70, crackHz: 2200, crackSec: 0.05, crackGain: 1.4 },
     birds: 0.4, wind: 0.3,
     step: { walkLen: 0.8, runLen: 1.3, runSpeed: 3.6, gain: 0.25, runGain: 0.4, hardEdge: 0.4 }, // meters per footfall, speed that counts as running, extra meters past a path's half width that still counts as paved
     rustle: { range: 16, gain: 0.6, minGapSec: 0.9, maxGapSec: 2.4 }, // meters from a trunk where leaves are heard, and the random pause between rustles
     air: { minSpeed: 8, fullSpeed: 34, gain: 0.6 }, // wind rush ramps in between these speeds while airborne or swinging
     thwip: { gain: 0.7 },
   }, // per-layer gain, multiplied by the Volume setting
-  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], resolutionRange: [0.25, 1],
+  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], resolutionRange: [0.25, 1], resolutionDefault: 0.5,
     minimapPx: 160, minimapRadiusM: 90, mapZoomMax: 6, mapPxPerM: 0.55, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
     menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view
     settingsPanelPx: 380,
@@ -564,6 +651,115 @@ export const CONFIG = {
     doorHeight: 2.4, jamb: 0.12, carMargin: 0.15, depth: 1.7, slideSec: 0.5,
     frame: [0.55, 0.38, 0.2, 1] as const, leaf: [0.66, 0.68, 0.7, 1] as const, seam: [0.3, 0.31, 0.33, 1] as const,
     carWall: [0.5, 0.34, 0.2, 1] as const, carFloor: [0.3, 0.3, 0.32, 1] as const, lamp: [1, 0.95, 0.8, 1] as const,
+  },
+  // Kirkland Hall interior. Plan numbers are level 1 trace pixels (shared/kirklandPlan.ts). Heights are estimates.
+  kirklandInterior: {
+    buildingId: "way/544397715",
+    elevation: 700,
+    grid: 59,
+    pxPerM: 13.3,
+    snapPx: 6,
+    storey: 4.2,
+    slab: 0.15,
+    doorHeight: 2.3,
+    rail: 1.05,
+    treads: 12,
+    footprint: [[320, 482, 366, 414], [296, 507, 414, 655], [52, 750, 655, 868], [222, 575, 868, 890], [297, 504, 890, 952]],
+    footprintTop: [[296, 507, 530, 655], [52, 750, 655, 868], [222, 575, 868, 890], [297, 504, 890, 952]],
+    // Front stair halls: u where flights start, turn and end; w of the outer and inner edges.
+    stairs: [
+      { entry: 7.7, turn: 12.3, end: 14.2, outer: 12.1, inner: 7 },
+      { entry: 7.7, turn: 12.3, end: 14.2, outer: -14, inner: -9.2 },
+    ],
+    // Two cars; doors assumed to face the rear corridor.
+    elevator: { wallPx: 432, yPx: [657, 697], halfPx: 8 },
+    lights: [[401, 460], [401, 580], [401, 755], [300, 755], [500, 755], [137, 750], [665, 750], [401, 870]],
+    lightRange: 16,
+    lightIntensity: 0.55,
+    floorColor: [0.55, 0.46, 0.36, 1],
+    ceilingColor: [0.93, 0.92, 0.89, 1],
+    wallColor: [0.86, 0.83, 0.76, 1],
+    doorColor: [0.34, 0.22, 0.14, 1],
+    stairColor: [0.62, 0.6, 0.56, 1],
+    lampColor: [1, 0.95, 0.82, 1],
+  },
+  // Mayfield lodge interiors. Plan and room list: shared/mayfieldInteriorPlan.ts (traced from the Mayfield C level 1 and 2 plans).
+  // Furniture tuples are [x0, x1, y0, y1, base, height, color, solid]; bedroom ones are room-local meters (x from the door wall, y from the door side wall).
+  mayfieldInterior: {
+    blocks: ["way/544413658", "way/544413659", "way/544413655", "way/544413656", "way/544413657"],
+    elevation: 800,
+    grid: 0,
+    groundReach: 70,
+    groundThickness: 0.5,
+    lightColor: [1.0, 0.93, 0.8] as const,
+    lights: {
+      level1: [[2.6, 8.4, 2.9, 9, 0.8], [5.0, 6.9, 2.9, 9, 0.7], [0.6, 3.8, 2.5, 5, 0.6], [-1.9, 5.3, 2.5, 5, 0.6], [-1.9, 2.75, 2.5, 5, 0.6],
+        [3.0, 1.3, 2.5, 5, 0.6], [8.0, 5.0, 2.5, 5, 0.6], [8.0, 7.6, 2.5, 5, 0.6], [3.4, 3.5, 2.5, 5, 0.6]],
+      level2: [[-1.9, 5.3, 5.3, 5, 0.6], [-1.9, 2.75, 5.3, 5, 0.6], [3.0, 1.3, 5.3, 5, 0.6], [8.0, 5.0, 5.3, 5, 0.6], [8.0, 7.6, 5.3, 5, 0.6],
+        [3.5, 5.0, 5.2, 6, 0.6], [0.6, 3.5, 5.2, 5, 0.6], [3.4, 3.5, 5.2, 5, 0.6], [3.7, 8.2, 4.8, 8, 0.8]],
+    },
+    spawnStep: 1.2, // how far inside the front door you stand on arrival
+    stairTreadColorTop: [0.33, 0.34, 0.32, 1] as const,
+    windowFrame: 0.06,
+    windowGlassThickness: 0.03,
+    doorHeaderTrim: 0.06,
+    baseboard: 0.1,
+    guardCap: 0.06,
+    colors: {
+      wall: [0.9, 0.89, 0.84, 1], ceiling: [0.94, 0.93, 0.9, 1], floorWood: [0.62, 0.38, 0.2, 1], floorTile: [0.78, 0.79, 0.77, 1],
+      oak: [0.69, 0.43, 0.17, 1], baseboard: [0.32, 0.2, 0.12, 1], carpet: [0.33, 0.34, 0.32, 1], frame: [0.18, 0.14, 0.11, 1],
+      exitDoor: [0.93, 0.93, 0.9, 1], metal: [0.1, 0.1, 0.11, 1], mattress: [0.1, 0.14, 0.3, 1], wood: [0.74, 0.5, 0.25, 1],
+      woodDark: [0.55, 0.35, 0.16, 1], deskTop: [0.46, 0.56, 0.64, 1], chair: [0.38, 0.42, 0.48, 1], sofa: [0.45, 0.48, 0.52, 1],
+      armchair: [0.15, 0.17, 0.2, 1], tv: [0.05, 0.05, 0.06, 1], fridge: [0.92, 0.92, 0.9, 1], counter: [0.8, 0.76, 0.68, 1],
+      steel: [0.7, 0.72, 0.74, 1], porcelain: [0.95, 0.95, 0.93, 1], grass: [0.33, 0.52, 0.26, 1], lamp: [1, 0.95, 0.82, 1],
+      shower: [0.78, 0.86, 0.9, 1], burner: [0.12, 0.12, 0.13, 1],
+    } as Record<string, readonly number[]>,
+    bedroom: {
+      inset: 0.1, // furniture stays this far inside the wall center lines
+      items: [
+        // wardrobe: two sides, shelves, a hanging rod, on the long wall away from the door
+        [0.12, 0.15, 1.84, 2.34, 0, 2.0, "woodDark", 1], [0.99, 1.02, 1.84, 2.34, 0, 2.0, "woodDark", 1],
+        [0.12, 1.02, 1.84, 2.34, 1.97, 0.04, "woodDark", 0], [0.12, 1.02, 1.84, 2.34, 0.05, 0.03, "woodDark", 0],
+        [0.55, 1.02, 1.84, 2.34, 0.45, 0.03, "woodDark", 0], [0.55, 1.02, 1.84, 2.34, 0.85, 0.03, "woodDark", 0], [0.55, 1.02, 1.84, 2.34, 1.25, 0.03, "woodDark", 0],
+        [0.15, 0.55, 2.08, 2.12, 1.7, 0.03, "steel", 0],
+        // lofted bed: posts, mattress, two drawer pedestals under it
+        [1.1, 1.15, 1.35, 1.4, 0, 1.45, "metal", 0], [3.08, 3.13, 1.35, 1.4, 0, 1.45, "metal", 0],
+        [1.1, 1.15, 2.29, 2.34, 0, 1.45, "metal", 0], [3.08, 3.13, 2.29, 2.34, 0, 1.45, "metal", 0],
+        [1.1, 3.13, 1.35, 1.4, 1.1, 0.07, "metal", 0], [1.1, 3.13, 2.29, 2.34, 1.1, 0.07, "metal", 0],
+        [1.12, 3.11, 1.4, 2.29, 1.17, 0.2, "mattress", 1],
+        [1.2, 1.7, 1.55, 2.3, 0, 0.95, "wood", 1], [2.5, 3.0, 1.55, 2.3, 0, 0.95, "wood", 1],
+        [1.23, 1.67, 1.52, 1.55, 0.06, 0.26, "woodDark", 0], [1.23, 1.67, 1.52, 1.55, 0.36, 0.26, "woodDark", 0], [1.23, 1.67, 1.52, 1.55, 0.66, 0.26, "woodDark", 0],
+        [2.53, 2.97, 1.52, 1.55, 0.06, 0.26, "woodDark", 0], [2.53, 2.97, 1.52, 1.55, 0.36, 0.26, "woodDark", 0], [2.53, 2.97, 1.52, 1.55, 0.66, 0.26, "woodDark", 0],
+        // desk against the door side wall at the far end, chair pulled out
+        [2.5, 3.56, 0.1, 0.66, 0.72, 0.04, "deskTop", 1], [2.5, 2.54, 0.1, 0.66, 0, 0.72, "wood", 1], [3.52, 3.56, 0.1, 0.66, 0, 0.72, "wood", 1],
+        [1.9, 2.34, 0.22, 0.64, 0.44, 0.04, "chair", 0], [1.86, 1.9, 0.22, 0.64, 0.44, 0.45, "chair", 0],
+      ],
+    },
+    // Lodge-local meters, a and b: [a0, a1, b0, b1, base, height, color, solid]
+    living: [
+      // sofa against the window wall, two armchairs and a coffee table, TV on a stand by the east wall
+      [2.5, 4.35, 9.4, 10.1, 0, 0.45, "sofa", 1], [2.5, 4.35, 9.95, 10.1, 0.45, 0.4, "sofa", 0],
+      [2.0, 2.8, 8.5, 9.3, 0, 0.45, "armchair", 1], [2.0, 2.15, 8.5, 9.3, 0.45, 0.4, "armchair", 0],
+      [4.6, 5.4, 8.5, 9.3, 0, 0.45, "armchair", 1], [5.25, 5.4, 8.5, 9.3, 0.45, 0.4, "armchair", 0],
+      [3.1, 4.2, 8.7, 9.2, 0, 0.4, "woodDark", 1],
+      [5.7, 6.1, 8.9, 9.9, 0, 0.5, "metal", 1], [5.9, 6.05, 9.0, 9.8, 0.55, 0.5, "tv", 0],
+      // small dining table and chair in the north-east corner, clear of the stair and the bedroom 14 and 15 doors
+      [5.0, 6.05, 7.75, 8.4, 0.72, 0.04, "wood", 1], [5.0, 5.05, 7.75, 7.8, 0, 0.72, "metal", 0], [6.0, 6.05, 7.75, 7.8, 0, 0.72, "metal", 0],
+      [5.0, 5.05, 8.35, 8.4, 0, 0.72, "metal", 0], [6.0, 6.05, 8.35, 8.4, 0, 0.72, "metal", 0],
+      [4.45, 4.9, 7.9, 8.3, 0, 0.45, "chair", 1], [4.45, 4.5, 7.9, 8.3, 0.45, 0.4, "chair", 0],
+    ],
+    // The hall's north dead end holds the fridge; the alcove beside the hall holds the counters, sink and stove.
+    kitchen: [
+      [0.25, 0.97, 5.85, 6.5, 0, 1.75, "fridge", 1], [0.25, 0.97, 5.82, 5.85, 0.55, 0.03, "steel", 0],
+      [1.25, 1.85, 3.3, 4.3, 0, 0.9, "counter", 1], [1.25, 1.85, 3.3, 4.3, 0.9, 0.04, "woodDark", 0], [1.35, 1.75, 3.45, 4.1, 0.92, 0.03, "steel", 0],
+      [1.25, 1.78, 2.68, 3.28, 0, 0.9, "steel", 1], [1.3, 1.7, 2.75, 3.2, 0.9, 0.03, "burner", 0],
+      [1.45, 1.85, 3.55, 4.15, 0.94, 0.28, "steel", 0], // microwave on the counter
+    ],
+    bath: [
+      [3.6, 4.05, 2.72, 3.2, 0, 0.42, "porcelain", 1], [3.6, 4.05, 2.72, 2.88, 0.42, 0.38, "porcelain", 0], // toilet and its tank, on the south wall
+      [2.05, 2.65, 2.72, 3.17, 0, 0.85, "wood", 1], [2.1, 2.6, 2.77, 3.12, 0.85, 0.04, "porcelain", 0], // vanity
+      [4.0, 4.9, 3.7, 4.35, 0, 0.1, "shower", 0], [3.98, 4.02, 3.7, 4.35, 0, 1.95, "shower", 0], // shower pan and glass
+    ],
   },
   alumniInterior: {
     buildingId: "way/544397714",
@@ -679,6 +875,148 @@ export const CONFIG = {
       panel: [0.95, 0.95, 0.92] as const,
       ember: [1.0, 0.45, 0.15] as const,
       exit: [0.25, 0.95, 0.45] as const,
+    },
+  },
+  // Kissam Center levels 1 and 2 (way/1050096510). Layout from shared/kissamInteriorPlan.ts; finishes from the
+  // 2016 FoodService Director tour, Vanderbilt event photos and a C210 photo the user supplied.
+  kissamInterior: {
+    buildingId: "way/1050096510",
+    elevation: 600,
+    slabPad: 0.25,
+    level2Slab: 0.3,
+    ceilingThickness: 0.15,
+    // Great Halls, meters above the level 1 floor: the void walls rise from level 2 to the eave, then a gable.
+    hallEave: 11.25,
+    hallRidgeRise: 2.6,
+    clerestoryFrom: 9.45,
+    trussSpacing: 2.9,
+    purlinSpacing: 1.1,
+    hallGlassWidth: 0.62, // share of the outer gable wall that is glass below the clerestory
+    wainscot: 1.0,
+    baseboard: 0.12,
+    chairRail: 0.9,
+    stairRiser: 4.5 / 26,
+    stairWidth: 2.2,
+    guardHeight: 1.05,
+    railPitch: 0.13,
+    // Servery: counter height, depth and the navy soffit above it.
+    counterHeight: 0.9,
+    counterDepth: 0.8,
+    counterSegments: 14,
+    soffitFrom: 2.55,
+    // Dining rows in the halls and lobby.
+    tableLength: 2.4,
+    tableDepth: 0.9,
+    tableRowPitch: 2.45,
+    tableGap: 0.9,
+    chairPitch: 0.62,
+    doorClearance: 1.8,
+    tableClearance: 1.2,
+    // C216: tiers step down this much per row toward the front.
+    tierDrop: 0.12,
+    tierDepth: 1.2,
+    pitDepth: 0.9,
+    // C210: raised coffer over the middle of the room.
+    cofferInset: 2.2,
+    cofferRise: 0.35,
+    pendantDrop: 0.6,
+    pointLightColor: [1.0, 0.92, 0.8] as const,
+    // Ten lights per level: the interior material lights ten at once, and each level's meshes only see their own.
+    // fu and fw are fractions across the zone; y is meters above that zone's floor.
+    lights: [
+      [
+        { zone: "hallWestVoid", fu: 0.5, fw: 0.5, y: 6.5, range: 18, intensity: 0.9 },
+        { zone: "hallWest", fu: 0.55, fw: 0.35, y: 3.5, range: 11, intensity: 0.7 },
+        { zone: "hallEastVoid", fu: 0.5, fw: 0.5, y: 6.5, range: 18, intensity: 0.9 },
+        { zone: "lobby", fu: 0.3, fw: 0.62, y: 3.5, range: 13, intensity: 0.75 },
+        { zone: "lobby", fu: 0.68, fw: 0.62, y: 3.5, range: 13, intensity: 0.75 },
+        { zone: "servery", fu: 0.2, fw: 0.45, y: 2.9, range: 11, intensity: 0.8 },
+        { zone: "servery", fu: 0.55, fw: 0.42, y: 2.9, range: 11, intensity: 0.8 },
+        { zone: "servery", fu: 0.8, fw: 0.78, y: 2.9, range: 11, intensity: 0.8 },
+        { zone: "corridor", fu: 0.5, fw: 0.55, y: 3.0, range: 12, intensity: 0.6 },
+        { zone: "stairWell", fu: 0.5, fw: 0.5, y: 5.5, range: 12, intensity: 0.7 },
+      ],
+      [
+        { zone: "c210", fu: 0.3, fw: 0.5, y: 2.9, range: 10, intensity: 0.8 },
+        { zone: "c210", fu: 0.72, fw: 0.5, y: 2.9, range: 10, intensity: 0.8 },
+        { zone: "c216", fu: 0.35, fw: 0.5, y: 3.2, range: 11, intensity: 0.75 },
+        { zone: "c216", fu: 0.8, fw: 0.5, y: 2.6, range: 10, intensity: 0.75 },
+        { zone: "c211", fu: 0.6, fw: 0.5, y: 3.4, range: 12, intensity: 0.75 },
+        { zone: "c217", fu: 0.4, fw: 0.5, y: 3.4, range: 12, intensity: 0.75 },
+        { zone: "lobby2", fu: 0.3, fw: 0.3, y: 3.2, range: 12, intensity: 0.7 },
+        { zone: "lobby2", fu: 0.4, fw: 0.75, y: 3.2, range: 12, intensity: 0.7 },
+        { zone: "lobby2", fu: 0.75, fw: 0.55, y: 3.2, range: 12, intensity: 0.7 },
+        { zone: "c216a", fu: 0.5, fw: 0.5, y: 2.6, range: 7, intensity: 0.5 },
+      ],
+    ],
+    tones: {
+      plank: [0.6, 0.43, 0.27] as const,
+      plankSeam: [0.44, 0.3, 0.18] as const,
+      lobbyTile: [0.68, 0.64, 0.58] as const,
+      darkTile: [0.3, 0.3, 0.31] as const,
+      grout: [0.2, 0.2, 0.21] as const,
+      matTile: [0.18, 0.18, 0.19] as const,
+      carpet: [0.56, 0.47, 0.37] as const,
+      carpetFleck: [0.42, 0.34, 0.25] as const,
+      classCarpet: [0.3, 0.33, 0.4] as const,
+      loungeCarpet: [0.46, 0.43, 0.41] as const,
+      plaster: [0.93, 0.91, 0.86] as const,
+      ceilingTile: [0.92, 0.92, 0.9] as const,
+      ceilingGrid: [0.8, 0.8, 0.78] as const,
+      maple: [0.8, 0.63, 0.42] as const,
+      mapleDark: [0.62, 0.45, 0.28] as const,
+      walnut: [0.38, 0.25, 0.15] as const,
+      truss: [0.58, 0.38, 0.2] as const,
+      roofDeck: [0.7, 0.52, 0.33] as const,
+      mustard: [0.82, 0.62, 0.2] as const,
+      limestone: [0.83, 0.79, 0.7] as const,
+      hearthStone: [0.56, 0.52, 0.47] as const,
+      firebox: [0.09, 0.08, 0.07] as const,
+      iron: [0.1, 0.1, 0.11] as const,
+      perfSteel: [0.16, 0.16, 0.17] as const,
+      steel: [0.7, 0.72, 0.74] as const,
+      cobalt: [0.12, 0.22, 0.56] as const,
+      subway: [0.95, 0.95, 0.93] as const,
+      navy: [0.1, 0.14, 0.3] as const,
+      mosaic: [0.18, 0.5, 0.56] as const,
+      orangeWood: [0.86, 0.52, 0.24] as const,
+      cooler: [0.24, 0.25, 0.27] as const,
+      crate: [0.77, 0.6, 0.4] as const,
+      greenWall: [0.32, 0.46, 0.32] as const,
+      chair: [0.68, 0.5, 0.31] as const,
+      teal: [0.2, 0.42, 0.46] as const,
+      rust: [0.62, 0.32, 0.18] as const,
+      slate: [0.42, 0.44, 0.48] as const,
+      fabricPanel: [0.36, 0.38, 0.44] as const,
+      whiteboard: [0.96, 0.96, 0.95] as const,
+      shade: [0.94, 0.93, 0.9] as const,
+      black: [0.06, 0.06, 0.07] as const,
+      produceRed: [0.75, 0.14, 0.12] as const,
+      produceGreen: [0.35, 0.6, 0.18] as const,
+      produceYellow: [0.92, 0.78, 0.2] as const,
+      produceOrange: [0.93, 0.5, 0.12] as const,
+      boxBlue: [0.2, 0.35, 0.7] as const,
+      boxRed: [0.78, 0.22, 0.2] as const,
+      boxWhite: [0.9, 0.88, 0.84] as const,
+      boxGreen: [0.25, 0.55, 0.35] as const,
+      boxPurple: [0.45, 0.25, 0.55] as const,
+      foodA: [0.78, 0.55, 0.25] as const,
+      foodB: [0.55, 0.62, 0.25] as const,
+      foodC: [0.7, 0.3, 0.18] as const,
+      foodD: [0.92, 0.86, 0.68] as const,
+    },
+    glow: {
+      panel: [0.96, 0.96, 0.93] as const,
+      strip: [1.0, 0.98, 0.92] as const,
+      candle: [1.0, 0.88, 0.62] as const,
+      ember: [1.0, 0.45, 0.15] as const,
+      exit: [0.25, 0.95, 0.45] as const,
+      heatLamp: [1.0, 0.7, 0.35] as const,
+      cooler: [0.85, 0.92, 1.0] as const,
+      sign: [0.48, 0.42, 1.0] as const,
+      menu: [0.25, 0.3, 0.42] as const,
+      screen: [0.72, 0.8, 0.95] as const,
+      oven: [1.0, 0.5, 0.2] as const,
     },
   },
   props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [200, 350, 384], benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,

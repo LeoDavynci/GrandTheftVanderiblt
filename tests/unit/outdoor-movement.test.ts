@@ -58,7 +58,7 @@ it("roams without path data and keeps moving NPCs out of blocked terrain", () =>
       crowd.colliderSource((c) => result.push(c));
       return result;
     };
-    crowd.update(0.1);
+    for (let i = 0; i < 3; i++) crowd.update(0.1); // a slot that misses every spawn attempt retries next frame
     const start = positions();
     expect(start).toHaveLength(CONFIG.crowd.count);
     for (let i = 0; i < 300; i++) {

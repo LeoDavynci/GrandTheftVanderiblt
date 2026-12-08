@@ -42,3 +42,12 @@ describe("moves", () => {
     expect(rideTurn(6, -1, spec, 0.5)).toBeCloseTo(-1);
   });
 });
+
+it("a car brakes to a stop, then reverses up to its limit; a bike never does", () => {
+  const spec = { maxSpeed: 10, accel: 4, brake: 8, turnRate: 1, drag: 1, hopHeight: 0, reverse: 3 };
+  expect(rideSpeed(1, -1, spec, 1)).toBe(0);
+  expect(rideSpeed(0, -1, spec, 0.5)).toBe(-2);
+  expect(rideSpeed(-2, -1, spec, 1)).toBe(-3);
+  expect(rideSpeed(-2, 1, spec, 1)).toBe(0);
+  expect(rideSpeed(0, -1, { ...spec, reverse: undefined }, 1)).toBe(0);
+});

@@ -11,12 +11,15 @@ import { addBox } from "../world/buildingParts";
 import { addSitedEntranceDoor } from "../world/buildingParts3";
 import { buildAlumniInterior } from "../world/alumniInterior";
 import { buildEbiInterior } from "../world/ebiInterior";
-import type { InteriorBuild, InteriorElevator } from "../world/interiorParts";
+import { buildKirklandInterior } from "../world/kirklandInterior";
+import type { InteriorBuild, InteriorElevator, InteriorStorey } from "../world/interiorParts";
+import { buildKissamInterior } from "../world/kissamInterior";
+import { buildMayfieldInterior } from "../world/mayfieldInterior";
 
 const E = CONFIG.entrances;
 const I = CONFIG.ebiInterior;
 
-interface InteriorSource { name: string; elevation: number; build: () => InteriorBuild; lightColor: readonly [number, number, number] }
+interface InteriorSource { name: string; elevation: number; build: (door: BuildingEntrance) => InteriorBuild; lightColor: readonly [number, number, number] }
 
 /** Buildings with a fitted interior, keyed by building id. Every other door opens the generic lobby. */
 const INTERIORS: Record<string, InteriorSource> = {
@@ -24,7 +27,14 @@ const INTERIORS: Record<string, InteriorSource> = {
   [CONFIG.alumniInterior.buildingId]: {
     name: "alumniInterior", elevation: CONFIG.alumniInterior.elevation, build: () => buildAlumniInterior(), lightColor: CONFIG.alumniInterior.pointLightColor,
   },
+  [CONFIG.kissamInterior.buildingId]: {
+    name: "kissamInterior", elevation: CONFIG.kissamInterior.elevation, build: () => buildKissamInterior(), lightColor: CONFIG.kissamInterior.pointLightColor,
+  },
 };
+INTERIORS[CONFIG.kirklandInterior.buildingId] = { name: "kirklandInterior", elevation: CONFIG.kirklandInterior.elevation, build: buildKirklandInterior, lightColor: [1.0, 0.93, 0.8] };
+for (const id of CONFIG.mayfieldInterior.blocks) {
+  INTERIORS[id] = { name: "mayfieldInterior", elevation: CONFIG.mayfieldInterior.elevation, build: buildMayfieldInterior, lightColor: CONFIG.mayfieldInterior.lightColor };
+}
 type Position = Pick<BuildingEntrance, "x" | "y" | "z">;
 
 interface Lobby {
@@ -124,7 +134,7 @@ export class BuildingAccess implements System {
       return;
     }
     if (this.room?.elevators.length && this.elevator(this.room, pose, dt)) return;
-    const target = this.walker.enabled && !this.walker.riding && !this.walker.flying
+    const target = this.walker.enabled && !this.walker.riding && !this.walker.flying && !this.walker.squirrel
       ? walkingDoor(this.room ? this.room.exits : this.entrances, pose) : undefined;
     const pressed = target ? this.input.pressed(E.interaction.key) : false; // with no door in reach the E tap is left for rides
     if (target && pressed) {
@@ -236,36 +246,39 @@ export class BuildingAccess implements System {
   }
 
   private enterFitted(source: InteriorSource, door: BuildingEntrance, approach: Position): void {
-    const built = source.build();
+    const built = source.build(door);
     const y = source.elevation;
     const parts = [{ id: "", ...built }, ...(built.storeys ?? [])];
-    const meshes = parts.flatMap((part) => [
+    const partMeshes = parts.map((part) => [
       buildMesh(`${source.name}${part.id}Solid`, part.solid, this.material, this.scene, y, true),
       buildMesh(`${source.name}${part.id}Detail`, part.detail, this.material, this.scene, y, false),
       buildMesh(`${source.name}${part.id}Glow`, part.glow, this.glowMaterial, this.scene, y, false),
       buildMesh(`${source.name}${part.id}Glass`, part.glass, this.glassMaterial, this.scene, y, true),
-    ]).concat(
-      built.clear ? buildMesh(`${source.name}Clear`, built.clear, this.clearMaterial, this.scene, y, true) : null,
-    )
-      .filter((m): m is Mesh => m !== null);
+    ].filter((m): m is Mesh => m !== null));
+    const clear = built.clear ? buildMesh(`${source.name}Clear`, built.clear, this.clearMaterial, this.scene, y, true) : null;
+    const meshes = partMeshes.flat().concat(clear ? [clear] : []);
     const walk = built.walk && buildMesh(`${source.name}Walk`, built.walk, this.material, this.scene, y, true);
     if (walk) {
       walk.isVisible = false;
       meshes.push(walk);
     }
 
-    const floorLights = parts.map((part, floor) => ({
-      // Level 1 is the base part; storeys sit at their own level.
-      y: y + (floor ? CONFIG.alumniInterior.levels[part.id as keyof typeof CONFIG.alumniInterior.levels] : 0),
+    const isolate = built.isolateLights === true;
+    const perPart = parts.map((part, floor) => ({
+      // Level 1 is the base part; storeys sit at their own level. Isolated storeys all stay lit, so they share one level.
+      y: y + ((part as Partial<InteriorStorey>).y ?? (floor && !isolate ? CONFIG.alumniInterior.levels[part.id as keyof typeof CONFIG.alumniInterior.levels] : 0)),
       lights: part.lights.map((l, idx) => {
         const pl = new PointLight(`${source.name}${part.id}Light_${idx}`, new Vector3(l.x, l.y, l.z), this.scene);
         pl.diffuse = new Color3(...source.lightColor);
         pl.specular = new Color3(0.25, 0.2, 0.15);
         pl.intensity = l.intensity;
         pl.range = l.range;
+        // Each light reaches only its own storey, so every storey gets the full light budget.
+        if (isolate) pl.includedOnlyMeshes = partMeshes[floor]!;
         return pl;
       }),
     }));
+    const floorLights = isolate ? [{ y, lights: perPart.flatMap((f) => f.lights) }] : perPart;
     const lights = floorLights.flatMap((f) => f.lights);
 
     const doors = (built.elevators ?? []).map((stop) => ({

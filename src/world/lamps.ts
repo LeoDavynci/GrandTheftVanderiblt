@@ -1,3 +1,4 @@
+import { roadTest } from "../props/roadSurface";
 import { inTreeClearing } from "../props/treeClearings";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { Color3, DynamicTexture, Mesh, MeshBuilder, Scene, StandardMaterial, VertexBuffer, Constants } from "@babylonjs/core";
@@ -72,8 +73,9 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   } catch {
     return null; // paths.json is optional, no lamps without it
   }
+  const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
   const lamps = [
-    ...allLamps(paths).filter((l) => !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z)).map((l) => ({ ...l, height: L.height })),
+    ...allLamps(paths).filter((l) => !onRoad(l.x, l.z, CONFIG.colliders.lampR + 0.2) && !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z)).map((l) => ({ ...l, height: L.height })),
     ...KISSAM_FRONT_LAMPS.map((l) => ({ ...l, height: L.height })),
     ...ROTHSCHILD_COURT_LAMPS.map((l) => ({ ...l, height: L.rothschildHeight })),
   ].filter((l) => inPlayZone(l.x, l.z));

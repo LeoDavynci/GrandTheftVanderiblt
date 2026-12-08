@@ -8,6 +8,8 @@ export function keyLabel(code: string): string {
   return LABELS[code] ?? code.match(/^Key(.)$/)?.[1] ?? code.match(/^Digit(\d)$/)?.[1] ?? code.replace(/^Numpad(\d)$/, "Num $1");
 }
 
+const ARROWS: Record<string, string> = { KeyW: "ArrowUp", KeyS: "ArrowDown", KeyA: "ArrowLeft", KeyD: "ArrowRight" };
+
 // Keyboard state (by physical key code) and accumulated mouse look. Mouse only counts while pointer-locked.
 export class Input {
   private enabled = true;
@@ -56,7 +58,7 @@ export class Input {
   /** Drops pending taps so a press consumed elsewhere cannot fire twice. */
   clearTaps(): void { this.taps.clear(); }
 
-  held(code: string): boolean { return this.down.has(code); }
+  held(code: string): boolean { return this.down.has(code) || this.down.has(ARROWS[code] ?? ""); }
 
   /** True once per key press (not while held). Call at most once per code per frame. */
   pressed(code: string): boolean { return this.taps.delete(code); }

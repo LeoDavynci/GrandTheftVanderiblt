@@ -40,7 +40,7 @@ export interface BuildingInput {
 // clockwise), w runs 90 degrees clockwise from u. Meters. Heights are above the building base. Fitted from reference photos, see docs/photo-fit.md.
 export type RoofTone = "terracotta" | "slate" | "teal" | "copper" | "bronze" | "sage" | "membrane" | "gravel" | "helipad" | "slateBlue" | "stripRoof";
 // A flat volume can use an outline. Its roof can rise or fall along u or w from the first coordinate to the last. Solid walls use a tone instead of window bays.
-export interface Volume { u: [number, number]; w: [number, number]; outline?: [number, number][]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; fittedGableFront?: true; ridgeFlat?: number; ridgeColor?: RoofTone; slopeU?: number; slopeW?: number; solidWall?: "brick" | "stone" | "alumniBrick" | "towerConcrete" | "garlandPanel" | "garlandGlass" | "white" | "stripBrick"; parapet?: boolean; battlement?: true; coping?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; gableGlazing?: number; glazedHip?: true; bands?: number[]; brickDiaper?: boolean; facade?: string; groundFacade?: string; floors?: number; bayWidth?: number; gableTone?: "white"; gableRake?: true } // gableTone: opt-in painted gable ends with red-brown rakes (sided houses), gableRake adds red-brown trim
+export interface Volume { u: [number, number]; w: [number, number]; outline?: [number, number][]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; fittedGableFront?: true; ridgeFlat?: number; ridgeColor?: RoofTone; slopeU?: number; slopeW?: number; solidWall?: "brick" | "stone" | "alumniBrick" | "towerConcrete" | "garlandPanel" | "garlandGlass" | "white" | "stripBrick"; parapet?: boolean; battlement?: true; coping?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; gableGlazing?: number; glazedHip?: true; bands?: number[]; brickDiaper?: boolean; facade?: string; groundFacade?: string; floors?: number; bayWidth?: number; blankFacade?: string; blankGroundFacade?: string; gableTone?: "white"; gableRake?: true } // gableTone: opt-in painted gable ends with red-brown rakes (sided houses), gableRake adds red-brown trim
 // Plain box on the grid (patio, low wall, chimney). y0 is the base above the building base, h the height.
 // turn rotates the box clockwise by degrees about its center, relative to the building grid.
 // tone picks a config color (default light stone). cap adds a 0.15 m stone cap on top of a ground slab (no y0). Ground slabs follow the terrain.
@@ -48,12 +48,12 @@ export interface Volume { u: [number, number]; w: [number, number]; outline?: [n
 // faceW keeps only the chosen side of a thin, wall-backed panel.
 export type SlabTone = "terracotta" | "alumniBrick" | "iron" | "patio" | "stone" | "door" | "glass" | "brick" | "cobble" | "cobble2" | "sky" | "white" | "paving" | "helipad" | "deck" | "towerGlass" | "towerGlassPale" | "towerConcrete" | "slate" | "copperGreen" | "limestone" | "garlandPanel" | "garlandGlass" | "umbrellaGreen" | "ribConcrete" | "mulch" | "stripGreen" | "stripBlue" | "stripAwning" | "stripBrick" | "stripDeck" | "pergolaYellow" | "stuccoSalmon" | "signBlue" | "woodOrange";
 /** Round stair: centre (u, w), tread band inner..outer radius, top tread height above the base at grid angle from (0 is +u, 90 is +w), winding sweep degrees down to the ground. */
-export interface SpiralStair { u: number; w: number; inner: number; outer: number; top: number; from: number; sweep: number }
-export interface Slab { u: [number, number]; w: [number, number]; y0?: number; h: number; turn?: number; brick?: boolean; tone?: SlabTone; cap?: boolean; capTone?: SlabTone; facadeGrade?: boolean; foundation?: true; faceW?: -1 | 1; checker?: { tone: SlabTone; nu: number; nw: number } }
+export interface SpiralStair { u: number; w: number; inner: number; outer: number; top: number; from: number; sweep: number; drum?: false; smoothCheek?: true; innerCheek?: true } // drum false: an open curved flight with no central drum; smoothCheek: one sloped outer wall instead of per-step parapets; innerCheek: a matching wall on the inner edge
+export interface Slab { u: [number, number]; w: [number, number]; y0?: number; h: number; turn?: number; brick?: boolean; tone?: SlabTone; cap?: boolean; capTone?: SlabTone; facadeGrade?: boolean; foundation?: true; faceW?: -1 | 1; facade?: string; checker?: { tone: SlabTone; nu: number; nw: number } }
 // Entrance stair faces +u by default. Axis "w" faces +w, and flip reverses it. Rise is the total climb.
 // Bare drops the side walls, for a flight whose landing another flight turns off.
 // y0 sets the foot above the building base when the flight meets a fitted landing. Trim adds newels and rails.
-export interface Stair { u: number; w: number; width: number; flip?: boolean; axis?: "u" | "w"; rise?: number; y0?: number; trim?: boolean; light?: boolean; tone?: SlabTone; brickCheeks?: boolean; slopedCheeks?: boolean; cheekHeight?: number; cheekWidth?: number; rails?: boolean; railSpacing?: number; minW?: number; lift?: number; tread?: number; follow?: [number, number]; bare?: true }
+export interface Stair { u: number; w: number; width: number; flip?: boolean; axis?: "u" | "w"; rise?: number; y0?: number; trim?: boolean; light?: boolean; tone?: SlabTone; brickCheeks?: boolean; slopedCheeks?: boolean; cheekHeight?: number; cheekWidth?: number; cheekTone?: SlabTone; rails?: boolean; railSpacing?: number; minW?: number; lift?: number; tread?: number; follow?: [number, number]; bare?: true }
 // Ramp endpoint heights correspond to the low and high coordinates on its axis, in meters above the building base.
 // Canopy thickness gives an overhead cover a sloping underside.
 export interface Ramp { u: [number, number]; w: [number, number]; y: [number, number]; axis?: "u" | "w"; rails?: boolean; tone?: SlabTone; foundation?: true; canopyThickness?: number }
@@ -66,7 +66,7 @@ export type Pavement = { points: [number, number][] } & (
 export interface ArchDoor { u: number; w: number; y: number; width: number; height: number; rise: number }
 // A fitted entrance lies on a wall and faces +u unless an axis or flip is supplied. Its y is the threshold above the building base.
 export interface DoorTravel { u: number; w: number; y: number; turn: number; prompt: string }
-export interface FittedDoor { paint?: "green"; u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; pointed?: boolean; glazed?: boolean; storefront?: true; painted?: true; fanlight?: true; iron?: boolean; hood?: boolean; visual?: false; travel?: DoorTravel }
+export interface FittedDoor { name?: string; paint?: "green"; u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; pointed?: boolean; glazed?: boolean; storefront?: true; painted?: true; fanlight?: true; iron?: boolean; hood?: boolean; visual?: false; travel?: DoorTravel }
 // Width and height include the masonry surround. Depth projects a bay from the wall.
 export type RothschildWindowProfile = "sash" | "oriel" | "tracery";
 export interface FeatureWindow { transomFraction?: number; u: number; w: number; turn?: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean; clearGlass?: boolean; round?: boolean }
@@ -94,7 +94,7 @@ export interface Dome { u: number; w: number; base: number; radius: number; drum
 // The cover extends from the arch face to the backing wall on the perpendicular axis.
 export interface Arcade { u: [number, number]; w: [number, number]; y: number; top: number; bays: number; bearingOffset?: 90; trim?: number; stone?: boolean; axis?: "w"; cover?: [number, number] }
 // Stone arch hood over a recessed brick panel, set on a wall face. Axis and flip pick the outward normal like FeatureWindow. Rise defaults to a semicircle.
-export interface ArchHood { u: number; w: number; axis?: "u" | "w"; flip?: boolean; y: number; width: number; height: number; rise?: number; frame?: number }
+export interface ArchHood { u: number; w: number; axis?: "u" | "w"; flip?: boolean; y: number; width: number; height: number; rise?: number; frame?: number; pointed?: true; panel?: SlabTone } // pointed: Gothic head; panel overrides the recessed panel tone
 export interface Massing { hoods?: ArchHood[]; dome?: Dome; porticos?: Portico[]; loggias?: Loggia[]; grid: number; volumes: Volume[]; westEndTower?: true; shellHeight?: number; walks?: { points: [number, number][]; width: number }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number; floor?: number }; arcade?: Arcade | Arcade[]; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; groundRails?: [number, number][][]; slabs?: Slab[]; spirals?: SpiralStair[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; umbrellaTone?: "teal" | "umbrellaGreen"; patioTables?: { u: number; w: number; y: number; tone: SlabTone }[]; baseH?: number; baseTone?: "stone"; baseWarm?: true; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
 
 export interface BuildingSpec {
@@ -160,68 +160,137 @@ export interface Override extends Partial<Omit<BuildingSpec, "id" | "name" | "so
   recipe: string;
 }
 
+const KIRKLAND_FLOOR = 5; // main floor sits on a full stone storey (Street View): the front and side porch door sills
+// Tower shaft from the lidar crown minus a 0.2 m overhang. The round 1 report read about 15.8 m for the front face from the photos; lidar puts
+// the crown edge at 15.4 m, so the lidar value is kept.
+const KIRKLAND_SHAFT: [[number, number], [number, number]] = [[9, 15.2], [7.4, 13.2]];
+const KIRKLAND_STAGE: [[number, number], [number, number]] = [[8.8, 15.4], [7.2, 13.4]]; // white stone crown stage
+// Paired pointed lights, one pair per 4.5 m bay, with about 0.5 m stone string courses (two stacked 0.25 m bands) at each floor line.
+const KIRKLAND_BRICK: Partial<Volume> = { facade: "brick_kirkland", groundFacade: "stone_kirkland", blankFacade: "brick_kirkland_plain", blankGroundFacade: "stone_kirkland_plain", bayWidth: 4.5, bands: [5, 5.25, 10, 10.25] };
+// Top storey: brick between smaller window pairs, a 0.6 m white band below and the battlement's deep white band above.
+const KIRKLAND_FRIEZE: Partial<Volume> = { facade: "brick_kirkland_top", blankFacade: "brick_kirkland_plain", bayWidth: 4.5, floors: 1, battlement: true, bands: [15, 15.2, 15.35] };
+const kirklandFaces = <T>([[u0, u1], [w0, w1]]: [[number, number], [number, number]], at: (u: number, w: number, axis: "u" | "w", flip: boolean) => T): T[] => [
+  at(u1, (w0 + w1) / 2, "u", false), at(u0, (w0 + w1) / 2, "u", true), at((u0 + u1) / 2, w1, "w", false), at((u0 + u1) / 2, w0, "w", true),
+];
+// A thin panel standing proud of a face: depth out along the face normal, half-width across it.
+const kirklandPanel = (u: number, w: number, axis: "u" | "w", flip: boolean, half: number, depth: number, y0: number, h: number, tone: SlabTone): Slab => {
+  const out = flip ? -1 : 1;
+  const d: [number, number] = out > 0 ? [0, depth] : [-depth, 0];
+  return axis === "u" ? { u: [u + d[0], u + d[1]], w: [w - half, w + half], y0, h, tone } : { u: [u - half, u + half], w: [w + d[0], w + d[1]], y0, h, tone };
+};
+// Corner buttresses: brick piers rising through the battlement with a stone cap (photos; sizes estimated).
+const kirklandButtress = ([u, w]: [number, number]): Slab[] => [
+  { u: [u - 0.65, u + 0.65], w: [w - 0.65, w + 0.65], y0: -1, h: KIRKLAND_FLOOR + 1, facade: "stone_kirkland_plain" },
+  { u: [u - 0.65, u + 0.65], w: [w - 0.65, w + 0.65], y0: KIRKLAND_FLOOR, h: 21.4 - KIRKLAND_FLOOR, facade: "brick_kirkland_plain" },
+  { u: [u - 0.5, u + 0.5], w: [w - 0.5, w + 0.5], y0: 21.4, h: 1.2, tone: "white" },
+];
+// Walled paths whose open mouth sits beside the central stair foot (clear of the flight), bending round into the door under each side porch (Street View, north side;
+// the south side is mirrored about w = -1.5). Centre line in (u, w): a quarter ellipse, then straight in.
+const KIRKLAND_PATH: [number, number][] = [
+  ...[0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((a): [number, number] => [23 + 8.3 * Math.cos((a * Math.PI) / 180), -5 - 7.6 * Math.sin((a * Math.PI) / 180)]),
+  [18.9, -12.6],
+];
+const KIRKLAND_PATHS = [KIRKLAND_PATH, KIRKLAND_PATH.map(([u, w]): [number, number] => [u, -3 - w])];
+// Low stone wall 1.15 m either side of a path centre line, as short turned slabs that follow the ground.
+const kirklandPathWalls = (line: [number, number][]): Slab[] => [-1.15, 1.15].flatMap((off) => {
+  const side = line.map(([u, w], i): [number, number] => {
+    const [au, aw] = line[Math.max(0, i - 1)]!, [bu, bw] = line[Math.min(line.length - 1, i + 1)]!;
+    const len = Math.hypot(bu - au, bw - aw);
+    return [u - ((bw - aw) / len) * off, w + ((bu - au) / len) * off];
+  });
+  return side.slice(1).map(([bu, bw], i): Slab => {
+    const [au, aw] = side[i]!, u = (au + bu) / 2, w = (aw + bw) / 2, half = Math.hypot(bu - au, bw - aw) / 2 + 0.05;
+    return { u: [u - half, u + half], w: [w - 0.15, w + 0.15], h: 0.65, turn: (Math.atan2(bw - aw, bu - au) * 180) / Math.PI, tone: "white" };
+  });
+});
 // Kirkland Hall, December 2026 refit (data/reference/kirkland). Grid 59: +u is the ENE front, +w is bearing 149 (SSE, the south wing).
 // The w sign was checked against OSM, lidar and photos: the tower (lidar cells over 40 m at u 8.2..15.4, w 6.9..14.1) is on +w, left of the
 // portal seen from the front. Plan from the OSM vertices; heights from the class 6 lidar (roof 20 m, battlement tops 21.6 to 22 m, rear arm
-// ridge 23 m, tower crown 52.6 m, porch beside the tower 4 to 5 m). Roof shapes and colors from the Google Earth obliques and top-down.
-const KIRKLAND_FLOOR = 2.6; // estimate: front and rear door sills above the base, from the Street View stair (about 16 risers)
-const KIRKLAND_SHAFT: [[number, number], [number, number]] = [[9, 15], [7.4, 13.2]]; // tower shaft, lidar crown minus a 0.3 m overhang
-const KIRKLAND_STAGE: [[number, number], [number, number]] = [[8.8, 15.2], [7.2, 13.4]]; // white stone belfry stage
-const kirklandTowerFaces = (y: number, width: number, height: number, extra: Partial<FeatureWindow>, [[u0, u1], [w0, w1]] = KIRKLAND_SHAFT): FeatureWindow[] => [
-  { u: u1, w: (w0 + w1) / 2, y, width, height, ...extra },
-  { u: u0, w: (w0 + w1) / 2, y, width, height, flip: true, ...extra },
-  { u: (u0 + u1) / 2, w: w1, y, width, height, axis: "w", ...extra },
-  { u: (u0 + u1) / 2, w: w0, y, width, height, axis: "w", flip: true, ...extra },
-];
-// Corner buttresses: brick piers rising through the battlement with a stone cap (photos; sizes estimated).
-const kirklandButtress = ([u, w]: [number, number]): Slab[] => [
-  { u: [u - 0.65, u + 0.65], w: [w - 0.65, w + 0.65], y0: 0, h: 21.4, tone: "brick" },
-  { u: [u - 0.5, u + 0.5], w: [w - 0.5, w + 0.5], y0: 21.4, h: 1.2, tone: "limestone" },
-];
+// ridge 23 m, tower crown 52.6 m, porch beside the tower 4 to 5 m, rear porch 3.1 to 3.3 m). Roof shapes and colors from the Google Earth views.
 const KIRKLAND: Massing = {
   grid: 59,
-  baseH: 1.2, // estimate: brick runs nearly to grade over a low stone base course
+  baseH: 0, // the ground storey is its own stone tile (groundFacade)
+  closedEaves: true,
   volumes: [
-    // Cross bar (both wings and the crossing): flat white roof behind a tall stone battlement, four storeys of paired arched windows.
-    { u: [-3.7, 13.3], w: [-28, 25.7], eave: 20, roof: "flat", roofColor: "membrane", battlement: true, floors: 4, facade: "brick_warm" },
-    // Low slate hip over the crossing, ridge along w. Extent from the top-down (estimate); lidar keeps it under about 22.5 m.
-    { u: [-2, 11.5], w: [-22, 18.5], y0: 19.6, eave: 20, roof: "hip", ridge: 2.4, ridgeAlong: "w", solidWall: "stone", roofColor: "slate" },
-    // Rear arm: light green metal gable along u (ridge 23 m in lidar) between battlements.
-    { u: [-22.6, -3.7], w: [-10.1, 6.9], eave: 20, roof: "gable", ridge: 3, ridgeAlong: "u", roofColor: "copper", battlement: true, floors: 4, facade: "brick_warm" },
-    // Rear gable end bay with the big pointed window, a little lower (lidar 19.2 m at the sides, 20.8 m on the ridge line).
-    { u: [-25.9, -22.6], w: [-7.8, 5.2], eave: 19, roof: "gable", ridge: 2, ridgeAlong: "u", roofColor: "copper", floors: 4, facade: "brick_warm" },
-    // Front block with the portal, and the north stair hall projection.
-    { u: [13.3, 19.2], w: [-10.4, 7.4], eave: 20, roof: "flat", roofColor: "membrane", battlement: true, floors: 4, facade: "brick_warm" },
-    { u: [13.1, 14.9], w: [-15.8, -10.4], eave: 20, roof: "flat", roofColor: "membrane", battlement: true, floors: 4, facade: "brick_warm" },
-    // Low porch at the tower foot (OSM notch u 15.4..17.3; lidar 4 to 5 m).
-    { u: [15.4, 17.3], w: [7.4, 12.6], eave: 4.5, roof: "flat", roofColor: "membrane", parapet: true, floors: 1, facade: "brick_warm" },
-    // Clock tower: brick shaft with stone courses, then a white stone belfry stage with a battlement (crown 52.6 m in lidar).
-    { u: KIRKLAND_SHAFT[0], w: KIRKLAND_SHAFT[1], eave: 41, roof: "flat", solidWall: "brick", bands: [20.6, 27.5, 34, 39.2] },
-    { u: KIRKLAND_STAGE[0], w: KIRKLAND_STAGE[1], y0: 41, eave: 50.9, roof: "flat", roofColor: "membrane", solidWall: "white", battlement: true },
+    // Cross bar (both wings and the crossing): three storeys of paired lights, then the top storey in a white frieze under the battlement.
+    { u: [-3.7, 13.3], w: [-28, 25.7], eave: 15, roof: "flat", floors: 3, ...KIRKLAND_BRICK },
+    { u: [-3.7, 13.3], w: [-28, 25.7], y0: 15, eave: 20, roof: "flat", roofColor: "membrane", ...KIRKLAND_FRIEZE },
+    // Slate hip over the crossing, ridge along w, flat white margins at both wing ends. Extent from the top-down and the rear oblique
+    // (estimate). The photos show a steeper hip than lidar, which tops out near 23 m here, so the ridge stays at the lidar height.
+    { u: [-2.8, 11.4], w: [-22, 18.4], y0: 19.4, eave: 19.8, roof: "hip", ridge: 3.2, ridgeAlong: "w", solidWall: "stone", roofColor: "slate" },
+    // Rear arm: flat white roof behind battlements with a light green metal gable down the middle (ridge 23 m in lidar, margins from the top-down).
+    { u: [-22.6, -3.7], w: [-10.1, 6.9], eave: 20, roof: "flat", roofColor: "membrane", battlement: true, floors: 4, ...KIRKLAND_BRICK, bands: [5, 5.25, 10, 10.25, 15, 15.25] },
+    { u: [-22.6, -3.7], w: [-7.1, 3.9], y0: 19.6, eave: 20.2, roof: "gable", ridge: 2.8, ridgeAlong: "u", roofColor: "copper", solidWall: "stone" },
+    // Rear gable end bay: plain brick flanks around one pointed window (lidar 19.2 m at the sides, 20.8 m on the ridge line).
+    { u: [-25.9, -22.6], w: [-7.8, 5.2], eave: 19, roof: "gable", ridge: 2, ridgeAlong: "u", roofColor: "copper", facade: "brick_kirkland_plain", blankFacade: "brick_kirkland_plain", floors: 4, bands: [] }, // plain brick: the plain flanks have no windows
+    // Front block with the portal, and the north stair hall projection, split like the cross bar.
+    { u: [13.3, 19.2], w: [-10.4, 7.4], eave: 15, roof: "flat", floors: 3, ...KIRKLAND_BRICK },
+    { u: [13.3, 19.2], w: [-10.4, 7.4], y0: 15, eave: 20, roof: "flat", roofColor: "membrane", ...KIRKLAND_FRIEZE },
+    // Raised centre of the front parapet over the portal, about 1 m higher and 5 m wide (photos; estimate).
+    { u: [17.6, 19.35], w: [-4, 1], y0: 15, eave: 21, roof: "flat", roofColor: "membrane", ...KIRKLAND_FRIEZE },
+    { u: [13.1, 14.9], w: [-15.8, -10.4], eave: 15, roof: "flat", floors: 3, ...KIRKLAND_BRICK },
+    { u: [13.1, 14.9], w: [-15.8, -10.4], y0: 15, eave: 20, roof: "flat", roofColor: "membrane", ...KIRKLAND_FRIEZE },
+    // Clock tower: brick to 45.5 m (stone courses, clock, cornice), then white stone to 50.9 m with a battlement (crown 52.6 m in lidar).
+    { u: KIRKLAND_SHAFT[0], w: KIRKLAND_SHAFT[1], eave: KIRKLAND_FLOOR, roof: "flat", facade: "stone_kirkland_plain", blankFacade: "stone_kirkland_plain", floors: 1, bands: [] },
+    { u: KIRKLAND_SHAFT[0], w: KIRKLAND_SHAFT[1], y0: KIRKLAND_FLOOR, eave: 45.5, roof: "flat", facade: "brick_kirkland_plain", blankFacade: "brick_kirkland_plain", floors: 9, bands: [20.6, 27.5, 34] },
+    { u: KIRKLAND_STAGE[0], w: KIRKLAND_STAGE[1], y0: 45.5, eave: 50.9, roof: "flat", roofColor: "membrane", solidWall: "white", battlement: true },
   ],
   featureWindows: [
-    ...kirklandTowerFaces(35.2, 3, 3, { round: true }), // clock faces, centre about 36.7 m (estimate from the obliques)
-    ...kirklandTowerFaces(42.2, 1.5, 7.2, { arch: 0.75, columns: 1 }, KIRKLAND_STAGE), // tall pointed openings in the white stage
-    // Rear arm: five tall pointed windows per side over two storeys of ordinary windows (earth-north, earth-rear).
-    ...[-20.4, -16.9, -13.4, -9.9, -6.4].flatMap((u): FeatureWindow[] => [
+    ...kirklandFaces(KIRKLAND_SHAFT, (u, w, axis, flip): FeatureWindow => ({ u, w, axis, flip, y: 35.6, width: 3, height: 3, round: true })), // clock faces (estimate)
+    // Rear arm: four tall pointed windows per side over two storeys of ordinary windows (earth-north).
+    ...[-19.4, -15.1, -10.8, -6.5].flatMap((u): FeatureWindow[] => [
       { u, w: -10.1, axis: "w", flip: true, y: 10.6, width: 1.9, height: 7.6, arch: 0.95 },
       { u, w: 6.9, axis: "w", y: 10.6, width: 1.9, height: 7.6, arch: 0.95 },
     ]),
-    { u: -25.9, w: -1.3, flip: true, y: 5.6, width: 4.8, height: 12, arch: 2.6, columns: 3 }, // big pointed window in the rear gable end
+    // Rear gable window: about 3.6 m wide, 7.5 m tall, set high (earth-rear, 11.5 px per m on the gable face; estimate).
+    { u: -25.9, w: -1.3, flip: true, y: 9.6, width: 3.6, height: 7.5, arch: 1.8, columns: 3, profile: "tracery", lancets: true, depth: 0.3 },
   ],
   slabs: [
     ...([[19.2, 7.4], [19.2, -10.4], [13.3, 25.7], [-3.7, 25.7], [13.1, -28], [-3.7, -28], [-22.6, -10.1], [-22.6, 6.9], [-25.9, -7.8], [-25.9, 5.2]] as [number, number][]).flatMap(kirklandButtress),
-    // Corner pinnacles on the belfry stage (lidar crown 52.6 m).
-    ...([[8.8, 7.2], [15.2, 7.2], [15.2, 13.4], [8.8, 13.4]] as [number, number][]).map(([u, w]): Slab => ({ u: [u - 0.5, u + 0.5], w: [w - 0.5, w + 0.5], y0: 50.9, h: 1.7, tone: "white" })),
+    // Tower: projecting white cornice over the clock stage, a tall white louvre panel with grey slats on each face, corner pinnacles.
+    { u: [8.4, 15.8], w: [6.8, 13.8], y0: 40.1, h: 0.9, tone: "white" },
+    ...kirklandFaces(KIRKLAND_SHAFT, (u, w, axis, flip) => [42.4, 43.4, 44.4, 45.4, 46.4].map((y) => kirklandPanel(u, w, axis, flip, 0.55, 0.26, y, 0.18, "patio"))).flat(),
+    ...([[8.8, 7.2], [15.4, 7.2], [15.4, 13.4], [8.8, 13.4]] as [number, number][]).map(([u, w]): Slab => ({ u: [u - 0.5, u + 0.5], w: [w - 0.5, w + 0.5], y0: 50.9, h: 1.7, tone: "white" })),
+    // Portal moldings: white colonnettes either side of the door opening.
+    // Portal moldings: two steps of white colonnettes either side of the door, the outer one set further out.
+    ...[-1, 1].flatMap((side): Slab[] => [
+      { u: [19.2, 19.75], w: [-1.5 + side * 1.4 - 0.15, -1.5 + side * 1.4 + 0.15], y0: KIRKLAND_FLOOR, h: 3.4, tone: "white" },
+      { u: [19.2, 19.55], w: [-1.5 + side * 1.85 - 0.18, -1.5 + side * 1.85 + 0.18], y0: KIRKLAND_FLOOR, h: 4.2, tone: "white" },
+    ]),
+    // Rear porch: a solid white box about 4.4 m wide (earth-rear). Its top stays at 3.4 m above the base, about 1.6 m over the rear grade:
+    // the lidar reads 3.1 to 3.3 m there, lower than the 3 m above grade read from the photo.
+    { u: [-28.4, -25.9], w: [-3.5, 0.9], y0: 0, h: 3.4, tone: "white" },
+    ...KIRKLAND_PATHS.flatMap(kirklandPathWalls),
+    // Side porches at the top of the curved stairs (floor 1 plan and Street View): a deck on two square stone columns,
+    // with a front parapet, over the ground floor door.
+    ...([[15.2, 7.4, 11.9], [14.9, -14.9, -10.4]] as const).flatMap(([back, w0, w1]): Slab[] => [
+      { u: [back, 18.9], w: [w0, w1], y0: KIRKLAND_FLOOR - 0.3, h: 0.3, tone: "white" },
+      { u: [18.7, 18.9], w: [w0, w1], y0: KIRKLAND_FLOOR, h: 1, tone: "white" },
+      { u: [back, back + 0.05], w: [w0, w1], y0: 0, h: KIRKLAND_FLOOR - 0.3, facade: "stone_kirkland_plain" }, // stone back wall around the ground door
+      ...[w0 + 0.4, w1 - 0.4].map((w): Slab => ({ u: [18.35, 18.85], w: [w - 0.25, w + 0.25], y0: 0, h: KIRKLAND_FLOOR - 0.3, tone: "stone" })),
+    ]),
   ],
-  // Central straight flight up to the pointed portal (with its gable), two curved flights in the inside corners of the front block.
-  stair: { u: 19.2, w: -1.5, width: 5, y0: 0, rise: KIRKLAND_FLOOR, light: true },
+  hoods: [
+    // Tall pointed white louvres on each tower face, slats added as slabs above.
+    ...kirklandFaces(KIRKLAND_SHAFT, (u, w, axis, flip): ArchHood => ({ u, w, axis, flip, y: 41.6, width: 1.8, height: 7, pointed: true, panel: "white", frame: 0.2 })),
+    // Pointed brick recess around the rear gable window, from the porch top to about 1 m over the window (round 2 report).
+    { u: -25.9, w: -1.3, flip: true, y: 3.4, width: 5.5, height: 14.7, pointed: true, frame: 0.35 },
+  ],
+  // Central straight flight up to the pointed portal, with smooth sloped stone balustrades, and its door.
+  stair: { u: 19.2, w: -1.5, width: 5, y0: 0, rise: KIRKLAND_FLOOR, light: true, brickCheeks: true, slopedCheeks: true, cheekTone: "white", tread: 0.27 },
+  walks: KIRKLAND_PATHS.map((points) => ({ points: [...points, [15.2, points[points.length - 1]![1]] as [number, number]], width: 2 })),
   portal: true,
-  spirals: [
-    { u: 14.9, w: -10.4, inner: 1, outer: 4.2, top: KIRKLAND_FLOOR, from: -5, sweep: -70 },
-    { u: 17.3, w: 7.4, inner: 1, outer: 4.2, top: KIRKLAND_FLOOR, from: 5, sweep: 70 },
+  doors: [
+    { u: 19.6, w: -1.5, y: KIRKLAND_FLOOR, width: 2.2, height: 4.4, arch: 1.4, pointed: true },
+    // Side porch doors: a pointed one above each porch and a plain one under it.
+    ...([[15.2, 9.6], [14.9, -12.6]] as const).flatMap(([u, w]): FittedDoor[] => [
+      { u, w, y: KIRKLAND_FLOOR, width: 1.6, height: 3.2, arch: 0.8, pointed: true },
+      { u: u + 0.15, w, y: 0, width: 1.6, height: 3.2 }, // proud of the back wall, or the two surfaces flicker
+    ]),
   ],
-  stairs: [{ u: -25.9, w: -1.3, width: 3.6, flip: true, y0: 1.2, rise: KIRKLAND_FLOOR - 1.2, light: true }], // rear porch steps (lidar 3.1 m landing, rear grade about 1.8 m)
+  // Quarter circle stairs: the foot is out front and away from the centre, the top turns in sideways onto the porch (floor 1 plan).
+  spirals: ([[11.9, -90], [-14.9, 90]] as const).map(([w, sweep]): SpiralStair => ({ u: 21.6, w, inner: 2.7, outer: 5.35, top: KIRKLAND_FLOOR, from: 180, sweep, drum: false, smoothCheek: true, innerCheek: true })),
+  stairs: [{ u: -28.4, w: -1.3, width: 2.4, flip: true, y0: 1.6, rise: 1.8, light: true }], // steps up the rear porch front to its top (rear grade about 1.8 m)
   arc: { u: 33.6, w: -1.5, radius: 5.2, capped: true, fill: true }, // semicircular planter at the foot of the front walk, from the top-down
 };
 

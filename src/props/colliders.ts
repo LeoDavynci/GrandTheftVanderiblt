@@ -35,11 +35,11 @@ export class Colliders {
    * First static circle a ray passes within r + assist of, for web aiming at trees and poles. Only things at least minH tall count.
    * Returns the distance along the ray, the point on the surface facing the ray, and its horizontal unit normal.
    */
-  rayHit(o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, maxDist: number, assist: number, minH: number): { t: number; x: number; y: number; z: number; nx: number; nz: number; top: { x: number; y: number; z: number } } | null {
+  rayHit(o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, maxDist: number, assist: number, minH: number): { t: number; x: number; y: number; z: number; nx: number; nz: number; c: Circle; top: { x: number; y: number; z: number } } | null {
     const hl = Math.hypot(d.x, d.z);
     if (hl < 1e-6) return null;
     const seen = new Set<Circle>();
-    let best: { t: number; x: number; y: number; z: number; nx: number; nz: number; top: { x: number; y: number; z: number } } | null = null;
+    let best: { t: number; x: number; y: number; z: number; nx: number; nz: number; c: Circle; top: { x: number; y: number; z: number } } | null = null;
     for (let s = 0; s <= maxDist * hl + CELL; s += CELL / 2) {
       const cx = Math.floor((o.x + (d.x / hl) * s) / CELL), cz = Math.floor((o.z + (d.z / hl) * s) / CELL);
       for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iz = cz - 1; iz <= cz + 1; iz++) for (const c of this.cells.get(key(ix, iz)) ?? []) {
@@ -50,7 +50,7 @@ export class Colliders {
         const px = o.x + d.x * t, pz = o.z + d.z * t, y = o.y + d.y * t, dx = px - c.x, dz = pz - c.z, dist = Math.hypot(dx, dz);
         if (dist > c.r + assist || y < c.y0 || y > c.y0 + c.h || (best && best.t <= t)) continue;
         const nx = dist > 1e-4 ? dx / dist : -d.x / hl, nz = dist > 1e-4 ? dz / dist : -d.z / hl;
-        best = { t, x: c.x + nx * c.r, y, z: c.z + nz * c.r, nx, nz, top: { x: c.x + nx * c.r, y: c.y0 + c.h, z: c.z + nz * c.r } }; // top: the crown or tip, on the near side
+        best = { t, x: c.x + nx * c.r, y, z: c.z + nz * c.r, nx, nz, c, top: { x: c.x + nx * c.r, y: c.y0 + c.h, z: c.z + nz * c.r } }; // top: the crown or tip, on the near side
       }
     }
     return best;

@@ -25,6 +25,11 @@ import { Weather } from "./systems/weather";
 import { loadLamps } from "./world/lamps";
 import { loadStreetProps } from "./world/streetProps";
 import { Rides } from "./systems/rides";
+import { Traffic } from "./systems/traffic";
+import { buildRoadNet, type Road } from "./props/roadMath";
+import { roadTest, pavedTop } from "./props/roadSurface";
+import { findJunctions, lightFor } from "./props/junctions";
+import { Signals } from "./world/signals";
 import { Drone } from "./systems/drone";
 import { DebugOverlay } from "./ui/debugOverlay";
 import { loadBuildingChunks } from "./world/buildings";
@@ -88,21 +93,31 @@ const startTitleTour = (): void => {
   streamer?.retainArea(walker.pose);
   backdrop.start();
 };
+let played = false;
 game.add(new Menus(game.events, save, canvas, {
   backdrop: (on) => {
     if (on) {
       if (startupComplete) startTitleTour();
     } else {
+      played = true;
       backdrop.stop();
       streamer?.releaseArea();
       input.setEnabled(true);
     }
   },
   front: (on) => {
-    if (on && backdrop.active) { backdrop.hold(); walker.placeAt(PLAYER_SPAWN.x, groundAt(PLAYER_SPAWN.x, PLAYER_SPAWN.z), PLAYER_SPAWN.z, PLAYER_SPAWN.yaw); }
+    if (on && backdrop.active) {
+      backdrop.hold();
+      if (!played) walker.placeAt(PLAYER_SPAWN.x, groundAt(PLAYER_SPAWN.x, PLAYER_SPAWN.z), PLAYER_SPAWN.z, PLAYER_SPAWN.yaw); // later visits dress you where you left off
+    }
     walker.showFront(on);
   },
   look: (l) => walker.setLook(l),
+  orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
+  squirrel: (build) => {
+    walker.setSquirrel(build);
+    game.events.emit("modeChanged", { mode: build === null ? "student" : "squirrel" });
+  },
   map: () => mapInfo,
   pose: () => walker.pose,
   time: { hour: () => time.hour, set: (h) => time.set(h), frozen: () => time.frozen, setFrozen: (on) => { time.frozen = on; } },
@@ -194,16 +209,46 @@ async function prepareWorld(): Promise<void> {
   }
   if (CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   game.add(new Drone(scene, game.events, input, walker, groundAt));
-  game.add(new Rides(scene, input, walker, SPAWN, groundAt));
   task("crowd", "start");
   await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
   const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;
+  const ways = await fetch("/world/paths.json").then((r) => r.json() as Promise<(Road & { kind: string; area?: boolean })[]>).catch(() => []);
+  const roads = ways.filter((r) => r.kind === "road" && !r.area);
+  const onStreet = roadTest(roads, CONFIG.traffic.minRoadWidth);
+  const junctions = findJunctions(roads);
+  const paved = pavedTop(ways, groundAt);
+  walker.paved = paved;
+  const signals = game.add(new Signals(scene, junctions, (x, z) => terrainSurfaceAt(groundAt, x, z), roadTest(roads), colliders));
   const crowd = game.add(new Crowd(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, colliders, (x, z) => {
     if (!terrain) return true;
     const { cx, cz } = chunkOf({ x, z });
     return terrain.available.has(chunkKey(cx, cz));
-  }, blocked, (x, z) => Math.max(bridgeFloor(x, z), fittedFloorAt(x, z))));
+  }, blocked, (x, z) => Math.max(bridgeFloor(x, z), fittedFloorAt(x, z), paved(x, z)),
+  buildRoadNet(ways.filter((r) => r.kind === "sidewalk" && !r.area && r.points.length > 1)), (from, to) => {
+    if (!onStreet(to.x, to.z) || onStreet(from.x, from.z)) return true; // only stepping off the curb waits
+    const j = junctions.find((q) => q.signal && Math.hypot(q.x - to.x, q.z - to.z) < q.radius + 6);
+    return !j || lightFor(j, Math.atan2(to.x - from.x, to.z - from.z), signals.time) === "green"; // walk with the parallel traffic
+  }));
   colliders.addDynamic(crowd.colliderSource);
+  walker.punchTarget = (x, y, z) => crowd.inReach(x, y, z);
+  walker.onPunch = (x, z, yaw, move) => { if (crowd.punch(x, z, yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
+  walker.onRam = (x, z, yaw, speed) => { if (crowd.ram(x, z, yaw, speed)) game.events.emit("bop", { slap: false }); };
+  crowd.playerPunching = () => walker.punching;
+  crowd.playerDown = () => walker.down;
+  crowd.onHitBack = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
+  const traffic = game.add(new Traffic(scene, roads, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, crowd.colliderSource, (x, z) => {
+    const { cx, cz } = chunkOf({ x, z });
+    return !terrain || terrain.available.has(chunkKey(cx, cz));
+  }, junctions, () => signals.time));
+  colliders.addDynamic(traffic.colliderSource);
+  const rides = game.add(new Rides(scene, input, walker, SPAWN, (x, z) => terrainSurfaceAt(groundAt, x, z), props?.racks, traffic, (x, z, y) => {
+    const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);
+    return q.x === x && q.z === z;
+  }, game.events));
+  traffic.onEject = (x, z, car) => crowd.recruit(x, z, { door: () => traffic.door(car), enter: () => traffic.resume(car) });
+  crowd.playerInCar = () => rides.driving;
+  crowd.carSpeed = () => walker.motion.hs;
+  crowd.pullOut = (x, z) => rides.pullOut(x, z);
   task("crowd", "done");
   for (const system of [lamps?.system, props, trees, grass, ambient]) if (system) game.add(system);
   progress(2);

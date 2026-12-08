@@ -1,11 +1,16 @@
-import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, VertexBuffer, VertexData } from "@babylonjs/core";
+import { Color3, Mesh, Scene, StandardMaterial, VertexBuffer, VertexData } from "@babylonjs/core";
+import { CONFIG } from "../core/config";
+import { squirrelRestMesh } from "./squirrelMesh";
 
 type Rgb = readonly [number, number, number];
 
-function finish(m: Mesh, name: string, [r, g, b]: Rgb, scene: Scene): Mesh {
-  const c: number[] = [];
-  for (let i = 0; i < m.getTotalVertices(); i++) c.push(r, g, b, 1);
-  m.setVerticesData(VertexBuffer.ColorKind, c);
+/** rgb null keeps the mesh's own vertex colors. */
+function finish(m: Mesh, name: string, rgb: Rgb | null, scene: Scene): Mesh {
+  if (rgb) {
+    const c: number[] = [];
+    for (let i = 0; i < m.getTotalVertices(); i++) c.push(rgb[0], rgb[1], rgb[2], 1);
+    m.setVerticesData(VertexBuffer.ColorKind, c);
+  }
   const mat = new StandardMaterial(name, scene);
   mat.specularColor = Color3.Black();
   mat.backFaceCulling = false;
@@ -17,27 +22,8 @@ function finish(m: Mesh, name: string, [r, g, b]: Rgb, scene: Scene): Mesh {
   return m;
 }
 
-/** Ellipsoid with the given radii centered at (x, y, z). */
-function ball(rx: number, ry: number, rz: number, x: number, y: number, z: number, scene: Scene): Mesh {
-  const b = MeshBuilder.CreateSphere("b", { diameter: 1, segments: 8 }, scene);
-  b.scaling.set(rx * 2, ry * 2, rz * 2);
-  b.position.set(x, y, z);
-  b.bakeCurrentTransformIntoVertices();
-  return b;
-}
-
-/** Three unit meshes, one draw call each. Squirrel faces +z and is built from ellipsoids so it reads round. Bird is a V of two wings, flapped by scaling y. */
-export function buildAmbientMeshes(scene: Scene): { squirrel: Mesh; bird: Mesh; leaf: Mesh } {
-  const squirrel = Mesh.MergeMeshes(
-    [
-      ball(0.065, 0.065, 0.115, 0, 0.1, 0, scene), // plump body
-      ball(0.045, 0.04, 0.05, -0.04, 0.075, -0.06, scene), ball(0.045, 0.04, 0.05, 0.04, 0.075, -0.06, scene), // round haunches
-      ball(0.05, 0.05, 0.05, 0, 0.15, 0.12, scene), // head
-      ball(0.018, 0.022, 0.012, -0.032, 0.195, 0.11, scene), ball(0.018, 0.022, 0.012, 0.032, 0.195, 0.11, scene), // ears
-      ball(0.05, 0.12, 0.065, 0, 0.19, -0.14, scene), // big fluffy tail
-    ],
-    true, true, undefined, false, false,
-  ) as Mesh;
+/** One squirrel mesh per build in CONFIG.ambient.squirrelBuilds (one draw call each, see squirrelMesh.ts). Bird is a V of two wings, flapped by scaling y. */
+export function buildAmbientMeshes(scene: Scene): { squirrels: Mesh[]; bird: Mesh; leaf: Mesh } {
   const bird = new Mesh("bird", scene);
   const vd = new VertexData();
   vd.positions = [0, 0, 0.2, 0, 0, -0.2, -0.6, 0.25, 0, 0.6, 0.25, 0];
@@ -55,7 +41,7 @@ export function buildAmbientMeshes(scene: Scene): { squirrel: Mesh; bird: Mesh; 
   ld.normals = rim.flatMap(() => [0, 1, 0]);
   ld.applyToMesh(leaf);
   return {
-    squirrel: finish(squirrel, "ambientSquirrel", [0.5, 0.36, 0.28], scene),
+    squirrels: CONFIG.ambient.squirrelBuilds.map((b, i) => finish(squirrelRestMesh(scene, b, "s"), `ambientSquirrel${i}`, null, scene)),
     bird: finish(bird, "ambientBird", [0.12, 0.12, 0.15], scene),
     leaf: finish(leaf, "ambientLeaf", [1, 1, 1], scene),
   };
