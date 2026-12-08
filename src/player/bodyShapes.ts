@@ -4,7 +4,7 @@ import { BAG_COLORS, BAGS, BOTTOM_COLORS, BOTTOMS, BUILDS, CLOTH_COLORS, GLASSES
 
 export interface Geo { positions: number[]; indices: number[] }
 export type Bone = "torso" | "head" | "upperArm" | "forearm" | "thigh" | "shin" | "foot";
-export type Slot = "skin" | "nose" | "lip" | "eye" | "brow" | "hair" | "top" | "bottom" | "shoe" | "sole" | "bag" | "frame" | "hat" | "scarf";
+export type Slot = "skin" | "nose" | "lip" | "eye" | "brow" | "hair" | "stubble" | "top" | "bottom" | "shoe" | "sole" | "bag" | "frame" | "hat" | "scarf";
 type V3 = readonly [number, number, number];
 /** key names a shape shared by everyone who wears it; scale (about pivot, in joint space) is per look. */
 export interface Piece { bone: Bone; key: string; slot: Slot; scale: V3; pivot: V3 }
@@ -112,7 +112,111 @@ const shell = (s: number, fromY: number, tilt: number, seg = 10): Geo => {
   for (let k = 0; k < seg; k++) g.positions[k * 3 + 1] = Math.min(rings[1]!.y - 0.003, rings[0]!.y + Math.cos((2 * Math.PI * k) / seg) * tilt * 0.11);
   return g;
 };
-const SHORT_CAP = () => shell(1.07, 0.19, 0.36);
+
+// Hair is a grid of columns laid on the skull. Column k starts at the crown and runs down the HEAD rings at angle a (0 the front,
+// positive toward +x), pushed out along the skull normal by the style's thickness, so the hair hugs the head and never cuts into it.
+// A hanging column drops straight down from the widest ring instead of curling under to the jaw. Its edge folds back under the hair
+// into the skull, so no gap between hair and skin shows; a hanging column first comes back up on the inside, giving the drape a back.
+// Columns are denser in front where the hairline turns at the temples and sideburns, sparser at the back: the hair has to fit in about
+// 240 triangles, all a fully accessorized person has left under the per person budget. Thin hair instead uses the skull's own columns
+// and has a row at every skull ring, so each face runs parallel to the skin under it and none can poke through.
+const HAIR_DEG = [0, 25, 50, 68, 90, 115, 145, 180, -145, -115, -90, -68, -50, -25], SKULL_DEG = [0, 36, 72, 108, 144, 180, -144, -108, -72, -36];
+const HAIR_INNER = 0.008, HAIR_TUCK = -0.004;
+const sub = (p: V3, q: V3): V3 => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+const cross = (p: V3, q: V3): V3 => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+const unit = (p: V3): V3 => { const n = Math.hypot(p[0], p[1], p[2]) || 1; return [p[0] / n, p[1] / n, p[2] / n]; };
+const mix = (p: V3, q: V3, f: number): V3 => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, p[2] + (q[2] - p[2]) * f];
+
+/** Point and outward normal down the skull at angle a, by arc length from the crown, and the arc length where a height is reached. */
+function skullColumn(a: number, hang: boolean): { at: (s: number) => [V3, V3]; sAt: (y: number) => number; knots: readonly number[] } {
+  const sa = Math.sin(a), ca = Math.cos(a), pts: V3[] = [[0, 0.305, -0.01]], side: V3[] = [[ca, 0, -sa]];
+  for (let i = HEAD.length - 1; i >= 1 && !(hang && HEAD[i]!.y < 0.2); i--) {
+    const r = HEAD[i]!;
+    pts.push([r.rx * sa, r.y, (r.z ?? 0) + r.rz * ca]);
+    side.push([r.rx * ca, 0, -r.rz * sa]);
+  }
+  if (hang) { const w = pts[pts.length - 1]!; pts.push([w[0], -0.3, w[2]]); side.push(side[side.length - 1]!); }
+  const nrm = pts.map((_, j): V3 => (j === 0 ? [0, 1, 0] : unit(cross(sub(pts[Math.min(j + 1, pts.length - 1)]!, pts[j - 1]!), side[j]!))));
+  const len = [0];
+  for (let j = 1; j < pts.length; j++) len.push(len[j - 1]! + Math.hypot(...sub(pts[j]!, pts[j - 1]!)));
+  const at = (s: number): [V3, V3] => {
+    let j = 0;
+    while (j < pts.length - 2 && len[j + 1]! < s) j++;
+    const f = Math.min(1, Math.max(0, (s - len[j]!) / (len[j + 1]! - len[j]! || 1)));
+    return [mix(pts[j]!, pts[j + 1]!, f), unit(mix(nrm[j]!, nrm[j + 1]!, f))];
+  };
+  const sAt = (y: number): number => {
+    for (let j = 0; j + 1 < pts.length; j++) {
+      const y0 = pts[j]![1], y1 = pts[j + 1]![1];
+      if (y1 <= y && y0 - y1 > 1e-9) return len[j]! + ((y0 - y) / (y0 - y1)) * (len[j + 1]! - len[j]!);
+    }
+    return len[len.length - 1]!;
+  };
+  return { at, sAt, knots: len };
+}
+
+interface HairSpec {
+  /** Height of the hair's lower edge by column, in degrees from the front, positive toward +x. */
+  line: (deg: number) => number;
+  /** Thickness off the skull; u runs from 0 at the crown to 1 at the edge, k is the column and i the row. */
+  d: (deg: number, y: number, u: number, k: number, i: number) => number;
+  hang?: boolean; rows?: number;
+  /** Thin hair: the skull's own columns, so no face can cut into the skin under it. 7 rows reach a nape at 0.12. */
+  snap?: boolean;
+}
+function hairShell(h: HairSpec): Geo {
+  const cols = h.snap ? SKULL_DEG : HAIR_DEG, n = cols.length, rows = h.rows ?? 7, grid: V3[][] = [];
+  for (let k = 0; k < n; k++) {
+    const deg = cols[k]!, a = (deg * Math.PI) / 180, yb = h.line(deg);
+    const hang = !!h.hang && yb < 0.2, c = skullColumn(a, hang), sb = c.sAt(yb), top = hang ? c.sAt(0.19) : sb;
+    const off = (s: number, d: number): V3 => { const [p, n] = c.at(s); return [p[0] + n[0] * d, p[1] + n[1] * d, p[2] + n[2] * d]; };
+    // Down to the widest ring, row j sits on skull ring j in every column, so each quad spans the same skull quad and runs parallel
+    // to it; rows past the edge pile up on it. A drape spreads its remaining rows evenly down to its end.
+    const s20 = c.sAt(0.2), ss = Array.from({ length: rows }, (_, j) => (j === rows - 1 ? sb
+      : Math.min(sb, j < 5 || !hang ? c.knots[j] ?? sb : s20 + ((sb - s20) * (j - 4)) / (rows - 5))));
+    const col = ss.map((s, i) => off(s, h.d(deg, c.at(s)[0][1], s / sb, k, i)));
+    col.push(off(sb, hang ? HAIR_INNER : HAIR_TUCK), off(top, hang ? HAIR_INNER : HAIR_TUCK), off(top, HAIR_TUCK));
+    grid.push(col);
+  }
+  const avg = (j: number) => grid.reduce((t, c) => t + c[0]![j]!, 0) / n, crown: V3 = [avg(0), avg(1), avg(2)];
+  for (const c of grid) c[0] = crown; // the columns meet in one point so no pinhole opens at the crown
+  const positions = grid[0]!.flatMap((_, i) => grid.flatMap((c) => [...c[i]!])), indices: number[] = [], R = grid[0]!.length;
+  const v = (i: number, k: number): V3 => grid[k % n]![i]!;
+  for (let i = 0; i + 1 < R; i++) for (let k = 0; k < n; k++) {
+    const a = i * n + k, b = i * n + ((k + 1) % n), c = a + n, d = b + n; // rows run down, so c and d sit below a and b
+    for (const [t, p, q, r] of [[[c, a, d], v(i + 1, k), v(i, k), v(i + 1, k + 1)], [[d, a, b], v(i + 1, k + 1), v(i, k), v(i, k + 1)]] as const)
+      if (Math.hypot(...cross(sub(q, p), sub(r, p))) > 1e-9) indices.push(...t); // folded edges leave flat slivers, drop them
+  }
+  return { positions, indices };
+}
+
+/** Piecewise linear by |deg| through [deg, value] points, for hairlines that are the same on both sides. */
+const pw = (pts: readonly (readonly [number, number])[]) => (deg: number): number => {
+  const x = Math.abs(deg);
+  for (let j = 0; j + 1 < pts.length; j++) if (x <= pts[j + 1]![0]) return pts[j]![1] + ((x - pts[j]![0]) / (pts[j + 1]![0] - pts[j]![0])) * (pts[j + 1]![1] - pts[j]![1]);
+  return pts[pts.length - 1]![1];
+};
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+/** Short hair edge: forehead, temples, a sideburn in front of the ear, up over the ear, down to the nape. */
+const SHORT_LINE = pw([[0, 0.26], [25, 0.258], [50, 0.242], [68, 0.18], [90, 0.224], [115, 0.222], [145, 0.135], [180, 0.12]]);
+/** Edge of the scalp under braids and locs: the strands hang from ear height, so it stops there at the sides. */
+const STRAND_LINE = pw([[0, 0.26], [25, 0.258], [50, 0.242], [72, 0.205], [108, 0.205], [144, 0.16], [180, 0.16]]);
+/** Every other column, for jagged edges and strand ridges. */
+const odd = (k: number) => k % 2, oddDeg = (deg: number) => odd(HAIR_DEG.indexOf(Math.abs(deg)));
+
+/** Strands rooted under the hair at each [angle, end height], hanging and flaring out over the shoulders as they fall (wider at the
+ * back to clear a hood). Rings run root, ear level and a blunt end, the least that still reads as a rope at a distance. */
+const strands = (list: readonly (readonly [number, number])[], r: number, seg: number, gap: number): Geo =>
+  join(...list.map(([deg, end]) => {
+    const a = (deg * Math.PI) / 180, c = skullColumn(a, true), [root] = c.at(c.sAt(0.235)), [w, nw] = c.at(c.sAt(0.2));
+    const at = (y: number, rad: number) => {
+      const out = gap + r + (0.2 - y) * (0.14 + 0.08 * Math.max(0, -Math.cos(a)));
+      return { y, rx: rad, rz: rad, x: w[0] + nw[0] * out, z: w[2] + nw[2] * out };
+    };
+    return loft([at(end, r * 0.8), at(0.2, r), { y: 0.235, rx: r * 0.6, rz: r * 0.6, x: root[0], z: root[2] }], seg, true, false);
+  }));
+/** Tight hair that follows the skull, for buzz cuts and the pulled back styles. */
+const sleek = (d: number, ridge: number) => hairShell({ snap: true, line: SHORT_LINE, d: (_, __, u, k) => d + (u > 0.1 && u < 0.95 ? odd(k) * ridge : 0) });
 
 const FOOT_BACK = -0.075, FOOT_FRONT = 0.215, GROUND = -0.08; // ankle joint space, sole on the ground at riderBody.ankle below
 /** Loft along z (heel to toe) as rings of half width w and half height h centered at height cy. */
@@ -164,14 +268,66 @@ const GEO: Record<string, () => Geo> = {
   "head.eyes": () => pair(ellipsoid(0.032, 0.197, 0.092, 0.012, 0.01, 0.006, 5)),
   "head.lips": () => ellipsoid(0, 0.128, 0.096, 0.019, 0.006, 0.009, 6),
   "head.brows": () => pair(move(box(0.028, 0.005, 0.008, 0.032, 0.224, 0.095), rotZ(-0.12, 0.032, 0.224))),
-  "head.hair.buzz": () => shell(1.025, 0.2, 0.3),
-  "head.hair.short": SHORT_CAP,
-  "head.hair.curly": () => shell(1.2, 0.17, 0.42, 12),
-  "head.hair.long": () => join(SHORT_CAP(), loft([{ y: -0.05, rx: 0.07, rz: 0.022, z: -0.075 }, { y: 0.06, rx: 0.084, rz: 0.04, z: -0.06 },
-    { y: 0.16, rx: 0.088, rz: 0.06, z: -0.042 }, { y: 0.25, rx: 0.078, rz: 0.07, z: -0.03 }], 8, true, false)),
-  "head.hair.ponytail": () => join(SHORT_CAP(), loft([{ y: 0.03, rx: 0.008, rz: 0.008, z: -0.13 }, { y: 0.1, rx: 0.024, rz: 0.024, z: -0.135 },
-    { y: 0.18, rx: 0.03, rz: 0.03, z: -0.125 }, { y: 0.22, rx: 0.024, rz: 0.024, z: -0.1 }], 6)),
-  "head.hair.bun": () => join(SHORT_CAP(), ellipsoid(0, 0.29, -0.085, 0.042, 0.038, 0.042, 7)),
+  // Clipper length all over, worn in the stubble color so the scalp reads through. Also the faded sides under the fade.
+  "head.hair.buzz": () => sleek(0.004, 0),
+  // Textured crop: fuller on top, tighter sides, a choppy fringe falling on the forehead.
+  "head.hair.short": () => hairShell({
+    line: (deg) => SHORT_LINE(deg) - (Math.abs(deg) <= 50 ? 0.004 + 0.008 * oddDeg(deg) : 0),
+    d: (deg, _, u, k) => 0.006 + 0.009 * (1 - u * u) + (u > 0.15 && u < 0.9 ? odd(k) * 0.004 : 0) + (Math.abs(deg) <= 50 && u > 0.75 ? 0.004 : 0),
+  }),
+  // Tight curls: a thick lumpy top and sides, curls dropping onto the forehead.
+  "head.hair.curly": () => hairShell({
+    line: pw([[0, 0.248], [25, 0.246], [50, 0.238], [68, 0.19], [90, 0.212], [115, 0.208], [145, 0.145], [180, 0.115]]),
+    d: (_, __, u, k, i) => 0.01 + 0.018 * (1 - u * u) + ((k + i) % 2) * 0.009 * (u < 0.97 ? 1 : 0.4),
+  }),
+  // Past the shoulders: a center part, face framing lengths in front, flaring a little as it falls down the back.
+  "head.hair.long": () => hairShell({
+    hang: true, rows: 7,
+    line: (deg) => pw([[0, 0.262], [25, 0.254], [50, 0.232], [68, 0.07], [90, 0.01], [115, -0.025], [145, -0.06], [180, -0.085]])(deg) - (Math.abs(deg) > 55 ? oddDeg(deg) * 0.015 : 0),
+    d: (deg, y, u, k) => (deg === 0 && u < 0.9 ? 0.006 : 0.011 + 0.005 * clamp01((0.3 - y) / 0.1) + Math.max(0, 0.2 - y) * (0.12 + 0.1 * Math.max(0, -Math.cos((deg * Math.PI) / 180))) + (y < 0.25 ? odd(k) * 0.004 : 0)),
+  }),
+  // Pulled back tight into a hair tie at the back of the head, the tail hanging down the neck.
+  "head.hair.ponytail": () => join(sleek(0.006, 0.002), loft([{ y: -0.01, rx: 0.004, rz: 0.004, z: -0.158 }, { y: 0.02, rx: 0.013, rz: 0.013, z: -0.156 },
+    { y: 0.08, rx: 0.023, rz: 0.023, z: -0.15 }, { y: 0.15, rx: 0.027, rz: 0.027, z: -0.138 }, { y: 0.205, rx: 0.02, rz: 0.02, z: -0.112 }, { y: 0.215, rx: 0.012, rz: 0.012, z: -0.094 }], 7)),
+  // Pulled up into a twisted knot on the crown.
+  "head.hair.bun": () => join(sleek(0.006, 0.002), move(loft([{ y: 0.262, rx: 0.02, rz: 0.02 }, { y: 0.28, rx: 0.04, rz: 0.038 }, { y: 0.305, rx: 0.045, rz: 0.043 },
+    { y: 0.33, rx: 0.032, rz: 0.03 }, { y: 0.342, rx: 0.012, rz: 0.012 }], 8), (p) => { const t = (p[1] - 0.262) * 14, c = Math.cos(t), s = Math.sin(t);
+    return [p[0] * c + p[2] * s, p[1], -0.068 + p[2] * c - p[0] * s]; })),
+  // Longer crop on top, blunt at the line where the faded sides take over.
+  "head.hair.fade": () => hairShell({
+    rows: 4, line: pw([[0, 0.258], [50, 0.258], [68, 0.262], [145, 0.262], [180, 0.245]]),
+    d: (deg, _, u, k) => 0.011 + 0.004 * (1 - u) + (u > 0.15 && u < 0.9 ? odd(k) * 0.003 : 0) + (Math.abs(deg) <= 50 && u > 0.6 ? 0.003 : 0),
+  }),
+  // Classic side part on the left: short sides, the top combed over to the right with a lift at the front.
+  "head.hair.sidepart": () => hairShell({
+    line: pw([[0, 0.262], [25, 0.26], [50, 0.243], [68, 0.19], [90, 0.224], [115, 0.222], [145, 0.14], [180, 0.125]]),
+    d: (deg, y, u, k) => {
+      if (deg === -50 && u < 0.9) return 0.002; // the part line
+      const top = clamp01((y - 0.235) / 0.03), far = deg > -50 && deg < 160, lift = deg >= -25 && deg <= 50 && u > 0.6 ? 0.007 : 0;
+      return 0.006 + top * (far ? 0.011 + lift : 0.003) + (u > 0.1 && u < 0.9 ? odd(k) * 0.002 : 0);
+    },
+  }),
+  // Middle part with the front swept down to each side like curtains, covering the top of the ears and the nape.
+  "head.hair.curtains": () => hairShell({
+    hang: true, rows: 7, line: pw([[0, 0.272], [25, 0.235], [50, 0.22], [68, 0.16], [90, 0.14], [115, 0.13], [145, 0.1], [180, 0.085]]),
+    d: (deg, y, u, k) => (deg === 0 && u < 0.9 ? 0.005 : 0.013 + Math.max(0, 0.2 - y) * 0.06 + (Math.abs(deg) >= 25 && Math.abs(deg) <= 50 && y < 0.255 ? 0.006 : 0) + odd(k) * 0.003),
+  }),
+  // Chin length and rounded, with blunt bangs above the brows and the ends curling under.
+  "head.hair.bob": () => hairShell({
+    hang: true, rows: 7, line: pw([[0, 0.238], [25, 0.236], [50, 0.232], [68, 0.1], [90, 0.095], [145, 0.1], [180, 0.11]]),
+    d: (_, y, u, k) => 0.012 + 0.01 * clamp01(1 - Math.abs(y - 0.17) / 0.08) + (u > 0.93 ? -0.005 : 0) + odd(k) * 0.002,
+  }),
+  // A big round natural afro, lumpy all over.
+  "head.hair.afro": () => hairShell({
+    line: pw([[0, 0.255], [25, 0.252], [50, 0.245], [68, 0.2], [90, 0.205], [145, 0.145], [180, 0.12]]),
+    d: (_, __, u, k, i) => 0.014 + 0.044 * (1 - u * u * u) + ((k + i) % 2) * 0.007,
+  }),
+  // Box braids: a flat gridded scalp and thin plaited braids hanging past the shoulders.
+  "head.hair.braids": () => join(hairShell({ snap: true, rows: 6, line: STRAND_LINE, d: (_, __, u, k, i) => 0.005 + (u > 0.1 && u < 0.95 ? ((k + i) % 2) * 0.002 : 0) }),
+    strands([[66, 0.06], [-66, 0.06], [92, 0.02], [-92, 0.02], [118, -0.03], [-118, -0.03], [144, -0.06], [-144, -0.06], [166, -0.08], [-166, -0.08]], 0.008, 3, 0.002)),
+  // Locs: fewer, thicker rope-like locks of uneven length falling from a textured scalp.
+  "head.hair.locs": () => join(hairShell({ snap: true, rows: 6, line: STRAND_LINE, d: (_, __, u, k, i) => 0.007 + (u < 0.95 ? ((k + i) % 2) * 0.004 : 0) }),
+    strands([[62, 0.1], [-62, 0.1], [100, 0.0], [-100, -0.03], [138, -0.04], [-138, -0.06], [180, -0.07]], 0.014, 4, 0.004)),
   "torso.male": () => loft(TORSO_M, 10),
   "torso.female": () => loft(TORSO_F, 10),
   "torso.pelvis": () => loft(PELVIS, 10),
@@ -223,6 +379,9 @@ export function pieceGeo(key: string): Geo {
 export const PIECE_KEYS: readonly string[] = Object.keys(GEO);
 
 const ONE: V3 = [1, 1, 1], ORIGIN: V3 = [0, 0, 0];
+const TALL_HAIR: ReadonlySet<string> = new Set(["curly", "bun", "afro", "sidepart"]);
+/** A hat sits a little bigger over hair than on a bare scalp, so the hair under it never pokes through. */
+const HAT_OVER_HAIR = 1.06, HAT_PIVOT: V3 = [0, 0.19, -0.01];
 
 /** The pieces a look wears, each once (limbs and feet are worn on both sides). */
 export function lookPieces(l: Look): Piece[] {
@@ -237,9 +396,11 @@ export function lookPieces(l: Look): Piece[] {
   add("head", "eyes", "eye", [face.headW, face.eyeH, 1], [0, 0.197, 0.092]);
   add("head", "lips", "lip", [1 + (face.lips - 1) * 0.3, face.lips, face.lips], [0, 0.128, 0.092]);
   add("head", "brows", "brow", head);
-  const hat = HATS[l.hat]!.id, hair = HAIR_STYLES[l.hairStyle]!.id;
-  add("head", `hair.${hat !== "none" && (hair === "curly" || hair === "bun") ? "short" : hair}`, "hair", head); // tall hair would poke through a hat
-  if (hat !== "none") add("head", `hat.${hat}`, "hat", head);
+  const hat = HATS[l.hat]!.id, style = HAIR_STYLES[l.hairStyle]!.id;
+  const hair = hat !== "none" && TALL_HAIR.has(style) ? "short" : style; // tall hair would poke through a hat
+  if (hair === "buzz" || hair === "fade") add("head", "hair.buzz", "stubble", head);
+  if (hair !== "buzz" && hair !== "bald") add("head", `hair.${hair}`, "hair", head);
+  if (hat !== "none") add("head", `hat.${hat}`, "hat", hair === "bald" || hair === "buzz" ? head : [face.headW * HAT_OVER_HAIR, HAT_OVER_HAIR, HAT_OVER_HAIR], HAT_PIVOT);
   const glasses = GLASSES[l.glasses]!.id;
   if (glasses !== "none") add("head", `glasses.${glasses}`, "frame", head);
   if (l.headphones) add("head", "phones", "frame", head);
@@ -277,6 +438,7 @@ export function slotColor(l: Look, slot: Slot): RGB {
     case "eye": return EYE;
     case "brow": return tint(hair, [0.75, 0.75, 0.75]);
     case "hair": return hair;
+    case "stubble": return mix(skin, hair, 0.7); // clipped hair over the scalp
     case "top": return CLOTH_COLORS[l.cloth]!;
     case "bottom": return BOTTOM_COLORS[l.bottomColor]!;
     case "shoe": return SHOE_COLORS[l.shoeColor]!;

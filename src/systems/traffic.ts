@@ -163,7 +163,7 @@ export class Traffic implements System {
     const r = this.driver.root.position;
     const x = r.x + Math.sin(this.fleeYaw) * T.fleeSpeed * dt, z = r.z + Math.cos(this.fleeYaw) * T.fleeSpeed * dt;
     this.driver.place(x, this.heightAt(x, z), z, this.fleeYaw);
-    const pose = avatarPose({ mode: "walk", speed: T.fleeSpeed, grounded: true, vy: 0, slide: false, ride: null, phase: this.time * 11, time: this.time, climbT: 0 });
+    const pose = avatarPose({ mode: "walk", speed: T.fleeSpeed, grounded: true, vy: 0, slide: false, ride: null, phase: this.time * 11, time: this.time, climbT: 0, stride: T.fleeSpeed * 2 * Math.PI / 11 }); // stride matches the timed phase
     this.driver.apply({ ...pose, armL: 2.8, armR: 2.8 }); // arms up, outraged
   }
 }

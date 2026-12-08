@@ -1,8 +1,8 @@
-import { ridePose } from "./rideFit";
+import { reach, ridePose } from "./rideFit";
 import { CONFIG } from "../core/config";
 
 const A = CONFIG.avatar;
-const S = CONFIG.student;
+const S = CONFIG.student, B = CONFIG.riderBody, G = A.gait;
 const TAU = Math.PI * 2;
 const clamp01 = (x: number): number => Math.min(Math.max(x, 0), 1);
 const smoothstep01 = (x: number): number => { const t = clamp01(x); return t * t * (3 - 2 * t); };
@@ -27,6 +27,37 @@ export interface AvatarState {
   webSpeed?: number; // 0..1 of the swing speed cap, banks the body harder
   zipT?: number; // seconds since the zip fired
   tumbleP?: number | null; // 0..1 through the landing roll, null when not rolling
+  // Optional extras for the walking gait; all default to neutral, so a bare state still poses.
+  stride?: number; // world meters per gait cycle, the same value advancePhase was given (default strideLen(speed))
+  scale?: number; // the rig's root scale, so a short student's feet plant with a shorter local stride
+  accel?: number; // forward acceleration, m/s2 (smoothed): lean into a start, back into a stop
+  yawRate?: number; // rad/s, positive turning right: bank into the turn
+  idleT?: number; // seconds standing still, drives fidgets, looks and the stretch
+  landT?: number; landVy?: number; // seconds since touching down and the vertical speed at impact (negative)
+  style?: GaitStyle;
+  wait?: boolean; // waiting at a crosswalk
+  chat?: { talk: boolean; t: number } | null; // talking or listening, t seconds into this turn
+  seed?: number; // per-person offset for fidget timing
+}
+
+/** Per-person walking style: multipliers on stride, arm swing, swing lift and hip sway; slouch, extra elbow bend and arm splay in radians. */
+export interface GaitStyle { stride: number; arms: number; lift: number; slouch: number; elbow: number; out: number; sway: number }
+export const NEUTRAL_STYLE: GaitStyle = { stride: 1, arms: 1, lift: 1, slouch: 0, elbow: 0, out: 0, sway: 1 };
+
+/** Pure 0..1 hash of an integer seed and a channel. */
+const hash = (seed: number, k: number): number => { const x = Math.sin(seed * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+/** Pure: a student's style from a seed, each field uniform in its CONFIG.crowd.style range. */
+export function gaitStyle(seed: number): GaitStyle {
+  const R = CONFIG.crowd.style, at = (r: readonly number[], k: number): number => r[0]! + (r[1]! - r[0]!) * hash(seed, k);
+  return { stride: at(R.stride, 1), arms: at(R.arms, 2), lift: at(R.lift, 3), slouch: at(R.slouch, 4), elbow: at(R.elbow, 5), out: at(R.out, 6), sway: at(R.sway, 7) };
+}
+
+/** Pure: world meters per gait cycle (two steps) at a speed. Slow steps are short, running strides grow with speed. */
+export function strideLen(speed: number, mul = 1): number {
+  const v = Math.max(0, speed);
+  const s = v <= S.walk ? G.strideWalk * (v / S.walk) ** G.strideExp : G.strideWalk + (G.strideSprint - G.strideWalk) * (v - S.walk) / (S.sprint - S.walk);
+  return s * mul;
 }
 
 /** Swing angles are positive forward (arms and legs), lean is positive forward, drop, shiftZ and hipX are meters.
@@ -37,6 +68,10 @@ export interface AvatarPose {
   kneeL: number; kneeR: number; elbowL: number; elbowR: number; twist: number; roll: number; hipX: number;
   tilt: number; // whole-body roll about the hips, radians, positive tips the head toward the avatar's left
   tumble: number; // whole-body forward rotation about the hips, radians (not blended: the avatar applies it directly)
+  footL: number; footR: number; // extra foot pitch, toes up positive (heel strike, push off)
+  sway: number; // both legs rolled sideways (radians) so the feet stay put while the hips shift
+  look: number; nod: number; // head yaw (positive right) and pitch (positive down), added to the head's own leveling
+  bank: number; // lean of the whole body about the feet, radians, positive tips the head to the avatar's left
 }
 
 /** Move every pose field a fraction k (0..1) of the way from cur to target. */
@@ -46,8 +81,9 @@ export function blendPose(cur: AvatarPose, target: AvatarPose, k: number): Avata
   return o;
 }
 
-/** Gait phase advances with distance travelled, so feet never skate. */
-export const advancePhase = (phase: number, speed: number, dt: number): number => (phase + (speed * dt / A.strideM) * TAU) % TAU;
+/** Gait phase advances with distance travelled, so feet never skate. Pass the stride the pose is given. */
+export const advancePhase = (phase: number, speed: number, dt: number, stride: number = A.strideM): number =>
+  stride > 1e-6 ? (phase + (speed * dt / stride) * TAU) % TAU : phase;
 
 /** Smoothly turn yaw toward a target along the shortest arc. Exponential, frame rate independent. */
 export function smoothYaw(cur: number, target: number, dt: number): number {
@@ -58,8 +94,58 @@ export function smoothYaw(cur: number, target: number, dt: number): number {
 /** Wheel rotation after rolling dist meters, wrapped to one turn. */
 export const wheelSpin = (angle: number, dist: number, radius: number): number => (angle + dist / radius) % TAU;
 
+
+/** Pure: which branch of avatarPose a state takes. The walker blends poses only for a moment after this changes: blending the gait
+ * itself would lag the feet behind the body and make them skate. */
+export const poseKind = (s: AvatarState): string =>
+  s.tumbleP != null ? "tumble" : s.glide ? "glide" : s.web ? s.web : s.mode !== "walk" ? s.mode : s.ride ? "ride" : s.slide ? "slide" : s.grounded ? "ground" : "air";
+
+/** An ankle relative to the hip (z forward) and the ground (y up), local meters, with the foot's pitch (toes up positive). */
+export interface Ankle { z: number; y: number; pitch: number }
+
+/** Pure: the ankle for a foot whose flat-foot ankle point is f ahead of the hip, lifted up, pitched. The foot rolls about the heel
+ * when the toes are up and about the ball when the heel is up, so whichever point touches the ground does not move. */
+export function rockFoot(f: number, up: number, pitch: number): Ankle {
+  const c = Math.cos(pitch), sn = Math.sin(Math.abs(pitch)), ah = B.ankle;
+  return pitch >= 0
+    ? { z: f - G.heelBack * (1 - c) - ah * sn, y: up + G.heelBack * sn + ah * c, pitch }
+    : { z: f + G.ballFront * (1 - c) + ah * sn, y: up + G.ballFront * sn + ah * c, pitch };
+}
+
+/** Pure: one leg's ankle through its cycle. u is 0..1 from heel strike; the foot is on the ground until duty and its flat-foot point
+ * slides back from +e to -e at a steady rate (body speed, so it stays planted), then swings forward along a lifted arc.
+ * runT 0..1 turns the walk shape (heel strike) into the run shape (ball strike, heel kicked up behind). roll scales heel and toe pitch. */
+export function ankleAt(u: number, duty: number, e: number, lift: number, runT: number, roll: number, extraPitch = 0): Ankle {
+  const strike = (G.heelUp + (G.runStrike - G.heelUp) * runT) * roll, off = G.toeOff * roll, back = G.runBack * runT;
+  if (u < duty) {
+    const k = u / duty;
+    const pitch = k < G.heelPhase ? strike * (1 - smoothstep01(k / G.heelPhase)) : k > G.toePhase ? -off * smoothstep01((k - G.toePhase) / (1 - G.toePhase)) : 0;
+    return rockFoot(e * (1 - 2 * k) - back, 0, pitch + extraPitch);
+  }
+  const t = (u - duty) / (1 - duty);
+  const f = -e - back + 2 * e * smoothstep01(t ** (1 + G.kickDelay * runT)); // a runner's heel kicks up behind before the knee drives through
+  return rockFoot(f, lift * Math.sin(Math.PI * t ** (1 - G.kickEarly * runT)), -off + (strike + off) * smoothstep01(t) + extraPitch);
+}
+
+const LEG_MAX = (B.thigh + B.shin) * G.reach;
+/** Pure: highest hip (above the ground) that still lets a planted ankle reach the ground with the knee not quite locked. */
+export const hipLimit = (a: Ankle): number => a.y + Math.sqrt(Math.max(0, LEG_MAX * LEG_MAX - a.z * a.z));
+
+const wrap01 = (x: number): number => x - Math.floor(x);
+const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
+/** Smooth square wave in -1..1 (holds, then swings over), for weight shifts and looks. */
+const holdWave = (x: number): number => Math.tanh(2.5 * Math.sin(x)) / Math.tanh(2.5);
+/** Smoothed piecewise target: a new random value in -1..1 every sec seconds, eased over the first ease seconds (a glance, then a hold). */
+function glance(t: number, sec: number, ease: number, seed: number): number {
+  const n = Math.floor(t / sec), k = smoothstep01((t - n * sec) / ease);
+  return lerp(hash(seed, n - 1) * 2 - 1, hash(seed, n) * 2 - 1, k);
+}
+/** Envelope 0..1 for an action of len seconds starting at t0: eases in and out over edge seconds. */
+const envelope = (t: number, len: number, edge: number): number => (t < 0 || t > len ? 0 : smoothstep01(t / edge) * smoothstep01((len - t) / edge));
+
 export function avatarPose(s: AvatarState): AvatarPose {
-  const p: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: A.elbowRest, elbowR: A.elbowRest, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, legIn: 0, flat: 0 };
+  const p: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: A.elbowRest, elbowR: A.elbowRest, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, legIn: 0, flat: 0,
+    footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0 };
   if (s.tumbleP != null) {
     const T = A.tumble, e = s.tumbleP * s.tumbleP * (3 - 2 * s.tumbleP); // eased so it starts and ends gently
     return { ...p, tumble: e * TAU, drop: T.drop, lean: T.lean, armL: T.arm, armR: T.arm, elbowL: T.elbow, elbowR: T.elbow, legL: T.leg, legR: T.leg, kneeL: T.knee, kneeR: T.knee };
@@ -87,32 +173,99 @@ export function avatarPose(s: AvatarState): AvatarPose {
       tilt: (s.webTilt ?? (L ? 1 : -1)) * (w.tiltBase + w.tiltSpeed * (s.webSpeed ?? 0)) };
   }
   if (s.ride) return { ...p, ...ridePose(s.ride, s.phase) }; // phase is the crank angle on a bike
-  if (s.slide) { // drop in fast, glide, then stand back up; the trailing hand and a small bank keep it from looking like a frozen pose
+  if (s.slide) { // drop in fast, glide, then stand back up; lead leg straight, the other tucked under, a trailing hand and a small bank
     const q = s.slideP, e = q == null ? 1 : Math.min(smoothstep01(q / A.slideIn), smoothstep01((1 - q) / (1 - A.slideOut)));
-    return { ...p, legL: A.slideLeg * e, legR: A.slideLeg * e * 0.85, armL: A.slideArm * e, armR: -A.slideArm * 0.5 * e, armOut: 0.3 * e, lean: A.slideLean * e, drop: -A.slideDrop * e,
-      kneeL: 0.1 * e, kneeR: 0.4 * e, elbowL: 0.4, elbowR: 0.4, tilt: A.slideTilt * e };
+    return { ...p, legL: A.slideLeg * e, legR: A.slideLeg * e * A.slideTuck, armL: A.slideArm * e, armR: -A.slideArm * 0.5 * e, armOut: 0.3 * e, lean: A.slideLean * e, drop: -A.slideDrop * e,
+      kneeL: 0.1 * e, kneeR: A.slideTuckKnee * e, elbowL: 0.4, elbowR: 0.4, tilt: A.slideTilt * e, nod: A.slideNod * e };
   }
   if (!s.grounded) {
-    const up = Math.min(Math.max(s.vy / A.vyRef, -1), 1); // +1 rising fast, -1 falling fast
-    const arm = A.airArm + A.airArmRise * up;
-    return { ...p, legL: A.airLeg, legR: -A.airLeg * 0.4, armL: arm, armR: arm, armOut: A.airArmOut, lean: 0.1, kneeL: 0.9, kneeR: 0.8, elbowL: 0.5, elbowR: 0.5 };
+    // Rising: the lead knee drives up and the other leg trails. Apex: both tuck. Falling: legs reach down for the ground, and in a long fall the arms flail.
+    const R = A.air, up = Math.min(Math.max(s.vy / A.vyRef, -1), 1), rise = clamp01(up), fall = clamp01(-up), apex = 1 - rise - fall;
+    const mix = (k: { rise: readonly number[]; apex: readonly number[]; fall: readonly number[] }, j: number): number => k.rise[j]! * rise + k.apex[j]! * apex + k.fall[j]! * fall;
+    const leadLeg = mix(R.lead, 0), leadKnee = mix(R.lead, 1), trailLeg = mix(R.trail, 0), trailKnee = mix(R.trail, 1);
+    const leftLeads = Math.sin(s.phase) >= 0, arm = A.airArm + A.airArmRise * up; // whichever leg was swinging forward leads
+    const flail = clamp01((fall - R.flailFrom) / (1 - R.flailFrom)) * Math.sin(s.time * R.flailRate) * R.flail;
+    return { ...p, legL: leftLeads ? leadLeg : trailLeg, legR: leftLeads ? trailLeg : leadLeg, kneeL: leftLeads ? leadKnee : trailKnee, kneeR: leftLeads ? trailKnee : leadKnee,
+      armL: arm + flail, armR: arm - flail, armOut: A.airArmOut, lean: R.lean + R.leanRise * rise, elbowL: R.elbow, elbowR: R.elbow, nod: R.nodRise * rise + R.nodFall * fall };
   }
-  const move = clamp01(s.speed / S.walk), runT = clamp01((s.speed - S.walk) / (S.sprint - S.walk));
-  const amp = (A.walkSwing + (A.runSwing - A.walkSwing) * runT) * move;
-  const sw = Math.sin(s.phase) * amp, c = Math.cos(s.phase);
-  // A leg bends most as it swings forward under the body (cos > 0) and straightens before heel strike.
-  const knee = (cs: number): number => move * (A.kneeStance + (A.kneeWalk + (A.kneeRun - A.kneeWalk) * runT) * Math.max(0, cs) ** 2);
-  const elbow = (arm: number): number => A.elbowRest + move * (A.elbowWalk + (A.elbowRun - A.elbowWalk) * runT) + A.elbowSwing * Math.max(0, arm) * move;
-  const armL = -sw * A.armScale, armR = sw * A.armScale;
+  return groundPose(s, p);
+}
+
+/** Standing, walking and running: planted-foot IK legs, then idle, waiting, chatting and landing on top. */
+function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
+  const st = s.style ?? NEUTRAL_STYLE, v = s.speed, t = s.time, seed = s.seed ?? 0;
+  const move = clamp01(v / S.walk), runT = clamp01((v - S.walk) / (S.sprint - S.walk));
+  const gaitT = clamp01((v - G.runBlend[0]) / (G.runBlend[1] - G.runBlend[0])), still = 1 - clamp01(v / A.idle.stillSpeed);
+  const stride = (s.stride ?? strideLen(v)) / (s.scale ?? 1), duty = lerp(G.dutyWalk, G.dutyRun, gaitT), e = duty * stride / 2;
+  const roll = move, lift = lerp(G.liftWalk, G.liftRun, gaitT) * move * st.lift;
+  const idleT = s.idleT ?? 0, I = A.idle, W = A.wait, C = A.chat, ST = I.stretch;
+
+  // Idle weight shift: positive puts the weight on the right leg; the free leg relaxes with its heel up.
+  const shift = still * holdWave(TAU * (idleT + seed * I.seedSec) / I.shiftSec);
+  let pitchL = -I.relaxHeel * Math.max(0, shift), pitchR = -I.relaxHeel * Math.max(0, -shift);
+  if (s.wait) pitchR = W.tap * still * Math.max(0, Math.sin(TAU * W.tapHz * t)); // toe tap, heel down
+  // Stretch: a long idle ends in a big reach overhead, up on the toes.
+  const sc = idleT - I.stretchAfter, stretch = s.wait || s.chat || sc < 0 ? 0 : still * envelope(sc % I.stretchEvery, I.stretchSec, ST.edge);
+  pitchL -= ST.toes * stretch; pitchR -= ST.toes * stretch;
+  // The listener laughs as the turn passes: a short shake of the hips (before the IK, so the feet stay down).
+  const laugh = s.chat && !s.chat.talk ? still * clamp01(1 - s.chat.t / C.laughSec) : 0;
+
+  const uL = wrap01((s.phase - Math.PI / 2) / TAU), uR = wrap01(uL + 0.5);
+  const aL = ankleAt(uL, duty, e, lift, gaitT, roll, pitchL), aR = ankleAt(uR, duty, e, lift, gaitT, roll, pitchR);
+  // Hips: crouch with speed; a runner sinks at mid-stance and rises in flight; then never higher than a planted foot allows (the walking pendulum).
+  const midL = Math.PI / 2 + Math.PI * duty;
+  const L = A.land, impact = clamp01((-(s.landVy ?? 0) - L.minVy) / (L.fullVy - L.minVy)), lt = s.landT ?? Infinity;
+  const squash = impact * (lt < L.inSec ? lt / L.inSec : Math.exp(-(lt - L.inSec) / L.outSec));
+  const breathe = Math.sin(t * TAU * A.breathHz);
+  let hip = B.hipY - lerp(G.crouchWalk, G.crouchRun, gaitT) * move - G.runBob * gaitT * Math.cos(2 * (s.phase - midL))
+    + A.breathAmp * still * breathe - L.drop * squash + ST.rise * stretch + C.laugh.shake * laugh * Math.sin(TAU * C.laugh.shakeHz * (s.chat?.t ?? 0));
+  if (uL < duty || e < 0.02) hip = Math.min(hip, hipLimit(aL));
+  if (uR < duty || e < 0.02) hip = Math.min(hip, hipLimit(aR));
+  const ikL = reach(aL.z, hip - aL.y, B.thigh, B.shin, false), ikR = reach(aR.z, hip - aR.y, B.thigh, B.shin, false);
+
+  const amp = lerp(A.walkSwing, A.runSwing, runT) * move * st.arms, sw = Math.sin(s.phase) * amp;
+  const elbow = (arm: number): number => A.elbowRest + st.elbow + move * lerp(A.elbowWalk, A.elbowRun, runT) + A.elbowSwing * Math.max(0, arm) * move;
+  let armL = -sw * A.armScale + G.armFwd * move, armR = sw * A.armScale + G.armFwd * move;
+  let elbowL = elbow(armL), elbowR = elbow(armR), armOut = A.armRestOut + st.out + I.breathOut * still * breathe;
+  const hipX = -A.hipShift * st.sway * move * Math.cos(s.phase - midL) + I.shiftHip * shift;
+  const accelLean = Math.min(Math.max((s.accel ?? 0) * G.accelLean, -G.accelLeanMax), G.accelLeanMax);
+  let lean = A.leanRun * clamp01(v / S.sprint) + st.slouch + accelLean + L.lean * squash;
+  const drop = hip - B.hipY;
+  let look = 0, nod = 0;
+
+  if (idleT > I.lookAfter && !s.chat) look = I.look * still * smoothstep01((idleT - I.lookAfter) / I.lookIn) * glance(idleT, I.lookSec, I.lookEase, seed + 11);
+  if (s.wait) { // look both ways for cars, now and then a glance at the watch
+    look = W.look * still * holdWave(TAU * (t + seed) / (2 * W.lookSec));
+    const H = W.watch, watch = still * envelope(((t + seed * W.seedSec) % W.watchEvery) - (W.watchEvery - W.watchSec), W.watchSec, H.edge);
+    armL = lerp(armL, H.arm, watch); elbowL = lerp(elbowL, H.elbow, watch); nod = lerp(nod, H.nod, watch); look = lerp(look, H.look, watch);
+  }
+  if (s.chat) { // the talker talks with the hands in beats, the listener nods and laughs when the turn passes
+    const k = still, beat = TAU * C.beatHz * s.chat.t, T = C.talk, Q = C.laugh;
+    if (s.chat.talk) { // two hands on unrelated slow waves, forearms popping up on the beat
+      armL = lerp(armL, T.armL + T.waveL * Math.sin(beat * 0.5 + seed), k); armR = lerp(armR, T.armR + T.waveR * Math.sin(beat * 0.37 + 2 + seed), k);
+      elbowL = lerp(elbowL, T.elbowL + T.beat * Math.max(0, Math.sin(beat)), k); elbowR = lerp(elbowR, T.elbowR + T.beat * Math.max(0, Math.sin(beat + 2)), k);
+      armOut += T.out * k; nod = T.nod * Math.sin(beat) * k; lean += T.lean * k;
+    } else {
+      nod = C.listen.nod * Math.max(0, Math.sin(TAU * C.listen.nodHz * s.chat.t)) ** 2 * k;
+      lean += Q.lean * laugh; nod += Q.nod * laugh; armOut += Q.out * laugh;
+    }
+  }
+  if (stretch > 0) {
+    armL = lerp(armL, ST.armL, stretch); armR = lerp(armR, ST.armR, stretch); elbowL = lerp(elbowL, ST.elbowL, stretch); elbowR = lerp(elbowR, ST.elbowR, stretch);
+    armOut = lerp(armOut, ST.out, stretch); lean = lerp(lean, ST.lean, stretch); nod = lerp(nod, ST.nod, stretch); look *= 1 - stretch;
+  }
+  if (squash > 0) { armOut += L.out * squash; armL += L.arm * squash; armR += L.arm * squash; nod += L.nod * squash; }
+  // Runners bank into turns like a cyclist (centripetal over gravity); the turn rate is capped so a sudden about-face does not lurch.
+  const yawRate = Math.min(Math.max(s.yawRate ?? 0, -G.yawRateMax), G.yawRateMax);
+  const bank = -Math.min(Math.max(v * yawRate / S.gravity * G.bank * gaitT, -G.bankMax), G.bankMax);
+
   return {
     ...p,
-    legL: sw, legR: -sw, armL, armR, armOut: A.armRestOut,
-    kneeL: knee(c), kneeR: knee(-c), elbowL: elbow(armL), elbowR: elbow(armR),
+    legL: ikL.angle, legR: ikR.angle, kneeL: ikL.bend, kneeR: ikR.bend, footL: aL.pitch, footR: aR.pitch, flat: 1,
+    armL, armR, armOut, elbowL, elbowR,
     twist: -sw * A.twist, // shoulders counter-rotate against the hips
-    roll: c * A.roll * move + Math.sin(s.time * TAU * A.idleHz) * A.idleRoll * (1 - move),
-    hipX: c * A.hipShift * move,
-    lean: A.leanRun * clamp01(s.speed / S.sprint),
-    // Feet spread twice per cycle, which lowers the hips; at rest the chest breathes instead.
-    drop: A.stepBob * move * (Math.cos(2 * s.phase) - 1) / 2 + A.breathAmp * (1 - move) * Math.sin(s.time * TAU * A.breathHz),
+    roll: Math.cos(s.phase) * A.roll * move + Math.sin(t * TAU * A.idleHz) * A.idleRoll * still - I.counterRoll * I.shiftHip * shift,
+    hipX, sway: -Math.asin(Math.min(Math.max(hipX / (hip - B.ankle), -0.5), 0.5)), // legs roll under the shifted hips so the feet stay put
+    lean, drop, look, nod, bank,
   };
 }

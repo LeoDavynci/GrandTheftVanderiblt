@@ -58,6 +58,9 @@ export const BUILDS: readonly { id: string; label: string; torso: readonly [numb
 export const HAIR_STYLES: readonly { id: string; label: string }[] = [
   { id: "buzz", label: "Buzz cut" }, { id: "short", label: "Short" }, { id: "curly", label: "Curly" },
   { id: "long", label: "Long" }, { id: "ponytail", label: "Ponytail" }, { id: "bun", label: "Bun" },
+  // appended so saved indexes keep their style
+  { id: "bald", label: "Bald" }, { id: "fade", label: "Fade" }, { id: "sidepart", label: "Side part" }, { id: "curtains", label: "Curtains" },
+  { id: "bob", label: "Bob" }, { id: "afro", label: "Afro" }, { id: "braids", label: "Braids" }, { id: "locs", label: "Locs" },
 ];
 export const TOPS: readonly { id: string; label: string; longSleeve: boolean; collar: boolean }[] = [
   { id: "tee", label: "T-shirt", longSleeve: false, collar: false }, { id: "polo", label: "Polo", longSleeve: false, collar: true },

@@ -5,7 +5,7 @@ import { lookPieces, pieceGeo, SIDED, slotColor } from "../player/bodyShapes";
 import { heightScale, randomLook, type Look } from "../player/character";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
-import { advancePhase, avatarPose, smoothYaw } from "../player/avatarAnim";
+import { advancePhase, avatarPose, gaitStyle, smoothYaw, strideLen, type GaitStyle } from "../player/avatarAnim";
 import {
   findChatPairs, separationPush, sidestepTarget,
 } from "../props/crowdMath";
@@ -58,6 +58,7 @@ interface Student {
   live: boolean; heading: number; roam: number; speed: number; yaw: number; phase: number;
   x: number; z: number; offX: number; offZ: number; scale: number;
   spot: Spot | null; chat: number; partner: number; cool: number; moving: number; // chat seconds left, partner index, cooldown, gait speed
+  cur: number; acc: number; yawRate: number; idle: number; wait: boolean; chatT: number; style: GaitStyle; // eased pace and its change, turn rate, seconds stopped, held at a curb, seconds chatting
 }
 
 // About 60 students roaming outdoor terrain near the player, drawn with the player's body: each a random look, one draw call per piece shape worn.
@@ -91,7 +92,9 @@ export class Crowd implements System {
     walks?.lines.forEach((l, road) => { for (let s = 3; s < l.length; s += 6) this.starts.push({ road, s, dir: 1 }); });
     this.st = Array.from({ length: K.count }, () => ({
       live: false, heading: 0, roam: 0, speed: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
+      cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, style: gaitStyle(0),
     }));
+    this.st.forEach((s, i) => { s.style = gaitStyle(i + 1); });
     const deck = new Map<string, number[]>();
     this.looks = Array.from({ length: K.count }, () => randomLook(this.rng, deck));
     this.rig = new Avatar(scene, undefined, false); // one bare rig, posed for each student in turn
@@ -133,7 +136,7 @@ export class Crowd implements System {
       this.turn(student);
       Object.assign(student, {
         live: true, speed: K.speedMin + this.rng() * (K.speedMax - K.speedMin), yaw: student.heading, phase: this.rng() * 2 * Math.PI,
-        x, z, spot, offX: 0, offZ: 0, scale: heightScale(this.looks[i]!) * (1 + (this.rng() * 2 - 1) * K.heightVar), chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
+        x, z, spot, offX: 0, offZ: 0, cur: 0, idle: 0, wait: false, scale: heightScale(this.looks[i]!) * (1 + (this.rng() * 2 - 1) * K.heightVar), chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
       });
       return;
     }
@@ -192,6 +195,7 @@ export class Crowd implements System {
     findChatPairs(this.xs, this.zs, this.freeFlags, K.chat.dist, K.chat.chancePerSec * dt, this.rng).forEach(([a, b]) => {
       const secs = K.chat.minSec + this.rng() * (K.chat.maxSec - K.chat.minSec);
       this.st[a]!.chat = this.st[b]!.chat = secs;
+      this.st[a]!.chatT = this.st[b]!.chatT = 0;
       this.st[a]!.partner = b; this.st[b]!.partner = a;
     });
 
@@ -202,38 +206,49 @@ export class Crowd implements System {
 
   private step(s: Student, i: number, dt: number, p: { x: number; z: number }): void {
     s.cool = Math.max(0, s.cool - dt);
-    let moving = 0;
+    let moving = 0, hold = false;
     let y0 = this.floorAt(s.x, s.z);
+    const yaw0 = s.yaw, cur0 = s.cur;
     if (s.chat > 0) {
       s.chat -= dt;
+      s.chatT += dt;
       const o = this.st[s.partner];
       if (o) s.yaw = smoothYaw(s.yaw, Math.atan2(o.x - s.x, o.z - s.z), dt);
       if (s.chat <= 0) this.endChat(i);
+      hold = true; // brake to a stop beside the partner
     } else {
       s.roam -= dt;
-      let hold = false;
       if (this.walks && s.spot) { // head for the next point on the sidewalk, waiting at the curb for the light
         let q = lanePose(this.walks, s.spot);
         if (Math.hypot(q.x - s.x, q.z - s.z) < 0.8) { s.spot = advance(this.walks, s.spot, 1.2, this.rng); q = lanePose(this.walks, s.spot); }
         s.heading = Math.atan2(q.x - s.x, q.z - s.z);
         hold = !this.mayCross(s, q);
       } else if (s.roam <= 0) this.turn(s);
-      if (!hold) {
-      const distance = s.speed * dt;
+    }
+    s.wait = hold && s.chat <= 0;
+    // Ease into the pace and brake at a curb or a chat; the gait follows the eased pace, so the feet stay planted through both.
+    s.cur = hold ? Math.max(0, s.cur - K.decel * dt) : Math.min(s.speed, s.cur + K.accel * dt);
+    if (s.cur > 0) {
+      const distance = s.cur * dt;
       const x = s.x + Math.sin(s.heading) * distance, z = s.z + Math.cos(s.heading) * distance;
       const y = this.floorAt(x, z);
       if (this.canCross(s, x, z, y0, y, distance) && this.walkable(x, z, y)) {
         s.x = x; s.z = z;
         y0 = y;
-        s.yaw = smoothYaw(s.yaw, s.heading, dt);
-        moving = s.speed;
+        if (s.chat <= 0) s.yaw = smoothYaw(s.yaw, s.heading, dt);
+        moving = s.cur;
       } else if (s.spot) {
+        s.cur = 0;
         s.spot = { ...s.spot, dir: s.spot.dir > 0 ? -1 : 1 }; // something in the way: go back
       } else {
+        s.cur = 0;
         this.turn(s);
       }
-      }
     }
+    s.idle = moving < CONFIG.avatar.idleBelow ? s.idle + dt : 0;
+    const ease = 1 - Math.exp(-CONFIG.avatar.inputRate * dt); // smoothed, so a dead stop or a sharp corner does not jerk the lean for a frame
+    s.acc += ((s.cur - cur0) / dt - s.acc) * ease;
+    s.yawRate += (Math.atan2(Math.sin(s.yaw - yaw0), Math.cos(s.yaw - yaw0)) / dt - s.yawRate) * ease;
     // Keep the separation and sidestep offsets on walkable terrain.
     const sep = separationPush(i, this.xs, this.zs, this.liveFlags, K.sepRadius);
     const side = sidestepTarget(s.x + s.offX, s.z + s.offZ, p.x, p.z, this.vel.x, this.vel.z, K.sidestep.radius, K.sidestep.minSpeed, K.sidestep.offset);
@@ -246,7 +261,7 @@ export class Crowd implements System {
     const y = offX || offZ ? this.floorAt(x, z) : y0;
     const safe = this.canCross(s, x, z, y0, y, Math.hypot(offX, offZ)) && this.walkable(x, z, y);
     s.offX = safe ? offX : 0; s.offZ = safe ? offZ : 0;
-    s.phase = advancePhase(s.phase, moving, dt);
+    s.phase = advancePhase(s.phase, moving, dt, strideLen(moving, s.style.stride));
     s.moving = moving;
   }
 
@@ -255,7 +270,10 @@ export class Crowd implements System {
     if (s.live) {
       rig.root.scaling.setAll(s.scale);
       rig.place(x, this.floorAt(x, z), z, s.yaw);
-      rig.apply(avatarPose({ mode: "walk", speed: s.moving, grounded: true, vy: 0, slide: false, ride: null, phase: s.phase, time: this.time + i, climbT: 0 }));
+      const turn = Math.floor(s.chatT / CONFIG.avatar.chat.turnSec);
+      rig.apply(avatarPose({ mode: "walk", speed: s.moving, grounded: true, vy: 0, slide: false, ride: null, phase: s.phase, time: this.time + i, climbT: 0,
+        stride: strideLen(s.moving, s.style.stride), scale: s.scale, style: s.style, accel: s.acc, yawRate: s.yawRate, idleT: s.idle, wait: s.wait, seed: i,
+        chat: s.chat > 0 ? { talk: (turn + (i < s.partner ? 0 : 1)) % 2 === 0, t: s.chatT - turn * CONFIG.avatar.chat.turnSec } : null }));
     } else {
       rig.root.scaling.setAll(0);
       rig.root.position.y = FAR;

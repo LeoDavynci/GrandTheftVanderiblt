@@ -5,7 +5,7 @@ import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import { Avatar } from "./avatar";
 import type { Look } from "./character";
-import { advancePhase, avatarPose, smoothYaw } from "./avatarAnim";
+import { advancePhase, avatarPose, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, chargeJumpHeight, glideVelocity, swingPivot, swingRelease, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy, webKind, zipVelocity } from "./funMoves";
 import { approach, jumpSpeed, moveDir } from "./math";
@@ -104,6 +104,7 @@ export class Walker implements System {
   private avatar: Avatar;
   private avatarYaw = 0;
   private phase = 0;
+  private gait = { speed: 0, accel: 0, yawRate: 0, idleT: 0, landT: Infinity, landVy: 0, airVy: 0, kind: "", blendT: 0 }; // smoothed inputs for the pose, and its last branch
   crank = 0; // pedal angle on a bike
   private time = 0;
 
@@ -253,7 +254,14 @@ export class Walker implements System {
       return;
     }
     const hs = this.mode === "walk" ? (this.ride ? this.rideV : Math.hypot(this.vx, this.vz)) : 0;
-    this.phase = advancePhase(this.phase, hs, dt);
+    const scale = this.avatar.root.scaling.y, stride = strideLen(hs);
+    this.phase = advancePhase(this.phase, hs, dt, stride);
+    const g = this.gait, yaw0 = this.avatarYaw, k = 1 - Math.exp(-A.inputRate * dt);
+    if (dt > 0) g.accel += ((hs - g.speed) / dt - g.accel) * k; // smoothed, so a 0.05 s start still reads as a lean
+    g.speed = hs;
+    g.idleT = hs < A.idleBelow && this.grounded && !this.ride ? g.idleT + dt : 0;
+    if (this.grounded && !this.wasGrounded) { g.landT = 0; g.landVy = g.airVy; } else g.landT += dt;
+    if (!this.grounded) g.airVy = this.vy;
     if (this.ride) this.crank = (this.crank + (this.rideV * dt / CONFIG.rideModel.bike.metersPerCrank) * Math.PI * 2) % (Math.PI * 2);
     this.time += dt;
     this.zipPoseT = this.grounded ? 0 : tick(this.zipPoseT, dt); // squirrel until we land
@@ -266,22 +274,28 @@ export class Walker implements System {
     if (this.ride) this.avatarYaw = this.heading; // locked to the frame so hands stay on the grips
     else if (this.mode !== "walk") this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
     else if (hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
+    if (dt > 0) g.yawRate += (Math.atan2(Math.sin(this.avatarYaw - yaw0), Math.cos(this.avatarYaw - yaw0)) / dt - g.yawRate) * k;
     if (this.swinging) { // the arm is fixed when the web fires; only the lean follows which side of us the anchor is on, with a dead zone so it does not flicker
       const side = (this.swingHit.x - this.body.position.x) * Math.cos(this.yaw) - (this.swingHit.z - this.body.position.z) * Math.sin(this.yaw);
       if (Math.abs(side) > 1) this.webTilt = side > 0 ? -1 : 1;
     }
-    const pose = avatarPose({
+    const state: AvatarState = {
       mode: this.mode, speed: hs, grounded: this.grounded || this.wallRunning, vy: this.vy, slide: this.slideT > 0 || this.chargeT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined, // crouch while charging
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,
       glide: this.gliding && !this.swinging,
       web: this.swinging ? "swing" : this.zipPoseT > 0 ? "squirrel" : null, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.maxSpeed), zipT: A.squirrel.maxSec - this.zipPoseT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
-    });
-    this.avatar.apply(pose, this.ride ? 0 : dt); // no easing on a ride, or the feet trail the pedals
+      stride, scale, accel: g.accel, yawRate: g.yawRate, idleT: g.idleT, landT: g.landT, landVy: g.landVy,
+    };
+    const kind = poseKind(state);
+    if (kind !== g.kind) { g.kind = kind; g.blendT = A.blendSec; }
+    g.blendT = Math.max(0, g.blendT - dt);
+    // Ease only across a change of state; no easing on a ride (the feet would trail the pedals) or while walking (they would skate).
+    this.avatar.apply(avatarPose(state), this.ride || g.blendT <= 0 ? 0 : dt);
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.setRiding(!!this.ride);
     this.avatar.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw);
-    this.avatar.root.rotation.z = this.lean; // rolls about the ground, with the ride under it
+    this.avatar.root.rotation.z += this.lean; // rolls about the ground, with the ride under it, on top of the pose's turn bank
   }
 
   private updateWalk(dt: number): void {

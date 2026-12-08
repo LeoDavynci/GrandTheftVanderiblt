@@ -14,17 +14,24 @@ describe("avatar animation", () => {
     expect(advancePhase(0, CONFIG.avatar.strideM / 4, 1)).toBeCloseTo(Math.PI / 2, 6);
   });
   it("legs and arms swing in opposition, larger when running", () => {
-    const w = avatarPose({ ...base, speed: S.walk, phase: Math.PI / 2 });
-    expect(w.legL).toBeCloseTo(-w.legR, 6);
-    expect(w.armL).toBeCloseTo(-w.legL * CONFIG.avatar.armScale, 6);
+    const w = avatarPose({ ...base, speed: S.walk, phase: Math.PI / 2 }); // left heel strike
+    expect(w.legL).toBeGreaterThan(w.legR + 0.4);
+    expect(w.armR).toBeGreaterThan(w.armL + 0.5);
+    const range = (speed: number, f: (p: ReturnType<typeof avatarPose>) => number) => {
+      const v = Array.from({ length: 32 }, (_, i) => f(avatarPose({ ...base, speed, phase: (i / 32) * 2 * Math.PI })));
+      return Math.max(...v) - Math.min(...v);
+    };
+    expect(range(S.sprint, (p) => p.legL)).toBeGreaterThan(range(S.walk, (p) => p.legL));
+    expect(range(S.sprint, (p) => p.armL)).toBeGreaterThan(range(S.walk, (p) => p.armL));
+    expect(range(S.sprint, (p) => p.kneeL)).toBeGreaterThan(range(S.walk, (p) => p.kneeL));
     const r = avatarPose({ ...base, speed: S.sprint, phase: Math.PI / 2 });
-    expect(r.legL).toBeGreaterThan(w.legL);
     expect(r.lean).toBeGreaterThan(w.lean);
   });
   it("idle stands still apart from a tiny breathing bob", () => {
     const p = avatarPose({ ...base, time: 0.8 });
-    expect(p.legL).toBe(0);
-    expect(Math.abs(p.drop)).toBeLessThanOrEqual(CONFIG.avatar.breathAmp);
+    expect(p.legL).toBeCloseTo(p.legR, 6);
+    expect(p.kneeL).toBeLessThan(0.3); // soft knees, not a crouch
+    expect(Math.abs(p.drop)).toBeLessThanOrEqual(CONFIG.avatar.breathAmp + 0.005);
   });
   it("rising raises the arms more than falling", () => {
     const up = avatarPose({ ...base, grounded: false, vy: 6 }), down = avatarPose({ ...base, grounded: false, vy: -6 });
@@ -51,7 +58,7 @@ describe("avatar animation", () => {
     for (let i = 0; i < 16; i++) {
       const p = avatarPose({ ...base, speed: S.sprint, phase: (i / 16) * 2 * Math.PI });
       for (const v of [p.kneeL, p.kneeR, p.elbowL, p.elbowR]) expect(v).toBeGreaterThanOrEqual(0);
-      expect(p.twist * p.legL).toBeLessThanOrEqual(0);
+      expect(p.twist * (p.armR - p.armL)).toBeLessThanOrEqual(0);
     }
     const mid = avatarPose({ ...base, speed: S.walk, phase: 0 }); // left leg passing forward under the body, right planted
     expect(mid.kneeL).toBeGreaterThan(mid.kneeR + 0.5);
