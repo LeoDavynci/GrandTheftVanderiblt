@@ -17,9 +17,10 @@ import { doorOpening, type FacadeOpening } from "./buildingFacadeOpenings";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
 import { FacadeMaterials, facadeId, facadeKey, masonryTexture, wallPalette, type FacadeKey } from "./facade";
+import { blankColumn } from "../../shared/facadeVariety";
 
 export interface BuildingJson { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
-export interface SpecJson { id: string; family?: string; wall: string; trim: string; roof: string; floorHeight: number; parts?: string[]; massing?: Massing; lidarMassing?: true }
+export interface SpecJson { id: string; family?: string; wall: string; trim: string; roof: string; floorHeight: number; parts?: string[]; massing?: Massing; lidarMassing?: true; groundWall?: string; bayWidth?: number }
 
 const F = CONFIG.facade;
 const K = CONFIG.landmarkParts;
@@ -120,7 +121,8 @@ export function appendBuildingGeometry(walls: MeshData, roofs: MeshData, b: Buil
     neighborAt && ((x, z, y) => neighborAt(x, z, y, b.id)));
   for (const door of entrances) addSitedEntranceDoor(roofs, door, spec?.family);
   const key = facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family);
-  const facade = { groundAt, foundation: [...wallPalette(key.wall).base, 1], window: CONFIG.facadeStyles.window[key.style], entrances,
+  const solidColumn = spec?.wall.startsWith("var_") ? (o: FacadeOpening) => blankColumn(o.x, o.z) : undefined;
+  const facade = { solidColumn, blocked: solidColumn, groundAt, foundation: [...wallPalette(key.wall).base, 1], window: CONFIG.facadeStyles.window[key.style], entrances,
     textureMeters: masonryTexture(key.wall),
     wallsFor: (wall: string) => {
       const alt = facadeKey(wall, spec?.trim ?? "limestone", spec?.family);
@@ -140,7 +142,8 @@ export function appendBuildingGeometry(walls: MeshData, roofs: MeshData, b: Buil
   const floorH = clamp((eaveY - baseY) / floors, F.minFloor, F.maxFloor);
   const openings = entrances.map(doorOpening);
   const banded = !mass && (spec?.parts?.includes("P05") || spec?.parts?.includes("P06"));
-  const surface = { ...facade, start: baseY, bottom, top: eaveY, floors, bayWidth: F.bayWidth,
+  const surface = { ...facade, start: baseY, bottom, top: eaveY, floors, bayWidth: spec?.bayWidth ?? F.bayWidth,
+    groundWindows: spec?.groundWall ? facade.wallsFor(spec.groundWall).data : undefined,
     recordWindow: banded ? (opening: FacadeOpening) => openings.push(opening) : undefined };
   if (!mass && spec?.parts?.includes("P05")) surface.groundAt = (x, z) => Math.max(groundAt(x, z), baseY + K.plinthH);
   addSitedWalls(walls, roofs, b.footprint, surface);

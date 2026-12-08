@@ -409,7 +409,7 @@ function addLoggia(mesh: MeshData, grid: number, loggia: Loggia, baseY: number, 
 }
 
 export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, baseY: number, floorHeight: number, earcut: Earcut,
-  groundAt: (x: number, z: number) => number, facade: { groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number }; wallsFor?: (wall: string) => { data: MeshData; textureMeters?: { width: number; height: number }; window: { w: number; h: number; sill: number } }; textureMeters?: { width: number; height: number } }): void {
+  groundAt: (x: number, z: number) => number, facade: { groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number }; wallsFor?: (wall: string) => { data: MeshData; textureMeters?: { width: number; height: number }; window: { w: number; h: number; sill: number } }; textureMeters?: { width: number; height: number }; solidColumn?: (o: FacadeOpening) => boolean }): void {
   const volumes = mass.volumes.map((volume) => ({
     volume, ring: volumeRing(mass.grid, volume), foot: baseY + (volume.y0 ?? -CONFIG.terrain.buildingSkirt),
     top: baseY + volume.eave, slope: volumeWallSlope(mass.grid, volume),
@@ -482,9 +482,9 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const blank = upperBlank && { upper: upperBlank, ground: (v.blankGroundFacade ? facade.wallsFor?.(v.blankGroundFacade).data : undefined) ?? upperBlank };
     if (!crown && !solid && !textureMeters) addSitedWalls(alt?.data ?? walls, roofs, ring, {
       ...facade, window: alt?.window ?? facade.window, groundWindows: ground?.data, blank, panels: windowObstructions, start, bottom, top: eaveY, floors, bayWidth: v.bayWidth ?? mass.bayWidth ?? F.bayWidth, slope,
-      blocked: volumes.length > 1 || fittedFront ? (opening) =>
+      blocked: volumes.length > 1 || fittedFront || facade.solidColumn ? (opening) =>
         (fittedFront !== undefined && opening.nx * fittedFront[0] + opening.nz * fittedFront[1] > 0.99)
-        || windowAgainstCorner(opening, volumes, K.bandOut) : undefined,
+        || (volumes.length > 1 && windowAgainstCorner(opening, volumes, K.bandOut)) || facade.solidColumn?.(opening) === true : undefined,
       recordWindow: v.bands || v.y0 === undefined ? (opening) => windows.push(opening) : undefined,
       groundAt: (x, z) => Math.max(facade.groundAt(x, z), plinth ? baseY + plinth : -Infinity, v.plainBase === undefined ? -Infinity : baseY + v.plainBase) });
     const bandOpenings = [...openings, ...windows];

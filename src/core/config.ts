@@ -53,6 +53,17 @@ export const CONFIG = {
       brick_kirkland: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] }, // Kirkland Hall orange-red brick
       brick_kirkland_plain: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] },
       brick_kirkland_top: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] }, // Kirkland Hall top storey: same brick, small paired lights between white bands
+      var_house_white: { base: [0.86, 0.85, 0.8], line: [0.76, 0.75, 0.7] }, // shared/facadeVariety.ts
+      var_house_blue: { base: [0.53, 0.63, 0.69], line: [0.45, 0.54, 0.6] }, // shared/facadeVariety.ts
+      var_house_sage: { base: [0.62, 0.67, 0.55], line: [0.53, 0.58, 0.47] }, // shared/facadeVariety.ts
+      var_house_brick: { base: [0.6, 0.32, 0.25], line: [0.7, 0.64, 0.55] }, // shared/facadeVariety.ts
+      var_shop_cream: { base: [0.85, 0.77, 0.6], line: [0.74, 0.66, 0.5] }, // shared/facadeVariety.ts
+      var_shop_charcoal: { base: [0.34, 0.34, 0.36], line: [0.26, 0.26, 0.28] }, // shared/facadeVariety.ts
+      var_office_grey: { base: [0.72, 0.73, 0.73], line: [0.62, 0.63, 0.64] }, // shared/facadeVariety.ts
+      var_mid_buff: { base: [0.77, 0.63, 0.45], line: [0.66, 0.53, 0.37] }, // shared/facadeVariety.ts
+      var_mid_red: { base: [0.55, 0.24, 0.18], line: [0.64, 0.56, 0.5] }, // shared/facadeVariety.ts
+      var_garage: { base: [0.66, 0.65, 0.62], line: [0.5, 0.5, 0.48] }, // shared/facadeVariety.ts
+      var_storefront: { base: [0.32, 0.29, 0.27], line: [0.24, 0.22, 0.2] }, // shared/facadeVariety.ts
       brick_red_dark: { base: [0.42, 0.18, 0.14], line: [0.6, 0.56, 0.5] },
       concrete: { base: [0.66, 0.65, 0.62], line: [0.5, 0.5, 0.48] },
       siding_grey: { base: [0.27, 0.27, 0.28], line: [0.2, 0.2, 0.21] }, // West End strip: dark grey lap siding (Street View 2025)
@@ -287,6 +298,7 @@ export const CONFIG = {
   facadeStyles: {
     byFamily: { F1: "gothic", F5: "gothic", F11: "gothic", F2: "arch", F7: "house", F3: "ribbon", F4: "ribbon", F6: "ribbon" } as Readonly<Record<string, string>>,
     window: {
+      shopfront: { w: 3.2, h: 2.9, sill: 0.35 },
       punched: { w: 1.3, h: 1.9, sill: 0.9 }, gothic: { w: 1.3, h: 2.5, sill: 0.8 }, arch: { w: 1.4, h: 2.5, sill: 0.7 },
       casement: { w: 1.08, h: 1.77, sill: 0.86 },
       wilson: { w: 1.42, h: 1.88, sill: 0.92 },
