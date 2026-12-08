@@ -168,9 +168,7 @@ export class Menus implements System {
     el("h1", "u-title", "Vanderbilt Simulator", mid);
     const menu = el("div", "u-menu", "", mid);
     this.btn(menu, "PLAY", () => { this.host.squirrel(null); this.play(); }, "primary");
-    this.btn(menu, "PLAY AS SQUIRREL", () => { this.host.squirrel(this.save.squirrel ?? 0); this.play(); });
-    const cur = this.save.squirrel ?? 0;
-    this.btn(menu, `SQUIRREL: ${SQUIRREL_BUILDS[cur]?.label ?? ""}`, () => { this.save.squirrel = (cur + 1) % SQUIRREL_BUILDS.length; writeSave(this.save); this.show("title"); });
+    this.btn(menu, "PLAY AS SQUIRREL", () => { this.host.squirrel(Math.floor(Math.random() * SQUIRREL_BUILDS.length)); this.play(); });
     this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.front(true); this.show("character"); });
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
