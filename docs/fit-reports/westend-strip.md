@@ -97,3 +97,46 @@ None found in the seven street views.
 - The two blurry references, and the glare-washed right half of Winners and the upper middle of Losers.
 
 Captures that would unblock: one Google Earth top-down and two to four obliques of the block, a sharp second Street View angle for Losers (northeast end and rear building), Winners (entry end, no glare) and Baked Bear (full wing and stair).
+
+# Round 3 (final)
+
+Date: 2026-12-08. Commit scored: 696501b. Clean renders written 08:30:23 to 08:30:33, after the last source edit (08:27:47) and spec build (08:27:48), so none are stale. They use the worktree `public/world/building-specs.json`, which (with `docs/building-plan-coverage.md`) is still uncommitted.
+
+**Overall: 77 / 100 (round 1: 52, round 2: 71). Does not reach the 90 pass bar.** Rubric-only (`tools/fit/score.ts` does not exist).
+`npm test`: pass (76 files, 420 tests). `npm run build`: pass (chunk size warning only).
+
+Same scale and exclusions as rounds 1 and 2: judged out of 75 and scaled to 100; plan and silhouette (20) and no regressions (5) excluded; signs, logos, murals and roof figures ignored.
+
+| Building | Heights /15 | Roof /10 | Facade /15 | Site /25 | Colors /10 | Raw /75 | Score | Round 2 | Round 1 |
+|---|---|---|---|---|---|---|---|---|---|
+| Velvet Taco | 12 CLOSE | 9 CLOSE | 11 CLOSE | 22 CLOSE | 8 CLOSE | 62 | **83** | 81 | 64 |
+| Winners | 12 CLOSE | 7 CLOSE | 12 CLOSE | 21 CLOSE | 8 CLOSE | 60 | **80** | 73 | 45 |
+| Chuy's | 12 CLOSE | 7 CLOSE | 11 CLOSE | 22 CLOSE | 7 CLOSE | 59 | **79** | 77 | 72 |
+| Stillery | 11 CLOSE | 7 CLOSE | 12 CLOSE | 19 CLOSE | 8 CLOSE | 57 | **76** | 71 | 56 |
+| Losers | 12 CLOSE | 8 CLOSE | 12 CLOSE | 18 CLOSE | 7 CLOSE | 57 | **76** | 61 | 20 |
+| Baked Bear | 11 CLOSE | 8 CLOSE | 9 CLOSE | 16 CLOSE | 7 CLOSE | 51 | **68** | 63 | 52 |
+| Overall (mean) | 11.7 | 7.7 | 11.2 | 19.7 | 7.5 | 57.7 | **77** | 71 | 52 |
+
+## Remaining mismatches (ranked, points on that building's 100 scale)
+1. **Baked Bear stair, about +10.** Still out of frame at the reference angle. The `bakedbear-wide` context view shows it end-on as a narrow stack. The photo shows a run parallel to the 19th Ave face, rising toward the building to a railed landing over a red base. Turn it 90 degrees and lengthen the wing to match.
+2. **Losers stair and enclosure, about +8.** The stair is now open iron, but it descends toward Division St; the photo's run climbs from the opposite side. Mirror it. Remove the two white-framed windows on the enclosure: the photo shows blank clapboard with one small low door.
+3. **Baked Bear facade and pad, about +8.** Front block has a glass double door where the photo shows vertical boards and a small opening, and lacks the glazed upper deck band. Wing windows are separate pairs, not a continuous band. Grass still rises over the right base of the front block.
+4. **Chuy's roof, about +4.** Parapet steps still read as thin layered stripes, centred left. Make a solid stepped wall about 1.4 m above the coping, carried toward the right end. The green rail is a solid band; give it posts and panels.
+5. **Stillery Division face, about +7.** Panels above the sign band render near-white and opaque; the photo shows clear rail and dark glass. The space under the band is flat black and brown instead of curtains over a dark fence. The entry stair sits on bare grass.
+6. **Stillery 20th Ave face, about +4.** Lattice is one diamond over three bars, the photo has a fine diamond mesh. The grade covers the left end of the planter curb.
+7. **Winners entry and roof, about +5.** Entry is a narrow dark door; the photo shows a tan porch bay about 3 m wide.
+8. **Velvet Taco, about +4.** Pergola reads as one olive-yellow beam from this angle with one post in frame; brighten it and check post spacing against the photo's three or more.
+
+## Fixed since round 2
+Losers open stair, mid-level balcony rail, roof rail removed and even ground-floor windows; Winners pane grid, charcoal side returns and entry recess; Stillery diamond, plank porch front and warmer wood; Velvet Taco yellow beam; Chuy's dark rectangle above the fascia removed; Baked Bear white-framed wing windows.
+
+## Regressions
+None found in the seven photo-paired views.
+
+## Could not judge
+- Plan and outline from above: no top-down, 3D or structure reference. Both bird renders are unpaired.
+- `losers-front` and `bakedbear-wide` have no matching photo; used as context only.
+- Losers rear building, all rear and alley sides, roof surfaces, mechanical units, exact heights.
+- The two blurry references and the glare-washed parts of Winners and Losers.
+
+Captures that would unblock: one Google Earth top-down and two to four obliques of the block, and a sharp second Street View angle for Losers, Winners and Baked Bear.
