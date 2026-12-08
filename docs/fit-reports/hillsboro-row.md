@@ -156,3 +156,53 @@ Fixes 1 to 3 should put both scores at about 90 or above.
 - Roof heights, parapet depth and unit heights from a single top-down; high NE and SE obliques would settle them.
 - Rear walls, Greenery north side, detail on the Pangaea south side, and the blurry south obliques, as in round 1.
 - Frame rate.
+
+## Round 3
+
+Commit 723bf64 (final), same scale and exclusion rules as rounds 1 and 2.
+
+**Score, comparable to 76 and 88: 93 / 100** (51 of 55). Plan and site parts excluded, roof judged from the street.
+
+**Score with the satellite plan item, comparable to 87: 93 / 100** (69.5 of 75). Both pass the 90 bar.
+
+`npm test`: pass (76 files, 420 tests). `npm run build`: pass. `tools/fit/score.ts` does not exist, so the score is rubric-only.
+
+Renders are current: clean set 08:21:05 to 08:21:10 (Dec 8), after the source edit (08:19:36) and specs rebuild (08:19:37). `public/world/building-specs.json` and `docs/building-plan-coverage.md` still have uncommitted changes.
+
+| Item | Round 1 | Round 2 comparable / satellite | Round 3 comparable / satellite |
+|---|---|---|---|
+| Plan and silhouette (20) | excluded | excluded / 18 | excluded / CLOSE 19 |
+| Heights (15) | 12 | 15 / 15 | MATCH 15 / 15 |
+| Roof shapes and colors (10) | 8 | 9 / 8 | CLOSE 9.5 / 9 |
+| Facade (15) | 10 | 11.5 / 11.5 | CLOSE 13 / 13 |
+| Site parts (25) | excluded | excluded | excluded |
+| Colors and materials (10) | 7 | 8 / 8 | CLOSE 8.5 / 8.5 |
+| No regressions (5) | 5 | 5 / 5 | MATCH 5 / 5 |
+
+No regressions: the only shared code change is the opt-in `gableTone`, which defaults to the old brick color. Other buildings were not re-rendered.
+
+Facade zones (of 3): Greenery 2.5, Rebecca James 2.5, Peacock 3, Village Tavern 2.5, Pangaea 2.5.
+
+Confirmed fixed: door overlap, gable edge dots, Greenery junction sliver, Greenery rear setback, Tavern roof color, flagpole height (top 13 m), continuous Pangaea storefront (glass 0.5 to 3.3 m) with transom.
+
+### Page errors
+
+**Bug: Streaked shadows remain on the Greenery front**
+
+`fit-hillsboro-row-front-greenery-clean.png` still shows ladder-shaped grey blotches beside the upper windows, a ragged shadow band across the white wall and streaks at the foot of the ground floor glass. The photo wall is evenly white. The cause was not verified.
+
+**Fix Required:** find the caster (shadow bias on this front, or proud and overlapping geometry) and remove the blotches.
+
+(-1.5 points, colors)
+
+### Remaining mismatches, ranked
+
+1. Greenery streaked shadows (colors, 1.5).
+2. Greenery upper and gable window surrounds tan to white with dark frames (facade, 0.5; asked in rounds 1 and 2).
+3. Rebecca James: arched transom over the stone front door and a few darker stone patches (facade, 0.5).
+4. Rooftop units: Greenery has one solid 6 x 8 m block where the satellite shows several small units; split into about four 1.5 x 2 m boxes, and add the duct run u -1231 to -1224, w 270.5 to 273 (roof, 0.5, satellite score only).
+5. Pangaea window frames are dark brown; the photo reads as a warmer yellow wood (facade, 0.5).
+
+### Could not judge
+
+Same as round 2: site parts, rear walls, Greenery north side, Pangaea south side detail, blurry south obliques, roof heights from a single top-down, and frame rate. High NE and SE obliques would settle the roofs. Brick sidewalk and planters remain out of scope.
