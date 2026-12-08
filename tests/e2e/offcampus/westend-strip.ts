@@ -16,6 +16,8 @@ export const WESTEND_STRIP_VIEWS: View[] = [
   sv("losers", 36.14997, -86.79661, 210),
   sv("chuys", 36.15079, -86.79679, 140),
   sv("bakedbear", 36.15056, -86.79617, 90),
+  sv("bakedbear-wide", 36.15053, -86.79640, 80), // about 20 m further back than the photo spot, so the whole wing and stair are in frame
+  sv("losers-front", 36.14990, -86.79645, 250), // no photo from here: the northeast end, stair and landing
   { name: "fit-westend-strip-bird-s", pos: [c.x - 40, 70, c.z - 110], target: [c.x, 4, c.z] },
   { name: "fit-westend-strip-bird-top", pos: [c.x, 170, c.z + 0.5], target: [c.x, 0, c.z] },
 ];
