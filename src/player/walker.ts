@@ -90,9 +90,8 @@ export class Walker implements System {
   private wasGrounded = true;
   private webFlash = 0; // seconds left drawing a zip web
   private swingFly = false; // keep release momentum: no air drag until we land or start another move
-  private mousePrev = false;
   private rPrev = false;
-  mouseSwingBlocked = false; // set by the snowball fight, which owns left click while a round runs
+  punchBlocked = false; // set by the snowball fight, which owns left click while a round runs
   private rope: LinesMesh;
   sensitivityScale = 1; // from the settings menu
   enabled = true; // false while another system (the drone) owns input and camera
@@ -247,16 +246,18 @@ export class Walker implements System {
   /** Called when a punch lands its swing: where the player stands and faces. */
   onPunch: (x: number, z: number, yaw: number) => void = () => {};
   private punchT = 0;
+  private punchMove = 0;
 
   private updatePunch(dt: number): void {
     const P = A.punch, before = this.punchT;
     this.punchT = tick(this.punchT, dt);
-    // F also throws snowballs during a round (mouseSwingBlocked), so leave it to that.
-    if (!this.mouseSwingBlocked && this.input.pressed("KeyF") && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
+    // Left click throws snowballs during a round (punchBlocked), so leave it to that.
+    if (!this.punchBlocked && this.input.pressed("Mouse0") && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
       this.punchT = P.sec;
       this.avatarYaw = this.yaw;
+      this.punchMove = Math.floor(Math.random() * P.moves.length);
     }
-    const hitAt = P.sec * (1 - P.windup); // the fist snaps out when the windup ends
+    const hitAt = P.sec * (1 - P.windup - P.strike); // lands as the strike finishes
     if (before > hitAt && this.punchT <= hitAt) this.onPunch(this.body.position.x, this.body.position.z, this.avatarYaw);
   }
 
@@ -303,7 +304,7 @@ export class Walker implements System {
       glide: this.gliding && !this.swinging,
       web: this.swinging ? "swing" : this.zipPoseT > 0 ? "squirrel" : null, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.maxSpeed), zipT: A.squirrel.maxSec - this.zipPoseT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
       stride, scale, accel: g.accel, yawRate: g.yawRate, idleT: g.idleT, landT: g.landT, landVy: g.landVy,
-      punchP: this.punchT > 0 ? 1 - this.punchT / A.punch.sec : null,
+      punchP: this.punchT > 0 ? 1 - this.punchT / A.punch.sec : null, punchMove: this.punchMove,
     };
     const kind = poseKind(state);
     if (kind !== g.kind) { g.kind = kind; g.blendT = A.blendSec; }
@@ -446,10 +447,10 @@ export class Walker implements System {
 
   /** Web swing: a click or swing key press fires a web at the crosshair, holding keeps it, letting go releases. True when it moved the player. */
   private updateSwing(dt: number, fun: boolean, dir: { x: number; z: number }): boolean {
-    const r = this.funKey("swing", true), m = this.input.held(FM.keys.swingMouse) && !this.mouseSwingBlocked;
-    const fire = (r && !this.rPrev) || (m && !this.mousePrev);
-    this.rPrev = r; this.mousePrev = m;
-    const want = fun && this.toy("swing") && (r || m);
+    const r = this.funKey("swing", true);
+    const fire = r && !this.rPrev;
+    this.rPrev = r;
+    const want = fun && this.toy("swing") && r;
     this.webCool = tick(this.webCool, dt);
     if (want && fire) this.webBuffer = FM.swing.inputGrace;
     else this.webBuffer = want ? tick(this.webBuffer, dt) : 0;

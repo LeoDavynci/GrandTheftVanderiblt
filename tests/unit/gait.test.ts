@@ -138,11 +138,15 @@ describe("level hips", () => {
 });
 
 describe("punch and knockdown", () => {
-  it("draws back then snaps the right arm out, and ends where it began", () => {
+  it("each move draws back, strikes with the right arm and ends where it began", () => {
     const rest = avatarPose(base), P = CONFIG.avatar.punch;
-    expect(avatarPose({ ...base, punchP: P.windup * 0.95 }).elbowR).toBeGreaterThan(1.8);
-    expect(avatarPose({ ...base, punchP: 0.5 }).armR).toBeGreaterThan(1.3);
-    expect(avatarPose({ ...base, punchP: 1 }).armR).toBeCloseTo(rest.armR, 6);
+    P.moves.forEach((m, punchMove) => {
+      const at = (punchP: number) => avatarPose({ ...base, punchMove, punchP });
+      expect(at(P.windup).armR).toBeCloseTo(m.back.arm, 6);
+      expect(at(P.windup + P.strike).armR).toBeCloseTo(m.hit.arm, 6);
+      expect(at(1).armR).toBeCloseTo(rest.armR, 6);
+      expect(at(1).outR).toBeCloseTo(0, 6);
+    });
   });
   it("flops flat on the back and gets up again", () => {
     expect(knockedPose(0).tumble).toBeCloseTo(0, 6);

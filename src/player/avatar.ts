@@ -13,7 +13,7 @@ const PACK: RGB = [0.72, 0.22, 0.15], GLIDER_A: RGB = [0.15, 0.6, 0.65], GLIDER_
 const HIP_Y = 0.85, SHOULDER_Y = 0.5, SHOULDER_X = 0.2, HIP_X = 0.1, NECK_Y = 0.58;
 const THIGH = 0.43, SHIN = 0.34, UPPER_ARM = 0.3; // knee sits THIGH below the hip, ankle SHIN below the knee, elbow UPPER_ARM below the shoulder
 const HAND = 0.36; // fingers below the elbow; the palm centers about riderBody.forearm down
-const REST: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: 0, elbowR: 0, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, legIn: 0, flat: 0, footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0 };
+const REST: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, outR: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: 0, elbowR: 0, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, legIn: 0, flat: 0, footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0 };
 const MESH_NAME: Record<Bone, string> = {
   torso: "avatarTorsoMesh", head: "avatarHeadMesh", upperArm: "avatarUpperArmMesh", forearm: "avatarForearmMesh",
   thigh: "avatarThighMesh", shin: "avatarShinMesh", foot: "avatarFootMesh",
@@ -188,7 +188,7 @@ export class Avatar {
     this.torso.rotation.set(p.lean, p.twist, p.roll);
     // The head stays level and looks where the body goes: it cancels part of the lean and the shoulder twist.
     this.head.rotation.set(-p.lean * A.headFollow + p.nod, -p.twist * A.headTwist + p.look, -p.roll);
-    const sides = [[p.legL, p.kneeL, p.armL, p.elbowL, -p.armOut, p.footL], [p.legR, p.kneeR, p.armR, p.elbowR, p.armOut, p.footR]] as const;
+    const sides = [[p.legL, p.kneeL, p.armL, p.elbowL, -p.armOut, p.footL], [p.legR, p.kneeR, p.armR, p.elbowR, p.armOut + p.outR, p.footR]] as const;
     sides.forEach(([leg, knee, arm, elbow, out, foot], i) => {
       this.legs[i]!.rotation.x = -leg;
       this.legs[i]!.rotation.z = (i === 0 ? p.legIn : -p.legIn) + p.sway;

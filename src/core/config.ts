@@ -321,8 +321,13 @@ export const CONFIG = {
     // walk and sprint. reach: share of the full leg the IK may use, so knees never lock straight and pop.
     // runBack: a runner's stance sits this far behind the hip (lands under the body, pushes off behind). heelPhase and toePhase: share of
     // the stance until the foot is flat, and from where the heel lifts.
-    // Cartoon punch (F): sec for the whole swing, windup is the share spent drawing back; reach and cone say who gets bopped.
-    punch: { sec: 0.35, windup: 0.3, reach: 1.7, coneCos: 0.5, arm: 1.55, backArm: -0.5, backElbow: 2.1, twist: 0.45, lean: 0.18 },
+    // Left click attack, one of three at random. sec for the whole move; windup, strike and recover are shares of it; reach and cone say who gets bopped.
+    // Each move is the right arm drawn back (back) then struck (hit): swing, elbow bend, outR splays that arm sideways, shoulder twist, trunk lean.
+    punch: { sec: 0.4, windup: 0.35, strike: 0.15, recover: 0.3, reach: 1.7, coneCos: 0.5, moves: [
+      { back: { arm: -0.5, elbow: 2.1, outR: 0.1, twist: 0.45, lean: 0 }, hit: { arm: 1.55, elbow: 0, outR: 0, twist: -0.45, lean: 0.18 } }, // jab
+      { back: { arm: -0.35, elbow: 1.3, outR: 0.15, twist: 0.35, lean: 0.35 }, hit: { arm: 1.9, elbow: 0.9, outR: -0.1, twist: -0.35, lean: -0.2 } }, // uppercut
+      { back: { arm: 0.2, elbow: 0.5, outR: 1.5, twist: 0.7, lean: 0 }, hit: { arm: 1.4, elbow: 0.15, outR: -0.5, twist: -0.8, lean: 0.1 } }, // slap
+    ] },
     // The bopped student flops on their back, lies there, and pops up again. Shares of downSec; slide in meters; drop puts the hips on the ground.
     knock: { downSec: 2.6, fall: 0.16, rise: 0.25, slide: 0.9, drop: 0.7, arm: 2.6, leg: 0.5 },
     gait: {
@@ -530,7 +535,7 @@ export const CONFIG = {
     cuts: [{ grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number }[], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
      buildingSkirt: 4 },
   funMode: {
-    keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyX", ledgeGrab: "KeyC", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air
+    keys: { swing: "KeyR", wallRun: "ShiftLeft", glider: "KeyX", ledgeGrab: "KeyC", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air
     maxSpeed: 40, // global speed cap, m/s
     swing: {
       // A held press can catch a target or the end of the cooldown for this many seconds.

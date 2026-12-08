@@ -33,14 +33,14 @@ export interface MenuHost {
 
 // Fixed bindings shown on the Controls tab. Fun mode keys are rebindable on their own tab.
 const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
-  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Sprint", "L Shift"], ["Jump", "Space"], ["Fly (C goes down)", "Space twice"], ["Slide", "C"], ["Punch", "F"], ["Reset if stuck", "K"]]],
+  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Sprint", "L Shift"], ["Jump", "Space"], ["Fly (C goes down)", "Space twice"], ["Slide", "C"], ["Punch / slap", "Left click"], ["Reset if stuck", "K"]]],
   ["Get around", [["Door, ride, or car", "E"], ["Call your bike", "B"], ["Drone", "P"], ["First person", "V"]]],
   ["World", [["Open map", "M"], ["Landmark log", "L"]]],
 ];
 
 // Order, copy, and whether each toy has a rebindable key. Ledge grab ignores the master switch.
 const TOY_ROWS: readonly { toy: FunToy; name: string; desc: string; hasKey: boolean }[] = [
-  { toy: "swing", name: "Web swing", desc: "hold on a diamond to swing, release to coast. Circles zip you forward. Left click works too", hasKey: true },
+  { toy: "swing", name: "Web swing", desc: "hold on a diamond to swing, release to coast. Circles zip you forward.", hasKey: true },
   { toy: "wallRun", name: "Wall run", desc: "hold beside a wall in the air; jump to kick off", hasKey: true },
   { toy: "doubleJump", name: "Double jump", desc: "jump again in the air", hasKey: false },
   { toy: "glider", name: "Glider", desc: "press in the air to open or stow", hasKey: true },
