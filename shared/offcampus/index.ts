@@ -7,5 +7,10 @@ import { TOWERS_WESTEND } from "./towers-westend";
 import { TOWERS_ELLISTON } from "./towers-elliston";
 import { TOWERS_LOEWS } from "./towers-loews";
 import { TOWERS_MIDTOWN } from "./towers-midtown";
+import { GREEK_WEST } from "./greek-west";
+import { GREEK_MID } from "./greek-mid";
+import { GREEK_VANDY } from "./greek-vandy";
+import { GREEK_NORTH } from "./greek-north";
+import { GREEK_EAST } from "./greek-east";
 
-export const OFFCAMPUS: Record<string, Override> = { ...TOWERS_WESTEND, ...TOWERS_ELLISTON, ...TOWERS_LOEWS, ...TOWERS_MIDTOWN, ...HILLSBORO_ROW, ...PANCAKE_BELCOURT, ...MIDTOWN_STRIP, ...WESTEND_STRIP };
+export const OFFCAMPUS: Record<string, Override> = { ...GREEK_WEST, ...GREEK_MID, ...GREEK_VANDY, ...GREEK_NORTH, ...GREEK_EAST, ...TOWERS_WESTEND, ...TOWERS_ELLISTON, ...TOWERS_LOEWS, ...TOWERS_MIDTOWN, ...HILLSBORO_ROW, ...PANCAKE_BELCOURT, ...MIDTOWN_STRIP, ...WESTEND_STRIP };
