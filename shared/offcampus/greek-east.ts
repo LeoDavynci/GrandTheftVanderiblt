@@ -25,22 +25,20 @@ const BETA: Override = house(58.6, {
 }, { levels: 1, floorHeight: 3.0 });
 
 // Lambda Chi Alpha: two storey brick, main gable running NNW-SSE (lidar ridge 10 m at u -279.5) with its gable end toward
-// Vanderbilt Pl. Front to 24th Ave S with a recessed centre entry under a one storey porch roof (lidar 4 m), a cross gable
+// Vanderbilt Pl. Front to 24th Ave S with a centre entry under a one storey porch roof (lidar 4 m; the OSM recess is not in the lidar), a cross gable
 // (ridge 9 m) and two one storey porches (lidar 4 m) on the ENE side.
 const LAMBDA_CHI: Override = house(59.1, {
   volumes: [
-    { u: [-283.2, -273], w: [63.7, 83.6], eave: 7.2, roof: "gable", ridge: 2.7, ridgeAlong: "w", roofColor: "slate" },
-    { u: [-285.6, -283.2], w: [63.7, 68.6], eave: 7.2, roof: "hip", ridge: 1.0, ridgeAlong: "w", roofColor: "slate" },
-    { u: [-285.6, -283.2], w: [76.3, 83.6], eave: 7.2, roof: "hip", ridge: 1.0, ridgeAlong: "w", roofColor: "slate" },
+    { u: [-286, -273], w: [63.7, 83.6], eave: 7.2, roof: "gable", ridge: 2.7, ridgeAlong: "w", roofColor: "slate" },
     { u: [-273, -270.3], w: [68.5, 78.5], eave: 6.8, roof: "gable", ridge: 2.2, ridgeAlong: "u", roofColor: "slate" },
     { u: [-273, -270.3], w: [63.7, 68.5], eave: 3.6, roof: "flat", roofColor: "slate", floors: 1 },
     { u: [-273, -270.3], w: [78.5, 83.6], eave: 3.6, roof: "flat", roofColor: "slate", floors: 1 },
   ],
   slabs: [
-    { u: [-286.9, -283.2], w: [68.6, 76.3], y0: 3.4, h: 0.3, tone: "white" }, // entry porch roof in the recess
-    post(-286.7, 68.9, 3.4), post(-286.7, 76.0, 3.4),
+    { u: [-287.6, -286], w: [69.4, 76.6], y0: 3.4, h: 0.3, tone: "white" }, // one storey entry porch roof (lidar 4 m)
+    post(-287.4, 69.7, 3.4), post(-287.4, 76.3, 3.4),
   ],
-  doors: [{ u: -283.2, w: 72.45, y: 0, width: 1.2, height: 2.4, flip: true, fanlight: true }],
+  doors: [{ u: -286, w: 73, y: 0, width: 1.2, height: 2.4, flip: true, fanlight: true }],
 });
 
 // Alpha Epsilon Pi: two storey brick with grey low hip roofs (satellite), main body 7 to 8 m, a lower east end and a one storey
@@ -67,7 +65,7 @@ const KAPPA_SIGMA: Override = house(60.2, {
     { u: [-323.7, -306.6], w: [104.5, 117.5], eave: 7.4, roof: "gable", ridge: 2.6, ridgeAlong: "u", roofColor: "slate" },
     { u: [-315.2, -305.6], w: [95.7, 104.5], eave: 5.2, roof: "gable", ridge: 1.9, ridgeAlong: "w", roofColor: "slate" },
     { u: [-320, -314.2], w: [117.5, 123.4], eave: 7.8, roof: "gable", ridge: 2.2, ridgeAlong: "w", roofColor: "slate" },
-    { u: [-320, -314.6], w: [123.4, 127.4], eave: 9.0, roof: "flat", roofColor: "slate" },
+    { u: [-320, -314.6], w: [123.4, 127.4], eave: 9.0, roof: "flat", roofColor: "slate", solidWall: "brick" },
     { u: [-314.2, -307.6], w: [117.5, 124.6], eave: 3.6, roof: "flat", roofColor: "slate", floors: 1 },
     { u: [-314.2, -307.6], w: [117.5, 124.6], y0: 3.6, eave: 7.0, roof: "gable", ridge: 1.4, ridgeAlong: "w", roofColor: "slate", solidWall: "white", gableTone: "white", floors: 1 },
   ],
