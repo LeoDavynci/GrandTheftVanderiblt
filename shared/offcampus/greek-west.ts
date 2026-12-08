@@ -20,9 +20,9 @@ const post = (u: number, w: number, h: number, size: number, tone: Slab["tone"],
 
 // Sigma Alpha Epsilon (grid 60.1, +u faces 25th Ave S to the east-north-east, +w faces Kensington Pl).
 // Pale grey rough-faced stone, two storeys over a raised basement. Lidar: hip peak 14.1 m, eaves about 9 m,
-// round corner tower 10.5 to 10.7 m at the south-east, low rear wings 4 m (south-west) and 5.2 m (north strip).
+// round corner tower 11.5 m at the south-east (+w), porch roof 5 m at the north (-w), low rear wings 4 m and 5.2 m.
 // Front (photo): crenellated round tower at the south end, rounded two-storey bay in the middle, stone porch at the north end.
-const SAE_TOWER: [number, number] = [-519.3, -25.7];
+const SAE_TOWER: [number, number] = [-518.6, -9.6];
 const SAE: Override = house({
   grid: 60.1, baseH: 1.2, baseTone: "stone",
   volumes: [
@@ -31,19 +31,19 @@ const SAE: Override = house({
     { u: [-548.6, -533.6], w: [-17.6, -10.5], eave: 5.2, roof: "flat", floors: 1 },
     { u: [-548.9, -544.1], w: [-30.1, -17.6], eave: 4.0, roof: "flat", floors: 1 },
     { u: [SAE_TOWER[0] - 2.2, SAE_TOWER[0] + 2.2], w: [SAE_TOWER[1] - 2.2, SAE_TOWER[1] + 2.2], outline: round(SAE_TOWER[0], SAE_TOWER[1], 2.2),
-      eave: 10.4, roof: "flat", parapet: true, floors: 3 },
+      eave: 11.0, roof: "flat", parapet: true, floors: 3 },
     { u: [-517.6, -515.6], w: [-20.3, -14.2], chamfer: 0.8, eave: 8.2, roof: "hip", ridge: 1.6, roofColor: "slate", floors: 2 }, // rounded front bay (OSM curve)
   ],
   slabs: [
     // Merlons on the tower rim, estimate from the front photo.
-    ...[0, 1, 2, 3, 4, 5].map((i) => post(SAE_TOWER[0] + 1.95 * Math.cos((i / 6) * 2 * Math.PI), SAE_TOWER[1] + 1.95 * Math.sin((i / 6) * 2 * Math.PI), 0.6, 0.6, "stone", 10.75)),
-    post(-520.0, -14.6, 5.6, 1.1, "stone", 9.0), // front chimney, top about 14.6 m (photo)
-    { u: [-517.6, -513.6], w: [-14.4, -7.6], h: 1.2, tone: "stone" }, // porch deck
-    { u: [-517.6, -513.4], w: [-14.6, -7.4], y0: 4.4, h: 0.5, tone: "stone" }, // porch roof with a flat stone edge
-    ...[-14.0, -11.0, -8.0].map((w) => post(-514.0, w, 3.2, 0.8, "stone", 1.2)), // thick stone porch piers
+    ...[0, 1, 2, 3, 4, 5].map((i) => post(SAE_TOWER[0] + 1.95 * Math.cos((i / 6) * 2 * Math.PI), SAE_TOWER[1] + 1.95 * Math.sin((i / 6) * 2 * Math.PI), 0.6, 0.6, "stone", 11.35)),
+    post(-520.0, -20.6, 5.6, 1.1, "stone", 9.0), // front chimney, top about 14.6 m (photo)
+    { u: [-517.6, -513.6], w: [-27.6, -20.8], h: 1.2, tone: "stone" }, // porch deck
+    { u: [-517.6, -513.4], w: [-27.8, -20.6], y0: 4.4, h: 0.5, tone: "stone" }, // porch roof with a flat stone edge
+    ...[-27.2, -24.2, -21.2].map((w) => post(-514.0, w, 3.2, 0.8, "stone", 1.2)), // thick stone porch piers
   ],
-  doors: [{ u: -517.6, w: -11.0, y: 1.2, width: 1.2, height: 2.3, glazed: true }],
-  stairs: [{ u: -513.6, w: -11.0, width: 2.0, minW: 2.0, rise: 1.2, light: true }],
+  doors: [{ u: -517.6, w: -24.2, y: 1.2, width: 1.2, height: 2.3, glazed: true }],
+  stairs: [{ u: -513.6, w: -24.2, width: 2.0, minW: 2.0, rise: 1.2, light: true }],
 }, { wall: "greek_west_stone", roof: "hip" });
 
 // Alpha Tau Omega (grid 58.5, -u faces 25th Ave S). One-storey buff brick ranch, low gable with its ridge along w
@@ -65,23 +65,23 @@ const ATO: Override = house({
 }, { wall: "greek_west_buff", trim: "stone", levels: 1, floorHeight: 3.6 });
 
 // Kappa Kappa Gamma (grid 60.4). Red brick, grey shingle gable with the ridge along u (lidar peak 8.4 m, eaves 5 to 5.6 m),
-// two-storey gable ends east and west, a cross gable on the north-west corner (lidar 8.4 m along w), chimney 9.2 m.
-// Porch gable on the long south side (2017 photo from the south-east). Replaces the old rough draft removed in 419d3d1.
-const KKG_DOOR: FittedDoor = { u: -447.5, w: -29.5, y: 0.2, width: 1.1, height: 2.2, axis: "w" };
+// two-storey gable ends east and west, a cross gable at the west end running south (lidar 8.4 m along w), chimney 9.2 m.
+// Front gable and open porch on the long south side (+w), lidar 6.6 to 7.2 m there (2017 photo from the south-east). Replaces the old rough draft removed in 419d3d1.
+const KKG_DOOR: FittedDoor = { u: -450.0, w: -11.1, y: 0.2, width: 1.1, height: 2.2, axis: "w" };
 const KKG: Override = house({
   grid: 60.4, baseH: 0.5,
   volumes: [
     { u: [-457.3, -436.1], w: [-29.5, -13.0], eave: 5.2, roof: "gable", ridge: 3.2, ridgeAlong: "u", roofColor: "slate", floors: 2 },
     { u: [-457.3, -452.3], w: [-21.0, -11.1], eave: 5.2, roof: "gable", ridge: 3.2, ridgeAlong: "w", roofColor: "slate", floors: 2 },
-    { u: [-452.3, -448.6], w: [-13.0, -11.1], eave: 3.0, roof: "flat", floors: 1 },
+    { u: [-452.3, -447.8], w: [-14.0, -11.1], eave: 4.6, roof: "gable", ridge: 2.6, ridgeAlong: "w", roofColor: "slate", floors: 1 }, // front gable (lidar 7.2 m)
+    { u: [-452.3, -447.8], w: [-11.1, -9.0], y0: 2.6, eave: 3.0, roof: "gable", ridge: 1.2, ridgeAlong: "w", roofColor: "slate", solidWall: "white" }, // open porch
     { u: [-441.5, -436.1], w: [-14.7, -12.9], eave: 3.0, roof: "flat", floors: 1 },
-    { u: [-449.6, -445.4], w: [-31.6, -29.5], y0: 2.6, eave: 3.0, roof: "gable", ridge: 1.3, ridgeAlong: "w", roofColor: "slate", solidWall: "white" }, // porch gable
   ],
   slabs: [
     post(-447.6, -20.2, 3.2, 1.0, "brick", 6.0), // chimney
-    { u: [-449.6, -445.4], w: [-31.6, -29.5], h: 0.2, tone: "stone" }, // porch floor
-    post(-449.45, -31.45, 2.6, 0.2, "white", 0.2),
-    post(-445.55, -31.45, 2.6, 0.2, "white", 0.2),
+    { u: [-452.3, -447.8], w: [-11.1, -9.0], h: 0.2, tone: "stone" }, // porch floor
+    post(-452.15, -9.15, 2.6, 0.2, "white", 0.2),
+    post(-447.95, -9.15, 2.6, 0.2, "white", 0.2),
   ],
   doors: [KKG_DOOR],
 });
@@ -94,7 +94,7 @@ const PIKA_STAIR_WINDOW: FeatureWindow = { u: PIKA_FRONT, w: 23.4, y: 3.5, width
 const PIKA: Override = house({
   grid: 58.5, baseH: 0.9,
   volumes: [
-    { u: [PIKA_FRONT, -461.7], w: [20.4, 32.9], eave: 7.0, roof: "gable", ridge: 2.7, ridgeAlong: "u", roofColor: "slate", floors: 2 },
+    { u: [PIKA_FRONT, -461.7], w: [20.4, 32.9], eave: 7.0, roof: "gable", ridge: 2.7, ridgeAlong: "u", roofColor: "slate", floors: 2, gableTone: "white" }, // white pediment face
     { u: [-478.8, -471.5], w: [13.9, 20.4], outline: [[-478.8, 14.7], [-477.0, 14.1], [-475.1, 13.9], [-473.3, 14.1], [-471.5, 14.8], [-471.5, 20.4], [-478.8, 20.4]],
       eave: 5.0, roof: "flat", floors: 1 },
     { u: [-479.0, -471.5], w: [32.9, 37.3], eave: 4.8, roof: "flat", floors: 1 },
