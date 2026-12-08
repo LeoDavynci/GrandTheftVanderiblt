@@ -60,3 +60,68 @@ Numbers read from photos are estimates. File is `shared/offcampus/midtown-strip.
 | Taco plan and roof from above (tree cover) | Leaf-off obliques from the southwest and northwest, closer range |
 | Taco stair width and exact position, deck depth | Phone photo from the sidewalk directly in front |
 | Subway heights beyond lidar, and whether the taller brick section behind it belongs to this footprint | Closer Street View or phone shot from inside the lot |
+
+## Round 2
+
+Commit `4f4f31a`. Judged 2026-12-08. Rubric only (`tools/fit/score.ts` does not exist).
+
+**Overall: 82/100 (round 1: 70). Below the 90 pass bar.**
+`npm test`: pass (420 tests). `npm run build`: pass (chunk size warning only).
+
+Renders: clean set 08:23 to 08:24, after the last source edit (08:18:58). References unchanged.
+
+Scale: same as round 1, except "No regressions" (5) now applies, so denominators are 100 (Taco, Panera, Starbucks) and 75 (Ben & Jerry's, Subway). Without that item, on the round 1 denominators, the scores are 81, 80, 83, 87, 76 (mean 81). Most of the gain is real; about 1 point of the mean comes from the added item.
+
+| Item (max) | Taco Co | Ben & Jerry's | Panera | Starbucks | Subway |
+|---|---|---|---|---|---|
+| Plan and silhouette (20) | 14 CLOSE | 17 CLOSE | 17 CLOSE | 18 CLOSE | 17 CLOSE |
+| Heights (15) | 15 MATCH | 15 MATCH | 15 MATCH | 15 MATCH | 15 MATCH |
+| Roof (10) | 9 CLOSE | 7 CLOSE | 8 CLOSE | 9 CLOSE | 8 CLOSE |
+| Facade (15) | 11 CLOSE | 12 CLOSE | 11 CLOSE | 12 CLOSE | 7 OFF |
+| Site parts (25) | 21 CLOSE | N/A | 20 CLOSE | 20 CLOSE | N/A |
+| Colors and materials (10) | 7 CLOSE | 5 CLOSE | 8 CLOSE | 9 CLOSE | 6 CLOSE |
+| No regressions (5) | 5 | 5 | 5 | 5 | 5 |
+| Raw | 82/100 | 61/75 | 84/100 | 88/100 | 58/75 |
+| **Score** | **82** | **81** | **84** | **88** | **77** |
+| Round 1 | 59 | 76 | 62 | 82 | 73 |
+
+### Round 1 fix status
+
+Done: 2 (white gable), 3 (deck posts), 4 (fence and umbrella), 5 (parapet), 6 (awning), 7 (canopy), 9 (L plan), 10 (windows and rails), 11 (Starbucks awnings), 13 (openings).
+Partly: 1 (stair visible, stops short of the sidewalk), 8 (recess and pier barely read), 12 (wavy band yes, colours unchanged), 14 (units yes, roof not darkened to 0.2), 15 (4 umbrellas; iron rail added on the north side only, sv-05 shows it along the street face).
+Not done: 16 (Subway brick and Taco deck tones).
+
+### Remaining ranked fixes
+
+Photo-read numbers are estimates. File is `shared/offcampus/midtown-strip.ts` unless noted. +u is north.
+
+1. **Ben & Jerry's colours** (about 4 pts): green (0.14, 0.38, 0.24) to (0.30, 0.62, 0.25); blue (0.55, 0.70, 0.80) to (0.60, 0.75, 0.90). Use building-specific tones so other users of these tones do not change.
+2. **Subway storefront** (about 4 pts): sv-02 reads as near continuous glazing. Join the panes to u [-78.9, -70.0] with 0.08 m mullions every 1.5 m.
+3. **Subway brick** (about 3 pts): walls render maroon from `brick` (0.45, 0.20, 0.15). Use about (0.62, 0.40, 0.30), matching the pier and entry head.
+4. **Starbucks iron rail** (about 3 pts): sv-05 shows a black rail along the whole street frontage, in front of the wood panels. Add a 1.1 m iron rail at w 331.0, u [-109, -97], with a gap at the entry u [-104.2, -102.8].
+5. **Taco stair foot** (about 3 pts): the render shows grass between the bottom step and the sidewalk. Add a 2.4 m wide landing or more steps to the walk (about 2 m, estimate), and check the grass hump against the deck face.
+6. **Panera front roof is pale** (about 2 pts): the 14.2 x 7.3 m `limestone` slab at y 7.0 covers the whole front block, ge-02 shows a dark roof. Replace with 0.3 m wide edge strips. Also darken the main roof from (0.31, 0.34, 0.41) to about 0.2.
+7. **Taco deck tone** (about 2 pts): (0.46, 0.31, 0.24) to weathered tan (0.55, 0.42, 0.28).
+8. **Window frames** (about 3 pts): add 0.1 m white frames on the three Ben & Jerry's street windows, and thin mullions on the Panera patio room.
+9. **Ben & Jerry's corner awning** (about 1 pt): still faint. Tone to about (0.20, 0.35, 0.70).
+10. **Subway parapet** (about 2 pts, low confidence): sv-02 suggests a raised centre, about 0.6 m over 60 percent of the front. Confirm with a closer shot first.
+11. **Panera street awning** (about 1 pt): u [-139.6, -127.0] to [-139.8, -128.1]; sv-01 shows a 1.8 m inset at the north end.
+12. **Panera lot-side awnings from sv-06** (about 1 pt, verify first): they show in `bird-panera` but not in `panera-oblique`, apparently hidden by the canopy. If a closer capture agrees, pull the canopy back from u -149.5 toward -147.
+
+### Could not judge
+
+| What | Capture that would unblock it |
+|---|---|
+| All east (rear) faces; the rear render is a blank wall | Eye-level shots from the lots east of each building |
+| Panera north face awnings | Street View from the Panera/Starbucks drive looking south |
+| True top-down plan and the `structure/` comparison (`bird-top` has no matching reference) | Google Earth top-down and grey 3D shots |
+| Taco door (`door-taco` now exists but no reference shows the door; the Ben & Jerry's wall also blocks its right side) | Phone photo from the deck |
+| Taco plan and roof from above (tree cover), stair width, deck depth | Leaf-off obliques and a sidewalk photo |
+| Subway front detail, entry position, parapet shape | Closer shot from inside the lot |
+
+Parking lots still render as grass with road loops (world ground, not scored).
+
+### Other findings
+
+- The round 1 `south` camera problem is fixed: the view now shows the corner box clearly. The `rear` view is still a blank wall.
+- `public/world/building-specs.json` and `docs/building-plan-coverage.md` are modified but not in commit `4f4f31a` (both written 08:19:09, before the renders; test and build did not rewrite them). A fresh checkout of the commit may not match these renders until they are regenerated.
