@@ -4,6 +4,7 @@ import type { FeatureWindow, FittedDoor, Massing, Override, Slab, SlabTone, Volu
 // 21st Ave S shop row, Hillsboro Village, west side (data/reference/hillsboro-row). Grid 5.5: +u runs north along the street,
 // +w faces the street (east). The rears are party walls with the Belcourt Theatre, Greenery's north side abuts the credit union.
 // Store fronts were placed by intersecting Street View bearings with the front line (pixel math, about 1 m error).
+// Roof colors from a Maps satellite top-down: white membrane over Greenery, Rebecca James and Peacock, dark grey over Pangaea.
 // Heights from the raw lidar grid (0.5 m cells): body roofs 4.5 to 5 m, front parapets 6 m, Tavern front 7 to 8 m, Greenery 7 m.
 // Signs, the painted flag and the side murals are left as plain panels (real businesses, no marks).
 const GRID = 5.5;
@@ -36,32 +37,34 @@ const shop = (massing: Omit<Massing, "grid">, extra: Partial<Override> = {}): Ov
 
 // Greenery Co: white two-storey front with three wall gables over a grey front roof, glazed shop floor under a white canopy.
 // Lidar reads about 7 m flat over the whole lot with no front gables, so it likely predates the gabled front (2025 photos).
-// The gable peaks (8.2 m) and the front eave (5.6 m) are photo estimates.
+// The gable peaks (7.3 m) and the front eave (5.6 m) are photo estimates (validator pixel heights 7.1 to 7.5 m).
 const GF = 286.05;
 const G = front(GF);
 const GREENERY_GABLES = [-1212.8, -1208.5, -1204.2];
-const GABLE_RISE = 2.6, GABLE_HALF = 1.6 + 0.3, GABLE_STEPS = 12; // half width includes the 0.3 m roof side overhang
+const GABLE_RISE = 1.7, GABLE_HALF = 1.6 + 0.3, GABLE_STEPS = 12; // half width includes the 0.3 m roof side overhang
 // Massing gable ends are always brick, so a stack of thin white slabs just proud of each end paints the wall gable white.
 // shortcut: stepped edge (about 8 cm teeth), replace with an opt-in gable end tone if more painted gables turn up.
 const whiteGable = (u: number): Slab[] => Array.from({ length: GABLE_STEPS }, (_, i) => {
-  const h = GABLE_RISE / GABLE_STEPS, half = GABLE_HALF * (1 - (i + 0.5) / GABLE_STEPS);
+  const h = GABLE_RISE / GABLE_STEPS, half = GABLE_HALF * (1 - (i + 0.5) / GABLE_STEPS) + 0.05; // a little wide so no roof edge shows between steps
   return { u: [u - half, u + half], w: [GF + 0.11, GF + 0.14], y0: 5.6 + i * h, h, tone: "white" };
 });
 const GREENERY: Override = shop({
   volumes: [
-    body([-1216, -1201.2], 283.8, 7.0, { solidWall: "white" }),
-    { u: [-1216, -1201.2], w: [281.5, GF], eave: 5.6, roof: "gable", ridge: 2.0, ridgeAlong: "u", solidWall: "white", roofColor: "slate" },
-    ...GREENERY_GABLES.map((u): Volume => ({ u: [u - 1.6, u + 1.6], w: [281.5, GF], eave: 5.6, roof: "gable", ridge: 2.6, ridgeAlong: "w", solidWall: "white", roofColor: "slate" })),
+    body([-1216, -1201.2], 283.8, 7.0, { solidWall: "white", roofColor: "membrane" }),
+    { u: [-1216, -1201.2], w: [281.5, GF], eave: 5.6, roof: "hip", ridge: 1.4, ridgeAlong: "u", solidWall: "white", roofColor: "slate" }, // hip, so no brick gable ends at the party walls
+    ...GREENERY_GABLES.map((u): Volume => ({ u: [u - 1.6, u + 1.6], w: [281.5, GF], eave: 5.6, roof: "gable", ridge: GABLE_RISE, ridgeAlong: "w", solidWall: "white", roofColor: "slate" })),
   ],
   slabs: [
-    G.glass([-1215.4, -1209.7], 0.35, 2.55),
-    G.glass([-1208.0, -1201.8], 0.35, 2.55),
+    G.glass([-1215.4, -1201.8], 0.35, 2.55),
+    ...[-1215.6, -1210.8, -1206.6, -1201.6].map((u) => G.pier([u - 0.175, u + 0.175], 3.05, "white")), // white piers, three bays
+    ...[-1214.2, -1213.0, -1211.8, -1205.4, -1204.2, -1203.0].map((u) => G.pier([u - 0.04, u + 0.04], 2.55, "iron", 0.35)), // dark mullions
+    ...[-1215.6, -1201.6].map((u): Slab => ({ u: [u - 0.3, u + 0.3], w: [283.5, 284.1], y0: 6.6, h: 0.9, tone: "white" })), // end chimneys, estimate
     G.awning([-1215.8, -1201.4], 3.05, 0.9, "white", 0.35),
     ...GREENERY_GABLES.flatMap(whiteGable),
   ],
   featureWindows: [
     ...[-1214.0, -1211.9, -1209.6, -1207.3, -1205.4, -1202.9].map((u) => G.window(u, 3.75, 0.9, 1.35)),
-    ...GREENERY_GABLES.map((u) => G.window(u, 5.85, 0.75, 1.05)),
+    ...GREENERY_GABLES.map((u) => G.window(u, 5.65, 0.7, 0.8)),
   ],
   doors: [G.door(-1208.85, 1.5, 2.5)],
 }, { levels: 2, floorHeight: 3 });
@@ -71,14 +74,14 @@ const GREENERY: Override = shop({
 const RF = 286.9;
 const R = front(RF);
 const REBECCA_JAMES: Override = shop({
-  volumes: [body([-1228.1, -1216], RF, 4.6)],
+  volumes: [body([-1228.1, -1216], RF, 4.6, { roofColor: "membrane" })],
   slabs: [
-    R.skin([-1221, -1216], 6.0, "sky"),
-    { u: [-1216.12, -1216], w: [GF, RF], h: 6.0, tone: "sky" }, // north return beside the set-back Greenery front
+    R.skin([-1221, -1216], 6.5, "sky"),
+    { u: [-1216.12, -1216], w: [GF, RF], h: 6.5, tone: "sky" }, // north return beside the set-back Greenery front
     R.glass([-1220.6, -1219.5], 0.4, 2.5),
     R.glass([-1218.2, -1216.4], 0.4, 2.5),
-    R.awning([-1221, -1216], 2.95, 1.3, "iron", 0.4),
-    R.skin([-1228.1, -1221], 3.2, "cobble"),
+    R.awning([-1221, -1216], 2.4, 1.3, "iron", 1.2),
+    R.skin([-1228.1, -1221], 3.2, "paving"), // tan and brown rubble stone
     R.skin([-1228.1, -1221], 2.8, "deck", 3.2),
     R.glass([-1227.6, -1226.2], 0.8, 1.8),
     R.glass([-1222.8, -1221.5], 0.8, 1.8),
@@ -91,10 +94,12 @@ const REBECCA_JAMES: Override = shop({
 const PF = 286.9;
 const P = front(PF);
 const PEACOCK: Override = shop({
-  volumes: [body([-1238.5, -1228.1], PF, 4.5)],
+  volumes: [body([-1238.5, -1228.1], PF, 4.5, { roofColor: "membrane" })],
   slabs: [
     P.skin([-1238.5, -1228.1], 5.8, "iron"),
     P.pier([-1233.4, -1232.8], 5.9, "stone"),
+    P.pier([-1228.7, -1228.1], 6.4, "iron"), // black pilaster at the north end
+    { u: [-1232.05, -1231.95], w: [279.95, 280.05], y0: 4.5, h: 5.9, tone: "iron" }, // roof flagpole behind the parapet, estimate
     P.pier([-1232.8, -1228.3], 0.2, "stone", 2.9),
     P.pier([-1232.6, -1228.5], 0.45, "stone"),
     P.glass([-1232.3, -1230.4], 0.5, 2.3),
@@ -115,11 +120,13 @@ const TAVERN: Override = shop({
     { u: [-1243.9, -1243.78], w: [286.35, TF], h: 7.2, tone: "umbrellaGreen" }, // south return beside the set-back Pangaea front
     T.skin([-1242.2, -1240.2], 0.6, "umbrellaGreen", 7.2),
     T.pier([-1243.2, -1239.2], 2.5, "patio", 3.5),
-    T.pier([-1243.9, -1238.5], 0.25, "umbrellaGreen", 6.9),
-    T.glass([-1243.4, -1242.0], 0.6, 2.2),
-    T.glass([-1240.4, -1239.0], 0.6, 2.2),
+    T.pier([-1243.9, -1238.5], 0.12, "patio", 6.9), // cream trim lines
+    T.pier([-1243.9, -1238.5], 0.12, "patio", 3.25),
+    T.pier([-1243.9, -1243.78], 6.9, "patio"),
+    T.pier([-1238.62, -1238.5], 6.9, "patio"),
+    T.glass([-1243.3, -1240.8], 0.6, 2.2),
   ],
-  doors: [T.door(-1241.2, 1.1, 2.5)],
+  doors: [T.door(-1239.7, 1.1, 2.5)],
 });
 
 // Pangaea: pink painted brick, front parapet 6 m over a 5 m body, two big shop windows and a centre door.
@@ -128,14 +135,15 @@ const AF = 286.35;
 const A = front(AF);
 const PANGAEA: Override = shop({
   volumes: [
-    { u: [-1250.8, -1243.9], w: [REAR, AF], eave: 5.0, roof: "flat" },
+    { u: [-1250.8, -1243.9], w: [REAR, AF], eave: 5.0, roof: "flat", roofColor: "slateBlue" },
     { u: [-1250.8, -1243.9], w: [285.6, AF], eave: 6.0, roof: "flat" },
   ],
   slabs: [
-    A.glass([-1250.3, -1248.0], 0.5, 2.6),
-    A.glass([-1246.6, -1244.4], 0.5, 2.6),
-    A.pier([-1250.6, -1244.1], 0.2, "white", 3.4),
+    A.glass([-1250.3, -1248.0], 0.5, 3.3),
+    A.glass([-1246.6, -1244.4], 0.5, 3.3),
+    ...[-1249.5, -1248.7, -1245.8, -1245.0].map((u) => A.pier([u - 0.04, u + 0.04], 3.3, "door", 0.5)), // wood mullions
   ],
+  baseH: 0,
   doors: [A.door(-1247.3, 1.1, 2.5)],
 }, { wall: "brick_paint_pink" });
 
