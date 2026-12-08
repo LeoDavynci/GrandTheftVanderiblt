@@ -32,3 +32,9 @@ describe("facade variety", () => {
     expect(varietyFor({ ...spec("way/1"), source: "landmark" }, 100)).toBeUndefined();
   });
 });
+
+describe("seen wall colours", () => {
+  it("override the rule for a building that was looked at", () => {
+    expect(varietyFor({ id: "way/544658959", source: "type", family: "F9", name: "" }, 900)?.wall).toBe("var_mid_buff");
+  });
+});

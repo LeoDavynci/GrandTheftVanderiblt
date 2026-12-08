@@ -1,6 +1,7 @@
 // Rule-based looks for buildings outside Vanderbilt with no hand fit, so they do not all repeat one window.
 // Picked from the OSM id, so a building looks the same on every load. Pure, no I/O.
 import type { BuildingSpec } from "./buildingSpecs";
+import { SEEN_WALLS } from "./seenWalls";
 import { VANDERBILT_IDS } from "./vanderbiltIds";
 
 const HOUSE = ["var_house_white", "var_house_blue", "var_house_brick", "var_house_sage"];
@@ -27,10 +28,12 @@ export function varietyFor(spec: Pick<BuildingSpec, "id" | "source" | "family" |
   const h = hashId(id);
   const pick = (list: readonly string[]) => list[h % list.length]!;
   const bayWidth = BAYS[(h >>> 8) % BAYS.length]!;
+  const seen = SEEN_WALLS[id];
+  const looked = (v: Variety): Variety => (seen ? { ...v, wall: seen } : v);
   if (/garage|parking/i.test(name ?? "")) return { wall: "var_garage", bayWidth: 4.4 };
-  if ((family === "F7" || family === "F10") && area < HOUSE_MAX_AREA) return { wall: pick(HOUSE), bayWidth };
+  if ((family === "F7" || family === "F10") && area < HOUSE_MAX_AREA) return looked({ wall: pick(HOUSE), bayWidth });
   const shop = family === "F9" && area < 1500;
   const wall = pick(shop ? SHOP : BLOCK);
   // Shops and about half of the larger blocks get glass at street level.
-  return shop || (h >>> 16) % 2 ? { wall, groundWall: "var_storefront", bayWidth } : { wall, bayWidth };
+  return looked(shop || (h >>> 16) % 2 ? { wall, groundWall: "var_storefront", bayWidth } : { wall, bayWidth });
 }
