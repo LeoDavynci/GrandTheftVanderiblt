@@ -8,6 +8,7 @@ export interface Look {
   female: boolean; hoodie: boolean; hair: number; cloth: number; // hair and cloth are the hair and clothing colors
   heritage: number; skin: number; height: number; build: number; hairStyle: number;
   top: number; bottom: number; bottomColor: number; shoes: number; shoeColor: number; bag: number; bagColor: number;
+  glasses: number; hat: number; hatColor: number; scarf: number; scarfColor: number; headphones: number;
 }
 
 const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
@@ -72,6 +73,16 @@ export const BAGS: readonly { id: string; label: string }[] = [
   { id: "none", label: "None" }, { id: "backpack", label: "Backpack" }, { id: "messenger", label: "Messenger bag" }, { id: "tote", label: "Tote" },
 ];
 
+export const GLASSES: readonly { id: string; label: string }[] = [
+  { id: "none", label: "None" }, { id: "round", label: "Round" }, { id: "square", label: "Square" }, { id: "shades", label: "Sunglasses" },
+];
+export const HATS: readonly { id: string; label: string }[] = [
+  { id: "none", label: "None" }, { id: "cap", label: "Cap" }, { id: "beanie", label: "Beanie" }, { id: "bucket", label: "Bucket hat" },
+];
+const SCARVES = ["None", "Scarf"], HEADPHONES = ["None", "Headphones"];
+/** Optional extras: random students mostly go without. */
+const ACCESSORIES: ReadonlySet<string> = new Set(["glasses", "hat", "scarf", "headphones"]);
+
 export type LookIndexKey = Exclude<keyof Look, "female" | "hoodie">;
 /** Every index field with its menu label and option labels (and swatch colors for palettes), in menu order. */
 export const LOOK_FIELDS: readonly { key: LookIndexKey; label: string; options: readonly string[]; colors?: readonly RGB[] }[] = [
@@ -89,6 +100,12 @@ export const LOOK_FIELDS: readonly { key: LookIndexKey; label: string; options: 
   { key: "shoeColor", label: "Shoe color", options: SHOE.labels, colors: SHOE_COLORS },
   { key: "bag", label: "Bag", options: BAGS.map((o) => o.label) },
   { key: "bagColor", label: "Bag color", options: BAG.labels, colors: BAG_COLORS },
+  { key: "glasses", label: "Glasses", options: GLASSES.map((o) => o.label) },
+  { key: "hat", label: "Hat", options: HATS.map((o) => o.label) },
+  { key: "hatColor", label: "Hat color", options: CLOTH.labels, colors: CLOTH_COLORS },
+  { key: "scarf", label: "Scarf", options: SCARVES },
+  { key: "scarfColor", label: "Scarf color", options: CLOTH.labels, colors: CLOTH_COLORS },
+  { key: "headphones", label: "Headphones", options: HEADPHONES },
 ];
 
 /** The two on/off fields, labeled like LOOK_FIELDS: option 0 is false, option 1 true. */
@@ -100,6 +117,7 @@ export const LOOK_TOGGLES: readonly { key: "female" | "hoodie"; label: string; o
 export const defaultLook = (): Look => ({
   female: false, hoodie: true, hair: 0, cloth: 4, heritage: 0, skin: 2, height: 2, build: 1, hairStyle: 1,
   top: 0, bottom: 0, bottomColor: 0, shoes: 0, shoeColor: 0, bag: 1, bagColor: 0,
+  glasses: 0, hat: 0, hatColor: 0, scarf: 0, scarfColor: 0, headphones: 0,
 });
 const LONG_HAIR = 3, SHORT_HAIR = 1;
 
@@ -129,7 +147,10 @@ export function randomLook(rng: () => number, deck = new Map<string, number[]>()
     return q.pop()!;
   };
   const l = defaultLook();
-  for (const f of LOOK_FIELDS) l[f.key] = deal(f.key, f.options.length);
+  for (const f of LOOK_FIELDS) {
+    const n = f.options.length, v = deal(f.key, ACCESSORIES.has(f.key) ? n * 3 : n); // a deck three times as long, the extra cards blank
+    l[f.key] = v < n ? v : 0;
+  }
   l.female = deal("female", 2) === 1;
   const odds = CONFIG.crowd.lookOdds, h = HERITAGES[l.heritage]!;
   l.hoodie = rng() < odds.hoodie;

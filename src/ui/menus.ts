@@ -261,9 +261,12 @@ export class Menus implements System {
     const card = el("div", "u-panel u-side u-char");
     el("div", "u-lbl u-head", "CHARACTER", card);
     const body = el("div", "u-body", "", card);
-    const apply = (patch: Partial<Look>) => {
+    const wear = (patch: Partial<Look>) => {
       this.look = { ...this.look, ...patch };
       this.save.look = this.look; writeSave(this.save); this.host.look(this.look);
+    };
+    const apply = (patch: Partial<Look>) => {
+      wear(patch);
       const top = body.scrollTop;
       this.show("character"); // rebuild so the selected states update
       const next = this.root.querySelector(".u-char .u-body");
@@ -277,6 +280,17 @@ export class Menus implements System {
     // a new body type also swaps to its usual hair length; the hair style row below still overrides it
     for (const t of LOOK_TOGGLES) seg(t.label, t.options, Number(this.look[t.key]), (i) => apply(t.key === "female" ? { female: i === 1, hairStyle: i === 1 ? 3 : 1 } : { hoodie: i === 1 }));
     for (const f of LOOK_FIELDS) {
+      if (f.key === "heritage") continue; // not a player choice; it only varies the faces of other students
+      if (f.key === "height" || f.key === "build" || f.key === "skin") {
+        const head = el("div", "u-lbl u-sect", "", body), input = el("input", f.colors ? "u-range u-tone" : "u-range", "", body);
+        const name = () => { head.textContent = `${f.label}: ${f.options[this.look[f.key]]}`.toUpperCase(); };
+        input.type = "range"; input.min = "0"; input.max = String(f.options.length - 1); input.step = "1";
+        input.value = String(this.look[f.key]); input.setAttribute("aria-label", f.label);
+        if (f.colors) input.style.background = `linear-gradient(90deg, ${f.colors.map(css).join(", ")})`;
+        input.oninput = () => { wear({ [f.key]: Number(input.value) }); name(); }; // no rebuild, or the drag would end
+        name();
+        continue;
+      }
       if (!f.colors) { seg(f.label, f.options, this.look[f.key], (i) => apply({ [f.key]: i })); continue; }
       el("div", "u-lbl u-sect", f.label.toUpperCase(), body);
       const r = el("div", "u-swatches", "", body);

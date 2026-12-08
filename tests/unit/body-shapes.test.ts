@@ -28,11 +28,11 @@ describe("body shapes", () => {
     expect(inwardShare(box(0.3, 0.2, 0.1, 1, 2, 3), () => [1, 2, 3])).toBe(1);
   });
   it("every piece builds", () => { for (const k of PIECE_KEYS) expect(tris(pieceGeo(k))).toBeGreaterThan(0); });
-  it("keeps every person under 2000 triangles", () => {
+  it("keeps every person under 2500 triangles, accessories and all", () => {
     const rng = mulberry32(9);
     let most = 0;
     for (let i = 0; i < 400; i++) most = Math.max(most, perPerson(randomLook(rng)));
-    expect(most).toBeLessThan(2000);
+    expect(most).toBeLessThan(2500);
   });
   it("feet stand on the ground at the ankle height of the rider fit", () => {
     const p = pieceGeo("foot.sole").positions;

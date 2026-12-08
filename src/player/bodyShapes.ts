@@ -1,10 +1,10 @@
 // Pure low-poly body geometry and the list of pieces a look wears. Each piece hangs off one joint of the avatar rig and is
 // painted one color slot, so the player can merge its pieces per joint and the crowd can thin-instance each piece shape once.
-import { BAG_COLORS, BAGS, BOTTOM_COLORS, BOTTOMS, BUILDS, CLOTH_COLORS, HAIR_COLORS, HAIR_STYLES, HERITAGES, SHOE_COLORS, SHOES, SKIN_TONES, TOPS, type Look, type RGB } from "./character";
+import { BAG_COLORS, BAGS, BOTTOM_COLORS, BOTTOMS, BUILDS, CLOTH_COLORS, GLASSES, HAIR_COLORS, HAIR_STYLES, HATS, HERITAGES, SHOE_COLORS, SHOES, SKIN_TONES, TOPS, type Look, type RGB } from "./character";
 
 export interface Geo { positions: number[]; indices: number[] }
 export type Bone = "torso" | "head" | "upperArm" | "forearm" | "thigh" | "shin" | "foot";
-export type Slot = "skin" | "nose" | "lip" | "eye" | "brow" | "hair" | "top" | "bottom" | "shoe" | "sole" | "bag";
+export type Slot = "skin" | "nose" | "lip" | "eye" | "brow" | "hair" | "top" | "bottom" | "shoe" | "sole" | "bag" | "frame" | "hat" | "scarf";
 type V3 = readonly [number, number, number];
 /** key names a shape shared by everyone who wears it; scale (about pivot, in joint space) is per look. */
 export interface Piece { bone: Bone; key: string; slot: Slot; scale: V3; pivot: V3 }
@@ -118,7 +118,23 @@ const SHOE_LOW = (): Geo => alongZ([
   { z: 0.16, w: 0.05, h: 0.017, cy: -0.052 }, { z: FOOT_FRONT, w: 0.03, h: 0.01, cy: -0.058 },
 ], 7);
 
+const EYE_X = 0.032, EYE_Y = 0.197, LENS_Z = 0.11;
+/** Arms back to the ears and the bridge over the nose. */
+const frames = (): Geo => join(pair(box(0.006, 0.006, 0.11, 0.073, EYE_Y + 0.004, 0.055)), pair(box(0.02, 0.005, 0.005, 0.064, EYE_Y + 0.004, LENS_Z)), box(0.018, 0.005, 0.005, 0, EYE_Y + 0.006, LENS_Z));
+/** A lens rim of straight sides around one eye. */
+const rim = (sides: number, r: number): Geo => join(...Array.from({ length: sides }, (_, i) =>
+  move(box(2 * r * Math.tan(Math.PI / sides) + 0.002, 0.004, 0.004, EYE_X, EYE_Y + r, LENS_Z), rotZ((i * 2 * Math.PI) / sides, EYE_X, EYE_Y))));
+
 const GEO: Record<string, () => Geo> = {
+  "head.glasses.round": () => join(frames(), pair(rim(6, 0.021))),
+  "head.glasses.square": () => join(frames(), pair(rim(4, 0.019))),
+  "head.glasses.shades": () => join(frames(), pair(box(0.044, 0.028, 0.005, EYE_X, EYE_Y, LENS_Z))),
+  "head.hat.cap": () => join(shell(1.15, 0.24, 0.15), box(0.11, 0.008, 0.08, 0, 0.262, 0.14)),
+  "head.hat.beanie": () => join(shell(1.17, 0.2, 0.36), ellipsoid(0, 0.35, -0.04, 0.028, 0.028, 0.028, 6)),
+  "head.hat.bucket": () => join(shell(1.15, 0.24, 0.1), loft([{ y: 0.225, rx: 0.14, rz: 0.155 }, { y: 0.262, rx: 0.088, rz: 0.11 }], 10, false, false)),
+  "head.phones": () => join(pair(ellipsoid(0.095, 0.19, -0.005, 0.02, 0.038, 0.03, 6)), pair(box(0.012, 0.11, 0.022, 0.096, 0.265, -0.005)), box(0.204, 0.014, 0.022, 0, 0.322, -0.005)),
+  "torso.scarf": () => join(loft([{ y: 0.535, rx: 0.1, rz: 0.088 }, { y: 0.58, rx: 0.086, rz: 0.078 }, { y: 0.635, rx: 0.062, rz: 0.06 }], 10, false, false),
+    box(0.065, 0.24, 0.022, 0.045, 0.43, 0.128)),
   "head.skin": () => join(
     loft(HEAD, 10, true, true),
     loft([{ y: -0.04, rx: 0.05, rz: 0.048 }, { y: 0.05, rx: 0.046, rz: 0.044, z: 0.004 }, { y: 0.11, rx: 0.044, rz: 0.044, z: -0.01 }], 8, false, false), // neck
@@ -196,7 +212,13 @@ export function lookPieces(l: Look): Piece[] {
   add("head", "eyes", "eye", [face.headW, face.eyeH, 1], [0, 0.197, 0.092]);
   add("head", "lips", "lip", [1 + (face.lips - 1) * 0.3, face.lips, face.lips], [0, 0.128, 0.092]);
   add("head", "brows", "brow", head);
-  add("head", `hair.${HAIR_STYLES[l.hairStyle]!.id}`, "hair", head);
+  const hat = HATS[l.hat]!.id, hair = HAIR_STYLES[l.hairStyle]!.id;
+  add("head", `hair.${hat !== "none" && (hair === "curly" || hair === "bun") ? "short" : hair}`, "hair", head); // tall hair would poke through a hat
+  if (hat !== "none") add("head", `hat.${hat}`, "hat", head);
+  const glasses = GLASSES[l.glasses]!.id;
+  if (glasses !== "none") add("head", `glasses.${glasses}`, "frame", head);
+  if (l.headphones) add("head", "phones", "frame", head);
+  if (l.scarf) add("torso", "scarf", "scarf", [tx, 1, tz]);
   add("torso", l.female ? "female" : "male", "top", [tx, 1, tz]);
   add("torso", "pelvis", "bottom", hips);
   if (l.hoodie) add("torso", "hood", "top", [tx, 1, tz]);
@@ -219,7 +241,7 @@ export function lookPieces(l: Look): Piece[] {
 
 export const SIDED: ReadonlySet<Bone> = new Set(["upperArm", "forearm", "thigh", "shin", "foot"]);
 
-const EYE: readonly [number, number, number] = [0.07, 0.055, 0.05], LIGHT_SOLE = [0.93, 0.92, 0.9] as const, DARK_SOLE = [0.16, 0.14, 0.13] as const;
+const FRAME = [0.09, 0.09, 0.1] as const, EYE: readonly [number, number, number] = [0.07, 0.055, 0.05], LIGHT_SOLE = [0.93, 0.92, 0.9] as const, DARK_SOLE = [0.16, 0.14, 0.13] as const;
 /** Color of a slot for a look. Face details are tints of the skin and hair so they suit every tone. */
 export function slotColor(l: Look, slot: Slot): RGB {
   const skin = SKIN_TONES[l.skin]!, hair = HAIR_COLORS[l.hair]!, tint = (c: RGB, k: V3): RGB => [c[0] * k[0], c[1] * k[1], c[2] * k[2]];
@@ -235,5 +257,8 @@ export function slotColor(l: Look, slot: Slot): RGB {
     case "shoe": return SHOE_COLORS[l.shoeColor]!;
     case "sole": return SHOES[l.shoes]!.darkSole ? DARK_SOLE : LIGHT_SOLE;
     case "bag": return BAG_COLORS[l.bagColor]!;
+    case "frame": return FRAME;
+    case "hat": return CLOTH_COLORS[l.hatColor]!;
+    case "scarf": return CLOTH_COLORS[l.scarfColor]!;
   }
 }

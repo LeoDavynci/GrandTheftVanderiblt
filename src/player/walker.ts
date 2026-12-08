@@ -151,6 +151,14 @@ export class Walker implements System {
   /** Character screen: aim the camera at the avatar's face, shifted so it sits right of the left panel. Null hands the camera back. */
   showFront(on: boolean): void {
     if (!on) { this.fixedView = null; this.placeCamera(); return; }
+    if (!this.ride) { // the game is paused here, so stand them up now: a fresh spawn is still in its falling pose
+      const q = this.body.position, ground = this.topBelow(q.x, q.z, this.feetY() + 0.2, 3);
+      if (ground !== null) q.y += ground - this.feetY();
+      this.vx = this.vy = this.vz = 0;
+      this.grounded = true;
+      this.mode = "walk";
+      this.updateAvatar(0);
+    }
     const p = this.body.position, f = this.avatarYaw, x = Math.sin(f), z = Math.cos(f), feet = this.feetY();
     this.fixedView = { pos: new Vector3(p.x + x * 3.4 + z * 0.9, feet + 1.35, p.z + z * 3.4 - x * 0.9), target: new Vector3(p.x - z * 0.55, feet + 1.0, p.z + x * 0.55) };
     this.placeCamera();

@@ -106,6 +106,9 @@ body.is-title .u-hud { display: none; }
 /* Character */
 .u-char { width: 340px; } .u-char .u-body { padding: 4px; margin: 0; scrollbar-color: rgba(255, 255, 255, .35) transparent; }
 .u-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .u-seg .u-btn { margin-top: 0; }
+.u-range { width: 100%; accent-color: var(--accent); }
+.u-tone { appearance: none; height: 10px; border-radius: 5px; }
+.u-tone::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; border: 3px solid #fff; background: transparent; cursor: pointer; }
 .u-swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
 .u-swatch { aspect-ratio: 1; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
 .u-swatch[aria-pressed=true] { outline: 2px solid #fff; outline-offset: 2px; }
