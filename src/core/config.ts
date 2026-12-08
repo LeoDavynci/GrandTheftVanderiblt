@@ -408,7 +408,8 @@ export const CONFIG = {
     staticLeafAlpha: 0.98, // reserved vertex marker above billboard radii and below the bark threshold
     proxyLeafAlpha: 0.985, // marker for the distant crown's leaf-shaped fringe
     windAmp: 0.02, windSpeed: 1.6, windStart: 0.4, windFull: 1.0, // sway as a fraction of tree height, rad/s, local height (0..1) where bending starts and peaks
-    charShadeLow: 0.7, charShadeHigh: 1.08, // baked shade on people: facing back to facing front
+    charShadeLow: 0.58, charShadeHigh: 1.12, // baked shade on people: facing back to facing front
+    charShadeSide: 0.16, // extra on the +x side, taken from the other, so the two sides differ
   },
   // Hand-made circle colliders (meters). Trunk radius is a fraction of crown radius, clamped.
   colliders: { trunkFrac: 0.06, trunkMin: 0.15, trunkMax: 0.5, lampR: 0.15, benchR: 0.55, binR: 0.3, bollardR: 0.12, rackR: 0.45, personR: 0.3, personH: 1.8, benchH: 0.5 },

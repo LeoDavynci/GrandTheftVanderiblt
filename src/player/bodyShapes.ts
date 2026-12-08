@@ -136,6 +136,12 @@ const strap = (points: readonly V3[], w: number): Geo => join(...points.slice(1)
   return loft([a, b].map(([x, y, z]) => ({ y, rx: w / 2, rz: 0.01, x, z })), 4);
 }));
 
+/** Six sided tube with a flat face to the front, for limbs and pant legs. */
+const hex = (rings: readonly Ring[], capBottom = true, capTop = true): Geo => move(loft(rings, 6, capBottom, capTop), (p) => {
+  const c = Math.cos(Math.PI / 6), s = Math.sin(Math.PI / 6);
+  return [p[0] * c + p[2] * s, p[1], p[2] * c - p[0] * s];
+});
+
 const GEO: Record<string, () => Geo> = {
   "head.glasses.round": () => join(frames(), pair(rim(6, 0.021))),
   "head.glasses.square": () => join(frames(), pair(rim(4, 0.019))),
@@ -182,20 +188,20 @@ const GEO: Record<string, () => Geo> = {
   "torso.bag.tote": () => join( // hangs from the right shoulder, outside the arm
     loft([{ y: -0.08, rx: 0.036, rz: 0.12, x: 0.315 }, { y: 0.2, rx: 0.042, rz: 0.155, x: 0.318 }], 8),
     ...[-1, 1].map((s) => strap([[0.32, 0.2, s * 0.09], [0.3, 0.47, s * 0.065], [0.225, 0.595, s * 0.04], [0.16, 0.605, 0]], 0.032))),
-  "upperArm.skin": () => loft([{ y: -0.33, rx: 0.038, rz: 0.04 }, { y: -0.2, rx: 0.044, rz: 0.046 }, { y: -0.08, rx: 0.052, rz: 0.05 }, { y: -0.02, rx: 0.044, rz: 0.044 }], 8),
-  "upperArm.sleeve": () => loft([{ y: -0.32, rx: 0.047, rz: 0.049 }, { y: -0.2, rx: 0.05, rz: 0.052 }, { y: -0.06, rx: 0.058, rz: 0.058 }, { y: 0.03, rx: 0.046, rz: 0.05 }], 8),
+  "upperArm.skin": () => hex([{ y: -0.33, rx: 0.038, rz: 0.04 }, { y: -0.2, rx: 0.044, rz: 0.046 }, { y: -0.08, rx: 0.052, rz: 0.05 }, { y: -0.02, rx: 0.044, rz: 0.044 }]),
+  "upperArm.sleeve": () => hex([{ y: -0.32, rx: 0.047, rz: 0.049 }, { y: -0.2, rx: 0.05, rz: 0.052 }, { y: -0.06, rx: 0.058, rz: 0.058 }, { y: 0.03, rx: 0.046, rz: 0.05 }]),
   "forearm.skin": () => join(
-    loft([{ y: -0.255, rx: 0.022, rz: 0.028 }, { y: -0.16, rx: 0.032, rz: 0.036 }, { y: -0.05, rx: 0.04, rz: 0.042 }, { y: 0.035, rx: 0.036, rz: 0.036 }], 8, false, true),
+    hex([{ y: -0.255, rx: 0.022, rz: 0.028 }, { y: -0.16, rx: 0.032, rz: 0.036 }, { y: -0.05, rx: 0.04, rz: 0.042 }, { y: 0.035, rx: 0.036, rz: 0.036 }], false, true),
     box(0.028, 0.085, 0.074, 0, -0.3, 0.004), // palm, thin across so it faces the thigh
     box(0.022, 0.065, 0.068, 0, -0.372, 0.004), // fingers
     move(box(0.02, 0.06, 0.02, 0, -0.29, 0.052), rotX(0.35, -0.27, 0.045)), // thumb, forward and down
   ),
-  "forearm.sleeve": () => loft([{ y: -0.245, rx: 0.036, rz: 0.04 }, { y: -0.1, rx: 0.044, rz: 0.048 }, { y: 0.035, rx: 0.047, rz: 0.049 }], 8, true, false),
-  "thigh.skin": () => loft([{ y: -0.47, rx: 0.042, rz: 0.044 }, { y: -0.3, rx: 0.06, rz: 0.062 }, { y: -0.1, rx: 0.077, rz: 0.08 }, { y: 0.07, rx: 0.075, rz: 0.075 }], 8, true, false),
-  "thigh.cloth": () => loft([{ y: -0.46, rx: 0.072, rz: 0.074 }, { y: -0.3, rx: 0.078, rz: 0.08 }, { y: -0.1, rx: 0.089, rz: 0.092 }, { y: 0.04, rx: 0.076, rz: 0.08 }], 8, true, false),
-  "thigh.shorts": () => loft([{ y: -0.31, rx: 0.082, rz: 0.086 }, { y: -0.1, rx: 0.093, rz: 0.096 }, { y: 0.04, rx: 0.077, rz: 0.081 }], 8, true, false),
-  "shin.skin": () => loft([{ y: -0.35, rx: 0.026, rz: 0.028 }, { y: -0.24, rx: 0.034, rz: 0.036 }, { y: -0.1, rx: 0.044, rz: 0.05, z: -0.008 }, { y: 0.03, rx: 0.042, rz: 0.042 }], 8, true, true),
-  "shin.cloth": () => loft([{ y: -0.34, rx: 0.066, rz: 0.068 }, { y: -0.1, rx: 0.07, rz: 0.072 }, { y: 0.04, rx: 0.072, rz: 0.074 }], 8, true, true),
+  "forearm.sleeve": () => hex([{ y: -0.245, rx: 0.036, rz: 0.04 }, { y: -0.1, rx: 0.044, rz: 0.048 }, { y: 0.035, rx: 0.047, rz: 0.049 }], true, false),
+  "thigh.skin": () => hex([{ y: -0.47, rx: 0.042, rz: 0.044 }, { y: -0.3, rx: 0.06, rz: 0.062 }, { y: -0.1, rx: 0.077, rz: 0.08 }, { y: 0.07, rx: 0.075, rz: 0.075 }], true, false),
+  "thigh.cloth": () => hex([{ y: -0.46, rx: 0.072, rz: 0.074 }, { y: -0.3, rx: 0.078, rz: 0.08 }, { y: -0.1, rx: 0.089, rz: 0.092 }, { y: 0.04, rx: 0.076, rz: 0.08 }], true, false),
+  "thigh.shorts": () => hex([{ y: -0.31, rx: 0.082, rz: 0.086 }, { y: -0.1, rx: 0.093, rz: 0.096 }, { y: 0.04, rx: 0.077, rz: 0.081 }], true, false),
+  "shin.skin": () => hex([{ y: -0.35, rx: 0.026, rz: 0.028 }, { y: -0.24, rx: 0.034, rz: 0.036 }, { y: -0.1, rx: 0.044, rz: 0.05, z: -0.008 }, { y: 0.03, rx: 0.042, rz: 0.042 }], true, true),
+  "shin.cloth": () => hex([{ y: -0.34, rx: 0.066, rz: 0.068 }, { y: -0.1, rx: 0.07, rz: 0.072 }, { y: 0.04, rx: 0.072, rz: 0.074 }], true, true),
   "foot.low": SHOE_LOW,
   "foot.high": () => join(SHOE_LOW(), loft([{ y: -0.05, rx: 0.046, rz: 0.05 }, { y: 0.07, rx: 0.042, rz: 0.046 }], 7, false, true)),
   "foot.sole": () => alongZ([{ z: FOOT_BACK - 0.005, w: 0.036, h: 0.008, cy: GROUND + 0.008 }, { z: -0.04, w: 0.048, h: 0.009, cy: GROUND + 0.008 },

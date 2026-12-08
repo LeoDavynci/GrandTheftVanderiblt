@@ -19,11 +19,12 @@ const MESH_NAME: Record<Bone, string> = {
   thigh: "avatarThighMesh", shin: "avatarShinMesh", foot: "avatarFootMesh",
 };
 
-/** Mesh with positions, smooth normals and indices from body geometry (no colors yet). */
+/** Mesh from body geometry (no colors yet), flat shaded: each triangle has its own corners and normal, so every face takes one shade. */
 export function geoMesh(scene: Scene, name: string, g: Geo): Mesh {
   const m = new Mesh(name, scene), vd = new VertexData(), normals: number[] = [];
-  VertexData.ComputeNormals(g.positions, g.indices, normals);
-  vd.positions = g.positions.slice(); vd.indices = g.indices.slice(); vd.normals = normals; // copies: Babylon keeps and merges into these arrays, and shapes are cached
+  const positions = g.indices.flatMap((i) => g.positions.slice(i * 3, i * 3 + 3)), indices = g.indices.map((_, i) => i);
+  VertexData.ComputeNormals(positions, indices, normals);
+  vd.positions = positions; vd.indices = indices; vd.normals = normals;
   vd.applyToMesh(m);
   return m;
 }
@@ -31,7 +32,7 @@ export function geoMesh(scene: Scene, name: string, g: Geo): Mesh {
 /** Pure: shade for a surface facing nz along the body's own forward axis (-1 back, 0 side, 1 front). */
 export const partShade = (nz: number, lo = CONFIG.foliage.charShadeLow, hi = CONFIG.foliage.charShadeHigh) => lo + (hi - lo) * Math.min(1, Math.max(0, (nz + 1) / 2));
 
-/** Paint a part one color and place it, ready to be merged. With shade, bakes a light from the front that falls off to the back, then points
+/** Paint a part one color and place it, ready to be merged. With shade, bakes a light from the front and a little from one side, then points
  * every normal up so the scene lights all parts alike: shading depends only on facing, so no seam shows where two parts meet. */
 export function paint(m: Mesh, c: RGB, x = 0, y = 0, z = 0, shade = false): Mesh {
   const col: number[] = [], normals = shade ? m.getVerticesData(VertexBuffer.NormalKind)! : null;
@@ -39,7 +40,8 @@ export function paint(m: Mesh, c: RGB, x = 0, y = 0, z = 0, shade = false): Mesh
     let k = 1;
     if (normals) {
       const flat = Math.hypot(normals[i * 3]!, normals[i * 3 + 2]!);
-      k = partShade(flat > 0.3 ? normals[i * 3 + 2]! / flat : 0); // ignore the up or down tilt, which differs from part to part
+      if (flat > 0.3) k = partShade(normals[i * 3 + 2]! / flat) + CONFIG.foliage.charShadeSide * (normals[i * 3]! / flat); // ignore the up or down tilt, which differs from part to part
+      else k = partShade(0);
     }
     col.push(c[0] * k, c[1] * k, c[2] * k, 1);
   }
