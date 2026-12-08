@@ -88,3 +88,71 @@ Not scored: brick paver sidewalk from storefronts to curb in place of the grass 
 - North oblique: the row is tiny and mostly hidden. South obliques are blurry, used for context only. Sharp shots from 25 to 30 m up and down the street would settle front setbacks and awning depths.
 - Pangaea south side detail: only one distant view. A straight-on shot from across Belcourt Ave would settle its openings.
 - Frame rate: not judged here.
+
+## Round 2
+
+Commit 509b52a, same scale and exclusion rules as round 1. References now include a Maps satellite top-down.
+
+**Score, comparable to round 1's 76: 88 / 100** (48.5 of 55). Plan and site parts excluded, roof judged from the street.
+
+**Score with the satellite plan item: 87 / 100** (65.5 of 75). Plan added, roof also judged from above. Both are below the 90 pass bar.
+
+`npm test`: pass (76 files, 420 tests). `npm run build`: pass. `tools/fit/score.ts` does not exist, so the score is rubric-only.
+
+Renders are current: clean set 08:10:34 to 08:10:38 (Dec 8), after the source edit (08:09:16) and specs rebuild (08:09:33). `public/world/building-specs.json` and `docs/building-plan-coverage.md` have uncommitted changes. Signs, logos and murals omitted by design; sidewalk and planters out of scope.
+
+| Item | Round 1 | Round 2 comparable | With satellite |
+|---|---|---|---|
+| Plan and silhouette (20) | excluded | excluded | CLOSE 18 |
+| Heights (15) | 12 | MATCH 15 | 15 |
+| Roof shapes and colors (10) | 8 | CLOSE 9 | CLOSE 8 |
+| Facade (15) | 10 | CLOSE 11.5 | 11.5 |
+| Site parts (25) | excluded | excluded | excluded |
+| Colors and materials (10) | 7 | CLOSE 8 | 8 |
+| No regressions (5) | 5 | MATCH 5 (judged from the diff and current renders; round 1 images were overwritten, and the new door overlap is charged under facade) | 5 |
+
+Plan: seam spacing on the satellite gives about 7.5, 5.1, 21.6 and 15.3 m (Pangaea, Tavern, Rebecca James plus Peacock, Greenery) against 6.9, 5.4, 22.5 and 14.8 m in the model. Depth about 21 m against 22.6 m. The satellite shows Greenery's rear about 2 m shallower than its neighbour; the model rear is one straight line.
+
+Heights: gable peaks 7.3 m and blue parapet 6.5 m now match. Others unchanged and within 10 percent (about 0.4 m photo uncertainty).
+
+Facade zones: Greenery 2.5, Rebecca James 2.5, Peacock 2.5, Village Tavern 2, Pangaea 2 (each of 3).
+
+### Page errors
+
+**Bug: Village Tavern and Peacock doors overlap**
+
+The `storefront` door style adds 0.8 m sidelights on each side, so a 1.1 m door draws 2.9 m wide. The Tavern door spans u -1241.15 to -1238.25: it overlaps the Tavern window and crosses into Peacock. The Peacock south door spans -1239.1 to -1236.3. The two assemblies interpenetrate in `fit-hillsboro-row-front-tavern-clean.png`. The photo shows two separate narrow doors.
+
+**Fix Required:** in `shared/offcampus/hillsboro-row.ts`, pass `{ glazed: true }` (no `storefront`) to `T.door` and to both `P.door` calls.
+
+(-1 point, facade)
+
+**Bug: Streaked shadows, gable edge dots and junction sliver remain on Greenery**
+
+The white wall still has jagged grey streaks, the gable edges still show dots, and a thin red-brown sliver still shows at the Greenery and Rebecca James junction.
+
+**Fix Required:** replace the stacked gable slabs with a white gable end, check the white wall for shadow acne from the proud slabs and overlapping volumes, and close the junction gap.
+
+(-2 points, colors)
+
+### Remaining fixes, ranked
+
+1. Doors, as above. Tavern and Peacock zones (facade, about 1).
+2. Greenery streaks, dots and sliver (colors, 1 to 2).
+3. Pangaea: one continuous storefront u [-1250.3, -1244.4], y 0.5 to 3.3, with a wood transom bar at y 2.6, and a narrow `{ glazed: true }` door (facade, 1).
+4. Greenery rear w 264.3 to about 266.3 (plan, 1, satellite score only).
+5. Tavern body `roofColor` from default light grey to a dark tone (roof, 1, satellite score only).
+6. Greenery upper and gable window surrounds tan to white with dark frames (facade, 0.5; asked in round 1, not applied).
+7. Rooftop units, estimates, 0.8 m tall: Peacock and Rebecca James skylight grid near u -1230, w 275, 4 x 2 m, and a duct run u -1231 to -1224, w 270.5 to 273; Greenery cluster u -1212 to -1206, w 270 to 278 (roof, 0.5, satellite score only).
+8. Flagpole top 10.4 to about 13 m; it barely clears the parapet next to the photo (roof, 0.5).
+9. Rebecca James stone front: mottle with a few darker stone patches, and add the arched transom over the door (colors and facade, 0.5).
+
+Fixes 1 to 3 should put both scores at about 90 or above.
+
+### Could not judge
+
+- The Rebecca James and Peacock roof seam (continuous white membrane), and roof parts under Maps pins and labels.
+- Greenery's 0.85 m front setback (a few pixels on the satellite).
+- Roof heights, parapet depth and unit heights from a single top-down; high NE and SE obliques would settle them.
+- Rear walls, Greenery north side, detail on the Pangaea south side, and the blurry south obliques, as in round 1.
+- Frame rate.
