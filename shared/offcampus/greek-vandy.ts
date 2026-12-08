@@ -3,7 +3,8 @@ import type { Override, Slab, Volume } from "../buildingSpecs";
 // Keyed by OSM id. Type imports only from buildingSpecs, a value import would be a cycle.
 // Greek row on 24th Ave S by the St Augustine's lot (data/reference/greek-vandy). Each house keeps the lidar grid of its
 // own footprint: +u runs about ENE, +w about SSE. Tri Delt and Theta face 24th Ave S on their west (-u) side,
-// KA and KD face it on their east (+u) side. Heights are from the raw lidar grid (0.5 m cells), not the fitted seeds.
+// KA and KD face it on their east (+u) side. Heights are from the raw lidar grid (0.5 m cells, above the building base), not the
+// fitted seeds. The ground climbs toward 24th Ave, so front doors and porches sit on the sampled grade (G_ values, game terrain).
 // Lettering, crests and lawn letters are left off (plain entablatures and panels).
 
 const house = (wall: string, massing: Override["massing"], extra: Partial<Override> = {}): Override => ({
@@ -20,7 +21,8 @@ const painted = (v: Volume): Volume => two({ gableTone: "white", ...v }); // pai
 // in the Dec 2007 rear shot, so it is probably newer.
 const TD_FRONT = -279.8;
 const TD_DOOR = -16.5;
-const TD_STEP = -21; // bank steps sit north of the door axis (2026 front pano)
+const TD_STEP = -21;
+const TD_G = 1.6; // grade at the front wall above base // bank steps sit north of the door axis (2026 front pano)
 const TD_WALL = -291.2; // retaining wall line, estimate from the 2026 front pano
 const TRI_DELT: Override = house("brick_college", {
   grid: 59, baseH: 0.5,
@@ -28,9 +30,9 @@ const TRI_DELT: Override = house("brick_college", {
     two({ u: [TD_FRONT, -265.3], w: [-26.4, -4.7], eave: 8.3, roof: "gable", ridge: 2.4, ridgeAlong: "w", roofColor: "bronze" }),
     { u: [-265.3, -259.3], w: [-20.2, -13.4], eave: 5.5, roof: "flat", floors: 1, roofColor: "membrane" },
   ],
-  porticos: [{ u: TD_FRONT, w: TD_DOOR, flip: true, width: 13, depth: 2.6, base: 0, eave: 7.9, ridge: 0, columns: 4, cornice: true }],
+  porticos: [{ u: TD_FRONT, w: TD_DOOR, flip: true, width: 13, depth: 2.6, base: TD_G, eave: 7.9, ridge: 0, columns: 4, cornice: true }],
   featureWindows: [-25.3, -5.8].map((w) => ({ u: TD_FRONT, w, y: 7.0, width: 0.9, height: 0.9, flip: true, round: true })),
-  doors: [{ u: TD_FRONT, w: TD_DOOR, y: 0, width: 1.3, height: 2.5, flip: true }],
+  doors: [{ u: TD_FRONT, w: TD_DOOR, y: TD_G, width: 1.3, height: 2.5, flip: true }],
   slabs: [
     ...([[-34, TD_STEP - 1.1], [TD_STEP + 1.1, -1]] as [number, number][]).map((w): Slab => ({ u: [TD_WALL, TD_WALL + 0.5], w, h: 0.9, tone: "stone", cap: true })),
   ],
@@ -65,7 +67,8 @@ const THETA: Override = house("limestone", {
 // a raised one storey porch on the 24th Ave front with a small pediment over the steps.
 const KA_FRONT = -315.8;
 const KA_STEP = 19;
-const KA_DECK = 0.9; // porch floor above grade, estimate
+const KA_G = 2.7; // grade along the porch front above base (2.8 to 3.1)
+const KA_DECK = KA_G + 0.9; // porch floor about 0.9 m over the walk, estimate
 const KA: Override = house("greek_vandy_paint", {
   grid: 59.4, baseH: 0.5,
   volumes: [
@@ -75,35 +78,38 @@ const KA: Override = house("greek_vandy_paint", {
     painted({ u: [-346.5, -339.7], w: [10.9, 14.3], eave: 6.8, roof: "gable", ridge: 1.0, ridgeAlong: "w", roofColor: "slate" }),
   ],
   porticos: [
-    { u: KA_FRONT, w: 22, width: 13.5, depth: 2.6, base: KA_DECK, eave: 4.3, ridge: 0, columns: 6, cornice: true },
-    { u: KA_FRONT, w: KA_STEP, width: 4.6, depth: 2.9, base: KA_DECK, eave: 4.3, ridge: 1.2, columns: 2, cornice: true, roofColor: "slate", gableTone: "white" },
+    { u: KA_FRONT, w: 22, width: 13.5, depth: 2.6, base: KA_DECK, eave: KA_DECK + 3.2, ridge: 0, columns: 6, cornice: true },
+    { u: KA_FRONT, w: KA_STEP, width: 4.6, depth: 2.9, base: KA_DECK, eave: KA_DECK + 3.2, ridge: 1.2, columns: 2, cornice: true, roofColor: "slate", gableTone: "white" },
   ],
   slabs: [
-    { u: [KA_FRONT, KA_FRONT + 2.6], w: [15.25, 28.75], h: KA_DECK, tone: "white", cap: true }, // porch on a light plinth wall
-    { u: [-324.6, -323.4], w: [29.4, 30.6], h: 12.3, tone: "brick" }, // chimney (lidar spike 12.2)
+    { u: [KA_FRONT, KA_FRONT + 2.6], w: [15.25, 28.75], y0: KA_G, h: KA_DECK - KA_G, tone: "white", foundation: true }, // porch on a light plinth wall
+    { u: [-324.6, -323.4], w: [29.4, 30.6], y0: 0, h: 12.3, tone: "brick" }, // chimney (lidar spike 12.2)
   ],
-  stairs: [{ u: KA_FRONT + 2.6, w: KA_STEP, width: 2.2, rise: KA_DECK, light: true }],
+  stairs: [{ u: KA_FRONT + 2.6, w: KA_STEP, width: 2.2, y0: KA_G, rise: KA_DECK - KA_G, light: true }],
   doors: [{ u: KA_FRONT, w: KA_STEP, y: KA_DECK, width: 1.4, height: 2.4, glazed: true }],
 });
 
 // Kappa Delta: light painted walls, two low gables along u (lidar ridges 6.9 near w 42.5 and 54.5, valley 5.8 near w 48).
-// The eaves are set at 5.0 so the pitch reads like the photos and the satellite; lidar under the trees is flattened.
+// Eaves 5.8 and ridges 1.4 (tops 0.3 m over lidar) so the fanlight fits; the street front grade is about 3 m above base.
 // East front: small fanlight gable on the south block (2019 pano bearing), glazed entry in the valley. South face: two storey porch (blurry old shot).
 const KD_FRONT = -326.2;
 const KD_SOUTH = -328.3; // east face of the south block
+const KD_G = 2.5; // grade at the south block east door above base
+const KD_GV = 3.05; // grade at the valley door
+const KD_GS = 1.1; // grade at the south porch
 const KD: Override = house("greek_vandy_paint", {
   grid: 58.9, baseH: 0.5,
   volumes: [
-    painted({ u: [-344.9, KD_FRONT], w: [37.8, 47.6], eave: 5.0, roof: "gable", ridge: 1.9, ridgeAlong: "u", roofColor: "slate" }),
-    painted({ u: [-340.6, KD_SOUTH], w: [47.6, 57.9], eave: 5.0, roof: "gable", ridge: 1.8, ridgeAlong: "u", roofColor: "slate" }),
-    painted({ u: [-345, -340.6], w: [53.4, 56.4], eave: 5.0, roof: "flat", roofColor: "membrane" }),
-    painted({ u: [-336.8, -331.4], w: [35.4, 37.8], eave: 5.0, roof: "flat", roofColor: "membrane" }),
+    painted({ u: [-344.9, KD_FRONT], w: [37.8, 47.6], eave: 5.8, roof: "gable", ridge: 1.4, ridgeAlong: "u", roofColor: "slate" }),
+    painted({ u: [-340.6, KD_SOUTH], w: [47.6, 57.9], eave: 5.8, roof: "gable", ridge: 1.4, ridgeAlong: "u", roofColor: "slate" }),
+    painted({ u: [-345, -340.6], w: [53.4, 56.4], eave: 5.8, roof: "flat", roofColor: "membrane" }),
+    painted({ u: [-336.8, -331.4], w: [35.4, 37.8], eave: 5.8, roof: "flat", roofColor: "membrane" }),
   ],
-  porticos: [{ u: -334.5, w: 57.9, axis: "w", width: 7, depth: 2.2, base: 0, eave: 5.0, ridge: 0, columns: 4, cornice: true }],
-  featureWindows: [{ u: KD_SOUTH, w: 53.5, y: 5.3, width: 1.1, height: 0.6, arch: 0.55 }],
+  porticos: [{ u: -334.5, w: 57.9, axis: "w", width: 7, depth: 2.2, base: KD_GS, eave: 5.8, ridge: 0, columns: 4, cornice: true }],
+  featureWindows: [{ u: KD_SOUTH, w: 53.5, y: 5.95, width: 1.0, height: 0.5, arch: 0.5 }],
   doors: [
-    { u: KD_SOUTH, w: 53.5, y: 0, width: 1.1, height: 2.3 },
-    { u: KD_FRONT, w: 47.6, y: 0, width: 1.6, height: 2.4, glazed: true },
+    { u: KD_SOUTH, w: 53.5, y: KD_G, width: 1.1, height: 2.3 },
+    { u: KD_FRONT, w: 47.6, y: KD_GV, width: 1.6, height: 2.3, glazed: true },
   ],
 });
 
