@@ -31,6 +31,8 @@ export interface MayfieldLodge {
 
 class LodgeBuilder {
   readonly walk = emptyMesh();
+  /** See-through glass: the big living window shows the outdoors. Level 1 only, as storeys have no clear layer. */
+  readonly clear = emptyMesh();
   readonly one = level();
   readonly two = level();
   readonly blockers: Blocker[] = [];
@@ -84,14 +86,15 @@ class LodgeBuilder {
         const sill = o.sill ?? 0.9, head = o.head ?? 2.1;
         put(lv.solid, o.from, o.to, y0, sill, C.wall!, true);
         put(lv.solid, o.from, o.to, y0 + head, full - head, C.wall!, true);
-        put(lv.glass, o.from, o.to, y0 + sill, head - sill, C.wall!, true, 0, M.windowGlassThickness);
+        const seeThrough = o.panes !== undefined && lv === this.one;
+        put(seeThrough ? this.clear : lv.glass, o.from, o.to, y0 + sill, head - sill, seeThrough ? C.glass! : C.wall!, true, 0, M.windowGlassThickness);
         const f = M.windowFrame;
         put(lv.detail, o.from - f / 2, o.from + f / 2, y0 + sill - f, head - sill + 2 * f, C.frame!, false, 0.015);
         put(lv.detail, o.to - f / 2, o.to + f / 2, y0 + sill - f, head - sill + 2 * f, C.frame!, false, 0.015);
         put(lv.detail, o.from, o.to, y0 + sill - f, f, C.frame!, false, 0.03);
         put(lv.detail, o.from, o.to, y0 + head, f, C.frame!, false, 0.015);
-        put(lv.detail, o.from, o.to, y0 + (sill + head) / 2 - f / 4, f / 2, C.frame!, false, 0.015);
-        const bars = Math.max(1, Math.round(width / 0.9)) - 1;
+        put(lv.detail, o.from, o.to, y0 + sill + (head - sill) * M.transomAt - f / 4, f / 2, C.frame!, false, 0.015); // the exterior sash puts its bar at 42% of the height
+        const bars = (o.panes ?? Math.max(1, Math.round(width / 0.9))) - 1;
         for (let k = 1; k <= bars; k++) {
           const at = o.from + (width * k) / (bars + 1);
           put(lv.detail, at - f / 4, at + f / 4, y0 + sill, head - sill, C.frame!, false, 0.015);
@@ -247,6 +250,7 @@ export function buildMayfieldLodge(info: LodgeInfo): MayfieldLodge {
     walk: b.walk,
     exits: [exit],
     storeys: [upstairs],
+    clear: b.clear.positions.length ? b.clear : undefined,
     isolateLights: true,
     outsideFor: (inside, doors) => doors.find((d) => `Exit ${d.name}` === inside.name),
     spawn: () => ({ x: exit.x + exit.nx * M.spawnStep, y: exit.y, z: exit.z + exit.nz * M.spawnStep, yaw: Math.atan2(exit.nx, exit.nz) }),

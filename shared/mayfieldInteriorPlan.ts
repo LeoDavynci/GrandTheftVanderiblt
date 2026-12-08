@@ -7,7 +7,7 @@
 export type Span = readonly [number, number];
 export interface LodgeRect { a: Span; b: Span }
 export type OpeningKind = "door" | "open" | "window" | "exit";
-export interface LodgeOpening { kind: OpeningKind; from: number; to: number; sill?: number; head?: number }
+export interface LodgeOpening { kind: OpeningKind; from: number; to: number; sill?: number; head?: number; /** Lights across, divided by mullions. Default: one per 0.9 m. */ panes?: number }
 /** dir "a" runs east-west at b = at; dir "b" runs north-south at a = at. from and to, and the openings, are along the wall. */
 export interface LodgeWall { dir: "a" | "b"; at: number; from: number; to: number; t: number; openings?: LodgeOpening[] }
 export type RoomKind = "bedroom" | "living" | "hall" | "bath" | "closet" | "utility";
@@ -29,6 +29,12 @@ const win = (from: number, to: number, sill = 0.9, head = 2.1): LodgeOpening => 
 const line = (dir: "a" | "b", at: number, from: number, to: number, t: number, openings?: LodgeOpening[]): LodgeWall => ({ dir, at, from, to, t, openings });
 
 export const EXIT_OPENING = { from: 6.8, to: 7.8 } as const;
+
+/**
+ * The big living room window in the bay's front wall, sized like the exterior one: 2.65 m wide, three lights,
+ * 1.35 m tall with a transom bar low in the sash, centered on the living room. The sill height is an estimate.
+ */
+export const LIVING_WINDOW = { from: 3.685 - 1.325, to: 3.685 + 1.325, sill: 0.9, head: 0.9 + 1.35, panes: 3 } as const;
 
 /** Walls that stand on both floors: the outline and the bedroom rows. */
 const SHELL: LodgeWall[] = [
@@ -58,6 +64,7 @@ export const LEVEL1_WALLS: readonly LodgeWall[] = [
   ...SHELL,
   line("a", Y.centerN, X.hallW, X.hallE, THICK), // the hall's north end, outside
   line("b", X.hallE, Y.centerN, Y.livingN, THICK, [{ kind: "exit", ...EXIT_OPENING }]), // the front door, west face of the living room
+  line("a", Y.livingN, X.hallE, X.living, THICK, [{ kind: "window", ...LIVING_WINDOW }]), // the bay's front wall, with the big window
   line("b", X.hallE, Y.kitchenOpenN, Y.centerN, THIN), // the stub that closes the north end of the hall, where the fridge stands
   line("a", Y.livingS, X.hallE, X.living, THIN, [door(2.97, 3.86), door(5.12, 5.99)]), // bath and utility doors open on the living room
   line("b", X.bath, Y.bedroom13N, Y.livingS, THIN),
