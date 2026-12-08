@@ -15,7 +15,7 @@ describe("avatar animation", () => {
   });
   it("legs and arms swing in opposition, larger when running", () => {
     const w = avatarPose({ ...base, speed: S.walk, phase: Math.PI / 2 }); // left heel strike
-    expect(w.legL).toBeGreaterThan(w.legR + 0.4);
+    expect(w.legL).toBeGreaterThan(w.legR + 0.35);
     expect(w.armR).toBeGreaterThan(w.armL + 0.5);
     const range = (speed: number, f: (p: ReturnType<typeof avatarPose>) => number) => {
       const v = Array.from({ length: 32 }, (_, i) => f(avatarPose({ ...base, speed, phase: (i / 32) * 2 * Math.PI })));

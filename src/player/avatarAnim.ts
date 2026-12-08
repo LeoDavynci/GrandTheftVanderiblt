@@ -212,13 +212,14 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
 
   const uL = wrap01((s.phase - Math.PI / 2) / TAU), uR = wrap01(uL + 0.5);
   const aL = ankleAt(uL, duty, e, lift, gaitT, roll, pitchL), aR = ankleAt(uR, duty, e, lift, gaitT, roll, pitchR);
-  // Hips: crouch with speed; a runner sinks at mid-stance and rises in flight; then never higher than a planted foot allows (the walking pendulum).
+  // Hips ride level through the whole stride, no bob: as low as the longest reach (heel strike or push off) needs to keep that foot planted.
   const midL = Math.PI / 2 + Math.PI * duty;
+  const level = Math.min(B.hipY - lerp(G.crouchWalk, G.crouchRun, gaitT) * move,
+    hipLimit(ankleAt(0, duty, e, lift, gaitT, roll)), hipLimit(ankleAt(duty * 0.999, duty, e, lift, gaitT, roll)));
   const L = A.land, impact = clamp01((-(s.landVy ?? 0) - L.minVy) / (L.fullVy - L.minVy)), lt = s.landT ?? Infinity;
   const squash = impact * (lt < L.inSec ? lt / L.inSec : Math.exp(-(lt - L.inSec) / L.outSec));
   const breathe = Math.sin(t * TAU * A.breathHz);
-  let hip = B.hipY - lerp(G.crouchWalk, G.crouchRun, gaitT) * move - G.runBob * gaitT * Math.cos(2 * (s.phase - midL))
-    + A.breathAmp * still * breathe - L.drop * squash + ST.rise * stretch + C.laugh.shake * laugh * Math.sin(TAU * C.laugh.shakeHz * (s.chat?.t ?? 0));
+  let hip = level + A.breathAmp * still * breathe - L.drop * squash + ST.rise * stretch + C.laugh.shake * laugh * Math.sin(TAU * C.laugh.shakeHz * (s.chat?.t ?? 0));
   if (uL < duty || e < 0.02) hip = Math.min(hip, hipLimit(aL));
   if (uR < duty || e < 0.02) hip = Math.min(hip, hipLimit(aR));
   const ikL = reach(aL.z, hip - aL.y, B.thigh, B.shin, false), ikR = reach(aR.z, hip - aR.y, B.thigh, B.shin, false);

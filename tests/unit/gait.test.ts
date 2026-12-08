@@ -127,3 +127,12 @@ describe("planted-foot gait", () => {
     expect(poseKind({ ...base, ride: "bike" })).not.toBe(k);
   });
 });
+
+describe("level hips", () => {
+  it("walking, running and idling do not bob", () => {
+    for (const speed of [0, 1.4, S.walk, 4.5, S.sprint]) {
+      const drops = Array.from({ length: 64 }, (_, i) => avatarPose({ ...base, speed, phase: (i / 64) * 2 * Math.PI, stride: strideLen(speed), time: i / 8 }).drop);
+      expect(Math.max(...drops) - Math.min(...drops), `speed ${speed}`).toBeLessThan(0.008);
+    }
+  });
+});

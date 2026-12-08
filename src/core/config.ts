@@ -298,7 +298,7 @@ export const CONFIG = {
   },
   // Procedural student avatar and ride models. Angles in radians, swing is positive forward.
   avatar: {
-    strideM: 1.5, armRestOut: 0.09, walkSwing: 0.6, runSwing: 1.0, armScale: 0.8, leanRun: 0.2, breathHz: 0.3, breathAmp: 0.008,
+    strideM: 1.5, armRestOut: 0.09, walkSwing: 0.6, runSwing: 1.0, armScale: 0.8, leanRun: 0.2, breathHz: 0.3, breathAmp: 0, // no vertical breathing: it reads as bobbing
     yawRate: 14, turnMinSpeed: 0.3, vyRef: 6, airArm: 1.0, airArmRise: 1.2, airArmOut: 0.5, airLeg: 0.5,
     // Web poses (radians, positive forward). Swing: the arm on the anchor side reaches for the web, the other trails, legs straight together, body banks away from the anchor (tilt) more with speed.
     // Superman (after a zip, until landing): torso flat, the firing arm shoots first (shootSec) then both arms stretch ahead, legs trailing. Tumble: the landing roll, a tucked forward somersault of tumbleSec seconds.
@@ -311,20 +311,20 @@ export const CONFIG = {
     hangArm: 2.9, climbArm: 2.4, climbSwing: 0.5, hangSway: 0.1,
     // Joints: elbow flex in radians (always bends one way), torso twist against the hips, trunk roll, hip side shift in meters.
     elbowRest: 0.15, elbowWalk: 0.3, elbowRun: 1.2, elbowSwing: 0.4,
-    twist: 0.25, roll: 0.04, hipShift: 0.02, footRoll: 0.5, headFollow: 0.6, headTwist: 0.7, idleRoll: 0.015, idleHz: 0.25,
+    twist: 0.25, roll: 0, hipShift: 0, footRoll: 0.5, headFollow: 0.6, headTwist: 0.7, idleRoll: 0, idleHz: 0.25,
     blendRate: 22, blendSec: 0.25, // 1/s, how fast the shown pose chases the target, and for how long after a state change (walking itself is not blended, or the feet would skate)
     inputRate: 8, idleBelow: 0.2, // 1/s smoothing of the acceleration and turn rate fed to the pose; speed (m/s) under which the idle clock runs
     // Planted-foot gait (avatarAnim.ts): each ankle follows a path relative to the hip and two-bone IK sets thigh and knee.
     // stride: meters per full cycle (two steps) at walk and at sprint; below walk it shrinks as (v / walk) ^ strideExp, so slow steps are short.
     // duty: share of the cycle a foot is on the ground (under 0.5 gives a flight phase). lift: ankle rise in swing. heelUp and toeOff: foot pitch
     // at heel strike and push off (radians); runStrike is the pitch a sprinter lands with (negative lands on the ball). crouch: hips lowered at
-    // walk and sprint; runBob: hip rise in flight. reach: share of the full leg the IK may use, so knees never lock straight and pop.
+    // walk and sprint. reach: share of the full leg the IK may use, so knees never lock straight and pop.
     // runBack: a runner's stance sits this far behind the hip (lands under the body, pushes off behind). heelPhase and toePhase: share of
     // the stance until the foot is flat, and from where the heel lifts.
     gait: {
-      strideWalk: 1.35, strideSprint: 3.2, strideExp: 0.35, dutyWalk: 0.6, dutyRun: 0.26, runBack: 0.1, liftWalk: 0.1, liftRun: 0.42,
+      strideWalk: 1.15, strideSprint: 3.2, strideExp: 0.35, dutyWalk: 0.55, dutyRun: 0.26, runBack: 0.1, liftWalk: 0.1, liftRun: 0.42,
       runBlend: [2.2, 4.5] as const, // m/s where the walk shape (heel strike, long contact) turns into the run shape (ball strike, flight)
-      heelUp: 0.3, toeOff: 0.55, runStrike: -0.15, heelPhase: 0.15, toePhase: 0.6, crouchWalk: 0.015, crouchRun: 0.06, runBob: 0.035, reach: 0.995,
+      heelUp: 0.3, toeOff: 0.55, runStrike: -0.15, heelPhase: 0.15, toePhase: 0.6, crouchWalk: 0.015, crouchRun: 0.06, reach: 0.995,
       heelBack: 0.075, ballFront: 0.15, // ankle to heel and to the ball of the foot (meters, bodyShapes FOOT_BACK and the shoe's widest point)
       armFwd: 0.08, accelLean: 0.012, accelLeanMax: 0.22, bank: 0.4, bankMax: 0.3, yawRateMax: 4, // lean per m/s2 of forward acceleration, and into turns (runners only)
       kickDelay: 0.8, kickEarly: 0.4, // run swing shape: how long the foot stays back, and how early the heel peaks
@@ -338,7 +338,7 @@ export const CONFIG = {
     // Chatting in pairs: the talker gestures in beats, the listener nods; they swap every turnSec and the listener laughs at the swap.
     chat: { turnSec: 3.2, beatHz: 2.1, laughSec: 0.7,
       talk: { armL: 0.35, armR: 0.45, waveL: 0.2, waveR: 0.25, elbowL: 1.15, elbowR: 1.25, beat: 0.35, out: 0.12, nod: 0.07, lean: 0.04 },
-      listen: { nod: 0.13, nodHz: 0.55 }, laugh: { lean: -0.14, nod: -0.25, shake: 0.012, shakeHz: 9, out: 0.1 } },
+      listen: { nod: 0.13, nodHz: 0.55 }, laugh: { lean: -0.14, nod: -0.25, shake: 0, shakeHz: 9, out: 0.1 } },
     // Landing squash, scaled by impact speed from minVy to fullVy (m/s): hips drop and the trunk folds, in over inSec, out with time constant outSec.
     land: { minVy: 3, fullVy: 12, drop: 0.2, lean: 0.3, inSec: 0.05, outSec: 0.14, arm: 0.4, out: 0.35, nod: 0.15 },
     // Jump, [thigh, knee] for the lead and trailing leg when rising, at the apex and falling; arms flail once falling faster than flailFrom of vyRef.
