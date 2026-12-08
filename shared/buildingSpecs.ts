@@ -88,7 +88,7 @@ export interface CoveredPassage {
   recesses: PassageRecess[];
 }
 // The portico rests against the wall at (u, w) and projects along its outward axis.
-export interface Portico { u: number; w: number; axis?: "u" | "w"; flip?: boolean; width: number; depth: number; base: number; eave: number; ridge: number; columns: number; roofColor?: RoofTone; cornice?: true; capital?: "corinthian"; oculus?: "round" | "fan" }
+export interface Portico { u: number; w: number; axis?: "u" | "w"; flip?: boolean; width: number; depth: number; base: number; eave: number; ridge: number; columns: number; roofColor?: RoofTone; cornice?: true; capital?: "corinthian"; oculus?: "round" | "fan"; gableTone?: "white" } // gableTone: opt-in painted pediment (greek-vandy)
 export interface Loggia { points: [number, number][]; width: number; roofY: number; rails?: true }
 export interface Dome { u: number; w: number; base: number; radius: number; drum: number; rise: number }
 // The cover extends from the arch face to the backing wall on the perpendicular axis.

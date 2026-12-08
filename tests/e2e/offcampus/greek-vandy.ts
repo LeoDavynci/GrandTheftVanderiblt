@@ -20,6 +20,6 @@ export const GREEK_VANDY_VIEWS: View[] = [
   pano("kd-front", 36.1464566, -86.805374, 239),
   pano("ka-front", 36.1467478, -86.8056225, 239),
   pano("ka-north", 36.1466901, -86.805943, 160),
-  { name: "fit-greek-vandy-bird-top", pos: [mid.x, 120, mid.z + 0.5], target: [mid.x, 0, mid.z] },
+  { name: "fit-greek-vandy-bird-top", pos: [mid.x, 120, mid.z - 0.5], target: [mid.x, 0, mid.z] },
   { name: "fit-greek-vandy-bird-oblique", pos: [mid.x + 70, 55, mid.z + 40], target: [mid.x, 4, mid.z] },
 ];

@@ -12,6 +12,7 @@ const house = (wall: string, massing: Override["massing"], extra: Partial<Overri
 });
 
 const two = (v: Volume): Volume => ({ floors: 2, ...v });
+const painted = (v: Volume): Volume => two({ gableTone: "white", ...v }); // painted gable ends on the light houses
 
 // Tri Delt: two storey red brick, side gabled roof (lidar ridge 10.7 along w, eaves 8.3, gable ends north and south),
 // a full height white portico of four columns on the 24th Ave front, round attic windows near each end.
@@ -19,7 +20,7 @@ const two = (v: Volume): Volume => ({ floors: 2, ...v });
 // in the Dec 2007 rear shot, so it is probably newer.
 const TD_FRONT = -279.8;
 const TD_DOOR = -16.5;
-const TD_WALL = -293.1; // retaining wall line, estimate from the 2026 front pano
+const TD_WALL = -291.2; // retaining wall line, estimate from the 2026 front pano
 const TRI_DELT: Override = house("brick_college", {
   grid: 59, baseH: 0.5,
   volumes: [
@@ -30,9 +31,9 @@ const TRI_DELT: Override = house("brick_college", {
   featureWindows: [-25.3, -5.8].map((w) => ({ u: TD_FRONT, w, y: 7.0, width: 0.9, height: 0.9, flip: true, round: true })),
   doors: [{ u: TD_FRONT, w: TD_DOOR, y: 0, width: 1.3, height: 2.5, flip: true }],
   slabs: [
-    ...([[-34, -17.6], [-15.4, -1]] as [number, number][]).map((w): Slab => ({ u: [TD_WALL, TD_WALL + 0.6], w, h: 1.1, tone: "stone", cap: true })),
+    ...([[-34, -17.6], [-15.4, -1]] as [number, number][]).map((w): Slab => ({ u: [TD_WALL, TD_WALL + 0.5], w, h: 0.9, tone: "stone", cap: true })),
   ],
-  stairs: [{ u: TD_WALL + 0.6, w: TD_DOOR, width: 2.0, flip: true, rise: 1.1, light: true }],
+  stairs: [{ u: TD_WALL + 0.5, w: TD_DOOR, width: 2.0, flip: true, rise: 0.9, light: true }],
 });
 
 // Kappa Alpha Theta: two storey buff brick, hip roof (lidar eaves 7.3, top 10.1 over a flat deck about 8 m square, drawn as a
@@ -67,14 +68,14 @@ const KA_DECK = 0.9; // porch floor above grade, estimate
 const KA: Override = house("greek_vandy_paint", {
   grid: 59.4, baseH: 0.5,
   volumes: [
-    two({ u: [-347, -321], w: [14.3, 29.5], eave: 7.3, roof: "gable", ridge: 3.1, ridgeAlong: "u", roofColor: "slate" }),
-    two({ u: [-325, KA_FRONT], w: [14.3, 29.5], eave: 7.3, roof: "hip", ridge: 3.1, ridgeAlong: "u", roofColor: "slate" }),
-    two({ u: [-328, -320.5], w: [13.1, 31], eave: 7.3, roof: "gable", ridge: 3.9, ridgeAlong: "w", roofColor: "slate" }),
-    two({ u: [-346.5, -339.7], w: [10.9, 14.3], eave: 6.8, roof: "gable", ridge: 1.0, ridgeAlong: "w", roofColor: "slate" }),
+    painted({ u: [-347, -321], w: [14.3, 29.5], eave: 7.3, roof: "gable", ridge: 3.1, ridgeAlong: "u", roofColor: "slate" }),
+    painted({ u: [-325, KA_FRONT], w: [14.3, 29.5], eave: 7.3, roof: "hip", ridge: 3.1, ridgeAlong: "u", roofColor: "slate" }),
+    painted({ u: [-328, -320.5], w: [13.1, 31], eave: 7.3, roof: "gable", ridge: 3.9, ridgeAlong: "w", roofColor: "slate" }),
+    painted({ u: [-346.5, -339.7], w: [10.9, 14.3], eave: 6.8, roof: "gable", ridge: 1.0, ridgeAlong: "w", roofColor: "slate" }),
   ],
   porticos: [
     { u: KA_FRONT, w: 22, width: 13.5, depth: 2.6, base: KA_DECK, eave: 4.3, ridge: 0, columns: 6, cornice: true },
-    { u: KA_FRONT, w: KA_STEP, width: 4.6, depth: 2.9, base: KA_DECK, eave: 4.3, ridge: 1.2, columns: 2, cornice: true, roofColor: "slate" },
+    { u: KA_FRONT, w: KA_STEP, width: 4.6, depth: 2.9, base: KA_DECK, eave: 4.3, ridge: 1.2, columns: 2, cornice: true, roofColor: "slate", gableTone: "white" },
   ],
   slabs: [
     { u: [KA_FRONT, KA_FRONT + 2.6], w: [15.25, 28.75], h: KA_DECK, tone: "white", cap: true }, // porch on a light plinth wall
@@ -86,20 +87,21 @@ const KA: Override = house("greek_vandy_paint", {
 
 // Kappa Delta: light painted walls, two low gables along u (lidar ridges 6.9 near w 42.5 and 54.5, valley 5.8 near w 48).
 // The eaves are set at 5.0 so the pitch reads like the photos and the satellite; lidar under the trees is flattened.
-// East front: fanlight gable at the north block, glazed entry in the valley. South face: two storey porch (blurry old shot).
+// East front: small fanlight gable on the south block (2019 pano bearing), glazed entry in the valley. South face: two storey porch (blurry old shot).
 const KD_FRONT = -326.2;
+const KD_SOUTH = -328.3; // east face of the south block
 const KD: Override = house("greek_vandy_paint", {
   grid: 58.9, baseH: 0.5,
   volumes: [
-    two({ u: [-344.9, KD_FRONT], w: [37.8, 47.6], eave: 5.0, roof: "gable", ridge: 1.9, ridgeAlong: "u", roofColor: "slate" }),
-    two({ u: [-340.6, -328.3], w: [47.6, 57.9], eave: 5.0, roof: "gable", ridge: 1.8, ridgeAlong: "u", roofColor: "slate" }),
-    two({ u: [-345, -340.6], w: [53.4, 56.4], eave: 5.0, roof: "flat", roofColor: "membrane" }),
-    two({ u: [-336.8, -331.4], w: [35.4, 37.8], eave: 5.0, roof: "flat", roofColor: "membrane" }),
+    painted({ u: [-344.9, KD_FRONT], w: [37.8, 47.6], eave: 5.0, roof: "gable", ridge: 1.9, ridgeAlong: "u", roofColor: "slate" }),
+    painted({ u: [-340.6, KD_SOUTH], w: [47.6, 57.9], eave: 5.0, roof: "gable", ridge: 1.8, ridgeAlong: "u", roofColor: "slate" }),
+    painted({ u: [-345, -340.6], w: [53.4, 56.4], eave: 5.0, roof: "flat", roofColor: "membrane" }),
+    painted({ u: [-336.8, -331.4], w: [35.4, 37.8], eave: 5.0, roof: "flat", roofColor: "membrane" }),
   ],
   porticos: [{ u: -334.5, w: 57.9, axis: "w", width: 7, depth: 2.2, base: 0, eave: 5.0, ridge: 0, columns: 4, cornice: true }],
-  featureWindows: [{ u: KD_FRONT, w: 42.7, y: 5.3, width: 1.1, height: 0.6, arch: 0.55 }],
+  featureWindows: [{ u: KD_SOUTH, w: 53.5, y: 5.3, width: 1.1, height: 0.6, arch: 0.55 }],
   doors: [
-    { u: KD_FRONT, w: 42.7, y: 0, width: 1.1, height: 2.3 },
+    { u: KD_SOUTH, w: 53.5, y: 0, width: 1.1, height: 2.3 },
     { u: KD_FRONT, w: 47.6, y: 0, width: 1.6, height: 2.4, glazed: true },
   ],
 });
