@@ -86,6 +86,7 @@ const ZETA_TAU_ALPHA = house({
     ],
     porticos: [{ u: -388.0, w: ZTA_FRONT, axis: "w", flip: true, width: 7.6, depth: 2.0, base: 0, eave: 3.9, ridge: 0, columns: 4, cornice: true }],
     slabs: [
+      { u: [-396.1, -381.8], w: [ZTA_SOUTH, ZTA_SOUTH + 0.2], y0: 3.9, h: 0.3, tone: "white" }, // south wing white cornice
       { u: [-391.8, -384.2], w: [20.5, 20.65], y0: 3.9, h: 0.95, tone: "white" }, // balcony balustrade
       { u: [-391.8, -391.65], w: [20.5, ZTA_FRONT], y0: 3.9, h: 0.95, tone: "white" },
       { u: [-384.35, -384.2], w: [20.5, ZTA_FRONT], y0: 3.9, h: 0.95, tone: "white" },
