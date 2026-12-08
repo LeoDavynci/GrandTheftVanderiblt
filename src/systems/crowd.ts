@@ -59,7 +59,7 @@ interface Student {
   live: boolean; heading: number; roam: number; speed: number; run: number; pace: number; yaw: number; phase: number;
   x: number; z: number; offX: number; offZ: number; scale: number;
   spot: Spot | null; chat: number; partner: number; cool: number; moving: number; // chat seconds left, partner index, cooldown, gait speed
-  cur: number; acc: number; yawRate: number; idle: number; wait: boolean; chatT: number; ko: number; move: number; vx: number; vz: number; chase: number; swing: number; rest: number; // rest: seconds this knockdown stays on the ground. ko: seconds into a knockdown, -1 on their feet; chase: seconds left getting even
+  cur: number; acc: number; yawRate: number; idle: number; wait: boolean; chatT: number; ko: number; move: number; vx: number; vz: number; chase: number; swing: number; grab: number; rest: number; // rest: seconds this knockdown stays on the ground. ko: seconds into a knockdown, -1 on their feet; chase: seconds left getting even
    style: GaitStyle; // eased pace and its change, turn rate, seconds stopped, held at a curb, seconds chatting
 }
 
@@ -94,7 +94,7 @@ export class Crowd implements System {
     walks?.lines.forEach((l, road) => { for (let s = 3; s < l.length; s += 6) this.starts.push({ road, s, dir: 1 }); });
     this.st = Array.from({ length: K.count }, () => ({
       live: false, heading: 0, roam: 0, speed: 0, run: 0, pace: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
-      cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, rest: 0, style: gaitStyle(0),
+      cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, grab: 0, rest: 0, style: gaitStyle(0),
     }));
     this.st.forEach((s, i) => { s.style = gaitStyle(i + 1); });
     const deck = new Map<string, number[]>();
@@ -142,6 +142,9 @@ export class Crowd implements System {
   playerDown: () => boolean = () => false;
   /** While the player is stepping into a punch, people in reach stand still instead of dodging out of it. */
   playerPunching: () => boolean = () => false;
+  /** A chaser who reaches the player's car drags them out of it. */
+  playerInCar: () => boolean = () => false;
+  pullOut: (x: number, z: number) => void = () => {};
 
   /** Bops the nearest student in front of a punch from (x, z) facing yaw. */
   punch(x: number, z: number, yaw: number, move: number): boolean {
@@ -167,7 +170,7 @@ export class Crowd implements System {
   private knockDown(i: number, move: number, yaw: number, power: number): void {
     const s = this.st[i]!, v = launch(move, yaw);
     if (s.partner >= 0) this.endChat(i);
-    Object.assign(s, { ko: 0, rest: restFor(s.pace), move, vx: v.x * power, vz: v.z * power, chase: 0, swing: 0, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the hit, so falls away
+    Object.assign(s, { ko: 0, rest: restFor(s.pace), move, vx: v.x * power, vz: v.z * power, chase: 0, swing: 0, grab: 0, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the hit, so falls away
   }
 
   private spawn(i: number, p: { x: number; z: number }): void {
@@ -189,7 +192,7 @@ export class Crowd implements System {
       const pace = this.rng(), C = CONFIG.avatar.chase; // one number sets how fast they walk, run and get up
       Object.assign(student, {
         live: true, pace, speed: K.speedMin + pace * (K.speedMax - K.speedMin), run: C.speedMin + pace * (C.speedMax - C.speedMin), yaw: student.heading, phase: this.rng() * 2 * Math.PI,
-        x, z, spot, offX: 0, offZ: 0, cur: 0, idle: 0, wait: false, ko: -1, chase: 0, swing: 0, scale: heightScale(this.looks[i]!) * (1 + (this.rng() * 2 - 1) * K.heightVar), chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
+        x, z, spot, offX: 0, offZ: 0, cur: 0, idle: 0, wait: false, ko: -1, chase: 0, swing: 0, grab: 0, scale: heightScale(this.looks[i]!) * (1 + (this.rng() * 2 - 1) * K.heightVar), chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
       });
       return;
     }
@@ -337,6 +340,13 @@ export class Crowd implements System {
     const waiting = s.swing === 0 && this.playerDown();
     if (!waiting) s.chase -= dt;
     s.moving = 0;
+    if (s.grab > 0) { s.grab = Math.max(0, s.grab - dt); return; } // a beat after yanking the door, then they come for us
+    if (this.playerInCar() && d < C.carReach) {
+      this.pullOut(x0, z0);
+      s.grab = C.grabSec;
+      s.chase = Math.max(s.chase, C.afterPullSec);
+      return;
+    }
     if (s.swing > 0) { // follow through of a swing that already landed
       s.swing = Math.max(0, s.swing - dt);
       if (s.swing === 0) s.chase = 0; // got even

@@ -111,6 +111,24 @@ export class Rides implements System {
     w.mount(CONFIG.car);
   }
 
+  get driving(): boolean { return this.car !== null; }
+
+  /** Someone at (x, z) drags the player out of the car, on their side of it. */
+  pullOut(x: number, z: number): void {
+    if (!this.car) return;
+    const p = this.walker.pose;
+    this.exitCar((x - p.x) * Math.cos(p.yaw) - (z - p.z) * Math.sin(p.yaw) > 0 ? 1 : -1);
+  }
+
+  /** Step out to the right (1) or left (-1), sliding along anything in the way. */
+  private exitCar(side: 1 | -1): void {
+    const w = this.walker, { yaw } = w.pose;
+    w.dismount();
+    this.traffic!.leave(this.car!);
+    this.car = null;
+    w.body.moveWithCollisions(new Vector3(Math.cos(yaw) * T.exitSide * side, 0, -Math.sin(yaw) * T.exitSide * side));
+  }
+
   /** What E would do right now, shown like the door prompt. */
   private offer(): string {
     const w = this.walker, p = w.pose;
@@ -146,15 +164,7 @@ export class Rides implements System {
     }
     if (this.input.pressed("KeyB") && !w.squirrel && !w.indoors && !this.current && !this.car && w.enabled) this.callBike();
     if (!this.input.pressed("KeyE") || w.squirrel || w.indoors || w.flying || !w.enabled) return;
-    if (this.car) {
-      // Out of the driver's side, sliding along anything in the way.
-      const { yaw } = w.pose;
-      w.dismount();
-      this.traffic!.leave(this.car);
-      this.car = null;
-      w.body.moveWithCollisions(new Vector3(-Math.cos(yaw) * T.exitSide, 0, Math.sin(yaw) * T.exitSide));
-      return;
-    }
+    if (this.car) return this.exitCar(-1); // out of the driver's side
     if (this.current) {
       // Step off to the right of the ride, then leave it where it stands.
       const p = w.pose;
