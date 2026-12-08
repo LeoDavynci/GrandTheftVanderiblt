@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildPoly, chooseNext, findChatPairs, legSwing, nearbyPolys, partMatrix, polyAt, separationPush, sidestepTarget,
+  buildPoly, chooseNext, findChatPairs, nearbyPolys, polyAt, separationPush, sidestepTarget,
 } from "../../src/props/crowdMath";
-import { writeMatrix } from "../../src/props/instanceLod";
 
 const line = buildPoly([[0, 0], [0, 10], [10, 10]]); // north 10 m, then east 10 m
 
@@ -65,25 +64,5 @@ describe("chat pairs", () => {
     expect(findChatPairs(xs, zs, [true, true, true, true], 2, 1, () => 0)).toEqual([[0, 1]]);
     expect(findChatPairs(xs, zs, [true, false, true, true], 2, 1, () => 0)).toEqual([[0, 2]]);
     expect(findChatPairs(xs, zs, [true, true, true, true], 2, 0.5, () => 0.9)).toEqual([]);
-  });
-});
-
-describe("leg swing and matrices", () => {
-  it("scales swing with speed and is zero at rest", () => {
-    expect(legSwing(Math.PI / 2, 0, 2, 0.6)).toBe(0);
-    expect(legSwing(Math.PI / 2, 2, 2, 0.6)).toBeCloseTo(0.6);
-    expect(legSwing(Math.PI / 2, 9, 2, 0.6)).toBeCloseTo(0.6);
-  });
-  it("matches writeMatrix at zero swing", () => {
-    const a = new Float32Array(16), b = new Float32Array(16);
-    partMatrix(a, 0, 1, 2, 3, 0.7, 0, 1.1, 1.2, 1.3); writeMatrix(b, 0, 1, 2, 3, 0.7, 1.1, 1.2, 1.3);
-    a.forEach((v, k) => expect(v).toBeCloseTo(b[k]!, 5));
-  });
-  it("swings a hanging foot forward along the heading", () => {
-    const m = new Float32Array(16), yaw = Math.PI / 2; // facing east
-    partMatrix(m, 0, 0, 0, 0, yaw, 0.5, 1, 1, 1);
-    // foot at local (0, -1, 0): row 1 times -1
-    expect(-m[4]!).toBeGreaterThan(0.4); // +x, forward for an east-facing walker
-    expect(m[5]!).toBeCloseTo(Math.cos(0.5));
   });
 });

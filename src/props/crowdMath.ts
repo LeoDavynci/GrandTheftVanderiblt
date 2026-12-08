@@ -81,20 +81,3 @@ export function findChatPairs(xs: ArrayLike<number>, zs: ArrayLike<number>, elig
   }
   return out;
 }
-
-/** Leg swing angle in radians (positive forward) from gait phase and speed. */
-export const legSwing = (phase: number, speed: number, walkSpeed: number, amp: number): number =>
-  Math.sin(phase) * amp * Math.min(speed / walkSpeed, 1);
-
-/**
- * Babylon row-major matrix: scale, then swing about local x (positive swings +z forward), then yaw, then translate.
- * With swing 0 it equals writeMatrix. Zero scale hides the instance.
- */
-export function partMatrix(out: Float32Array, i: number, x: number, y: number, z: number, yaw: number, swing: number, sx: number, sy: number, sz: number): void {
-  const o = i * 16, c = Math.cos(yaw), s = Math.sin(yaw), ca = Math.cos(swing), sa = Math.sin(swing);
-  out.fill(0, o, o + 16);
-  out[o] = c * sx; out[o + 2] = -s * sx;
-  out[o + 4] = -sa * s * sy; out[o + 5] = ca * sy; out[o + 6] = -sa * c * sy;
-  out[o + 8] = ca * s * sz; out[o + 9] = sa * sz; out[o + 10] = ca * c * sz;
-  out[o + 12] = x; out[o + 13] = y; out[o + 14] = z; out[o + 15] = 1;
-}

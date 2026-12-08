@@ -123,14 +123,18 @@ export function zebraMesh(c: Crossing, o: ZebraOpts, y: number, heightAt?: Heigh
 }
 
 // Cross-section columns: darker edge, optional lighter worn center. Distances in meters, converted to t units (span 2).
-export function crossSection(width: number, inset: number, edgeMul: number, wornHalf = 0, wornMul = 1): Col[] {
+export function crossSection(width: number, inset: number, edgeMul: number, wornHalf = 0, wornMul = 1, maxGap = Infinity): Col[] {
   const e = Math.min(2 * inset / width, 0.4), cols: Col[] = [{ t: -1, mul: edgeMul }, { t: -1 + e, mul: 1 }];
   if (wornHalf > 0) {
     const w = Math.min(2 * wornHalf / width, 0.3);
     cols.push({ t: -w, mul: 1 }, { t: 0, mul: wornMul }, { t: w, mul: 1 });
   }
   cols.push({ t: 1 - e, mul: 1 }, { t: 1, mul: edgeMul });
-  return cols;
+  // Wide strips need vertices across them too, or the terrain bulges through the middle.
+  return cols.flatMap((c, i) => {
+    const next = cols[i + 1], n = next ? Math.max(1, Math.ceil((next.t - c.t) * width / 2 / maxGap)) : 1;
+    return Array.from({ length: n }, (_, k) => (k ? { t: c.t + (next!.t - c.t) * k / n, mul: c.mul + (next!.mul - c.mul) * k / n } : c));
+  });
 }
 
 // Deterministic per-position brightness factor in [1 - amp, 1 + amp]. Quantised so chunk-boundary points agree.

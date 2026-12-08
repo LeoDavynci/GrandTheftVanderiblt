@@ -134,7 +134,7 @@ export class BuildingAccess implements System {
       return;
     }
     if (this.room?.elevators.length && this.elevator(this.room, pose, dt)) return;
-    const target = this.walker.enabled && !this.walker.riding && !this.walker.flying
+    const target = this.walker.enabled && !this.walker.riding && !this.walker.flying && !this.walker.squirrel
       ? walkingDoor(this.room ? this.room.exits : this.entrances, pose) : undefined;
     const pressed = target ? this.input.pressed(E.interaction.key) : false; // with no door in reach the E tap is left for rides
     if (target && pressed) {

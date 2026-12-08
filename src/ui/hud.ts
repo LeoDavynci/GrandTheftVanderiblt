@@ -10,7 +10,8 @@ import { Minimap, type MapPose } from "./mapView";
 export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string }
 
 // Bottom left reminders of features players might not know about. Shown unless turned off in settings.
-const KEY_HINTS: readonly (readonly [string, string])[] = [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], ["C", "Slide"], ["K", "Reset if stuck"]];
+const SQUIRREL_HINTS: readonly (readonly [string, string])[] = [["W", "Run, climb a tree"], ["Space", "Hop, leap off"], ["Shift", "Dash"], ["S", "Climb down"], ["V", "First person"], ["K", "Reset if stuck"]];
+const KEY_HINTS: readonly (readonly [string, string])[] = [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], ["C", "Slide"], ["Click", "Punch"], ["K", "Reset if stuck"]];
 
 // In-game HUD: minimap and place name top left, clock and weather top center, fps and settings button top right, door prompt screen center.
 // Reactive: it listens to the event bus and only polls the small getters it is handed.
@@ -54,9 +55,20 @@ export class Hud implements System {
     el("kbd", "", "E", this.prompt);
     this.prompt.appendChild(promptText);
     this.root.appendChild(this.prompt);
+    let door = "", ride = "";
+    const showPrompt = (): void => {
+      const text = door || ride; // a door in reach wins, as it does for the E key
+      if (text) promptText.textContent = text;
+      this.prompt.classList.toggle("out", !text);
+    };
     const menu = el("div", "u-prompt out", "", this.root);
     const fade = el("div", "u-fade out", "", this.root);
-    for (const [k, name] of KEY_HINTS) { const r = el("div", "u-keyrow", "", this.keys); el("kbd", "", k, r); el("span", "", name, r); }
+    const hints = (list: typeof KEY_HINTS): void => {
+      this.keys.replaceChildren();
+      for (const [k, name] of list) { const r = el("div", "u-keyrow", "", this.keys); el("kbd", "", k, r); el("span", "", name, r); }
+    };
+    hints(KEY_HINTS);
+    events.on("modeChanged", ({ mode }) => hints(mode === "squirrel" ? SQUIRREL_HINTS : KEY_HINTS));
     this.keys.hidden = opts.settings.showHints === false;
     this.root.appendChild(this.keys);
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", this.root);
@@ -77,7 +89,8 @@ export class Hud implements System {
       events.on("landmarkFound", ({ name }) => this.showToast("New landmark", name, "Open the log with L.")),
       events.on("toast", ({ title, body }) => this.showToast(title, body, "")),
       events.on("modeStatus", ({ text }) => { this.status.textContent = text; this.status.hidden = text === ""; }),
-      events.on("doorPrompt", ({ text }) => { if (text) promptText.textContent = text; this.prompt.classList.toggle("out", !text); }),
+      events.on("doorPrompt", ({ text }) => { door = text; showPrompt(); }),
+      events.on("ridePrompt", ({ text }) => { ride = text; showPrompt(); }),
       events.on("elevatorMenu", ({ floors }) => {
         if (floors.length) {
           menu.replaceChildren(el("span", "", "Floor"));
