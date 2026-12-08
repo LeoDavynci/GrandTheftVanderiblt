@@ -35,11 +35,11 @@ const SIGMA_CHI = house({
     { u: [-482, -458.4], w: [87.3, SC_FRONT], eave: 6.2, roof: "flat", solidWall: "towerConcrete", roofColor: "bronze" },
   ],
   slabs: [
-    { u: [-481.2, -459.2], w: [SC_FRONT, SC_PORCH + 0.3], y0: 4.4, h: 0.6, tone: "white" }, // colonnade roof and fascia, estimate
-    ...SC_COLUMNS.map((u) => post(u, SC_PORCH - 0.1, 4.4, "white", 0.45)),
-    { u: [-482, -481.2], w: [SC_FRONT, SC_PORCH + 0.3], h: 5.0, tone: "white" }, // closed west end of the porch
-    { u: [-459.2, -458.4], w: [SC_FRONT, SC_PORCH + 0.3], h: 5.0, tone: "white" }, // closed east end
-    { u: [-481.2, -459.2], w: [SC_FRONT, SC_FRONT + 0.06], y0: 0.3, h: 4.1, tone: "white" }, // white painted wall under the porch
+    { u: [-481.2, -459.2], w: [SC_FRONT, SC_PORCH + 0.3], y0: 5.5, h: 0.7, tone: "white" }, // colonnade roof and fascia, flush with the main roof (nothing shows above it in the photos)
+    ...SC_COLUMNS.map((u) => post(u, SC_PORCH - 0.1, 5.5, "white", 0.5)),
+    { u: [-482, -481.2], w: [SC_FRONT, SC_PORCH + 0.3], h: 6.2, tone: "white" }, // closed west end of the porch
+    { u: [-459.2, -458.4], w: [SC_FRONT, SC_PORCH + 0.3], h: 6.2, tone: "white" }, // closed east end
+    { u: [-481.2, -459.2], w: [SC_FRONT, SC_FRONT + 0.06], y0: 0.3, h: 5.2, tone: "white" }, // white painted wall under the porch
     { u: [-481.2, -459.2], w: [SC_FRONT, SC_PORCH + 0.3], h: 0.3, tone: "patio" }, // porch floor
     { u: [-481.5, -460], w: [SC_PORCH + 0.3, 119.5], h: 0.15, tone: "patio" }, // front terrace, satellite
     { u: [-481.5, -472.2], w: [119.5, 120.0], h: 0.7, tone: "white" }, // low white terrace walls with a gap for the walk
@@ -103,21 +103,21 @@ const AXO = house({
 });
 
 // Alpha Delta Pi (way/544597241), grid 58.4. Red brick, two storeys and an attic under a hip roof along the row, with a
-// front-facing gable wing at the east end (half-round gable window) and a tall chimney on the wing's west side. A small
-// gabled porch sits in front of the wing. Lidar: hip ridge 10 m, wing ridge 10 m dropping to 7 m over the porch.
+// front-facing gable wing at the east end (half-round gable window) and a tall chimney on the wing's west side. Lidar: hip ridge 10 m,
+// wing ridge 10 m. The 4 to 7 m returns in front of the wing (w 107 to 110) read as shrubs and the entry stoop, since the
+// photo shows one flush gable face to the ground, so the wing front stops at w 107.
 const ADPI = house({
   grid: 58.4, baseH: 0.4,
   volumes: [
     { u: [-403.6, -386.0], w: [89.0, 102.4], eave: 6.3, roof: "hip", ridge: 3.7, ridgeAlong: "u", roofColor: "slate" },
-    { u: [-396.3, -386.1], w: [94.0, 106.6], eave: 6.3, roof: "gable", ridge: 3.6, ridgeAlong: "w", roofColor: "slate" },
-    { u: [-394.6, -388.2], w: [106.6, 110.0], eave: 4.4, roof: "gable", ridge: 2.2, ridgeAlong: "w", roofColor: "slate", floors: 1 },
+    { u: [-396.3, -386.1], w: [94.0, 107.0], eave: 6.3, roof: "gable", ridge: 3.6, ridgeAlong: "w", roofColor: "slate" },
   ],
   slabs: [
-    { u: [-397.6, -396.3], w: [102.6, 104.2], h: 11.2, tone: "brick" }, // west chimney of the gable wing, photo estimate
+    { u: [-397.6, -396.3], w: [103.0, 104.6], h: 11.2, tone: "brick" }, // west chimney of the gable wing, photo estimate
   ],
-  stairs: [steps(-391.4, 110.0, 2.4, 0.4)],
-  doors: [door(-391.4, 110.0, 1.2, 2.4, { glazed: true })],
-  featureWindows: [win(-391.2, 106.6, 7.4, 1.8, 1.0, { arch: 0.9 })],
+  stairs: [steps(-391.4, 107.0, 2.4, 0.4)],
+  doors: [door(-391.4, 107.0, 1.2, 2.4, { glazed: true })],
+  featureWindows: [win(-391.2, 107.0, 7.4, 1.8, 1.0, { arch: 0.9 })],
 }, { roof: "hip" });
 
 export const GREEK_NORTH: Record<string, Override> = {
