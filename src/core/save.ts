@@ -41,6 +41,7 @@ export interface SaveData {
   discovered: string[];
   bestRunSec?: number;
   bestSnowScore?: number;
+  name?: string;
   look?: Look; // character screen choice, normalized on load
   settings: { sensitivity: number; volume: number; firstPerson: boolean; quality?: Tier; resolution?: number; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings }; // quality unset means pick from hardware
 }

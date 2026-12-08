@@ -23,6 +23,7 @@ export interface MenuHost {
   teleport(x: number, z: number): string | null; // null on success, else why not
   backdrop(on: boolean): void; // title screen camera
   front(on: boolean): void; // character screen camera
+  orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
   look(l: Look): void;
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
@@ -80,6 +81,16 @@ export class Menus implements System {
     events.on("openScreen", ({ screen }) => { if (this.screen === "none") this.show(screen); else if (screen === "settings" && this.screen === "settings") this.resume(); });
     // A click anywhere outside the settings panel (the game view, the gear) resumes.
     this.root.addEventListener("click", (e) => { if (this.screen === "settings" && e.target === this.root) this.resume(); });
+    // Character screen camera: drags and scrolls on the world beside the panel move around the avatar.
+    const world = (e: Event) => this.screen === "character" && e.target === this.root;
+    this.root.addEventListener("pointerdown", (e) => { if (world(e)) this.root.setPointerCapture(e.pointerId); });
+    this.root.addEventListener("pointermove", (e) => {
+      if (!world(e) || !this.root.hasPointerCapture(e.pointerId)) return;
+      if (e.buttons & 2 || e.shiftKey) this.host.orbit(0, 0, 1, -e.movementX * 0.004, e.movementY * 0.004);
+      else this.host.orbit(e.movementX * 0.008, e.movementY * 0.006, 1, 0, 0);
+    });
+    this.root.addEventListener("wheel", (e) => { if (world(e)) { e.preventDefault(); this.host.orbit(0, 0, Math.exp(e.deltaY * 0.001), 0, 0); } }, { passive: false });
+    this.root.addEventListener("contextmenu", (e) => { if (world(e)) e.preventDefault(); });
     events.on("landmarkFound", ({ id }) => {
       if (this.found.has(id)) return;
       this.found.add(id);
@@ -178,7 +189,7 @@ export class Menus implements System {
     const card = el("div", "u-panel u-side");
     card.style.setProperty("--panel-w", `${CONFIG.ui.settingsPanelPx}px`);
     const head = el("div", "u-headrow", "", card);
-    el("div", "u-lbl u-head", "SETTINGS", head);
+    el("div", "u-lbl u-head", this.save.name?.trim() ? `SETTINGS · ${this.save.name.trim()}` : "SETTINGS", head);
     const credit = el("button", "u-link", "CREDITS", head);
     credit.onclick = () => this.show("credits");
     const tabs = el("div", "u-tabs", "", card);
@@ -260,7 +271,13 @@ export class Menus implements System {
   private characterScreen(): HTMLElement {
     const card = el("div", "u-panel u-side u-char");
     el("div", "u-lbl u-head", "CHARACTER", card);
+    el("div", "u-sub", "drag to turn, right drag to pan, scroll to zoom", card);
     const body = el("div", "u-body", "", card);
+    el("div", "u-lbl u-sect", "NAME", body);
+    const name = el("input", "u-name", "", body);
+    name.maxLength = 20; name.placeholder = "Your name"; name.value = this.save.name ?? ""; name.setAttribute("aria-label", "Name");
+    name.oninput = () => { this.save.name = name.value; writeSave(this.save); };
+    name.onkeydown = name.onkeyup = (e) => e.stopPropagation(); // typing M or L must not open the map or log
     const wear = (patch: Partial<Look>) => {
       this.look = { ...this.look, ...patch };
       this.save.look = this.look; writeSave(this.save); this.host.look(this.look);

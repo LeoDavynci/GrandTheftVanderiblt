@@ -93,21 +93,27 @@ const startTitleTour = (): void => {
   streamer?.retainArea(walker.pose);
   backdrop.start();
 };
+let played = false;
 game.add(new Menus(game.events, save, canvas, {
   backdrop: (on) => {
     if (on) {
       if (startupComplete) startTitleTour();
     } else {
+      played = true;
       backdrop.stop();
       streamer?.releaseArea();
       input.setEnabled(true);
     }
   },
   front: (on) => {
-    if (on && backdrop.active) { backdrop.hold(); walker.placeAt(PLAYER_SPAWN.x, groundAt(PLAYER_SPAWN.x, PLAYER_SPAWN.z), PLAYER_SPAWN.z, PLAYER_SPAWN.yaw); }
+    if (on && backdrop.active) {
+      backdrop.hold();
+      if (!played) walker.placeAt(PLAYER_SPAWN.x, groundAt(PLAYER_SPAWN.x, PLAYER_SPAWN.z), PLAYER_SPAWN.z, PLAYER_SPAWN.yaw); // later visits dress you where you left off
+    }
     walker.showFront(on);
   },
   look: (l) => walker.setLook(l),
+  orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
   squirrel: (build) => {
     walker.setSquirrel(build);
     game.events.emit("modeChanged", { mode: build === null ? "student" : "squirrel" });

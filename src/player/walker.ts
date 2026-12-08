@@ -33,6 +33,7 @@ export class Walker implements System {
   private yaw = 0; // where the camera looks
   private heading = 0; // where the ride points
   squirrel: SquirrelRig | null = null; // set while playing as a squirrel
+  private orbit = { yaw: 0, tip: 0, dist: 1, panX: 0, panY: 0 };
   private trunk: { x: number; z: number; ground: number; perch: number } | null = null; // being climbed
   private regrabT = 0;
   steer = 0; // eased steering, -1 left to 1 right
@@ -152,15 +153,31 @@ export class Walker implements System {
   showFront(on: boolean): void {
     if (!on) { this.fixedView = null; this.placeCamera(); return; }
     if (!this.ride) { // the game is paused here, so stand them up now: a fresh spawn is still in its falling pose
-      const q = this.body.position, ground = this.topBelow(q.x, q.z, this.feetY() + 0.2, 3);
-      if (ground !== null) q.y += ground - this.feetY();
+      const q = this.body.position, ground = this.topBelow(q.x, q.z, this.feetY() + 0.2, 60);
+      // sidewalks are drawn a little above the ground they cover and do not collide, so stand on whichever is higher or the shoes vanish
+      const path = this.scene.pickWithRay(new Ray(new Vector3(q.x, this.feetY() + 0.5, q.z), Vector3.Down(), 1), (m) => m.name.startsWith("paths_"));
+      const top = Math.max(ground ?? -Infinity, path?.pickedPoint?.y ?? -Infinity);
+      if (top > -Infinity) q.y += top - this.feetY();
       this.vx = this.vy = this.vz = 0;
       this.grounded = true;
       this.mode = "walk";
       this.updateAvatar(0);
     }
-    const p = this.body.position, f = this.avatarYaw, x = Math.sin(f), z = Math.cos(f), feet = this.feetY();
-    this.fixedView = { pos: new Vector3(p.x + x * 3.4 + z * 0.9, feet + 1.35, p.z + z * 3.4 - x * 0.9), target: new Vector3(p.x - z * 0.55, feet + 1.0, p.z + x * 0.55) };
+    this.orbit = { yaw: this.avatarYaw + Math.atan2(0.9, 3.4), tip: 0.1, dist: 3.5, panX: 0.55, panY: 1.0 };
+    this.orbitFront(0, 0, 1, 0, 0);
+  }
+
+  /** Character screen camera: turn and tip around the avatar (radians), zoom (distance multiplier) and pan (meters). */
+  orbitFront(turn: number, tip: number, zoom: number, panX: number, panY: number): void {
+    const o = this.orbit;
+    o.yaw += turn;
+    o.tip = Math.max(-0.2, Math.min(o.tip + tip, 1.2));
+    o.dist = Math.max(0.8, Math.min(o.dist * zoom, 8));
+    o.panX = Math.max(-2, Math.min(o.panX + panX, 2));
+    o.panY = Math.max(0.1, Math.min(o.panY + panY, 2));
+    const p = this.body.position, x = Math.sin(o.yaw), z = Math.cos(o.yaw), flat = Math.cos(o.tip) * o.dist;
+    const target = new Vector3(p.x - z * o.panX, this.feetY() + o.panY, p.z + x * o.panX); // panX keeps the avatar right of the panel
+    this.fixedView = { pos: target.add(new Vector3(x * flat, Math.sin(o.tip) * o.dist, z * flat)), target };
     this.placeCamera();
   }
 

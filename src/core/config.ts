@@ -358,11 +358,11 @@ export const CONFIG = {
   },
   // Terrain look: normalY above grassNy is pure grass, below rockNy full rock. Dirt noise above dirtThreshold ramps in worn bare patches. Tints are target colors.
   terrainLook: { grassNy: 0.94, rockNy: 0.78, rockColor: [0.6, 0.52, 0.38] as const, patchVariation: 0.22, dirtScale: 0.11, dirtOffset: [37.5, -91.25] as const, dirtThreshold: 0.68, dirtMax: 0.5, dirtColor: [0.72, 0.58, 0.38] as const },
-  // Shadows: cascades false falls back to the single follow-player map. Blob is the soft contact shadow under the player.
+  // Shadows: cascades false falls back to the single follow-player map.
   shadowFx: {
     cascades: true, cascadeCount: 2, cascadeMapSize: 1024, cascadeDistance: 200, cascadeLambda: 0.6,
     cascadeBias: 0.0045, cascadeNormalBias: 0.03, cacheSec: 5, cacheMotionEpsilon: 0.001, cacheLightAngleDeg: 3,
-    blobRadius: 0.75, blobAlpha: 0.4,
+   
   },
   crowd: {
     count: 60, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // meters from the player
