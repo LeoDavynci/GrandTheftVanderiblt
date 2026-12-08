@@ -251,13 +251,16 @@ export class Walker implements System {
   private punchT = 0;
   private mousePrev = false;
   /** A standing person within punching reach, if any. */
-  punchTarget: (x: number, y: number, z: number) => { x: number; z: number } | null = () => null;
-  private near: { x: number; z: number } | null = null;
+  punchTarget: (x: number, y: number, z: number) => { x: number; y: number; z: number } | null = () => null;
+  private near: { x: number; y: number; z: number } | null = null;
   private punchMove = 0;
 
   private ko = -1; // seconds into being knocked down, -1 on our feet
   private koMove = 0;
   private koV = { x: 0, z: 0 };
+
+  /** Called while driving a car fast enough to bowl people over: where it is, which way it travels, how fast. */
+  onRam: (x: number, z: number, yaw: number, speed: number) => void = () => {};
 
   /** Someone gets even: knock the player down. False when that makes no sense (riding, flying, climbing, already down). */
   hit(yaw: number, move: number): boolean {
@@ -609,7 +612,12 @@ export class Walker implements System {
   }
 
   /** Points the web can reach inside the window, as screen fractions: circles boost, diamonds swing. `best` is where a click would go. */
-  get webMarkers(): { x: number; y: number; kind: "zip" | "swing"; best: boolean }[] {
+  get webMarkers(): { x: number; y: number; kind: "zip" | "swing" | "hit"; best: boolean }[] {
+    const n = this.near;
+    if (n && this.enabled && !this.mouseSwingBlocked && !this.squirrel && !this.ride && !this.flying && this.mode === "walk" && this.ko < 0) {
+      const sp = this.project(new Vector3(n.x, n.y + CONFIG.avatar.punch.markY, n.z));
+      return sp ? [{ x: sp.x, y: sp.y, kind: "hit", best: true }] : [];
+    }
     const t = this.webTarget();
     return t ? [{ x: t.sp.x, y: t.sp.y, kind: t.kind, best: true }] : [];
   }
@@ -854,6 +862,8 @@ export class Walker implements System {
       this.coyote = 0;
       this.grounded = false;
     }
+    if (r === CONFIG.car && Math.abs(this.rideV) > CONFIG.avatar.ram.minSpeed) // before moving, so the car does not stop against them
+      this.onRam(this.body.position.x, this.body.position.z, this.rideV > 0 ? this.heading : this.heading + Math.PI, Math.abs(this.rideV));
     this.move(dt);
     // Hitting something head on stops the ride.
     const wanted = Math.abs(this.rideV * dt);

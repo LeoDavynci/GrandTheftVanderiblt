@@ -123,6 +123,9 @@ body.is-title .u-hud { display: none; }
 .u-mk { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid rgba(255, 255, 255, .75); box-shadow: 0 0 3px rgba(0, 0, 0, .7); transition: transform .08s; }
 .u-mk.zip { border-radius: 50%; } .u-mk.swing { transform: rotate(45deg); width: 12px; height: 12px; margin: -6px 0 0 -6px; }
 .u-mk.best { border-color: #fff; background: rgba(255, 255, 255, .35); }
+.u-mk.hit { width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 0; background: none; box-shadow: none; }
+.u-mk.hit::before, .u-mk.hit::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 3px rgba(0, 0, 0, .8); transform: rotate(45deg); }
+.u-mk.hit::after { transform: rotate(-45deg); }
 .u-cross.hit { border-color: var(--success); }
 @media (prefers-reduced-motion: reduce) { #ui * { transition: none !important; } }
 

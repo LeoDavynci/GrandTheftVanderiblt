@@ -130,10 +130,10 @@ export class Crowd implements System {
   }
 
   /** The standing student within reach of feet at (x, y, z), if any (not one far above or below a swinging player). */
-  inReach(x: number, y: number, z: number): { x: number; z: number } | null {
+  inReach(x: number, y: number, z: number): { x: number; y: number; z: number } | null {
     const i = this.nearest(x, z, (_dx, _dz, _d, j) => Math.abs(this.floorAt(this.st[j]!.x, this.st[j]!.z) - y) < CONFIG.colliders.personH);
     const s = this.st[i];
-    return s ? { x: s.x + s.offX, z: s.z + s.offZ } : null;
+    return s ? { x: s.x + s.offX, y: this.floorAt(s.x + s.offX, s.z + s.offZ), z: s.z + s.offZ } : null;
   }
 
   /** A chaser landed their swing, facing yaw. */
@@ -142,12 +142,28 @@ export class Crowd implements System {
   /** Bops the nearest student in front of a punch from (x, z) facing yaw. */
   punch(x: number, z: number, yaw: number, move: number): boolean {
     const best = this.nearest(x, z, (dx, dz, d) => dx * Math.sin(yaw) + dz * Math.cos(yaw) >= d * CONFIG.avatar.punch.coneCos);
-    const s = this.st[best];
-    if (!s) return false;
-    if (s.partner >= 0) this.endChat(best);
-    const v = launch(move, yaw);
-    Object.assign(s, { ko: 0, move, vx: v.x, vz: v.z, chase: 0, swing: 0, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the puncher, so falls away
+    if (best < 0) return false;
+    this.knockDown(best, move, yaw, 1);
     return true;
+  }
+
+  /** A car at (x, z) travelling toward yaw sends everyone at its nose flying. Returns how many. */
+  ram(x: number, z: number, yaw: number, speed: number): number {
+    const R = CONFIG.avatar.ram, power = Math.min(1, Math.max(R.minPower, speed / R.fullSpeed));
+    let hits = 0;
+    this.st.forEach((s, i) => {
+      const dx = s.x + s.offX - x, dz = s.z + s.offZ - z;
+      if (!s.live || s.ko >= 0 || Math.hypot(dx, dz) > R.reach || dx * Math.sin(yaw) + dz * Math.cos(yaw) < 0) return;
+      this.knockDown(i, R.launch, yaw, power);
+      hits++;
+    });
+    return hits;
+  }
+
+  private knockDown(i: number, move: number, yaw: number, power: number): void {
+    const s = this.st[i]!, v = launch(move, yaw);
+    if (s.partner >= 0) this.endChat(i);
+    Object.assign(s, { ko: 0, move, vx: v.x * power, vz: v.z * power, chase: 0, swing: 0, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the hit, so falls away
   }
 
   private spawn(i: number, p: { x: number; z: number }): void {

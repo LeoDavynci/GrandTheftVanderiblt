@@ -232,6 +232,7 @@ async function prepareWorld(): Promise<void> {
   colliders.addDynamic(crowd.colliderSource);
   walker.punchTarget = (x, y, z) => crowd.inReach(x, y, z);
   walker.onPunch = (x, z, yaw, move) => { if (crowd.punch(x, z, yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
+  walker.onRam = (x, z, yaw, speed) => { if (crowd.ram(x, z, yaw, speed)) game.events.emit("bop", { slap: false }); };
   crowd.onHitBack = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
   const traffic = game.add(new Traffic(scene, roads, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, crowd.colliderSource, (x, z) => {
     const { cx, cz } = chunkOf({ x, z });

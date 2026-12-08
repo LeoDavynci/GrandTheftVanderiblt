@@ -11,8 +11,12 @@ describe("knockdown", () => {
     expect(knockAt(1, flightSec(1) / 2).y).toBeGreaterThan(2);
     expect(launch(0, Math.PI / 2).x).toBeGreaterThan(4); // facing east
   });
+  it("a car throws farther than any punch", () => {
+    const far = (m: number) => Math.hypot(launch(m, 0).x, launch(m, 0).z) * flightSec(m);
+    expect(far(CONFIG.avatar.ram.launch)).toBeGreaterThan(2 * Math.max(far(0), far(1), far(2)));
+  });
   it("lands on the back and ends standing", () => {
-    for (let m = 0; m < 3; m++) {
+    for (let m = 0; m < CONFIG.avatar.knock.launch.length; m++) {
       const total = flightSec(m) + CONFIG.avatar.knock.groundSec;
       expect(Math.cos(ragdollPose(m, flightSec(m) + 0.5).tumble)).toBeCloseTo(0, 3);
       expect(ragdollPose(m, total).tumble).toBeCloseTo(0, 6);
