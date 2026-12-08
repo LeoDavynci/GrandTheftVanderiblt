@@ -183,3 +183,67 @@ The course is brick on brick, so only broken shadow edges show (pp-sv-south). Th
 - bc-e is unusable: the camera sits against a neighbouring building. Move it clear. bc-s is partly blocked by a neighbour sliver.
 - Needed: sharp Street View of the Belcourt front, Google Earth obliques from all four corners, a top-down, and structure shots.
 - Frame rate was not judged.
+
+## Round 3, final (commit 1af3dc6)
+
+Rubric only (no tools/fit/score.ts). Clean renders (08:23:59 to 08:24:20) are newer than the source and generated specs (08:22:22). References are unchanged. Same scale and exclusions as round 2.
+
+| Building | With No regressions | Like for like with round 1 | Round 2 | Round 1 |
+|---|---|---|---|---|
+| Pancake Pantry | 89/100 | 88 (84/95) | 88 | 59 |
+| Belcourt Theatre | 91/100 (68/75) | 90 (63/70, site parts not judged) | 87 | 76 |
+| Overall | 89.7/100 (157/175) | 89 (147/165) | 87 | 66 |
+
+Pass bar is 90 per building: **not met** (Pancake Pantry 89, Belcourt 91; combined 89.7). The margin is 1 point and rests on how the apron is sized. npm test: pass (76 files, 420 tests). npm run build: pass (chunk size warning only).
+
+### Pancake Pantry
+
+| Item | Verdict | Points | Numeric fix |
+|---|---|---|---|
+| Plan and silhouette | MATCH | 20/20 | None. All three entries are recessed |
+| Heights | MATCH | 15/15 | None |
+| Roof | CLOSE | 8/10 | Corner cap is still a flat block: make it a curve about 4 m wide rising 0.7 m |
+| Facade | CLOSE | 12/15 | Entries now MATCH. Windows CLOSE: the pane grid reads as a mesh, use about 2 x 3 panes per light, not 3 x 6. Parapet panels CLOSE (unchanged): add a 0.1 m frame and herringbone contrast. Course CLOSE: faint, with dark dashes under it |
+| Site parts | CLOSE | 20/25 | Wall with piers matches. Steps CLOSE: rails stand out past the wall, shorten them into the recess. Apron CLOSE: see Bug 5 |
+| Colors and materials | CLOSE | 9/10 | Window muntins read too bright |
+| No regressions | MATCH | 5/5 | No view that matched in round 2 got worse (the apron was already CLOSE, so its new faults are scored under site parts) |
+
+### Belcourt Theatre
+
+| Item | Verdict | Points | Numeric fix |
+|---|---|---|---|
+| Plan and silhouette | CLOSE | 17/20 | Roof steps still one slab; rear not verifiable |
+| Heights | MATCH | 15/15 | None |
+| Roof | CLOSE | 9/10 | Add a few more units and darken the membrane |
+| Facade | CLOSE | 13/15 | Pilasters, lobby columns and upper windows are good. Awnings CLOSE: flat stepped caps floating above the arches, drop about 0.2 m and make them follow the arch; the centre entry has no arch. Poster cases CLOSE (unchanged): add 1.0 x 1.3 m rectangular frames and a 5th east arch |
+| Site parts | not judged | excluded | Context: west lot still grass |
+| Colors and materials | CLOSE | 9/10 | Addition brick still red, make it more tan |
+| No regressions | MATCH | 5/5 | None seen. Centre bay pilasters are back |
+
+### Earlier bugs
+
+Critical Bug 4 (pilasters) fixed. Bug 3: south pier bases now visible; the course is continuous but still has dark dashes (cause not verified).
+
+### Bug 5: Paver apron runs past the curb and covers the Belcourt Avenue sidewalk strip
+
+shared/offcampus/pancake-belcourt.ts, the first redBrick pavement polygon. Its west edge moved from w 336.5 to 334.5, and pp-w and pp-sv-west-corner show brick beyond the white road edge line. It also continues east to w 377.5, but sv-pp-south shows a grey concrete sidewalk on that side; brick is at the corner only. The round 2 note asking for pavers east along Belcourt Avenue was wrong.
+
+**Fix Required:** end the west edge at the road edge, about w 335.5 (estimate, check in a render), and end the brick at about w 354, using a concrete tone east of that.
+
+(Deducted under site parts, already inside the score)
+
+### Ranked remaining fixes by points recovered
+
+1. Pancake apron (Bug 5): +3.
+2. Pancake facade (panes, panel frames, course): +3. Belcourt plan (roof steps): +3.
+3. Belcourt facade (awnings, centre arch, poster frames): +2. Pancake roof cap: +2.
+4. Pancake rails (with the step share, about 1 to 2), Pancake colors, Belcourt roof, Belcourt colors: +1 each.
+
+### Could not judge
+
+- structure/ and web/ are still empty: no untextured massing comparison.
+- Belcourt rear, west and east walls (bc-e is now clear of the neighbors, but there is no reference for it); Pancake east and north walls.
+- Most Street View shots are very blurry: pane counts and trim are approximate.
+- bc-s is still partly blocked by neighbors.
+- Needed: sharp Street View of the Belcourt front, Google Earth obliques from all four corners, a top-down, and structure shots.
+- Frame rate was not judged.

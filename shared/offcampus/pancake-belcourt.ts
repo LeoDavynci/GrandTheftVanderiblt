@@ -85,7 +85,8 @@ const PANCAKE: Massing = {
   stairs: [{ u: (PP_NORTH[0] + PP_NORTH[1]) / 2, w: PP_W + PP_RECESS, axis: "w", flip: true, width: 2.0, y0: 0, rise: 0.3, tone: "brick", rails: true, bare: true }], // no cheek blocks, kept inside the recess
   pavements: [
     // Red brick paver apron along 21st Avenue and round the corner (Street View shows brick pavers to the curb).
-    { tone: "redBrick", points: [[-1217.5, 334.5], [-1196.6, 334.5], [-1196.6, PP_W], [-1208.6, PP_W], [PP_S, 347.7], [PP_S, 377.5], [-1217.5, 377.5]] },
+    { tone: "redBrick", points: [[-1217.5, 335.5], [-1196.6, 335.5], [-1196.6, PP_W], [-1208.6, PP_W], [PP_S, 347.7], [PP_S, 354], [-1217.5, 354]] },
+    { tone: "patio", points: [[-1217.5, 354], [PP_S, 354], [PP_S, 377.5], [-1217.5, 377.5]] }, // grey concrete sidewalk east of the brick
     // Recess floors.
     { tone: "redBrick", points: cornerNotch },
     { tone: "redBrick", points: [[PP_S, PP_SIDE[0]], [PP_S + PP_RECESS, PP_SIDE[0]], [PP_S + PP_RECESS, PP_SIDE[1]], [PP_S, PP_SIDE[1]]] },
