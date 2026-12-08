@@ -336,7 +336,7 @@ export const CONFIG = {
     // Cars: anyone within reach of the car's center on its leading side flies; slower cars (between minSpeed and fullSpeed) throw less far.
     ram: { launch: 3, minSpeed: 3, fullSpeed: 12, minPower: 0.4, reach: 2.6 },
     // Getting even: run after the player for sec seconds, swing within reach, otherwise give up.
-    chase: { sec: 5, speedMin: 5, speedMax: 10.5, reach: 1.2, carReach: 2.8, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run; the player sprints at 8.25
+    chase: { sec: 5, speedMin: 5, speedMax: 10.5, reach: 1.2, carReach: 2.8, ejectSec: 1, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run; the player sprints at 8.25
     // At the player's car (center within carReach) they pull the driver out, pause grabSec, and keep at least afterPullSec of chase to land the hit.
     gait: {
       strideWalk: 1.15, strideSprint: 3.2, strideExp: 0.35, dutyWalk: 0.55, dutyRun: 0.26, runBack: 0.1, liftWalk: 0.1, liftRun: 0.42,
@@ -498,7 +498,7 @@ export const CONFIG = {
   traffic: {
     count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, warmSec: 2, spawnAttempts: 40, gap: 12,
     speed: 7, accel: 3, brake: 12, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6,
-    enterRange: 3, exitSide: 2.1, axle: 1.35, colliderR: 1, colliderH: 1.5, fleeSec: 4, fleeSpeed: 4.5,
+    enterRange: 3, exitSide: 2.1, axle: 1.35, colliderR: 1, colliderH: 1.5,
     colors: [[0.72, 0.1, 0.1], [0.12, 0.25, 0.6], [0.88, 0.88, 0.86], [0.1, 0.1, 0.12], [0.9, 0.68, 0.1]] as const,
   },
   // Junctions of roads at least minWidth wide. Both crossing roads at signalWidth or more get lights, others stop signs.

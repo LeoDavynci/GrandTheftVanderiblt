@@ -775,8 +775,8 @@ export class Walker implements System {
     this.ride = null;
     this.steer = this.lean = 0;
     this.body.ellipsoid.x = this.body.ellipsoid.z = S.radius;
-    this.vx = Math.sin(this.heading - this.slip) * this.rideV;
-    this.vz = Math.cos(this.heading - this.slip) * this.rideV;
+    this.vx = Math.sin(this.heading) * this.rideV;
+    this.vz = Math.cos(this.heading) * this.rideV;
   }
 
   /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, and a counter that ticks each time a web is fired. */
@@ -869,8 +869,8 @@ export class Walker implements System {
     this.heading += turned;
     if (this.firstPerson) this.yaw += turned; // seen from the seat the view turns with the ride; in third person only the mouse moves it
     this.rideV = rideSpeed(this.rideV, +i.held("KeyW") - +i.held("KeyS"), r, dt);
-    this.vx = Math.sin(this.heading) * this.rideV;
-    this.vz = Math.cos(this.heading) * this.rideV;
+    this.vx = Math.sin(this.heading - this.slip) * this.rideV;
+    this.vz = Math.cos(this.heading - this.slip) * this.rideV;
     if (r.hopHeight > 0 && canJump(this.buffer, this.coyote)) {
       this.vy = jumpSpeed(r.hopHeight, S.gravity);
       this.buffer = 0;

@@ -173,6 +173,21 @@ export class Crowd implements System {
     Object.assign(s, { ko: 0, rest: restFor(s.pace), move, vx: v.x * power, vz: v.z * power, chase: 0, swing: 0, grab: 0, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the hit, so falls away
   }
 
+  /** Puts a student at (x, z) who is out to get the player: the farthest unbusy one is borrowed. They take a moment to find their feet. */
+  recruit(x: number, z: number): void {
+    const p = this.player(), C = CONFIG.avatar.chase;
+    let best = -1, far = -1;
+    this.st.forEach((s, i) => {
+      const d = s.live ? Math.hypot(s.x - p.x, s.z - p.z) : Infinity;
+      if (s.ko < 0 && s.chase <= 0 && d > far) { best = i; far = d; }
+    });
+    const s = this.st[best];
+    if (!s) return;
+    if (s.partner >= 0) this.endChat(best);
+    if (!s.live) Object.assign(s, { live: true, scale: heightScale(this.looks[best]!), pace: 0.5, speed: (K.speedMin + K.speedMax) / 2, run: (C.speedMin + C.speedMax) / 2 });
+    Object.assign(s, { x, z, offX: 0, offZ: 0, spot: null, cur: 0, ko: -1, swing: 0, grab: C.ejectSec, chase: C.sec + C.ejectSec, yaw: Math.atan2(p.x - x, p.z - z) });
+  }
+
   private spawn(i: number, p: { x: number; z: number }): void {
     for (let tries = 0; tries < K.spawnAttempts; tries++) {
       const angle = this.rng() * 2 * Math.PI;

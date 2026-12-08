@@ -1,9 +1,7 @@
 import { type InstancedMesh, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
-import { Avatar } from "../player/avatar";
 import { buildCarMesh } from "../world/vehicleMeshes";
-import { avatarPose } from "../player/avatarAnim";
 import { type Junction, lightFor, stopLine } from "../props/junctions";
 import { mulberry32 } from "../props/ambientMath";
 import type { Circle } from "../props/colliders";
@@ -26,9 +24,6 @@ export class Traffic implements System {
   private net: RoadNet;
   private spots: Spot[] = [];
   readonly cars: Car[] = [];
-  private driver: Avatar;
-  private fleeing = 0;
-  private fleeYaw = 0;
   private time = 0;
 
   constructor(
@@ -45,8 +40,6 @@ export class Traffic implements System {
       mesh.setEnabled(false);
       this.cars.push({ mesh, x: 0, y: 0, z: 0, yaw: 0, spot: null, driven: false, waited: 0, passed: null, speed: 0, stopped: 0, offX: 0, offZ: 0 });
     }
-    this.driver = new Avatar(scene); // the ejected driver, one is enough
-    this.driver.setVisible(false);
   }
 
   /** Two circles per car, so nobody walks through one. The driven car is the player. */
@@ -67,14 +60,12 @@ export class Traffic implements System {
     return best;
   }
 
-  /** The player takes the wheel. A car that was in traffic ejects its driver, who runs off. */
+  /** A driver was dragged out onto the road at (x, z). */
+  onEject: (x: number, z: number) => void = () => {};
+
+  /** The player takes the wheel. A car that was in traffic ejects its driver, who is not pleased. */
   take(car: Car): void {
-    if (car.spot) {
-      this.fleeing = T.fleeSec;
-      this.fleeYaw = car.yaw - Math.PI / 2; // out of the left door
-      this.driver.place(car.x - Math.cos(car.yaw) * 1.4, car.y, car.z + Math.sin(car.yaw) * 1.4, this.fleeYaw);
-      this.driver.setVisible(true);
-    }
+    if (car.spot) this.onEject(car.x - Math.cos(car.yaw) * T.exitSide, car.z + Math.sin(car.yaw) * T.exitSide); // out of the left door
     car.driven = true;
     car.spot = null;
   }
@@ -99,7 +90,6 @@ export class Traffic implements System {
       if (!car.mesh.isEnabled() || Math.hypot(car.x - p.x, car.z - p.z) > T.recycleRange) this.spawn(car, p);
       else if (car.spot) this.cruise(car, obstacles, dt);
     }
-    this.flee(dt);
   }
 
   private spawn(car: Car, p: { x: number; z: number }): void {
@@ -154,16 +144,5 @@ export class Traffic implements System {
     const rise = this.heightAt(c.x + dx, c.z + dz) - this.heightAt(c.x - dx, c.z - dz);
     c.mesh.position.set(c.x, c.y, c.z);
     c.mesh.rotation.set(-Math.atan2(rise, 2 * T.axle), c.yaw, 0);
-  }
-
-  private flee(dt: number): void {
-    if (this.fleeing <= 0) return;
-    this.fleeing -= dt;
-    if (this.fleeing <= 0) { this.driver.setVisible(false); return; }
-    const r = this.driver.root.position;
-    const x = r.x + Math.sin(this.fleeYaw) * T.fleeSpeed * dt, z = r.z + Math.cos(this.fleeYaw) * T.fleeSpeed * dt;
-    this.driver.place(x, this.heightAt(x, z), z, this.fleeYaw);
-    const pose = avatarPose({ mode: "walk", speed: T.fleeSpeed, grounded: true, vy: 0, slide: false, ride: null, phase: this.time * 11, time: this.time, climbT: 0, stride: T.fleeSpeed * 2 * Math.PI / 11 }); // stride matches the timed phase
-    this.driver.apply({ ...pose, armL: 2.8, armR: 2.8 }); // arms up, outraged
   }
 }
