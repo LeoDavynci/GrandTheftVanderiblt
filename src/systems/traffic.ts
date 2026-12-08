@@ -61,11 +61,31 @@ export class Traffic implements System {
   }
 
   /** A driver was dragged out onto the road at (x, z). */
-  onEject: (x: number, z: number) => void = () => {};
+  onEject: (x: number, z: number, car: Car) => void = () => {};
+
+  /** Where a driver gets back in (the left door), or null if the car is taken or gone. */
+  door(c: Car): { x: number; z: number } | null {
+    return c.driven || !c.mesh.isEnabled() ? null : { x: c.x - Math.cos(c.yaw) * T.exitSide, z: c.z + Math.sin(c.yaw) * T.exitSide };
+  }
+
+  /** A driver is back at the wheel: rejoin the closest lane heading roughly the way the car points, easing over from where it stands. */
+  resume(car: Car): void {
+    if (car.driven || car.spot) return;
+    let best: Spot | null = null, bestScore = Infinity;
+    this.net.lines.forEach((l, road) => {
+      for (let s = 0; s <= l.length; s += 3) for (const dir of [1, -1] as const) {
+        const q = lanePose(this.net, { road, s, dir }), score = Math.hypot(q.x - car.x, q.z - car.z) + 3 * (1 - Math.cos(q.yaw - car.yaw));
+        if (score < bestScore) { best = { road, s, dir }; bestScore = score; }
+      }
+    });
+    if (!best) return;
+    const q = lanePose(this.net, best);
+    Object.assign(car, { spot: best, offX: car.x - q.x, offZ: car.z - q.z, speed: 0, stopped: 0, waited: 0, passed: null });
+  }
 
   /** The player takes the wheel. A car that was in traffic ejects its driver, who is not pleased. */
   take(car: Car): void {
-    if (car.spot) this.onEject(car.x - Math.cos(car.yaw) * T.exitSide, car.z + Math.sin(car.yaw) * T.exitSide); // out of the left door
+    if (car.spot) this.onEject(car.x - Math.cos(car.yaw) * T.exitSide, car.z + Math.sin(car.yaw) * T.exitSide, car); // out of the left door
     car.driven = true;
     car.spot = null;
   }

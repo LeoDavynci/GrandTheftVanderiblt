@@ -245,7 +245,7 @@ async function prepareWorld(): Promise<void> {
     const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);
     return q.x === x && q.z === z;
   }, game.events));
-  traffic.onEject = (x, z) => crowd.recruit(x, z);
+  traffic.onEject = (x, z, car) => crowd.recruit(x, z, { door: () => traffic.door(car), enter: () => traffic.resume(car) });
   crowd.playerInCar = () => rides.driving;
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
   task("crowd", "done");
