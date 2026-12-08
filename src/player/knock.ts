@@ -5,6 +5,9 @@ const K = CONFIG.avatar.knock;
 const clamp01 = (x: number): number => Math.min(Math.max(x, 0), 1);
 const smooth = (x: number): number => { const t = clamp01(x); return t * t * (3 - 2 * t); };
 
+/** Pure: seconds a person of this pace (0 slowest walker and runner, 1 fastest) stays on the ground: the quick get up quickly. */
+export const restFor = (pace: number): number => K.groundMaxSec * (1 - clamp01(pace));
+
 /** Pure: seconds in the air for a move's launch. */
 export const flightSec = (move: number): number => (2 * K.launch[move]!.up) / CONFIG.student.gravity;
 

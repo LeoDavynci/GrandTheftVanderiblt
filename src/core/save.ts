@@ -10,7 +10,7 @@ const TOYS: readonly FunToy[] = ["swing", "wallRun", "doubleJump", "glider", "le
 export const defaultFun = (): FunSettings => {
   const k = CONFIG.funMode.keys;
   return {
-    enabled: true,
+    enabled: false,
     toys: { swing: true, wallRun: true, doubleJump: true, glider: true, ledgeGrab: true, charge: true },
     keys: { swing: k.swing, wallRun: k.wallRun, doubleJump: null, glider: k.glider, ledgeGrab: k.ledgeGrab, charge: k.charge },
   };
@@ -52,7 +52,7 @@ export const defaultSave = (): SaveData => ({
   mode: "student",
   timeOfDay: CONFIG.time.startHour,
   discovered: [],
-  settings: { sensitivity: 1, volume: 0.7, firstPerson: false },
+  settings: { sensitivity: 1, volume: 0.7, firstPerson: false, resolution: CONFIG.ui.resolutionDefault },
 });
 
 // A missing, corrupt, or wrong-version save starts fresh and never throws.
@@ -60,7 +60,8 @@ export function loadSave(store: Pick<Storage, "getItem"> = localStorage): SaveDa
   try {
     const raw = store.getItem(CONFIG.save.key);
     const data = raw ? (JSON.parse(raw) as SaveData) : null;
-    return data?.version === 1 ? { ...defaultSave(), ...data } : defaultSave();
+    const d = defaultSave();
+    return data?.version === 1 ? { ...d, ...data, settings: { ...d.settings, ...data.settings } } : d;
   } catch {
     return defaultSave();
   }

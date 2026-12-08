@@ -8,7 +8,7 @@ describe("fun menu logic", () => {
     expect(applyToggle(f, "enabled", false).enabled).toBe(false);
     expect(applyToggle(f, "glider", false).toys.glider).toBe(false);
     expect(applyToggle(f, "glider", false).toys.swing).toBe(true);
-    expect(f.enabled && f.toys.glider).toBe(true);
+    expect(!f.enabled && f.toys.glider).toBe(true); // Fun Mode starts off
   });
   it("setKey rebinds one toy", () => {
     const f = setKey(defaultFun(), "charge", "KeyZ");

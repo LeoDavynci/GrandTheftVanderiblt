@@ -1,5 +1,5 @@
 import type { Colliders } from "../props/colliders";
-import { knockAt, launch, ragdollPose } from "./knock";
+import { knockAt, launch, ragdollPose, restFor } from "./knock";
 import { Color3, type LinesMesh, Matrix, Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
@@ -268,7 +268,7 @@ export class Walker implements System {
   /** Someone gets even: knock the player down. False when that makes no sense (riding, flying, climbing, already down). */
   hit(yaw: number, move: number): boolean {
     if (!this.enabled || this.squirrel || this.ride || this.flying || this.mode !== "walk" || this.ko >= 0) return false;
-    this.ko = 0; this.koRest = Math.random() * CONFIG.avatar.knock.groundMaxSec; this.koMove = move; this.koV = launch(move, yaw);
+    this.ko = 0; this.koRest = restFor((S.walk - CONFIG.crowd.speedMin) / (CONFIG.crowd.speedMax - CONFIG.crowd.speedMin)); this.koMove = move; this.koV = launch(move, yaw); // get-up: the same rule as everyone, from our walking speed
     this.avatarYaw = yaw + Math.PI;
     this.punchT = this.slideT = this.vx = this.vy = this.vz = 0;
     this.endFun();

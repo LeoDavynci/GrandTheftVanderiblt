@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { flightSec, knockAt, launch, ragdollPose } from "../../src/player/knock";
+import { flightSec, knockAt, launch, ragdollPose, restFor } from "../../src/player/knock";
 
 describe("knockdown", () => {
   it("jab flies back, slap flies to the attacker's left, uppercut flies up", () => {
@@ -14,6 +14,11 @@ describe("knockdown", () => {
   it("a car throws farther than any punch", () => {
     const far = (m: number) => Math.hypot(launch(m, 0).x, launch(m, 0).z) * flightSec(m);
     expect(far(CONFIG.avatar.ram.launch)).toBeGreaterThan(2 * Math.max(far(0), far(1), far(2)));
+  });
+  it("faster people get up sooner", () => {
+    expect(restFor(0)).toBe(CONFIG.avatar.knock.groundMaxSec);
+    expect(restFor(0.7)).toBeLessThan(restFor(0.3));
+    expect(restFor(1)).toBe(0);
   });
   it("lands on the back and ends standing", () => {
     for (let m = 0; m < CONFIG.avatar.knock.launch.length; m++) {

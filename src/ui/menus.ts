@@ -230,7 +230,7 @@ export class Menus implements System {
     };
     sel("View", [["third", "Third person"], ["first", "First person"]], this.save.settings.firstPerson ? "first" : "third", (v) => { this.save.settings.firstPerson = v === "first"; });
     sel("Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(this.save.settings.quality), (v) => { this.save.settings.quality = v as Tier; });
-    this.slider(body, "Resolution", this.save.settings.resolution ?? (CONFIG.pixel.enabled ? 1 / CONFIG.pixel.level : 1), CONFIG.ui.resolutionRange, 0.05, (v) => { this.save.settings.resolution = v; });
+    this.slider(body, "Resolution", this.save.settings.resolution ?? CONFIG.ui.resolutionDefault, CONFIG.ui.resolutionRange, 0.05, (v) => { this.save.settings.resolution = v; });
     const row = (label: string, on: boolean, set: (on: boolean) => void) => { const r = el("div", "u-krow", "", body); el("span", "", label, r); this.pill(r, label, on, (v) => { set(v); this.commit(); }); };
     row("Show FPS", this.save.settings.showFps !== false, (v) => { this.save.settings.showFps = v; });
     const tr = el("div", "u-row", "", body), tl = el("span", "", `Time of day  ${formatClock(this.host.time.hour())}`, tr), ts = el("input", "", "", tr);

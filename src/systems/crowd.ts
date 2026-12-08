@@ -3,7 +3,7 @@ import { Matrix, type Mesh, type Scene, type TransformNode } from "@babylonjs/co
 import { Avatar, geoMesh, paint, vertexColorMaterial } from "../player/avatar";
 import { lookPieces, pieceGeo, SIDED, slotColor } from "../player/bodyShapes";
 import { heightScale, randomLook, type Look } from "../player/character";
-import { knockAt, launch, ragdollPose } from "../player/knock";
+import { knockAt, launch, ragdollPose, restFor } from "../player/knock";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { advancePhase, avatarPose, gaitStyle,  smoothYaw, strideLen, type GaitStyle } from "../player/avatarAnim";
@@ -56,7 +56,7 @@ export function buildCrowdParts(scene: Scene, looks: readonly Look[], rig: Avata
 }
 
 interface Student {
-  live: boolean; heading: number; roam: number; speed: number; run: number; yaw: number; phase: number;
+  live: boolean; heading: number; roam: number; speed: number; run: number; pace: number; yaw: number; phase: number;
   x: number; z: number; offX: number; offZ: number; scale: number;
   spot: Spot | null; chat: number; partner: number; cool: number; moving: number; // chat seconds left, partner index, cooldown, gait speed
   cur: number; acc: number; yawRate: number; idle: number; wait: boolean; chatT: number; ko: number; move: number; vx: number; vz: number; chase: number; swing: number; rest: number; // rest: seconds this knockdown stays on the ground. ko: seconds into a knockdown, -1 on their feet; chase: seconds left getting even
@@ -93,7 +93,7 @@ export class Crowd implements System {
   ) {
     walks?.lines.forEach((l, road) => { for (let s = 3; s < l.length; s += 6) this.starts.push({ road, s, dir: 1 }); });
     this.st = Array.from({ length: K.count }, () => ({
-      live: false, heading: 0, roam: 0, speed: 0, run: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
+      live: false, heading: 0, roam: 0, speed: 0, run: 0, pace: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
       cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, rest: 0, style: gaitStyle(0),
     }));
     this.st.forEach((s, i) => { s.style = gaitStyle(i + 1); });
@@ -167,7 +167,7 @@ export class Crowd implements System {
   private knockDown(i: number, move: number, yaw: number, power: number): void {
     const s = this.st[i]!, v = launch(move, yaw);
     if (s.partner >= 0) this.endChat(i);
-    Object.assign(s, { ko: 0, rest: this.rng() * CONFIG.avatar.knock.groundMaxSec, move, vx: v.x * power, vz: v.z * power, chase: 0, swing: 0, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the hit, so falls away
+    Object.assign(s, { ko: 0, rest: restFor(s.pace), move, vx: v.x * power, vz: v.z * power, chase: 0, swing: 0, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the hit, so falls away
   }
 
   private spawn(i: number, p: { x: number; z: number }): void {
@@ -186,8 +186,9 @@ export class Crowd implements System {
       if (!this.walkable(x, z, this.floorAt(x, z))) continue;
       const student = this.st[i]!;
       this.turn(student);
+      const pace = this.rng(), C = CONFIG.avatar.chase; // one number sets how fast they walk, run and get up
       Object.assign(student, {
-        live: true, speed: K.speedMin + this.rng() * (K.speedMax - K.speedMin), run: CONFIG.avatar.chase.speedMin + this.rng() * (CONFIG.avatar.chase.speedMax - CONFIG.avatar.chase.speedMin), yaw: student.heading, phase: this.rng() * 2 * Math.PI,
+        live: true, pace, speed: K.speedMin + pace * (K.speedMax - K.speedMin), run: C.speedMin + pace * (C.speedMax - C.speedMin), yaw: student.heading, phase: this.rng() * 2 * Math.PI,
         x, z, spot, offX: 0, offZ: 0, cur: 0, idle: 0, wait: false, ko: -1, chase: 0, swing: 0, scale: heightScale(this.looks[i]!) * (1 + (this.rng() * 2 - 1) * K.heightVar), chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
       });
       return;
