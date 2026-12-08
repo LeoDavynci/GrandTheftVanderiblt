@@ -93,20 +93,25 @@ const HEAD: readonly Ring[] = [
   { y: 0.28, rx: 0.061, rz: 0.082, z: -0.005 }, { y: 0.305, rx: 0.032, rz: 0.044, z: -0.01 },
 ];
 const TORSO_M: readonly Ring[] = [
-  { y: -0.01, rx: 0.172, rz: 0.104 }, { y: 0.16, rx: 0.15, rz: 0.095 }, { y: 0.28, rx: 0.167, rz: 0.103, z: 0.006 }, { y: 0.38, rx: 0.188, rz: 0.108, z: 0.008 },
+  { y: -0.01, rx: 0.18, rz: 0.106 }, { y: 0.16, rx: 0.15, rz: 0.095 }, { y: 0.28, rx: 0.167, rz: 0.103, z: 0.006 }, { y: 0.38, rx: 0.188, rz: 0.108, z: 0.008 },
   { y: 0.47, rx: 0.214, rz: 0.098 }, { y: 0.535, rx: 0.208, rz: 0.08, z: -0.008 }, { y: 0.575, rx: 0.13, rz: 0.064, z: -0.01 }, { y: 0.6, rx: 0.055, rz: 0.05, z: -0.005 },
 ];
 const TORSO_F: readonly Ring[] = [
-  { y: -0.01, rx: 0.172, rz: 0.102 }, { y: 0.16, rx: 0.134, rz: 0.088 }, { y: 0.27, rx: 0.15, rz: 0.097, z: 0.008 }, { y: 0.35, rx: 0.164, rz: 0.113, z: 0.02 },
+  { y: -0.01, rx: 0.18, rz: 0.104 }, { y: 0.16, rx: 0.134, rz: 0.088 }, { y: 0.27, rx: 0.15, rz: 0.097, z: 0.008 }, { y: 0.35, rx: 0.164, rz: 0.113, z: 0.02 },
   { y: 0.45, rx: 0.2, rz: 0.095, z: 0.006 }, { y: 0.53, rx: 0.198, rz: 0.078, z: -0.008 }, { y: 0.57, rx: 0.12, rz: 0.062, z: -0.01 }, { y: 0.595, rx: 0.05, rz: 0.047, z: -0.005 },
 ];
 const PELVIS: readonly Ring[] = [
   { y: -0.09, rx: 0.13, rz: 0.074 }, { y: -0.03, rx: 0.164, rz: 0.088 }, { y: 0.1, rx: 0.14, rz: 0.088 },
 ];
 const scaleRings = (rings: readonly Ring[], s: number, dz = 0): Ring[] => rings.map((r) => ({ ...r, rx: r.rx * s, rz: r.rz * s, z: (r.z ?? 0) * s + dz }));
-/** Hair shell: the top of the head grown by s, tipped back so the hairline sits on the forehead and the nape drops. */
-const shell = (s: number, fromY: number, tilt: number, seg = 10): Geo =>
-  move(loft(scaleRings(HEAD.filter((r) => r.y >= fromY), s), seg, false, true), rotX(-tilt, 0.25, 0));
+/** Hair shell: the top of the head grown by s, its rim raised in front so the hairline sits on the forehead and the nape drops.
+ * Grown upward too, and never rotated, or the skull shows through in patches. */
+const shell = (s: number, fromY: number, tilt: number, seg = 10): Geo => {
+  const rings = scaleRings(HEAD.filter((r) => r.y >= fromY), s).map((r) => ({ ...r, y: r.y + (s - 1) * 0.15 }));
+  const g = loft(rings, seg, false, true);
+  for (let k = 0; k < seg; k++) g.positions[k * 3 + 1] = Math.min(rings[1]!.y - 0.003, rings[0]!.y + Math.cos((2 * Math.PI * k) / seg) * tilt * 0.11);
+  return g;
+};
 const SHORT_CAP = () => shell(1.07, 0.19, 0.36);
 
 const FOOT_BACK = -0.075, FOOT_FRONT = 0.215, GROUND = -0.08; // ankle joint space, sole on the ground at riderBody.ankle below
@@ -176,7 +181,7 @@ const GEO: Record<string, () => Geo> = {
   ),
   "forearm.sleeve": () => loft([{ y: -0.245, rx: 0.036, rz: 0.04 }, { y: -0.1, rx: 0.044, rz: 0.048 }, { y: 0.035, rx: 0.047, rz: 0.049 }], 8, true, false),
   "thigh.skin": () => loft([{ y: -0.47, rx: 0.042, rz: 0.044 }, { y: -0.3, rx: 0.06, rz: 0.062 }, { y: -0.1, rx: 0.077, rz: 0.08 }, { y: 0.07, rx: 0.075, rz: 0.075 }], 8, true, false),
-  "thigh.cloth": () => loft([{ y: -0.46, rx: 0.062, rz: 0.064 }, { y: -0.3, rx: 0.068, rz: 0.07 }, { y: -0.1, rx: 0.08, rz: 0.084 }, { y: 0.04, rx: 0.074, rz: 0.08 }], 8, true, false),
+  "thigh.cloth": () => loft([{ y: -0.46, rx: 0.062, rz: 0.064 }, { y: -0.3, rx: 0.068, rz: 0.07 }, { y: -0.1, rx: 0.08, rz: 0.084 }, { y: 0.04, rx: 0.064, rz: 0.07 }], 8, true, false),
   "shin.skin": () => loft([{ y: -0.35, rx: 0.026, rz: 0.028 }, { y: -0.24, rx: 0.034, rz: 0.036 }, { y: -0.1, rx: 0.044, rz: 0.05, z: -0.008 }, { y: 0.03, rx: 0.042, rz: 0.042 }], 8, true, true),
   "shin.cloth": () => loft([{ y: -0.34, rx: 0.056, rz: 0.058 }, { y: -0.1, rx: 0.06, rz: 0.062 }, { y: 0.04, rx: 0.062, rz: 0.064 }], 8, true, true),
   "foot.low": SHOE_LOW,

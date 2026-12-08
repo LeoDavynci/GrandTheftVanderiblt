@@ -46,8 +46,9 @@ describe("foliage", () => {
     expect(Math.abs(windOffset(1, 0, Math.PI / 2, 10)[0])).toBeCloseTo(CONFIG.foliage.windAmp * 10, 9);
     expect(windPhase(1, 1)).not.toBe(windPhase(2, 1));
   });
-  it("character shade is darker low and lighter high", () => {
-    expect(partShade(0)).toBeLessThan(partShade(1));
+  it("people are flat by default, and the gradient still works when asked for", () => {
+    expect(partShade(0)).toBe(partShade(1));
+    expect(partShade(0, 0.8 as 1, 1)).toBeLessThan(partShade(1, 0.8 as 1, 1));
     expect(partShade(-5)).toBe(partShade(0));
   });
 });
