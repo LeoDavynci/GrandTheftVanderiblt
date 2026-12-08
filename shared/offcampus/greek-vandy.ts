@@ -20,6 +20,7 @@ const painted = (v: Volume): Volume => two({ gableTone: "white", ...v }); // pai
 // in the Dec 2007 rear shot, so it is probably newer.
 const TD_FRONT = -279.8;
 const TD_DOOR = -16.5;
+const TD_STEP = -21; // bank steps sit north of the door axis (2026 front pano)
 const TD_WALL = -291.2; // retaining wall line, estimate from the 2026 front pano
 const TRI_DELT: Override = house("brick_college", {
   grid: 59, baseH: 0.5,
@@ -31,9 +32,9 @@ const TRI_DELT: Override = house("brick_college", {
   featureWindows: [-25.3, -5.8].map((w) => ({ u: TD_FRONT, w, y: 7.0, width: 0.9, height: 0.9, flip: true, round: true })),
   doors: [{ u: TD_FRONT, w: TD_DOOR, y: 0, width: 1.3, height: 2.5, flip: true }],
   slabs: [
-    ...([[-34, -17.6], [-15.4, -1]] as [number, number][]).map((w): Slab => ({ u: [TD_WALL, TD_WALL + 0.5], w, h: 0.9, tone: "stone", cap: true })),
+    ...([[-34, TD_STEP - 1.1], [TD_STEP + 1.1, -1]] as [number, number][]).map((w): Slab => ({ u: [TD_WALL, TD_WALL + 0.5], w, h: 0.9, tone: "stone", cap: true })),
   ],
-  stairs: [{ u: TD_WALL + 0.5, w: TD_DOOR, width: 2.0, flip: true, rise: 0.9, light: true }],
+  stairs: [{ u: TD_WALL + 0.5, w: TD_STEP, width: 2.0, flip: true, rise: 0.9, light: true }],
 });
 
 // Kappa Alpha Theta: two storey buff brick, hip roof (lidar eaves 7.3, top 10.1 over a flat deck about 8 m square, drawn as a
