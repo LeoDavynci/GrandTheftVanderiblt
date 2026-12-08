@@ -1,3 +1,25 @@
+import { toLocal } from "../../../shared/coords";
 import type { View } from "../views";
 
-export const GREEK_VANDY_VIEWS: View[] = [];
+// Greek row on 24th Ave S (Tri Delt, Theta, KA, KD). Eye-level views stand at the snapped Street View pano positions saved in
+// data/reference/greek-vandy and look along the same heading.
+const pano = (angle: string, lat: number, lon: number, heading: number, aim = 4, reach = 20): View => {
+  const { x, z } = toLocal({ lat, lon });
+  const h = heading * Math.PI / 180;
+  return { name: `fit-greek-vandy-${angle}`, pos: [x, 2.5, z], target: [x + reach * Math.sin(h), aim, z + reach * Math.cos(h)] };
+};
+const mid = toLocal({ lat: 36.14668, lon: -86.80555 }); // middle of the four houses
+
+export const GREEK_VANDY_VIEWS: View[] = [
+  pano("trid-front", 36.1469666, -86.8057624, 59),
+  pano("trid-northwest", 36.1471221, -86.8058747, 110),
+  pano("trid-rear", 36.1473073, -86.8051639, 239),
+  pano("theta-front", 36.1465298, -86.8054363, 59),
+  pano("theta-south", 36.146306, -86.8052589, 20),
+  pano("kd-ka-southeast", 36.146306, -86.8052589, 262),
+  pano("kd-front", 36.1464566, -86.805374, 239),
+  pano("ka-front", 36.1467478, -86.8056225, 239),
+  pano("ka-north", 36.1466901, -86.805943, 160),
+  { name: "fit-greek-vandy-bird-top", pos: [mid.x, 120, mid.z + 0.5], target: [mid.x, 0, mid.z] },
+  { name: "fit-greek-vandy-bird-oblique", pos: [mid.x + 70, 55, mid.z + 40], target: [mid.x, 4, mid.z] },
+];

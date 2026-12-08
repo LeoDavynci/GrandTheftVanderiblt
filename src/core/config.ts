@@ -57,6 +57,7 @@ export const CONFIG = {
       siding_tan_grid: { base: [0.78, 0.69, 0.53], line: [0.66, 0.58, 0.44] },
       siding_tan_band: { base: [0.78, 0.69, 0.53], line: [0.66, 0.58, 0.44] },
       siding_red: { base: [0.66, 0.2, 0.15], line: [0.55, 0.16, 0.12] }, // West End strip: red board siding
+      greek_vandy_paint: { base: [0.85, 0.84, 0.8], line: [0.8, 0.79, 0.75] }, // opt-in: greek-vandy light painted walls (KA, KD, Street View 2019)
       limestone: { base: [0.82, 0.76, 0.62], line: [0.68, 0.62, 0.5] },
       trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.3, 0.33, 0.36] },
       glassDay: [0.35, 0.48, 0.6], glassCollege: [0.3, 0.37, 0.42], glassPale: [0.68, 0.66, 0.56], // pale = sky reflection
