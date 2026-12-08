@@ -106,7 +106,7 @@ export function avatarPose(s: AvatarState): AvatarPose {
   const armL = -sw * A.armScale, armR = sw * A.armScale;
   return {
     ...p,
-    legL: sw, legR: -sw, armL, armR,
+    legL: sw, legR: -sw, armL, armR, armOut: A.armRestOut,
     kneeL: knee(c), kneeR: knee(-c), elbowL: elbow(armL), elbowR: elbow(armR),
     twist: -sw * A.twist, // shoulders counter-rotate against the hips
     roll: c * A.roll * move + Math.sin(s.time * TAU * A.idleHz) * A.idleRoll * (1 - move),

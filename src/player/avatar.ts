@@ -19,11 +19,12 @@ const MESH_NAME: Record<Bone, string> = {
   thigh: "avatarThighMesh", shin: "avatarShinMesh", foot: "avatarFootMesh",
 };
 
-/** Mesh from body geometry (no colors yet). Every normal points up, so a person takes the light evenly with no shaded side. */
+/** Mesh from body geometry (no colors yet), flat shaded: each triangle has its own corners, so the facets read as crisp low poly. */
 export function geoMesh(scene: Scene, name: string, g: Geo): Mesh {
   const m = new Mesh(name, scene), vd = new VertexData(), normals: number[] = [];
-  for (let i = 0; i < g.positions.length; i += 3) normals.push(0, 1, 0);
-  vd.positions = g.positions.slice(); vd.indices = g.indices.slice(); vd.normals = normals; // copies: Babylon keeps and merges into these arrays, and shapes are cached
+  const positions = g.indices.flatMap((i) => g.positions.slice(i * 3, i * 3 + 3)), indices = g.indices.map((_, i) => i);
+  VertexData.ComputeNormals(positions, indices, normals);
+  vd.positions = positions; vd.indices = indices; vd.normals = normals;
   vd.applyToMesh(m);
   return m;
 }

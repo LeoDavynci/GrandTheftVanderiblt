@@ -93,15 +93,15 @@ const HEAD: readonly Ring[] = [
   { y: 0.28, rx: 0.061, rz: 0.082, z: -0.005 }, { y: 0.305, rx: 0.032, rz: 0.044, z: -0.01 },
 ];
 const TORSO_M: readonly Ring[] = [
-  { y: -0.01, rx: 0.18, rz: 0.106 }, { y: 0.16, rx: 0.15, rz: 0.095 }, { y: 0.28, rx: 0.167, rz: 0.103, z: 0.006 }, { y: 0.38, rx: 0.188, rz: 0.108, z: 0.008 },
+  { y: -0.01, rx: 0.192, rz: 0.114 }, { y: 0.16, rx: 0.15, rz: 0.095 }, { y: 0.28, rx: 0.167, rz: 0.103, z: 0.006 }, { y: 0.38, rx: 0.188, rz: 0.108, z: 0.008 },
   { y: 0.47, rx: 0.214, rz: 0.098 }, { y: 0.535, rx: 0.208, rz: 0.08, z: -0.008 }, { y: 0.575, rx: 0.13, rz: 0.064, z: -0.01 }, { y: 0.6, rx: 0.055, rz: 0.05, z: -0.005 },
 ];
 const TORSO_F: readonly Ring[] = [
-  { y: -0.01, rx: 0.18, rz: 0.104 }, { y: 0.16, rx: 0.134, rz: 0.088 }, { y: 0.27, rx: 0.15, rz: 0.097, z: 0.008 }, { y: 0.35, rx: 0.164, rz: 0.113, z: 0.02 },
+  { y: -0.01, rx: 0.192, rz: 0.112 }, { y: 0.16, rx: 0.134, rz: 0.088 }, { y: 0.27, rx: 0.15, rz: 0.097, z: 0.008 }, { y: 0.35, rx: 0.164, rz: 0.113, z: 0.02 },
   { y: 0.45, rx: 0.2, rz: 0.095, z: 0.006 }, { y: 0.53, rx: 0.198, rz: 0.078, z: -0.008 }, { y: 0.57, rx: 0.12, rz: 0.062, z: -0.01 }, { y: 0.595, rx: 0.05, rz: 0.047, z: -0.005 },
 ];
 const PELVIS: readonly Ring[] = [
-  { y: -0.09, rx: 0.13, rz: 0.074 }, { y: -0.03, rx: 0.164, rz: 0.088 }, { y: 0.1, rx: 0.14, rz: 0.088 },
+  { y: -0.1, rx: 0.14, rz: 0.08 }, { y: -0.03, rx: 0.164, rz: 0.097 }, { y: 0.05, rx: 0.136, rz: 0.088 },
 ];
 const scaleRings = (rings: readonly Ring[], s: number, dz = 0): Ring[] => rings.map((r) => ({ ...r, rx: r.rx * s, rz: r.rz * s, z: (r.z ?? 0) * s + dz }));
 /** Hair shell: the top of the head grown by s, its rim raised in front so the hairline sits on the forehead and the nape drops.
@@ -129,6 +129,12 @@ const frames = (): Geo => join(pair(box(0.006, 0.006, 0.11, 0.073, EYE_Y + 0.004
 /** A lens rim of straight sides around one eye. */
 const rim = (sides: number, r: number): Geo => join(...Array.from({ length: sides }, (_, i) =>
   move(box(2 * r * Math.tan(Math.PI / sides) + 0.002, 0.004, 0.004, EYE_X, EYE_Y + r, LENS_Z), rotZ((i * 2 * Math.PI) / sides, EYE_X, EYE_Y))));
+
+/** A strap through the points: a thin four sided tube per segment. Each is built bottom to top so it always faces out. */
+const strap = (points: readonly V3[], w: number): Geo => join(...points.slice(1).map((q, i) => {
+  const [a, b] = points[i]![1] <= q[1] ? [points[i]!, q] : [q, points[i]!];
+  return loft([a, b].map(([x, y, z]) => ({ y, rx: w / 2, rz: 0.01, x, z })), 4);
+}));
 
 const GEO: Record<string, () => Geo> = {
   "head.glasses.round": () => join(frames(), pair(rim(6, 0.021))),
@@ -163,14 +169,19 @@ const GEO: Record<string, () => Geo> = {
   "torso.male": () => loft(TORSO_M, 10),
   "torso.female": () => loft(TORSO_F, 10),
   "torso.pelvis": () => loft(PELVIS, 10),
-  "torso.hood": () => join(ellipsoid(0, 0.56, -0.09, 0.12, 0.06, 0.055, 7), box(0.18, 0.1, 0.02, 0, 0.15, 0.093)), // hood behind the neck, front pocket
+  "torso.hood": () => join(ellipsoid(0, 0.56, -0.09, 0.12, 0.06, 0.055, 7), box(0.18, 0.1, 0.02, 0, 0.15, 0.1)), // hood behind the neck, front pocket
   "torso.collar": () => loft([{ y: 0.53, rx: 0.09, rz: 0.075, z: -0.005 }, { y: 0.6, rx: 0.066, rz: 0.06, z: -0.005 }], 10, false, false),
   "torso.skirt": () => loft([{ y: -0.36, rx: 0.23, rz: 0.19 }, { y: -0.12, rx: 0.19, rz: 0.13 }, { y: 0.06, rx: 0.155, rz: 0.1 }], 10, false, true),
-  "torso.bag.backpack": () => join(box(0.28, 0.36, 0.12, 0, 0.3, -0.16), box(0.2, 0.12, 0.04, 0, 0.2, -0.235),
-    pair(box(0.03, 0.42, 0.016, 0.1, 0.32, 0.112))),
-  "torso.bag.messenger": () => join(box(0.3, 0.24, 0.07, -0.08, 0.0, -0.15), // bag at the left back hip, strap across to the right shoulder
-    move(box(0.04, 0.68, 0.016, 0, 0.28, 0.118), rotZ(-0.62, 0, 0.28)), move(box(0.04, 0.68, 0.016, 0, 0.28, -0.112), rotZ(-0.62, 0, 0.28))),
-  "torso.bag.tote": () => join(box(0.035, 0.3, 0.28, 0.25, 0.08, -0.05), box(0.02, 0.32, 0.02, 0.215, 0.36, 0.05), box(0.02, 0.32, 0.02, 0.215, 0.36, -0.15)),
+  "torso.bag.backpack": () => join(
+    loft([{ y: 0.08, rx: 0.11, rz: 0.045, z: -0.15 }, { y: 0.14, rx: 0.15, rz: 0.075, z: -0.17 }, { y: 0.42, rx: 0.145, rz: 0.072, z: -0.167 }, { y: 0.52, rx: 0.09, rz: 0.045, z: -0.135 }], 8),
+    loft([{ y: 0.12, rx: 0.08, rz: 0.025, z: -0.235 }, { y: 0.16, rx: 0.1, rz: 0.032, z: -0.245 }, { y: 0.27, rx: 0.085, rz: 0.025, z: -0.238 }], 8), // front pocket
+    pair(strap([[0.1, 0.14, -0.1], [0.11, 0.2, 0.108], [0.11, 0.36, 0.128], [0.11, 0.47, 0.11], [0.11, 0.55, 0.082], [0.11, 0.6, 0.0], [0.11, 0.52, -0.11]], 0.04))),
+  "torso.bag.messenger": () => join( // satchel behind the left hip, one strap to the right shoulder
+    loft([{ y: -0.1, rx: 0.12, rz: 0.04, x: -0.12, z: -0.15 }, { y: -0.06, rx: 0.14, rz: 0.055, x: -0.12, z: -0.16 }, { y: 0.14, rx: 0.14, rz: 0.055, x: -0.12, z: -0.16 }, { y: 0.17, rx: 0.12, rz: 0.04, x: -0.12, z: -0.15 }], 8),
+    strap([[-0.19, 0.04, -0.05], [-0.17, 0.08, 0.11], [-0.05, 0.25, 0.118], [0.04, 0.37, 0.13], [0.11, 0.49, 0.108], [0.14, 0.55, 0.082], [0.14, 0.6, 0.0], [0.11, 0.5, -0.108], [-0.1, 0.17, -0.13]], 0.045)),
+  "torso.bag.tote": () => join( // hangs from the right shoulder, outside the arm
+    loft([{ y: -0.08, rx: 0.036, rz: 0.12, x: 0.315 }, { y: 0.2, rx: 0.042, rz: 0.155, x: 0.318 }], 8),
+    ...[-1, 1].map((s) => strap([[0.31, 0.2, s * 0.09], [0.285, 0.46, s * 0.065], [0.215, 0.59, s * 0.04], [0.16, 0.6, 0]], 0.032))),
   "upperArm.skin": () => loft([{ y: -0.33, rx: 0.038, rz: 0.04 }, { y: -0.2, rx: 0.044, rz: 0.046 }, { y: -0.08, rx: 0.052, rz: 0.05 }, { y: 0.02, rx: 0.046, rz: 0.044 }], 8),
   "upperArm.sleeve": () => loft([{ y: -0.32, rx: 0.047, rz: 0.049 }, { y: -0.2, rx: 0.05, rz: 0.052 }, { y: -0.06, rx: 0.058, rz: 0.058 }, { y: 0.03, rx: 0.046, rz: 0.05 }], 8),
   "forearm.skin": () => join(
@@ -181,9 +192,10 @@ const GEO: Record<string, () => Geo> = {
   ),
   "forearm.sleeve": () => loft([{ y: -0.245, rx: 0.036, rz: 0.04 }, { y: -0.1, rx: 0.044, rz: 0.048 }, { y: 0.035, rx: 0.047, rz: 0.049 }], 8, true, false),
   "thigh.skin": () => loft([{ y: -0.47, rx: 0.042, rz: 0.044 }, { y: -0.3, rx: 0.06, rz: 0.062 }, { y: -0.1, rx: 0.077, rz: 0.08 }, { y: 0.07, rx: 0.075, rz: 0.075 }], 8, true, false),
-  "thigh.cloth": () => loft([{ y: -0.46, rx: 0.062, rz: 0.064 }, { y: -0.3, rx: 0.068, rz: 0.07 }, { y: -0.1, rx: 0.08, rz: 0.084 }, { y: 0.04, rx: 0.064, rz: 0.07 }], 8, true, false),
+  "thigh.cloth": () => loft([{ y: -0.46, rx: 0.072, rz: 0.074 }, { y: -0.3, rx: 0.078, rz: 0.08 }, { y: -0.1, rx: 0.089, rz: 0.092 }, { y: 0.04, rx: 0.076, rz: 0.08 }], 8, true, false),
+  "thigh.shorts": () => loft([{ y: -0.31, rx: 0.082, rz: 0.086 }, { y: -0.1, rx: 0.093, rz: 0.096 }, { y: 0.04, rx: 0.077, rz: 0.081 }], 8, true, false),
   "shin.skin": () => loft([{ y: -0.35, rx: 0.026, rz: 0.028 }, { y: -0.24, rx: 0.034, rz: 0.036 }, { y: -0.1, rx: 0.044, rz: 0.05, z: -0.008 }, { y: 0.03, rx: 0.042, rz: 0.042 }], 8, true, true),
-  "shin.cloth": () => loft([{ y: -0.34, rx: 0.056, rz: 0.058 }, { y: -0.1, rx: 0.06, rz: 0.062 }, { y: 0.04, rx: 0.062, rz: 0.064 }], 8, true, true),
+  "shin.cloth": () => loft([{ y: -0.34, rx: 0.066, rz: 0.068 }, { y: -0.1, rx: 0.07, rz: 0.072 }, { y: 0.04, rx: 0.072, rz: 0.074 }], 8, true, true),
   "foot.low": SHOE_LOW,
   "foot.high": () => join(SHOE_LOW(), loft([{ y: -0.05, rx: 0.046, rz: 0.05 }, { y: 0.07, rx: 0.042, rz: 0.046 }], 7, false, true)),
   "foot.sole": () => alongZ([{ z: FOOT_BACK - 0.005, w: 0.036, h: 0.008, cy: GROUND + 0.008 }, { z: -0.04, w: 0.048, h: 0.009, cy: GROUND + 0.008 },
@@ -209,7 +221,7 @@ const ONE: V3 = [1, 1, 1], ORIGIN: V3 = [0, 0, 0];
 /** The pieces a look wears, each once (limbs and feet are worn on both sides). */
 export function lookPieces(l: Look): Piece[] {
   const face = HERITAGES[l.heritage]!.face, build = BUILDS[l.build]!, top = TOPS[l.top]!, bottom = BOTTOMS[l.bottom]!.id, shoes = SHOES[l.shoes]!;
-  const longSleeve = l.hoodie || top.longSleeve, limb = build.limb * (l.female ? 0.93 : 1);
+  const longSleeve = top.longSleeve, limb = build.limb * (l.female ? 0.93 : 1);
   const tx = build.torso[0], tz = build.torso[1], hips: V3 = [tx * (l.female ? 1.1 : 1), 1, tz * (l.female ? 1.03 : 1)];
   const out: Piece[] = [];
   const add = (bone: Bone, key: string, slot: Slot, scale: V3 = ONE, pivot: V3 = ORIGIN) => out.push({ bone, key: `${bone}.${key}`, slot, scale, pivot });
@@ -228,7 +240,7 @@ export function lookPieces(l: Look): Piece[] {
   if (l.scarf) add("torso", "scarf", "scarf", [tx, 1, tz]);
   add("torso", l.female ? "female" : "male", "top", [tx, 1, tz]);
   add("torso", "pelvis", "bottom", hips);
-  if (l.hoodie) add("torso", "hood", "top", [tx, 1, tz]);
+  if (top.id === "hoodie") add("torso", "hood", "top", [tx, 1, tz]);
   else if (top.collar) add("torso", "collar", "top", [tx, 1, tz]);
   if (bottom === "skirt") add("torso", "skirt", "bottom", hips);
   const bag = BAGS[l.bag]!.id;
@@ -239,7 +251,7 @@ export function lookPieces(l: Look): Piece[] {
   add("forearm", "skin", "skin", thick);
   if (longSleeve) add("forearm", "sleeve", "top", thick);
   if (bottom !== "pants") add("thigh", "skin", "skin", thick);
-  if (bottom !== "skirt") add("thigh", "cloth", "bottom", bottom === "shorts" ? [limb, 0.62, limb] : thick);
+  if (bottom !== "skirt") add("thigh", bottom === "shorts" ? "shorts" : "cloth", "bottom", thick);
   add("shin", bottom === "pants" ? "cloth" : "skin", bottom === "pants" ? "bottom" : "skin", thick);
   add("foot", shoes.high ? "high" : "low", "shoe");
   add("foot", "sole", "sole");

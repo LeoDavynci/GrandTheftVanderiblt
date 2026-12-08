@@ -2,10 +2,9 @@ import { CONFIG } from "../core/config";
 
 export type RGB = readonly [number, number, number];
 
-/** Player or student look. Every field but the two booleans is an index into one of the option lists below, so a save stays tiny.
- * hoodie is an outer layer worn over the top: while it is on, the top only matters once it comes off. */
+/** Player or student look. Every field but the two booleans is an index into one of the option lists below, so a save stays tiny. */
 export interface Look {
-  female: boolean; hoodie: boolean; hair: number; cloth: number; // hair and cloth are the hair and clothing colors
+  female: boolean; hair: number; cloth: number; // hair and cloth are the hair and clothing colors
   heritage: number; skin: number; height: number; build: number; hairStyle: number;
   top: number; bottom: number; bottomColor: number; shoes: number; shoeColor: number; bag: number; bagColor: number;
   glasses: number; hat: number; hatColor: number; scarf: number; scarfColor: number; headphones: number;
@@ -62,7 +61,7 @@ export const HAIR_STYLES: readonly { id: string; label: string }[] = [
 ];
 export const TOPS: readonly { id: string; label: string; longSleeve: boolean; collar: boolean }[] = [
   { id: "tee", label: "T-shirt", longSleeve: false, collar: false }, { id: "polo", label: "Polo", longSleeve: false, collar: true },
-  { id: "longsleeve", label: "Long sleeve", longSleeve: true, collar: false }, { id: "buttonUp", label: "Button-up", longSleeve: true, collar: true },
+  { id: "longsleeve", label: "Long sleeve", longSleeve: true, collar: false }, { id: "hoodie", label: "Hoodie", longSleeve: true, collar: false },
 ];
 export const BOTTOMS: readonly { id: string; label: string }[] = [{ id: "pants", label: "Pants" }, { id: "shorts", label: "Shorts" }, { id: "skirt", label: "Skirt" }];
 export const SHOES: readonly { id: string; label: string; high: boolean; darkSole: boolean }[] = [
@@ -83,7 +82,7 @@ const SCARVES = ["None", "Scarf"], HEADPHONES = ["None", "Headphones"];
 /** Optional extras: random students mostly go without. */
 const ACCESSORIES: ReadonlySet<string> = new Set(["glasses", "hat", "scarf", "headphones"]);
 
-export type LookIndexKey = Exclude<keyof Look, "female" | "hoodie">;
+export type LookIndexKey = Exclude<keyof Look, "female">;
 /** Every index field with its menu label and option labels (and swatch colors for palettes), in menu order. */
 export const LOOK_FIELDS: readonly { key: LookIndexKey; label: string; options: readonly string[]; colors?: readonly RGB[] }[] = [
   { key: "heritage", label: "Heritage", options: HERITAGES.map((o) => o.label) },
@@ -109,14 +108,15 @@ export const LOOK_FIELDS: readonly { key: LookIndexKey; label: string; options: 
 ];
 
 /** The two on/off fields, labeled like LOOK_FIELDS: option 0 is false, option 1 true. */
-export const LOOK_TOGGLES: readonly { key: "female" | "hoodie"; label: string; options: readonly [string, string] }[] = [
-  { key: "female", label: "Body", options: ["Male", "Female"] }, { key: "hoodie", label: "Hoodie", options: ["Off", "On"] },
+export const LOOK_TOGGLES: readonly { key: "female"; label: string; options: readonly [string, string] }[] = [
+  { key: "female", label: "Body", options: ["Male", "Female"] },
 ];
 
 // The defaults keep the old model's colors: skin, dark denim pants, white shoes and a brick backpack.
+const HOODIE = 3;
 export const defaultLook = (): Look => ({
-  female: false, hoodie: true, hair: 0, cloth: 4, heritage: 0, skin: 2, height: 2, build: 1, hairStyle: 1,
-  top: 0, bottom: 0, bottomColor: 0, shoes: 0, shoeColor: 0, bag: 1, bagColor: 0,
+  female: false, hair: 0, cloth: 4, heritage: 0, skin: 2, height: 2, build: 1, hairStyle: 1,
+  top: HOODIE, bottom: 0, bottomColor: 0, shoes: 0, shoeColor: 0, bag: 1, bagColor: 0,
   glasses: 0, hat: 0, hatColor: 0, scarf: 0, scarfColor: 0, headphones: 0,
 });
 const LONG_HAIR = 3, SHORT_HAIR = 1;
@@ -125,8 +125,12 @@ const LONG_HAIR = 3, SHORT_HAIR = 1;
 export function normalizeLook(raw?: Partial<Look> | null): Look {
   const d = defaultLook(), female = typeof raw?.female === "boolean" ? raw.female : d.female;
   const idx = (v: unknown, n: number, fallback: number) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < n ? (v as number) : fallback);
-  const out: Look = { ...d, female, hoodie: typeof raw?.hoodie === "boolean" ? raw.hoodie : d.hoodie, hairStyle: female ? LONG_HAIR : SHORT_HAIR };
+  const out: Look = { ...d, female, hairStyle: female ? LONG_HAIR : SHORT_HAIR };
   for (const f of LOOK_FIELDS) out[f.key] = idx(raw?.[f.key], f.options.length, out[f.key]);
+  // saves from when the hoodie was a separate switch
+  const hoodie = (raw as { hoodie?: boolean } | null | undefined)?.hoodie;
+  if (hoodie === true) out.top = HOODIE;
+  else if (hoodie === false && out.top === HOODIE) out.top = 0;
   return out;
 }
 
@@ -153,7 +157,6 @@ export function randomLook(rng: () => number, deck = new Map<string, number[]>()
   }
   l.female = deal("female", 2) === 1;
   const odds = CONFIG.crowd.lookOdds, h = HERITAGES[l.heritage]!;
-  l.hoodie = rng() < odds.hoodie;
   if (rng() < odds.heritageTone) l.skin = h.tones[pick(h.tones.length)]!;
   if (rng() < odds.naturalHair) l.hair = h.hair[pick(h.hair.length)]!;
   if (l.female && l.height > 0 && rng() < odds.shorterWoman) l.height--;

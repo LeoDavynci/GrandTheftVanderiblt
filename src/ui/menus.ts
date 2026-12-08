@@ -71,7 +71,7 @@ export class Menus implements System {
 
   constructor(private readonly events: EventBus, private readonly save: SaveData, private readonly canvas: HTMLCanvasElement, private readonly host: MenuHost) {
     this.found = new Set(save.discovered);
-    this.look = normalizeLook(save.look);
+    this.look = { ...normalizeLook(save.look), build: defaultLook().build };
     this.root.hidden = true;
     document.body.classList.add("is-title"); // keep the HUD off until the title is dismissed, loading screen included
     host.backdrop(true);
@@ -295,17 +295,16 @@ export class Menus implements System {
       opts.forEach((t, i) => this.btn(r, t.toUpperCase(), () => onPick(i)).setAttribute("aria-pressed", String(i === cur)));
     };
     // a new body type also swaps to its usual hair length; the hair style row below still overrides it
-    for (const t of LOOK_TOGGLES) seg(t.label, t.options, Number(this.look[t.key]), (i) => apply(t.key === "female" ? { female: i === 1, hairStyle: i === 1 ? 3 : 1 } : { hoodie: i === 1 }));
+    for (const t of LOOK_TOGGLES) seg(t.label, t.options, Number(this.look[t.key]), (i) => apply({ female: i === 1, hairStyle: i === 1 ? 3 : 1 }));
     for (const f of LOOK_FIELDS) {
-      if (f.key === "heritage") continue; // not a player choice; it only varies the faces of other students
-      if (f.key === "height" || f.key === "build" || f.key === "skin") {
+      if (f.key === "heritage" || f.key === "build") continue; // not player choices; they only vary the other students
+      if (f.key === "height" || f.key === "skin") {
         const head = el("div", "u-lbl u-sect", "", body), input = el("input", f.colors ? "u-range u-tone" : "u-range", "", body);
-        const name = () => { head.textContent = `${f.label}: ${f.options[this.look[f.key]]}`.toUpperCase(); };
+        head.textContent = f.label.toUpperCase();
         input.type = "range"; input.min = "0"; input.max = String(f.options.length - 1); input.step = "1";
         input.value = String(this.look[f.key]); input.setAttribute("aria-label", f.label);
         if (f.colors) input.style.background = `linear-gradient(90deg, ${f.colors.map(css).join(", ")})`;
-        input.oninput = () => { wear({ [f.key]: Number(input.value) }); name(); }; // no rebuild, or the drag would end
-        name();
+        input.oninput = () => { wear({ [f.key]: Number(input.value) }); }; // no rebuild, or the drag would end
         continue;
       }
       if (!f.colors) { seg(f.label, f.options, this.look[f.key], (i) => apply({ [f.key]: i })); continue; }

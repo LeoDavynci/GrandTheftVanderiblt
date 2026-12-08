@@ -298,7 +298,7 @@ export const CONFIG = {
   },
   // Procedural student avatar and ride models. Angles in radians, swing is positive forward.
   avatar: {
-    strideM: 1.5, walkSwing: 0.6, runSwing: 1.0, armScale: 0.8, leanRun: 0.2, stepBob: 0.03, breathHz: 0.3, breathAmp: 0.008,
+    strideM: 1.5, armRestOut: 0.09, walkSwing: 0.6, runSwing: 1.0, armScale: 0.8, leanRun: 0.2, stepBob: 0.03, breathHz: 0.3, breathAmp: 0.008,
     yawRate: 14, turnMinSpeed: 0.3, vyRef: 6, airArm: 1.0, airArmRise: 1.2, airArmOut: 0.5, airLeg: 0.5,
     // Web poses (radians, positive forward). Swing: the arm on the anchor side reaches for the web, the other trails, legs straight together, body banks away from the anchor (tilt) more with speed.
     // Superman (after a zip, until landing): torso flat, the firing arm shoots first (shootSec) then both arms stretch ahead, legs trailing. Tumble: the landing roll, a tucked forward somersault of tumbleSec seconds.
@@ -370,8 +370,8 @@ export const CONFIG = {
     sepRadius: 0.9, sepStrength: 1.2, offsetMax: 1.4, offsetRate: 4, // separation push and its smoothing, meters and 1/s
     sidestep: { radius: 7, minSpeed: 3.5, offset: 1.6 }, // step aside when the player or a ride comes at speed
     chat: { dist: 2.2, chancePerSec: 0.25, minSec: 4, maxSec: 9, cooldownSec: 15 },
-    // Each student gets a random look (player/character.ts randomLook). Chances: hoodie on, a skin tone and natural hair color typical of the heritage, a woman one height step shorter.
-    lookOdds: { hoodie: 0.3, heritageTone: 0.85, naturalHair: 0.75, shorterWoman: 0.6 },
+    // Each student gets a random look (player/character.ts randomLook). Chances: a skin tone and natural hair color typical of the heritage, a woman one height step shorter.
+    lookOdds: { heritageTone: 0.85, naturalHair: 0.75, shorterWoman: 0.6 },
   },
   weather: {
     seed: 7, blockHours: 6, rainChance: 0.14, fogChance: 0.08, cloudyChance: 0.2, startHour: 0, // one weather roll per block of game hours
@@ -408,7 +408,7 @@ export const CONFIG = {
     staticLeafAlpha: 0.98, // reserved vertex marker above billboard radii and below the bark threshold
     proxyLeafAlpha: 0.985, // marker for the distant crown's leaf-shaped fringe
     windAmp: 0.02, windSpeed: 1.6, windStart: 0.4, windFull: 1.0, // sway as a fraction of tree height, rad/s, local height (0..1) where bending starts and peaks
-    charShadeLow: 1, charShadeHigh: 1, // baked per-part vertex shade, bottom to top of each body part
+    charShadeLow: 0.8, charShadeHigh: 1.1, // baked per-part vertex shade, bottom to top of each body part
   },
   // Hand-made circle colliders (meters). Trunk radius is a fraction of crown radius, clamped.
   colliders: { trunkFrac: 0.06, trunkMin: 0.15, trunkMax: 0.5, lampR: 0.15, benchR: 0.55, binR: 0.3, bollardR: 0.12, rackR: 0.45, personR: 0.3, personH: 1.8, benchH: 0.5 },

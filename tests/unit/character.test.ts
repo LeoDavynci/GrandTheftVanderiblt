@@ -11,13 +11,13 @@ describe("normalizeLook", () => {
     expect(normalizeLook({ hair: 1.5 }).hair).toBe(defaultLook().hair);
   });
   it("keeps valid choices", () => {
-    expect(normalizeLook({ female: true, hoodie: false, hair: HAIR_COLORS.length - 1, cloth: CLOTH_COLORS.length - 1 }))
-      .toMatchObject({ female: true, hoodie: false, hair: HAIR_COLORS.length - 1, cloth: CLOTH_COLORS.length - 1 });
+    expect(normalizeLook({ female: true, hair: HAIR_COLORS.length - 1, cloth: CLOTH_COLORS.length - 1 }))
+      .toMatchObject({ female: true, hair: HAIR_COLORS.length - 1, cloth: CLOTH_COLORS.length - 1 });
     const all = randomLook(mulberry32(3));
     expect(normalizeLook(all)).toEqual(all);
   });
   it("loads an old four field save with its old look and clamps new fields", () => {
-    const old = normalizeLook({ female: true, hoodie: false, hair: 2, cloth: 1 });
+    const old = normalizeLook({ female: true, hair: 2, cloth: 1 });
     expect(HAIR_STYLES[old.hairStyle]!.id).toBe("long");
     expect(HAIR_STYLES[normalizeLook({ female: false }).hairStyle]!.id).toBe("short");
     expect(old.height).toBe(defaultLook().height);
@@ -29,6 +29,6 @@ describe("normalizeLook", () => {
       for (const o of f.options) expect(o.length).toBeGreaterThan(0);
       if (f.colors) expect(f.colors).toHaveLength(f.options.length);
     }
-    expect(LOOK_TOGGLES.map((t) => t.key)).toEqual(["female", "hoodie"]);
+    expect(LOOK_TOGGLES.map((t) => t.key)).toEqual(["female"]);
   });
 });
