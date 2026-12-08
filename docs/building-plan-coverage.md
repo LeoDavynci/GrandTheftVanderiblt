@@ -6,10 +6,10 @@ Every one of the 1117 OSM buildings has a spec. Buildings missing a spec: 0.
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 30 |
+| Existing landmark massing | 49 |
 | Individually reviewed LiDAR drafts | 61 |
-| Automatic LiDAR fit | 741 |
-| OSM footprint fallback | 285 |
+| Automatic LiDAR fit | 730 |
+| OSM footprint fallback | 277 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -19,22 +19,22 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F10 | 65 |
 | F11 | 13 |
 | F2 | 41 |
-| F3 | 95 |
+| F3 | 94 |
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 35 |
-| F7 | 723 |
-| F8 | 9 |
-| F9 | 106 |
+| F7 | 707 |
+| F8 | 10 |
+| F9 | 122 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 80 |
+| landmark | 99 |
 | name | 225 |
 | type | 65 |
-| zone | 747 |
+| zone | 728 |
 
-Landmark recipes: 80. Buildings flagged needsPhoto: 254.
+Landmark recipes: 99. Buildings flagged needsPhoto: 252.
 
 ## Largest named footprint fallbacks
 
@@ -82,7 +82,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Central Parking Garage | way/370608818 | F6 | family default |
 | Children's Hospital at Vanderbilt | way/370044426 | F6 | family default |
 | Children's Hospital Outpatient Clinics | way/370044425 | F6 | family default |
-| Chuy's | way/575898137 | F9 | family default |
 | Cole Hall | way/207111375 | F1 | cole-hall |
 | Commons Center | way/370608816 | F2 | commons-center |
 | Cornerstone Financial Credit Union | way/544397702 | F9 | family default |
@@ -137,7 +136,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | North House | way/307017789 | F2 | peabody-dorm |
 | Office of the University Chaplain and Religious Life | way/544597159 | F11 | family default |
 | Oliver C. Carmichael College | relation/19167610 | F1 | carmichael |
-| Panera Bread | way/558056293 | F9 | family default |
 | Payne Building | way/370608831 | F2 | payne |
 | Pembroke Hall | way/543948931 | F9 | family default |
 | Police Building | way/773568511 | F9 | family default |

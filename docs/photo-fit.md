@@ -35,6 +35,20 @@ The footprint was then refit to the building floor plans (basement to level 4): 
 
 Four rounds, rubric-only score 77 of 100 (74 to 77 in the last round), below the 90 bar. Facade tiles per zone (triple-window wings, one big arch per bay on the ground storey, small-window tower), a tower on limestone piers with a passage and glass door, stone arch hoods, storefront atrium doors, three storeys, a patio ramp and tables are modelled. Plan, tower height in meters, the atrium entrances and the patio ramp placement could not be judged: they need a Google 3D top-down or 60 degree oblique, a NE oblique of the tower top, ground photos of each entrance, and a person for scale. See the [fit report](fit-reports/featheringill-hall.md).
 
+## Off-campus blocks (21st Ave and West End)
+
+Per-block specs live in `shared/offcampus/`, keyed by OSM id. Three rounds each, rubric-only, pass mark 90. Reports are in `docs/fit-reports/`.
+
+| Block | Score | Biggest open mismatch |
+|---|---|---|
+| Hillsboro Village shop row | 93 | streaked shadows on the Greenery white front |
+| Belcourt Theatre | 91 | flat roof where the real one steps |
+| Pancake Pantry | 89 | window panes and parapet panels |
+| 21st Ave strip by campus | 86 | Taco Co front detail, Subway brick front |
+| West End strip | 77 | Baked Bear stair, Losers stair direction |
+
+Rear sides and plans from above are mostly unjudged: Google Earth often would not render.
+
 ## Lidar massing pipeline (free, all buildings)
 
 Fresh clones include the [campus data](campus-data.md) for regenerating specs, rerunning the roof fitter, and rendering comparison views. Start at step 2 to reuse the supplied roof grids.
