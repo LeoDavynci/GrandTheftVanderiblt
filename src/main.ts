@@ -211,7 +211,10 @@ async function prepareWorld(): Promise<void> {
     return !terrain || terrain.available.has(chunkKey(cx, cz));
   }));
   colliders.addDynamic(traffic.colliderSource);
-  game.add(new Rides(scene, input, walker, SPAWN, (x, z) => terrainSurfaceAt(groundAt, x, z), props?.racks, traffic));
+  game.add(new Rides(scene, input, walker, SPAWN, (x, z) => terrainSurfaceAt(groundAt, x, z), props?.racks, traffic, (x, z, y) => {
+    const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);
+    return q.x === x && q.z === z;
+  }, game.events));
   task("crowd", "done");
   for (const system of [lamps?.system, props, trees, grass, ambient]) if (system) game.add(system);
   progress(2);

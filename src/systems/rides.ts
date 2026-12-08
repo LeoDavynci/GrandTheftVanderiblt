@@ -1,6 +1,7 @@
 import { Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
+import type { EventBus } from "../core/events";
 import type { Input } from "../core/input";
 import { merge, paint, vertexColorMaterial } from "../player/avatar";
 import { wheelSpin } from "../player/avatarAnim";
@@ -25,9 +26,12 @@ export class Rides implements System {
   private current: Ride | null = null;
   private mine: Ride;
   private car: Car | null = null;
+  private holding: Car | null = null;
+  private heldFor = 0;
   private sources = new Map<Kind, { frame: Mesh; wheel: Mesh }>();
 
-  constructor(scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number, racks: readonly Rack[] = [], private traffic: Traffic | null = null) {
+  constructor(scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number, racks: readonly Rack[] = [], private traffic: Traffic | null = null,
+    free: (x: number, z: number, y: number) => boolean = () => true, private events: EventBus | null = null) {
     const mat = vertexColorMaterial(scene, "rides");
     for (const r of R.racks) {
       const x = origin.x + r.dx, z = origin.z + r.dz;
@@ -36,8 +40,12 @@ export class Rides implements System {
     for (const r of this.rides) this.place(r, 0);
     racks.forEach((rack, i) => { // one ride beside each rack, alternating kinds
       const kind: Kind = i % 2 ? "scooter" : "bike";
-      const x = rack.x + Math.cos(rack.yaw) * R.rackOffset, z = rack.z - Math.sin(rack.yaw) * R.rackOffset;
-      const ride = { ...this.build(scene, kind, mat), kind, spin: 0, x, z, y: heightAt(x, z) };
+      const spot = [R.rackOffset, -R.rackOffset]
+        .map((d) => ({ x: rack.x + Math.cos(rack.yaw) * d, z: rack.z - Math.sin(rack.yaw) * d }))
+        .find((q) => free(q.x, q.z, heightAt(q.x, q.z)));
+      if (!spot) return; // a tree or wall on both sides
+      const { x, z } = spot;
+      const ride = { ...this.build(scene, kind, mat), kind, spin: 0, x, z, y: rack.y ?? heightAt(x, z) };
       this.place(ride, rack.yaw);
       this.rides.push(ride);
     });
@@ -110,8 +118,29 @@ export class Rides implements System {
     r.root.rotation.y = yaw;
   }
 
-  update(): void {
+  private hijack(car: Car): void {
     const w = this.walker;
+    this.car = car;
+    this.traffic!.take(car);
+    w.placeAt(car.x, car.y, car.z, car.yaw);
+    w.mount(CONFIG.car);
+  }
+
+  /** A car with a driver takes a held E; the ring shows progress. */
+  private holdE(dt: number): void {
+    const car = this.holding, p = this.walker.pose;
+    if (!car) return;
+    const keep = this.input.held("KeyE") && this.walker.enabled && Math.hypot(car.x - p.x, car.z - p.z) < T.enterRange;
+    this.heldFor = keep ? this.heldFor + dt : 0;
+    const t = this.heldFor / T.hijackHoldSec;
+    if (!keep || t >= 1) { this.holding = null; this.heldFor = 0; }
+    this.events?.emit("hijackProgress", { t: keep && t < 1 ? t : 0 });
+    if (keep && t >= 1) this.hijack(car);
+  }
+
+  update(dt: number): void {
+    const w = this.walker;
+    this.holdE(dt);
     if (this.car) this.traffic!.drive(this.car, w.pose);
     if (this.current) {
       const p = w.pose, c = this.current;
@@ -154,11 +183,7 @@ export class Rides implements System {
       return;
     }
     const car = this.traffic?.nearest(p.x, p.z, T.enterRange);
-    if (car) {
-      this.car = car;
-      this.traffic!.take(car);
-      w.placeAt(car.x, car.y, car.z, car.yaw);
-      w.mount(CONFIG.car);
-    }
+    if (car?.spot) this.holding = car; // someone is driving it
+    else if (car) this.hijack(car);
   }
 }

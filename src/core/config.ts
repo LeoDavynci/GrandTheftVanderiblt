@@ -320,7 +320,7 @@ export const CONFIG = {
     yellow: [0.9, 0.72, 0.15] as const, white: [0.9, 0.9, 0.88] as const,
     zebra: { bar: 0.5, pitch: 1, depth: 3, margin: 0.8 },
     cross: { minRoad: 5, maxCos: 0.6, tol: 1, dedupe: 5 }, // maxCos: reject footways that run along the road
-    road: { edgeInset: 0.5, edgeMul: 0.8, wornHalf: 0, wornMul: 1, step: 6, tint: 0.03 },
+    road: { edgeInset: 0.5, edgeMul: 0.8, wornHalf: 0, wornMul: 1, step: 3, maxGap: 2, tint: 0.03 },
     sidewalk: { edgeInset: 0.12, edgeMul: 0.92, joint: 0, jointHalf: 0.03, jointMul: 0.72, tint: 0.015 },
     steps: { joint: 0.32, jointHalf: 0.03, jointMul: 0.6 }, // treads as dark nosing lines, not real risers
   },
@@ -429,7 +429,7 @@ export const CONFIG = {
   scooter: { maxSpeed: 8, accel: 5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
   bike: { maxSpeed: 10, accel: 3.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
   // Parked rides, meters east and north of the spawn point. Press E nearby to mount, E again to hop off.
-  rides: { mountRange: 2, callDistance: 1.6, dismountSide: 1.2, rackOffset: 0.8, kissamEvery: 3, racks: [
+  rides: { mountRange: 2, callDistance: 1.6, dismountSide: 1.2, rackOffset: 0.8, clearR: 0.3, kissamEvery: 3, racks: [
     { kind: "scooter", dx: 6, dz: 0 }, { kind: "scooter", dx: 7.2, dz: 0 }, { kind: "scooter", dx: 8.4, dz: 0 },
     { kind: "bike", dx: -6, dz: 0 }, { kind: "bike", dx: -7.2, dz: 0 }, { kind: "bike", dx: -8.4, dz: 0 },
   ] as ReadonlyArray<{ kind: "scooter" | "bike"; dx: number; dz: number }> },
@@ -439,7 +439,7 @@ export const CONFIG = {
   traffic: {
     count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, warmSec: 2, spawnAttempts: 40, gap: 12,
     speed: 7, accel: 3, brake: 12, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6,
-    enterRange: 3, exitSide: 2.1, axle: 1.35, colliderR: 1, colliderH: 1.5, fleeSec: 4, fleeSpeed: 4.5,
+    enterRange: 3, hijackHoldSec: 0.6, exitSide: 2.1, axle: 1.35, colliderR: 1, colliderH: 1.5, fleeSec: 4, fleeSpeed: 4.5,
     colors: [[0.72, 0.1, 0.1], [0.12, 0.25, 0.6], [0.88, 0.88, 0.86], [0.1, 0.1, 0.12], [0.9, 0.68, 0.1]] as const,
   },
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25 },

@@ -166,7 +166,7 @@ function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx:
     if (p.kind === "road") {
       const R = S.road;
       roads.push({ points: p.points, width: p.width });
-      done = strip(p, y, { ...base, step: R.step, tint: R.tint, cols: crossSection(p.width, R.edgeInset, R.edgeMul, p.width >= S.marks.centerMinWidth ? R.wornHalf : 0, R.wornMul) });
+      done = strip(p, y, { ...base, step: R.step, tint: R.tint, cols: crossSection(p.width, R.edgeInset, R.edgeMul, p.width >= S.marks.centerMinWidth ? R.wornHalf : 0, R.wornMul, R.maxGap) });
     } else if (p.kind === "sidewalk") {
       const W = S.sidewalk;
       foot.push(p.points);

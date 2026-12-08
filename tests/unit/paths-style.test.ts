@@ -85,6 +85,10 @@ describe("strips", () => {
     expect(c[c.length - 1]!.t).toBe(1);
     expect(c.length).toBe(7);
   });
+  it("crossSection splits wide strips so they follow the ground", () => {
+    const c = crossSection(16, 0.5, 0.8, 0, 1, 2);
+    for (let i = 1; i < c.length; i++) expect((c[i]!.t - c[i - 1]!.t) * 8).toBeLessThanOrEqual(2 + 1e-9);
+  });
   it("densify adds joint rings with dark centers", () => {
     const d = densify([[0, 0], [0, 10]], { step: 0, joint: 2, jointHalf: 0.03, jointMul: 0.7 });
     expect(d.pts.length).toBe(2 + 4 * 3);

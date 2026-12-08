@@ -629,6 +629,7 @@ export class Walker implements System {
 
   mount(spec: RideSpec): void {
     this.ride = spec;
+    // shortcut: a car collides as one circle narrower than it is long, so the nose can clip walls. Use two circles if it shows.
     this.body.ellipsoid.x = this.body.ellipsoid.z = spec.radius ?? S.radius;
     this.endFun();
     this.rideV = Math.hypot(this.vx, this.vz) > 0 ? Math.min(Math.hypot(this.vx, this.vz), spec.maxSpeed) : 0;
