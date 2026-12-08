@@ -69,15 +69,20 @@ const KAPPA_SIGMA: Override = house(60.2, {
     { u: [-320, -314.2], w: [117.5, 123.4], eave: 7.8, roof: "gable", ridge: 2.2, ridgeAlong: "w", roofColor: "slate" },
     { u: [-320, -314.6], w: [123.4, 127.4], eave: 9.0, roof: "flat", roofColor: "slate" },
     { u: [-314.2, -307.6], w: [117.5, 124.6], eave: 3.6, roof: "flat", roofColor: "slate", floors: 1 },
-    { u: [-314.2, -307.6], w: [117.5, 122.6], y0: 3.6, eave: 3.6, roof: "gable", ridge: 1.6, ridgeAlong: "w", roofColor: "slate", solidWall: "white", gableTone: "white", floors: 1 },
+    { u: [-314.2, -307.6], w: [117.5, 124.6], y0: 3.6, eave: 7.0, roof: "gable", ridge: 1.4, ridgeAlong: "w", roofColor: "slate", solidWall: "white", gableTone: "white", floors: 1 },
   ],
   slabs: [
     { u: [-320.1, -314.5], w: [123.3, 127.5], y0: 8.0, h: 0.9, tone: "glass" }, // tower clerestory
     { u: [-320.25, -314.35], w: [123.15, 127.65], y0: 8.9, h: 0.35, tone: "white" }, // tower cornice
     { u: [-314.2, -307.6], w: [124.6, 124.75], y0: 3.3, h: 0.35, tone: "white" }, // loggia cornice
-    { u: [-312.5, -303.5], w: [124.8, 133], h: 0.9, tone: "brick", cap: true }, // brick-walled patio (approximate)
+    // brick-walled patio in front of the loggia (approximate, from Street View)
+    { u: [-312.5, -303.5], w: [132.7, 133], h: 0.9, tone: "brick", cap: true },
+    { u: [-303.8, -303.5], w: [124.8, 133], h: 0.9, tone: "brick", cap: true },
   ],
-  featureWindows: [{ u: -310.9, w: 122.62, y: 5.6, width: 0.8, height: 0.8, axis: "w", round: true }],
+  featureWindows: [
+    { u: -310.9, w: 124.62, y: 7.3, width: 0.7, height: 0.7, axis: "w", round: true },
+    ...[-312.6, -309.2].map((u) => ({ u, w: 124.62, y: 4.4, width: 1.0, height: 1.6, axis: "w" as const })),
+  ],
   doors: [
     { u: -317.1, w: 127.4, y: 0, width: 1.0, height: 2.3, axis: "w", glazed: true },
     ...[-312.6, -309.2].map((u): FittedDoor => ({ u, w: 124.6, y: 0, width: 2.4, height: 2.9, axis: "w", arch: 1.2, glazed: true })), // loggia arches
