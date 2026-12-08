@@ -27,7 +27,9 @@ interface WebHit { pt: Vector3; nx: number; nz: number; floor: boolean; wall?: b
 export class Walker implements System {
   readonly body: Mesh;
   readonly camera: UniversalCamera;
-  private yaw = 0;
+  private yaw = 0; // where the camera looks
+  private heading = 0; // where the ride points
+  private lookIdle = 0; // seconds since the mouse moved
   private pitch = -10 * DEG; // negative looks down
   private vx = 0;
   private vz = 0;
@@ -189,6 +191,7 @@ export class Walker implements System {
     this.zoomTarget = Math.min(C.zoom.max, Math.max(C.zoom.min, this.zoomTarget * Math.exp(this.input.scroll() * C.zoom.speed))); // wheel sets where the third person camera wants to be
     this.camZoom += (this.zoomTarget - this.camZoom) * (1 - Math.exp(-C.zoom.smooth * dt)); // and it eases there
     this.yaw += dx * C.sensitivity * this.sensitivityScale;
+    this.lookIdle = dx || dy ? 0 : this.lookIdle + dt;
     this.pitch = Math.min(Math.max(this.pitch - dy * C.sensitivity * this.sensitivityScale, C.pitchMinDeg * DEG), C.pitchMaxDeg * DEG);
 
     if (this.flying) this.updateFlight(dt);
@@ -220,7 +223,7 @@ export class Walker implements System {
     this.wasGrounded = this.grounded;
     this.rollT = tick(this.rollT, dt);
     // Face the heading while riding, hanging and climbing; otherwise face where we are moving.
-    if (this.mode !== "walk" || this.ride) this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
+    if (this.mode !== "walk" || this.ride) this.avatarYaw = smoothYaw(this.avatarYaw, this.ride ? this.heading : this.yaw, dt);
     else if (hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
     if (this.swinging) { // the arm is fixed when the web fires; only the lean follows which side of us the anchor is on, with a dead zone so it does not flicker
       const side = (this.swingHit.x - this.body.position.x) * Math.cos(this.yaw) - (this.swingHit.z - this.body.position.z) * Math.sin(this.yaw);
@@ -605,7 +608,7 @@ export class Walker implements System {
   /** Arrive on a door threshold facing into the new space. */
   placeAt(x: number, y: number, z: number, yaw: number): void {
     this.rescue(x, y, z);
-    this.yaw = this.avatarYaw = yaw;
+    this.yaw = this.heading = this.avatarYaw = yaw;
     this.pitch = -10 * DEG;
     this.coyote = this.buffer = this.slideT = 0;
     this.grounded = false;
@@ -629,6 +632,7 @@ export class Walker implements System {
 
   mount(spec: RideSpec): void {
     this.ride = spec;
+    this.heading = this.yaw;
     // shortcut: a car collides as one circle narrower than it is long, so the nose can clip walls. Use two circles if it shows.
     this.body.ellipsoid.x = this.body.ellipsoid.z = spec.radius ?? S.radius;
     this.endFun();
@@ -641,8 +645,8 @@ export class Walker implements System {
   dismount(): void {
     this.ride = null;
     this.body.ellipsoid.x = this.body.ellipsoid.z = S.radius;
-    this.vx = Math.sin(this.yaw) * this.rideV;
-    this.vz = Math.cos(this.yaw) * this.rideV;
+    this.vx = Math.sin(this.heading) * this.rideV;
+    this.vz = Math.cos(this.heading) * this.rideV;
   }
 
   /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, and a counter that ticks each time a web is fired. */
@@ -652,7 +656,7 @@ export class Walker implements System {
 
   /** Feet position and heading, for the ride mesh to follow. */
   get pose(): { x: number; y: number; z: number; yaw: number } {
-    return { x: this.body.position.x, y: this.feetY(), z: this.body.position.z, yaw: this.yaw };
+    return { x: this.body.position.x, y: this.feetY(), z: this.body.position.z, yaw: this.ride ? this.heading : this.yaw };
   }
 
   private updateRide(dt: number): void {
@@ -660,10 +664,13 @@ export class Walker implements System {
     if (!r) return;
     this.coyote = this.grounded ? M.coyoteSec : tick(this.coyote, dt);
     this.buffer = i.held("Space") ? M.jumpBufferSec : tick(this.buffer, dt); // hold Space to keep hopping
-    this.yaw += rideTurn(this.rideV, +i.held("KeyD") - +i.held("KeyA"), r, dt);
+    const turned = rideTurn(this.rideV, +i.held("KeyD") - +i.held("KeyA"), r, dt);
+    this.heading += turned;
+    this.yaw += turned; // the view turns with the ride, and the mouse looks around from there
+    if (this.lookIdle > C.recenterSec && this.rideV > 1) this.yaw += Math.atan2(Math.sin(this.heading - this.yaw), Math.cos(this.heading - this.yaw)) * (1 - Math.exp(-C.recenterRate * dt));
     this.rideV = rideSpeed(this.rideV, +i.held("KeyW") - +i.held("KeyS"), r, dt);
-    this.vx = Math.sin(this.yaw) * this.rideV;
-    this.vz = Math.cos(this.yaw) * this.rideV;
+    this.vx = Math.sin(this.heading) * this.rideV;
+    this.vz = Math.cos(this.heading) * this.rideV;
     if (r.hopHeight > 0 && canJump(this.buffer, this.coyote)) {
       this.vy = jumpSpeed(r.hopHeight, S.gravity);
       this.buffer = 0;

@@ -23,8 +23,7 @@ export class Rides implements System {
   private current: Ride | null = null;
   private mine: Ride;
   private car: Car | null = null;
-  private holding: Car | null = null;
-  private heldFor = 0;
+  private prompted = "";
   private sources = new Map<Kind, { frame: Mesh; wheel: Mesh }>();
 
   constructor(scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number, racks: readonly Rack[] = [], private traffic: Traffic | null = null,
@@ -89,21 +88,28 @@ export class Rides implements System {
     w.mount(CONFIG.car);
   }
 
-  /** A car with a driver takes a held E; the ring shows progress. */
-  private holdE(dt: number): void {
-    const car = this.holding, p = this.walker.pose;
-    if (!car) return;
-    const keep = this.input.held("KeyE") && this.walker.enabled && Math.hypot(car.x - p.x, car.z - p.z) < T.enterRange;
-    this.heldFor = keep ? this.heldFor + dt : 0;
-    const t = this.heldFor / T.hijackHoldSec;
-    if (!keep || t >= 1) { this.holding = null; this.heldFor = 0; }
-    this.events?.emit("hijackProgress", { t: keep && t < 1 ? t : 0 });
-    if (keep && t >= 1) this.hijack(car);
+  /** What E would do right now, shown like the door prompt. */
+  private offer(): string {
+    const w = this.walker, p = w.pose;
+    if (this.car || this.current || w.indoors || w.flying || !w.enabled) return "";
+    const ride = this.nearestRide(p);
+    if (ride) return `Ride ${ride.kind}`;
+    const car = this.traffic?.nearest(p.x, p.z, T.enterRange);
+    return car ? (car.spot ? "Hijack car" : "Drive car") : "";
   }
 
-  update(dt: number): void {
-    const w = this.walker;
-    this.holdE(dt);
+  private nearestRide(p: { x: number; z: number }): Ride | null {
+    let best: Ride | null = null; let bestD: number = R.mountRange;
+    for (const r of this.rides) {
+      const d = Math.hypot(r.x - p.x, r.z - p.z);
+      if (d < bestD && r.root.isEnabled()) { best = r; bestD = d; }
+    }
+    return best;
+  }
+
+  update(): void {
+    const w = this.walker, text = this.offer();
+    if (text !== this.prompted) this.events?.emit("ridePrompt", { text: (this.prompted = text) });
     if (this.car) this.traffic!.drive(this.car, w.pose);
     if (this.current) {
       const p = w.pose, c = this.current;
@@ -133,11 +139,7 @@ export class Rides implements System {
       return;
     }
     const p = w.pose;
-    let best: Ride | null = null; let bestD: number = R.mountRange;
-    for (const r of this.rides) {
-      const d = Math.hypot(r.x - p.x, r.z - p.z);
-      if (d < bestD) { best = r; bestD = d; }
-    }
+    const best = this.nearestRide(p);
     if (best) {
       this.current = best;
       best.x = p.x; // so the first frame of riding does not spin the wheels by the walk to the ride
@@ -146,7 +148,6 @@ export class Rides implements System {
       return;
     }
     const car = this.traffic?.nearest(p.x, p.z, T.enterRange);
-    if (car?.spot) this.holding = car; // someone is driving it
-    else if (car) this.hijack(car);
+    if (car) this.hijack(car);
   }
 }

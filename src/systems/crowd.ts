@@ -7,6 +7,7 @@ import { advancePhase, avatarPose, smoothYaw } from "../player/avatarAnim";
 import {
   findChatPairs, separationPush, sidestepTarget,
 } from "../props/crowdMath";
+import { advance, lanePose, type RoadNet, type Spot } from "../props/roadMath";
 import { mulberry32 } from "../props/ambientMath";
 
 const K = CONFIG.crowd;
@@ -40,7 +41,7 @@ function buildOutfit(scene: Scene, look: (typeof K.looks)[number], wearers: numb
 interface Student {
   live: boolean; heading: number; roam: number; speed: number; yaw: number; phase: number;
   x: number; z: number; offX: number; offZ: number; scale: number;
-  chat: number; partner: number; cool: number; moving: number; // chat seconds left, partner index, cooldown, gait speed
+  spot: Spot | null; chat: number; partner: number; cool: number; moving: number; // chat seconds left, partner index, cooldown, gait speed
 }
 
 // About 60 students roaming outdoor terrain near the player, drawn with the player model: 7 draw calls per outfit.
@@ -55,6 +56,7 @@ export class Crowd implements System {
   private freeFlags: boolean[] = new Array<boolean>(K.count).fill(false);
   private outfits: Outfit[];
   private time = 0;
+  private starts: Spot[] = [];
   private prev: { x: number; z: number } | null = null;
   private vel = { x: 0, z: 0 };
 
@@ -63,9 +65,12 @@ export class Crowd implements System {
     private colliders: Colliders, private terrainAt: (x: number, z: number) => boolean,
     private blocked: (x: number, z: number, y: number) => boolean,
     private fittedFloorAt: HeightAt = () => -Infinity,
+    private walks: RoadNet | null = null, // sidewalks to follow; without them students roam
+    private mayCross: (from: { x: number; z: number }, to: { x: number; z: number }) => boolean = () => true,
   ) {
+    walks?.lines.forEach((l, road) => { for (let s = 3; s < l.length; s += 6) this.starts.push({ road, s, dir: 1 }); });
     this.st = Array.from({ length: K.count }, () => ({
-      live: false, heading: 0, roam: 0, speed: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0,
+      live: false, heading: 0, roam: 0, speed: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
     }));
     this.outfits = K.looks.map((look) => buildOutfit(scene, look, Math.ceil(K.count / K.looks.length)));
   }
@@ -90,13 +95,21 @@ export class Crowd implements System {
     for (let tries = 0; tries < K.spawnAttempts; tries++) {
       const angle = this.rng() * 2 * Math.PI;
       const radius = K.spawnMin + this.rng() * (K.range - K.spawnMin);
-      const x = p.x + Math.sin(angle) * radius, z = p.z + Math.cos(angle) * radius;
+      let x = p.x + Math.sin(angle) * radius, z = p.z + Math.cos(angle) * radius, spot: Spot | null = null;
+      if (this.walks) {
+        const start = this.starts[Math.floor(this.rng() * this.starts.length)];
+        if (!start) return;
+        spot = { ...start, dir: this.rng() < 0.5 ? 1 : -1 };
+        const q = lanePose(this.walks, spot), d = Math.hypot(q.x - p.x, q.z - p.z);
+        if (d < K.spawnMin || d > K.range) continue;
+        x = q.x; z = q.z;
+      }
       if (!this.walkable(x, z, this.floorAt(x, z))) continue;
       const student = this.st[i]!;
       this.turn(student);
       Object.assign(student, {
         live: true, speed: K.speedMin + this.rng() * (K.speedMax - K.speedMin), yaw: student.heading, phase: this.rng() * 2 * Math.PI,
-        x, z, offX: 0, offZ: 0, scale: 1 + (this.rng() * 2 - 1) * K.heightVar, chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
+        x, z, spot, offX: 0, offZ: 0, scale: 1 + (this.rng() * 2 - 1) * K.heightVar, chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
       });
       return;
     }
@@ -174,7 +187,14 @@ export class Crowd implements System {
       if (s.chat <= 0) this.endChat(i);
     } else {
       s.roam -= dt;
-      if (s.roam <= 0) this.turn(s);
+      let hold = false;
+      if (this.walks && s.spot) { // head for the next point on the sidewalk, waiting at the curb for the light
+        let q = lanePose(this.walks, s.spot);
+        if (Math.hypot(q.x - s.x, q.z - s.z) < 0.8) { s.spot = advance(this.walks, s.spot, 1.2, this.rng); q = lanePose(this.walks, s.spot); }
+        s.heading = Math.atan2(q.x - s.x, q.z - s.z);
+        hold = !this.mayCross(s, q);
+      } else if (s.roam <= 0) this.turn(s);
+      if (!hold) {
       const distance = s.speed * dt;
       const x = s.x + Math.sin(s.heading) * distance, z = s.z + Math.cos(s.heading) * distance;
       const y = this.floorAt(x, z);
@@ -183,8 +203,11 @@ export class Crowd implements System {
         y0 = y;
         s.yaw = smoothYaw(s.yaw, s.heading, dt);
         moving = s.speed;
+      } else if (s.spot) {
+        s.spot = { ...s.spot, dir: s.spot.dir > 0 ? -1 : 1 }; // something in the way: go back
       } else {
         this.turn(s);
+      }
       }
     }
     // Keep the separation and sidestep offsets on walkable terrain.

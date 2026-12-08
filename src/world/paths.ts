@@ -1,3 +1,4 @@
+import { offRoad, roadTest } from "../props/roadSurface";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { brickWalkTexture, speckleTexture } from "./groundTextures";
 import { areaMesh, featherMesh, type GroundArea } from "./groundCover";
@@ -126,7 +127,7 @@ function indexByChunk(data: PathJson[]): Map<string, Item[]> {
 
 // One mesh per chunk with per-vertex colors, plus a brick mesh where present. Curbs run along road edges.
 // shortcut: flat y offsets, curbs are raised flat strips with no vertical face; heightAt drapes on terrain.
-function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx: number, cz: number, mat: StandardMaterial, brickMat: StandardMaterial, heightAt?: HeightAt): Mesh[] {
+function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx: number, cz: number, mat: StandardMaterial, brickMat: StandardMaterial, onRoad: ReturnType<typeof roadTest>, heightAt?: HeightAt): Mesh[] {
   const d: MeshData = { positions: [], indices: [] };
   const brick: MeshData = { positions: [], indices: [] };
   const colors: number[] = [];
@@ -169,19 +170,24 @@ function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx:
       done = strip(p, y, { ...base, step: R.step, tint: R.tint, cols: crossSection(p.width, R.edgeInset, R.edgeMul, p.width >= S.marks.centerMinWidth ? R.wornHalf : 0, R.wornMul, R.maxGap) });
     } else if (p.kind === "sidewalk") {
       const W = S.sidewalk;
-      foot.push(p.points);
-      if (p.brick) {
-        appendMesh(brick, ribbonMesh(r, y, heightAt));
-        done = true;
-      } else done = strip(p, y, { ...base, joint: W.joint, jointHalf: W.jointHalf, jointMul: W.jointMul, tint: W.tint, cols: crossSection(p.width, W.edgeInset, W.edgeMul) });
+      foot.push(p.points); // zebras come from the whole line; the pavement stops at the road edge
+      for (const points of offRoad(p.points, (x, z) => onRoad(x, z))) {
+        const part = bufferPolyline(points, p.width, C.maxMitre);
+        if (!part) continue;
+        if (p.brick) appendMesh(brick, ribbonMesh(part, y, heightAt));
+        else if (!strip({ ...p, points }, y, { ...base, joint: W.joint, jointHalf: W.jointHalf, jointMul: W.jointMul, tint: W.tint, cols: crossSection(p.width, W.edgeInset, W.edgeMul) })) add(p.kind, ribbonMesh(part, y, heightAt));
+      }
+      continue;
     } else if (p.kind === "steps") {
       const T = S.steps;
       done = strip(p, y, { ...base, joint: T.joint, jointHalf: T.jointHalf, jointMul: T.jointMul, cols: [{ t: -1, mul: 1 }, { t: 1, mul: 1 }] });
     }
     if (!done) add(p.kind, ribbonMesh(r, y, heightAt));
     if (p.kind === "road") for (const edge of [r.left, r.right]) {
-      const c = bufferPolyline(edge, C.curbWidth, C.maxMitre);
-      if (c) add("curb", ribbonMesh(c, C.heights.curb, heightAt));
+      for (const run of offRoad(edge, (x, z) => onRoad(x, z, -0.3))) { // no curb across a junction or crosswalk
+        const c = bufferPolyline(run, C.curbWidth, C.maxMitre);
+        if (c) add("curb", ribbonMesh(c, C.heights.curb, heightAt));
+      }
     }
   }
   // Markings and crosswalks (flat quads above the road layer, same mesh).
@@ -223,13 +229,16 @@ function pathMesh(scene: Scene, name: string, d: MeshData, mat: StandardMaterial
 
 export async function loadPathChunks(scene: Scene, heightAt?: HeightAt): Promise<ChunkLayer | null> {
   let byChunk: Map<string, Item[]>;
+  let onRoad: ReturnType<typeof roadTest>;
   try {
     const res = await fetch("/world/paths.json");
     if (!res.ok) throw new Error(String(res.status));
     const paths = (await res.json()) as PathJson[];
     // The bridge supplies its own elevated deck and does not create a street-level crosswalk.
     const visible = heightAt ? paths.filter(path => !isPeabodyBridgeWay(path.id)) : paths;
-    byChunk = indexByChunk(visible.flatMap(fittedTerracePaths));
+    const fitted = visible.flatMap(fittedTerracePaths);
+    onRoad = roadTest(fitted.filter((q) => q.kind === "road" && !q.area), S.cross.minRoad);
+    byChunk = indexByChunk(fitted);
   } catch (e) {
     console.warn("paths.json missing, run npx tsx tools/build/paths.ts", e); // missing data must never blank the screen
     return null;
@@ -265,7 +274,7 @@ export async function loadPathChunks(scene: Scene, heightAt?: HeightAt): Promise
     load: (cx, cz) => {
       const k = chunkKey(cx, cz), items = byChunk.get(k) ?? [], areas = ground.get(k) ?? [];
       if ((!items.length && !areas.length) || meshes.has(k)) return;
-      meshes.set(k, buildChunkMeshes(scene, items, areas, cx, cz, mat, brickMat, heightAt));
+      meshes.set(k, buildChunkMeshes(scene, items, areas, cx, cz, mat, brickMat, onRoad, heightAt));
     },
     unload: (cx, cz) => {
       const k = chunkKey(cx, cz);

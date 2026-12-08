@@ -4,18 +4,20 @@ import type { System } from "../core/game";
 import { Avatar } from "../player/avatar";
 import { buildCarMesh } from "../world/vehicleMeshes";
 import { avatarPose } from "../player/avatarAnim";
+import { type Junction, lightFor, stopLine } from "../props/junctions";
 import { mulberry32 } from "../props/ambientMath";
 import type { Circle } from "../props/colliders";
 import { advance, buildRoadNet, inPath, lanePose, type Road, type RoadNet, type Spot } from "../props/roadMath";
 
 const T = CONFIG.traffic;
+const J = CONFIG.junctions;
 type HeightAt = (x: number, z: number) => number;
 type Visit = (source: (c: Circle) => void) => void;
 
 export interface Car {
   mesh: InstancedMesh; x: number; y: number; z: number; yaw: number;
   spot: Spot | null; // null: parked or driven by the player
-  driven: boolean; speed: number; stopped: number; offX: number; offZ: number;
+  driven: boolean; waited: number; passed: Junction | null; speed: number; stopped: number; offX: number; offZ: number;
 }
 
 // Cars cruising the wider roads near the player. Rides hijacks them. One draw call per paint color.
@@ -32,6 +34,7 @@ export class Traffic implements System {
   constructor(
     scene: Scene, roads: readonly Road[], private heightAt: HeightAt, private player: () => { x: number; z: number },
     private people: Visit, private loaded: (x: number, z: number) => boolean = () => true,
+    private junctions: readonly Junction[] = [], private clock: () => number = () => 0,
   ) {
     this.net = buildRoadNet(roads.filter((r) => r.width >= T.minRoadWidth && r.points.length > 1));
     this.net.lines.forEach((l, road) => { for (let s = T.spotSpacing / 2; s < l.length; s += T.spotSpacing) this.spots.push({ road, s, dir: this.rng() < 0.5 ? 1 : -1 }); });
@@ -40,7 +43,7 @@ export class Traffic implements System {
       const mesh = sources[i % sources.length]!.createInstance("trafficCar");
       mesh.isPickable = false;
       mesh.setEnabled(false);
-      this.cars.push({ mesh, x: 0, y: 0, z: 0, yaw: 0, spot: null, driven: false, speed: 0, stopped: 0, offX: 0, offZ: 0 });
+      this.cars.push({ mesh, x: 0, y: 0, z: 0, yaw: 0, spot: null, driven: false, waited: 0, passed: null, speed: 0, stopped: 0, offX: 0, offZ: 0 });
     }
     this.driver = new Avatar(scene); // the ejected driver, one is enough
     this.driver.setVisible(false);
@@ -106,7 +109,7 @@ export class Traffic implements System {
       const q = lanePose(this.net, spot), d = Math.hypot(q.x - p.x, q.z - p.z);
       const first = this.time < T.warmSec ? 0.4 : 1; // the opening fill may be closer than later respawns
       if (d < T.spawnMin * first || d > T.range || !this.loaded(q.x, q.z) || this.nearest(q.x, q.z, T.gap)) continue;
-      Object.assign(car, { spot: { ...spot }, x: q.x, z: q.z, yaw: q.yaw, y: this.heightAt(q.x, q.z), speed: T.speed, stopped: 0, offX: 0, offZ: 0 });
+      Object.assign(car, { spot: { ...spot }, x: q.x, z: q.z, yaw: q.yaw, y: this.heightAt(q.x, q.z), speed: T.speed, stopped: 0, waited: 0, passed: null, offX: 0, offZ: 0 });
       car.mesh.setEnabled(true);
       this.place(car);
       return;
@@ -118,7 +121,7 @@ export class Traffic implements System {
     const person = Math.hypot(you.x - car.x, you.z - car.z) < T.enterRange + 0.5 || obstacles.some((o) => inPath(car, o.x, o.z, T.brakeReach, T.laneHalf));
     // Two cars can block each other at a junction, so after a while a car noses through.
     const queued = car.stopped < T.patienceSec && this.cars.some((o) => o !== car && o.mesh.isEnabled() && inPath(car, o.x, o.z, T.brakeReach, T.laneHalf));
-    const target = person || queued ? 0 : T.speed;
+    const target = person || queued || this.mustStop(car, dt) ? 0 : T.speed;
     car.speed += Math.max(-T.brake * dt, Math.min(T.accel * dt, target - car.speed));
     car.stopped = car.speed < 0.1 ? car.stopped + dt : car.stopped > T.patienceSec ? car.stopped - dt : 0;
     const before = car.spot!, after = advance(this.net, before, car.speed * dt, this.rng);
@@ -131,6 +134,19 @@ export class Traffic implements System {
     car.yaw += Math.atan2(Math.sin(q.yaw - car.yaw), Math.cos(q.yaw - car.yaw)) * (1 - keep);
     car.y = this.heightAt(car.x, car.z);
     this.place(car);
+  }
+
+  /** Red or yellow light, or a stop sign not yet waited at. A car already past the line keeps going. */
+  private mustStop(car: Car, dt: number): boolean {
+    const j = stopLine(this.junctions, car, J.brakeReach);
+    if (!j) return false;
+    if (j.signal) return lightFor(j, car.yaw, this.clock()) !== "green";
+    if (car.passed === j) return false;
+    if (car.speed < 0.2) car.waited += dt;
+    if (car.waited < J.stopSec) return true;
+    car.passed = j;
+    car.waited = 0;
+    return false;
   }
 
   private place(c: Car): void {
