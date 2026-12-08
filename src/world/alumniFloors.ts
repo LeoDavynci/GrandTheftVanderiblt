@@ -54,9 +54,9 @@ const wellsAt = (level: AlumniLevel): UwRect[] =>
   A.stairs.filter((s) => (s.floors as readonly AlumniLevel[]).includes(level)).map(stairWell);
 
 /** Sloped walking surface, from the edge at (a0, y0) up to the edge at (a1, y1). */
-export function ramp(m: MeshData, s: Pick<Stair, "axis">, a0: number, y0: number, a1: number, y1: number, across: Span, tint: number[] = [1, 1, 1, 1]): void {
+export function ramp(m: MeshData, s: Pick<Stair, "axis">, a0: number, y0: number, a1: number, y1: number, across: Span, tint: number[] = [1, 1, 1, 1], grid: number = A.grid): void {
   const point = (a: number, c: number, y: number): [number, number, number] => {
-    const [x, z] = gridPoint(A.grid, s.axis === "u" ? a : c, s.axis === "u" ? c : a);
+    const [x, z] = gridPoint(grid, s.axis === "u" ? a : c, s.axis === "u" ? c : a);
     return [x, y, z];
   };
   const q = [point(a0, across[0], y0), point(a0, across[1], y0), point(a1, across[1], y1), point(a1, across[0], y1)];

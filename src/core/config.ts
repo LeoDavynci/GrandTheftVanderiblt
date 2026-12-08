@@ -592,6 +592,84 @@ export const CONFIG = {
     stairColor: [0.62, 0.6, 0.56, 1],
     lampColor: [1, 0.95, 0.82, 1],
   },
+  // Mayfield lodge interiors. Plan and room list: shared/mayfieldInteriorPlan.ts (traced from the Mayfield C level 1 and 2 plans).
+  // Furniture tuples are [x0, x1, y0, y1, base, height, color, solid]; bedroom ones are room-local meters (x from the door wall, y from the door side wall).
+  mayfieldInterior: {
+    blocks: ["way/544413658", "way/544413659", "way/544413655", "way/544413656", "way/544413657"],
+    elevation: 800,
+    grid: 0,
+    groundReach: 70,
+    groundThickness: 0.5,
+    lightColor: [1.0, 0.93, 0.8] as const,
+    lights: {
+      level1: [[2.6, 8.4, 2.9, 9, 0.8], [5.0, 6.9, 2.9, 9, 0.7], [0.6, 3.8, 2.5, 5, 0.6], [-1.9, 5.3, 2.5, 5, 0.6], [-1.9, 2.75, 2.5, 5, 0.6],
+        [3.0, 1.3, 2.5, 5, 0.6], [8.0, 5.0, 2.5, 5, 0.6], [8.0, 7.6, 2.5, 5, 0.6], [3.4, 3.5, 2.5, 5, 0.6]],
+      level2: [[-1.9, 5.3, 5.3, 5, 0.6], [-1.9, 2.75, 5.3, 5, 0.6], [3.0, 1.3, 5.3, 5, 0.6], [8.0, 5.0, 5.3, 5, 0.6], [8.0, 7.6, 5.3, 5, 0.6],
+        [3.5, 5.0, 5.2, 6, 0.6], [0.6, 3.5, 5.2, 5, 0.6], [3.4, 3.5, 5.2, 5, 0.6], [3.7, 8.2, 4.8, 8, 0.8]],
+    },
+    spawnStep: 1.2, // how far inside the front door you stand on arrival
+    stairTreadColorTop: [0.33, 0.34, 0.32, 1] as const,
+    windowFrame: 0.06,
+    windowGlassThickness: 0.03,
+    doorHeaderTrim: 0.06,
+    baseboard: 0.1,
+    guardCap: 0.06,
+    colors: {
+      wall: [0.9, 0.89, 0.84, 1], ceiling: [0.94, 0.93, 0.9, 1], floorWood: [0.62, 0.38, 0.2, 1], floorTile: [0.78, 0.79, 0.77, 1],
+      oak: [0.69, 0.43, 0.17, 1], baseboard: [0.32, 0.2, 0.12, 1], carpet: [0.33, 0.34, 0.32, 1], frame: [0.18, 0.14, 0.11, 1],
+      exitDoor: [0.93, 0.93, 0.9, 1], metal: [0.1, 0.1, 0.11, 1], mattress: [0.1, 0.14, 0.3, 1], wood: [0.74, 0.5, 0.25, 1],
+      woodDark: [0.55, 0.35, 0.16, 1], deskTop: [0.46, 0.56, 0.64, 1], chair: [0.38, 0.42, 0.48, 1], sofa: [0.45, 0.48, 0.52, 1],
+      armchair: [0.15, 0.17, 0.2, 1], tv: [0.05, 0.05, 0.06, 1], fridge: [0.92, 0.92, 0.9, 1], counter: [0.8, 0.76, 0.68, 1],
+      steel: [0.7, 0.72, 0.74, 1], porcelain: [0.95, 0.95, 0.93, 1], grass: [0.33, 0.52, 0.26, 1], lamp: [1, 0.95, 0.82, 1],
+      shower: [0.78, 0.86, 0.9, 1], burner: [0.12, 0.12, 0.13, 1],
+    } as Record<string, readonly number[]>,
+    bedroom: {
+      inset: 0.1, // furniture stays this far inside the wall center lines
+      items: [
+        // wardrobe: two sides, shelves, a hanging rod, on the long wall away from the door
+        [0.12, 0.15, 1.84, 2.34, 0, 2.0, "woodDark", 1], [0.99, 1.02, 1.84, 2.34, 0, 2.0, "woodDark", 1],
+        [0.12, 1.02, 1.84, 2.34, 1.97, 0.04, "woodDark", 0], [0.12, 1.02, 1.84, 2.34, 0.05, 0.03, "woodDark", 0],
+        [0.55, 1.02, 1.84, 2.34, 0.45, 0.03, "woodDark", 0], [0.55, 1.02, 1.84, 2.34, 0.85, 0.03, "woodDark", 0], [0.55, 1.02, 1.84, 2.34, 1.25, 0.03, "woodDark", 0],
+        [0.15, 0.55, 2.08, 2.12, 1.7, 0.03, "steel", 0],
+        // lofted bed: posts, mattress, two drawer pedestals under it
+        [1.1, 1.15, 1.35, 1.4, 0, 1.45, "metal", 0], [3.08, 3.13, 1.35, 1.4, 0, 1.45, "metal", 0],
+        [1.1, 1.15, 2.29, 2.34, 0, 1.45, "metal", 0], [3.08, 3.13, 2.29, 2.34, 0, 1.45, "metal", 0],
+        [1.1, 3.13, 1.35, 1.4, 1.1, 0.07, "metal", 0], [1.1, 3.13, 2.29, 2.34, 1.1, 0.07, "metal", 0],
+        [1.12, 3.11, 1.4, 2.29, 1.17, 0.2, "mattress", 1],
+        [1.2, 1.7, 1.55, 2.3, 0, 0.95, "wood", 1], [2.5, 3.0, 1.55, 2.3, 0, 0.95, "wood", 1],
+        [1.23, 1.67, 1.52, 1.55, 0.06, 0.26, "woodDark", 0], [1.23, 1.67, 1.52, 1.55, 0.36, 0.26, "woodDark", 0], [1.23, 1.67, 1.52, 1.55, 0.66, 0.26, "woodDark", 0],
+        [2.53, 2.97, 1.52, 1.55, 0.06, 0.26, "woodDark", 0], [2.53, 2.97, 1.52, 1.55, 0.36, 0.26, "woodDark", 0], [2.53, 2.97, 1.52, 1.55, 0.66, 0.26, "woodDark", 0],
+        // desk against the door side wall at the far end, chair pulled out
+        [2.5, 3.56, 0.1, 0.66, 0.72, 0.04, "deskTop", 1], [2.5, 2.54, 0.1, 0.66, 0, 0.72, "wood", 1], [3.52, 3.56, 0.1, 0.66, 0, 0.72, "wood", 1],
+        [1.9, 2.34, 0.22, 0.64, 0.44, 0.04, "chair", 0], [1.86, 1.9, 0.22, 0.64, 0.44, 0.45, "chair", 0],
+      ],
+    },
+    // Lodge-local meters, a and b: [a0, a1, b0, b1, base, height, color, solid]
+    living: [
+      // sofa against the window wall, two armchairs and a coffee table, TV on a stand by the east wall
+      [2.5, 4.35, 9.4, 10.1, 0, 0.45, "sofa", 1], [2.5, 4.35, 9.95, 10.1, 0.45, 0.4, "sofa", 0],
+      [2.0, 2.8, 8.5, 9.3, 0, 0.45, "armchair", 1], [2.0, 2.15, 8.5, 9.3, 0.45, 0.4, "armchair", 0],
+      [4.6, 5.4, 8.5, 9.3, 0, 0.45, "armchair", 1], [5.25, 5.4, 8.5, 9.3, 0.45, 0.4, "armchair", 0],
+      [3.1, 4.2, 8.7, 9.2, 0, 0.4, "woodDark", 1],
+      [5.7, 6.1, 8.9, 9.9, 0, 0.5, "metal", 1], [5.9, 6.05, 9.0, 9.8, 0.55, 0.5, "tv", 0],
+      // small dining table and chair in the north-east corner, clear of the stair and the bedroom 14 and 15 doors
+      [5.0, 6.05, 7.75, 8.4, 0.72, 0.04, "wood", 1], [5.0, 5.05, 7.75, 7.8, 0, 0.72, "metal", 0], [6.0, 6.05, 7.75, 7.8, 0, 0.72, "metal", 0],
+      [5.0, 5.05, 8.35, 8.4, 0, 0.72, "metal", 0], [6.0, 6.05, 8.35, 8.4, 0, 0.72, "metal", 0],
+      [4.45, 4.9, 7.9, 8.3, 0, 0.45, "chair", 1], [4.45, 4.5, 7.9, 8.3, 0.45, 0.4, "chair", 0],
+    ],
+    // The hall's north dead end holds the fridge; the alcove beside the hall holds the counters, sink and stove.
+    kitchen: [
+      [0.25, 0.97, 5.85, 6.5, 0, 1.75, "fridge", 1], [0.25, 0.97, 5.82, 5.85, 0.55, 0.03, "steel", 0],
+      [1.25, 1.85, 3.3, 4.3, 0, 0.9, "counter", 1], [1.25, 1.85, 3.3, 4.3, 0.9, 0.04, "woodDark", 0], [1.35, 1.75, 3.45, 4.1, 0.92, 0.03, "steel", 0],
+      [1.25, 1.78, 2.68, 3.28, 0, 0.9, "steel", 1], [1.3, 1.7, 2.75, 3.2, 0.9, 0.03, "burner", 0],
+      [1.45, 1.85, 3.55, 4.15, 0.94, 0.28, "steel", 0], // microwave on the counter
+    ],
+    bath: [
+      [3.6, 4.05, 2.72, 3.2, 0, 0.42, "porcelain", 1], [3.6, 4.05, 2.72, 2.88, 0.42, 0.38, "porcelain", 0], // toilet and its tank, on the south wall
+      [2.05, 2.65, 2.72, 3.17, 0, 0.85, "wood", 1], [2.1, 2.6, 2.77, 3.12, 0.85, 0.04, "porcelain", 0], // vanity
+      [4.0, 4.9, 3.7, 4.35, 0, 0.1, "shower", 0], [3.98, 4.02, 3.7, 4.35, 0, 1.95, "shower", 0], // shower pan and glass
+    ],
+  },
   alumniInterior: {
     buildingId: "way/544397714",
     elevation: 600,
