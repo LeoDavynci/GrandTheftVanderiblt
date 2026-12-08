@@ -357,15 +357,20 @@ export const CONFIG = {
     blobRadius: 0.75, blobAlpha: 0.4,
   },
   crowd: {
-    count: 60, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, nearLod: 35, // meters from the player
-    speedMin: 1.2, speedMax: 1.6, heightVar: 0.07, hipY: 0.8, legX: 0.09, torsoH: 0.6, farWidth: 1.3, // far LOD stretches the torso box to the full height
-    roamMinSec: 5, roamMaxSec: 15, spawnAttempts: 8,
+    count: 60, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // meters from the player
+    speedMin: 1.2, speedMax: 1.6, heightVar: 0.07, roamMinSec: 5, roamMaxSec: 15, spawnAttempts: 8,
     sepRadius: 0.9, sepStrength: 1.2, offsetMax: 1.4, offsetRate: 4, // separation push and its smoothing, meters and 1/s
     sidestep: { radius: 7, minSpeed: 3.5, offset: 1.6 }, // step aside when the player or a ride comes at speed
     chat: { dist: 2.2, chancePerSec: 0.25, minSec: 4, maxSec: 9, cooldownSec: 15 },
-    shirts: [[0.8, 0.25, 0.2], [0.25, 0.45, 0.8], [0.9, 0.8, 0.25], [0.3, 0.65, 0.4], [0.85, 0.85, 0.85], [0.55, 0.3, 0.7], [0.15, 0.15, 0.18], [0.9, 0.5, 0.2]] as const,
-    pants: [[0.2, 0.23, 0.32], [0.12, 0.12, 0.14], [0.45, 0.38, 0.28], [0.55, 0.58, 0.65]] as const,
-    skins: [[1.0, 0.85, 0.72], [0.95, 0.72, 0.55], [0.78, 0.55, 0.38], [0.55, 0.37, 0.25], [0.38, 0.25, 0.17]] as const,
+    // Students are the player's own model in these outfits. hair and cloth index the palettes in player/character.ts.
+    looks: [
+      { female: false, hoodie: true, hair: 1, cloth: 0, skin: [0.87, 0.67, 0.52], pants: [0.2, 0.23, 0.32] },
+      { female: true, hoodie: false, hair: 5, cloth: 9, skin: [0.95, 0.76, 0.62], pants: [0.55, 0.58, 0.65] },
+      { female: false, hoodie: false, hair: 0, cloth: 6, skin: [0.55, 0.37, 0.25], pants: [0.45, 0.38, 0.28] },
+      { female: true, hoodie: true, hair: 2, cloth: 5, skin: [0.78, 0.55, 0.38], pants: [0.12, 0.12, 0.14] },
+      { female: false, hoodie: true, hair: 4, cloth: 3, skin: [0.95, 0.72, 0.55], pants: [0.2, 0.23, 0.32] },
+      { female: true, hoodie: false, hair: 1, cloth: 10, skin: [0.38, 0.25, 0.17], pants: [0.12, 0.12, 0.14] },
+    ] as const,
   },
   weather: {
     seed: 7, blockHours: 6, rainChance: 0.14, fogChance: 0.08, cloudyChance: 0.2, startHour: 0, // one weather roll per block of game hours

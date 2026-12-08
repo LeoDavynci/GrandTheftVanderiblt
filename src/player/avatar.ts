@@ -6,7 +6,7 @@ import { roundedBoxData } from "./roundedBox";
 import { CLOTH_COLORS, defaultLook, HAIR_COLORS, type Look } from "./character";
 
 type RGB = readonly [number, number, number];
-const SKIN: RGB = [0.87, 0.67, 0.52], PANTS: RGB = [0.2, 0.23, 0.32], SHOE: RGB = [0.92, 0.92, 0.9], PACK: RGB = [0.72, 0.22, 0.15], EYE: RGB = [0.08, 0.08, 0.1], GLIDER_A: RGB = [0.15, 0.6, 0.65], GLIDER_B: RGB = [0.95, 0.85, 0.3];
+const SKIN_TONE: RGB = [0.87, 0.67, 0.52], PANTS_COLOR: RGB = [0.2, 0.23, 0.32], SHOE: RGB = [0.92, 0.92, 0.9], PACK: RGB = [0.72, 0.22, 0.15], EYE: RGB = [0.08, 0.08, 0.1], GLIDER_A: RGB = [0.15, 0.6, 0.65], GLIDER_B: RGB = [0.95, 0.85, 0.3];
 
 // Rig proportions in meters, total height about 1.75. Pivots sit at the hip and shoulders.
 const HIP_Y = 0.85, SHOULDER_Y = 0.5, SHOULDER_X = 0.2, HIP_X = 0.1, NECK_Y = 0.58;
@@ -61,7 +61,7 @@ export class Avatar {
   private readonly glider: TransformNode;
   private readonly hands: TransformNode[] = []; // left then right, at the fingertips
 
-  constructor(scene: Scene, look: Look = defaultLook()) {
+  constructor(scene: Scene, look: Look = defaultLook(), SKIN: RGB = SKIN_TONE, PANTS: RGB = PANTS_COLOR) {
     const shirt = CLOTH_COLORS[look.cloth]!, HAIR = HAIR_COLORS[look.hair]!;
     const mat = vertexColorMaterial(scene, "avatar");
     const P = (m: Mesh, c: RGB, x = 0, y = 0, z = 0) => paint(m, c, x, y, z, true);
