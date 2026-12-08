@@ -47,6 +47,11 @@ export const CONFIG = {
       concrete_mrb: { base: [0.76, 0.76, 0.73], line: [0.68, 0.68, 0.65] },
       concrete_stevenson_ground: { base: [0.8, 0.75, 0.64], line: [0.66, 0.62, 0.54] }, // cream infill panels in the recessed ground storey
       stone_stevenson_stair: { base: [0.78, 0.71, 0.58], line: [0.66, 0.6, 0.5] }, // tan concrete stair towers // pale precast on the chemistry block north face
+      stone_kirkland: { base: [0.66, 0.66, 0.64], line: [0.8, 0.79, 0.75] }, // Kirkland Hall grey stone ground storey
+      stone_kirkland_plain: { base: [0.66, 0.66, 0.64], line: [0.8, 0.79, 0.75] },
+      brick_kirkland: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] }, // Kirkland Hall orange-red brick
+      brick_kirkland_plain: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] },
+      brick_kirkland_top: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] }, // Kirkland Hall top storey: same brick, small paired lights between white bands
       brick_red_dark: { base: [0.42, 0.18, 0.14], line: [0.6, 0.56, 0.5] },
       concrete: { base: [0.66, 0.65, 0.62], line: [0.5, 0.5, 0.48] },
       limestone: { base: [0.82, 0.76, 0.62], line: [0.68, 0.62, 0.5] },
@@ -55,6 +60,7 @@ export const CONFIG = {
     },
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
+    kirklandStone: { courses: 11, blocks: 5, joint: 3, variation: 0.26 }, // Kirkland ground storey stone, per window bay; joint in texture pixels
     rothschildMasonry: {
       size: 1024, width: 25.6, height: 8.32, columns: 112, courses: 104, clinker: [0.43, 0.30, 0.28] as const,
       seed: 305, variation: 0.21, clinkerFraction: 0.09, joint: 0.9,
@@ -181,6 +187,8 @@ export const CONFIG = {
     // Pointed-arch portal (stone frame, dark opening, side piers with pinnacles) and the low semicircular seat wall. Meters.
     portal: { width: 4.6, sideH: 5.5, apexH: 8.8, openW: 2.6, openSide: 3.0, openApex: 5.0, pierW: 0.9, pierH: 6.5, pinnacle: 1.7, out: 0.18 },
     arcWall: { height: 0.9, thick: 0.5, segs: 16 },
+    // Tall stone battlement (opt-in Volume.battlement, Kirkland Hall): cornice band under the eave, solid parapet, merlons on top. Meters.
+    battlement: { band: 1.4, over: 0.15, wall: 0.9, thick: 0.45, merlonW: 1.0, merlonH: 0.75, pitch: 2.0 },
   },
   trees: {
     // Surveyed and lidar trees are dropped inside these boxes (building grid frame) and replaced by the planted list.
@@ -270,9 +278,10 @@ export const CONFIG = {
       casement: { w: 1.08, h: 1.77, sill: 0.86 },
       wilson: { w: 1.42, h: 1.88, sill: 0.92 },
       house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, tall: { w: 1.2, h: 2.6, sill: 0.8 }, tri: { w: 3.0, h: 2.2, sill: 0.9 }, trilight: { w: 1.5, h: 2.0, sill: 0.9 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
-      triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, // bigArch: one tall round-headed window per bay on the ground storey // Featheringill: triple-window bay, and the tower's small windows (3 per face at bayWidth 1.8)
+      triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, kirkPair: { w: 2.1, h: 2.25, sill: 0.9 }, kirkTop: { w: 1.9, h: 1.45, sill: 0.8 }, none: { w: 0, h: 0, sill: 0 }, // bigArch: one tall round-headed window per bay on the ground storey // Featheringill: triple-window bay, and the tower's small windows (3 per face at bayWidth 1.8)
     },
     frame: { column: 0.11, band: 0.13, mullion: 0.012, lights: 2, shade: 0.78, pairMullion: 0.08 }, // Stevenson concrete frame: column width and floor band height as fractions of a bay cell, mullion width as a fraction, lights per band, frame tone multiplier, paired-window mullion fraction
+    kirklandPier: 0.22, // Kirkland paired lights: pier between the two lights as a fraction of the pair width
     quadMullion: 0.12, quadTransom: 0.28, // Alumni wing four-light window: mullion width in meters, transom as a fraction of window height
     tripleMullion: 0.3, // Featheringill triple window mullion in meters
     triTrim: [0.78, 0.7, 0.55] as const, triMullion: 0.4, // Calhoun grouped windows: buff limestone frame, mullion width in meters
@@ -630,6 +639,115 @@ export const CONFIG = {
     frame: [0.55, 0.38, 0.2, 1] as const, leaf: [0.66, 0.68, 0.7, 1] as const, seam: [0.3, 0.31, 0.33, 1] as const,
     carWall: [0.5, 0.34, 0.2, 1] as const, carFloor: [0.3, 0.3, 0.32, 1] as const, lamp: [1, 0.95, 0.8, 1] as const,
   },
+  // Kirkland Hall interior. Plan numbers are level 1 trace pixels (shared/kirklandPlan.ts). Heights are estimates.
+  kirklandInterior: {
+    buildingId: "way/544397715",
+    elevation: 700,
+    grid: 59,
+    pxPerM: 13.3,
+    snapPx: 6,
+    storey: 4.2,
+    slab: 0.15,
+    doorHeight: 2.3,
+    rail: 1.05,
+    treads: 12,
+    footprint: [[320, 482, 366, 414], [296, 507, 414, 655], [52, 750, 655, 868], [222, 575, 868, 890], [297, 504, 890, 952]],
+    footprintTop: [[296, 507, 530, 655], [52, 750, 655, 868], [222, 575, 868, 890], [297, 504, 890, 952]],
+    // Front stair halls: u where flights start, turn and end; w of the outer and inner edges.
+    stairs: [
+      { entry: 7.7, turn: 12.3, end: 14.2, outer: 12.1, inner: 7 },
+      { entry: 7.7, turn: 12.3, end: 14.2, outer: -14, inner: -9.2 },
+    ],
+    // Two cars; doors assumed to face the rear corridor.
+    elevator: { wallPx: 432, yPx: [657, 697], halfPx: 8 },
+    lights: [[401, 460], [401, 580], [401, 755], [300, 755], [500, 755], [137, 750], [665, 750], [401, 870]],
+    lightRange: 16,
+    lightIntensity: 0.55,
+    floorColor: [0.55, 0.46, 0.36, 1],
+    ceilingColor: [0.93, 0.92, 0.89, 1],
+    wallColor: [0.86, 0.83, 0.76, 1],
+    doorColor: [0.34, 0.22, 0.14, 1],
+    stairColor: [0.62, 0.6, 0.56, 1],
+    lampColor: [1, 0.95, 0.82, 1],
+  },
+  // Mayfield lodge interiors. Plan and room list: shared/mayfieldInteriorPlan.ts (traced from the Mayfield C level 1 and 2 plans).
+  // Furniture tuples are [x0, x1, y0, y1, base, height, color, solid]; bedroom ones are room-local meters (x from the door wall, y from the door side wall).
+  mayfieldInterior: {
+    blocks: ["way/544413658", "way/544413659", "way/544413655", "way/544413656", "way/544413657"],
+    elevation: 800,
+    grid: 0,
+    groundReach: 70,
+    groundThickness: 0.5,
+    lightColor: [1.0, 0.93, 0.8] as const,
+    lights: {
+      level1: [[2.6, 8.4, 2.9, 9, 0.8], [5.0, 6.9, 2.9, 9, 0.7], [0.6, 3.8, 2.5, 5, 0.6], [-1.9, 5.3, 2.5, 5, 0.6], [-1.9, 2.75, 2.5, 5, 0.6],
+        [3.0, 1.3, 2.5, 5, 0.6], [8.0, 5.0, 2.5, 5, 0.6], [8.0, 7.6, 2.5, 5, 0.6], [3.4, 3.5, 2.5, 5, 0.6]],
+      level2: [[-1.9, 5.3, 5.3, 5, 0.6], [-1.9, 2.75, 5.3, 5, 0.6], [3.0, 1.3, 5.3, 5, 0.6], [8.0, 5.0, 5.3, 5, 0.6], [8.0, 7.6, 5.3, 5, 0.6],
+        [3.5, 5.0, 5.2, 6, 0.6], [0.6, 3.5, 5.2, 5, 0.6], [3.4, 3.5, 5.2, 5, 0.6], [3.7, 8.2, 4.8, 8, 0.8]],
+    },
+    spawnStep: 1.2, // how far inside the front door you stand on arrival
+    stairTreadColorTop: [0.33, 0.34, 0.32, 1] as const,
+    windowFrame: 0.06,
+    windowGlassThickness: 0.03,
+    doorHeaderTrim: 0.06,
+    baseboard: 0.1,
+    guardCap: 0.06,
+    colors: {
+      wall: [0.9, 0.89, 0.84, 1], ceiling: [0.94, 0.93, 0.9, 1], floorWood: [0.62, 0.38, 0.2, 1], floorTile: [0.78, 0.79, 0.77, 1],
+      oak: [0.69, 0.43, 0.17, 1], baseboard: [0.32, 0.2, 0.12, 1], carpet: [0.33, 0.34, 0.32, 1], frame: [0.18, 0.14, 0.11, 1],
+      exitDoor: [0.93, 0.93, 0.9, 1], metal: [0.1, 0.1, 0.11, 1], mattress: [0.1, 0.14, 0.3, 1], wood: [0.74, 0.5, 0.25, 1],
+      woodDark: [0.55, 0.35, 0.16, 1], deskTop: [0.46, 0.56, 0.64, 1], chair: [0.38, 0.42, 0.48, 1], sofa: [0.45, 0.48, 0.52, 1],
+      armchair: [0.15, 0.17, 0.2, 1], tv: [0.05, 0.05, 0.06, 1], fridge: [0.92, 0.92, 0.9, 1], counter: [0.8, 0.76, 0.68, 1],
+      steel: [0.7, 0.72, 0.74, 1], porcelain: [0.95, 0.95, 0.93, 1], grass: [0.33, 0.52, 0.26, 1], lamp: [1, 0.95, 0.82, 1],
+      shower: [0.78, 0.86, 0.9, 1], burner: [0.12, 0.12, 0.13, 1],
+    } as Record<string, readonly number[]>,
+    bedroom: {
+      inset: 0.1, // furniture stays this far inside the wall center lines
+      items: [
+        // wardrobe: two sides, shelves, a hanging rod, on the long wall away from the door
+        [0.12, 0.15, 1.84, 2.34, 0, 2.0, "woodDark", 1], [0.99, 1.02, 1.84, 2.34, 0, 2.0, "woodDark", 1],
+        [0.12, 1.02, 1.84, 2.34, 1.97, 0.04, "woodDark", 0], [0.12, 1.02, 1.84, 2.34, 0.05, 0.03, "woodDark", 0],
+        [0.55, 1.02, 1.84, 2.34, 0.45, 0.03, "woodDark", 0], [0.55, 1.02, 1.84, 2.34, 0.85, 0.03, "woodDark", 0], [0.55, 1.02, 1.84, 2.34, 1.25, 0.03, "woodDark", 0],
+        [0.15, 0.55, 2.08, 2.12, 1.7, 0.03, "steel", 0],
+        // lofted bed: posts, mattress, two drawer pedestals under it
+        [1.1, 1.15, 1.35, 1.4, 0, 1.45, "metal", 0], [3.08, 3.13, 1.35, 1.4, 0, 1.45, "metal", 0],
+        [1.1, 1.15, 2.29, 2.34, 0, 1.45, "metal", 0], [3.08, 3.13, 2.29, 2.34, 0, 1.45, "metal", 0],
+        [1.1, 3.13, 1.35, 1.4, 1.1, 0.07, "metal", 0], [1.1, 3.13, 2.29, 2.34, 1.1, 0.07, "metal", 0],
+        [1.12, 3.11, 1.4, 2.29, 1.17, 0.2, "mattress", 1],
+        [1.2, 1.7, 1.55, 2.3, 0, 0.95, "wood", 1], [2.5, 3.0, 1.55, 2.3, 0, 0.95, "wood", 1],
+        [1.23, 1.67, 1.52, 1.55, 0.06, 0.26, "woodDark", 0], [1.23, 1.67, 1.52, 1.55, 0.36, 0.26, "woodDark", 0], [1.23, 1.67, 1.52, 1.55, 0.66, 0.26, "woodDark", 0],
+        [2.53, 2.97, 1.52, 1.55, 0.06, 0.26, "woodDark", 0], [2.53, 2.97, 1.52, 1.55, 0.36, 0.26, "woodDark", 0], [2.53, 2.97, 1.52, 1.55, 0.66, 0.26, "woodDark", 0],
+        // desk against the door side wall at the far end, chair pulled out
+        [2.5, 3.56, 0.1, 0.66, 0.72, 0.04, "deskTop", 1], [2.5, 2.54, 0.1, 0.66, 0, 0.72, "wood", 1], [3.52, 3.56, 0.1, 0.66, 0, 0.72, "wood", 1],
+        [1.9, 2.34, 0.22, 0.64, 0.44, 0.04, "chair", 0], [1.86, 1.9, 0.22, 0.64, 0.44, 0.45, "chair", 0],
+      ],
+    },
+    // Lodge-local meters, a and b: [a0, a1, b0, b1, base, height, color, solid]
+    living: [
+      // sofa against the window wall, two armchairs and a coffee table, TV on a stand by the east wall
+      [2.5, 4.35, 9.4, 10.1, 0, 0.45, "sofa", 1], [2.5, 4.35, 9.95, 10.1, 0.45, 0.4, "sofa", 0],
+      [2.0, 2.8, 8.5, 9.3, 0, 0.45, "armchair", 1], [2.0, 2.15, 8.5, 9.3, 0.45, 0.4, "armchair", 0],
+      [4.6, 5.4, 8.5, 9.3, 0, 0.45, "armchair", 1], [5.25, 5.4, 8.5, 9.3, 0.45, 0.4, "armchair", 0],
+      [3.1, 4.2, 8.7, 9.2, 0, 0.4, "woodDark", 1],
+      [5.7, 6.1, 8.9, 9.9, 0, 0.5, "metal", 1], [5.9, 6.05, 9.0, 9.8, 0.55, 0.5, "tv", 0],
+      // small dining table and chair in the north-east corner, clear of the stair and the bedroom 14 and 15 doors
+      [5.0, 6.05, 7.75, 8.4, 0.72, 0.04, "wood", 1], [5.0, 5.05, 7.75, 7.8, 0, 0.72, "metal", 0], [6.0, 6.05, 7.75, 7.8, 0, 0.72, "metal", 0],
+      [5.0, 5.05, 8.35, 8.4, 0, 0.72, "metal", 0], [6.0, 6.05, 8.35, 8.4, 0, 0.72, "metal", 0],
+      [4.45, 4.9, 7.9, 8.3, 0, 0.45, "chair", 1], [4.45, 4.5, 7.9, 8.3, 0.45, 0.4, "chair", 0],
+    ],
+    // The hall's north dead end holds the fridge; the alcove beside the hall holds the counters, sink and stove.
+    kitchen: [
+      [0.25, 0.97, 5.85, 6.5, 0, 1.75, "fridge", 1], [0.25, 0.97, 5.82, 5.85, 0.55, 0.03, "steel", 0],
+      [1.25, 1.85, 3.3, 4.3, 0, 0.9, "counter", 1], [1.25, 1.85, 3.3, 4.3, 0.9, 0.04, "woodDark", 0], [1.35, 1.75, 3.45, 4.1, 0.92, 0.03, "steel", 0],
+      [1.25, 1.78, 2.68, 3.28, 0, 0.9, "steel", 1], [1.3, 1.7, 2.75, 3.2, 0.9, 0.03, "burner", 0],
+      [1.45, 1.85, 3.55, 4.15, 0.94, 0.28, "steel", 0], // microwave on the counter
+    ],
+    bath: [
+      [3.6, 4.05, 2.72, 3.2, 0, 0.42, "porcelain", 1], [3.6, 4.05, 2.72, 2.88, 0.42, 0.38, "porcelain", 0], // toilet and its tank, on the south wall
+      [2.05, 2.65, 2.72, 3.17, 0, 0.85, "wood", 1], [2.1, 2.6, 2.77, 3.12, 0.85, 0.04, "porcelain", 0], // vanity
+      [4.0, 4.9, 3.7, 4.35, 0, 0.1, "shower", 0], [3.98, 4.02, 3.7, 4.35, 0, 1.95, "shower", 0], // shower pan and glass
+    ],
+  },
   alumniInterior: {
     buildingId: "way/544397714",
     elevation: 600,
@@ -744,6 +862,148 @@ export const CONFIG = {
       panel: [0.95, 0.95, 0.92] as const,
       ember: [1.0, 0.45, 0.15] as const,
       exit: [0.25, 0.95, 0.45] as const,
+    },
+  },
+  // Kissam Center levels 1 and 2 (way/1050096510). Layout from shared/kissamInteriorPlan.ts; finishes from the
+  // 2016 FoodService Director tour, Vanderbilt event photos and a C210 photo the user supplied.
+  kissamInterior: {
+    buildingId: "way/1050096510",
+    elevation: 600,
+    slabPad: 0.25,
+    level2Slab: 0.3,
+    ceilingThickness: 0.15,
+    // Great Halls, meters above the level 1 floor: the void walls rise from level 2 to the eave, then a gable.
+    hallEave: 11.25,
+    hallRidgeRise: 2.6,
+    clerestoryFrom: 9.45,
+    trussSpacing: 2.9,
+    purlinSpacing: 1.1,
+    hallGlassWidth: 0.62, // share of the outer gable wall that is glass below the clerestory
+    wainscot: 1.0,
+    baseboard: 0.12,
+    chairRail: 0.9,
+    stairRiser: 4.5 / 26,
+    stairWidth: 2.2,
+    guardHeight: 1.05,
+    railPitch: 0.13,
+    // Servery: counter height, depth and the navy soffit above it.
+    counterHeight: 0.9,
+    counterDepth: 0.8,
+    counterSegments: 14,
+    soffitFrom: 2.55,
+    // Dining rows in the halls and lobby.
+    tableLength: 2.4,
+    tableDepth: 0.9,
+    tableRowPitch: 2.45,
+    tableGap: 0.9,
+    chairPitch: 0.62,
+    doorClearance: 1.8,
+    tableClearance: 1.2,
+    // C216: tiers step down this much per row toward the front.
+    tierDrop: 0.12,
+    tierDepth: 1.2,
+    pitDepth: 0.9,
+    // C210: raised coffer over the middle of the room.
+    cofferInset: 2.2,
+    cofferRise: 0.35,
+    pendantDrop: 0.6,
+    pointLightColor: [1.0, 0.92, 0.8] as const,
+    // Ten lights per level: the interior material lights ten at once, and each level's meshes only see their own.
+    // fu and fw are fractions across the zone; y is meters above that zone's floor.
+    lights: [
+      [
+        { zone: "hallWestVoid", fu: 0.5, fw: 0.5, y: 6.5, range: 18, intensity: 0.9 },
+        { zone: "hallWest", fu: 0.55, fw: 0.35, y: 3.5, range: 11, intensity: 0.7 },
+        { zone: "hallEastVoid", fu: 0.5, fw: 0.5, y: 6.5, range: 18, intensity: 0.9 },
+        { zone: "lobby", fu: 0.3, fw: 0.62, y: 3.5, range: 13, intensity: 0.75 },
+        { zone: "lobby", fu: 0.68, fw: 0.62, y: 3.5, range: 13, intensity: 0.75 },
+        { zone: "servery", fu: 0.2, fw: 0.45, y: 2.9, range: 11, intensity: 0.8 },
+        { zone: "servery", fu: 0.55, fw: 0.42, y: 2.9, range: 11, intensity: 0.8 },
+        { zone: "servery", fu: 0.8, fw: 0.78, y: 2.9, range: 11, intensity: 0.8 },
+        { zone: "corridor", fu: 0.5, fw: 0.55, y: 3.0, range: 12, intensity: 0.6 },
+        { zone: "stairWell", fu: 0.5, fw: 0.5, y: 5.5, range: 12, intensity: 0.7 },
+      ],
+      [
+        { zone: "c210", fu: 0.3, fw: 0.5, y: 2.9, range: 10, intensity: 0.8 },
+        { zone: "c210", fu: 0.72, fw: 0.5, y: 2.9, range: 10, intensity: 0.8 },
+        { zone: "c216", fu: 0.35, fw: 0.5, y: 3.2, range: 11, intensity: 0.75 },
+        { zone: "c216", fu: 0.8, fw: 0.5, y: 2.6, range: 10, intensity: 0.75 },
+        { zone: "c211", fu: 0.6, fw: 0.5, y: 3.4, range: 12, intensity: 0.75 },
+        { zone: "c217", fu: 0.4, fw: 0.5, y: 3.4, range: 12, intensity: 0.75 },
+        { zone: "lobby2", fu: 0.3, fw: 0.3, y: 3.2, range: 12, intensity: 0.7 },
+        { zone: "lobby2", fu: 0.4, fw: 0.75, y: 3.2, range: 12, intensity: 0.7 },
+        { zone: "lobby2", fu: 0.75, fw: 0.55, y: 3.2, range: 12, intensity: 0.7 },
+        { zone: "c216a", fu: 0.5, fw: 0.5, y: 2.6, range: 7, intensity: 0.5 },
+      ],
+    ],
+    tones: {
+      plank: [0.6, 0.43, 0.27] as const,
+      plankSeam: [0.44, 0.3, 0.18] as const,
+      lobbyTile: [0.68, 0.64, 0.58] as const,
+      darkTile: [0.3, 0.3, 0.31] as const,
+      grout: [0.2, 0.2, 0.21] as const,
+      matTile: [0.18, 0.18, 0.19] as const,
+      carpet: [0.56, 0.47, 0.37] as const,
+      carpetFleck: [0.42, 0.34, 0.25] as const,
+      classCarpet: [0.3, 0.33, 0.4] as const,
+      loungeCarpet: [0.46, 0.43, 0.41] as const,
+      plaster: [0.93, 0.91, 0.86] as const,
+      ceilingTile: [0.92, 0.92, 0.9] as const,
+      ceilingGrid: [0.8, 0.8, 0.78] as const,
+      maple: [0.8, 0.63, 0.42] as const,
+      mapleDark: [0.62, 0.45, 0.28] as const,
+      walnut: [0.38, 0.25, 0.15] as const,
+      truss: [0.58, 0.38, 0.2] as const,
+      roofDeck: [0.7, 0.52, 0.33] as const,
+      mustard: [0.82, 0.62, 0.2] as const,
+      limestone: [0.83, 0.79, 0.7] as const,
+      hearthStone: [0.56, 0.52, 0.47] as const,
+      firebox: [0.09, 0.08, 0.07] as const,
+      iron: [0.1, 0.1, 0.11] as const,
+      perfSteel: [0.16, 0.16, 0.17] as const,
+      steel: [0.7, 0.72, 0.74] as const,
+      cobalt: [0.12, 0.22, 0.56] as const,
+      subway: [0.95, 0.95, 0.93] as const,
+      navy: [0.1, 0.14, 0.3] as const,
+      mosaic: [0.18, 0.5, 0.56] as const,
+      orangeWood: [0.86, 0.52, 0.24] as const,
+      cooler: [0.24, 0.25, 0.27] as const,
+      crate: [0.77, 0.6, 0.4] as const,
+      greenWall: [0.32, 0.46, 0.32] as const,
+      chair: [0.68, 0.5, 0.31] as const,
+      teal: [0.2, 0.42, 0.46] as const,
+      rust: [0.62, 0.32, 0.18] as const,
+      slate: [0.42, 0.44, 0.48] as const,
+      fabricPanel: [0.36, 0.38, 0.44] as const,
+      whiteboard: [0.96, 0.96, 0.95] as const,
+      shade: [0.94, 0.93, 0.9] as const,
+      black: [0.06, 0.06, 0.07] as const,
+      produceRed: [0.75, 0.14, 0.12] as const,
+      produceGreen: [0.35, 0.6, 0.18] as const,
+      produceYellow: [0.92, 0.78, 0.2] as const,
+      produceOrange: [0.93, 0.5, 0.12] as const,
+      boxBlue: [0.2, 0.35, 0.7] as const,
+      boxRed: [0.78, 0.22, 0.2] as const,
+      boxWhite: [0.9, 0.88, 0.84] as const,
+      boxGreen: [0.25, 0.55, 0.35] as const,
+      boxPurple: [0.45, 0.25, 0.55] as const,
+      foodA: [0.78, 0.55, 0.25] as const,
+      foodB: [0.55, 0.62, 0.25] as const,
+      foodC: [0.7, 0.3, 0.18] as const,
+      foodD: [0.92, 0.86, 0.68] as const,
+    },
+    glow: {
+      panel: [0.96, 0.96, 0.93] as const,
+      strip: [1.0, 0.98, 0.92] as const,
+      candle: [1.0, 0.88, 0.62] as const,
+      ember: [1.0, 0.45, 0.15] as const,
+      exit: [0.25, 0.95, 0.45] as const,
+      heatLamp: [1.0, 0.7, 0.35] as const,
+      cooler: [0.85, 0.92, 1.0] as const,
+      sign: [0.48, 0.42, 1.0] as const,
+      menu: [0.25, 0.3, 0.42] as const,
+      screen: [0.72, 0.8, 0.95] as const,
+      oven: [1.0, 0.5, 0.2] as const,
     },
   },
   props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [200, 350, 384], benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,

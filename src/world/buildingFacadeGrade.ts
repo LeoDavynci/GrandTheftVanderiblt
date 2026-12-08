@@ -66,6 +66,7 @@ interface SitedFacade {
   entrances: readonly BuildingEntrance[];
   window: { w: number; h: number; sill: number };
   groundWindows?: MeshData; // wall mesh for the lowest storey only, with its own tile (per-floor override)
+  blank?: { upper: MeshData; ground: MeshData }; // windowless tiles for blocked bays and below grade, instead of the flat foundation colour
   panels?: readonly FacadeOpening[];
   blocked?: (opening: FacadeOpening) => boolean;
   recordWindow?: (opening: FacadeOpening) => void;
@@ -148,7 +149,11 @@ export function addSitedWalls(windows: MeshData, foundation: MeshData, ring: rea
     };
     const draw = (left: number, right: number, band: Band) => {
       const { bottom, floor, raised } = band;
-      quad(foundation, left, right, f.bottom, bottom, 0, 0, f.foundation);
+      if (f.blank) { // stone only up to the first floor line: a bay raised over a high door stays brick above it
+        const line = Math.min(bottom, f.start + height), v = (y: number) => (y - f.start) / height;
+        quad(f.blank.ground, left, right, f.bottom, line, v(f.bottom), v(line));
+        quad(f.blank.upper, left, right, line, bottom, v(line), v(bottom));
+      } else quad(foundation, left, right, f.bottom, bottom, 0, 0, f.foundation);
       const begin = left * length / bays, end = right * length / bays;
       const candidates = [...doors, ...panels].filter(({ along, opening }) =>
         along + opening.width / 2 > begin && along - opening.width / 2 < end);
@@ -174,7 +179,8 @@ export function addSitedWalls(windows: MeshData, foundation: MeshData, ring: rea
         }
         if (cells.some((cell) => cell.hidden)) {
           for (const { bay, row, y0, y1, hidden } of cells) {
-            if (hidden) quad(foundation, bay, bay + 1, y0, y1, 0, 0, f.foundation);
+            if (hidden && f.blank) quad(row === 0 ? f.blank.ground : f.blank.upper, bay, bay + 1, y0, y1, row, row + 1);
+            else if (hidden) quad(foundation, bay, bay + 1, y0, y1, 0, 0, f.foundation);
             else quad(row === 0 && f.groundWindows ? f.groundWindows : windows, bay, bay + 1, y0, y1, row, row + 1);
           }
           return;

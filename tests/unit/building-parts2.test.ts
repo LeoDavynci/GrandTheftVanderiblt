@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { CONFIG } from "../../src/core/config";
 import { emptyMesh, planGable, type Pt } from "../../src/world/buildingGeometry";
-import { addBellTower, addEntranceStair, addGothicTower, addMansard, addPorch } from "../../src/world/buildingParts2";
+import { addBattlement, addBellTower, addEntranceStair, addGothicTower, addMansard, addPorch } from "../../src/world/buildingParts2";
 
 const rect: Pt[] = [[0, 0], [40, 0], [40, 20], [0, 20]];
 const plan = planGable(rect)!;
@@ -10,6 +11,15 @@ const colored = (m: ReturnType<typeof emptyMesh>) => m.colors.length === (m.posi
 const valid = (m: ReturnType<typeof emptyMesh>) => m.indices.every((i) => i >= 0 && i < m.positions.length / 3) && m.positions.every(Number.isFinite);
 
 describe("building parts 2", () => {
+  it("battlement tops out at wall plus merlon height over the eave and stays near the ring", () => {
+    const m = emptyMesh();
+    addBattlement(m, rect, 20, c);
+    const ys = m.positions.filter((_, k) => k % 3 === 1);
+    expect(Math.max(...ys)).toBeCloseTo(20 + 0.9 + 0.75, 5);
+    expect(Math.min(...ys)).toBeCloseTo(20 - CONFIG.landmarkParts2.battlement.band, 5);
+    for (let k = 0; k < m.positions.length; k += 3) expect(m.positions[k]!).toBeLessThan(40.5); // nothing far outside the 40 m edge
+    expect(colored(m) && valid(m)).toBe(true);
+  });
   it("stair has 0.16 risers capped at maxRise, sits on the front, colors every vertex", () => {
     const m = emptyMesh();
     const n = addEntranceStair(m, plan, 0, 1.5, c);
