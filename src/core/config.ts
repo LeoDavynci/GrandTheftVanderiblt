@@ -321,9 +321,9 @@ export const CONFIG = {
     // walk and sprint. reach: share of the full leg the IK may use, so knees never lock straight and pop.
     // runBack: a runner's stance sits this far behind the hip (lands under the body, pushes off behind). heelPhase and toePhase: share of
     // the stance until the foot is flat, and from where the heel lifts.
-    // Left click near someone attacks (one of three at random); farther away the click fires the web. sec for the whole move; windup, strike and recover are shares of it; reach and cone say who gets bopped.
+    // Left click near someone attacks (one of three at random); farther away the click fires the web. The windup steps in to contact distance, so the fist lands. sec for the whole move; windup, strike and recover are shares of it; reach and cone say who gets bopped.
     // Each move is the right arm drawn back (back) then struck (hit): swing, elbow bend, outR splays that arm sideways, shoulder twist, trunk lean.
-    punch: { sec: 0.4, windup: 0.35, strike: 0.15, recover: 0.3, reach: 1.7, coneCos: 0.5, markY: 1.2, moves: [
+    punch: { sec: 0.4, windup: 0.35, strike: 0.15, recover: 0.3, reach: 1.7, coneCos: 0.5, markY: 1.2, contact: 0.75, moves: [
       { back: { arm: -0.5, elbow: 2.1, outR: 0.1, twist: 0.45, lean: 0 }, hit: { arm: 1.55, elbow: 0, outR: 0, twist: -0.45, lean: 0.18 } }, // jab
       { back: { arm: -0.35, elbow: 1.3, outR: 0.15, twist: 0.35, lean: 0.35 }, hit: { arm: 1.9, elbow: 0.9, outR: -0.1, twist: -0.35, lean: -0.2 } }, // uppercut
       { back: { arm: 0.2, elbow: 0.5, outR: 1.5, twist: 0.7, lean: 0 }, hit: { arm: 1.4, elbow: 0.15, outR: -0.5, twist: -0.8, lean: 0.1 } }, // slap

@@ -140,6 +140,8 @@ export class Crowd implements System {
   onHitBack: (yaw: number, move: number) => void = () => {};
   /** While the player is on the ground chasers wait for them to get up, and their patience does not run out. */
   playerDown: () => boolean = () => false;
+  /** While the player is stepping into a punch, people in reach stand still instead of dodging out of it. */
+  playerPunching: () => boolean = () => false;
 
   /** Bops the nearest student in front of a punch from (x, z) facing yaw. */
   punch(x: number, z: number, yaw: number, move: number): boolean {
@@ -267,6 +269,7 @@ export class Crowd implements System {
       return;
     }
     if (s.chase > 0) return this.chase(s, dt, p);
+    if (this.playerPunching() && Math.hypot(s.x + s.offX - p.x, s.z + s.offZ - p.z) < CONFIG.avatar.punch.reach) { s.moving = s.cur = 0; return; }
     let moving = 0, hold = false;
     let y0 = this.floorAt(s.x, s.z);
     const yaw0 = s.yaw, cur0 = s.cur;

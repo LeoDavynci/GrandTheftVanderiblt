@@ -258,6 +258,7 @@ export class Walker implements System {
   private ko = -1; // seconds into being knocked down, -1 on our feet
   private koMove = 0;
   private koRest = 0;
+  get punching(): boolean { return this.punchT > 0; }
   get down(): boolean { return this.ko >= 0; }
   private koV = { x: 0, z: 0 };
 
@@ -292,6 +293,14 @@ export class Walker implements System {
       this.punchT = P.sec;
       this.avatarYaw = Math.atan2(this.near.x - this.body.position.x, this.near.z - this.body.position.z);
       this.punchMove = Math.floor(Math.random() * P.moves.length);
+    }
+    // Step in during the windup, tracking them if they are walking, and keep facing them.
+    const windupEnd = P.sec * (1 - P.windup), n = this.near, p = this.body.position;
+    if (n && before > windupEnd) {
+      const dx = n.x - p.x, dz = n.z - p.z, d = Math.hypot(dx, dz);
+      this.avatarYaw = Math.atan2(dx, dz);
+      const step = Math.max(0, d - P.contact) * Math.min(1, dt / (before - windupEnd));
+      if (step > 0) this.body.moveWithCollisions(new Vector3((dx / d) * step, 0, (dz / d) * step));
     }
     const hitAt = P.sec * (1 - P.windup - P.strike); // lands as the strike finishes
     if (before > hitAt && this.punchT <= hitAt) this.onPunch(this.body.position.x, this.body.position.z, this.avatarYaw, this.punchMove);
