@@ -37,6 +37,20 @@ The footprint was then refit to the building floor plans (basement to level 4): 
 
 Four rounds, rubric-only score 77 of 100 (74 to 77 in the last round), below the 90 bar. Facade tiles per zone (triple-window wings, one big arch per bay on the ground storey, small-window tower), a tower on limestone piers with a passage and glass door, stone arch hoods, storefront atrium doors, three storeys, a patio ramp and tables are modelled. Plan, tower height in meters, the atrium entrances and the patio ramp placement could not be judged: they need a Google 3D top-down or 60 degree oblique, a NE oblique of the tower top, ground photos of each entrance, and a person for scale. See the [fit report](fit-reports/featheringill-hall.md).
 
+## Off-campus blocks (21st Ave and West End)
+
+Per-block specs live in `shared/offcampus/`, keyed by OSM id. Three rounds each, rubric-only, pass mark 90. Reports are in `docs/fit-reports/`.
+
+| Block | Score | Biggest open mismatch |
+|---|---|---|
+| Hillsboro Village shop row | 93 | streaked shadows on the Greenery white front |
+| Belcourt Theatre | 91 | flat roof where the real one steps |
+| Pancake Pantry | 89 | window panes and parapet panels |
+| 21st Ave strip by campus | 86 | Taco Co front detail, Subway brick front |
+| West End strip | 77 | Baked Bear stair, Losers stair direction |
+
+Rear sides and plans from above are mostly unjudged: Google Earth often would not render.
+
 ## Lidar massing pipeline (free, all buildings)
 
 Fresh clones include the [campus data](campus-data.md) for regenerating specs, rerunning the roof fitter, and rendering comparison views. Start at step 2 to reuse the supplied roof grids.
@@ -98,3 +112,15 @@ The Highland Quad fit covers Morgan and Lewis, Chaffin A-F, and Mayfield A-E. Th
 ## Wyatt Center and the Commons perimeter
 
 See the [Wyatt and Commons perimeter report](fit-reports/peabody-commons-followup.md) for the dome and portico refit, western Commons Center terrace, surrounding exterior changes, and matched in-game checks.
+
+## Greek row houses (2026-12-08, issue #27)
+
+One validation round per block, at the user's request. All blocks are below the 90 pass mark; fixes are listed per house in docs/fit-reports/greek-*.md and have not been applied.
+
+| Block | Score | Houses | Biggest mismatch |
+|---|---|---|---|
+| greek-west | 66 | SAE 60, ATO 58, KKG 74, PiKA 66, ZBT 71 | missing porch, walls and steps; ATO door |
+| greek-mid | 65 | Pi Beta Phi 66, Sigma Nu 63, ZTA 67, NPHC 63 | missing patios; Pi Beta Phi roof too white |
+| greek-vandy | 60 | Tri Delta 66, Theta 57, Kappa Alpha 62, Kappa Delta 56 | window grouping; missing steps and walks |
+| greek-north | 50 | Sigma Chi 49, Chi Omega 42, Alpha Chi Omega 56, Alpha Delta Pi 51 | Chi Omega entry bay and Sigma Chi porch walls too tall |
+| greek-east | 56 | Beta 56, Lambda Chi 51, AEPi 51, Kappa Sigma 64 | missing patios and walls; Kappa Sigma wall reaches the road |

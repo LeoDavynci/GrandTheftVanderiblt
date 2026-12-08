@@ -1,5 +1,6 @@
 import { gridPoint } from "../../shared/grid";
 import { toLocal } from "../../shared/coords";
+import { OFFCAMPUS_VIEWS } from "./offcampus";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number }
@@ -191,6 +192,7 @@ function stevensonViews(): View[] {
 }
 
 export const VIEWS: View[] = [
+  ...OFFCAMPUS_VIEWS,
   ...stevensonViews(),
   ...featheringillViews(),
   ...furmanViews(),

@@ -293,25 +293,6 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       { u: [-121.1, -119.5], w: [-96.6, -92.2], eave: 9.5, roof: "flat" },
     ],
   },
-  // Kappa Kappa Gamma. Retain the recessed side and the lower offset wing.
-  "way/544597217": {
-    grid: 60.4,
-    volumes: [
-      { u: [-449.3, -436.1], w: [-29.5, -14.5], eave: 6.4, roof: "gable", ridge: 2.7, ridgeAlong: "u" },
-      { u: [-457.2, -449.3], w: [-29.5, -11.2], eave: 6.7, roof: "hip", ridge: 1.8, ridgeAlong: "w" },
-      { u: [-441.5, -436.1], w: [-14.5, -13.1], eave: 5.7, roof: "flat" },
-    ],
-  },
-  // Alpha Delta Pi. Two roof ridges meet above the L-shaped footprint.
-  "way/544597241": {
-    grid: 58.4,
-    volumes: [
-      { u: [-402.9, -386.1], w: [91, 102.1], eave: 7.7, roof: "hip", ridge: 2.6, ridgeAlong: "u" },
-      { u: [-396.1, -386.1], w: [89.5, 106.9], eave: 7.5, roof: "gable", ridge: 2.7, ridgeAlong: "w" },
-      { u: [-396.1, -386.1], w: [106.9, 109.9], eave: 5.3, roof: "gable", ridge: 1.7, ridgeAlong: "w" },
-      { u: [-403.5, -402.9], w: [92.6, 98.2], eave: 7.8, roof: "flat" },
-    ],
-  },
   // Cumberland House. The surrounding roof returns are 8 to 11 m; the isolated 66 m return is rejected.
   "way/544662560": {
     grid: 59.2,
