@@ -49,6 +49,9 @@ export const CONFIG = {
       stone_stevenson_stair: { base: [0.78, 0.71, 0.58], line: [0.66, 0.6, 0.5] }, // tan concrete stair towers // pale precast on the chemistry block north face
       brick_red_dark: { base: [0.42, 0.18, 0.14], line: [0.6, 0.56, 0.5] },
       concrete: { base: [0.66, 0.65, 0.62], line: [0.5, 0.5, 0.48] },
+      siding_grey: { base: [0.27, 0.27, 0.28], line: [0.2, 0.2, 0.21] }, // West End strip: dark grey lap siding (Street View 2025)
+      siding_tan: { base: [0.78, 0.69, 0.53], line: [0.66, 0.58, 0.44] }, // West End strip: pale tan clapboard
+      stucco_salmon: { base: [0.86, 0.68, 0.6], line: [0.78, 0.6, 0.53] }, // West End strip: salmon stucco
       limestone: { base: [0.82, 0.76, 0.62], line: [0.68, 0.62, 0.5] },
       trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.3, 0.33, 0.36] },
       glassDay: [0.35, 0.48, 0.6], glassCollege: [0.3, 0.37, 0.42], glassPale: [0.68, 0.66, 0.56], // pale = sky reflection
