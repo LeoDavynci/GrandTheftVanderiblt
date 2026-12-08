@@ -30,7 +30,7 @@ export const SQUIRREL_BUILDS: readonly SquirrelBuild[] = [
   { ...BASE, id: "black", label: "Black morph", coat: [0.12, 0.11, 0.1], back: [0.08, 0.07, 0.07], belly: [0.2, 0.17, 0.15], rim: [0.3, 0.26, 0.22] },
 ];
 
-const EYE: RGB = [0.03, 0.03, 0.035], SHINE: RGB = [0.95, 0.95, 0.95], NOSE: RGB = [0.22, 0.13, 0.13], WHISKER: RGB = [0.1, 0.09, 0.08];
+const EYE: RGB = [0.03, 0.03, 0.035], NOSE: RGB = [0.22, 0.13, 0.13], WHISKER: RGB = [0.1, 0.09, 0.08];
 const dim = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 const TAIL_N = 4;
 const TAIL_REST = [0.95, 0.5, 0.35, -0.35]; // segment bends, positive curls up toward the head: rises behind, tip flips back
@@ -108,9 +108,9 @@ export function squirrelParts(b: SquirrelBuild) {
   ell(head, { c: H(0, -0.002, 0.06), r: H(0.024, 0.022, 0.028), paint: (d) => (d[1] < -0.2 ? b.belly : b.coat), pitch: -0.15, seg: 8, rings: 5 });
   ell(head, { c: H(0, 0.004, 0.087), r: H(0.008, 0.007, 0.006), paint: NOSE, seg: 6, rings: 4 });
   for (const s of [-1, 1]) {
-    ell(head, { c: H(s * 0.031, 0.021, 0.039), r: H(0.015, 0.016, 0.013), paint: b.belly, seg: 6, rings: 4 }); // pale eye ring
-    ell(head, { c: H(s * 0.033, 0.022, 0.042), r: H(0.011, 0.012, 0.01), paint: EYE, seg: 6, rings: 4 });
-    ell(head, { c: H(s * 0.041, 0.027, 0.047), r: H(0.003, 0.003, 0.003), paint: SHINE, seg: 4, rings: 3 });
+    // derpy: plain black dots, mismatched in size and height on purpose
+    const e = s < 0 ? { y: 0.03, r: 0.0125 } : { y: 0.016, r: 0.0085 };
+    ell(head, { c: H(s * 0.033, e.y, 0.047), r: H(e.r, e.r, e.r), paint: EYE, seg: 8, rings: 5 });
     ell(head, { c: H(s * 0.022, 0.048, 0.012), r: H(0.012, 0.021, 0.006), paint: (d) => (d[2] > 0.5 ? dim(b.belly, 0.85) : b.back), yaw: s * 0.3, seg: 6, rings: 4 });
     cone(head, H(s * 0.024, 0.063, 0.011), H(s * 0.028, 0.063 + 0.014 * b.fluff, 0.006), 0.005 * hs, b.back);
     for (const k of [-1, 0, 1]) sliver(head, H(s * 0.017, -0.004, 0.075), H(s * 0.062, 0.006 + k * 0.012, 0.068 - k * 0.006), 0.0012 * hs, WHISKER);
