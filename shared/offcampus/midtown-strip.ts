@@ -13,29 +13,37 @@ const uPane = (u: number, w: [number, number], y0: number, h: number, tone: Slab
 const post = (u: number, w: number, h: number): Slab => box([u - 0.12, u + 0.12], [w - 0.12, w + 0.12], 0, h, "iron");
 
 // San Antonio Taco Co. (way/558056297): white sided house, gable end to the street, raised wood deck in front and north of the
-// neighbouring ice cream shop, stair down to the sidewalk (sv-03, sv-04). Lidar: eave 5.6, ridge +2.4 along w.
-const TACO_DECK = 1.0; // estimate: deck top about knee to hip high in sv-04b
+// neighbouring ice cream shop with tall timber posts and a top beam, stair down to the sidewalk (sv-03, sv-04). Lidar: eave 5.6,
+// ridge +2.4 along w. Base is the lowest footprint corner (east, terrain -9.74); the sidewalk at the stair foot is about 1.8 m higher.
+const TACO_DECK = 2.8; // sidewalk +1.8, plus about 1 m of deck from sv-04b
+const TACO_RAIL = TACO_DECK + 0.95, TACO_BEAM = TACO_DECK + 2.7;
+const tacoPost = (u: number, w: number): Slab => box([u - 0.08, u + 0.08], [w - 0.08, w + 0.08], TACO_DECK, 2.85, "ribConcrete");
 const TACO: Massing = {
   grid: 6.6, baseH: 0,
-  volumes: [{ u: [-190.5, -176.4], w: [345, 359.6], eave: 5.4, roof: "gable", ridge: 2.6, ridgeAlong: "w", roofColor: "slate", solidWall: "white", floors: 1 }],
+  volumes: [{ u: [-190.5, -176.4], w: [345, 359.6], eave: 5.6, roof: "gable", ridge: 2.4, ridgeAlong: "w", roofColor: "slate", solidWall: "white", gableTone: "white", floors: 1 }],
   slabs: [
-    { u: [-184.7, -174.5], w: [336, 345], h: TACO_DECK, tone: "door" },
-    { u: [-190.5, -184.7], w: [339.9, 345], h: TACO_DECK, tone: "door" },
-    // wood rail on the deck edges, gap for the sidewalk stair
-    box([-184.7, -181.6], [336, 336.1], TACO_DECK, 1, "door"),
-    box([-179.4, -174.5], [336, 336.1], TACO_DECK, 1, "door"),
-    box([-174.6, -174.5], [336, 345], TACO_DECK, 1, "door"),
-    westPane(345, [-189.3, -187.9], 1.7, 1.5),
-    westPane(345, [-178.9, -177.5], 1.7, 1.5),
-    westPane(345, [-186.5, -180.3], 4.1, 0.8, "iron"), // plain sign board in the gable
+    { u: [-184.7, -174.5], w: [336, 345], y0: 0, h: TACO_DECK, tone: "ribConcrete", foundation: true },
+    { u: [-190.5, -184.7], w: [339.9, 345], y0: 0, h: TACO_DECK, tone: "ribConcrete", foundation: true },
+    // open rail (top rail on posts) on the deck edges, gap for the sidewalk stair, tall posts and a beam over the deck
+    box([-184.7, -184.2], [336, 336.1], TACO_RAIL, 0.1, "ribConcrete"),
+    box([-181.8, -174.5], [336, 336.1], TACO_RAIL, 0.1, "ribConcrete"),
+    box([-174.6, -174.5], [336, 345], TACO_RAIL, 0.1, "ribConcrete"),
+    ...([[-184.5, 336.1], [-181.7, 336.1], [-179, 336.1], [-176.5, 336.1], [-174.6, 336.1], [-174.6, 338.6], [-174.6, 341.1], [-174.6, 343.6]] as [number, number][]).map(([u, w]) => tacoPost(u, w)),
+    box([-184.6, -174.5], [336, 336.2], TACO_BEAM, 0.15, "ribConcrete"),
+    box([-174.7, -174.5], [336, 345], TACO_BEAM, 0.15, "ribConcrete"),
+    westPane(345, [-189.3, -187.9], TACO_DECK + 1.2, 1.4),
+    westPane(345, [-178.9, -177.5], TACO_DECK + 1.2, 1.4),
+    westPane(345, [-185.4, -181.4], 5.9, 0.8, "iron"), // plain sign board in the gable
   ],
-  stairs: [{ u: -180.5, w: 336, width: 2, axis: "w", flip: true, y0: 0, rise: TACO_DECK, tone: "door" }],
+  stairs: [{ u: -183, w: 336, width: 2.4, axis: "w", flip: true, y0: 1.95, rise: TACO_DECK - 1.95, tone: "ribConcrete" }], // foot on the sidewalk, terrain about base +2.0 there
   doors: [{ u: -183.4, w: 345, y: TACO_DECK, width: 1.2, height: 2.2, axis: "w", flip: true, glazed: true }],
 };
 
-// Ben & Jerry's (way/558056298): one storey painted box on the corner, sky blue above a green base band, dark roof cornice,
-// two street windows and a corner door with a small blue awning (sv-03). Lidar eave 5.1; the parapet hides the low roof.
+// Ben & Jerry's (way/558056298): one storey painted box on the corner, sky blue above a green base band with a stepped wavy top,
+// dark roof cornice, three street windows and a corner door with a darker blue awning (sv-03). Lidar eave 5.1.
 const BJ_U: [number, number] = [-193.3, -184.7], BJ_W: [number, number] = [332.3, 339.8];
+const bjWaveWest = (u: [number, number], h: number): Slab => box(u, [BJ_W[0] - 0.08, BJ_W[0] + 0.1], 1.5, h, "umbrellaGreen");
+const bjWaveSouth = (w: [number, number], h: number): Slab => box([BJ_U[0] - 0.08, BJ_U[0] + 0.1], w, 1.5, h, "umbrellaGreen");
 const BJ: Massing = {
   grid: 6.6, baseH: 0,
   volumes: [{ u: BJ_U, w: BJ_W, eave: 5.0, roof: "flat", roofColor: "slate", solidWall: "white", floors: 1 }],
@@ -43,11 +51,14 @@ const BJ: Massing = {
     { u: [BJ_U[0] - 0.05, BJ_U[1] + 0.05], w: [BJ_W[0] - 0.05, BJ_W[1] + 0.05], y0: 0, h: 1.5, tone: "umbrellaGreen", foundation: true },
     box([BJ_U[0] - 0.05, BJ_U[1] + 0.05], [BJ_W[0] - 0.05, BJ_W[1] + 0.05], 1.5, 3.5, "sky"),
     box([BJ_U[0] - 0.15, BJ_U[1] + 0.15], [BJ_W[0] - 0.15, BJ_W[1] + 0.15], 5.0, 0.4, "slate"),
-    westPane(332.2, [-187.1, -185.5], 1.0, 1.6),
-    westPane(332.2, [-189.0, -187.6], 1.0, 1.6),
-    westPane(332.2, [-191.3, -189.6], 0.9, 1.8),
+    // wavy top of the green band, stepped between 1.1 and 1.8 m
+    bjWaveWest([-185.6, -184.7], 0.3), bjWaveWest([-189.6, -188.4], 0.2), bjWaveWest([-193.3, -191.6], 0.3),
+    bjWaveSouth([332.3, 333.6], 0.25), bjWaveSouth([336, 337.4], 0.3), bjWaveSouth([338.6, 339.8], 0.15),
+    westPane(332.2, [-186.2, -185.1], 1.0, 1.6),
+    westPane(332.2, [-187.5, -186.4], 1.0, 1.6),
+    westPane(332.2, [-190.8, -189.6], 0.9, 1.8),
     westPane(332.15, [-191.2, -185.9], 3.5, 0.8, "door"), // plain sign board
-    box([-193.2, -191.7], [331.3, 332.25], 2.5, 0.15, "sky"), // door awning
+    box([-193.2, -191.7], [331.3, 332.25], 2.5, 0.4, "garlandGlass"), // door awning, darker blue
     uPane(-193.4, [334, 335.6], 1.0, 1.6),
     uPane(-193.4, [336.6, 338.2], 1.0, 1.6),
   ],
@@ -59,69 +70,85 @@ const BJ: Massing = {
 // with glass slabs read closer to the photos than any window tile.
 // Lidar: main body eave 5.5, canopy 3.4. Tower height is an estimate from sv-01 (about 1.5 m over the main parapet).
 const PANERA_AWNINGS: [number, number][] = [[341, 344.5], [345.5, 349], [350, 353.5], [354.5, 358], [359, 362.5]];
+const roofUnit = (u: number, w: number, y0: number): Slab => box([u - 0.75, u + 0.75], [w - 0.75, w + 0.75], y0, 0.8, "towerConcrete");
+// Low iron rail: posts every 2 m with top and bottom rails, along u (at w) or along w (at u).
+const railU = (w: number, [u0, u1]: [number, number]): Slab[] => [box([u0, u1], [w - 0.04, w + 0.04], 1.0, 0.1, "iron"), box([u0, u1], [w - 0.04, w + 0.04], 0.15, 0.08, "iron"),
+  ...Array.from({ length: Math.floor((u1 - u0) / 2) + 1 }, (_, i) => box([u0 + 2 * i - 0.04, u0 + 2 * i + 0.04], [w - 0.04, w + 0.04], 0, 1.1, "iron"))];
+const railW = (u: number, [w0, w1]: [number, number]): Slab[] => [box([u - 0.04, u + 0.04], [w0, w1], 1.0, 0.1, "iron"), box([u - 0.04, u + 0.04], [w0, w1], 0.15, 0.08, "iron"),
+  ...Array.from({ length: Math.floor((w1 - w0) / 2) + 1 }, (_, i) => box([u - 0.04, u + 0.04], [w0 + 2 * i - 0.04, w0 + 2 * i + 0.04], 0, 1.1, "iron"))];
 const PANERA: Massing = {
   grid: 6.6,
   volumes: [
-    { u: [-140.2, -126.3], w: [331, 363.9], eave: 5.5, roof: "flat", roofColor: "slate", coping: true, solidWall: "stone", floors: 1 },
-    { u: [-140.2, -131.5], w: [331, 338], eave: 7.0, roof: "flat", roofColor: "slate", coping: true, solidWall: "stone", floors: 1 },
-    { u: [-146.9, -140.2], w: [331.3, 339.6], eave: 3.1, roof: "flat", roofColor: "slate", solidWall: "stone", floors: 1 }, // glazed patio room
+    { u: [-140.2, -126.3], w: [331, 363.9], eave: 5.5, roof: "flat", roofColor: "slateBlue", coping: true, solidWall: "stone", floors: 1 },
+    { u: [-140.2, -126.3], w: [331, 338], eave: 7.0, roof: "flat", roofColor: "slateBlue", coping: true, solidWall: "stone", floors: 1 }, // one parapet across the street face (sv-01)
+    { u: [-146.9, -140.2], w: [331.3, 339.6], eave: 3.1, roof: "flat", roofColor: "slateBlue", solidWall: "stone", floors: 1 }, // glazed patio room
   ],
   slabs: [
-    box([-146.9, -140.2], [330.9, 340], 3.1, 0.35, "limestone"), // patio room canopy
-    post(-146.6, 331.2, 3.1), post(-146.6, 339.7, 3.1), post(-143.5, 331.2, 3.1), post(-143.5, 339.7, 3.1),
+    box([-149.5, -140.2], [330.9, 340], 3.1, 0.35, "paving"), // tan canopy, runs past the patio room toward the lot (sv-01 width ratio)
+    post(-149.3, 331.2, 3.1), post(-149.3, 339.7, 3.1), post(-146.6, 331.2, 3.1), post(-146.6, 339.7, 3.1), post(-143.5, 331.2, 3.1), post(-143.5, 339.7, 3.1),
     westPane(331.3, [-146.3, -143.8], 0.3, 2.5), westPane(331.3, [-143.2, -140.6], 0.3, 2.5),
     uPane(-146.9, [331.6, 335.3], 0.3, 2.5), uPane(-146.9, [335.9, 339.4], 0.3, 2.5),
-    westPane(331, [-139.3, -137.0], 0.4, 2.3), westPane(331, [-134.6, -132.4], 0.4, 2.3), // street windows beside the door
-    westPane(331, [-130.6, -127.0], 0.5, 2.3),
-    box([-139.6, -132.1], [330.0, 331], 2.8, 0.45, "door"), // tower awning on the street face
-    westPane(331, [-139.2, -132.5], 5.6, 1.0, "white"), // plain sign band on the tower
-    box([-140.35, -131.35], [330.85, 338.15], 7.0, 0.25, "limestone"),
+    westPane(331, [-139.3, -137.0], 0.4, 2.0), westPane(331, [-134.6, -132.4], 0.4, 2.0), // street windows beside the door
+    westPane(331, [-130.6, -127.4], 0.4, 2.0),
+    box([-139.6, -127.0], [330.0, 331], 2.5, 1.3, "door"), // street awning (sv-01)
+    westPane(331, [-139.2, -132.5], 5.6, 1.0, "white"), // plain sign band
+    box([-140.35, -126.15], [330.85, 338.15], 7.0, 0.25, "limestone"),
+    // fenced seating south of the patio room toward the lot, one square green umbrella at its south west end (sv-06, ge-02)
+    ...railU(331.2, [-153, -149.5]), ...railW(-153, [331.2, 340]), ...railU(340, [-153, -149.5]),
+    post(-151.5, 333, 2.4), box([-153, -150], [331.5, 334.5], 2.4, 0.15, "umbrellaGreen"),
     ...PANERA_AWNINGS.map((w) => box([-141.2, -140.2], w, 2.8, 0.45, "door")),
     ...PANERA_AWNINGS.map((w) => uPane(-140.2, [w[0] + 0.3, w[1] - 0.3], 0.5, 2.2)),
-    ...[...PANERA_AWNINGS, [332, 335.5] as [number, number], [336.5, 340] as [number, number]].flatMap((w) => [
+    ...[...PANERA_AWNINGS, [339, 340.5] as [number, number]].flatMap((w) => [
       box([-126.3, -125.3], w, 2.8, 0.45, "door"), uPane(-126.3, [w[0] + 0.3, w[1] - 0.3], 0.5, 2.2)]),
+    ...([[-137, 342], [-137, 348], [-137, 355], [-130, 344], [-130, 351], [-130, 358]] as [number, number][]).map(([u, w]) => roofUnit(u, w, 5.5)),
   ],
   doors: [{ u: -135.8, w: 331, y: 0, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: true }],
 };
 
-// Starbucks (way/558056294): white stucco box with big dark windows, thin black flat awnings, plain sign band on the south face
-// over the drive, and a fenced patio with green umbrellas between the street face and the sidewalk (sv-02, sv-05).
-// Lidar eave 4.9. The Google 3D mesh shows teal walls and orange awnings; the Feb 2025 Street View is used instead.
+// Starbucks (way/558056294): white stucco box with big dark windows, black flat awnings, plain sign band on the south face
+// over the drive, and a fenced patio with green umbrellas between the street face and the sidewalk, wood fence with one iron
+// rail section (sv-02, sv-05). Lidar eave 4.9. The Google 3D mesh shows teal walls and orange awnings; the Feb 2025 Street View is used.
 const SBX_PATIO: [number, number] = [331.2, 335.6];
 const STARBUCKS: Massing = {
   grid: 6.9,
   volumes: [{ u: [-111.6, -96.6], w: [335.7, 356.6], eave: 4.9, roof: "flat", roofColor: "membrane", coping: true, solidWall: "white", floors: 1 }],
   slabs: [
     ...([[-110.6, -108.2], [-107.4, -105.0], [-102.0, -99.6], [-98.8, -97.6]] as [number, number][]).map((u) => westPane(335.7, u, 0.4, 2.4)),
-    ...([[-110.8, -104.8], [-102.2, -97.4]] as [number, number][]).map((u) => box(u, [334.9, 335.7], 3.0, 0.12, "iron")),
+    ...([[-110.8, -104.8], [-102.2, -97.4]] as [number, number][]).map((u) => box(u, [334.9, 335.7], 2.8, 0.6, "iron")),
     ...([[337, 339.4], [340.2, 342.6], [343.4, 345.8]] as [number, number][]).map((w) => uPane(-96.6, w, 0.4, 2.4)),
-    box([-96.6, -95.8], [336.6, 346.4], 3.0, 0.12, "iron"),
+    box([-96.6, -95.8], [336.6, 346.4], 2.8, 0.6, "iron"),
     uPane(-111.6, [337, 339.4], 0.4, 2.4),
-    box([-112.4, -111.6], [336.6, 339.8], 3.0, 0.12, "iron"),
-    uPane(-111.65, [340.5, 348.5], 3.4, 0.9, "iron"), // plain sign band
+    box([-112.4, -111.6], [336.6, 339.8], 2.8, 0.6, "iron"),
+    uPane(-111.65, [340.5, 348.5], 3.6, 0.9, "white"), // plain sign band
     { u: [-109, -97], w: SBX_PATIO, h: 0.12, tone: "patio" },
     box([-109, -104.2], [331.2, 331.3], 0, 1.1, "door"),
     box([-102.8, -97], [331.2, 331.3], 0, 1.1, "door"),
-    box([-97.1, -97], SBX_PATIO, 0, 1.1, "door"),
+    ...railW(-97.05, SBX_PATIO), // iron rail section on the north side
     box([-109.1, -109], SBX_PATIO, 0, 1.1, "door"),
+    ...([[-104, 340], [-104, 348], [-101, 353]] as [number, number][]).map(([u, w]) => roofUnit(u, w, 4.9)),
   ],
   doors: [{ u: -103.5, w: 335.7, y: 0, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: true }],
-  umbrellas: [{ u: -107.2, w: 333.4 }, { u: -99.6, w: 333.4 }],
+  umbrellas: [{ u: -107.8, w: 333.4 }, { u: -105.6, w: 333.4 }, { u: -100.4, w: 333.4 }, { u: -98.2, w: 333.4 }],
   umbrellaY: 0.12, umbrellaTone: "umbrellaGreen",
 };
 
-// Subway (way/558056295): one storey red brick unit at the south end of the strip set back behind the parking lot, storefront
-// glass under a pale sign band and cornice (sv-02, ge-01). Lidar eave 4.6. The two storey brick block to the north is not part of this fit.
+// Subway (way/558056295): one storey red brick unit at the south end of the strip set back behind the parking lot. Plain brick
+// above the storefront glass, a brick knee wall under it, and a recessed entry at the north corner behind a brick pier (sv-02).
+// Lidar eave 4.6 with a lower 4.2 m rear piece, so the plan is an L. The two storey brick block to the north is not part of this fit.
 const SUBWAY: Massing = {
   grid: 7.4,
-  volumes: [{ u: [-79.5, -66.6], w: [346.2, 359.6], eave: 4.6, roof: "flat", roofColor: "membrane", solidWall: "brick", floors: 1 }],
-  slabs: [
-    westPane(346.2, [-78.6, -74.4], 0.4, 2.4),
-    westPane(346.2, [-71.6, -67.5], 0.4, 2.4),
-    westPane(346.2, [-79.3, -66.8], 3.0, 0.9, "stone"), // plain sign band
-    box([-79.6, -66.5], [345.95, 346.6], 4.4, 0.4, "stone"), // cornice
+  volumes: [
+    { u: [-79.5, -69.6], w: [346.2, 354], eave: 4.6, roof: "flat", roofColor: "membrane", solidWall: "brick", floors: 1 },
+    { u: [-69.6, -66.6], w: [347.2, 354], eave: 4.6, roof: "flat", roofColor: "membrane", solidWall: "brick", floors: 1 }, // behind the recessed entry
+    { u: [-73, -66.6], w: [354, 358], eave: 4.2, roof: "flat", roofColor: "membrane", solidWall: "brick", floors: 1 },
   ],
-  doors: [{ u: -73, w: 346.2, y: 0, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: true }],
+  slabs: [
+    westPane(346.2, [-78.6, -74.4], 0.9, 1.9),
+    westPane(346.2, [-73.4, -70.2], 0.9, 1.9),
+    { u: [-67.1, -66.6], w: [346.2, 347.2], y0: 0, h: 4.6, tone: "brick", foundation: true }, // corner pier
+    box([-69.6, -67.1], [346.2, 347.2], 3.0, 1.6, "brick"), // brick over the recessed entry
+  ],
+  doors: [{ u: -68.3, w: 347.2, y: 0, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: true }],
 };
 
 const shop = (massing: Massing, levels = 1): Override =>
