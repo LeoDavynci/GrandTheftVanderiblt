@@ -114,7 +114,7 @@ export class Rides implements System {
   /** What E would do right now, shown like the door prompt. */
   private offer(): string {
     const w = this.walker, p = w.pose;
-    if (this.car || this.current || w.indoors || w.flying || !w.enabled) return "";
+    if (this.car || this.current || w.squirrel || w.indoors || w.flying || !w.enabled) return "";
     const ride = this.nearestRide(p);
     if (ride) return `Ride ${ride.kind}`;
     const car = this.traffic?.nearest(p.x, p.z, T.enterRange);
@@ -144,8 +144,8 @@ export class Rides implements System {
       this.turnPedals(c.pedals, w.crank);
       c.wheels[0]!.rotation.y = w.steer * R.steerAngle; // front wheel
     }
-    if (this.input.pressed("KeyB") && !w.indoors && !this.current && !this.car && w.enabled) this.callBike();
-    if (!this.input.pressed("KeyE") || w.indoors || w.flying || !w.enabled) return;
+    if (this.input.pressed("KeyB") && !w.squirrel && !w.indoors && !this.current && !this.car && w.enabled) this.callBike();
+    if (!this.input.pressed("KeyE") || w.squirrel || w.indoors || w.flying || !w.enabled) return;
     if (this.car) {
       // Out of the driver's side, sliding along anything in the way.
       const { yaw } = w.pose;

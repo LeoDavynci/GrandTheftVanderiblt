@@ -282,11 +282,19 @@ export const CONFIG = {
     radius: 60, treeSearch: 25, seed: 1851, // everything lives within radius of the player
     squirrelCount: 12, speed: 1.2, fleeSpeed: 5.5, freezeDist: 6, boltDist: 2.5, trunkReach: 0.4, climbSpeed: 2.5, climbMax: 3.5,
     respawnMin: 3, respawnMax: 8, spawnMin: 20, spawnMax: 55, leash: 70, idleMin: 1, idleMax: 3, forageMin: 1, forageMax: 3, noTreeFleeSec: 2,
-    hopHz: 6, hopHeight: 0.08, squirrelScale: 1,
+    hopHz: 6, hopHeight: 0.08, squirrelScale: 1, squirrelBuilds: [0, 1, 4, 5] as const, // SQUIRREL_BUILDS indices used for ambient squirrels, one draw call each
     fleeLeapHeight: 0.35, fleeLeapSec: 0.85, fleeLeapFrac: 0.45, // while fleeing, every fleeLeapSec a leap of this height takes fleeLeapFrac of the cycle, with a small scamper in between
     climbPitch: 1.45, climbPitchSec: 0.2, // nose-up angle on a trunk in radians (about 83 degrees), and seconds of climbing to reach it
     birdCount: 20, radiusMin: 25, radiusMax: 70, speedMin: 0.1, speedMax: 0.25, altMin: 35, altMax: 65, flapHz: 3, minElevDeg: 3, birdSize: 1.2,
     leafCount: 60, leafRefill: 2.5, leafRadius: 10, fallSpeed: 0.7, sway: 0.6, leafSize: 0.13,
+  },
+  // Player squirrel rig animation (src/world/squirrelMesh.ts). Angles in radians, leg swing positive forward, rates per second.
+  squirrelRig: {
+    blend: 14, strideM: 0.75, maxHz: 9, runMin: 0.15, // gait cycles per meter is 1 / strideM, capped at maxHz
+    boundSwing: 0.85, boundPitch: 0.22, boundBob: 0.035, boundFlex: 0.08, // bounding run: leg swing, body rock, hop height (m), spine stretch (fraction)
+    sitAngle: 1.05, sitMin: 1.5, sitMax: 3.5, idleGapMin: 0.8, idleGapMax: 2.5, sitChance: 0.35, lookChance: 0.35, // idle: sit up, look around or flick the tail after each gap
+    flickSec: 0.55, flickHz: 11, flickAmp: 0.45, lookYaw: 0.7,
+    leapReach: 1.1, leapTrail: 1.2, climbPerM: 2.2, climbMinHz: 1.5, climbSwing: 0.75, climbRoll: 0.12, // climb: scramble cycles per meter, floored to climbMinHz
   },
   // Procedural student avatar and ride models. Angles in radians, swing is positive forward.
   avatar: {
@@ -358,19 +366,12 @@ export const CONFIG = {
   },
   crowd: {
     count: 60, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // meters from the player
-    speedMin: 1.2, speedMax: 1.6, heightVar: 0.07, roamMinSec: 5, roamMaxSec: 15, spawnAttempts: 8,
+    speedMin: 1.2, speedMax: 1.6, heightVar: 0.02, roamMinSec: 5, roamMaxSec: 15, spawnAttempts: 8,
     sepRadius: 0.9, sepStrength: 1.2, offsetMax: 1.4, offsetRate: 4, // separation push and its smoothing, meters and 1/s
     sidestep: { radius: 7, minSpeed: 3.5, offset: 1.6 }, // step aside when the player or a ride comes at speed
     chat: { dist: 2.2, chancePerSec: 0.25, minSec: 4, maxSec: 9, cooldownSec: 15 },
-    // Students are the player's own model in these outfits. hair and cloth index the palettes in player/character.ts.
-    looks: [
-      { female: false, hoodie: true, hair: 1, cloth: 0, skin: [0.87, 0.67, 0.52], pants: [0.2, 0.23, 0.32] },
-      { female: true, hoodie: false, hair: 5, cloth: 9, skin: [0.95, 0.76, 0.62], pants: [0.55, 0.58, 0.65] },
-      { female: false, hoodie: false, hair: 0, cloth: 6, skin: [0.55, 0.37, 0.25], pants: [0.45, 0.38, 0.28] },
-      { female: true, hoodie: true, hair: 2, cloth: 5, skin: [0.78, 0.55, 0.38], pants: [0.12, 0.12, 0.14] },
-      { female: false, hoodie: true, hair: 4, cloth: 3, skin: [0.95, 0.72, 0.55], pants: [0.2, 0.23, 0.32] },
-      { female: true, hoodie: false, hair: 1, cloth: 10, skin: [0.38, 0.25, 0.17], pants: [0.12, 0.12, 0.14] },
-    ] as const,
+    // Each student gets a random look (player/character.ts randomLook). Chances: hoodie on, a skin tone and natural hair color typical of the heritage, a woman one height step shorter.
+    lookOdds: { hoodie: 0.3, heritageTone: 0.85, naturalHair: 0.75, shorterWoman: 0.6 },
   },
   weather: {
     seed: 7, blockHours: 6, rainChance: 0.14, fogChance: 0.08, cloudyChance: 0.2, startHour: 0, // one weather roll per block of game hours
@@ -444,7 +445,8 @@ export const CONFIG = {
   },
   // Junctions of roads at least minWidth wide. Both crossing roads at signalWidth or more get lights, others stop signs.
   junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
-  squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25 },
+  squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25,
+    dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4 }, // range: max meters from the player, inside the streamed radius
   camera: { zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 3.0, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 70, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 },
   time: { dayLengthMinutes: 24, startHour: 10.5 },

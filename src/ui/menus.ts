@@ -6,7 +6,8 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { keyLabel } from "../core/input";
 import { defaultFun, funSettings, writeSave, type FunSettings, type FunToy, type SaveData } from "../core/save";
-import { CLOTH_COLORS, defaultLook, HAIR_COLORS, normalizeLook, type Look, type RGB } from "../player/character";
+import { SQUIRREL_BUILDS } from "../world/squirrelMesh";
+import { defaultLook, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
 import { resolveTier } from "../systems/quality";
 import { TIERS, type Tier } from "../systems/qualityMath";
 import { el, uiRoot } from "./dom";
@@ -23,6 +24,7 @@ export interface MenuHost {
   backdrop(on: boolean): void; // title screen camera
   front(on: boolean): void; // character screen camera
   look(l: Look): void;
+  squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
   pose(): MapPose;
   time: { hour(): number; set(h: number): void; frozen(): boolean; setFrozen(on: boolean): void };
@@ -165,7 +167,10 @@ export class Menus implements System {
     const mid = el("div", "u-title-mid", "", box);
     el("h1", "u-title", "Vanderbilt Simulator", mid);
     const menu = el("div", "u-menu", "", mid);
-    this.btn(menu, "PLAY", () => this.play(), "primary");
+    this.btn(menu, "PLAY", () => { this.host.squirrel(null); this.play(); }, "primary");
+    this.btn(menu, "PLAY AS SQUIRREL", () => { this.host.squirrel(this.save.squirrel ?? 0); this.play(); });
+    const cur = this.save.squirrel ?? 0;
+    this.btn(menu, `SQUIRREL: ${SQUIRREL_BUILDS[cur]?.label ?? ""}`, () => { this.save.squirrel = (cur + 1) % SQUIRREL_BUILDS.length; writeSave(this.save); this.show("title"); });
     this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.front(true); this.show("character"); });
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
@@ -255,31 +260,34 @@ export class Menus implements System {
   }
 
   private characterScreen(): HTMLElement {
-    const card = el("div", "u-panel u-char");
+    const card = el("div", "u-panel u-side u-char");
     el("div", "u-lbl u-head", "CHARACTER", card);
+    const body = el("div", "u-body", "", card);
     const apply = (patch: Partial<Look>) => {
       this.look = { ...this.look, ...patch };
       this.save.look = this.look; writeSave(this.save); this.host.look(this.look);
+      const top = body.scrollTop;
       this.show("character"); // rebuild so the selected states update
+      const next = this.root.querySelector(".u-char .u-body");
+      if (next) next.scrollTop = top;
     };
-    const seg = (title: string, opts: readonly (readonly [string, boolean])[], onPick: (v: boolean) => void) => {
-      el("div", "u-lbl u-sect", title, card);
-      const r = el("div", "u-seg", "", card);
-      for (const [t, on] of opts) { const b = this.btn(r, t, () => onPick(t === opts[0]![0])); b.setAttribute("aria-pressed", String(on)); }
+    const seg = (title: string, opts: readonly string[], cur: number, onPick: (i: number) => void) => {
+      el("div", "u-lbl u-sect", title.toUpperCase(), body);
+      const r = el("div", "u-seg", "", body);
+      opts.forEach((t, i) => this.btn(r, t.toUpperCase(), () => onPick(i)).setAttribute("aria-pressed", String(i === cur)));
     };
-    seg("BODY", [["MALE", !this.look.female], ["FEMALE", this.look.female]], (first) => apply({ female: !first }));
-    seg("TOP", [["HOODIE", this.look.hoodie], ["T-SHIRT", !this.look.hoodie]], (first) => apply({ hoodie: first }));
-    const swatches = (title: string, list: readonly RGB[], cur: number, key: "hair" | "cloth") => {
-      el("div", "u-lbl u-sect", title, card);
-      const r = el("div", "u-swatches", "", card);
-      list.forEach((c, i) => {
+    // a new body type also swaps to its usual hair length; the hair style row below still overrides it
+    for (const t of LOOK_TOGGLES) seg(t.label, t.options, Number(this.look[t.key]), (i) => apply(t.key === "female" ? { female: i === 1, hairStyle: i === 1 ? 3 : 1 } : { hoodie: i === 1 }));
+    for (const f of LOOK_FIELDS) {
+      if (!f.colors) { seg(f.label, f.options, this.look[f.key], (i) => apply({ [f.key]: i })); continue; }
+      el("div", "u-lbl u-sect", f.label.toUpperCase(), body);
+      const r = el("div", "u-swatches", "", body);
+      f.colors.forEach((c, i) => {
         const b = el("button", "u-swatch", "", r);
-        b.style.background = css(c); b.setAttribute("aria-label", `${title.toLowerCase()} ${i + 1}`); b.setAttribute("aria-pressed", String(i === cur));
-        b.onclick = () => apply({ [key]: i });
+        b.style.background = css(c); b.title = f.options[i]!; b.setAttribute("aria-label", `${f.label}: ${f.options[i]}`); b.setAttribute("aria-pressed", String(i === this.look[f.key]));
+        b.onclick = () => apply({ [f.key]: i });
       });
-    };
-    swatches("HAIR", HAIR_COLORS, this.look.hair, "hair");
-    swatches("CLOTHING", CLOTH_COLORS, this.look.cloth, "cloth");
+    }
     const foot = el("div", "u-foot", "", card);
     this.btn(foot, "RESET", () => apply(defaultLook()));
     this.btn(foot, "DONE", () => {

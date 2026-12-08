@@ -1,6 +1,8 @@
 import type { Circle, Colliders } from "../props/colliders";
-import type { Mesh, Scene, TransformNode } from "@babylonjs/core";
-import { Avatar } from "../player/avatar";
+import { Matrix, type Mesh, type Scene, type TransformNode } from "@babylonjs/core";
+import { Avatar, geoMesh, paint, vertexColorMaterial } from "../player/avatar";
+import { lookPieces, pieceGeo, SIDED, slotColor } from "../player/bodyShapes";
+import { heightScale, randomLook, type Look } from "../player/character";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { advancePhase, avatarPose, smoothYaw } from "../player/avatarAnim";
@@ -15,27 +17,41 @@ const MAX_GRADE = Math.tan(CONFIG.student.slopeLimitDeg * Math.PI / 180);
 type HeightAt = (x: number, z: number) => number;
 const FAR = -1000; // dead slots park below the world at zero scale
 
-/** One outfit: a posed player rig, and one thin-instanced mesh per body part shared by every student wearing it. */
-interface Outfit { rig: Avatar; parts: { mesh: Mesh; nodes: TransformNode[]; buf: Float32Array }[] }
+/** One white-shaded mesh per body piece shape that any student wears, thin-instanced with a color per wearer.
+ * Draw calls follow the number of shapes, not of outfits, so every student can wear a different combination. */
+interface Part { mesh: Mesh; buf: Float32Array }
+/** Where one worn piece of a student goes: its instance in a part, the piece's own scale, and the rig joint it follows. */
+interface Entry { part: Part; at: number; local: Matrix; node: TransformNode }
 
-function buildOutfit(scene: Scene, look: (typeof K.looks)[number], wearers: number): Outfit {
-  const rig = new Avatar(scene, look, look.skin, look.pants);
-  const byName = new Map<string, { mesh: Mesh; nodes: TransformNode[] }>();
-  for (const mesh of rig.meshes) {
-    const node = mesh.parent as TransformNode, part = byName.get(mesh.name);
-    mesh.parent = null;
-    if (mesh.name === "avatarGliderMesh") mesh.dispose();
-    else if (part) { part.nodes.push(node); mesh.dispose(); } // left and right limbs are the same shape
-    else byName.set(mesh.name, { mesh, nodes: [node] });
-  }
-  const parts = [...byName].map(([name, { mesh, nodes }]) => {
-    const buf = new Float32Array(wearers * nodes.length * 16);
-    mesh.name = `crowd_${name}`;
-    mesh.thinInstanceSetBuffer("matrix", buf, 16, false);
-    mesh.alwaysSelectAsActiveMesh = true; // matrices rewritten each frame
-    return { mesh, nodes, buf };
+export function buildCrowdParts(scene: Scene, looks: readonly Look[], rig: Avatar): { parts: Part[]; entries: Entry[][] } {
+  const mat = vertexColorMaterial(scene, "crowd");
+  const groups = new Map<string, { student: number; color: readonly number[]; local: Matrix; node: TransformNode }[]>();
+  looks.forEach((look, student) => {
+    for (const p of lookPieces(look)) {
+      const [sx, sy, sz] = p.scale, [px, py, pz] = p.pivot;
+      const local = Matrix.Translation(-px, -py, -pz).multiply(Matrix.Scaling(sx, sy, sz)).multiply(Matrix.Translation(px, py, pz));
+      const nodes = SIDED.has(p.bone) ? rig.bones[p.bone] : rig.bones[p.bone].slice(0, 1);
+      const list = groups.get(p.key) ?? [];
+      for (const node of nodes) list.push({ student, color: slotColor(look, p.slot), local, node });
+      groups.set(p.key, list);
+    }
   });
-  return { rig, parts };
+  const parts: Part[] = [], entries: Entry[][] = looks.map(() => []);
+  for (const [key, list] of groups) {
+    const mesh = paint(geoMesh(scene, `crowd_${key}`, pieceGeo(key)), [1, 1, 1], 0, 0, 0, true);
+    mesh.material = mat;
+    mesh.isPickable = false;
+    mesh.layerMask = CONFIG.render.sharedLayerMask;
+    const buf = new Float32Array(list.length * 16), colors = new Float32Array(list.length * 4);
+    list.forEach((e, i) => colors.set([e.color[0]!, e.color[1]!, e.color[2]!, 1], i * 4));
+    mesh.thinInstanceSetBuffer("matrix", buf, 16, false);
+    mesh.thinInstanceSetBuffer("color", colors, 4, true); // multiplies the baked shading
+    mesh.alwaysSelectAsActiveMesh = true; // matrices rewritten each frame
+    const part = { mesh, buf };
+    parts.push(part);
+    list.forEach((e, at) => entries[e.student]!.push({ part, at, local: e.local, node: e.node }));
+  }
+  return { parts, entries };
 }
 
 interface Student {
@@ -44,7 +60,7 @@ interface Student {
   spot: Spot | null; chat: number; partner: number; cool: number; moving: number; // chat seconds left, partner index, cooldown, gait speed
 }
 
-// About 60 students roaming outdoor terrain near the player, drawn with the player model: 7 draw calls per outfit.
+// About 60 students roaming outdoor terrain near the player, drawn with the player's body: each a random look, one draw call per piece shape worn.
 // Beyond recycleRange they respawn near the player.
 // shortcut: one sidestep per student per frame from a single mover, upgrade to a spatial grid if the count passes a few hundred.
 export class Crowd implements System {
@@ -54,7 +70,11 @@ export class Crowd implements System {
   private zs = new Float32Array(K.count);
   private liveFlags: boolean[] = new Array<boolean>(K.count).fill(false);
   private freeFlags: boolean[] = new Array<boolean>(K.count).fill(false);
-  private outfits: Outfit[];
+  private looks: Look[];
+  private rig: Avatar;
+  private rigNodes: TransformNode[];
+  private parts: Part[];
+  private entries: Entry[][];
   private time = 0;
   private starts: Spot[] = [];
   private prev: { x: number; z: number } | null = null;
@@ -72,7 +92,11 @@ export class Crowd implements System {
     this.st = Array.from({ length: K.count }, () => ({
       live: false, heading: 0, roam: 0, speed: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
     }));
-    this.outfits = K.looks.map((look) => buildOutfit(scene, look, Math.ceil(K.count / K.looks.length)));
+    const deck = new Map<string, number[]>();
+    this.looks = Array.from({ length: K.count }, () => randomLook(this.rng, deck));
+    this.rig = new Avatar(scene, undefined, false); // one bare rig, posed for each student in turn
+    this.rigNodes = this.rig.root.getDescendants(false) as TransformNode[]; // parents come first
+    ({ parts: this.parts, entries: this.entries } = buildCrowdParts(scene, this.looks, this.rig));
   }
 
   /** Feeds the live students to the player collision as moving circles. */
@@ -87,7 +111,7 @@ export class Crowd implements System {
 
   /** Counts for the report and the debug overlay. */
   get stats(): { live: number; triangles: number; drawCalls: number } {
-    const parts = this.outfits.flatMap((o) => o.parts);
+    const parts = this.parts;
     return { live: this.liveFlags.filter(Boolean).length, triangles: parts.reduce((n, { mesh }) => n + (mesh.getTotalIndices() / 3) * mesh.thinInstanceCount, 0), drawCalls: parts.length };
   }
 
@@ -109,7 +133,7 @@ export class Crowd implements System {
       this.turn(student);
       Object.assign(student, {
         live: true, speed: K.speedMin + this.rng() * (K.speedMax - K.speedMin), yaw: student.heading, phase: this.rng() * 2 * Math.PI,
-        x, z, spot, offX: 0, offZ: 0, scale: 1 + (this.rng() * 2 - 1) * K.heightVar, chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
+        x, z, spot, offX: 0, offZ: 0, scale: heightScale(this.looks[i]!) * (1 + (this.rng() * 2 - 1) * K.heightVar), chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
       });
       return;
     }
@@ -173,7 +197,7 @@ export class Crowd implements System {
 
     this.time += dt;
     this.st.forEach((s, i) => { if (s.live) this.step(s, i, dt, p); this.write(s, i); });
-    for (const o of this.outfits) for (const part of o.parts) part.mesh.thinInstanceBufferUpdated("matrix");
+    for (const part of this.parts) part.mesh.thinInstanceBufferUpdated("matrix");
   }
 
   private step(s: Student, i: number, dt: number, p: { x: number; z: number }): void {
@@ -227,8 +251,7 @@ export class Crowd implements System {
   }
 
   private write(s: Student, i: number): void {
-    const n = this.outfits.length, { rig, parts } = this.outfits[i % n]!, slot = Math.floor(i / n);
-    const x = s.x + s.offX, z = s.z + s.offZ;
+    const rig = this.rig, x = s.x + s.offX, z = s.z + s.offZ;
     if (s.live) {
       rig.root.scaling.setAll(s.scale);
       rig.place(x, this.floorAt(x, z), z, s.yaw);
@@ -238,9 +261,9 @@ export class Crowd implements System {
       rig.root.position.y = FAR;
     }
     rig.root.computeWorldMatrix(true);
-    for (const node of rig.root.getDescendants(false)) node.computeWorldMatrix(true); // parents come first
-    for (const part of parts) part.nodes.forEach((node, k) => node.getWorldMatrix().copyToArray(part.buf, (slot * part.nodes.length + k) * 16));
+    for (const node of this.rigNodes) node.computeWorldMatrix(true);
+    for (const e of this.entries[i]!) e.local.multiplyToArray(e.node.getWorldMatrix(), e.part.buf, e.at * 16);
   }
 
-  dispose(): void { for (const o of this.outfits) { o.rig.dispose(); o.parts.forEach(({ mesh }) => mesh.dispose()); } }
+  dispose(): void { this.rig.dispose(); this.parts.forEach(({ mesh }) => mesh.dispose()); }
 }

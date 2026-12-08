@@ -42,6 +42,7 @@ export interface SaveData {
   bestRunSec?: number;
   bestSnowScore?: number;
   look?: Look; // character screen choice, normalized on load
+  squirrel?: number; // chosen squirrel build
   settings: { sensitivity: number; volume: number; firstPerson: boolean; quality?: Tier; resolution?: number; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings }; // quality unset means pick from hardware
 }
 

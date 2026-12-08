@@ -80,7 +80,7 @@ describe("avatar mesh", () => {
     const scene = new Scene(new NullEngine());
     const a = new Avatar(scene);
     expect(a.triangles).toBeGreaterThanOrEqual(600);
-    expect(a.triangles).toBeLessThanOrEqual(3600);
+    expect(a.triangles).toBeLessThanOrEqual(2600); // body under 2000, the rest is the hidden glider
     expect(a.meshes).toHaveLength(13);
     expect(new Set(a.meshes.map((m) => m.material)).size).toBe(1);
     a.apply(avatarPose({ ...base, speed: S.sprint, phase: 1 }));

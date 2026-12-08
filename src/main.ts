@@ -108,6 +108,10 @@ game.add(new Menus(game.events, save, canvas, {
     walker.showFront(on);
   },
   look: (l) => walker.setLook(l),
+  squirrel: (build) => {
+    walker.setSquirrel(build);
+    game.events.emit("modeChanged", { mode: build === null ? "student" : "squirrel" });
+  },
   map: () => mapInfo,
   pose: () => walker.pose,
   time: { hour: () => time.hour, set: (h) => time.set(h), frozen: () => time.frozen, setFrozen: (on) => { time.frozen = on; } },

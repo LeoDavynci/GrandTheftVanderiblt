@@ -17,7 +17,7 @@ const A = CONFIG.ambient;
 type HeightAt = (x: number, z: number) => number;
 const FAR = -1000; // parked leaves sit far below the world with zero scale
 
-// Squirrels, birds and falling leaves around the player. Three thin-instance meshes, so three draw calls.
+// Squirrels, birds and falling leaves around the player. Thin-instance meshes: one per squirrel build, plus birds and leaves.
 export class AmbientLife implements System {
   private rng = mulberry32(A.seed);
   private squirrels: Squirrel[] = Array.from({ length: A.squirrelCount }, () => newSquirrel(this.rng));
@@ -25,8 +25,9 @@ export class AmbientLife implements System {
   private near: TreeLite[] = [];
   private nearTimer = 10;
   private t = 0;
-  private meshes: { squirrel: Mesh; bird: Mesh; leaf: Mesh };
-  private sBuf = new Float32Array(16 * A.squirrelCount);
+  private meshes: { squirrels: Mesh[]; bird: Mesh; leaf: Mesh };
+  // Squirrel i uses build i % n at slot floor(i / n) of that build's buffer.
+  private sBufs = A.squirrelBuilds.map((_, b) => new Float32Array(16 * Math.ceil((A.squirrelCount - b) / A.squirrelBuilds.length)));
   private bBuf = new Float32Array(16 * A.birdCount);
   private lBuf = new Float32Array(16 * A.leafCount);
   private cBuf = new Float32Array(4 * A.leafCount).fill(1);
@@ -47,7 +48,7 @@ export class AmbientLife implements System {
     private player: () => { x: number; z: number }, private hour: () => number,
   ) {
     this.meshes = buildAmbientMeshes(scene);
-    ([[this.meshes.squirrel, this.sBuf], [this.meshes.bird, this.bBuf], [this.meshes.leaf, this.lBuf]] as const)
+    ([...this.meshes.squirrels.map((m, i) => [m, this.sBufs[i]!] as const), [this.meshes.bird, this.bBuf], [this.meshes.leaf, this.lBuf]] as const)
       .forEach(([m, b]) => m.thinInstanceSetBuffer("matrix", b, 16, false));
     this.meshes.leaf.thinInstanceSetBuffer("color", this.cBuf, 4, false);
   }
@@ -70,9 +71,10 @@ export class AmbientLife implements System {
       // only trees the squirrel can reach without crossing a building
       findTree: (x: number, z: number) => nearestTree(this.near.filter((t) => this.pathClear(x, z, t.x, t.z)), x, z, A.treeSearch),
     };
+    const n = this.sBufs.length;
     this.squirrels.forEach((s0, i) => {
-      const s = (this.squirrels[i] = stepSquirrel(s0, dt, ctx, A));
-      if (s.state === "gone") { writeMatrix(this.sBuf, i, 0, FAR, 0, 0, 0, 0, 0); return; }
+      const s = (this.squirrels[i] = stepSquirrel(s0, dt, ctx, A)), buf = this.sBufs[i % n]!, slot = Math.floor(i / n);
+      if (s.state === "gone") { writeMatrix(buf, slot, 0, FAR, 0, 0, 0, 0, 0); return; }
       let hop = s.state === "forage" ? Math.abs(Math.sin(this.t * A.hopHz * Math.PI + i)) * A.hopHeight : 0, pitch = 0;
       if (s.state === "flee") {
         // Scamper with a bigger leap now and then: a parabola over part of each cycle, nose up on the way up and down on the way down.
@@ -80,10 +82,9 @@ export class AmbientLife implements System {
         if (u < A.fleeLeapFrac) { const q = u / A.fleeLeapFrac; hop = A.fleeLeapHeight * 4 * q * (1 - q); pitch = (0.5 - q) * 0.9; }
         else hop = Math.abs(Math.sin(this.t * A.hopHz * Math.PI + i)) * A.hopHeight;
       } else if (s.state === "climb") pitch = A.climbPitch * Math.min(1, s.climbY / (A.climbSpeed * A.climbPitchSec)); // turns to face up the trunk
-      writeMatrix(this.sBuf, i, s.x, this.heightAt(s.x, s.z) + hop + s.climbY, s.z, s.heading, A.squirrelScale, A.squirrelScale, A.squirrelScale, pitch);
+      writeMatrix(buf, slot, s.x, this.heightAt(s.x, s.z) + hop + s.climbY, s.z, s.heading, A.squirrelScale, A.squirrelScale, A.squirrelScale, pitch);
     });
-    this.meshes.squirrel.thinInstanceBufferUpdated("matrix");
-    this.meshes.squirrel.isVisible = true;
+    for (const m of this.meshes.squirrels) { m.thinInstanceBufferUpdated("matrix"); m.isVisible = true; }
   }
 
   private updateBirds(dt: number, p: { x: number; z: number }): void {
@@ -125,7 +126,7 @@ export class AmbientLife implements System {
     this.meshes.leaf.thinInstanceBufferUpdated("color");
   }
 
-  dispose(): void { Object.values(this.meshes).forEach((m) => m.dispose()); }
+  dispose(): void { [...this.meshes.squirrels, this.meshes.bird, this.meshes.leaf].forEach((m) => m.dispose()); }
 }
 
 export async function loadAmbientLife(

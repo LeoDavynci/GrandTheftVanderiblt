@@ -10,9 +10,12 @@ import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, chargeJumpHeight, glideVelocity, swingPivot, swingRelease, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy, webKind, zipVelocity } from "./funMoves";
 import { approach, jumpSpeed, moveDir } from "./math";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
+import { SquirrelRig } from "../world/squirrelMesh";
+import { climbHeight, leap, scurry } from "./squirrelMoves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 
 const F = CONFIG.flight;
+const Q = CONFIG.squirrel;
 const S = CONFIG.student;
 const M = CONFIG.moves;
 const C = CONFIG.camera;
@@ -29,6 +32,9 @@ export class Walker implements System {
   readonly camera: UniversalCamera;
   private yaw = 0; // where the camera looks
   private heading = 0; // where the ride points
+  squirrel: SquirrelRig | null = null; // set while playing as a squirrel
+  private trunk: { x: number; z: number; ground: number; perch: number } | null = null; // being climbed
+  private regrabT = 0;
   steer = 0; // eased steering, -1 left to 1 right
   lean = 0; // radians of roll into the turn, negative leans right
   private pitch = -10 * DEG; // negative looks down
@@ -178,7 +184,7 @@ export class Walker implements System {
     const airJump = !this.flying && !this.grounded && !this.indoors && this.toy("doubleJump") && !flightTap;
     const toggleFlight = this.input.doubleSpace(F.doubleTapMs) && !airJump;
     if (!this.enabled) { this.webBuffer = 0; this.stopSwing(); return; }
-    if (toggleFlight && !this.indoors && !this.ride) {
+    if (toggleFlight && !this.indoors && !this.ride && !this.squirrel) {
       this.input.pressed("Space");
       this.flying = !this.flying;
       this.mode = "walk";
@@ -198,6 +204,7 @@ export class Walker implements System {
     if (this.flying) this.updateFlight(dt);
     else if (this.mode === "hang") this.updateHang(dt);
     else if (this.mode === "climb") this.updateClimb(dt);
+    else if (this.squirrel) this.updateSquirrel(dt);
     else if (this.ride) this.updateRide(dt);
     else this.updateWalk(dt);
     this.updateAvatar(dt);
@@ -214,6 +221,14 @@ export class Walker implements System {
   }
 
   private updateAvatar(dt: number): void {
+    if (this.squirrel) {
+      const hs = Math.hypot(this.vx, this.vz);
+      if (hs > A.turnMinSpeed && !this.trunk) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
+      if (this.trunk) this.avatarYaw = Math.atan2(this.trunk.x - this.body.position.x, this.trunk.z - this.body.position.z) || this.avatarYaw;
+      this.squirrel.place(this.body.position.x, this.feetY(), this.body.position.z, this.avatarYaw, this.trunk ? Math.PI / 2 : 0);
+      this.squirrel.animate(this.trunk ? +this.input.held("KeyW") * Q.climbSpeed : hs, this.grounded, !!this.trunk, dt);
+      return;
+    }
     const hs = this.mode === "walk" ? (this.ride ? this.rideV : Math.hypot(this.vx, this.vz)) : 0;
     this.phase = advancePhase(this.phase, hs, dt);
     if (this.ride) this.crank = (this.crank + (this.rideV * dt / CONFIG.rideModel.bike.metersPerCrank) * Math.PI * 2) % (Math.PI * 2);
@@ -241,6 +256,7 @@ export class Walker implements System {
     });
     this.avatar.apply(pose, this.ride ? 0 : dt); // no easing on a ride, or the feet trail the pedals
     this.avatar.setGlider(this.gliding && !this.swinging);
+    this.avatar.setRiding(!!this.ride);
     this.avatar.place(this.body.position.x, this.feetY(), this.body.position.z, this.avatarYaw);
     this.avatar.root.rotation.z = this.lean; // rolls about the ground, with the ride under it
   }
@@ -428,7 +444,7 @@ export class Walker implements System {
 
   /** Swing toy usable right now: Fun Mode on, on foot, outside, in control. */
   private get webReady(): boolean {
-    return this.enabled && this.fun.enabled && this.fun.toys.swing && !this.ride && !this.flying && !this.indoors && this.mode === "walk";
+    return this.enabled && this.fun.enabled && this.fun.toys.swing && !this.squirrel && !this.ride && !this.flying && !this.indoors && this.mode === "walk";
   }
 
   /** The crosshair lights up for the same assisted anchor the next shot would use. */
@@ -590,7 +606,7 @@ export class Walker implements System {
     this.body.moveWithCollisions(d);
     const moved = this.body.position.y - before;
     if (this.colliders) { // thin-instanced props and the crowd are not meshes, so push out of their circles by hand
-      const r = this.colliders.resolve(this.body.position.x, this.body.position.z, this.ride?.radius ?? S.radius, this.feetY());
+      const r = this.colliders.resolve(this.body.position.x, this.body.position.z, this.squirrel ? Q.radius : this.ride?.radius ?? S.radius, this.feetY());
       this.body.position.x = r.x; this.body.position.z = r.z;
     }
     // Babylon discards tiny moves even in midair. Only an actual collision can stop vertical velocity.
@@ -662,6 +678,67 @@ export class Walker implements System {
   /** Feet position and heading, for the ride mesh to follow. */
   get pose(): { x: number; y: number; z: number; yaw: number } {
     return { x: this.body.position.x, y: this.feetY(), z: this.body.position.z, yaw: this.ride ? this.heading : this.yaw };
+  }
+
+  /** Turn into a squirrel of the given build, or back into the student with null. */
+  setSquirrel(build: number | null): void {
+    this.squirrel?.dispose();
+    this.squirrel = build === null ? null : new SquirrelRig(this.scene, build);
+    this.trunk = null;
+    if (this.ride) this.dismount();
+    this.endFun();
+    this.flying = false;
+    this.mode = "walk";
+    const r = build === null ? S.radius : Q.radius;
+    this.body.ellipsoid.set(r, build === null ? S.height / 2 : Q.radius, r);
+    this.body.ellipsoidOffset.y = build === null ? 0 : Q.radius - S.height / 2; // the small collider rides at the feet
+    this.avatar.setVisible(build === null);
+  }
+
+  private updateSquirrel(dt: number): void {
+    const i = this.input, p = this.body.position;
+    const forward = +i.held("KeyW") - +i.held("KeyS"), dir = moveDir(this.yaw, forward, +i.held("KeyD") - +i.held("KeyA"));
+    const jump = i.pressed("Space");
+    this.regrabT = tick(this.regrabT, dt);
+    if (this.trunk) {
+      const t = this.trunk;
+      const y = climbHeight(this.feetY(), forward, t.ground, t.perch, dt);
+      p.y = y + S.height / 2;
+      this.vx = this.vz = this.vy = 0;
+      this.grounded = false;
+      if (jump || (forward < 0 && y <= t.ground)) {
+        if (jump) ({ vx: this.vx, vy: this.vy, vz: this.vz } = leap(this.yaw));
+        this.trunk = null;
+        this.regrabT = M.jumpBufferSec * 3;
+      }
+      return;
+    }
+    ({ vx: this.vx, vz: this.vz } = scurry(this.vx, this.vz, dir, this.grounded, i.held("ShiftLeft"), dt));
+    if (jump && this.grounded) {
+      this.vy = jumpSpeed(Q.jumpHeight, S.gravity);
+      this.grounded = false;
+    }
+    if (forward > 0 && this.regrabT === 0 && this.grabTrunk()) return;
+    this.move(dt);
+  }
+
+  /** Running into a tree trunk, or a wall, starts a climb. */
+  private grabTrunk(): boolean {
+    const p = this.body.position, feet = this.feetY(), d = { x: Math.sin(this.yaw), y: 0, z: Math.cos(this.yaw) };
+    const from = { x: p.x, y: feet + 0.2, z: p.z };
+    const tree = this.colliders?.rayHit(from, d, Q.radius + Q.grabReach, Q.radius, 2);
+    const wall = tree ? null : this.scene.pickWithRay(new Ray(new Vector3(from.x, from.y, from.z), new Vector3(d.x, 0, d.z), Q.radius + Q.grabReach), this.solid);
+    if (tree) {
+      // cling to the face you ran into: rayHit's own normal points sideways, which is right for web aiming only
+      const c = tree.c, out = Math.hypot(p.x - c.x, p.z - c.z) || 1, k = (c.r + Q.radius) / out;
+      this.trunk = { x: c.x, z: c.z, ground: feet, perch: feet + (tree.top.y - feet) * Q.perchFrac };
+      p.x = c.x + (p.x - c.x) * k; p.z = c.z + (p.z - c.z) * k;
+    } else if (wall?.hit && wall.pickedPoint) {
+      const top = this.topBelow(wall.pickedPoint.x + d.x * 0.2, wall.pickedPoint.z + d.z * 0.2, feet + 30, 30);
+      if (top === null || top - feet < 0.5) return false; // low steps are just run up
+      this.trunk = { x: p.x, z: p.z, ground: feet, perch: top + 0.05 };
+    } else return false;
+    return true;
   }
 
   private updateRide(dt: number): void {
@@ -785,10 +862,10 @@ export class Walker implements System {
       this.avatar.setVisible(true);
       return;
     }
-    const head = this.body.position.add(new Vector3(0, S.eyeHeight - S.height / 2, 0));
+    const head = this.body.position.add(new Vector3(0, (this.squirrel ? Q.eyeHeight + Q.camLift : S.eyeHeight) - S.height / 2, 0));
     const cp = Math.cos(this.pitch);
     const look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
-    let dist = blendedDistance((this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) * this.camZoom * this.dolly, this.blend);
+    let dist = blendedDistance((this.squirrel ? C.distance.squirrel : this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) * this.camZoom * this.dolly, this.blend);
     // Pull the camera in front of any wall between the head and where it wants to be.
     if (dist > 0) {
       const hit = this.scene.pickWithRay(new Ray(head, look.scale(-1), dist + 0.3), (m) => m.checkCollisions && m !== this.body);
@@ -797,7 +874,8 @@ export class Walker implements System {
     this.camera.position.copyFrom(head.subtract(look.scale(dist)));
     this.camera.fov = blendedFov(C.fovThirdDeg, C.fovFirstDeg, this.blend) * DEG;
     // Hide the avatar once the camera is inside it, so it never fills the screen.
-    this.avatar.setVisible(!this.ride?.seated && dist > S.radius + 0.3);
+    this.avatar.setVisible(!this.squirrel && !this.ride?.seated && dist > S.radius + 0.3);
+    this.squirrel?.setVisible(dist > Q.radius + 0.3);
     this.camera.setTarget(this.camera.position.add(look)); // aim along the look vector, valid even at distance 0
   }
 }

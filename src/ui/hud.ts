@@ -10,6 +10,7 @@ import { Minimap, type MapPose } from "./mapView";
 export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string }
 
 // Bottom left reminders of features players might not know about. Shown unless turned off in settings.
+const SQUIRREL_HINTS: readonly (readonly [string, string])[] = [["W", "Run, climb a tree"], ["Space", "Hop, leap off"], ["Shift", "Dash"], ["S", "Climb down"], ["V", "First person"], ["K", "Reset if stuck"]];
 const KEY_HINTS: readonly (readonly [string, string])[] = [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], ["C", "Slide"], ["K", "Reset if stuck"]];
 
 // In-game HUD: minimap and place name top left, clock and weather top center, fps and settings button top right, door prompt screen center.
@@ -62,7 +63,12 @@ export class Hud implements System {
     };
     const menu = el("div", "u-prompt out", "", this.root);
     const fade = el("div", "u-fade out", "", this.root);
-    for (const [k, name] of KEY_HINTS) { const r = el("div", "u-keyrow", "", this.keys); el("kbd", "", k, r); el("span", "", name, r); }
+    const hints = (list: typeof KEY_HINTS): void => {
+      this.keys.replaceChildren();
+      for (const [k, name] of list) { const r = el("div", "u-keyrow", "", this.keys); el("kbd", "", k, r); el("span", "", name, r); }
+    };
+    hints(KEY_HINTS);
+    events.on("modeChanged", ({ mode }) => hints(mode === "squirrel" ? SQUIRREL_HINTS : KEY_HINTS));
     this.keys.hidden = opts.settings.showHints === false;
     this.root.appendChild(this.keys);
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", this.root);
