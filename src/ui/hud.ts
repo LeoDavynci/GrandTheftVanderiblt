@@ -11,7 +11,7 @@ export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPos
 
 // Bottom left reminders of features players might not know about. Shown unless turned off in settings.
 const SQUIRREL_HINTS: readonly (readonly [string, string])[] = [["W", "Run, climb a tree"], ["Space", "Hop, leap off"], ["Shift", "Dash"], ["S", "Climb down"], ["V", "First person"], ["K", "Reset if stuck"]];
-const KEY_HINTS: readonly (readonly [string, string])[] = [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], ["C", "Slide"], ["K", "Reset if stuck"]];
+const KEY_HINTS: readonly (readonly [string, string])[] = [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], ["C", "Slide"], ["F", "Punch"], ["K", "Reset if stuck"]];
 
 // In-game HUD: minimap and place name top left, clock and weather top center, fps and settings button top right, door prompt screen center.
 // Reactive: it listens to the event bus and only polls the small getters it is handed.

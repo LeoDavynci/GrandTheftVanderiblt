@@ -38,6 +38,7 @@ export interface AvatarState {
   wait?: boolean; // waiting at a crosswalk
   chat?: { talk: boolean; t: number } | null; // talking or listening, t seconds into this turn
   seed?: number; // per-person offset for fidget timing
+  punchP?: number | null; // 0..1 through a right-handed punch
 }
 
 /** Per-person walking style: multipliers on stride, arm swing, swing lift and hip sway; slouch, extra elbow bend and arm splay in radians. */
@@ -144,6 +145,22 @@ function glance(t: number, sec: number, ease: number, seed: number): number {
 const envelope = (t: number, len: number, edge: number): number => (t < 0 || t > len ? 0 : smoothstep01(t / edge) * smoothstep01((len - t) / edge));
 
 export function avatarPose(s: AvatarState): AvatarPose {
+  const p = basePose(s), q = s.punchP;
+  if (q == null) return p;
+  const P = A.punch, back = q < P.windup, out = back ? 0 : 1; // draw back, snap out, then ease home
+  const k = back ? smoothstep01(q / P.windup) : 1 - smoothstep01((q - 0.65) / 0.35);
+  return { ...p, armR: lerp(p.armR, out ? P.arm : P.backArm, k), elbowR: lerp(p.elbowR, out ? 0 : P.backElbow, k),
+    twist: p.twist + (out ? -P.twist : P.twist) * k, lean: p.lean + P.lean * out * k };
+}
+
+/** Pure: a bopped person q (0..1) of the way through being down: flop onto the back, lie there, get up. */
+export function knockedPose(q: number): AvatarPose {
+  const K = A.knock, k = Math.min(smoothstep01(q / K.fall), smoothstep01((1 - q) / K.rise));
+  const p = basePose({ mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 });
+  return { ...p, tumble: -k * Math.PI / 2, drop: p.drop - K.drop * k, armL: K.arm * k, armR: K.arm * k, armOut: p.armOut + 0.5 * k, legL: K.leg * k, legR: K.leg * 0.4 * k };
+}
+
+function basePose(s: AvatarState): AvatarPose {
   const p: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: A.elbowRest, elbowR: A.elbowRest, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, legIn: 0, flat: 0,
     footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0 };
   if (s.tumbleP != null) {

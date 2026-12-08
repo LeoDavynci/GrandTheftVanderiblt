@@ -2,7 +2,7 @@ import { NullEngine, Scene, type TransformNode, Vector3 } from "@babylonjs/core"
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { Avatar } from "../../src/player/avatar";
-import { advancePhase, ankleAt, avatarPose, gaitStyle, hipLimit, poseKind, rockFoot, strideLen, type AvatarState } from "../../src/player/avatarAnim";
+import { advancePhase, ankleAt, avatarPose, gaitStyle, hipLimit, knockedPose, poseKind, rockFoot, strideLen, type AvatarState } from "../../src/player/avatarAnim";
 
 const S = CONFIG.student, G = CONFIG.avatar.gait, B = CONFIG.riderBody;
 const base: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
@@ -134,5 +134,19 @@ describe("level hips", () => {
       const drops = Array.from({ length: 64 }, (_, i) => avatarPose({ ...base, speed, phase: (i / 64) * 2 * Math.PI, stride: strideLen(speed), time: i / 8 }).drop);
       expect(Math.max(...drops) - Math.min(...drops), `speed ${speed}`).toBeLessThan(0.008);
     }
+  });
+});
+
+describe("punch and knockdown", () => {
+  it("draws back then snaps the right arm out, and ends where it began", () => {
+    const rest = avatarPose(base), P = CONFIG.avatar.punch;
+    expect(avatarPose({ ...base, punchP: P.windup * 0.95 }).elbowR).toBeGreaterThan(1.8);
+    expect(avatarPose({ ...base, punchP: 0.5 }).armR).toBeGreaterThan(1.3);
+    expect(avatarPose({ ...base, punchP: 1 }).armR).toBeCloseTo(rest.armR, 6);
+  });
+  it("flops flat on the back and gets up again", () => {
+    expect(knockedPose(0).tumble).toBeCloseTo(0, 6);
+    expect(knockedPose(0.5).tumble).toBeCloseTo(-Math.PI / 2, 6);
+    expect(knockedPose(1).drop).toBeCloseTo(knockedPose(0).drop, 6);
   });
 });

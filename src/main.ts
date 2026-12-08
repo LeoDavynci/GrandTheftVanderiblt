@@ -230,6 +230,7 @@ async function prepareWorld(): Promise<void> {
     return !j || lightFor(j, Math.atan2(to.x - from.x, to.z - from.z), signals.time) === "green"; // walk with the parallel traffic
   }));
   colliders.addDynamic(crowd.colliderSource);
+  walker.onPunch = (x, z, yaw) => { crowd.punch(x, z, yaw); };
   const traffic = game.add(new Traffic(scene, roads, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, crowd.colliderSource, (x, z) => {
     const { cx, cz } = chunkOf({ x, z });
     return !terrain || terrain.available.has(chunkKey(cx, cz));

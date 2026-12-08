@@ -244,6 +244,22 @@ export class Walker implements System {
     this.body.moveWithCollisions(new Vector3(dir.x * F.speed * dt, up * F.verticalSpeed * dt, dir.z * F.speed * dt));
   }
 
+  /** Called when a punch lands its swing: where the player stands and faces. */
+  onPunch: (x: number, z: number, yaw: number) => void = () => {};
+  private punchT = 0;
+
+  private updatePunch(dt: number): void {
+    const P = A.punch, before = this.punchT;
+    this.punchT = tick(this.punchT, dt);
+    // F also throws snowballs during a round (mouseSwingBlocked), so leave it to that.
+    if (!this.mouseSwingBlocked && this.input.pressed("KeyF") && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
+      this.punchT = P.sec;
+      this.avatarYaw = this.yaw;
+    }
+    const hitAt = P.sec * (1 - P.windup); // the fist snaps out when the windup ends
+    if (before > hitAt && this.punchT <= hitAt) this.onPunch(this.body.position.x, this.body.position.z, this.avatarYaw);
+  }
+
   private updateAvatar(dt: number): void {
     if (this.squirrel) {
       const hs = Math.hypot(this.vx, this.vz);
@@ -253,13 +269,14 @@ export class Walker implements System {
       this.squirrel.animate(this.trunk ? +this.input.held("KeyW") * Q.climbSpeed : hs, this.grounded, !!this.trunk, dt);
       return;
     }
+    this.updatePunch(dt);
     const hs = this.mode === "walk" ? (this.ride ? this.rideV : Math.hypot(this.vx, this.vz)) : 0;
     const scale = this.avatar.root.scaling.y, stride = strideLen(hs);
     this.phase = advancePhase(this.phase, hs, dt, stride);
     const g = this.gait, yaw0 = this.avatarYaw, k = 1 - Math.exp(-A.inputRate * dt);
     if (dt > 0) g.accel += ((hs - g.speed) / dt - g.accel) * k; // smoothed, so a 0.05 s start still reads as a lean
     g.speed = hs;
-    g.idleT = hs < A.idleBelow && this.grounded && !this.ride ? g.idleT + dt : 0;
+    g.idleT = hs < A.idleBelow && this.grounded && !this.ride && this.punchT === 0 ? g.idleT + dt : 0;
     if (this.grounded && !this.wasGrounded) { g.landT = 0; g.landVy = g.airVy; } else g.landT += dt;
     if (!this.grounded) g.airVy = this.vy;
     if (this.ride) this.crank = (this.crank + (this.rideV * dt / CONFIG.rideModel.bike.metersPerCrank) * Math.PI * 2) % (Math.PI * 2);
@@ -286,6 +303,7 @@ export class Walker implements System {
       glide: this.gliding && !this.swinging,
       web: this.swinging ? "swing" : this.zipPoseT > 0 ? "squirrel" : null, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.maxSpeed), zipT: A.squirrel.maxSec - this.zipPoseT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
       stride, scale, accel: g.accel, yawRate: g.yawRate, idleT: g.idleT, landT: g.landT, landVy: g.landVy,
+      punchP: this.punchT > 0 ? 1 - this.punchT / A.punch.sec : null,
     };
     const kind = poseKind(state);
     if (kind !== g.kind) { g.kind = kind; g.blendT = A.blendSec; }

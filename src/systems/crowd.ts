@@ -5,7 +5,7 @@ import { lookPieces, pieceGeo, SIDED, slotColor } from "../player/bodyShapes";
 import { heightScale, randomLook, type Look } from "../player/character";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
-import { advancePhase, avatarPose, gaitStyle, smoothYaw, strideLen, type GaitStyle } from "../player/avatarAnim";
+import { advancePhase, avatarPose, gaitStyle, knockedPose, smoothYaw, strideLen, type GaitStyle } from "../player/avatarAnim";
 import {
   findChatPairs, separationPush, sidestepTarget,
 } from "../props/crowdMath";
@@ -58,7 +58,7 @@ interface Student {
   live: boolean; heading: number; roam: number; speed: number; yaw: number; phase: number;
   x: number; z: number; offX: number; offZ: number; scale: number;
   spot: Spot | null; chat: number; partner: number; cool: number; moving: number; // chat seconds left, partner index, cooldown, gait speed
-  cur: number; acc: number; yawRate: number; idle: number; wait: boolean; chatT: number; style: GaitStyle; // eased pace and its change, turn rate, seconds stopped, held at a curb, seconds chatting
+  cur: number; acc: number; yawRate: number; idle: number; wait: boolean; chatT: number; down: number; style: GaitStyle; // eased pace and its change, turn rate, seconds stopped, held at a curb, seconds chatting
 }
 
 // About 60 students roaming outdoor terrain near the player, drawn with the player's body: each a random look, one draw call per piece shape worn.
@@ -92,7 +92,7 @@ export class Crowd implements System {
     walks?.lines.forEach((l, road) => { for (let s = 3; s < l.length; s += 6) this.starts.push({ road, s, dir: 1 }); });
     this.st = Array.from({ length: K.count }, () => ({
       live: false, heading: 0, roam: 0, speed: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
-      cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, style: gaitStyle(0),
+      cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, down: 0, style: gaitStyle(0),
     }));
     this.st.forEach((s, i) => { s.style = gaitStyle(i + 1); });
     const deck = new Map<string, number[]>();
@@ -106,7 +106,7 @@ export class Crowd implements System {
   colliderSource = (visit: (c: Circle) => void): void => {
     for (let i = 0; i < this.st.length; i++) {
       const q = this.st[i]!;
-      if (!q.live) continue;
+      if (!q.live || q.down > 0) continue;
       const x = q.x + q.offX, z = q.z + q.offZ;
       visit({ x, z, r: CONFIG.colliders.personR, y0: this.floorAt(x, z), h: CONFIG.colliders.personH });
     }
@@ -116,6 +116,21 @@ export class Crowd implements System {
   get stats(): { live: number; triangles: number; drawCalls: number } {
     const parts = this.parts;
     return { live: this.liveFlags.filter(Boolean).length, triangles: parts.reduce((n, { mesh }) => n + (mesh.getTotalIndices() / 3) * mesh.thinInstanceCount, 0), drawCalls: parts.length };
+  }
+
+  /** Bops the nearest student in front of a punch from (x, z) facing yaw. */
+  punch(x: number, z: number, yaw: number): boolean {
+    const P = CONFIG.avatar.punch;
+    let best = -1, near: number = P.reach;
+    this.st.forEach((s, i) => {
+      const dx = s.x + s.offX - x, dz = s.z + s.offZ - z, d = Math.hypot(dx, dz);
+      if (s.live && s.down <= 0 && d < near && (dx * Math.sin(yaw) + dz * Math.cos(yaw)) >= d * P.coneCos) { best = i; near = d; }
+    });
+    const s = this.st[best];
+    if (!s) return false;
+    if (s.partner >= 0) this.endChat(best);
+    Object.assign(s, { down: CONFIG.avatar.knock.downSec, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the puncher, so falls away
+    return true;
   }
 
   private spawn(i: number, p: { x: number; z: number }): void {
@@ -136,7 +151,7 @@ export class Crowd implements System {
       this.turn(student);
       Object.assign(student, {
         live: true, speed: K.speedMin + this.rng() * (K.speedMax - K.speedMin), yaw: student.heading, phase: this.rng() * 2 * Math.PI,
-        x, z, spot, offX: 0, offZ: 0, cur: 0, idle: 0, wait: false, scale: heightScale(this.looks[i]!) * (1 + (this.rng() * 2 - 1) * K.heightVar), chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
+        x, z, spot, offX: 0, offZ: 0, cur: 0, idle: 0, wait: false, down: 0, scale: heightScale(this.looks[i]!) * (1 + (this.rng() * 2 - 1) * K.heightVar), chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
       });
       return;
     }
@@ -206,6 +221,15 @@ export class Crowd implements System {
 
   private step(s: Student, i: number, dt: number, p: { x: number; z: number }): void {
     s.cool = Math.max(0, s.cool - dt);
+    if (s.down > 0) { // skid back while flopping, then lie still and get up
+      const K = CONFIG.avatar.knock, fallSec = K.downSec * K.fall;
+      if (s.down > K.downSec - fallSec) {
+        const d = K.slide * dt / fallSec, x = s.x - Math.sin(s.yaw) * d, z = s.z - Math.cos(s.yaw) * d;
+        if (this.walkable(x + s.offX, z + s.offZ, this.floorAt(x + s.offX, z + s.offZ))) { s.x = x; s.z = z; }
+      }
+      s.down = Math.max(0, s.down - dt);
+      return;
+    }
     let moving = 0, hold = false;
     let y0 = this.floorAt(s.x, s.z);
     const yaw0 = s.yaw, cur0 = s.cur;
@@ -271,7 +295,7 @@ export class Crowd implements System {
       rig.root.scaling.setAll(s.scale);
       rig.place(x, this.floorAt(x, z), z, s.yaw);
       const turn = Math.floor(s.chatT / CONFIG.avatar.chat.turnSec);
-      rig.apply(avatarPose({ mode: "walk", speed: s.moving, grounded: true, vy: 0, slide: false, ride: null, phase: s.phase, time: this.time + i, climbT: 0,
+      rig.apply(s.down > 0 ? knockedPose(1 - s.down / CONFIG.avatar.knock.downSec) : avatarPose({ mode: "walk", speed: s.moving, grounded: true, vy: 0, slide: false, ride: null, phase: s.phase, time: this.time + i, climbT: 0,
         stride: strideLen(s.moving, s.style.stride), scale: s.scale, style: s.style, accel: s.acc, yawRate: s.yawRate, idleT: s.idle, wait: s.wait, seed: i,
         chat: s.chat > 0 ? { talk: (turn + (i < s.partner ? 0 : 1)) % 2 === 0, t: s.chatT - turn * CONFIG.avatar.chat.turnSec } : null }));
     } else {

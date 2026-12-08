@@ -321,6 +321,10 @@ export const CONFIG = {
     // walk and sprint. reach: share of the full leg the IK may use, so knees never lock straight and pop.
     // runBack: a runner's stance sits this far behind the hip (lands under the body, pushes off behind). heelPhase and toePhase: share of
     // the stance until the foot is flat, and from where the heel lifts.
+    // Cartoon punch (F): sec for the whole swing, windup is the share spent drawing back; reach and cone say who gets bopped.
+    punch: { sec: 0.35, windup: 0.3, reach: 1.7, coneCos: 0.5, arm: 1.55, backArm: -0.5, backElbow: 2.1, twist: 0.45, lean: 0.18 },
+    // The bopped student flops on their back, lies there, and pops up again. Shares of downSec; slide in meters; drop puts the hips on the ground.
+    knock: { downSec: 2.6, fall: 0.16, rise: 0.25, slide: 0.9, drop: 0.7, arm: 2.6, leg: 0.5 },
     gait: {
       strideWalk: 1.15, strideSprint: 3.2, strideExp: 0.35, dutyWalk: 0.55, dutyRun: 0.26, runBack: 0.1, liftWalk: 0.1, liftRun: 0.42,
       runBlend: [2.2, 4.5] as const, // m/s where the walk shape (heel strike, long contact) turns into the run shape (ball strike, flight)
