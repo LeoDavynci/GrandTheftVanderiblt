@@ -1,0 +1,100 @@
+# Pancake Pantry and Belcourt Theatre fit report
+
+Round 1, commit d89e2a0. Rubric only (tools/fit/score.ts does not exist, so no silhouette or edge scores).
+Clean renders are dated 2026-12-08 00:09, after the last source edit (00:07:39). The normal set (00:06 to 00:07) is slightly older than that edit and was used for context only.
+
+| Building | Score | Raw |
+|---|---|---|
+| Pancake Pantry | 59/100 | 56/95 |
+| Belcourt Theatre | 76/100 | 53/70 (site parts not judged) |
+| Overall | 66/100 | 109/165 |
+
+Pass bar is 90: **not met**. npm test: pass (76 files, 420 tests). npm run build: pass (chunk size warning only).
+"No regressions" (5 points) is excluded because this is the first round. Logos, signs and lettering were not counted.
+Site parts counts only the rubric's types (stair, ramp, patio, fence, wall, terrace, level change). The usable Belcourt photos show none and the rear was not captured, so that row is excluded for Belcourt. Scoring its sidewalk and parking lot as parts instead would give about 56/95 = 59.
+All new dimensions below are photo estimates from blurry or oblique references.
+
+## Pancake Pantry
+
+| Item | Verdict | Points | Numeric fix |
+|---|---|---|---|
+| Plan and silhouette | CLOSE | 18/20 | Recess the SW corner, north and Belcourt entries about 1.2 m instead of flush or proud doors |
+| Heights | MATCH | 15/15 | None. 6.9 m parapet agrees with lidar and photos |
+| Roof | CLOSE | 7/10 | Add 2 HVAC boxes about 2 x 2 x 1 m; make the corner raised cap a curve about 4 m wide rising 0.7 m |
+| Facade: west and chamfer windows | CLOSE | in 7/15 | Lighter glass, fewer and larger panes with wide white frames |
+| Facade: parapet panels | OFF | | Add recessed or framed herringbone panels between piers, y 4.5 to 6.3 m |
+| Facade: Belcourt side | CLOSE | | Widen the window at w 356.7 from 3.3 to 4.5 m, height 2.0 to 2.4 m; make the projecting course at y 4.0 continuous (stand it 0.2 m proud, not 0.1) |
+| Facade: entries | OFF | | Dark brick-lined recesses 1.9 to 2.4 m wide, 3.2 m tall, in place of flat blue doors and the proud corner box |
+| Site parts (3) | OFF | 0/25 | See site list below |
+| Colors and materials | MATCH | 9/10 | Stone and brick read correctly; window glass too dense and dark |
+
+Site parts, about 8.3 points each, all missing:
+1. Red brick paver apron at the SW corner and along 21st Avenue, about 6 m deep x 20 m (renders show grass).
+2. North entry steps with handrail, about 2 risers of 0.15 m.
+3. Brick yard wall east of the building along Belcourt Avenue, about 2 m tall x 12 m.
+
+## Belcourt Theatre
+
+| Item | Verdict | Points | Numeric fix |
+|---|---|---|---|
+| Plan and silhouette | CLOSE | 16/20 | Outline reads right from the south; roof steps are flattened into one slab. Rear not verifiable |
+| Heights | CLOSE | 14/15 | Add the missing lidar block at u -1236 to -1233, w 273 to 276, top 9.8 m (not discernible in the photos) |
+| Roof | CLOSE | 7/10 | Add about 6 pale HVAC units, 1.5 x 1.5 x 1 m, on the dark membrane |
+| Facade: lobby ground floor | OFF | in 8/15 | See Critical Bug 1 |
+| Facade: lobby upper windows | CLOSE | | 2.0 x 2.4 m to 2.2 x 3.0 m |
+| Facade: corner block | CLOSE | | Shift glass west so a brick pier about 3 m wide (not under 1 m) is on its east side, with one 1.2 x 1.8 m poster window at grade |
+| Facade: historic upper windows | OFF | | 1.3 x 2.0 m to 2.0 x 2.8 m, centre one about 3.2 m tall |
+| Facade: centre gable and entries | CLOSE | | Round-topped gable (4.2 m wide, 1.5 m rise) not stepped; three separate rounded awnings, not one flat brown bar; centre door dark glass, not brown |
+| Facade: poster cases | CLOSE | | Add 1 or 2 arched bays east (4 or 5, not 3); rectangular 1.0 x 1.3 m frames inside the arches |
+| Site parts | not judged | excluded | Context only: forecourt is grass with a narrow path (should be paved to the curb), west parking lot is grass |
+| Colors and materials | CLOSE | 8/10 | East flank of the auditorium dark grey, not white; addition brick more tan |
+
+## Bugs
+
+### Critical Bug 1: Both lobby glass walls are silently dropped
+
+shared/offcampus/pancake-belcourt.ts, the windows at w 250.1 (width 3.4) and w 255.6 (width 3.2) do not appear in any render. The ground floor of the addition is a blank wall with one door.
+1. The storefront door at w 252.85 reserves 1.8 + 2 x 0.35 = 2.5 m (w 251.6 to 254.1).
+2. The windows reach w 251.8 and start at w 254.0, overlapping by 0.2 m and 0.1 m.
+3. addMassing in src/world/buildingMassing.ts skips any feature window that overlaps a door.
+
+**Fix Required** (coordinates derived from the code, including the 0.16 m jamb margin, not checked in a render): use `bcFront(249.65, { ..., width: 2.9 })` and `bcFront(256.05, { ..., width: 2.9 })`, which also clears the drawn sidelights (w 251.15 to 254.55). Then add white columns 0.4 m wide between bays.
+
+(-4 points)
+
+### Bug 2: Pancake corner entry sticks out of the wall
+
+The feature window with `depth: 0.6` on the chamfer renders as a pale box standing proud of the wall (see pp-s and pp-sv-south), where the photo shows a recess.
+
+**Fix Required:** drop `depth: 0.6` and model the recess with a notch in the volume outline or a dark flush opening.
+
+(-2 points)
+
+### Bug 3: Brick course renders as broken dashes
+
+The course at y 4.0 shows only as short dark dashes on the south side. Stone pier base blocks are also not visible on that side (cause not verified, possibly terrain).
+
+**Fix Required:** increase the course projection to 0.2 m and raise the base blocks to clear the grade.
+
+(-1 point)
+
+(Point values on bugs are already inside the scores above.)
+
+## Ranked fixes by points recovered (raw points)
+
+1. Pancake site parts: +25 (paver apron, entry steps, yard wall).
+2. Pancake facade (herringbone panels, recessed entries, windows, course): +8.
+3. Belcourt facade (lobby glass bug first, then historic windows, gable, awnings): +7.
+4. Belcourt plan: +4.
+5. Pancake roof: +3. Belcourt roof: +3.
+6. Pancake plan: +2. Belcourt colors: +2.
+7. Belcourt heights: +1. Pancake colors: +1.
+
+## Could not judge, and captures that would help
+
+- structure/ and web/ are empty, so no untextured massing comparison was possible.
+- Belcourt rear, west and most of the east side; Pancake east and north walls. The blank walls in the renders are unverified.
+- sv-pp-southeast, sv-pp-21st-north, sv-pp-southwest-far and all four Belcourt Street View shots are very blurry: pane counts and trim are approximate.
+- Needed: sharp Street View of the Belcourt front (two spots), Google Earth obliques from all four corners and a top-down of both buildings, and untextured structure shots.
+- Neighbouring buildings (including a thin sliver in front of the bc-s view) were not scored.
+- Frame rate was not judged.
