@@ -247,6 +247,7 @@ async function prepareWorld(): Promise<void> {
   }, game.events));
   traffic.onEject = (x, z, car) => crowd.recruit(x, z, { door: () => traffic.door(car), enter: () => traffic.resume(car) });
   crowd.playerInCar = () => rides.driving;
+  crowd.carSpeed = () => walker.motion.hs;
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
   task("crowd", "done");
   for (const system of [lamps?.system, props, trees, grass, ambient]) if (system) game.add(system);

@@ -63,7 +63,7 @@ interface Student {
   live: boolean; heading: number; roam: number; speed: number; run: number; pace: number; yaw: number; phase: number;
   x: number; z: number; offX: number; offZ: number; scale: number;
   spot: Spot | null; chat: number; partner: number; cool: number; moving: number; // chat seconds left, partner index, cooldown, gait speed
-  cur: number; acc: number; yawRate: number; idle: number; wait: boolean; chatT: number; ko: number; move: number; vx: number; vz: number; chase: number; swing: number; grab: number; rest: number; // rest: seconds this knockdown stays on the ground. ko: seconds into a knockdown, -1 on their feet; chase: seconds left getting even
+  cur: number; acc: number; yawRate: number; idle: number; wait: boolean; chatT: number; ko: number; move: number; vx: number; vz: number; chase: number; swing: number; grab: number; door: number; rest: number; // rest: seconds this knockdown stays on the ground. ko: seconds into a knockdown, -1 on their feet; chase: seconds left getting even
    style: GaitStyle; // eased pace and its change, turn rate, seconds stopped, held at a curb, seconds chatting
 }
 
@@ -98,7 +98,7 @@ export class Crowd implements System {
     walks?.lines.forEach((l, road) => { for (let s = 3; s < l.length; s += 6) this.starts.push({ road, s, dir: 1 }); });
     this.st = Array.from({ length: K.count }, () => ({
       home: null, homing: false, live: false, heading: 0, roam: 0, speed: 0, run: 0, pace: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
-      cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, grab: 0, rest: 0, style: gaitStyle(0),
+      cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, grab: 0, door: 0, rest: 0, style: gaitStyle(0),
     }));
     this.st.forEach((s, i) => { s.style = gaitStyle(i + 1); });
     const deck = new Map<string, number[]>();
@@ -149,6 +149,7 @@ export class Crowd implements System {
   /** A chaser who reaches the player's car drags them out of it. */
   playerInCar: () => boolean = () => false;
   pullOut: (x: number, z: number) => void = () => {};
+  carSpeed: () => number = () => 0;
 
   /** Bops the nearest student in front of a punch from (x, z) facing yaw. */
   punch(x: number, z: number, yaw: number, move: number): boolean {
@@ -189,7 +190,7 @@ export class Crowd implements System {
     if (!s) return;
     if (s.partner >= 0) this.endChat(best);
     if (!s.live) Object.assign(s, { live: true, scale: heightScale(this.looks[best]!), pace: 0.5, speed: (K.speedMin + K.speedMax) / 2, run: (C.speedMin + C.speedMax) / 2 });
-    Object.assign(s, { home, homing: false, x, z, offX: 0, offZ: 0, spot: null, cur: 0, ko: -1, swing: 0, grab: C.ejectSec, chase: C.sec + C.ejectSec, yaw: Math.atan2(p.x - x, p.z - z) });
+    Object.assign(s, { home, homing: false, x, z, offX: 0, offZ: 0, spot: null, cur: 0, ko: -1, swing: 0, grab: 0, door: 0, chase: C.sec, yaw: Math.atan2(p.x - x, p.z - z) });
   }
 
   private spawn(i: number, p: { x: number; z: number }): void {
@@ -362,11 +363,16 @@ export class Crowd implements System {
     s.moving = 0;
     if (s.grab > 0) { s.grab = Math.max(0, s.grab - dt); return; } // a beat after yanking the door, then they come for us
     if (this.playerInCar() && d < C.carReach) {
-      this.pullOut(x0, z0);
-      s.grab = C.grabSec;
+      // They fumble with the door for carGraceSec; a car that gets moving shakes them off and starts the count over.
+      s.door = this.carSpeed() < C.carShakeSpeed ? s.door + dt : 0;
       s.chase = Math.max(s.chase, C.afterPullSec);
+      if (s.door < C.carGraceSec) return;
+      this.pullOut(x0, z0);
+      s.door = 0;
+      s.grab = C.grabSec;
       return;
     }
+    s.door = 0;
     if (s.swing > 0) { // follow through of a swing that already landed
       s.swing = Math.max(0, s.swing - dt);
       if (s.swing === 0) { s.chase = 0; s.homing = s.home !== null; } // got even
