@@ -4,9 +4,18 @@ import type { Override, Slab, Volume } from "../buildingSpecs";
 // West End / Midtown restaurant strip along Division St between 20th and 19th Ave S, Nashville.
 // References: data/reference/westend-strip (Street View Jan 2025). No Google Earth captures, so volumes and heights come
 // from the lidar massing in public/world/lidar-massing.json. Sign bands are plain, no names or logos.
-// Each massing uses its own lidar grid bearing, so u and w differ per building.
+// Each massing uses its own lidar grid bearing, so u and w differ per building. Round 2 follows docs/fit-reports/westend-strip.md.
 
 const post = (u: number, w: number, h: number, tone: Slab["tone"], size = 0.25): Slab => ({ u: [u - size / 2, u + size / 2], w: [w - size / 2, w + size / 2], h, tone });
+
+/** Open rail or mullion row: a top bar plus thin uprights every `step` m along u (along "u") or w (along "w"), at the fixed line `at`. */
+function rail(along: "u" | "w", from: number, to: number, at: number, y0: number, h: number, tone: Slab["tone"], step = 1.5, bar = 0.08): Slab[] {
+  const span = (a: number, b: number, c0: number, c1: number): Pick<Slab, "u" | "w"> => along === "u" ? { u: [a, b], w: [c0, c1] } : { u: [c0, c1], w: [a, b] };
+  const n = Math.max(1, Math.round((to - from) / step));
+  const out: Slab[] = [{ ...span(from, to, at - bar / 2, at + bar / 2), y0: y0 + h - bar, h: bar, tone }];
+  for (let i = 0; i <= n; i++) { const d = from + ((to - from) * i) / n; out.push({ ...span(d - bar / 2, d + bar / 2, at - bar / 2, at + bar / 2), y0, h: h - bar, tone }); }
+  return out;
+}
 
 // The Stillery (grid 43.4: u runs NE, w runs SE). The -w face is the 20th Ave side with the raised porch on a board-formed
 // concrete wall; the +w face is Division St with a dark enclosed patio, a wood sign band and a glazed upper room.
@@ -17,7 +26,7 @@ const STILLERY: Override = {
     grid: 43.4, baseH: 0,
     volumes: [
       // Brick end block with the diamond window, roof deck on top (photo sv-stillery-w-h110). Lidar 9.8 includes the deck rail.
-      { u: [410.4, 415], w: [214.7, 233.7], eave: 7.2, roof: "flat", coping: true, floors: 2 },
+      { u: [410.4, 415], w: [214.7, 233.7], eave: 7.2, roof: "flat", coping: true, solidWall: "brick" },
       // Ground and mezzanine under the bar (lidar 6.6).
       { u: [415, 429.3], w: [218.2, 233.7], eave: 6.6, roof: "flat", floors: 2 },
       // Glazed upper room with a low hip roof (lidar eave 9.4, ridge 2.9; span shifted toward the porch from the photos, estimate).
@@ -26,19 +35,36 @@ const STILLERY: Override = {
       { u: [426, 429.3], w: [222, 233.7], y0: 6.6, eave: 9.6, roof: "flat", coping: true },
     ],
     slabs: [
-      // 20th Ave porch: board-formed concrete wall, wood deck and rail, dark porch roof on posts.
-      { u: [415, 429.3], w: [214.7, 215.1], h: 2.4, tone: "ribConcrete" },
+      // End block on 20th Ave: one diamond lattice window (glass with white sill and lintel, sill about 3.8 m) and a dark service door.
+      { u: [411.8, 413.6], w: [214.55, 214.7], y0: 3.8, h: 2.4, tone: "glass" },
+      { u: [411.6, 413.8], w: [214.5, 214.7], y0: 3.65, h: 0.15, tone: "white" },
+      { u: [411.6, 413.8], w: [214.5, 214.7], y0: 6.2, h: 0.2, tone: "white" },
+      ...rail("u", 411.8, 413.6, 214.52, 3.8, 2.4, "white", 0.6, 0.05),
+      { u: [410.9, 412.1], w: [214.55, 214.7], h: 2.2, tone: "iron" },
+      // 20th Ave porch: planter curb, board-formed concrete wall, wood deck, plank front with one glass panel, dark porch roof on posts.
+      { u: [415, 429.3], w: [213.9, 214.7], h: 0.3, tone: "patio" },
+      { u: [415, 429.3], w: [214.7, 215.1], h: 2.4, tone: "paving" },
       { u: [415, 429.3], w: [214.7, 218.2], y0: 2.3, h: 0.1, tone: "door" },
-      { u: [415, 429.3], w: [214.7, 214.95], y0: 2.4, h: 1.1, tone: "door" },
+      { u: [415, 426.3], w: [214.7, 214.95], y0: 2.4, h: 1.1, tone: "door" },
+      { u: [426.3, 429.3], w: [214.75, 214.85], y0: 2.4, h: 1.1, tone: "glass" },
       { u: [415, 429.3], w: [214.6, 218.2], y0: 5.3, h: 0.25, tone: "iron" },
       ...[416, 420.5, 425, 429].map((u): Slab => ({ ...post(u, 214.85, 2.9, "iron", 0.2), y0: 2.4 })),
-      // Division St: dark patio enclosure, plain wood sign band, glass rail at the upper deck edge.
+      // Division St: dark patio enclosure behind a 1.6 m wood fence, plain wood sign band, mezzanine glass, glass rail at the upper deck edge.
       { u: [415, 429.3], w: [233.7, 233.85], y0: 0.4, h: 3.2, tone: "iron" },
+      { u: [415, 426], w: [234.6, 234.75], h: 1.6, tone: "door" },
       { u: [413, 429.3], w: [233.7, 234.2], y0: 3.6, h: 1.1, tone: "door" },
-      { u: [415, 426], w: [232.6, 232.75], y0: 6.6, h: 1.1, tone: "glass" },
-      // Roof deck rail on the brick end block.
-      { u: [410.4, 415], w: [214.8, 214.95], y0: 7.2, h: 1.0, tone: "iron" },
+      { u: [415, 429.3], w: [233.7, 233.85], y0: 4.7, h: 1.9, tone: "glass" },
+      ...rail("u", 415, 429.3, 233.9, 4.7, 1.9, "iron", 1.5, 0.08),
+      ...rail("u", 415, 426, 232.7, 6.6, 1.1, "glass", 1.5, 0.06),
+      // Upper room mullions every 1.5 m on the long faces and ends.
+      ...rail("u", 415.5, 426, 218.95, 6.6, 2.8, "iron", 1.5, 0.08),
+      ...rail("u", 415.5, 426, 231.55, 6.6, 2.8, "iron", 1.5, 0.08),
+      ...rail("w", 219, 231.5, 415.45, 6.6, 2.8, "iron", 1.5, 0.08),
+      // Wood slat rail on the end block roof deck.
+      ...rail("u", 410.4, 415, 214.85, 7.2, 1.1, "door", 0.3, 0.06),
+      ...rail("w", 214.7, 233.7, 410.55, 7.2, 1.1, "door", 0.3, 0.06),
     ],
+    stairs: [{ u: 427.5, w: 233.7, width: 2, axis: "w", rise: 1.0, rails: true, light: true }], // Division St entry, about 6 risers (estimate)
     doors: [{ u: 422, w: 233.7, y: 0, width: 2, height: 2.8, axis: "w", glazed: true, storefront: true }],
   },
 };
@@ -57,25 +83,34 @@ const VELVET_TACO: Override = {
     slabs: [
       { u: [500.5, 514.5], w: [229.7, 229.9], h: 0.9, tone: "umbrellaGreen" },
       { u: [502, 513], w: [229.7, 229.85], y0: 0.9, h: 2.6, tone: "glass" },
-      // Pergola: green posts, pale yellow beams.
+      ...rail("u", 502, 513, 229.88, 0.9, 2.6, "iron", 1.2, 0.07),
+      // Corner entry on the -u side face, with a canopy at 3.2 m.
+      { u: [500.35, 500.5], w: [224, 228], h: 2.8, tone: "glass" },
+      ...rail("w", 224, 228, 500.33, 0, 2.8, "iron", 1.2, 0.07),
+      { u: [499, 500.5], w: [223.5, 228.5], y0: 3.2, h: 0.2, tone: "iron" },
+      // Pergola: green posts, pale yellow beams, 0.9 m pale patio wall with an entry gap.
       ...[500, 504, 508, 512, 516].map((u) => post(u, VT_PATIO_W, 3.6, "umbrellaGreen", 0.3)),
       { u: [499.6, 516.4], w: [VT_PATIO_W - 0.2, VT_PATIO_W + 0.2], y0: 3.6, h: 0.35, tone: "paving" },
       ...[500, 504, 508, 512, 516].map((u): Slab => ({ u: [u - 0.12, u + 0.12], w: [229.9, VT_PATIO_W + 0.2], y0: 3.75, h: 0.3, tone: "paving" })),
       { u: [499.6, 516.4], w: [229.9, VT_PATIO_W + 0.2], h: 0.12, tone: "patio" },
+      { u: [499.6, 507], w: [VT_PATIO_W - 0.1, VT_PATIO_W + 0.15], h: 0.9, tone: "stone" },
+      { u: [509, 516.4], w: [VT_PATIO_W - 0.1, VT_PATIO_W + 0.15], h: 0.9, tone: "stone" },
+      { u: [499.5, 499.75], w: [229.9, VT_PATIO_W], h: 0.9, tone: "stone" },
+      { u: [516.25, 516.5], w: [229.9, VT_PATIO_W], h: 0.9, tone: "stone" },
     ],
     doors: [{ u: 508, w: 229.7, y: 0, width: 2, height: 2.7, axis: "w", glazed: true, storefront: true }],
   },
 };
 
-// Winners (grid 55.4: -w faces Division St). Dark grey lap siding with tan pilasters, big black-framed windows, a steeple
-// behind the front (photo sv-winners-division-h200). Lidar: front 6.4 flat, rear hip 6.7 + 2.9. The steeple is too thin
-// for the lidar fit; its spot and the 16.5 m tip are estimates from the photo.
+// Winners (grid 55.4: -w faces Division St). Tan lap siding front with three bays of big black-framed windows, charcoal side
+// returns, a steeple behind the front (photo sv-winners-division-h200). Lidar: front 6.4 flat, rear hip 6.7 + 2.9. The steeple is
+// too thin for the lidar fit; its spot and the 16.5 m tip are estimates from the photo.
 const WINNERS: Override = {
   family: "F9", recipe: "westend-strip-winners", levels: 2, wall: "siding_grey", parts: [], confidence: "medium", needsPhoto: false,
   massing: {
     grid: 55.4, baseH: 0,
     volumes: [
-      { u: [522, 535.7], w: [162, 172], eave: 6.4, roof: "flat", coping: true, floors: 2, bayWidth: 3.4 },
+      { u: [522, 535.7], w: [162, 172], eave: 6.4, roof: "flat", coping: true, floors: 2, bayWidth: 4.55, facade: "siding_tan_black" },
       { u: [532.4, 535.7], w: [172, 175.2], eave: 6.4, roof: "flat", coping: true, floors: 2 },
       { u: [520.6, 532.4], w: [172, 191], eave: 6.7, roof: "hip", ridge: 2.9, ridgeAlong: "w", roofColor: "slate", floors: 2 },
       { u: [520.2, 522], w: [170.8, 176], eave: 6.4, roof: "flat", floors: 2 },
@@ -83,17 +118,21 @@ const WINNERS: Override = {
       { u: [525, 528], w: [172.5, 175.5], y0: 6.7, eave: 11, roof: "hip", ridge: 5.5, solidWall: "white", roofColor: "slate" },
     ],
     slabs: [
-      ...[522.2, 526.7, 531.2, 535.5].map((u): Slab => ({ u: [u - 0.25, u + 0.25], w: [161.8, 162], h: 6.4, tone: "paving" })),
+      ...[522.1, 535.6].map((u): Slab => ({ u: [u - 0.1, u + 0.1], w: [161.85, 162], h: 6.4, tone: "paving" })),
       { u: [522, 535.7], w: [161.75, 162], y0: 3.0, h: 0.7, tone: "iron" }, // plain sign band
       { u: [522, 535.7], w: [161.7, 162], y0: 6.2, h: 0.35, tone: "paving" }, // cornice
+      // 0.6 m concrete base wall with piers behind the sidewalk rail; dark recessed entry at the far end.
+      { u: [522, 535.7], w: [160.9, 161.2], h: 0.6, tone: "patio" },
+      ...[522.2, 525.6, 529, 532.4, 535.5].map((u) => post(u, 161.05, 1.0, "patio", 0.4)),
+      { u: [522.3, 525.3], w: [161.95, 162.05], h: 2.9, tone: "iron" },
     ],
     groundRails: [[[522, 159.5], [535.7, 159.5]]],
-    doors: [{ u: 529, w: 162, y: 0, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: true }],
+    doors: [{ u: 523.8, w: 162, y: 0, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: true }],
   },
 };
 
-// Losers (grid 54.7: -w faces Division St). Pale tan clapboard over a concrete base, roof deck with a rail over the front,
-// a steel stair up the +u side (photo sv-losers-division-h210). Heights are the lidar flats and the 7.3 m gable.
+// Losers (grid 54.7: -w faces Division St). The street front is way/820346890 below; this is the deeper bar behind it.
+// Pale tan clapboard, heights are the lidar flats and the 7.3 m gable.
 const LOSERS: Override = {
   family: "F9", recipe: "westend-strip-losers", levels: 1, wall: "siding_tan", parts: [], confidence: "medium", needsPhoto: false,
   massing: {
@@ -107,59 +146,89 @@ const LOSERS: Override = {
     ],
     slabs: [
       { u: [534, 542.1], w: [167.95, 168.2], h: 1.2, tone: "patio" }, // concrete base wall
-      { u: [534, 542.1], w: [168.25, 168.4], y0: 4.2, h: 1.05, tone: "iron" }, // roof deck rail
-      { u: [541.9, 542.05], w: [168.2, 175.6], y0: 4.2, h: 1.05, tone: "iron" },
+      ...rail("u", 534, 542.1, 168.3, 4.2, 1.05, "iron"),
     ],
-    stairs: [{ u: 542.1, w: 172.5, width: 1.3, rise: 4.2, rails: true, tone: "iron" }],
     doors: [{ u: 538, w: 168.2, y: 0, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: true }],
   },
 };
 
-// The Baked Bear (grid 58.4: -u faces 19th Ave S). Red board-clad low building with a band of windows, a low hip roof,
-// a roof deck with rails on the front block and a red stair on the -w side (photo sv-bakedbear-19th-h90). Lidar 5.4 to 5.6, hip ridge 2.3.
+// Losers street front, way/820346890 (unnamed in OSM; it carries the bar's sign in sv-losers-division-h210). Same grid as Losers.
+// Two storeys of tan clapboard with big black-framed windows over a concrete base, roof deck rail, and an open steel stair at the
+// northeast end up to a landing. Eave 7 m from the OSM height; window count and stair rise are estimates from the photo.
+const LOSERS_FRONT: Override = {
+  family: "F9", recipe: "westend-strip-losers-front", levels: 2, wall: "siding_tan_black", parts: [], confidence: "medium", needsPhoto: false,
+  massing: {
+    grid: 54.7, baseH: 0,
+    volumes: [{ u: [543.3, 561.3], w: [169.1, 175.6], eave: 7, roof: "flat", coping: true, floors: 2, bayWidth: 4.5 }],
+    slabs: [
+      { u: [543.3, 561.3], w: [168.85, 169.1], h: 1.2, tone: "patio" }, // concrete base wall
+      { u: [561.3, 561.55], w: [169.1, 175.6], h: 1.2, tone: "patio" },
+      ...rail("u", 543.3, 561.3, 169.2, 7, 1.05, "iron"),
+      ...rail("w", 169.1, 175.6, 561.2, 7, 1.05, "iron"),
+    ],
+    stairs: [{ u: 561.3, w: 172.4, width: 1.3, rise: 3.5, rails: true, bare: true, tone: "patio" }],
+    doors: [{ u: 552, w: 169.1, y: 0, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: true }],
+  },
+};
+
+// The Baked Bear (grid 58.4: -u faces 19th Ave S). Red board siding with a band of windows, a low hip roof, a long flat wing
+// on the -w side with deck rails and an open red stair at its far end, and a front block with an open roof deck under red
+// pergola rafters (photo sv-bakedbear-19th-h90). Lidar 5.4 to 5.6, hip ridge 2.3.
+const BB_DECK = 5.4;
 const BAKED_BEAR: Override = {
-  family: "F9", recipe: "westend-strip-baked-bear", levels: 1, wall: "brick_warm", trim: "glass", parts: [], confidence: "medium", needsPhoto: false,
+  family: "F9", recipe: "westend-strip-baked-bear", levels: 1, wall: "siding_red", parts: [], confidence: "medium", needsPhoto: false,
   massing: {
     grid: 58.4, baseH: 0,
     volumes: [
       { u: [667, 680.8], w: [84.8, 106], eave: 5.6, roof: "hip", ridge: 2.3, ridgeAlong: "w", roofColor: "slate", floors: 1 },
-      { u: [659, 667], w: [92.9, 106.1], eave: 5.4, roof: "flat", coping: true, floors: 1 },
-      { u: [666.9, 679.3], w: [79.1, 84.8], eave: 5.5, roof: "flat", coping: true, floors: 1 },
+      { u: [659, 667], w: [92.9, 106.1], eave: BB_DECK, roof: "flat", floors: 1 },
+      { u: [666.9, 679.3], w: [79.1, 84.8], eave: 5.5, roof: "flat", floors: 1 },
     ],
     slabs: [
-      { u: [659, 659.15], w: [92.9, 106.1], y0: 5.4, h: 1.0, tone: "iron" }, // roof deck rail
-      { u: [659, 667], w: [92.9, 93.05], y0: 5.4, h: 1.0, tone: "iron" },
+      // Front block roof deck: open rails and red rafters about 2.8 m above the deck on corner posts.
+      ...rail("w", 92.9, 106.1, 659.1, BB_DECK, 1.1, "iron"),
+      ...rail("u", 659, 667, 93.0, BB_DECK, 1.1, "iron"),
+      ...rail("u", 659, 667, 106.0, BB_DECK, 1.1, "iron"),
+      ...[[659.2, 93.1], [659.2, 105.9], [666.8, 93.1], [666.8, 105.9]].map(([u, w]): Slab => ({ ...post(u!, w!, 2.8, "terracotta", 0.2), y0: BB_DECK })),
+      ...[93.1, 96.4, 99.7, 103, 105.9].map((w): Slab => ({ u: [659, 667], w: [w - 0.08, w + 0.08], y0: BB_DECK + 2.8, h: 0.2, tone: "terracotta" })),
+      // Wing deck rails.
+      ...rail("u", 666.9, 679.3, 79.2, 5.5, 1.0, "iron"),
+      ...rail("w", 79.1, 84.8, 679.2, 5.5, 1.0, "iron"),
     ],
-    stairs: [{ u: 663, w: 92.9, width: 1.3, axis: "w", flip: true, rise: 5.4, rails: true, tone: "terracotta" }],
+    stairs: [{ u: 677.5, w: 79.1, width: 1.3, axis: "w", flip: true, rise: 5.5, rails: true, bare: true, tone: "terracotta" }],
     doors: [{ u: 659, w: 99.5, y: 0, width: 1.8, height: 2.6, flip: true, glazed: true, storefront: true }],
   },
 };
 
-// Chuy's (grid 51.9: -w faces Broadway). One storey salmon stucco with a raised parapet, a blue trim band and a covered
-// front patio on a tile base wall with a green rail (photo sv-chuys-broadway-h140). The lidar fit was not trusted
-// (coverage 0.71), so the blocks follow its main flats (5.2 to 5.7) inside the OSM ring; the rear is an estimate.
+// Chuy's (grid 51.9: -w faces Broadway). One storey salmon stucco with wide dark windows, a stepped parapet with blue-green caps,
+// and a covered front patio with a blue fascia, tile base wall and green rail (photo sv-chuys-broadway-h140). The lidar fit was not
+// trusted (coverage 0.71), so the blocks follow its main flats (5.2 to 5.7) inside the OSM ring; the rear is an estimate.
+// The patio stays inside the OSM ring (its front edge runs w 119.6 to 116.1), so the sidewalk in front is kept.
+const CHUY_FRONT = 122.3, CHUY_PATIO = 119.4;
 const CHUY_BACK: Volume[] = [
   { u: [603, 624.5], w: [129, 143], eave: 5.7, roof: "flat", coping: true, floors: 1 },
   { u: [605, 621], w: [143, 163], eave: 5.4, roof: "flat", coping: true, floors: 1 },
   { u: [614.5, 621], w: [163, 180], eave: 5.2, roof: "flat", coping: true, floors: 1 },
 ];
+const CHUY_STEPS: [number, number, number][] = [[606, 620, 5.6], [606, 616, 6.0], [606, 611, 6.4]]; // highest toward -u, the right end from Broadway
 const CHUYS: Override = {
   family: "F9", recipe: "westend-strip-chuys", levels: 1, wall: "stucco_salmon", parts: [], confidence: "low", needsPhoto: false,
   massing: {
     grid: 51.9, baseH: 0,
     volumes: [
-      { u: [601.5, 624.5], w: [121, 129], eave: 5.2, roof: "flat", coping: true, floors: 1 },
-      { u: [608, 618], w: [121, 122.5], eave: 6.9, roof: "flat", coping: true, floors: 1 }, // raised center parapet (lidar 6.7 to 7.7)
+      { u: [601.5, 624.5], w: [CHUY_FRONT, 129], eave: 5.2, roof: "flat", coping: true, floors: 1, bayWidth: 3.6 },
+      ...CHUY_STEPS.map(([u0, u1, top]): Volume => ({ u: [u0, u1], w: [CHUY_FRONT, CHUY_FRONT + 1], eave: top, roof: "flat", plainBase: 9 })),
       ...CHUY_BACK,
     ],
     slabs: [
-      { u: [601.5, 621], w: [116.45, 116.65], y0: 3.0, h: 0.45, tone: "sky" }, // blue fascia on the patio roof
-      { u: [601.5, 621], w: [116.6, 121], y0: 3.2, h: 0.25, tone: "white" }, // patio roof
-      ...[602, 606.5, 611, 615.5, 620.5].map((u) => post(u, 116.8, 3.2, "white")),
-      { u: [601.5, 621], w: [116.5, 116.8], h: 0.9, tone: "terracotta" }, // tile base wall
-      { u: [601.5, 621], w: [116.55, 116.75], y0: 0.9, h: 0.8, tone: "umbrellaGreen" }, // green rail panels
+      ...CHUY_STEPS.map(([u0, u1, top]): Slab => ({ u: [u0 - 0.1, u1 + 0.1], w: [CHUY_FRONT - 0.1, CHUY_FRONT + 1.1], y0: top, h: 0.18, tone: "copperGreen" })),
+      { u: [601.5, 621], w: [CHUY_PATIO - 0.15, CHUY_PATIO + 0.05], y0: 3.0, h: 0.45, tone: "sky" }, // blue fascia on the patio roof
+      { u: [601.5, 621], w: [CHUY_PATIO, CHUY_FRONT], y0: 3.2, h: 0.25, tone: "white" }, // patio roof
+      ...[602, 606.5, 611, 615.5, 620.5].map((u) => post(u, CHUY_PATIO + 0.2, 3.2, "white")),
+      { u: [601.5, 621], w: [CHUY_PATIO, CHUY_PATIO + 0.3], h: 0.9, tone: "terracotta" }, // tile base wall
+      { u: [601.5, 621], w: [CHUY_PATIO + 0.05, CHUY_PATIO + 0.25], y0: 0.9, h: 0.8, tone: "umbrellaGreen" }, // green rail panels
     ],
-    doors: [{ u: 612, w: 121, y: 0, width: 2, height: 2.7, axis: "w", flip: true, glazed: true, storefront: true }],
+    doors: [{ u: 612, w: CHUY_FRONT, y: 0, width: 2, height: 2.7, axis: "w", flip: true, glazed: true, storefront: true }],
   },
 };
 
@@ -168,6 +237,7 @@ export const WESTEND_STRIP: Record<string, Override> = {
   "way/683936772": VELVET_TACO,
   "way/683962459": WINNERS,
   "way/683962460": LOSERS,
+  "way/820346890": LOSERS_FRONT,
   "way/683936783": BAKED_BEAR,
   "way/575898137": CHUYS,
 };
