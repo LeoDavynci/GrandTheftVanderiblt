@@ -132,7 +132,7 @@ if (process.argv[1]?.endsWith("specs.ts")) {
   }
   specs.forEach((spec, i) => {
     const v = varietyFor(spec, inputs[i]!.area);
-    if (!v) return;
+    if (!v || reviewed[spec.id]) return; // reviewed campus fits keep their look
     Object.assign(spec, v);
     if (spec.massing) spec.massing = { ...spec.massing, bayWidth: v.bayWidth, baseH: 0, // no campus stone base, it hides the street storey
       volumes: spec.massing.volumes.map((vol) => ({ ...vol,
