@@ -429,7 +429,7 @@ export const CONFIG = {
   scooter: { maxSpeed: 8, accel: 5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
   bike: { maxSpeed: 10, accel: 3.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
   // Parked rides, meters east and north of the spawn point. Press E nearby to mount, E again to hop off.
-  rides: { mountRange: 2, callDistance: 1.6, dismountSide: 1.2, rackOffset: 0.8, clearR: 0.3, kissamEvery: 3, racks: [
+  rides: { mountRange: 2, callDistance: 1.6, dismountSide: 1.2, rackOffset: 0.8, steerAngle: 0.45, leanAngle: 0.2, steerRate: 8, clearR: 0.3, kissamEvery: 3, racks: [
     { kind: "scooter", dx: 6, dz: 0 }, { kind: "scooter", dx: 7.2, dz: 0 }, { kind: "scooter", dx: 8.4, dz: 0 },
     { kind: "bike", dx: -6, dz: 0 }, { kind: "bike", dx: -7.2, dz: 0 }, { kind: "bike", dx: -8.4, dz: 0 },
   ] as ReadonlyArray<{ kind: "scooter" | "bike"; dx: number; dz: number }> },

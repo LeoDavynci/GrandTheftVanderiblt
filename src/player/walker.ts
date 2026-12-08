@@ -29,6 +29,8 @@ export class Walker implements System {
   readonly camera: UniversalCamera;
   private yaw = 0; // where the camera looks
   private heading = 0; // where the ride points
+  steer = 0; // eased steering, -1 left to 1 right
+  lean = 0; // radians of roll into the turn, negative leans right
   private pitch = -10 * DEG; // negative looks down
   private vx = 0;
   private vz = 0;
@@ -237,6 +239,7 @@ export class Walker implements System {
     this.avatar.apply(pose, dt);
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.place(this.body.position.x, this.feetY(), this.body.position.z, this.avatarYaw);
+    this.avatar.root.rotation.z = this.lean; // rolls about the ground, with the ride under it
   }
 
   private updateWalk(dt: number): void {
@@ -642,6 +645,7 @@ export class Walker implements System {
 
   dismount(): void {
     this.ride = null;
+    this.steer = this.lean = 0;
     this.body.ellipsoid.x = this.body.ellipsoid.z = S.radius;
     this.vx = Math.sin(this.heading) * this.rideV;
     this.vz = Math.cos(this.heading) * this.rideV;
@@ -662,6 +666,8 @@ export class Walker implements System {
     if (!r) return;
     this.coyote = this.grounded ? M.coyoteSec : tick(this.coyote, dt);
     this.buffer = i.held("Space") ? M.jumpBufferSec : tick(this.buffer, dt); // hold Space to keep hopping
+    this.steer += (+i.held("KeyD") - +i.held("KeyA") - this.steer) * (1 - Math.exp(-CONFIG.rides.steerRate * dt));
+    this.lean = r.seated ? 0 : -this.steer * CONFIG.rides.leanAngle * Math.max(0, Math.min(this.rideV / 3, 1)); // upright when standing still
     const turned = rideTurn(this.rideV, +i.held("KeyD") - +i.held("KeyA"), r, dt);
     this.heading += turned;
     if (this.firstPerson) this.yaw += turned; // seen from the seat the view turns with the ride; in third person only the mouse moves it

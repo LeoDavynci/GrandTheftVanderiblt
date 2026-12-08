@@ -117,6 +117,8 @@ export class Rides implements System {
       for (const wh of c.wheels) wh.rotation.x = c.spin;
       Object.assign(c, { x: p.x, y: p.y, z: p.z });
       this.place(c, p.yaw);
+      c.root.rotation.z = w.lean;
+      c.wheels[0]!.rotation.y = w.steer * R.steerAngle; // front wheel
     }
     if (this.input.pressed("KeyB") && !w.indoors && !this.current && !this.car && w.enabled) this.callBike();
     if (!this.input.pressed("KeyE") || w.indoors || w.flying || !w.enabled) return;
@@ -133,6 +135,8 @@ export class Rides implements System {
       // Step off to the right of the ride, then leave it where it stands.
       const p = w.pose;
       w.dismount();
+      this.current.root.rotation.z = 0; // parked rides stand straight
+      this.current.wheels[0]!.rotation.y = 0;
       w.body.position.x += Math.cos(p.yaw) * R.dismountSide;
       w.body.position.z -= Math.sin(p.yaw) * R.dismountSide;
       this.current = null;
