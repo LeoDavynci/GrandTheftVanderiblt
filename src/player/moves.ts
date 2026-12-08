@@ -38,10 +38,12 @@ export const wallRight = (nx: number, nz: number): { x: number; z: number } => (
 /** Slide speed: current speed plus boost, never below the minimum that starts a slide. */
 export const slideSpeed = (speed: number): number => (speed >= M.slideMinSpeed ? speed + M.slideBoost : 0);
 
-export interface RideSpec { maxSpeed: number; accel: number; brake: number; turnRate: number; drag: number; hopHeight: number }
+export interface RideSpec { maxSpeed: number; accel: number; brake: number; turnRate: number; drag: number; hopHeight: number; reverse?: number; radius?: number; camDistance?: number; seated?: boolean }
 
-/** Forward speed of a scooter or bike. throttle +1 pushes, -1 brakes (no reversing), 0 coasts. */
+/** Forward speed of a ride. throttle +1 pushes, -1 brakes (then backs up if the ride can), 0 coasts. */
 export function rideSpeed(speed: number, throttle: number, spec: RideSpec, dt: number): number {
+  if (speed < 0) return throttle < 0 ? Math.max(speed - spec.accel * dt, -(spec.reverse ?? 0)) : Math.min(speed + (throttle > 0 ? spec.brake : spec.drag) * dt, 0);
+  if (throttle < 0 && speed === 0 && spec.reverse) return -spec.accel * dt;
   if (throttle > 0) return Math.min(speed + spec.accel * dt, spec.maxSpeed);
   const decel = throttle < 0 ? spec.brake : spec.drag;
   return Math.max(speed - decel * dt, 0);
@@ -49,4 +51,4 @@ export function rideSpeed(speed: number, throttle: number, spec: RideSpec, dt: n
 
 /** Heading change in radians. Steering needs motion: a parked ride does not pivot. steer +1 is right (clockwise). */
 export const rideTurn = (speed: number, steer: number, spec: RideSpec, dt: number): number =>
-  steer * spec.turnRate * Math.min(speed / 3, 1) * dt;
+  steer * spec.turnRate * Math.max(-1, Math.min(speed / 3, 1)) * dt;

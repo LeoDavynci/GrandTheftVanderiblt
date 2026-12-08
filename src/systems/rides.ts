@@ -1,13 +1,15 @@
-import { Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
+import { Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import { merge, paint, vertexColorMaterial } from "../player/avatar";
 import { wheelSpin } from "../player/avatarAnim";
 import type { Walker } from "../player/walker";
+import type { Car, Traffic } from "./traffic";
 import type { Rack } from "../world/streetProps";
 
 const R = CONFIG.rides;
+const T = CONFIG.traffic;
 type Kind = "scooter" | "bike";
 
 interface Ride { kind: Kind; root: TransformNode; wheels: TransformNode[]; spin: number; x: number; z: number; y: number }
@@ -16,15 +18,16 @@ type RGB = readonly [number, number, number];
 const COLORS: Record<Kind, RGB> = { scooter: [0.1, 0.7, 0.45], bike: [0.85, 0.3, 0.15] };
 const TIRE: RGB = [0.08, 0.08, 0.09], SPOKE: RGB = [0.75, 0.75, 0.78], METAL: RGB = [0.3, 0.3, 0.33], SEAT: RGB = [0.1, 0.1, 0.12];
 
-// Parked scooters and bikes at racks. B calls your own bike to your side. E mounts the nearest one in range, E again dismounts beside it.
+// Parked scooters and bikes at racks, and hijacking cars from Traffic. B calls your own bike to your side. E mounts the nearest one in range, E again dismounts beside it.
 // Every ride is a hardware instance of one frame and one wheel mesh per kind: 4 draw calls however many are parked.
 export class Rides implements System {
   private rides: Ride[] = [];
   private current: Ride | null = null;
   private mine: Ride;
+  private car: Car | null = null;
   private sources = new Map<Kind, { frame: Mesh; wheel: Mesh }>();
 
-  constructor(scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number, racks: readonly Rack[] = []) {
+  constructor(scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number, racks: readonly Rack[] = [], private traffic: Traffic | null = null) {
     const mat = vertexColorMaterial(scene, "rides");
     for (const r of R.racks) {
       const x = origin.x + r.dx, z = origin.z + r.dz;
@@ -109,6 +112,7 @@ export class Rides implements System {
 
   update(): void {
     const w = this.walker;
+    if (this.car) this.traffic!.drive(this.car, w.pose);
     if (this.current) {
       const p = w.pose, c = this.current;
       c.spin = wheelSpin(c.spin, Math.hypot(p.x - c.x, p.z - c.z), CONFIG.rideModel[c.kind].wheelR);
@@ -116,8 +120,17 @@ export class Rides implements System {
       Object.assign(c, { x: p.x, y: p.y, z: p.z });
       this.place(c, p.yaw);
     }
-    if (this.input.pressed("KeyB") && !w.indoors && !this.current && w.enabled) this.callBike();
-    if (!this.input.pressed("KeyE") || w.indoors || w.flying) return;
+    if (this.input.pressed("KeyB") && !w.indoors && !this.current && !this.car && w.enabled) this.callBike();
+    if (!this.input.pressed("KeyE") || w.indoors || w.flying || !w.enabled) return;
+    if (this.car) {
+      // Out of the driver's side, sliding along anything in the way.
+      const { yaw } = w.pose;
+      w.dismount();
+      this.traffic!.leave(this.car);
+      this.car = null;
+      w.body.moveWithCollisions(new Vector3(-Math.cos(yaw) * T.exitSide, 0, Math.sin(yaw) * T.exitSide));
+      return;
+    }
     if (this.current) {
       // Step off to the right of the ride, then leave it where it stands.
       const p = w.pose;
@@ -138,6 +151,14 @@ export class Rides implements System {
       best.x = p.x; // so the first frame of riding does not spin the wheels by the walk to the ride
       best.z = p.z;
       w.mount(CONFIG[best.kind]);
+      return;
+    }
+    const car = this.traffic?.nearest(p.x, p.z, T.enterRange);
+    if (car) {
+      this.car = car;
+      this.traffic!.take(car);
+      w.placeAt(car.x, car.y, car.z, car.yaw);
+      w.mount(CONFIG.car);
     }
   }
 }

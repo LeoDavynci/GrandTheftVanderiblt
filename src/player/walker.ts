@@ -583,7 +583,7 @@ export class Walker implements System {
     this.body.moveWithCollisions(d);
     const moved = this.body.position.y - before;
     if (this.colliders) { // thin-instanced props and the crowd are not meshes, so push out of their circles by hand
-      const r = this.colliders.resolve(this.body.position.x, this.body.position.z, S.radius, this.feetY());
+      const r = this.colliders.resolve(this.body.position.x, this.body.position.z, this.ride?.radius ?? S.radius, this.feetY());
       this.body.position.x = r.x; this.body.position.z = r.z;
     }
     // Babylon discards tiny moves even in midair. Only an actual collision can stop vertical velocity.
@@ -629,6 +629,7 @@ export class Walker implements System {
 
   mount(spec: RideSpec): void {
     this.ride = spec;
+    this.body.ellipsoid.x = this.body.ellipsoid.z = spec.radius ?? S.radius;
     this.endFun();
     this.rideV = Math.hypot(this.vx, this.vz) > 0 ? Math.min(Math.hypot(this.vx, this.vz), spec.maxSpeed) : 0;
     this.slideT = 0;
@@ -638,6 +639,7 @@ export class Walker implements System {
 
   dismount(): void {
     this.ride = null;
+    this.body.ellipsoid.x = this.body.ellipsoid.z = S.radius;
     this.vx = Math.sin(this.yaw) * this.rideV;
     this.vz = Math.cos(this.yaw) * this.rideV;
   }
@@ -661,7 +663,7 @@ export class Walker implements System {
     this.rideV = rideSpeed(this.rideV, +i.held("KeyW") - +i.held("KeyS"), r, dt);
     this.vx = Math.sin(this.yaw) * this.rideV;
     this.vz = Math.cos(this.yaw) * this.rideV;
-    if (canJump(this.buffer, this.coyote)) {
+    if (r.hopHeight > 0 && canJump(this.buffer, this.coyote)) {
       this.vy = jumpSpeed(r.hopHeight, S.gravity);
       this.buffer = 0;
       this.coyote = 0;
@@ -669,7 +671,7 @@ export class Walker implements System {
     }
     this.move(dt);
     // Hitting something head on stops the ride.
-    const wanted = this.rideV * dt;
+    const wanted = Math.abs(this.rideV * dt);
     if (wanted > 0 && Math.hypot(this.body.position.x - this.lastX, this.body.position.z - this.lastZ) < wanted * 0.3) this.rideV = 0;
     this.lastX = this.body.position.x;
     this.lastZ = this.body.position.z;
@@ -772,7 +774,7 @@ export class Walker implements System {
     const head = this.body.position.add(new Vector3(0, S.eyeHeight - S.height / 2, 0));
     const cp = Math.cos(this.pitch);
     const look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
-    let dist = blendedDistance((this.ride ? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) * this.camZoom * this.dolly, this.blend);
+    let dist = blendedDistance((this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) * this.camZoom * this.dolly, this.blend);
     // Pull the camera in front of any wall between the head and where it wants to be.
     if (dist > 0) {
       const hit = this.scene.pickWithRay(new Ray(head, look.scale(-1), dist + 0.3), (m) => m.checkCollisions && m !== this.body);
@@ -781,7 +783,7 @@ export class Walker implements System {
     this.camera.position.copyFrom(head.subtract(look.scale(dist)));
     this.camera.fov = blendedFov(C.fovThirdDeg, C.fovFirstDeg, this.blend) * DEG;
     // Hide the avatar once the camera is inside it, so it never fills the screen.
-    this.avatar.setVisible(dist > S.radius + 0.3);
+    this.avatar.setVisible(!this.ride?.seated && dist > S.radius + 0.3);
     this.camera.setTarget(this.camera.position.add(look)); // aim along the look vector, valid even at distance 0
   }
 }

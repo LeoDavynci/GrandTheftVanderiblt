@@ -25,6 +25,8 @@ import { Weather } from "./systems/weather";
 import { loadLamps } from "./world/lamps";
 import { loadStreetProps } from "./world/streetProps";
 import { Rides } from "./systems/rides";
+import { Traffic } from "./systems/traffic";
+import type { Road } from "./props/roadMath";
 import { Drone } from "./systems/drone";
 import { DebugOverlay } from "./ui/debugOverlay";
 import { loadBuildingChunks } from "./world/buildings";
@@ -194,7 +196,6 @@ async function prepareWorld(): Promise<void> {
   }
   if (CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   game.add(new Drone(scene, game.events, input, walker, groundAt));
-  game.add(new Rides(scene, input, walker, SPAWN, (x, z) => terrainSurfaceAt(groundAt, x, z), props?.racks));
   task("crowd", "start");
   await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
   const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;
@@ -204,6 +205,13 @@ async function prepareWorld(): Promise<void> {
     return terrain.available.has(chunkKey(cx, cz));
   }, blocked, (x, z) => Math.max(bridgeFloor(x, z), fittedFloorAt(x, z))));
   colliders.addDynamic(crowd.colliderSource);
+  const roads = await fetch("/world/paths.json").then((r) => r.json() as Promise<(Road & { kind: string })[]>).catch(() => []);
+  const traffic = game.add(new Traffic(scene, roads.filter((r) => r.kind === "road"), (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, crowd.colliderSource, (x, z) => {
+    const { cx, cz } = chunkOf({ x, z });
+    return !terrain || terrain.available.has(chunkKey(cx, cz));
+  }));
+  colliders.addDynamic(traffic.colliderSource);
+  game.add(new Rides(scene, input, walker, SPAWN, (x, z) => terrainSurfaceAt(groundAt, x, z), props?.racks, traffic));
   task("crowd", "done");
   for (const system of [lamps?.system, props, trees, grass, ambient]) if (system) game.add(system);
   progress(2);
