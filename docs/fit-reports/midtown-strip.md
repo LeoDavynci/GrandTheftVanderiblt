@@ -125,3 +125,51 @@ Parking lots still render as grass with road loops (world ground, not scored).
 
 - The round 1 `south` camera problem is fixed: the view now shows the corner box clearly. The `rear` view is still a blank wall.
 - `public/world/building-specs.json` and `docs/building-plan-coverage.md` are modified but not in commit `4f4f31a` (both written 08:19:09, before the renders; test and build did not rewrite them). A fresh checkout of the commit may not match these renders until they are regenerated.
+
+## Round 3 (final)
+
+Commit `f1ed441`. Judged 2026-12-08. Rubric only (`tools/fit/score.ts` does not exist).
+
+**Overall: 86/100 (round 1: 70, round 2: 82). Below the 90 pass bar.** Only Starbucks reaches 90.
+`npm test`: pass (420 tests). `npm run build`: pass (chunk size warning only).
+
+Renders: clean set 08:31, after the last source edit (08:29:28). References unchanged. Same scale and exclusions as round 2.
+
+| Item (max) | Taco Co | Ben & Jerry's | Panera | Starbucks | Subway |
+|---|---|---|---|---|---|
+| Plan and silhouette (20) | 14 CLOSE | 17 CLOSE | 17 CLOSE | 18 CLOSE | 17 CLOSE |
+| Heights (15) | 15 MATCH | 15 MATCH | 15 MATCH | 15 MATCH | 15 MATCH |
+| Roof (10) | 9 CLOSE | 7 CLOSE | 9 CLOSE | 9 CLOSE | 8 CLOSE |
+| Facade (15) | 11 CLOSE | 14 CLOSE | 12 CLOSE | 12 CLOSE | 10 CLOSE |
+| Site parts (25) | 22 CLOSE | N/A | 20 CLOSE | 22 CLOSE | N/A |
+| Colors and materials (10) | 8 CLOSE | 8 CLOSE | 9 CLOSE | 9 CLOSE | 7 CLOSE |
+| No regressions (5) | 5 | 5 | 5 | 5 | 5 |
+| Raw | 84/100 | 66/75 | 87/100 | 90/100 | 62/75 |
+| **Score** | **84** | **88** | **87** | **90** | **83** |
+| Round 2 | 82 | 81 | 84 | 88 | 77 |
+
+### Round 2 fix status
+
+Done: 1 (tones), 2 (storefront glazing), 4 (Starbucks iron rail), 6 (Panera roof), 8 (frames and mullions), 9 (corner awning), 11 (street awning).
+Applied, weak result: 3 and 7 (Subway brick and Taco deck tones changed, but shaded west faces still read maroon and dark brown), 5 (stair pad added, grass still separates it from the sidewalk).
+Not done, both needed a closer capture first: 10 (Subway parapet), 12 (Panera lot-side awnings).
+
+### Remaining mismatches
+
+Numbers are estimates. +u is north.
+
+1. **Taco facade and plan** (about 8 pts): sv-04b shows a busier front (trim, railings with close balusters) than two square windows and a door. Add 0.1 m balusters at 0.4 m spacing and white window trim. Plan needs a leaf-off capture.
+2. **Subway** (about 8 pts): sv-02 shows a taller, stepped brick front and a deeper entry. Raised centre about 0.6 m over 60 percent of the front (low confidence). Shaded brick could go one step lighter, about (0.70, 0.46, 0.34).
+3. **Panera site and lot side** (about 5 pts): sv-06 and ge-02 show a denser fenced patio and a row of brown awnings on the lot face; the canopy hides them from `panera-oblique`. Pull the canopy from u -149.5 toward -147 if a closer shot agrees.
+4. **Starbucks awnings** (about 4 pts): they render as flat near black bars; sv-05 shows sloped awnings. Slope them from about 0.1 m deep at the top to 0.8 m out at the bottom over the 0.6 m height.
+5. **Taco stair and deck base** (about 3 pts): `bj-front` still shows grass between the pad (w to 331.4) and the sidewalk; extend it about 2 m toward the street. `taco-deck` shows a grass hump against the deck face that sv-04 does not have.
+6. **Ben & Jerry's roof** (about 3 pts): sv-03 shows a raised rear roof section behind the front parapet, about 0.6 m higher.
+
+### Could not judge
+
+Unchanged from round 2: east (rear) faces, Panera north face, true top-down plan and `structure/` comparison, Taco door, Subway front detail.
+
+### Other findings
+
+- `public/world/building-specs.json` and `docs/building-plan-coverage.md` are still modified and not in commit `f1ed441` (written 08:29:33). Regenerate or commit them before relying on a fresh checkout.
+- Parking lots still render as grass with road loops (world ground, not scored).
