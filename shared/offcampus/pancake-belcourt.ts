@@ -27,7 +27,7 @@ function ppPier(face: "w" | "u", at: number): Slab[] {
   return [
     { ...out(0.15, 0.05), y0: 0, h: PP_TOP, tone: "brick" },
     { ...out(0.22, 0.05), y0: 3.3, h: 0.55, tone: "limestone" },
-    { ...out(0.22, 0.05), y0: -0.3, h: 0.9, tone: "limestone" }, // starts below grade so it clears the sloping sidewalk
+    { ...out(0.22, 0.05), y0: -0.3, h: face === "u" ? 1.5 : 0.9, tone: "limestone" }, // starts below grade; taller on the south where Belcourt Avenue falls
   ];
 }
 
@@ -44,9 +44,13 @@ function ppPanel(face: "w" | "u", a: number, b: number): Slab[] {
 const pairs = (xs: number[]): [number, number][] => { const s = [...xs].sort((p, q) => p - q); return s.slice(1).map((x, i) => [s[i]!, x]); };
 
 const ppWindow = (extra: Partial<FeatureWindow> & Pick<FeatureWindow, "u" | "w">): FeatureWindow =>
-  ({ y: 0.85, width: 3.3, height: 2.0, columns: 2, profile: "sash", clearGlass: true, ...extra }); // white-framed groups, lighter glass
+  ({ y: 0.85, width: 3.3, height: 2.0, columns: 3, profile: "sash", ...extra }); // white-framed groups, three lights per unit
 
-const [chamferDoorU, chamferDoorW] = ppChamfer(0.4);
+// Corner entry recess: a 2.2 m notch 1.2 m deep into the chamfer, brick above the 3.2 m head.
+const PP_IN: [number, number] = [PP_RECESS / Math.SQRT2, PP_RECESS / Math.SQRT2]; // inward normal of the chamfer
+const inward = ([u, w]: [number, number]): [number, number] => [u + PP_IN[0], w + PP_IN[1]];
+const cornerNotch: [number, number][] = [ppChamfer(0.25), inward(ppChamfer(0.25)), inward(ppChamfer(0.55)), ppChamfer(0.55)];
+const [chamferDoorU, chamferDoorW] = inward(ppChamfer(0.4));
 const [chamferWinU, chamferWinW] = ppChamfer(0.8);
 const hvac = (u: number, w: number, y0: number, size: number): Slab => ({ u: [u - size / 2, u + size / 2], w: [w - size / 2, w + size / 2], y0, h: 1, tone: "towerConcrete" });
 
@@ -57,28 +61,34 @@ const PANCAKE: Massing = {
     { u: [PP_S, -1196.6], w: [PP_W, 365.5], outline: [
       [-1208.6, PP_W], [PP_NORTH[0], PP_W], [PP_NORTH[0], PP_W + PP_RECESS], [PP_NORTH[1], PP_W + PP_RECESS], [PP_NORTH[1], PP_W],
       [-1196.6, PP_W], [-1196.6, 365.5], [PP_S, 365.5],
-      [PP_S, PP_SIDE[1]], [PP_S + PP_RECESS, PP_SIDE[1]], [PP_S + PP_RECESS, PP_SIDE[0]], [PP_S, PP_SIDE[0]], [PP_S, 347.7]],
+      [PP_S, PP_SIDE[1]], [PP_S + PP_RECESS, PP_SIDE[1]], [PP_S + PP_RECESS, PP_SIDE[0]], [PP_S, PP_SIDE[0]], [PP_S, 347.7], ...cornerNotch],
       eave: PP_TOP, roof: "flat", roofColor: "gravel", solidWall: "brick", coping: true },
     // Raised parapet over the corner entry (lidar 7.4 m), a thin strip along the chamfer.
     { u: [PP_S, -1207.9], w: [PP_W, 348.4], outline: [[-1208.6, PP_W], [-1207.9, 343.2], [-1213.2, 348.4], [PP_S, 347.7]],
-      eave: 7.6, roof: "flat", roofColor: "gravel", solidWall: "brick", coping: true },
+      y0: PP_DOOR_TOP, eave: 7.6, roof: "flat", roofColor: "gravel", solidWall: "brick", coping: true },
+    // Brick head over the corner recess.
+    { u: [cornerNotch[0]![0], cornerNotch[2]![0]], w: [cornerNotch[3]![1], cornerNotch[1]![1]], outline: [cornerNotch[0]!, cornerNotch[3]!, cornerNotch[2]!, cornerNotch[1]!],
+      y0: PP_DOOR_TOP, eave: PP_TOP, roof: "flat", roofColor: "gravel", solidWall: "brick" },
   ],
   featureWindows: [
     ppWindow({ u: -1202.45, w: PP_W, axis: "w", flip: true }),
     ppWindow({ u: -1206.4, w: PP_W, axis: "w", flip: true }),
     ppWindow({ u: chamferWinU, w: chamferWinW, axis: "w", flip: true, turn: -45, width: 2.0 }),
-    // Corner entry: dark flush opening on the chamfer (doors cannot turn), the width and height of the other recesses.
-    { u: chamferDoorU, w: chamferDoorW, axis: "w", flip: true, turn: -45, y: 0.05, width: 2.2, height: PP_DOOR_TOP - 0.05, columns: 1 },
+    // Corner entry: dark opening at the back of the recess (doors cannot turn).
+    { u: chamferDoorU, w: chamferDoorW, axis: "w", flip: true, turn: -45, y: 0.05, width: 1.8, height: 2.7, columns: 2 },
     ppWindow({ u: PP_S, w: 356.1, flip: true, y: 0.7, width: 4.5, height: 2.4 }),
   ],
   doors: [
     { u: (PP_NORTH[0] + PP_NORTH[1]) / 2, w: PP_W + PP_RECESS, axis: "w", flip: true, y: 0.3, width: 1.6, height: 2.6, glazed: true }, // north entry, two steps up
     { u: PP_S + PP_RECESS, w: (PP_SIDE[0] + PP_SIDE[1]) / 2, flip: true, y: 0, width: 1.6, height: 2.6, glazed: true }, // side entry on Belcourt Avenue
   ],
-  stairs: [{ u: (PP_NORTH[0] + PP_NORTH[1]) / 2, w: PP_W + PP_RECESS, axis: "w", flip: true, width: 2.0, y0: 0, rise: 0.3, tone: "brick", rails: true }],
+  stairs: [{ u: (PP_NORTH[0] + PP_NORTH[1]) / 2, w: PP_W + PP_RECESS, axis: "w", flip: true, width: 2.0, y0: 0, rise: 0.3, tone: "brick", rails: true, bare: true }], // no cheek blocks, kept inside the recess
   pavements: [
     // Red brick paver apron along 21st Avenue and round the corner (Street View shows brick pavers to the curb).
-    { tone: "redBrick", points: [[-1217.5, 336.5], [-1196.6, 336.5], [-1196.6, PP_W], [-1208.6, PP_W], [PP_S, 347.7], [PP_S, 354], [-1217.5, 354]] },
+    { tone: "redBrick", points: [[-1217.5, 334.5], [-1196.6, 334.5], [-1196.6, PP_W], [-1208.6, PP_W], [PP_S, 347.7], [PP_S, 377.5], [-1217.5, 377.5]] },
+    // Recess floors.
+    { tone: "redBrick", points: cornerNotch },
+    { tone: "redBrick", points: [[PP_S, PP_SIDE[0]], [PP_S + PP_RECESS, PP_SIDE[0]], [PP_S + PP_RECESS, PP_SIDE[1]], [PP_S, PP_SIDE[1]]] },
   ],
   slabs: [
     ...PP_WEST_PIERS.flatMap((u) => ppPier("w", u)),
@@ -86,8 +96,8 @@ const PANCAKE: Massing = {
     ...pairs(PP_WEST_PIERS).flatMap(([a, b]) => ppPanel("w", a, b)),
     ...pairs(PP_SOUTH_PIERS).flatMap(([a, b]) => ppPanel("u", a, b)),
     // Continuous projecting brick course under the parapet panels.
-    { u: [-1208.6, -1196.6], w: [PP_W - 0.2, PP_W + 0.05], y0: 4.0, h: 0.18, tone: "brick" },
-    { u: [PP_S - 0.2, PP_S + 0.05], w: [347.7, 365.5], y0: 4.0, h: 0.18, tone: "brick" },
+    { u: [-1208.6, -1196.6], w: [PP_W - 0.2, PP_W + 0.05], y0: 4.0, h: 0.18, tone: "terracotta" },
+    { u: [PP_S - 0.2, PP_S + 0.05], w: [347.7, 365.5], y0: 4.0, h: 0.18, tone: "terracotta" },
     // Brick over the two recessed entries.
     { u: [PP_NORTH[0], PP_NORTH[1]], w: [PP_W, PP_W + PP_RECESS], y0: PP_DOOR_TOP, h: PP_TOP - PP_DOOR_TOP, tone: "brick" },
     { u: [PP_S, PP_S + PP_RECESS], w: [PP_SIDE[0], PP_SIDE[1]], y0: PP_DOOR_TOP, h: PP_TOP - PP_DOOR_TOP, tone: "brick" },
@@ -96,6 +106,7 @@ const PANCAKE: Massing = {
     hvac(-1201, 358, PP_TOP, 1.8),
     // Brick yard wall east of the building along Belcourt Avenue, with a pale cap.
     { u: [PP_S - 0.15, PP_S + 0.2], w: [365.5, 377.5], y0: 0, h: 2.0, tone: "brick", cap: true, capTone: "limestone" },
+    ...[369.5, 373.5, 377.25].map((w): Slab => ({ u: [PP_S - 0.3, PP_S + 0.25], w: [w - 0.25, w + 0.25], y0: 0, h: 2.3, tone: "brick", cap: true, capTone: "limestone" })),
   ],
 };
 
@@ -120,8 +131,8 @@ const gable: Slab[] = Array.from({ length: 6 }, (_, i) => {
   return { u: [BC_S - 0.1, BC_S + 0.5], w: [BC_GABLE.w - half, BC_GABLE.w + half], y0: BC_FRONT + i * BC_GABLE.rise / 6, h: BC_GABLE.rise / 6, tone: "white" };
 });
 // Rounded fabric awning over one arched entry: three brown courses stepping back.
-const awning = (w: number): Slab[] => [[0.95, 0.85], [0.8, 0.6], [0.55, 0.35]].map(([half, out], i): Slab =>
-  ({ u: [BC_S - out!, BC_S], w: [w - half!, w + half!], y0: 2.65 + i * 0.2, h: 0.2, tone: "door" }));
+const awning = (w: number): Slab[] => [[0.85, 0.85], [0.7, 0.6], [0.45, 0.35]].map(([half, out], i): Slab =>
+  ({ u: [BC_S - out!, BC_S], w: [w - half!, w + half!], y0: 2.65 + i * 0.2, h: 0.2, tone: "paving" })); // tan fabric
 
 const BELCOURT: Massing = {
   grid: 6.1,
@@ -146,8 +157,8 @@ const BELCOURT: Massing = {
     bcFront(249.65, { y: 0.15, width: 2.9, height: 3.0, columns: 2, clearGlass: true }),
     bcFront(256.05, { y: 0.15, width: 2.9, height: 3.0, columns: 2, clearGlass: true }),
     // Historic front: three upper windows (centre one taller), two outer arched entries, arched poster cases.
-    ...[264.8, 267.4, 270.0].map((w) => bcFront(w, { y: 4.4, width: 2.0, height: w === 267.4 ? 3.2 : 2.8, columns: 2 })),
-    ...[265.0, 269.8].map((w) => bcFront(w, { y: 0.05, width: 2.0, height: 2.9, arch: 0.9, columns: 2, clearGlass: true })),
+    ...[263.9, 267.4, 270.9].map((w) => bcFront(w, { y: 4.4, width: 2.0, height: w === 267.4 ? 3.2 : 2.8, columns: 3 })),
+    ...[264.1, 270.7].map((w) => bcFront(w, { y: 0.05, width: 2.0, height: 2.9, arch: 0.9, columns: 2, clearGlass: true })),
     ...[259.6, 261.0, 262.4, 272.4, 273.6, 274.8, 276.0].map((w) => bcFront(w, { y: 0.6, width: 0.95, height: 1.9, arch: 0.45, columns: 1 })),
   ],
   doors: bcDoors,
@@ -160,11 +171,14 @@ const BELCOURT: Massing = {
     { u: [-1247.3, -1241.6], w: [239.1, 239.4], y0: 7.0, h: 2.4, tone: "white" },
     // Canopy over the addition's ground floor, with white columns between the lobby bays.
     { u: [BC_S - 1.8, BC_S], w: [239.3, 257.6], y0: 3.5, h: 0.3, tone: "white" },
-    ...[248.0, 257.5].map((w): Slab => ({ u: [BC_S - 0.25, BC_S], w: [w - 0.2, w + 0.2], y0: 0, h: 3.5, tone: "white" })),
+    ...[248.0, 251.1, 254.6, 257.5].map((w): Slab => ({ u: [BC_S - 0.25, BC_S], w: [w - 0.2, w + 0.2], y0: 0, h: 3.5, tone: "white" })),
     // Vertical blade at the join of addition and historic front, plain with no lettering.
     { u: [BC_S - 1.0, BC_S], w: [257.7, 257.95], y0: 3.0, h: 6.8, tone: "terracotta" },
     ...gable,
-    ...[265.0, 267.4, 269.8].flatMap(awning),
+    ...[264.1, 267.4, 270.7].flatMap(awning),
+    // Pilasters framing the centre bay up to the round gable.
+    { u: [BC_S - 0.25, BC_S], w: [265.3, 265.55], y0: 0, h: BC_FRONT, tone: "white" },
+    { u: [BC_S - 0.25, BC_S], w: [269.25, 269.5], y0: 0, h: BC_FRONT, tone: "white" },
     // Cornice line along the white front.
     { u: [BC_S - 0.2, BC_S], w: [248, 277.3], y0: BC_FRONT - 0.35, h: 0.25, tone: "white" },
     // Rooftop units on the dark membrane (Google Earth oblique).

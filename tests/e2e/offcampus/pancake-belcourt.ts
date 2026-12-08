@@ -9,7 +9,8 @@ const BC = { x: 126.5, z: -1250.5 };
 function ring(slug: string, c: { x: number; z: number }, grid: number, distance: number, aim: number): View[] {
   return ["n", "ne", "e", "se", "s", "sw", "w", "nw"].map((angle, i) => {
     const [dx, dz] = gridPoint(grid + i * 45, distance, 0);
-    return { name: `fit-pancake-belcourt-${slug}-${angle}`, pos: [c.x + dx, 2.5, c.z + dz], target: [c.x, aim, c.z] };
+    const eye = slug === "bc" && angle === "e" ? 16 : 2.5; // bc-e at eye level sits against the 21st Avenue row
+    return { name: `fit-pancake-belcourt-${slug}-${angle}`, pos: [c.x + dx, eye, c.z + dz], target: [c.x, aim, c.z] };
   });
 }
 
