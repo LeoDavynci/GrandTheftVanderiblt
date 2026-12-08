@@ -59,7 +59,7 @@ interface Student {
   live: boolean; heading: number; roam: number; speed: number; run: number; yaw: number; phase: number;
   x: number; z: number; offX: number; offZ: number; scale: number;
   spot: Spot | null; chat: number; partner: number; cool: number; moving: number; // chat seconds left, partner index, cooldown, gait speed
-  cur: number; acc: number; yawRate: number; idle: number; wait: boolean; chatT: number; ko: number; move: number; vx: number; vz: number; chase: number; swing: number; // ko: seconds into a knockdown, -1 on their feet; chase: seconds left getting even
+  cur: number; acc: number; yawRate: number; idle: number; wait: boolean; chatT: number; ko: number; move: number; vx: number; vz: number; chase: number; swing: number; rest: number; // rest: seconds this knockdown stays on the ground. ko: seconds into a knockdown, -1 on their feet; chase: seconds left getting even
    style: GaitStyle; // eased pace and its change, turn rate, seconds stopped, held at a curb, seconds chatting
 }
 
@@ -94,7 +94,7 @@ export class Crowd implements System {
     walks?.lines.forEach((l, road) => { for (let s = 3; s < l.length; s += 6) this.starts.push({ road, s, dir: 1 }); });
     this.st = Array.from({ length: K.count }, () => ({
       live: false, heading: 0, roam: 0, speed: 0, run: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
-      cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, style: gaitStyle(0),
+      cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, rest: 0, style: gaitStyle(0),
     }));
     this.st.forEach((s, i) => { s.style = gaitStyle(i + 1); });
     const deck = new Map<string, number[]>();
@@ -138,6 +138,8 @@ export class Crowd implements System {
 
   /** A chaser landed their swing, facing yaw. */
   onHitBack: (yaw: number, move: number) => void = () => {};
+  /** While the player is on the ground chasers wait for them to get up, and their patience does not run out. */
+  playerDown: () => boolean = () => false;
 
   /** Bops the nearest student in front of a punch from (x, z) facing yaw. */
   punch(x: number, z: number, yaw: number, move: number): boolean {
@@ -163,7 +165,7 @@ export class Crowd implements System {
   private knockDown(i: number, move: number, yaw: number, power: number): void {
     const s = this.st[i]!, v = launch(move, yaw);
     if (s.partner >= 0) this.endChat(i);
-    Object.assign(s, { ko: 0, move, vx: v.x * power, vz: v.z * power, chase: 0, swing: 0, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the hit, so falls away
+    Object.assign(s, { ko: 0, rest: this.rng() * CONFIG.avatar.knock.groundMaxSec, move, vx: v.x * power, vz: v.z * power, chase: 0, swing: 0, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the hit, so falls away
   }
 
   private spawn(i: number, p: { x: number; z: number }): void {
@@ -255,13 +257,13 @@ export class Crowd implements System {
   private step(s: Student, i: number, dt: number, p: { x: number; z: number }): void {
     s.cool = Math.max(0, s.cool - dt);
     if (s.ko >= 0) { // flying, then lying there, then getting up angry
-      const flying = knockAt(s.move, s.ko).q < 1;
+      const flying = knockAt(s.move, s.ko, s.rest).q < 1;
       s.ko += dt;
       if (flying) {
         const x = s.x + s.vx * dt, z = s.z + s.vz * dt;
         if (this.walkable(x + s.offX, z + s.offZ, this.floorAt(x + s.offX, z + s.offZ))) { s.x = x; s.z = z; } // a wall stops the flight
       }
-      if (knockAt(s.move, s.ko).done) { s.ko = -1; s.chase = CONFIG.avatar.chase.sec; }
+      if (knockAt(s.move, s.ko, s.rest).done) { s.ko = -1; s.chase = CONFIG.avatar.chase.sec; }
       return;
     }
     if (s.chase > 0) return this.chase(s, dt, p);
@@ -328,12 +330,14 @@ export class Crowd implements System {
     const C = CONFIG.avatar.chase, P = CONFIG.avatar.punch, x0 = s.x + s.offX, z0 = s.z + s.offZ;
     const d = Math.hypot(p.x - x0, p.z - z0), yaw = Math.atan2(p.x - x0, p.z - z0);
     s.yaw = smoothYaw(s.yaw, yaw, dt);
-    s.chase -= dt;
+    const waiting = s.swing === 0 && this.playerDown();
+    if (!waiting) s.chase -= dt;
     s.moving = 0;
     if (s.swing > 0) { // follow through of a swing that already landed
       s.swing = Math.max(0, s.swing - dt);
       if (s.swing === 0) s.chase = 0; // got even
     } else if (d < C.reach) {
+      if (waiting) return; // standing over them
       // The hit lands on contact: waiting for a windup would let a running player slip away. The swing starts at its strike.
       s.move = Math.floor(this.rng() * P.moves.length);
       s.swing = s.chase = P.sec * (1 - P.windup);
@@ -359,9 +363,9 @@ export class Crowd implements System {
     const rig = this.rig, x = s.x + s.offX, z = s.z + s.offZ;
     if (s.live) {
       rig.root.scaling.setAll(s.scale);
-      rig.place(x, this.floorAt(x, z) + (s.ko >= 0 ? knockAt(s.move, s.ko).y : 0), z, s.yaw);
+      rig.place(x, this.floorAt(x, z) + (s.ko >= 0 ? knockAt(s.move, s.ko, s.rest).y : 0), z, s.yaw);
       const turn = Math.floor(s.chatT / CONFIG.avatar.chat.turnSec);
-      rig.apply(s.ko >= 0 ? ragdollPose(s.move, s.ko) : avatarPose({ mode: "walk", speed: s.moving, grounded: true, vy: 0, slide: false, ride: null, phase: s.phase, time: this.time + i, climbT: 0,
+      rig.apply(s.ko >= 0 ? ragdollPose(s.move, s.ko, s.rest) : avatarPose({ mode: "walk", speed: s.moving, grounded: true, vy: 0, slide: false, ride: null, phase: s.phase, time: this.time + i, climbT: 0,
         stride: strideLen(s.moving, s.style.stride), scale: s.scale, style: s.style, accel: s.acc, yawRate: s.yawRate, idleT: s.idle, wait: s.wait, seed: i,
         punchP: s.swing > 0 ? 1 - s.swing / CONFIG.avatar.punch.sec : null, punchMove: s.move,
         chat: s.chat > 0 ? { talk: (turn + (i < s.partner ? 0 : 1)) % 2 === 0, t: s.chatT - turn * CONFIG.avatar.chat.turnSec } : null }));

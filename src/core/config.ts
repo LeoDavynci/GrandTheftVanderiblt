@@ -328,11 +328,11 @@ export const CONFIG = {
       { back: { arm: -0.35, elbow: 1.3, outR: 0.15, twist: 0.35, lean: 0.35 }, hit: { arm: 1.9, elbow: 0.9, outR: -0.1, twist: -0.35, lean: -0.2 } }, // uppercut
       { back: { arm: 0.2, elbow: 0.5, outR: 1.5, twist: 0.7, lean: 0 }, hit: { arm: 1.4, elbow: 0.15, outR: -0.5, twist: -0.8, lean: 0.1 } }, // slap
     ] },
-    // Knockdown. launch per punch move (jab back, uppercut up, slap to the attacker's left): speeds in m/s, flips in the air. Then groundSec
-    // lying there; rise is the share of it spent getting up, settle how fast the floppiness dies. drop puts the hips on the ground.
+    // Knockdown. launch per punch move (jab back, uppercut up, slap to the attacker's left): speeds in m/s, flips in the air. Then 0 to groundMaxSec
+    // on the ground, random each time (0 pops straight up); rise is the share of it spent getting up, settle how fast the floppiness dies. drop puts the hips on the ground.
     knock: { launch: [{ fwd: 7, left: 0, up: 3.5, flips: 0 }, { fwd: 1, left: 0, up: 11, flips: 1 }, { fwd: 0.5, left: 7, up: 3.5, flips: 0 },
       { fwd: 16, left: 0, up: 6, flips: 1 }], // the last is a car bumper
-      groundSec: 0.9, rise: 0.45, settle: 7, drop: 0.7, arm: 2.6, leg: 0.5 },
+      groundMaxSec: 0.7, rise: 0.45, settle: 7, drop: 0.7, arm: 2.6, leg: 0.5 },
     // Cars: anyone within reach of the car's center on its leading side flies; slower cars (between minSpeed and fullSpeed) throw less far.
     ram: { launch: 3, minSpeed: 3, fullSpeed: 12, minPower: 0.4, reach: 2.6 },
     // Getting even: run after the player for sec seconds, swing within reach, otherwise give up.

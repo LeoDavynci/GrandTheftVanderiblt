@@ -15,16 +15,16 @@ export function launch(move: number, yaw: number): { x: number; z: number } {
 }
 
 /** Pure: where a knockdown is t seconds in: height off the floor, share of the flight, share of the time on the ground, and over. */
-export function knockAt(move: number, t: number): { y: number; q: number; g: number; done: boolean } {
+export function knockAt(move: number, t: number, rest: number): { y: number; q: number; g: number; done: boolean } {
   const T = flightSec(move);
-  return { y: t < T ? K.launch[move]!.up * t - CONFIG.student.gravity * t * t / 2 : 0, q: clamp01(t / T), g: clamp01((t - T) / K.groundSec), done: t >= T + K.groundSec };
+  return { y: t < T ? K.launch[move]!.up * t - CONFIG.student.gravity * t * t / 2 : 0, q: clamp01(t / T), g: rest > 0 ? clamp01((t - T) / rest) : t >= T ? 1 : 0, done: t >= T + rest };
 }
 
 const STAND = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 } as const;
 
 /** Pure: a floppy ragdoll. Limbs flail in the air, bounce to rest on the back (the uppercut backflips on the way), then the person gets up. */
-export function ragdollPose(move: number, t: number): AvatarPose {
-  const { q, g } = knockAt(move, t), p = avatarPose(STAND);
+export function ragdollPose(move: number, t: number, rest: number): AvatarPose {
+  const { q, g } = knockAt(move, t, rest), p = avatarPose(STAND);
   const up = smooth((1 - g) / K.rise), flop = g > 0 ? Math.exp(-g * K.settle) : smooth(q * 5);
   const w = (f: number, ph: number): number => Math.sin(t * f + ph) * flop * up; // unrelated waves so no two limbs move together
   const down = smooth(q) * up;

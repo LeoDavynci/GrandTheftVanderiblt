@@ -8,7 +8,7 @@ describe("knockdown", () => {
     expect(jab!.z).toBeGreaterThan(4);
     expect(slap!.x).toBeLessThan(-4);
     expect(Math.abs(upper!.z)).toBeLessThan(2);
-    expect(knockAt(1, flightSec(1) / 2).y).toBeGreaterThan(2);
+    expect(knockAt(1, flightSec(1) / 2, 0).y).toBeGreaterThan(2);
     expect(launch(0, Math.PI / 2).x).toBeGreaterThan(4); // facing east
   });
   it("a car throws farther than any punch", () => {
@@ -17,10 +17,11 @@ describe("knockdown", () => {
   });
   it("lands on the back and ends standing", () => {
     for (let m = 0; m < CONFIG.avatar.knock.launch.length; m++) {
-      const total = flightSec(m) + CONFIG.avatar.knock.groundSec;
-      expect(Math.cos(ragdollPose(m, flightSec(m) + 0.2).tumble)).toBeCloseTo(0, 3);
-      expect(ragdollPose(m, total).tumble).toBeCloseTo(0, 6);
-      expect(knockAt(m, total).done).toBe(true);
+      const rest = CONFIG.avatar.knock.groundMaxSec, total = flightSec(m) + rest;
+      expect(Math.cos(ragdollPose(m, flightSec(m) + 0.2, rest).tumble)).toBeCloseTo(0, 3);
+      expect(ragdollPose(m, total, rest).tumble).toBeCloseTo(0, 6);
+      expect(knockAt(m, total, rest).done).toBe(true);
+      expect(knockAt(m, flightSec(m), 0).done).toBe(true); // popping straight up
     }
   });
 });

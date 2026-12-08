@@ -257,6 +257,8 @@ export class Walker implements System {
 
   private ko = -1; // seconds into being knocked down, -1 on our feet
   private koMove = 0;
+  private koRest = 0;
+  get down(): boolean { return this.ko >= 0; }
   private koV = { x: 0, z: 0 };
 
   /** Called while driving a car fast enough to bowl people over: where it is, which way it travels, how fast. */
@@ -265,7 +267,7 @@ export class Walker implements System {
   /** Someone gets even: knock the player down. False when that makes no sense (riding, flying, climbing, already down). */
   hit(yaw: number, move: number): boolean {
     if (!this.enabled || this.squirrel || this.ride || this.flying || this.mode !== "walk" || this.ko >= 0) return false;
-    this.ko = 0; this.koMove = move; this.koV = launch(move, yaw);
+    this.ko = 0; this.koRest = Math.random() * CONFIG.avatar.knock.groundMaxSec; this.koMove = move; this.koV = launch(move, yaw);
     this.avatarYaw = yaw + Math.PI;
     this.punchT = this.slideT = this.vx = this.vy = this.vz = 0;
     this.endFun();
@@ -274,9 +276,9 @@ export class Walker implements System {
 
   private updateKnocked(dt: number): void {
     this.input.pressed("Space"); this.input.pressed("Mouse0"); // presses while down do not queue up
-    const before = knockAt(this.koMove, this.ko);
+    const before = knockAt(this.koMove, this.ko, this.koRest);
     this.ko += dt;
-    const now = knockAt(this.koMove, this.ko), fly = before.q < 1 ? 1 : 0;
+    const now = knockAt(this.koMove, this.ko, this.koRest), fly = before.q < 1 ? 1 : 0;
     // The arc rises with the launch; once down, a steady pull keeps the capsule on the ground.
     this.body.moveWithCollisions(new Vector3(this.koV.x * dt * fly, fly ? now.y - before.y : -CONFIG.student.gravity * dt * 0.5, this.koV.z * dt * fly));
     if (now.done) { this.ko = -1; this.grounded = false; }
@@ -344,7 +346,7 @@ export class Walker implements System {
     if (kind !== g.kind) { g.kind = kind; g.blendT = A.blendSec; }
     g.blendT = Math.max(0, g.blendT - dt);
     // Ease only across a change of state; no easing on a ride (the feet would trail the pedals) or while walking (they would skate).
-    this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko) : avatarPose(state), this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt);
+    this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : avatarPose(state), this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt);
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.setRiding(!!this.ride);
     this.avatar.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw);
