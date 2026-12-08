@@ -320,8 +320,7 @@ export class Menus implements System {
     this.btn(foot, "RESET", () => apply(defaultLook()));
     this.btn(foot, "DONE", () => {
       this.host.front(false);
-      if (this.inTitle) this.host.backdrop(true);
-      this.show(this.back);
+      this.play(); // straight into the game, from the title or from settings
     }, "primary");
     return card;
   }
