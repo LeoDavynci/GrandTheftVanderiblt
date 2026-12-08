@@ -110,3 +110,15 @@ The Highland Quad fit covers Morgan and Lewis, Chaffin A-F, and Mayfield A-E. Th
 ## Wyatt Center and the Commons perimeter
 
 See the [Wyatt and Commons perimeter report](fit-reports/peabody-commons-followup.md) for the dome and portico refit, western Commons Center terrace, surrounding exterior changes, and matched in-game checks.
+
+## Greek row houses (2026-12-08, issue #27)
+
+One validation round per block, at the user's request. All blocks are below the 90 pass mark; fixes are listed per house in docs/fit-reports/greek-*.md and have not been applied.
+
+| Block | Score | Houses | Biggest mismatch |
+|---|---|---|---|
+| greek-west | 66 | SAE 60, ATO 58, KKG 74, PiKA 66, ZBT 71 | missing porch, walls and steps; ATO door |
+| greek-mid | 65 | Pi Beta Phi 66, Sigma Nu 63, ZTA 67, NPHC 63 | missing patios; Pi Beta Phi roof too white |
+| greek-vandy | 60 | Tri Delta 66, Theta 57, Kappa Alpha 62, Kappa Delta 56 | window grouping; missing steps and walks |
+| greek-north | 50 | Sigma Chi 49, Chi Omega 42, Alpha Chi Omega 56, Alpha Delta Pi 51 | Chi Omega entry bay and Sigma Chi porch walls too tall |
+| greek-east | 56 | Beta 56, Lambda Chi 51, AEPi 51, Kappa Sigma 64 | missing patios and walls; Kappa Sigma wall reaches the road |
