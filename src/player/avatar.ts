@@ -11,7 +11,7 @@ const SKIN_TONE: RGB = [0.87, 0.67, 0.52], PANTS_COLOR: RGB = [0.2, 0.23, 0.32],
 // Rig proportions in meters, total height about 1.75. Pivots sit at the hip and shoulders.
 const HIP_Y = 0.85, SHOULDER_Y = 0.5, SHOULDER_X = 0.2, HIP_X = 0.1, NECK_Y = 0.58;
 const THIGH = 0.43, SHIN = 0.34, UPPER_ARM = 0.3; // knee sits THIGH below the hip, ankle SHIN below the knee, elbow UPPER_ARM below the shoulder
-const REST: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: 0, elbowR: 0, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0 };
+const REST: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: 0, elbowR: 0, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, legIn: 0, flat: 0 };
 
 /** Pure: vertex shade for a point at relative height t (0 bottom, 1 top) of a body part: darker low, lighter high. */
 export const partShade = (t: number, lo = CONFIG.foliage.charShadeLow, hi = CONFIG.foliage.charShadeHigh) => lo + (hi - lo) * Math.min(1, Math.max(0, t));
@@ -182,9 +182,10 @@ export class Avatar {
     const sides = [[p.legL, p.kneeL, p.armL, p.elbowL, -p.armOut], [p.legR, p.kneeR, p.armR, p.elbowR, p.armOut]] as const;
     sides.forEach(([leg, knee, arm, elbow, out], i) => {
       this.legs[i]!.rotation.x = -leg;
+      this.legs[i]!.rotation.z = i === 0 ? p.legIn : -p.legIn;
       this.knees[i]!.rotation.x = knee;
       // Cancel the leg and knee angles, then roll back through the step: toes lift at heel strike, heel lifts at toe off.
-      this.feet[i]!.rotation.x = leg * (1 - A.footRoll) - knee;
+      this.feet[i]!.rotation.x = leg * (1 - A.footRoll * (1 - p.flat)) - knee;
       this.arms[i]!.rotation.set(-arm, 0, out);
       this.elbows[i]!.rotation.x = -elbow;
     });

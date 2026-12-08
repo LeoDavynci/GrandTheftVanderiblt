@@ -1,3 +1,4 @@
+import { ridePose } from "./rideFit";
 import { CONFIG } from "../core/config";
 
 const A = CONFIG.avatar;
@@ -31,6 +32,7 @@ export interface AvatarState {
 /** Swing angles are positive forward (arms and legs), lean is positive forward, drop, shiftZ and hipX are meters.
  * Knee and elbow are flex angles (>= 0). Twist turns the shoulders, roll tips the trunk sideways. */
 export interface AvatarPose {
+  legIn: number; flat: number; // thighs angled inward, and feet held level
   legL: number; legR: number; armL: number; armR: number; armOut: number; lean: number; drop: number; shiftZ: number;
   kneeL: number; kneeR: number; elbowL: number; elbowR: number; twist: number; roll: number; hipX: number;
   tilt: number; // whole-body roll about the hips, radians, positive tips the head toward the avatar's left
@@ -57,7 +59,7 @@ export function smoothYaw(cur: number, target: number, dt: number): number {
 export const wheelSpin = (angle: number, dist: number, radius: number): number => (angle + dist / radius) % TAU;
 
 export function avatarPose(s: AvatarState): AvatarPose {
-  const p: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: A.elbowRest, elbowR: A.elbowRest, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0 };
+  const p: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: A.elbowRest, elbowR: A.elbowRest, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, legIn: 0, flat: 0 };
   if (s.tumbleP != null) {
     const T = A.tumble, e = s.tumbleP * s.tumbleP * (3 - 2 * s.tumbleP); // eased so it starts and ends gently
     return { ...p, tumble: e * TAU, drop: T.drop, lean: T.lean, armL: T.arm, armR: T.arm, elbowL: T.elbow, elbowR: T.elbow, legL: T.leg, legR: T.leg, kneeL: T.knee, kneeR: T.knee };
@@ -84,11 +86,7 @@ export function avatarPose(s: AvatarState): AvatarPose {
       legL: w.leg, legR: w.leg, kneeL: w.knee, kneeR: w.knee, elbowL: L ? 0.15 : 0.7, elbowR: L ? 0.7 : 0.15,
       tilt: (s.webTilt ?? (L ? 1 : -1)) * (w.tiltBase + w.tiltSpeed * (s.webSpeed ?? 0)) };
   }
-  if (s.ride) {
-    const r = A.ride[s.ride], w = Math.sin(s.phase) * r.pedal;
-    return { ...p, legL: r.legL + w, legR: r.legR - w, armL: r.arm, armR: r.arm, lean: r.lean, drop: r.drop, shiftZ: r.shiftZ,
-      kneeL: r.knee + w * r.kneePedal, kneeR: r.knee - w * r.kneePedal, elbowL: r.elbow, elbowR: r.elbow };
-  }
+  if (s.ride) return { ...p, ...ridePose(s.ride, s.phase) }; // phase is the crank angle on a bike
   if (s.slide) { // drop in fast, glide, then stand back up; the trailing hand and a small bank keep it from looking like a frozen pose
     const q = s.slideP, e = q == null ? 1 : Math.min(smoothstep01(q / A.slideIn), smoothstep01((1 - q) / (1 - A.slideOut)));
     return { ...p, legL: A.slideLeg * e, legR: A.slideLeg * e * 0.85, armL: A.slideArm * e, armR: -A.slideArm * 0.5 * e, armOut: 0.3 * e, lean: A.slideLean * e, drop: -A.slideDrop * e,

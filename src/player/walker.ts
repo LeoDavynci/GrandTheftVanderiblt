@@ -96,6 +96,7 @@ export class Walker implements System {
   private avatar: Avatar;
   private avatarYaw = 0;
   private phase = 0;
+  crank = 0; // pedal angle on a bike
   private time = 0;
 
   constructor(private scene: Scene, private input: Input, spawn: { x: number; y: number; z: number }) {
@@ -215,6 +216,7 @@ export class Walker implements System {
   private updateAvatar(dt: number): void {
     const hs = this.mode === "walk" ? (this.ride ? this.rideV : Math.hypot(this.vx, this.vz)) : 0;
     this.phase = advancePhase(this.phase, hs, dt);
+    if (this.ride) this.crank = (this.crank + (this.rideV * dt / CONFIG.rideModel.bike.metersPerCrank) * Math.PI * 2) % (Math.PI * 2);
     this.time += dt;
     this.zipPoseT = this.grounded ? 0 : tick(this.zipPoseT, dt); // squirrel until we land
     if (this.collided && !this.grounded) this.zipPoseT = 0; // slammed into something: straighten up
@@ -223,7 +225,8 @@ export class Walker implements System {
     this.wasGrounded = this.grounded;
     this.rollT = tick(this.rollT, dt);
     // Face the heading while riding, hanging and climbing; otherwise face where we are moving.
-    if (this.mode !== "walk" || this.ride) this.avatarYaw = smoothYaw(this.avatarYaw, this.ride ? this.heading : this.yaw, dt);
+    if (this.ride) this.avatarYaw = this.heading; // locked to the frame so hands stay on the grips
+    else if (this.mode !== "walk") this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
     else if (hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
     if (this.swinging) { // the arm is fixed when the web fires; only the lean follows which side of us the anchor is on, with a dead zone so it does not flicker
       const side = (this.swingHit.x - this.body.position.x) * Math.cos(this.yaw) - (this.swingHit.z - this.body.position.z) * Math.sin(this.yaw);
@@ -232,11 +235,11 @@ export class Walker implements System {
     const pose = avatarPose({
       mode: this.mode, speed: hs, grounded: this.grounded || this.wallRunning, vy: this.vy, slide: this.slideT > 0 || this.chargeT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined, // crouch while charging
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
-      phase: this.phase, time: this.time, climbT: this.climbT,
+      phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,
       glide: this.gliding && !this.swinging,
       web: this.swinging ? "swing" : this.zipPoseT > 0 ? "squirrel" : null, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.maxSpeed), zipT: A.squirrel.maxSec - this.zipPoseT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
     });
-    this.avatar.apply(pose, dt);
+    this.avatar.apply(pose, this.ride ? 0 : dt); // no easing on a ride, or the feet trail the pedals
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.place(this.body.position.x, this.feetY(), this.body.position.z, this.avatarYaw);
     this.avatar.root.rotation.z = this.lean; // rolls about the ground, with the ride under it

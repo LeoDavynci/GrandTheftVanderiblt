@@ -108,6 +108,14 @@ const tireArc = (r: number, tube: number): [number, number][] =>
   Array.from({ length: 7 }, (_, k): [number, number] => { const a = (-90 + k * 30) * deg; return [r - tube + tube * Math.cos(a), tube * Math.sin(a)]; });
 const tirePaint = (j: number): RGB => (j < RUBBER_EDGES ? TIRE : RIM);
 
+/** The turning parts of a bike: cranks centered on the bottom bracket (right pedal up), and one pedal centered on its top face. */
+export function buildCrankMeshes(scene: Scene, mat: StandardMaterial): { crank: Mesh; pedal: Mesh } {
+  const M = CONFIG.rideModel.bike, c = new Geo(), p = new Geo();
+  for (const s of [1, -1]) c.rod([s * 0.075, 0, 0], [s * 0.085, s * M.crankR, 0], 0.012, METAL, 4);
+  p.box([0, -0.01, 0], 0.09, 0.02, 0.06, DARK);
+  return { crank: c.toMesh("bikeCrank", scene, mat), pedal: p.toMesh("bikePedal", scene, mat) };
+}
+
 export function buildRideMeshes(scene: Scene, kind: "scooter" | "bike", mat: StandardMaterial): { frame: Mesh; wheel: Mesh } {
   const col = COLORS[kind], f = new Geo(), w = new Geo();
   if (kind === "bike") bike(f, w, col); else scooter(f, w, col);
@@ -142,11 +150,6 @@ function bike(f: Geo, w: Geo, col: RGB): void {
   const ring: [number, number][] = [[0.1, -0.005], [0.1, 0.005], [0.02, 0.005], [0.02, -0.005]];
   f.lathe(shift(bb, 0.06), ring, 10, METAL);
   for (const s of [1, -1]) f.rod([0.06, bb[1] + s * 0.1, bb[2]], [0.06, hubR[1] + s * 0.04, hubR[2]], 0.005, DARK, 4);
-  for (const s of [1, -1]) {
-    const end: V = [s * 0.085, bb[1] - s * 0.05, bb[2] + s * 0.15];
-    f.rod(shift(bb, s * 0.075), end, 0.012, METAL, 4);
-    f.box(shift(end, s * 0.05), 0.09, 0.02, 0.06, DARK);
-  }
   f.arc(hubF, R + 0.035, -35, 75, 6, 0.03, 0.008, col);
   f.arc(hubR, R + 0.035, -115, 25, 7, 0.03, 0.008, col);
   f.box([0, R + (R + 0.04) * Math.cos(60 * deg), M.rearZ - (R + 0.04) * Math.sin(60 * deg)], 0.05, 0.03, 0.015, TAIL); // reflector

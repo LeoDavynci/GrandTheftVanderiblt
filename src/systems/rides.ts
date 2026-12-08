@@ -4,7 +4,8 @@ import type { System } from "../core/game";
 import type { EventBus } from "../core/events";
 import type { Input } from "../core/input";
 import { vertexColorMaterial } from "../player/avatar";
-import { buildRideMeshes } from "../world/vehicleMeshes";
+import { buildCrankMeshes, buildRideMeshes } from "../world/vehicleMeshes";
+import { pedalAt } from "../player/rideFit";
 import { wheelSpin } from "../player/avatarAnim";
 import type { Walker } from "../player/walker";
 import type { Car, Traffic } from "./traffic";
@@ -14,7 +15,7 @@ const R = CONFIG.rides;
 const T = CONFIG.traffic;
 type Kind = "scooter" | "bike";
 
-interface Ride { kind: Kind; root: TransformNode; wheels: TransformNode[]; spin: number; x: number; z: number; y: number }
+interface Ride { kind: Kind; root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[]; spin: number; x: number; z: number; y: number }
 
 // Parked scooters and bikes at racks, and hijacking cars from Traffic. B calls your own bike to your side. E mounts the nearest one in range, E again dismounts beside it.
 // Every ride is a hardware instance of one frame and one wheel mesh per kind: 4 draw calls however many are parked.
@@ -24,6 +25,7 @@ export class Rides implements System {
   private mine: Ride;
   private car: Car | null = null;
   private prompted = "";
+  private cranks: ReturnType<typeof buildCrankMeshes> | null = null;
   private sources = new Map<Kind, { frame: Mesh; wheel: Mesh }>();
 
   constructor(scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number, racks: readonly Rack[] = [], private traffic: Traffic | null = null,
@@ -59,7 +61,7 @@ export class Rides implements System {
   }
 
   /** Local +z is forward, origin at ground level under the rider. */
-  private build(scene: Scene, kind: Kind, mat: StandardMaterial): { root: TransformNode; wheels: TransformNode[] } {
+  private build(scene: Scene, kind: Kind, mat: StandardMaterial): { root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[] } {
     let source = this.sources.get(kind);
     if (!source) this.sources.set(kind, (source = buildRideMeshes(scene, kind, mat)));
     const { frame, wheel } = source, M = CONFIG.rideModel[kind];
@@ -72,7 +74,28 @@ export class Rides implements System {
       wheel.createInstance("wheel").parent = n;
       return n;
     });
-    return { root, wheels };
+    const pedals: TransformNode[] = []; // bikes only: cranks, right pedal, left pedal
+    if (kind === "bike") {
+      const { crank, pedal } = (this.cranks ??= buildCrankMeshes(scene, mat));
+      crank.isVisible = pedal.isVisible = false;
+      for (const source of [crank, pedal, pedal]) {
+        const m = source.createInstance(source.name);
+        m.parent = root;
+        pedals.push(m);
+      }
+      this.turnPedals(pedals, Math.PI / 3);
+    }
+    return { root, wheels, pedals };
+  }
+
+  private turnPedals([crank, right, left]: TransformNode[], angle: number): void {
+    if (!crank) return;
+    crank.position.set(0, CONFIG.rideModel.bike.bbY, CONFIG.rideModel.bike.bbZ);
+    crank.rotation.x = angle;
+    for (const [node, side] of [[right!, 1], [left!, -1]] as const) {
+      const q = pedalAt(angle, side);
+      node.position.set(q.x, q.y, q.z);
+    }
   }
 
   private place(r: Ride, yaw: number): void {
@@ -118,6 +141,7 @@ export class Rides implements System {
       Object.assign(c, { x: p.x, y: p.y, z: p.z });
       this.place(c, p.yaw);
       c.root.rotation.z = w.lean;
+      this.turnPedals(c.pedals, w.crank);
       c.wheels[0]!.rotation.y = w.steer * R.steerAngle; // front wheel
     }
     if (this.input.pressed("KeyB") && !w.indoors && !this.current && !this.car && w.enabled) this.callBike();

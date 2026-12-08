@@ -304,14 +304,14 @@ export const CONFIG = {
     kneeStance: 0.12, kneeWalk: 0.9, kneeRun: 1.5, elbowRest: 0.15, elbowWalk: 0.3, elbowRun: 1.0, elbowSwing: 0.4,
     twist: 0.25, roll: 0.04, hipShift: 0.02, footRoll: 0.5, headFollow: 0.6, headTwist: 0.7, idleRoll: 0.015, idleHz: 0.25,
     blendRate: 22, // 1/s, how fast the shown pose chases the target so state changes do not snap
-    ride: {
-      bike: { lean: 0.3, arm: 0.8, legL: 0.5, legR: 0.5, pedal: 0.4, shiftZ: -0.15, drop: -0.08, knee: 0.9, kneePedal: 1.2, elbow: 0.4 },
-      scooter: { lean: 0.2, arm: 0.8, legL: 0.1, legR: -0.35, pedal: 0, shiftZ: -0.15, drop: 0.14, knee: 0.2, kneePedal: 0, elbow: 0.4 },
-    },
   },
+  // The avatar rig's measurements (meters), used to fit the rider to each ride. They mirror player/avatar.ts.
+  riderBody: { hipY: 0.85, hipX: 0.1, thigh: 0.43, shin: 0.34, ankle: 0.08, footAhead: 0.05, shoulder: 0.5, shoulderX: 0.2, upperArm: 0.3, forearm: 0.32 },
   rideModel: {
-    scooter: { wheelR: 0.1, frontZ: 0.5, rearZ: -0.5, deckY: 0.12, barY: 1.0, barZ: 0.45 },
-    bike: { wheelR: 0.34, frontZ: 0.7, rearZ: -0.55, seatY: 0.8, seatZ: -0.15, barY: 0.98, barZ: 0.56 },
+    // grip: where each hand rests. hip and lean: where the rider's pelvis sits and how far the back tips forward.
+    scooter: { wheelR: 0.1, frontZ: 0.5, rearZ: -0.5, deckY: 0.12, barY: 1.0, barZ: 0.45, gripX: 0.22, gripY: 1.0, gripZ: 0.45, hipY: 0.93, hipZ: -0.11, lean: 0.3, frontFootZ: 0.14, rearFootZ: -0.2 },
+    bike: { wheelR: 0.34, frontZ: 0.7, rearZ: -0.55, seatY: 0.8, seatZ: -0.15, barY: 0.98, barZ: 0.56, gripX: 0.245, gripY: 0.985, gripZ: 0.525, hipY: 0.92, hipZ: -0.19, lean: 0.6,
+      bbY: 0.3, bbZ: -0.05, crankR: 0.16, pedalX: 0.135, metersPerCrank: 5 },
   },
   pathStyle: {
     markY: 0.08, crosswalkY: 0.14, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline
