@@ -31,6 +31,7 @@ export const GREEK_MID_VIEWS: View[] = [
   look("zta", "nw", 130, 30),
   look("zta", "south", 330, 32),
   look("nphc", "west", 105, 32),
+  look("nphc", "front", 150, 30),
   look("nphc", "ne", 240, 48, 24, 6), // raised: Kappa Alpha blocks the ground view
   { name: "fit-greek-mid-bird-ssw", pos: [mid.x - 70, 75, mid.z - 120], target: [mid.x, 0, mid.z] },
   { name: "fit-greek-mid-bird-zta-nw", pos: [mid.x - 30, 45, mid.z + 35], target: [mid.x + 15, 3, mid.z - 25] },

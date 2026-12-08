@@ -101,24 +101,24 @@ const ZETA_TAU_ALPHA = house({
 });
 
 // NPHC House (2019): three-storey red brick block with a hip roof (lidar eave 11.7 m, ridge 14.5 m), a cross gable over
-// the centre of the promenade (WSW) front with an arched recessed entry, and a lower gabled rear wing to the SSE.
+// the centre of the promenade (NNW) front with an arched recessed entry, and a lower gabled rear wing to the SSE.
 // A white balcony under a cross gable on the ENE side.
-const NPHC_FRONT = -376.0;
+const NPHC_FRONT = 15.2; // NNW face on the promenade (Earth NW and W obliques show the gable bay and arched entry there)
 const NPHC = house({
   levels: 3, floorHeight: 3.9,
   massing: {
     grid: 58.9, baseH: 0.5, // low stone water table, brick above (default plinth is 3 m)
     volumes: [
-      { u: [NPHC_FRONT, -360.5], w: [15.2, 38.1], eave: 11.7, roof: "hip", ridge: 2.8, ridgeAlong: "w", roofColor: "slate" },
+      { u: [-376.0, -360.5], w: [NPHC_FRONT, 38.1], eave: 11.7, roof: "hip", ridge: 2.8, ridgeAlong: "w", roofColor: "slate" },
       { u: [-369.0, -360.5], w: [38.1, 48.3], eave: 11.2, roof: "gable", ridge: 1.6, ridgeAlong: "w", roofColor: "slate" },
-      { u: [NPHC_FRONT - 0.4, -370.0], w: [23.2, 30.2], eave: 11.7, roof: "gable", ridge: 2.4, ridgeAlong: "u", roofColor: "slate" }, // front cross gable
+      { u: [-371.5, -364.9], w: [NPHC_FRONT - 0.4, 21.0], eave: 11.7, roof: "gable", ridge: 2.4, ridgeAlong: "w", roofColor: "slate" }, // front cross gable
       { u: [-365.5, -360.1], w: [23.5, 30.0], eave: 11.7, roof: "gable", ridge: 2.2, ridgeAlong: "u", roofColor: "slate" }, // rear cross gable
     ],
     slabs: [
       { u: [-360.1, -358.9], w: [24.2, 29.3], y0: 3.9, h: 0.15, tone: "white" }, // ENE balcony deck
       { u: [-359.0, -358.9], w: [24.2, 29.3], y0: 4.05, h: 1.0, tone: "white" },
     ],
-    doors: [{ u: NPHC_FRONT - 0.4, w: 26.7, y: 0, width: 2.4, height: 3.2, axis: "u", flip: true, arch: 1.2, glazed: true }],
+    doors: [{ u: -368.2, w: NPHC_FRONT - 0.4, y: 0, width: 2.4, height: 3.2, axis: "w", flip: true, arch: 1.2, glazed: true }],
   },
 });
 
