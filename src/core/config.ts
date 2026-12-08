@@ -446,7 +446,7 @@ export const CONFIG = {
   junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25 },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4 }, // range: max meters from the player, inside the streamed radius
-  camera: { zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 3.0, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 70, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025, recenterSec: 2, recenterRate: 2 },
+  camera: { zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 3.0, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 70, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 },
   time: { dayLengthMinutes: 24, startHour: 10.5 },
   streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, opBudgetMs: 4, startupRenderTimeoutMs: 30000 },
   // Things crossing the sky now and then. Times are random seconds between passes, altitudes meters above the player, radius is how far out a pass starts.

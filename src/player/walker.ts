@@ -29,7 +29,6 @@ export class Walker implements System {
   readonly camera: UniversalCamera;
   private yaw = 0; // where the camera looks
   private heading = 0; // where the ride points
-  private lookIdle = 0; // seconds since the mouse moved
   private pitch = -10 * DEG; // negative looks down
   private vx = 0;
   private vz = 0;
@@ -191,7 +190,6 @@ export class Walker implements System {
     this.zoomTarget = Math.min(C.zoom.max, Math.max(C.zoom.min, this.zoomTarget * Math.exp(this.input.scroll() * C.zoom.speed))); // wheel sets where the third person camera wants to be
     this.camZoom += (this.zoomTarget - this.camZoom) * (1 - Math.exp(-C.zoom.smooth * dt)); // and it eases there
     this.yaw += dx * C.sensitivity * this.sensitivityScale;
-    this.lookIdle = dx || dy ? 0 : this.lookIdle + dt;
     this.pitch = Math.min(Math.max(this.pitch - dy * C.sensitivity * this.sensitivityScale, C.pitchMinDeg * DEG), C.pitchMaxDeg * DEG);
 
     if (this.flying) this.updateFlight(dt);
@@ -666,8 +664,7 @@ export class Walker implements System {
     this.buffer = i.held("Space") ? M.jumpBufferSec : tick(this.buffer, dt); // hold Space to keep hopping
     const turned = rideTurn(this.rideV, +i.held("KeyD") - +i.held("KeyA"), r, dt);
     this.heading += turned;
-    this.yaw += turned; // the view turns with the ride, and the mouse looks around from there
-    if (this.lookIdle > C.recenterSec && this.rideV > 1) this.yaw += Math.atan2(Math.sin(this.heading - this.yaw), Math.cos(this.heading - this.yaw)) * (1 - Math.exp(-C.recenterRate * dt));
+    if (this.firstPerson) this.yaw += turned; // seen from the seat the view turns with the ride; in third person only the mouse moves it
     this.rideV = rideSpeed(this.rideV, +i.held("KeyW") - +i.held("KeyS"), r, dt);
     this.vx = Math.sin(this.heading) * this.rideV;
     this.vz = Math.cos(this.heading) * this.rideV;
