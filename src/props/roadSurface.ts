@@ -1,4 +1,5 @@
 // Pure: where the road surface is, and which parts of a line lie on it.
+import { CONFIG } from "../core/config";
 import type { Road } from "./roadMath";
 
 type Pt = [number, number];
@@ -42,4 +43,12 @@ export function offRoad(points: readonly Pt[], on: (x: number, z: number) => boo
   }
   close();
   return runs;
+}
+
+/** Height of the pavement drawn at (x, z), or -Infinity on bare ground. Pavement sits above the terrain and does not collide,
+ * so anything on foot is drawn standing on this. Areas such as plazas are not covered. */
+export function pavedTop(ways: readonly (Road & { kind: string; area?: boolean })[], heightAt: (x: number, z: number) => number): (x: number, z: number) => number {
+  const lines = (kind: string) => roadTest(ways.filter((w) => w.kind === kind && !w.area));
+  const road = lines("road"), walk = lines("sidewalk"), H = CONFIG.paths.heights;
+  return (x, z) => (road(x, z) ? heightAt(x, z) + H.road : walk(x, z) ? heightAt(x, z) + H.sidewalk : -Infinity);
 }

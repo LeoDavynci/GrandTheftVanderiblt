@@ -33,6 +33,7 @@ export class Walker implements System {
   private yaw = 0; // where the camera looks
   private heading = 0; // where the ride points
   squirrel: SquirrelRig | null = null; // set while playing as a squirrel
+  paved: (x: number, z: number) => number = () => -Infinity; // drawn pavement height, see roadSurface.pavedTop
   private orbit = { yaw: 0, tip: 0, dist: 1, panX: 0, panY: 0 };
   private trunk: { x: number; z: number; ground: number; perch: number } | null = null; // being climbed
   private regrabT = 0;
@@ -154,10 +155,7 @@ export class Walker implements System {
     if (!on) { this.fixedView = null; this.placeCamera(); return; }
     if (!this.ride) { // the game is paused here, so stand them up now: a fresh spawn is still in its falling pose
       const q = this.body.position, ground = this.topBelow(q.x, q.z, this.feetY() + 0.2, 60);
-      // sidewalks are drawn a little above the ground they cover and do not collide, so stand on whichever is higher or the shoes vanish
-      const path = this.scene.pickWithRay(new Ray(new Vector3(q.x, this.feetY() + 0.5, q.z), Vector3.Down(), 1), (m) => m.name.startsWith("paths_"));
-      const top = Math.max(ground ?? -Infinity, path?.pickedPoint?.y ?? -Infinity);
-      if (top > -Infinity) q.y += top - this.feetY();
+      if (ground !== null) q.y += ground - this.feetY();
       this.vx = this.vy = this.vz = 0;
       this.grounded = true;
       this.mode = "walk";
@@ -250,7 +248,7 @@ export class Walker implements System {
       const hs = Math.hypot(this.vx, this.vz);
       if (hs > A.turnMinSpeed && !this.trunk) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
       if (this.trunk) this.avatarYaw = Math.atan2(this.trunk.x - this.body.position.x, this.trunk.z - this.body.position.z) || this.avatarYaw;
-      this.squirrel.place(this.body.position.x, this.feetY(), this.body.position.z, this.avatarYaw, this.trunk ? Math.PI / 2 : 0);
+      this.squirrel.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw, this.trunk ? Math.PI / 2 : 0);
       this.squirrel.animate(this.trunk ? +this.input.held("KeyW") * Q.climbSpeed : hs, this.grounded, !!this.trunk, dt);
       return;
     }
@@ -282,7 +280,7 @@ export class Walker implements System {
     this.avatar.apply(pose, this.ride ? 0 : dt); // no easing on a ride, or the feet trail the pedals
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.setRiding(!!this.ride);
-    this.avatar.place(this.body.position.x, this.feetY(), this.body.position.z, this.avatarYaw);
+    this.avatar.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw);
     this.avatar.root.rotation.z = this.lean; // rolls about the ground, with the ride under it
   }
 
@@ -806,6 +804,16 @@ export class Walker implements System {
   private flatBelow(): boolean {
     const p = this.body.position, hit = this.scene.pickWithRay(new Ray(new Vector3(p.x, this.feetY() + 0.4, p.z), new Vector3(0, -1, 0), 1.2), this.solid);
     return !hit?.hit || (hit.getNormal(true)?.y ?? 1) >= 0.9; // no mesh under us means a prop or flat ground
+  }
+
+  /** Where to draw the feet: on the pavement when standing on it, since only the ground below it collides. */
+  private shownFeetY(): number {
+    const feet = this.feetY(), p = this.body.position, nominal = this.paved(p.x, p.z);
+    if (!this.grounded || this.ride || nominal === -Infinity) return feet;
+    // ribbons run straight between their points and can ride above the nominal height, so measure the drawn one
+    const hit = this.scene.pickWithRay(new Ray(new Vector3(p.x, feet + S.stepHeight, p.z), Vector3.Down(), S.stepHeight * 2), (m) => m.name.startsWith("paths_"));
+    const top = hit?.pickedPoint?.y ?? nominal;
+    return top > feet && top - feet < S.stepHeight ? top : feet; // a bigger gap means we are under it, as on a bridge
   }
 
   private feetY(): number {
