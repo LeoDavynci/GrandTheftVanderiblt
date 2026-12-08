@@ -194,7 +194,7 @@ async function prepareWorld(): Promise<void> {
   }
   if (CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   game.add(new Drone(scene, game.events, input, walker, groundAt));
-  game.add(new Rides(scene, input, walker, SPAWN, groundAt));
+  game.add(new Rides(scene, input, walker, SPAWN, (x, z) => terrainSurfaceAt(groundAt, x, z), props?.racks));
   task("crowd", "start");
   await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
   const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;

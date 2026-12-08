@@ -5,6 +5,7 @@ import type { Input } from "../core/input";
 import { merge, paint, vertexColorMaterial } from "../player/avatar";
 import { wheelSpin } from "../player/avatarAnim";
 import type { Walker } from "../player/walker";
+import type { Rack } from "../world/streetProps";
 
 const R = CONFIG.rides;
 type Kind = "scooter" | "bike";
@@ -16,20 +17,27 @@ const COLORS: Record<Kind, RGB> = { scooter: [0.1, 0.7, 0.45], bike: [0.85, 0.3,
 const TIRE: RGB = [0.08, 0.08, 0.09], SPOKE: RGB = [0.75, 0.75, 0.78], METAL: RGB = [0.3, 0.3, 0.33], SEAT: RGB = [0.1, 0.1, 0.12];
 
 // Parked scooters and bikes at racks. B calls your own bike to your side. E mounts the nearest one in range, E again dismounts beside it.
-// Each ride is 3 draw calls (frame plus two wheels) sharing one vertex-colored material.
-// shortcut: plain meshes, switch to thin instances if racks grow past about 50.
+// Every ride is a hardware instance of one frame and one wheel mesh per kind: 4 draw calls however many are parked.
 export class Rides implements System {
   private rides: Ride[] = [];
   private current: Ride | null = null;
   private mine: Ride;
+  private sources = new Map<Kind, { frame: Mesh; wheel: Mesh }>();
 
-  constructor(scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number) {
+  constructor(scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number, racks: readonly Rack[] = []) {
     const mat = vertexColorMaterial(scene, "rides");
     for (const r of R.racks) {
       const x = origin.x + r.dx, z = origin.z + r.dz;
       this.rides.push({ ...this.build(scene, r.kind, mat), kind: r.kind, spin: 0, x, z, y: heightAt(x, z) });
     }
     for (const r of this.rides) this.place(r, 0);
+    racks.forEach((rack, i) => { // one ride beside each rack, alternating kinds
+      const kind: Kind = i % 2 ? "scooter" : "bike";
+      const x = rack.x + Math.cos(rack.yaw) * R.rackOffset, z = rack.z - Math.sin(rack.yaw) * R.rackOffset;
+      const ride = { ...this.build(scene, kind, mat), kind, spin: 0, x, z, y: heightAt(x, z) };
+      this.place(ride, rack.yaw);
+      this.rides.push(ride);
+    });
     this.mine = { ...this.build(scene, "bike", mat), kind: "bike", spin: 0, x: 0, z: 0, y: 0 }; // your own bike, summoned with B
     this.mine.root.setEnabled(false);
     this.rides.push(this.mine);
@@ -43,9 +51,7 @@ export class Rides implements System {
     this.place(m, p.yaw);
   }
 
-  /** Local +z is forward, origin at ground level under the rider. */
-  private build(scene: Scene, kind: Kind, mat: StandardMaterial): { root: TransformNode; wheels: TransformNode[] } {
-    const root = new TransformNode(kind, scene);
+  private model(scene: Scene, kind: Kind, mat: StandardMaterial): { frame: Mesh; wheel: Mesh } {
     const col = COLORS[kind];
     const box = (w: number, h: number, d: number, c: RGB, y: number, z: number) => paint(MeshBuilder.CreateBox("b", { width: w, height: h, depth: d }, scene), c, 0, y, z);
     // A rod between two points in the (y, z) plane, cylinders point along y so tilt about x.
@@ -70,15 +76,27 @@ export class Rides implements System {
         box(0.16, 0.05, 0.26, SEAT, M.seatY, M.seatZ), box(0.55, 0.04, 0.04, METAL, M.barY, M.barZ), box(0.3, 0.03, 0.1, METAL, bb[0], bb[1]),
       );
     }
-    merge(parts, kind + "Frame", mat).parent = root;
-    const wheels = [front, rear].map((z) => {
+    const frame = merge(parts, kind + "Frame", mat);
+    const tire = paint(MeshBuilder.CreateCylinder("t", { diameter: wheelR * 2, height: 0.05, tessellation: 14 }, scene), TIRE);
+    const spokeA = box(0.07, wheelR * 1.7, 0.02, SPOKE, 0, 0), spokeB = box(0.07, 0.02, wheelR * 1.7, SPOKE, 0, 0);
+    tire.rotation.z = Math.PI / 2; // axle along x
+    const wheel = merge([tire, spokeA, spokeB], kind + "Wheel", mat);
+    frame.isVisible = wheel.isVisible = false; // only the instances draw
+    return { frame, wheel };
+  }
+
+  /** Local +z is forward, origin at ground level under the rider. */
+  private build(scene: Scene, kind: Kind, mat: StandardMaterial): { root: TransformNode; wheels: TransformNode[] } {
+    let source = this.sources.get(kind);
+    if (!source) this.sources.set(kind, (source = this.model(scene, kind, mat)));
+    const { frame, wheel } = source, M = CONFIG.rideModel[kind];
+    const root = new TransformNode(kind, scene);
+    frame.createInstance(kind).parent = root;
+    const wheels = [M.frontZ, M.rearZ].map((z) => {
       const n = new TransformNode("wheel", scene);
       n.parent = root;
-      n.position.set(0, wheelR, z);
-      const tire = paint(MeshBuilder.CreateCylinder("t", { diameter: wheelR * 2, height: 0.05, tessellation: 14 }, scene), TIRE);
-      const spokeA = box(0.07, wheelR * 1.7, 0.02, SPOKE, 0, 0), spokeB = box(0.07, 0.02, wheelR * 1.7, SPOKE, 0, 0);
-      tire.rotation.z = Math.PI / 2; // axle along x
-      merge([tire, spokeA, spokeB], "wheelMesh", mat).parent = n;
+      n.position.set(0, M.wheelR, z);
+      wheel.createInstance("wheel").parent = n;
       return n;
     });
     return { root, wheels };
