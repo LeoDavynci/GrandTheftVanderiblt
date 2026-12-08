@@ -19,29 +19,32 @@ const MESH_NAME: Record<Bone, string> = {
   thigh: "avatarThighMesh", shin: "avatarShinMesh", foot: "avatarFootMesh",
 };
 
-/** Mesh from body geometry (no colors yet), flat shaded: each triangle has its own corners, so the facets read as crisp low poly. */
+/** Mesh with positions, smooth normals and indices from body geometry (no colors yet). */
 export function geoMesh(scene: Scene, name: string, g: Geo): Mesh {
   const m = new Mesh(name, scene), vd = new VertexData(), normals: number[] = [];
-  const positions = g.indices.flatMap((i) => g.positions.slice(i * 3, i * 3 + 3)), indices = g.indices.map((_, i) => i);
-  VertexData.ComputeNormals(positions, indices, normals);
-  vd.positions = positions; vd.indices = indices; vd.normals = normals;
+  VertexData.ComputeNormals(g.positions, g.indices, normals);
+  vd.positions = g.positions.slice(); vd.indices = g.indices.slice(); vd.normals = normals; // copies: Babylon keeps and merges into these arrays, and shapes are cached
   vd.applyToMesh(m);
   return m;
 }
 
-/** Pure: vertex shade for a point at relative height t (0 bottom, 1 top) of a body part: darker low, lighter high. */
-export const partShade = (t: number, lo = CONFIG.foliage.charShadeLow, hi = CONFIG.foliage.charShadeHigh) => lo + (hi - lo) * Math.min(1, Math.max(0, t));
+/** Pure: shade for a surface facing nz along the body's own forward axis (-1 back, 0 side, 1 front). */
+export const partShade = (nz: number, lo = CONFIG.foliage.charShadeLow, hi = CONFIG.foliage.charShadeHigh) => lo + (hi - lo) * Math.min(1, Math.max(0, (nz + 1) / 2));
 
-/** Paint a part one flat color and place it, ready to be merged. With shade, bakes a bottom-to-top gradient over the part. */
+/** Paint a part one color and place it, ready to be merged. With shade, bakes a light from the front that falls off to the back, then points
+ * every normal up so the scene lights all parts alike: shading depends only on facing, so no seam shows where two parts meet. */
 export function paint(m: Mesh, c: RGB, x = 0, y = 0, z = 0, shade = false): Mesh {
-  const col: number[] = [], pos = shade ? m.getVerticesData(VertexBuffer.PositionKind)! : null;
-  let lo = Infinity, hi = -Infinity;
-  if (pos) for (let i = 1; i < pos.length; i += 3) { lo = Math.min(lo, pos[i]!); hi = Math.max(hi, pos[i]!); }
+  const col: number[] = [], normals = shade ? m.getVerticesData(VertexBuffer.NormalKind)! : null;
   for (let i = 0, n = m.getTotalVertices(); i < n; i++) {
-    const k = pos ? partShade((pos[i * 3 + 1]! - lo) / Math.max(hi - lo, 1e-6)) : 1;
+    let k = 1;
+    if (normals) {
+      const flat = Math.hypot(normals[i * 3]!, normals[i * 3 + 2]!);
+      k = partShade(flat > 0.3 ? normals[i * 3 + 2]! / flat : 0); // ignore the up or down tilt, which differs from part to part
+    }
     col.push(c[0] * k, c[1] * k, c[2] * k, 1);
   }
   m.setVerticesData(VertexBuffer.ColorKind, col);
+  if (normals) m.setVerticesData(VertexBuffer.NormalKind, Array.from({ length: normals.length }, (_, i) => (i % 3 === 1 ? 1 : 0)));
   m.position.set(x, y, z);
   return m;
 }
