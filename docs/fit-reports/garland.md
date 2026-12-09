@@ -1,54 +1,68 @@
-# Garland Hall (slug garland) fit report, round 4, exterior only
+# Garland Hall (slug garland) fit report, round 5, exterior only
 
-Rubric-only score (tools/fit/score.ts does not exist). Denominator 100, same scale as rounds 1 to 3.
+Rubric-only score (tools/fit/score.ts does not exist). Denominator 100, same scale as rounds 1 to 4.
 
-## Score: 85 / 100 (round 3: 83, round 2: 77, round 1: 70). Reaches 90? no.
+## Score: 89 / 100 (round 4: 85, round 3: 83, round 2: 77, round 1: 70). Reaches 90? no, 1 point short.
+## Rock garden: 7 / 10 (also scored inside Site parts below)
 
-Freshness: shared/fitGarland.ts last edited 09:55:11. All `-clean.png` frames used are dated 10:10 to 10:14, after the edit.
+Freshness: shared/fitGarland.ts and shared/fitGarlandGarden.ts last edited 11:10:50. Every normal render is dated 11:19 or later and every -clean render 12:23 or later, so all frames post-date the source. No re-render needed. Clean renders hide vegetation, so planting was judged from the normal frames.
 
-Checks: `npm run build` pass (chunk size warning only). `npm test`: 583 pass, 9 fail. One is the known Kissam "climbs the main stair" timeout. The other eight are tests/unit/boulders.test.ts ("Cannot read properties of undefined (reading 'bumps')"): untracked src/world/boulderGeometry.ts and tests/unit/boulders.test.ts are work in progress for the boulder garden, and the matching CONFIG entry is missing or not yet wired. Not a Garland massing regression, but npm test is not green and must be fixed or the new files held back before locking.
+Checks: `npm run build` pass (chunk size warning only). `npm test`: 593 pass, 1 fail, the known Kissam "climbs the main stair" timeout. The boulder test failures from round 4 are gone.
 
 ## Per-item table
 
 | Item | Pts | Got | Verdict | Notes and fix |
 |---|---|---|---|---|
-| Plan and silhouette | 20 | 18 | MATCH | Overhead matches earth-topdown: slate hip west, flat white block east, four skylights in a line, south pavilion, north pavilion, mechanical box. NE corner is now a faceted glass wrap with a red wing stopping about 2.8 m short, as in IMG_0901. Remaining: in Earth the skylights sit in a gap between slate and a raised white inner strip; in the render they sit on the white block directly, and the roof has no raised 3 m wide inner strip (small). The north pavilion roof cream strip is still missing (about 0.5 pt). |
-| Heights within 10 percent | 15 | 14 | MATCH | The curtain wall now tops out below a 2.8 m grey panel band (GLASS_TOP 20.7, WHITE_TOP 23.5), which matches the band proportion in IMG_0901 and img0897. Red parapet, pavilion and white storey agree with h225/h270/h315. Residual: in IMG_0901 the glass top reads level with the historic brick cornice (about 17 to 18 m at that corner); render glass looks 1 to 2 m taller than the historic wing next to it from the 0901 camera. Check that 20.7 is not about 1.5 m high; lowering GLASS_TOP to 19.5 and WHITE_TOP to 22.3 would keep the band ratio. |
-| Roof shapes and colors | 10 | 8 | CLOSE | Hip, vents, parapet gables with kneelers and stone arches all read. Slate is flat blue-grey (#6c7078); Earth is a mottled dark/light grey. Membrane roof is flat grey-white, good. Fix: slate tone a touch darker plus a faint scale texture if a roof tile exists; add the raised inner white strip (w 150 to 158, u -186 to -150, +0.6 m) seen in earth-topdown. |
-| Facade | 15 | 12 | CLOSE | Per zone. Red wing: 10 bays, 3 rows, paired windows in proud vertical strips, joints every 1.2 m, pale sills: MATCH on layout, CLOSE on colour (see below). North glass: grid of about 1.5 m bays with floor transoms, reads like IMG_0901 now: MATCH. Ground floor of the atrium: dark; IMG_0901 shows a 2 storey recessed glazed lobby with white columns and a door, render has only a dark band (CLOSE). South pavilion: two slot columns over three short windows, plain brick piers, MATCH. North pavilion east gable: single/triple/single sashes, limestone ground storey with 4 big windows, arch hood on gable: MATCH. North pavilion north face (img0897): windows grouped in threes with stone sills, MATCH; but the real face has a row of three round-arched brick corbel panels under the cornice and a tall brick pier with a stone corbel at the NW corner, both missing (OFF, about 0.8 pt). West wing and portal: window rhythm MATCH; portal is CLOSE (below). |
-| Site parts | 25 | 20 | CLOSE | Parts counted: west stair (MATCH), north ramp with black rails (MATCH), north curved beds (CLOSE, flat brown ovals, no shrubs), north paver walk bending east (CLOSE, grey not paver pattern, 5 m wide vs about 3.5 m in IMG_0901), south plaza and beds (CLOSE, not judgeable at eye level), east strip with curb and terrace walls (CLOSE, not judgeable), portal retaining walls (MATCH). Missing from the render but present in IMG_0901: cut limestone seating steps at the far north-east (outdoor classroom, about 4 steps, 2.5 m wide), and shrub masses on every bed. Boulders and rock garden excluded on instruction. |
-| Colors and materials | 10 | 8 | CLOSE | Glass now a light blue-grey with dark mullions, close to IMG_0901. Brick historic wing, limestone base, cream coping good. Red cladding renders as saturated orange-brown (looks like #b5532f); IMG_0901 and Earth show coral-terracotta, closer to #c8553d with a lighter, pinker highlight. Slate flat. Paved walks are grey flat, real is grey-brown pavers. |
-| No regressions | 5 | 5 | MATCH | Portal, historic windows, gables, plan and ramp all hold. photo-0897 and photo-0901 renders still frame correctly. |
+| Plan and silhouette | 20 | 18 | MATCH | Overhead agrees with earth-topdown: slate hip west with north and south gable pavilions, flat white block east, four skylights in a line, atrium corner at north-east. Still missing the raised 3 m wide inner white strip between slate and skylights and the cream strip on the north pavilion roof. |
+| Heights within 10 percent | 15 | 14 | MATCH | Glass, grey band, red parapet and pavilion agree with IMG_0901 and Earth. Glass top may still read 1 m above the historic cornice from the 0901 camera (GLASS_TOP 20.7, try 19.8). Estimate only. |
+| Roof shapes and colors | 10 | 8 | CLOSE | Hip, vents and gables read. Slate is one flat blue-grey (Earth is a mottled dark/light scale). Membrane roof good. |
+| Facade | 15 | 14 | MATCH/CLOSE | Red wing strips and window pairs MATCH. Atrium glass now recessed behind three pale columns with a door gap, as in IMG_0901: MATCH. North pavilion north face now has the three arched corbel panels and the NW brick pier from img0897: MATCH. North pavilion east gable and pointed arch: MATCH. South pavilion slots: MATCH. West portal still CLOSE: img0872 shows a deep limestone surround about 5.5 m wide, ribbed brick vault, oak double doors with 3 lights per leaf, three tall windows over the lettering; render has a shallow arch in a flat pale tower, a plain arched door and three small windows, no lettering band or vault. Costs about 1 pt. |
+| Site parts | 25 | 22 | CLOSE | West stair and portal walls MATCH, north ramp with black rails MATCH, north beds now with shrubs, boulders, ferns and a tree: MATCH on layout, CLOSE on plants. North walk: CLOSE (flat grey, no paver pattern, curve a little wide). Limestone seating steps at the north end of the east strip now exist (IMG_0901 shows them at the far left, i.e. north-east of the approach; the render puts them against the wall near u -157, plausible). East rain garden present, see section below, 7/10. South plaza and beds: could not judge. Share lost mostly to paver texture and the east garden's remaining differences. |
+| Colors and materials | 10 | 8 | CLOSE | Brick, limestone and glass good. Red cladding still reads dusty brick-red in dams and top frames; IMG_0901 and Earth show coral-terracotta (about #c9573f, a pinker highlight). Walks are flat grey, real is grey-brown brick pavers. Slate flat. |
+| No regressions | 5 | 5 | MATCH | Portal, windows, gables, ramp and plan hold. photo-0897 and photo-0901 still frame correctly and look closer to the photos than in round 4. |
 
-Total 18 + 14 + 8 + 12 + 20 + 8 + 5 = 85.
+Total 18 + 14 + 8 + 14 + 22 + 8 + 5 = 89.
 
 ## Photo comparisons
-- photo-0901 vs IMG_0901: good match. Composition, the pointed arch on the gable, the wrapped glass corner, the white band, the red wing receding west and the railed ramp all read. Differences: the real glass is brighter with reflections; render ground storey of the atrium is solid dark; render lacks tree and shrub volume on the beds; real NE corner of the red wing shows a coral return panel.
-- photo-0897 vs img0897: good match on glass block plus white band against the brick pavilion. Missing corbel arch frieze and brick pier (see Facade). The real glass lower storeys are set behind a deep recess with white columns; render is flush.
-- Structure shots: none in data/reference/garland (no structure/ folder); massing compared against Earth obliques h225/h270/h315 and corner-ne/se instead. Volumes agree.
+- photo-0901 vs IMG_0901: strong. Wrapped glass corner, grey band, kneelered gable with pointed arch, ramp rails, boulders and dark rounded stone in the bed all read. Differences: real bed is deep red-brown pine straw with ferns and dense low shrubs; render is sparse with a few clumps and flat grey walk instead of pavers; glass has no reflection.
+- photo-0897 vs img0897: now very close; corbel arches, brick pier, recessed glass with columns all present. Render glass base slightly too uniform.
+- West portal vs img0872: CLOSE (see Facade).
+- Structure shots: none in data/reference/garland; Earth obliques h225/h270/h315 and corner-ne/se used instead.
 
-## Ranked fixes (points recoverable)
-1. Atrium ground storey: replace the flat dark band with a recessed two storey lobby. Set the ground glass back 1.5 m from the north face (u -150 to -151.5) for w 141 to 158, add 3 pale columns 0.5 x 0.5 m at w 144, 150, 156, height 0 to 9.2 m, and a door gap at the ramp end. (+1.5 Facade, +0.5 Colors)
-2. Red cladding colour: shift garlandCoral from the current orange-brown to about #c9573f and garlandCoralDeep to #a84632 for joints. (+1.0 Colors)
-3. North approach planting: add 5 to 6 low shrub blobs (0.6 to 0.9 m, mid green) per bed along u -148 to -140, w 112 to 135, plus 3 ferns clumps (0.4 m); pine-straw tone slightly redder. Narrow the north walk from 5 m to about 3.5 m outside the door apron. (+1.0 Site)
-4. Limestone seating steps (outdoor classroom) at the north-east of the approach, about u -138 to -134, w 105 to 108, 4 steps rising 0.3 m each running north-west to south-east, limestone tone. (+0.8 Site)
-5. North pavilion north face: add three round-arched brick corbel panels (about 1.2 m wide, 0.8 m tall) under the cornice and a 0.5 m brick pier with stone corbel at the NW corner, per img0897. (+0.8 Facade)
-6. Portal (img0872): real arch is a deep limestone surround about 5.5 m wide and 7 m tall with a ribbed vault, oak double doors with 3 glazed lights per leaf, and three tall windows above the Garland Hall lettering. Render has a smaller arch inside a flat pale tower and a 4 pane square window. Change the window above to three tall panes (0.9 x 2.2 m) and deepen the recess to 2 m. (+0.7 Facade/Site)
-7. Heights check: GLASS_TOP 20.7 to about 19.5, WHITE_TOP 23.5 to 22.3 if the 0901 camera still shows glass above the historic cornice (about 17.6 m at that corner). Needs lidar or a measured photo to confirm; estimate only. (+0.5 Heights)
-8. Roof detail: raised 3 m wide inner white strip, slate tone darker, cream strip on the north pavilion roof (2 m wide, u -158 to -150). (+0.7 Roof/Plan)
+## Rock garden: 7 / 10 (against IMG_0901 and earth2/corner-ne)
 
-Also: before locking, fix the boulders unit-test failure (config entry missing) so npm test is green apart from the Kissam timeout.
+Sub-scores:
+- East bed layout, 1.5 / 2. Bed runs the full red-wing length between a pale wall-foot strip and a walk-side curb, about 2.4 m wide mulch. Reference says 4 to 5 m including strips, so the total width (w 160 to 163.3 = 3.3 m) is about 1 m too narrow. In the top frame a green grass strip shows between the building base and the gravel; Earth shows no lawn there. The wall is at w 160 but the gravel strip begins at 160, so the green is likely the glass base setback or ground colour: fill it.
+- Curbs, 1.5 / 2. Walk-side curb 0.3 m wide, 0.35 m tall, pale concrete, correct and reads well in garden-walk and dams. The low 0.2 m wide edge on the gravel side is invisible; fine.
+- Check-dam cells, 1 / 2. Four weirs with dark faces and cobble floors read clearly in garden-dams. Reference says three terraced cells with a visible step down and wet drop. Weirs here are thin slabs 0.28 m deep, spaced 3.5 m, heights 0.75 to 0.4 m. Reference cells are wider, boxier (about 3 m between walls, walls about 0.4 m thick) with a lower flat mulch floor. Count one too many. Placement at the south (far) end of the wing agrees with corner-ne (the README text says north end, but the image shows cells at the far, south end from a north-east camera, and the model follows the image).
+- Stones, 1 / 2. 12 scattered pale stones plus cobbles, sizes 0.4 to 1.0 m plus a flat slab: count and size match. Shapes are low-poly faceted blobs with sharp edges; reference stones are rounded and warm-pale. Several sit on the curb line.
+- Grasses and planting, 1 / 1. Two staggered rows of clumps with straw accents, sedges in cells: reads like corner-ne.
+- North approach boulders, 1 / 1. Pale granite 1.7 m boulder by the ramp corner, dark rounded 1.25 m stone, small stones, ferns and shrubs: close to IMG_0901. Ramp rails, bed shape and tree correct. Real bed has more shrub mass and red pine straw.
+- Limestone pillar, 0.5 / 1. In garden-pillar the pillar is a broad grey faceted slab (about 0.95 m wide at the base) that reads as a boulder, not a slim pitted water-worn pillar; IMG_0901 shows it narrow (about 0.5 m), warm cream-brown, with holes, sitting on a flat low plinth beside the ramp-side tree at the left of the frame. In the render it sits at the north end of the east strip, near the wall, not on the north approach bed under the young tree.
 
-## Boulders and rock garden (not penalized, noted)
-Not built, as instructed. When added: granite boulder 1.6 x 1.1 m beside the atrium corner and ramp, pitted limestone pillar about 2 m under the young tree, dark rounded boulder 1.2 m in the bed, east rain-garden check-dam cells (3 weirs) with 8 to 12 pale stones 0.4 to 1 m.
+Total: 1.5 + 1.5 + 1 + 1 + 1 + 1 + 0.5 = 7.5, rounded down to 7 for the missing walk curve and paver tone (see fixes).
+
+## Ranked fixes
+
+Garden and site (grid: u north-ish, w east-ish, red wing east face at w 160, Divinity School west wall about w 165.7):
+1. Walk surface: replace the flat grey east walk (w 163.3 to 166, u -196 to -150) and the north approach walk with a brick paver tone, grey-brown about #8f8780 with a faint 0.2 m herringbone line texture if the tile exists; bend the east walk west by about 1 m around u -152 to -148 as in corner-ne. (+1.0 Site, +0.5 Colors)
+2. Pillar: change the stone at (-152.7, 161.9) from [0.95, 2.1, 0.8] to about [0.5, 2.0, 0.45], warm cream-brown "karst" with pitting, and move it onto the north approach bed beside the ramp-side tree near (-146, 157.3), on the low plinth. (+0.8 Garden)
+3. Check dams: use three cells, not four. Walls at u -186, -182.5, -179, each 0.4 m thick (u +-0.2), heights 0.75, 0.55, 0.4, with a 0.25 m lower mulch floor in each cell and a dark vertical drop on the south face. (+0.6 Garden)
+4. Widen the bed by about 0.8 m: move the curb from w 163 to 163.8 (curb 163.8 to 164.1, walk 164.1 to 166) and fill the green strip at the wall foot with the gravel tone starting exactly at w 160. (+0.5 Garden, +0.3 Site)
+5. Red cladding: shift garlandCoral to about #c9573f and garlandCoralDeep to about #a84632. Still reads dusty brick-red in photo-0901 and dams. (+1.0 Colors)
+6. Stones: use rounded boulder geometry (subdivide once, soften edges) and a warmer pale tone (#d8d0bf); keep them off the curb line, at w 161.0 to 162.4 only. (+0.4 Garden)
+7. North approach planting: add 6 to 8 low evergreen shrub blobs (0.6 to 0.9 m) along u -148 to -140, w 112 to 135 and a redder pine-straw mulch tone (#6a3a22). (+0.5 Site)
+8. West portal (img0872): deepen the recess to 2 m, widen the surround to 5.5 m, add a ribbed brick vault, oak double doors with 3 glazed lights per leaf, and a "GARLAND HALL" lettering band under three tall windows (0.9 x 2.2 m). (+1.0 Facade)
+9. Roof: raised inner white strip (w 150 to 158, u -186 to -150, +0.6 m), slate tone darker with scale texture, cream strip on the north pavilion roof (2 m wide, u -158 to -150). (+0.7 Roof/Plan)
+10. Glass top 20.7 to about 19.8 if a measured photo confirms. (+0.3 Heights)
 
 ## Could not judge (denominator kept at 100)
-- East face of the red wing at eye level: Earth h45/h90/h135 and earth2 east frames are canopy covered. A phone photo from the east walk would unblock pane size, strip planting and walk curve.
-- South plaza and beds: tree covered. A ground photo facing north from the south lawn would unblock them.
-- Mechanical box, vents: a few pixels in Earth topdown.
-- Heights rest on Earth proportions (about plus or minus 1 m) for the addition; no lidar after 2025 and no structure shots.
+- East face of the red wing at eye level in Earth (tree canopy). Phone photo from the east walk would unblock pane size and strip depth.
+- South plaza and beds (tree covered).
+- Check-dam depth and wall thickness: corner-ne is oblique and about 30 px per cell; a ground photo of the east garden looking south would settle it.
+- Heights rest on Earth proportions (about plus or minus 1 m); no post-2025 lidar.
 
 ## Facts resting on a single image
-- Glass grid, white band, ramp rails, beds, seating steps: img0897 / IMG_0901 only.
-- West portal: img0872-west-entrance.jpg only.
-- White storey windows, skylights, bay rhythm: Earth frames only.
+- Glass grid, white band, ramp rails, beds, pillar, seating steps: IMG_0901 and img0897 only.
+- West portal: img0872 only.
+- East rain garden: earth2/corner-ne only.

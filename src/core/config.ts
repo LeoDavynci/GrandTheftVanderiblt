@@ -232,7 +232,7 @@ export const CONFIG = {
     // Planar broken faces per kind, each plane cutMin..cutMax from the centre; karst pillars sway sideways up their height.
     cuts: { granite: 5, karst: 0, dark: 2, sandstone: 4, limestone: 4, slab: 3 } as const, cutMin: 0.62, cutMax: 0.92, karstSway: 0.1,
     colors: {
-      granite: [0.66, 0.66, 0.64] as const, karst: [0.6, 0.59, 0.55] as const, dark: [0.3, 0.29, 0.27] as const,
+      granite: [0.66, 0.66, 0.64] as const, karst: [0.7, 0.64, 0.53] as const, dark: [0.3, 0.29, 0.27] as const,
       sandstone: [0.7, 0.58, 0.44] as const, limestone: [0.78, 0.75, 0.67] as const, slab: [0.74, 0.72, 0.66] as const,
     },
   },
@@ -278,7 +278,7 @@ export const CONFIG = {
       // pavilion, ornamental grasses and ferns in the west half of the corner bed (its east half is kept clear for boulders),
       // and young trees and low shrubs in the strip along the red wing. Positions are estimates.
       [6.6, -142.8, 152.3, 5.5, 1.5], [6.6, -142.4, 142.3, 5, 1.3], [6.6, -137.2, 140.6, 5.5, 1.5],
-      [6.6, -153.6, 162.7, 4.5, 1.2], // young tree over the limestone pillar at the north end of the rain garden (IMG_0901)
+      [6.6, -147.4, 162.1, 4.5, 1.2], // young tree over the limestone pillar at the corner by the curved walk (IMG_0901)
       ...[127, 130, 133, 136].map((w): [number, number, number, number, number] => [6.6, -140, w, 0.9, 0.6]),
       ...([[-143.8, 142.4], [-139.4, 138.8], [-136.4, 141.4], [-135, 145], [-138.6, 144.1]] as const).map(([u, w]): [number, number, number, number, number] => [6.6, u, w, 0.9, 0.6]),
       ...([[-143.6, 151.2], [-141, 151.4], [-139.4, 153.2], [-143.8, 154.2], [-141.6, 154.8]] as const).map(([u, w], i): [number, number, number, number, number] => [6.6, u, w, 0.5 + (i % 2) * 0.15, 0.45]),

@@ -8,22 +8,24 @@ import type { Boulder, Pavement, Slab, Tuft } from "./buildingSpecs";
 // walk along the Divinity School. Near the south pavilion the bed steps down through four concrete check dams; north of
 // them pale rounded stones lie scattered among rows of grasses.
 
-const BED_W: [number, number] = [160.6, 163]; // mulch bed between the wall-foot gravel and the curb
-const CURB_W: [number, number] = [163, 163.3];
-const WALK_W: [number, number] = [163.3, 166];
+const BED_W: [number, number] = [160.6, 163.5]; // mulch bed between the wall-foot gravel and the curb
+const CURB_W: [number, number] = [163.5, 163.8];
+const WALK_W: [number, number] = [163.8, 166];
 const S = -196, N = -150; // south pavilion corner to the glazed north end
 
-const stone = (u: number, w: number, size: [number, number, number], kind: Boulder["kind"], seed: number, turn = 0): Boulder =>
-  ({ u, w, size, kind, seed, turn });
+const stone = (u: number, w: number, size: [number, number, number], kind: Boulder["kind"], seed: number, turn = 0, y?: number): Boulder =>
+  y === undefined ? { u, w, size, kind, seed, turn } : { u, w, size, kind, seed, turn, y };
 
 export const GARLAND_GARDEN_PAVEMENTS: Pavement[] = [
   { points: [[S, 160], [N, 160], [N, BED_W[0]], [S, BED_W[0]]], tone: "patio" }, // wall-foot gravel strip
   { points: [[S, BED_W[0]], [N, BED_W[0]], [N, BED_W[1]], [S, BED_W[1]]], tone: "mulch" },
-  { points: [[S, WALK_W[0]], [N, WALK_W[0]], [N, WALK_W[1]], [S, WALK_W[1]]], tone: "cobble2" },
+  { points: [[S, WALK_W[0]], [N, WALK_W[0]], [N, WALK_W[1]], [S, WALK_W[1]]], tone: "flagstone" }, // grey-brown pavers
+  // Small pine-straw bed at the corner between the curtain wall apron and the curved walk, holding the pillar.
+  { points: [[N, 160], [-146.2, 160], [-146.2, 162], [N, 162.6]], tone: "mulch" },
 ];
 
 // Check dams: concrete weirs across the bed, the south ones tallest, with a dark wet face on the downhill side.
-const DAMS: [number, number][] = [[-187.5, 0.75], [-184, 0.62], [-180.5, 0.5], [-177, 0.4]];
+const DAMS: [number, number][] = [[-186, 0.75], [-182.5, 0.55], [-179, 0.4]]; // three cells (earth2 corner-ne)
 
 // Long curbs follow the falling ground in short runs.
 const runs = (w: [number, number], h: number, step = 2.3): Slab[] =>
@@ -34,15 +36,15 @@ const GARDEN_PARTS: Slab[] = [
   ...runs(CURB_W, 0.35), // curb between bed and walk
   ...runs([BED_W[0], BED_W[0] + 0.2], 0.25), // low edge on the gravel side
   ...DAMS.flatMap(([u, h]): Slab[] => [
-    { u: [u - 0.14, u + 0.14], w: [BED_W[0], BED_W[1]], h, tone: "patio" },
-    { u: [u + 0.14, u + 0.2], w: [BED_W[0] + 0.3, BED_W[1] - 0.3], h: h - 0.08, tone: "cobble" },
+    { u: [u - 0.2, u + 0.2], w: [BED_W[0], BED_W[1]], h, tone: "patio" },
+    { u: [u - 0.26, u - 0.2], w: [BED_W[0] + 0.3, BED_W[1] - 0.3], h: h - 0.08, tone: "cobble" }, // dark wet drop on the downhill face
   ]),
   // Cut limestone seat blocks stepping up toward the wall near the north end (IMG_0901 far left), estimate.
-  { u: [-157.6, -155], w: [161.9, 163], h: 0.42, tone: "limestone" },
+  { u: [-157.6, -155], w: [161.9, 163.5], h: 0.42, tone: "limestone" },
   { u: [-157.6, -155], w: [161.1, 161.9], h: 0.84, tone: "limestone" },
   { u: [-157.6, -155], w: [160.6, 161.1], h: 1.2, tone: "limestone" },
   // Low pale plinth under the water-worn pillar.
-  { u: [-153.4, -152], w: [161.2, 162.6], h: 0.22, tone: "towerConcrete" },
+  { u: [-148.9, -147.7], w: [160.7, 161.9], h: 0.22, tone: "towerConcrete" },
 ];
 export const GARLAND_GARDEN_SLABS: Slab[] = GARDEN_PARTS.map((part): Slab => ({ ...part, onGround: true }));
 
@@ -54,9 +56,10 @@ export const GARLAND_GARDEN_BOULDERS: Boulder[] = [
   stone(-140.1, 155.9, [0.55, 0.35, 0.5], "dark", 14, 10),
   stone(-139.3, 154.6, [0.8, 0.5, 0.6], "limestone", 15, -60),
   stone(-144.2, 156.6, [0.5, 0.32, 0.45], "granite", 16, 45),
-  // Tall pitted water-worn limestone pillar on its plinth at the north end of the strip, and a dark boulder beside it.
-  stone(-152.7, 161.9, [0.95, 2.1, 0.8], "karst", 21, 15),
-  stone(-150.9, 162.4, [1.05, 0.75, 0.9], "dark", 22, 50),
+  // Tall pitted water-worn limestone pillar on its plinth under a young tree at the corner by the curved walk (IMG_0901,
+  // left of the granite boulder), and a dark boulder beside it.
+  stone(-148.3, 161.3, [0.55, 2.0, 0.5], "karst", 21, 15, 0.22),
+  stone(-149.6, 162.3, [1.0, 0.72, 0.85], "dark", 22, 50),
   stone(-154.3, 162.5, [0.5, 0.35, 0.45], "limestone", 23, -20),
   // East rain garden, north of the dams: pale rounded stones scattered along the bed.
   ...([
