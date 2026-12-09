@@ -179,7 +179,9 @@ const doors: FittedDoor[] = [
 // three risers down to a paved forecourt (south-face.png shows a dark paved forecourt; validator estimate, tree cover).
 const CH_LAND = -204.0, CH_FORE: [number, number] = [212.7, 219.8];
 const stairs: Stair[] = [
-  { u: NR_U[1], w: ENT_C, width: 9.5, y0: 1.4, rise: ENT_Y - 1.4, light: true },
+  // Two 4.75 m flights side by side, without end blocks so they read as one 9.5 m stair: a single flight is capped at the
+  // shared stair maxWidth (6 m).
+  ...[-1, 1].map((side): Stair => ({ u: NR_U[1], w: ENT_C + side * ENT_HALF / 2, width: ENT_HALF, y0: 1.4, rise: ENT_Y - 1.4, light: true, bare: true })),
   { u: CH_LAND, w: CH_C, flip: true, width: 4, y0: 5.0, rise: CH_DOOR_Y - 5.0, light: true },
 ];
 // Paver apron in front of the north entrance (oblique-h180), extent estimated; the chapel south landing and forecourt.
