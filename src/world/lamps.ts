@@ -11,6 +11,7 @@ import type { PathJson } from "./paths";
 import { poolAlpha } from "./nightMath";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
+import { gridPoint } from "../../shared/grid";
 import { ROTHSCHILD_COURT_LAMPS } from "../../shared/rothschildFit";
 import { KISSAM_FRONT_LAMPS, inKissamFront } from "../../shared/kissamFrontFit";
 
@@ -78,6 +79,7 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
     ...allLamps(paths).filter((l) => !onRoad(l.x, l.z, CONFIG.colliders.lampR + 0.2) && !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z)).map((l) => ({ ...l, height: L.height })),
     ...KISSAM_FRONT_LAMPS.map((l) => ({ ...l, height: L.height })),
     ...ROTHSCHILD_COURT_LAMPS.map((l) => ({ ...l, height: L.rothschildHeight })),
+    ...L.planted.map(([grid, u, w]) => { const [x, z] = gridPoint(grid, u, w); return { x, z, height: L.height }; }),
   ].filter((l) => inPlayZone(l.x, l.z));
   if (!lamps.length) return null;
   for (const l of lamps) colliders?.add({ x: l.x, z: l.z, r: CONFIG.colliders.lampR, y0: heightAt(l.x, l.z), h: l.height });

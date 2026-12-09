@@ -9,7 +9,8 @@ export function applyTerrainCuts(heights: TerrainHeights): void {
     const xs = corners.map((p) => p[0]), zs = corners.map((p) => p[1]);
     heights.adjust(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), (x, z, h) => {
       const u = x * s + z * c, w = x * c - z * s;
-      return u >= cut.u[0] && u <= cut.u[1] && w >= cut.w[0] && w <= cut.w[1] ? cut.y : h;
+      const y = cut.y1 === undefined ? cut.y : cut.y + (cut.y1 - cut.y) * (u - cut.u[0]) / (cut.u[1] - cut.u[0]); // y1: a ramp along u under a stair flight
+      return u >= cut.u[0] && u <= cut.u[1] && w >= cut.w[0] && w <= cut.w[1] ? y : h;
     });
   }
 }
