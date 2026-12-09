@@ -110,7 +110,14 @@ function garlandViews(): View[] {
     // wing receding on the left and the historic north pavilion's gable on the right.
     { name: "fit-garland-photo-0901", pos: at(-129, 164.6, 1.7), target: at(-155, 150, 11), hour: 10 },
     // Matches web img0897: north of the north end looking south at the glass behind the pavilion.
-    { name: "fit-garland-photo-0897", pos: at(-118, 136, 1.7), target: at(-150, 146, 9), hour: 10 }];
+    { name: "fit-garland-photo-0897", pos: at(-118, 136, 1.7), target: at(-150, 146, 9), hour: 10 },
+    // Rock garden close-ups (shared/fitGarlandGarden.ts): the east walk looking south along the rain garden, the check
+    // dams near the south pavilion, the north boulders, the limestone pillar and seat blocks, and straight down on the bed.
+    { name: "fit-garland-garden-walk", pos: at(-147, 164.8, 1.7), target: at(-176, 161.8, 0), hour: 11 },
+    { name: "fit-garland-garden-dams", pos: at(-171, 165.3, 2.2), target: at(-186, 161.8, 0), hour: 11 },
+    { name: "fit-garland-garden-north", pos: at(-135.5, 161.5, 2), target: at(-143, 157.5, 0.4), hour: 11 },
+    { name: "fit-garland-garden-pillar", pos: at(-146.5, 165.2, 1.7), target: at(-154, 161.8, 1), hour: 11 },
+    { name: "fit-garland-garden-top", pos: at(-166, 175, 24), target: at(-170, 161.8, 0), hour: 12 }];
 }
 
 // Matches for the Google Earth obliques in the private reference folder (earth-oblique-h<heading>, range 110 m, tilt 68):

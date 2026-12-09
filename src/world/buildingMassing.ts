@@ -2,6 +2,7 @@
 import { CONFIG } from "../core/config";
 import { gridPoint } from "../../shared/grid";
 import { addBoulder } from "./boulderGeometry";
+import { addGrassTuft } from "./grassTufts";
 import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
 import { addFlatRoof, addWalls, detailOf, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import { addPassage, addRoofCoping, addStoneCrown, addStoneRibs, face, gothicArch } from "./buildingMasonry";
@@ -294,8 +295,60 @@ function addArchHood(mesh: MeshData, grid: number, hood: ArchHood, baseY: number
       vert(mesh, [p.x + p.nx * depth + p.nz * across, p.y + h, p.z + p.nz * depth - p.nx * across], normal, [0, 0], color));
     for (let i = 1; i < ids.length - 1; i++) tri(mesh, ids[0]!, ids[i]!, ids[i + 1]!, normal);
   };
-  face(0, d.projection, M.tones.stone);
+  if (hood.opening) {
+    addArchSurround(mesh, p, normal, hood, hood.opening, M.tones[hood.frameTone ?? "stone"]);
+    return;
+  }
+  face(0, d.projection, M.tones[hood.frameTone ?? "stone"]);
   face(hood.frame ?? d.frame, d.projection + d.panelOver, M.tones[hood.panel ?? "brickDeep"]);
+}
+
+// Open arch surround: per order, a flat stone face covering the hood rectangle minus an arched hole, stepping out from the wall.
+function addArchSurround(mesh: MeshData, p: { x: number; y: number; z: number; nx: number; nz: number }, normal: V, hood: ArchHood,
+  o: NonNullable<ArchHood["opening"]>, color: readonly number[]): void {
+  const n = M.hood.samples, outerHalf = hood.width / 2, top = hood.height;
+  const put = (across: number, h: number, depth: number): number =>
+    vert(mesh, [p.x + p.nx * depth + p.nz * across, p.y + h, p.z + p.nz * depth - p.nx * across], normal, [0, 0], color);
+  for (let j = 0; j < o.orders; j++) {
+    const depth = M.hood.projection + o.depthStep * j;
+    const half = Math.min(o.width / 2 + o.step * j, outerHalf - 0.05), height = Math.min(o.height + o.step * j, top - 0.05);
+    const rise = height - o.spring;
+    // Hole outline from the right foot up, over the arch, down to the left foot; the outer boundary is walked the same way.
+    const hole: Pt[] = [[half, 0], ...Array.from({ length: n + 1 }, (_, i): Pt => {
+      const a = i * Math.PI / n;
+      return [half * Math.cos(a), o.spring + rise * (hood.pointed ? gothicArch(Math.cos(a)) : Math.sin(a))];
+    }), [-half, 0]];
+    const lengths = [o.spring, top - o.spring, 2 * outerHalf, top - o.spring, o.spring];
+    const total = lengths.reduce((s, x) => s + x, 0);
+    const outerAt = (t: number): Pt => {
+      let d = t * total;
+      const legs: [Pt, Pt][] = [[[outerHalf, 0], [outerHalf, o.spring]], [[outerHalf, o.spring], [outerHalf, top]], [[outerHalf, top], [-outerHalf, top]],
+        [[-outerHalf, top], [-outerHalf, o.spring]], [[-outerHalf, o.spring], [-outerHalf, 0]]];
+      for (let k = 0; k < legs.length; k++) {
+        const len = lengths[k]!, [a, b] = legs[k]!;
+        if (d <= len || k === legs.length - 1) {
+          const f = len > 0 ? Math.min(1, d / len) : 0;
+          return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+        }
+        d -= len;
+      }
+      return [-outerHalf, 0];
+    };
+    // Match each hole point to the outer boundary at the same fraction of its walk: the feet to the feet, the spring points
+    // to the outer spring line, the arch to the upper rectangle.
+    const outer = hole.map((_, i): Pt => {
+      if (i === 0) return outerAt(0);
+      if (i === hole.length - 1) return outerAt(1);
+      const s0 = o.spring / total, s1 = 1 - o.spring / total;
+      return outerAt(s0 + (s1 - s0) * (i - 1) / n);
+    });
+    for (let i = 0; i < hole.length - 1; i++) {
+      const a = put(hole[i]![0], hole[i]![1], depth), b = put(hole[i + 1]![0], hole[i + 1]![1], depth);
+      const c = put(outer[i + 1]![0], outer[i + 1]![1], depth), e = put(outer[i]![0], outer[i]![1], depth);
+      tri(mesh, a, b, c, normal);
+      tri(mesh, a, c, e, normal);
+    }
+  }
 }
 
 function addArchDoor(mesh: MeshData, grid: number, door: ArchDoor, baseY: number): void {
@@ -666,6 +719,10 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const [x, z] = gridPoint(mass.grid, b.u, b.w);
     addBoulder(roofs, { x, y: groundAt(x, z) + (b.y ?? 0), z, size: b.size, yaw: (mass.grid + (b.turn ?? 0)) * RAD, kind: b.kind, seed: b.seed });
   }
+  for (const t of mass.tufts ?? []) { // opt-in grass tufts (Garland rock garden)
+    const [x, z] = gridPoint(mass.grid, t.u, t.w);
+    addGrassTuft(roofs, { x, y: groundAt(x, z), z, height: t.h, radius: t.r, seed: t.seed, dry: t.dry });
+  }
   for (const panel of panels) addFeatureWindow(roofs, panel);
   for (const sl of slabs) {
     const [cx, cz] = gridPoint(mass.grid, (sl.u[0] + sl.u[1]) / 2, (sl.w[0] + sl.w[1]) / 2);
@@ -683,7 +740,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       addBox(roofs, cx, baseY + bottom, cz, sx, sl.y0 + sl.h - bottom, sz, yaw, color, sl.faceW);
       continue;
     }
-    const { bottom, top } = slabSpan(baseY, groundAt(cx, cz), sl.h);
+    const { bottom, top } = sl.onGround ? { bottom: groundAt(cx, cz) - 0.3, top: groundAt(cx, cz) + sl.h } : slabSpan(baseY, groundAt(cx, cz), sl.h);
     addBox(roofs, cx, bottom, cz, sx, top - bottom, sz, yaw, color);
     if (sl.cap) addBox(roofs, cx, top, cz, sx + 2 * M.capOver, M.capH, sz + 2 * M.capOver, yaw, sl.capTone ? M.tones[sl.capTone] : M.tones.patio);
     const ck = sl.checker; // alternating lighter paving cells just above the cap

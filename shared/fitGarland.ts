@@ -1,4 +1,5 @@
 import type { ArchHood, FeatureWindow, Massing, ParapetGable, Slab, Volume } from "./buildingSpecs";
+import { GARLAND_GARDEN_BOULDERS, GARLAND_GARDEN_PAVEMENTS, GARLAND_GARDEN_SLABS, GARLAND_GARDEN_TUFTS } from "./fitGarlandGarden";
 
 // Garland Hall, grid 6.6 deg. u runs north-ish, w runs east-ish. Plan from the OSM ring.
 // Historic brick wings use USGS lidar eaves and rises. The east addition (opened 2025) postdates the lidar, so its
@@ -13,7 +14,8 @@ const flat = (u: Volume["u"], w: Volume["w"], eave: number, extra: Partial<Volum
 const SOUTH = -196, PAVILION_N = -186.5, RED_S = -185.1, NORTH = -150;
 // Round 4: the red cladding stops about 2.8 m short of the north face and a glazed corner block wraps the north-east
 // corner with narrow facets (web IMG_0901, earth-oblique-h270 shows about 2.8 m of glass on the east face). Estimate.
-const RED_N = -152.8, CORNER_R = 1.8; // corner facet radius, estimate from IMG_0901
+// Round 5: IMG_0901 shows the corner crisp, glass meeting glass at a near-sharp edge, so the wrap is one narrow chamfer.
+const RED_N = -152.8, CORNER_R = 0.45; // corner chamfer radius, estimate from IMG_0901
 const EAST = 160, JOINT_W = 146; // pavilion spans w 146..160; the glazed joint fills w 141..146 beside it on the south face
 const GROUND = 4.4; // dark glazed ground floor under the red panels (estimate)
 const GROUND_RECESS = 0.5; // the ground-floor glass sits a little behind the red panels, which oversail it (IMG_0901, corner-ne)
@@ -38,9 +40,13 @@ const box = (u: [number, number], w: [number, number], y0: number, h: number, to
 const GLASS_ROWS = [GROUND, 6.9, 9.2, 11.5, 13.8, 16.1, 18.4];
 const GLASS_FLOORS = [GROUND, 9.2, 13.8, 18.4];
 const SKY_FROM = 11.5;
+// Double-height lobby behind the lower two glass rows (img0897, IMG_0901): the curtain wall stays in one plane down to its
+// pale base, and through it the lobby reads dark with a few slim pale round columns and the entrance doors at the west end,
+// beside the pavilion where the ramp arrives. Column positions scaled from img0897 (estimates).
+const LOBBY_TOP = 9.2, LOBBY_COLUMNS = [145.5, 151.5, 156.0], LOBBY_DOOR: [number, number] = [142.1, 144.4];
 // Corner facets: arc centre and the vertex angles from +u (north) round to +w (east).
 const CORNER_C: [number, number] = [NORTH - CORNER_R, EAST - CORNER_R];
-const FACET_A = [0, 30, 60, 90];
+const FACET_A = [0, 45, 90];
 const facetPoint = (a: number, r = CORNER_R): [number, number] =>
   [CORNER_C[0] + r * Math.cos(a * Math.PI / 180), CORNER_C[1] + r * Math.sin(a * Math.PI / 180)];
 const GLASS_OUTLINE: [number, number][] = [[RED_N, 141], [NORTH, 141], ...FACET_A.map((a) => facetPoint(a)), [RED_N, EAST]];
@@ -48,7 +54,7 @@ const GLASS_OUTLINE: [number, number][] = [[RED_N, 141], [NORTH, 141], ...FACET_
   const out = 0.03;
   // North face, w 141 to the first facet.
   const northW: [number, number] = [141, EAST - CORNER_R];
-  const bands: [number, number, Slab["tone"]][] = [[0, GROUND, "garlandCurtainDark"], [SKY_FROM, GLASS_TOP - SKY_FROM, "garlandCurtainSky"]];
+  const bands: [number, number, Slab["tone"]][] = [[0, LOBBY_TOP, "garlandCurtainDark"], [SKY_FROM, GLASS_TOP - SKY_FROM, "garlandCurtainSky"]];
   for (const [y0, h, tone] of bands) {
     additionDetails.push(box([NORTH, NORTH + out], northW, y0, h, tone));
     additionDetails.push(box([RED_N, NORTH - CORNER_R], [EAST, EAST + out], y0, h, tone));
@@ -87,6 +93,20 @@ const GLASS_OUTLINE: [number, number][] = [[RED_N, 141], [NORTH, 141], ...FACET_
     const [u, w] = facetPoint(a, CORNER_R + 0.02);
     additionDetails.push(box([u - 0.07, u + 0.07], [w - 0.07, w + 0.07], 0, GLASS_TOP, "garlandBronze"));
   }
+  // Lobby seen through the glass: slim pale columns just behind the mullion line, a lit ceiling edge, and the doors.
+  for (const w of LOBBY_COLUMNS) {
+    additionDetails.push(box([NORTH, NORTH + 0.05], [w - 0.28, w + 0.28], 0.15, LOBBY_TOP - 0.4, "towerGlassPale"));
+  }
+  additionDetails.push(box([NORTH, NORTH + 0.045], northW, LOBBY_TOP - 0.55, 0.12, "garlandCurtain"));
+  const [d0, d1] = LOBBY_DOOR, dm = (d0 + d1) / 2;
+  additionDetails.push(box([NORTH, NORTH + 0.17], [d0 - 0.1, d1 + 0.1], 0, 2.95, "garlandBronze"));
+  for (const [a, b] of [[d0, dm - 0.04], [dm + 0.04, d1]] as const) {
+    additionDetails.push(box([NORTH, NORTH + 0.19], [a + 0.06, b - 0.06], 0.12, 2.45, "garlandPane"));
+    const pull = a < dm ? b - 0.2 : a + 0.2;
+    additionDetails.push(box([NORTH + 0.19, NORTH + 0.25], [pull - 0.025, pull + 0.025], 0.85, 1.1, "towerConcrete"));
+  }
+  // Pale concrete base under the curtain wall (IMG_0901).
+  additionDetails.push(box([NORTH, NORTH + 0.1], [141, EAST - CORNER_R], 0, 0.15, "towerConcrete"));
 }
 
 // Dark glazed ground floor along the red wing, set back under the oversailing panels, a bronze mullion every 1.85 m.
@@ -152,6 +172,11 @@ for (const [u, width, height] of [[-176.5, 1.6, 1.7], [-165, 2.4, 2.0], [-153.2,
 }
 for (const u of [-180.3, -168.2, -156.2]) {
   additionDetails.push(box([u - 0.08, u + 0.08], [WHITE_W[1], WHITE_W[1] + 0.12], RED_TOP, WHITE_TOP - RED_TOP - 0.2, "iron"));
+}
+// Low parapet rim round the white storey roof, read as the pale inset outline in earth-topdown (estimate 0.35 m).
+for (const [u, w] of [[WHITE_U, [WHITE_W[1] - 0.25, WHITE_W[1]]], [WHITE_U, [WHITE_W[0], WHITE_W[0] + 0.25]],
+  [[WHITE_U[0], WHITE_U[0] + 0.25], WHITE_W]] as [[number, number], [number, number]][]) {
+  additionDetails.push(box(u, w, WHITE_TOP, 0.35, "white"));
 }
 // Four skylights in a row between the slate hip and the white storey (earth-topdown, h0): about 5.6 x 3.6 m, the middle
 // two nearly touching. Low glass boxes with bronze ribs.
@@ -262,7 +287,23 @@ for (const y of [1.15, 5.2, 9.1, 13.05]) {
     for (const d of [-1.0, 0, 1.0]) windows.push({ u: -141, w: c + d, y, width: 0.86, height: 2.45, columns: 1 });
   }
 }
-windows.push({ u: -171.5, w: 123.2, axis: "w", flip: true, y: 10.05, width: 4.3, height: 3.35, columns: 3 });
+// Brick corbel table under the north cornice (img0897): a small round brick arch over each top-floor sash, springing from
+// little stone corbels. Arch row from about 16.45 to 17.3 m, scaled from the top window head (estimates).
+const CORBEL_Y = 16.45, CORBEL_H = 0.85, CORBEL_W = 0.84;
+const corbelArches: ArchHood[] = [];
+for (const c of [122.5, 126.7, 133.9, 138.1]) {
+  for (const d of [-1.0, 0, 1.0]) {
+    corbelArches.push({ u: -141, w: c + d, y: CORBEL_Y, width: CORBEL_W, height: CORBEL_H, rise: CORBEL_W / 2, frame: 0.12, frameTone: "garlandGableBrick" });
+  }
+  for (const d of [-1.5, -0.5, 0.5, 1.5]) {
+    additionDetails.push({ u: [-141, -140.86], w: [c + d - 0.1, c + d + 0.1], y0: CORBEL_Y + CORBEL_H - CORBEL_W / 2 - 0.26, h: 0.26, tone: "limestone" });
+  }
+}
+// Brick corner pier at the north-east corner of the north pavilion, under the gable kneeler, with two stone set-offs (img0897).
+additionDetails.push({ u: [-141, -140.75], w: [140.15, 141.05], y0: 4.2, h: 13.4, facade: "brick_wilson" });
+for (const y of [11.2, 15.1]) additionDetails.push({ u: [-141, -140.65], w: [140.1, 141.1], y0: y, h: 0.32, tone: "limestone" });
+// Three tall separate windows over the portal with stone mullions between them (web img0872-west-entrance), estimates.
+for (const d of [-1.4, 0, 1.4]) windows.push({ u: -171.5 + d, w: 123.2, axis: "w", flip: true, y: 10.25, width: 1.05, height: 3.05, columns: 1 });
 
 // Paved band of the given width along a (u, w) polyline, as one closed ring.
 function ribbon(points: [number, number][], width: number): [number, number][] {
@@ -302,7 +343,17 @@ const hoods: ArchHood[] = [
   { u: NP_EAST_C, w: 141 + GABLE_OUT, axis: "w", y: 15.55, width: 5.2, height: 3.6, rise: 3.3, frame: 0.42, pointed: true, panel: "garlandGableBrick" },
   { u: -146.95, w: 119.6 - GABLE_OUT, axis: "w", flip: true, y: 15.6, width: 5.0, height: 3.6, rise: 3.2, frame: 0.42, pointed: true, panel: "garlandGableBrick" },
   { u: -195.15, w: 120.5 - GABLE_OUT, axis: "w", flip: true, y: 15.6, width: 5.0, height: 3.8, rise: 3.2, frame: 0.42, pointed: true, panel: "garlandGableBrick" },
+  ...corbelArches,
+  // West portal (img0872-west-entrance): a deep limestone surround filling the bay, three pointed orders stepping out from the
+  // vault mouth to about 4.8 m wide at the front (estimates).
+  { u: -171.5, w: 122, axis: "w", flip: true, y: 4.85, width: 7.0, height: 4.8, pointed: true,
+    opening: { width: 3.35, spring: 2.4, height: 3.95, orders: 3, step: 0.4, depthStep: 0.18 } },
 ];
+// Portal piers and cap closing the sides and top of the projecting surround.
+for (const u of [[-175.05, -174.0], [-169.0, -167.95]] as [number, number][]) {
+  additionDetails.push({ u, w: [121.5, 122], y0: 4.85, h: 4.8, tone: "limestone" });
+}
+additionDetails.push({ u: [-175.2, -167.8], w: [121.4, 123.25], y0: 9.65, h: 0.28, tone: "limestone" });
 for (const side of [-1, 1]) {
   const u = NP_EAST_C + side * 2.39;
   additionDetails.push({ u: [u - 0.21, u + 0.21], w: [141, 141 + GABLE_OUT + 0.12], y0: 14.2, h: 1.4, tone: "limestone" });
@@ -318,10 +369,10 @@ export const GARLAND: Massing = {
   hoods,
   volumes: [
     // Main block with hipped roof between the two gabled end pavilions (lidar eave 17.1, rise 3.1).
-    { u: [-190.4, -152.6], w: [124.8, 141], eave: 17.1, roof: "hip", ridge: 3.1, ridgeAlong: "u", facade: "brick_wilson", bands: [4.2] },
+    { u: [-190.4, -152.6], w: [124.8, 141], eave: 17.1, roof: "hip", ridge: 3.1, ridgeAlong: "u", facade: "brick_wilson", bands: [4.2], roofColor: "garlandSlate" },
     // End pavilions, ridge across the building (lidar 17.6 and 18.2 eave).
-    { u: [-152.6, -141], w: [119.6, 141], eave: 17.6, roof: "gable", ridge: 2.6, ridgeAlong: "w", facade: "brick_wilson", bands: [4.2] },
-    { u: [-200, -190.4], w: [120.5, 142.6], eave: 18.2, roof: "gable", ridge: 2.2, ridgeAlong: "w", facade: "brick_wilson", bands: [4.2] },
+    { u: [-152.6, -141], w: [119.6, 141], eave: 17.6, roof: "gable", ridge: 2.6, ridgeAlong: "w", facade: "brick_wilson", bands: [4.2], roofColor: "garlandSlate" },
+    { u: [-200, -190.4], w: [120.5, 142.6], eave: 18.2, roof: "gable", ridge: 2.2, ridgeAlong: "w", facade: "brick_wilson", bands: [4.2], roofColor: "garlandSlate" },
     // Full-height stone entrance bay, 7 m wide, 1.6 m proud of the west wall, to about 18.2 m (estimate, just above the 17.1 m eave).
     flat([-175, -168], [123.2, 124.8], 18.2, { y0: 9.65, solidWall: "stone" }),
     // South brick pavilion of the addition, plain coursed brick with fitted slot windows (y0 0 keeps the stone plinth off).
@@ -360,10 +411,8 @@ export const GARLAND: Massing = {
   slabs: [
     ...additionDetails,
     ...hipVents,
-    // 0.3 m stone curb between the east planting strip and the walk.
-    // Low concrete terrace walls stepping the east strip near the south end (earth2 corner-ne), estimates.
-    ...[-184.6, -180.8, -177].map((u): Slab => ({ u: [u - 0.15, u + 0.15], w: [160, 162], h: 0.45, tone: "patio" })),
-    { u: [-196, -150], w: [162, 162.3], h: 0.3, tone: "stone" },
+    // East rain garden curbs, check dams and seat blocks (shared/fitGarlandGarden.ts).
+    ...GARLAND_GARDEN_SLABS,
     { u: [-175.08, -167.92], w: [123.1, 124.9], y0: 18.2, h: 0.18, tone: "limestone" },
     { u: [-174.8, -168], w: [120.2, 122], y0: 4.55, h: 0.3, tone: "limestone", foundation: true, facadeGrade: true },
     // Forecourt planter and retaining wall west of the entrance, 1.5 m, straight approximation of the curve.
@@ -374,9 +423,8 @@ export const GARLAND: Massing = {
     { u: [-174.85, -168.15], w: [122.98, 123.2], y0: 13.55, h: 0.24, tone: "limestone" },
   ],
   pavements: [
-    // 2 m planted strip along the east face behind a 0.3 m curb (earth-oblique-h225), then the paver walk.
-    { points: [[-196, 160], [-150, 160], [-150, 162], [-196, 162]], tone: "mulch" },
-    { points: [[-196, 162.3], [-150, 162.3], [-150, 166], [-196, 166]], tone: "cobble2" },
+    // East rain garden along the red wing, then the paver walk beside the Divinity School (shared/fitGarlandGarden.ts).
+    ...GARLAND_GARDEN_PAVEMENTS,
     // Paver plaza in front of the south pavilion (earth-oblique-h0), extent estimated.
     { points: [[-204, 141], [-196, 141], [-196, 166], [-204, 166]], tone: "cobble2" },
     // Two planted beds, about 6 x 2 m, on the plaza's south edge (earth-oblique-h0).
@@ -387,14 +435,16 @@ export const GARLAND: Massing = {
     // about 6 m east over its last 10 m; a curved paver walk sweeps in from the east path past the corner.
     { points: [[-150, 141.2], [-145, 141.2], [-145, 160], [-150, 160]], tone: "cobble2" },
     { points: NORTH_WALK, tone: "cobble2" },
-    { points: ribbon([[-150, 164.15], [-146.5, 163.6], [-142.5, 161.8], [-139.3, 158.6], [-136.6, 155]], 3.7), tone: "cobble2" },
+    { points: ribbon([[-150, 164.65], [-146.5, 164.1], [-142.5, 161.8], [-139.3, 158.6], [-136.6, 155]], 3.7), tone: "cobble2" },
     // Dense pine-straw beds: one wrapping the pavilion's north-east corner, a strip along its north face, and a broad bed
     // between the walk and the red wing corner. The east part of that bed is left clear for the boulder garden.
     { points: [[-144.8, 141.3], [-140.8, 141.3], [-140.8, 137], [-138, 135.5], [-134.5, 138], [-133.2, 148.6], [-138, 145.9], [-143, 143.2], [-144.8, 143.2]], tone: "mulch" },
     { points: [[-140.8, 125.5], [-139.2, 125.5], [-139.2, 136.2], [-140.8, 137]], tone: "mulch" },
     { points: [[-144.8, 150.5], [-144.8, 159.4], [-142.4, 160.4], [-139.9, 158.4], [-137.8, 154.9], [-138, 152.2], [-143, 149.6]], tone: "mulch" },
   ],
+  boulders: GARLAND_GARDEN_BOULDERS,
+  tufts: GARLAND_GARDEN_TUFTS,
   // Black steel handrails: the east walk, both sides of the ramp along the curtain wall, and the walk's first 5 m by the door.
-  groundRails: [[[-194, 167.5], [-152, 167.5]], [[-147.2, 147], [-147.2, 158.2]], [[-145.2, 148.6], [-145.2, 158.6]],
+  groundRails: [[[-194, 165.85], [-152, 165.85]], [[-147.2, 147], [-147.2, 158.2]], [[-145.2, 148.6], [-145.2, 158.6]],
     [[-145, 143.75], [-140, 143.75]], [[-145, 148.25], [-140, 148.25]]],
 };

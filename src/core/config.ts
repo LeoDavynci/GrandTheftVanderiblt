@@ -121,7 +121,7 @@ export const CONFIG = {
       // opt-in Garland Hall 2025 addition (round 4, read by eye from web IMG_0901 and img0897): coral fiber-cement cladding and
       // its joint shadow, reflective blue-teal curtain wall (mid, sky-lit upper rows, dark ground floor), dark bronze frames,
       // lighter window glass in the red wing, pale grey metal panel band, and the historic gable brick
-      garlandCoral: [0.88, 0.42, 0.3, 1] as const, garlandCoralDeep: [0.6, 0.27, 0.2, 1] as const,
+      garlandCoral: [0.88, 0.44, 0.4, 1] as const, garlandCoralDeep: [0.56, 0.25, 0.23, 1] as const, garlandSlate: [0.36, 0.38, 0.42, 1] as const, // garlandSlate: opt-in darker slate for the Garland hip
       garlandCurtain: [0.56, 0.74, 0.88, 1] as const, garlandCurtainSky: [0.72, 0.86, 0.97, 1] as const, garlandCurtainDark: [0.3, 0.4, 0.46, 1] as const,
       garlandBronze: [0.23, 0.25, 0.26, 1] as const, garlandPane: [0.2, 0.27, 0.32, 1] as const, garlandMetal: [0.8, 0.82, 0.83, 1] as const, garlandGableBrick: [0.57, 0.33, 0.26, 1] as const },
     roofGlass: { pane: 1.35, frame: 0.10, lift: 0.04, glazing: [0.43, 0.49, 0.53, 1] as const, frameColor: [0.59, 0.62, 0.62, 1] as const },
@@ -224,16 +224,22 @@ export const CONFIG = {
   },
   // Landscape boulders (opt-in Massing.boulders, src/world/boulderGeometry.ts). Shape amounts are fractions of the rock radius.
   boulders: {
-    bumps: 6, bumpAmp: 0.18, bumpWidth: 0.25, minRadius: 0.45,
-    karstFlute: 0.08, karstFlutes: 7, karstPits: 10, karstPitDepth: 0.22, karstPitWidth: 0.04,
+    bumps: 7, bumpAmp: 0.2, bumpWidth: 0.25, minRadius: 0.45,
+    karstFlute: 0.08, karstFlutes: 7, karstPits: 40, karstPitDepth: 0.16, karstPitWidth: 0.018,
     ledge: 0.05, ledges: 3, flatTop: 0.55, settle: 0.25, sink: 0.08,
-    faceJitter: 0.18, baseDark: 0.7, bandDark: 0.12, karstCrevice: -0.2, karstCreviceDark: 0.55,
+    faceJitter: 0.18, baseDark: 0.7, bandDark: 0.12, karstCrevice: -0.35, karstCreviceDark: 0.78,
     lichen: 0.12, lichenTint: [0.92, 1.0, 0.86] as const,
+    // Planar broken faces per kind, each plane cutMin..cutMax from the centre; karst pillars sway sideways up their height.
+    cuts: { granite: 5, karst: 0, dark: 2, sandstone: 4, limestone: 4, slab: 3 } as const, cutMin: 0.62, cutMax: 0.92, karstSway: 0.1,
     colors: {
       granite: [0.66, 0.66, 0.64] as const, karst: [0.6, 0.59, 0.55] as const, dark: [0.3, 0.29, 0.27] as const,
       sandstone: [0.7, 0.58, 0.44] as const, limestone: [0.78, 0.75, 0.67] as const, slab: [0.74, 0.72, 0.66] as const,
     },
   },
+  // Grass tufts (opt-in Massing.tufts, src/world/grassTufts.ts): blades per clump, shortest blade as a fraction of the
+  // tuft height, outward lean per meter of blade, blade foot half width, colour jitter, and green and straw colours.
+  grassTufts: { blades: 22, minHeight: 0.45, lean: 0.4, bladeWidth: 0.04, jitter: 0.25,
+    green: [0.36, 0.47, 0.22] as const, dry: [0.66, 0.58, 0.36] as const },
   trees: {
     // Surveyed and lidar trees are dropped inside these boxes (building grid frame) and replaced by the planted list.
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
@@ -272,11 +278,13 @@ export const CONFIG = {
       // pavilion, ornamental grasses and ferns in the west half of the corner bed (its east half is kept clear for boulders),
       // and young trees and low shrubs in the strip along the red wing. Positions are estimates.
       [6.6, -142.8, 152.3, 5.5, 1.5], [6.6, -142.4, 142.3, 5, 1.3], [6.6, -137.2, 140.6, 5.5, 1.5],
-      [6.6, -178, 161, 5, 1.3], [6.6, -169, 161, 5.5, 1.4], [6.6, -160, 161, 5, 1.3],
+      [6.6, -153.6, 162.7, 4.5, 1.2], // young tree over the limestone pillar at the north end of the rain garden (IMG_0901)
       ...[127, 130, 133, 136].map((w): [number, number, number, number, number] => [6.6, -140, w, 0.9, 0.6]),
       ...([[-143.8, 142.4], [-139.4, 138.8], [-136.4, 141.4], [-135, 145], [-138.6, 144.1]] as const).map(([u, w]): [number, number, number, number, number] => [6.6, u, w, 0.9, 0.6]),
       ...([[-143.6, 151.2], [-141, 151.4], [-139.4, 153.2], [-143.8, 154.2], [-141.6, 154.8]] as const).map(([u, w], i): [number, number, number, number, number] => [6.6, u, w, 0.5 + (i % 2) * 0.15, 0.45]),
-      ...[-193, -189, -185, -181, -175, -172, -166, -163, -157, -154].map((u): [number, number, number, number, number] => [6.6, u, 161, 0.8, 0.55]),
+      // East rain garden grasses are Massing tufts (shared/fitGarlandGarden.ts); planted entries are at least 1.3 m.
+      // North approach: more low shrubs and ferns in the pine-straw beds (round 4 validator, IMG_0901).
+      ...([[-140, 128.5], [-140, 131.5], [-139.8, 134.4], [-137, 138.2], [-136, 143.2], [-135, 141]] as const).map(([u, w], i): [number, number, number, number, number] => [6.6, u, w, 0.7 + (i % 3) * 0.12, 0.5]),
     ] as readonly (readonly [number, number, number, number, number])[],
     flat: true, billboard: true,
     inventory: { // GIS tree inventory merge (tools/build/inventory.ts), DBH in inches

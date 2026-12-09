@@ -61,7 +61,7 @@ function norm(p: V): V {
 }
 
 /** Radial scale of a unit direction for one rock kind: a few broad lumps, then kind-specific pits or flutes. */
-export function rockRadius(dir: V, kind: BoulderKind, bumps: readonly { d: V; amp: number; width: number }[]): number {
+export function rockRadius(dir: V, kind: BoulderKind, bumps: readonly { d: V; amp: number; width: number }[], cuts: readonly { n: V; d: number }[] = []): number {
   const R = CONFIG.boulders;
   let r = 1;
   for (const b of bumps) {
@@ -73,6 +73,10 @@ export function rockRadius(dir: V, kind: BoulderKind, bumps: readonly { d: V; am
     r -= R.karstFlute * Math.max(0, Math.sin(a * R.karstFlutes + dir[1] * 3));
   }
   if (kind === "sandstone" || kind === "limestone") r -= R.ledge * Math.abs(Math.sin(dir[1] * R.ledges * Math.PI)); // bedding ledges
+  for (const cut of cuts) { // broken faces: a plane at distance d along n trims the lump flat
+    const dot = dir[0] * cut.n[0] + dir[1] * cut.n[1] + dir[2] * cut.n[2];
+    if (dot > 1e-3) r = Math.min(r, cut.d / dot);
+  }
   return Math.max(R.minRadius, r);
 }
 
@@ -92,18 +96,22 @@ export function addBoulder(m: MeshData, b: BoulderSpec): void {
     return { d, amp: (rand() * 2 - 1) * R.bumpAmp * (b.kind === "karst" ? 1.6 : 1), width: R.bumpWidth * (0.5 + rand()) };
   });
   const pits = b.kind === "karst" ? Array.from({ length: R.karstPits }, () => ({ d: norm([rand() * 2 - 1, rand() * 1.6 - 0.8, rand() * 2 - 1]), amp: -R.karstPitDepth * (0.4 + rand()), width: R.karstPitWidth })) : [];
+  const cuts = Array.from({ length: R.cuts[b.kind] }, () => ({
+    n: norm([rand() * 2 - 1, rand() * 1.4 - 0.2, rand() * 2 - 1]), d: R.cutMin + rand() * (R.cutMax - R.cutMin),
+  }));
   const flatTop = b.kind === "slab" || b.kind === "sandstone";
   const s = Math.sin(b.yaw), c = Math.cos(b.yaw);
   const [sx, sy, sz] = b.size;
   const sink = R.sink * sy;
   const local: V[] = points.map((p) => {
-    const rr = rockRadius(p, b.kind, [...bumps, ...pits]);
+    const rr = rockRadius(p, b.kind, [...bumps, ...pits], cuts);
     let y = p[1] * rr;
     if (flatTop && y > R.flatTop) y = R.flatTop + (y - R.flatTop) * 0.25;
     // Map the unit shape so the widest part sits low: rocks settle with mass at the bottom.
     const yy = (y + 1) / 2; // 0 at the bottom, 1 at the top
     const spread = 1 + R.settle * (1 - yy);
-    return [p[0] * rr * spread * sx / 2, Math.max(0, yy) * (sy + sink) - sink, p[2] * rr * spread * sz / 2];
+    const sway = b.kind === "karst" ? R.karstSway * Math.sin(yy * Math.PI * 1.5 + b.seed) : 0; // pillars lean and kink
+    return [(p[0] * rr * spread + sway) * sx / 2, Math.max(0, yy) * (sy + sink) - sink, (p[2] * rr * spread + sway * 0.6) * sz / 2];
   });
   const world = local.map(([lx, ly, lz]): V => [b.x + lx * c + lz * s, b.y + Math.max(-sink, ly), b.z - lx * s + lz * c]);
   const base = KIND_COLOR()[b.kind];
@@ -112,10 +120,12 @@ export function addBoulder(m: MeshData, b: BoulderSpec): void {
     if (pa[1] <= b.y - sink + 1e-4 && pb[1] <= b.y - sink + 1e-4 && pc[1] <= b.y - sink + 1e-4) continue; // buried underside
     const ux = pb[0] - pa[0], uy = pb[1] - pa[1], uz = pb[2] - pa[2];
     const vx = pc[0] - pa[0], vy = pc[1] - pa[1], vz = pc[2] - pa[2];
-    let n: V = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-    const cx = (pa[0] + pb[0] + pc[0]) / 3 - b.x, cy = (pa[1] + pb[1] + pc[1]) / 3 - b.y, cz = (pa[2] + pb[2] + pc[2]) / 3 - b.z;
-    if (n[0] * cx + n[1] * cy + n[2] * cz < 0) n = [-n[0], -n[1], -n[2]];
-    n = norm(n);
+    // Icosphere faces wind outward and the rock transform keeps handedness, so the cross product is the outward normal
+    // even where a deep pit folds the surface over.
+    const raw: V = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    if (Math.hypot(raw[0], raw[1], raw[2]) < 1e-9) continue; // flattened to nothing at the ground cut
+    const n = norm(raw);
+    const cy = (pa[1] + pb[1] + pc[1]) / 3 - b.y;
     const h = Math.min(1, Math.max(0, cy / Math.max(0.01, sy)));
     let shade = 1 - R.faceJitter / 2 + rand() * R.faceJitter; // weathered, uneven surface
     shade *= R.baseDark + (1 - R.baseDark) * Math.min(1, h * 2.5); // damp, darker foot where mulch touches it
