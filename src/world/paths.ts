@@ -11,7 +11,7 @@ import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
-import { appendMesh, bufferPolyline, clipPolygonToChunk, clipPolylineToChunks, polygonMesh, ribbonMesh, type MeshData, type Pt } from "./pathsGeometry";
+import { appendMesh, bufferPolyline, clipPolygonToChunk, clipPolylineToChunks, densify, ribbonMesh, type MeshData, type Pt } from "./pathsGeometry";
 import { crossSection, findCrossings, roadMarkings, styledStrip, zebraMesh, type RoadRef, type Strip } from "./pathsStyle";
 
 export interface PathJson { id: string; kind: string; width: number; points: Pt[]; area?: true; brick?: true }
@@ -127,17 +127,20 @@ function indexByChunk(data: PathJson[]): Map<string, Item[]> {
 
 // One mesh per chunk with per-vertex colors, plus a brick mesh where present. Curbs run along road edges.
 // shortcut: flat y offsets, curbs are raised flat strips with no vertical face; heightAt drapes on terrain.
-function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx: number, cz: number, mat: StandardMaterial, brickMat: StandardMaterial, onRoad: ReturnType<typeof roadTest>, heightAt?: HeightAt): Mesh[] {
-  const d: MeshData = { positions: [], indices: [] };
+function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx: number, cz: number, mats: StandardMaterial[], brickMat: StandardMaterial, onRoad: ReturnType<typeof roadTest>, heightAt?: HeightAt): Mesh[] {
+  // Layers are separate meshes with their own polygon offset (ground cover, road, footway, steps and curbs, markings), so they stack without
+  // any height gap and stay flush with the ground without flickering against each other.
+  const d: MeshData[] = TIERS.map(() => ({ positions: [], indices: [] }));
   const brick: MeshData = { positions: [], indices: [] };
-  const colors: number[] = [];
+  const colorsT: number[][] = TIERS.map(() => []);
+  let tier = 0;
   const add = (kind: string, m: MeshData) => {
     const [r, g, b] = C.colors[kind] ?? [1, 0, 1];
-    for (let i = 0; i < m.positions.length / 3; i++) colors.push(r, g, b, 1);
-    appendMesh(d, m);
+    for (let i = 0; i < m.positions.length / 3; i++) colorsT[tier]!.push(r, g, b, 1);
+    appendMesh(d[tier]!, m);
   };
-  const addColors = (m: MeshData, c: number[]) => { appendMesh(d, m); for (const v of c) colors.push(v); };
-  const flat = (m: MeshData, [r, g, b]: readonly [number, number, number]) => { for (let i = 0; i < m.positions.length / 3; i++) colors.push(r, g, b, 1); appendMesh(d, m); };
+  const addColors = (m: MeshData, c: number[]) => { appendMesh(d[tier]!, m); for (const v of c) colorsT[tier]!.push(v); };
+  const flat = (m: MeshData, [r, g, b]: readonly [number, number, number]) => { for (let i = 0; i < m.positions.length / 3; i++) colorsT[tier]!.push(r, g, b, 1); appendMesh(d[tier]!, m); };
   const strip = (p: Item, y: number, s: Strip): boolean => {
     const st = styledStrip(p.points, p.width, C.maxMitre, s, C.colors[p.kind] ?? [1, 0, 1], y, heightAt);
     if (st) addColors(st.mesh, st.colors);
@@ -158,8 +161,9 @@ function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx:
   const roads: RoadRef[] = [];
   const foot: Pt[][] = [];
   for (const p of items) {
+    tier = TIER_OF[p.kind] ?? 0;
     const y = C.heights[p.kind as keyof typeof C.heights] ?? 0;
-    if (p.area) { add(p.kind, polygonMesh(p.points, y, heightAt)); continue; }
+    if (p.area) { add(p.kind, areaMesh([p.points], y, cover.maxEdge, heightAt)); continue; } // split to the terrain grid so bumps cannot poke through a flat chord
     const r = bufferPolyline(p.points, p.width, C.maxMitre);
     if (!r) continue;
     const base = { jointHalf: 0, jointMul: 1, joint: 0, step: 0, tint: 0 };
@@ -186,11 +190,12 @@ function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx:
     if (p.kind === "road") for (const edge of [r.left, r.right]) {
       for (const run of offRoad(edge, (x, z) => onRoad(x, z, -0.3))) { // no curb across a junction or crosswalk
         const c = bufferPolyline(run, C.curbWidth, C.maxMitre);
-        if (c) add("curb", ribbonMesh(c, C.heights.curb, heightAt));
+        if (c) { tier = TIER_OF.curb!; add("curb", ribbonMesh(c, C.heights.curb, heightAt)); tier = TIER_OF.road!; }
       }
     }
   }
   // Markings and crosswalks (flat quads above the road layer, same mesh).
+  tier = TIER_OF.marks!;
   const cross = findCrossings(foot, roads, S.cross);
   for (const c of cross) flat(zebraMesh(c, S.zebra, S.crosswalkY, heightAt), S.white);
   for (const road of roads) {
@@ -200,10 +205,14 @@ function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx:
   }
   const name = `paths_${cx}_${cz}`;
   const meshes: Mesh[] = [];
-  if (d.indices.length) meshes.push(pathMesh(scene, name, d, mat, colors));
+  TIERS.forEach((t) => { if (d[t]!.indices.length) meshes.push(pathMesh(scene, `${name}_t${t}`, d[t]!, mats[t]!, colorsT[t])); });
   if (brick.indices.length) meshes.push(pathMesh(scene, `${name}_brick`, brick, brickMat));
   return meshes;
 }
+
+const TIERS = [0, 1, 2, 3, 4] as const;
+// Draw layer of each kind, higher wins: ground cover and plazas, roads, footways, steps and curbs, markings.
+const TIER_OF: Record<string, number> = { lawn: 0, plaza: 0, road: 1, sidewalk: 2, steps: 3, curb: 3, marks: 4 };
 
 function pathMesh(scene: Scene, name: string, d: MeshData, mat: StandardMaterial, colors?: number[]): Mesh {
   const mesh = new Mesh(name, scene);
@@ -237,7 +246,7 @@ export async function loadPathChunks(scene: Scene, heightAt?: HeightAt): Promise
     const paths = (await res.json()) as PathJson[];
     // The bridge supplies its own elevated deck and does not create a street-level crosswalk.
     const visible = heightAt ? paths.filter(path => !isPeabodyBridgeWay(path.id)) : paths;
-    const fitted = visible.flatMap(fittedTerracePaths);
+    const fitted = visible.flatMap(fittedTerracePaths).map((p) => heightAt && !p.area ? { ...p, points: densify(p.points, C.maxSegment) } : p);
     onRoad = roadTest(fitted.filter((q) => q.kind === "road" && !q.area), S.cross.minRoad);
     byChunk = indexByChunk(fitted);
   } catch (e) {
@@ -256,26 +265,27 @@ export async function loadPathChunks(scene: Scene, heightAt?: HeightAt): Promise
   } catch (e) {
     console.warn("ground.json missing, run npm run build:ground", e);
   }
-  const pathMaterial = (name: string, texture: StandardMaterial["diffuseTexture"]): StandardMaterial => {
+  const pathMaterial = (name: string, texture: StandardMaterial["diffuseTexture"], tier = 0): StandardMaterial => {
     const material = new StandardMaterial(name, scene);
     material.diffuseTexture = texture;
     material.diffuseColor = Color3.White();
     material.specularColor = Color3.Black();
     // Polygon offset keeps thin pavement layers visible over the terrain at distance.
     material.zOffset = -1;
-    material.zOffsetUnits = -Math.max(1, Math.round(Math.max(...Object.values(C.heights)) * 100));
+    material.zOffsetUnits = -C.zOffsetUnits * (1 + tier);
     material.backFaceCulling = false;
     return material;
   };
-  const mat = pathMaterial("paths", speckleTexture(scene));
-  const brickMat = pathMaterial("brickPaths", brickWalkTexture(scene));
+  const speckle = speckleTexture(scene);
+  const mats = TIERS.map((t) => pathMaterial(`paths${t}`, speckle, t));
+  const brickMat = pathMaterial("brickPaths", brickWalkTexture(scene), TIER_OF.sidewalk);
   const meshes = new Map<string, Mesh[]>();
   return {
     name: "paths",
     load: (cx, cz) => {
       const k = chunkKey(cx, cz), items = byChunk.get(k) ?? [], areas = ground.get(k) ?? [];
       if ((!items.length && !areas.length) || meshes.has(k)) return;
-      meshes.set(k, buildChunkMeshes(scene, items, areas, cx, cz, mat, brickMat, onRoad, heightAt));
+      meshes.set(k, buildChunkMeshes(scene, items, areas, cx, cz, mats, brickMat, onRoad, heightAt));
     },
     unload: (cx, cz) => {
       const k = chunkKey(cx, cz);

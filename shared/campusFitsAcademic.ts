@@ -379,12 +379,30 @@ const LAW_SCHOOL: Massing = {
     // North entrance court in the notch: a raised landing under a flat canopy (lidar 4.5 m strip at w 112.5..114), heights estimated.
     { u: [188, 201.8], w: [109.6, 114.3], y0: 0, h: 2.5, tone: "patio", foundation: true },
     { u: [192, 203.5], w: [109.6, 114.3], y0: 4.6, h: 0.3, tone: "stone" },
+    // East front: landing the flight climbs to, the two fluted columns, a wide stone lintel and the cheek blocks round the doors.
+    { u: [212.55, 222.5], w: [140.6, 152.6], y0: 0, h: 2.07, tone: "stone", foundation: true },
+    { u: [212.55, 214.2], w: [142.4, 144.2], y0: 2.07, h: 8, tone: "stone" },
+    { u: [212.55, 214.2], w: [149, 150.8], y0: 2.07, h: 8, tone: "stone" },
+    { u: [212.55, 214.2], w: [142.4, 150.8], y0: 10.07, h: 0.5, tone: "stone" },
+    // West back: canopy over the entrance, the low stone seal blocks at the forecourt corners and a flagstone apron.
+    { u: [137.6, 141.8], w: [139.9, 147.5], y0: 8.1, h: 0.35, tone: "stone" },
+    { u: [135.6, 139.4], w: [139.2, 140.4], y0: 4.87, h: 1.1, tone: "stone" },
+    { u: [135.6, 139.4], w: [147, 148.2], y0: 4.87, h: 1.1, tone: "stone" },
+  ],
+  // Front entrance on the 21st Ave (east) face: glazed double doors between two fluted stone columns, reached by a wide railed flight
+  // (Earth Street View 2023, 2 and 3 of the user's entrance photos). Floors are metres above the building base (-11.07 m): the west plaza is
+  // -6.2 m, the east floor is 2.07 (-9.0 m, the ground at the wall) and its flight foots on the 21st Ave kerb at -12.55 m (u 228.5), so it is long and has a deep landing; heights are estimates.
+  // Back entrance on the west face: a glazed vestibule under a flat stone canopy on a flagstone forecourt (Photo Sphere 2013, nothing newer).
+  doors: [
+    { name: "front", u: 212.55, w: 146.6, y: 2.07, width: 3.4, height: 5.2, axis: "u", glazed: true, storefront: true },
+    { name: "back", u: 141.8, w: 143.7, y: 4.87, width: 3.6, height: 3.2, axis: "u", flip: true, glazed: true, storefront: true },
   ],
   // Ivy bank between the stone bays and the retaining wall, east of Owen's planter (Owen's own ivy slope covers the walk side).
   pavements: [{ points: [[201.5, 180.6], [212.6, 180.6], [212.8, 184.1], [201.5, 184.1]], tone: "ivy" }],
   // North entrance flight along the north east block, rising south from the drive to the landing (13-sv-north). The foot follows the baked
   // terrain; rise, width and position are estimates, the photo is half hidden by a tree.
-  stairs: [{ u: 202, w: 109.6, width: 3, axis: "w", flip: true, rise: 1.2, follow: [202, 104], light: true, brickCheeks: true, slopedCheeks: true, cheekTone: "stone", rails: true }],
+  stairs: [{ u: 222.5, w: 146.6, width: 8.5, axis: "u", y0: -1.48, rise: 3.55, light: true, brickCheeks: true, slopedCheeks: true, cheekTone: "stone", rails: true },
+    { u: 202, w: 109.6, width: 3, axis: "w", flip: true, rise: 1.2, follow: [202, 104], light: true, brickCheeks: true, slopedCheeks: true, cheekTone: "stone", rails: true }],
 };
 
 export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = {

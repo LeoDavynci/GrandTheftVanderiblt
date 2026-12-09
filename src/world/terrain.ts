@@ -1,4 +1,4 @@
-import { repairPeabodyTerrainChunk } from "./peabodyBridgeLayout";
+import { isPeabodyBridgeWay, repairPeabodyTerrainChunk } from "./peabodyBridgeLayout";
 import { grassTexture } from "./groundTextures";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CHUNK_SIZE, TERRAIN_SPACING } from "../../shared/world";
@@ -6,7 +6,8 @@ import { chunkName } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
-import { applyTerrainCuts } from "./terrainCuts";
+import { gradeToPaths, type GradePath } from "./pathGrading";
+import { applyTerrainCuts, cutPaved } from "./terrainCuts";
 import { CELLS, decodeChunk, lawnDirtNoise, lawnTint, TerrainHeights, VERTS } from "./terrainMath";
 
 interface Manifest { chunks: { cx: number; cz: number; terrain: string }[] }
@@ -36,7 +37,16 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
     console.warn("terrain missing, run npm run data:terrain", e); // missing data must never blank the screen
     return null;
   }
-  applyTerrainCuts(heights);
+  try {
+    const res = await fetch("/world/paths.json");
+    if (res.ok) {
+      const g = CONFIG.terrain.pathGrade;
+      gradeToPaths(heights, (await res.json()) as GradePath[], { ...g, skip: isPeabodyBridgeWay });
+    }
+  } catch (e) {
+    console.warn("paths.json missing, terrain keeps its raw slopes", e);
+  }
+  applyTerrainCuts(heights); // after the path grading, so sunken courts and ramps win
   const mat = new StandardMaterial("terrainMat", scene);
   mat.diffuseTexture = grassTexture(scene, CONFIG.terrain.color);
   mat.diffuseColor = Color3.White();
@@ -79,7 +89,8 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
     const nz = heights.heightAt(x, z - d) - heights.heightAt(x, z + d);
     const len = Math.hypot(nx, 2 * d, nz);
     const ny = Number.isNaN(len) ? 1 : (2 * d) / len;
-    colors.set([...lawnTint(x, z, ny, lawnDirtNoise(x, z)), 1], vi * 4);
+    const tint = cutPaved(x, z) ? CONFIG.terrain.pavedColor.map((c, i) => c / CONFIG.terrain.color[i]!) : lawnTint(x, z, ny, lawnDirtNoise(x, z));
+    colors.set([...tint, 1], vi * 4);
     normals.set(Number.isNaN(len) ? [0, 1, 0] : [nx / len, ny, nz / len], o);
   }
   const indices = new Uint32Array(CELLS * CELLS * 6);

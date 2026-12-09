@@ -14,3 +14,12 @@ export function applyTerrainCuts(heights: TerrainHeights): void {
     });
   }
 }
+
+/** True where a cut flagged paved covers the point: those landings and ramps are drawn as concrete, not as grass or bare rock. */
+export function cutPaved(x: number, z: number): boolean {
+  return CONFIG.terrain.cuts.some((cut) => {
+    if (!cut.paved) return false;
+    const t = (cut.grid * Math.PI) / 180, u = x * Math.sin(t) + z * Math.cos(t), w = x * Math.cos(t) - z * Math.sin(t);
+    return u >= cut.u[0] - 1 && u <= cut.u[1] + 1 && w >= cut.w[0] - 1 && w <= cut.w[1] + 1; // 1 m reach so the corner vertices of the edge cells carry the tint
+  });
+}
