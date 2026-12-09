@@ -11,7 +11,7 @@ import { addGroundPavement, pavementLift } from "./buildingPaving";
 import { addSitedWalls, terrainSurfaceAt } from "./buildingFacadeGrade";
 import { doorOpening, openingsOverlap, windowAgainstCorner, windowBeyondWall, type FacadeOpening } from "./buildingFacadeOpenings";
 import type { BuildingEntrance } from "./buildingEntrances";
-import { addArcWall, addBattlement, addEntranceStair, addPortal, stairProfile } from "./buildingParts2";
+import { addArcWall, addBattlement, addEntranceStair, addParapetGable, addPortal, stairProfile } from "./buildingParts2";
 import { bufferPolyline } from "./pathsGeometry";
 import { addBand, addBox, addClockTower, addCylinder, addDome, addParapet, addPlinthAndBands } from "./buildingParts";
 
@@ -657,6 +657,10 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   }
   for (const door of mass.archDoors ?? []) addArchDoor(roofs, mass.grid, door, baseY);
   for (const hood of mass.hoods ?? []) addArchHood(roofs, mass.grid, hood, baseY);
+  for (const g of mass.parapetGables ?? []) { // opt-in masonry parapet gables (Garland Hall)
+    const p = featureWindowFace(mass.grid, { u: g.u, w: g.w, axis: g.axis, flip: g.flip, y: g.eave, width: g.width, height: 0 }, baseY);
+    addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones.garlandGableBrick, M.tones.limestone);
+  }
   for (const panel of panels) addFeatureWindow(roofs, panel);
   for (const sl of slabs) {
     const [cx, cz] = gridPoint(mass.grid, (sl.u[0] + sl.u[1]) / 2, (sl.w[0] + sl.w[1]) / 2);

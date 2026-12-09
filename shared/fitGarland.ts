@@ -1,4 +1,4 @@
-import type { FeatureWindow, Massing, Slab, Volume } from "./buildingSpecs";
+import type { ArchHood, FeatureWindow, Massing, ParapetGable, Slab, Volume } from "./buildingSpecs";
 
 // Garland Hall, grid 6.6 deg. u runs north-ish, w runs east-ish. Plan from the OSM ring.
 // Historic brick wings use USGS lidar eaves and rises. The east addition (opened 2025) postdates the lidar, so its
@@ -11,79 +11,147 @@ const flat = (u: Volume["u"], w: Volume["w"], eave: number, extra: Partial<Volum
 // and a glazed north end. Corners are square in earth-oblique-h0 and h315, so the earlier chamfer is gone.
 // Splits along u are estimates scaled from the straight-on east face in earth-oblique-h270 (about 46 m end to end).
 const SOUTH = -196, PAVILION_N = -186.5, RED_S = -185.1, NORTH = -150;
+// Round 4: the red cladding stops about 2.8 m short of the north face and a glazed corner block wraps the north-east
+// corner with narrow facets (web IMG_0901, earth-oblique-h270 shows about 2.8 m of glass on the east face). Estimate.
+const RED_N = -152.8, CORNER_R = 1.8; // corner facet radius, estimate from IMG_0901
 const EAST = 160, JOINT_W = 146; // pavilion spans w 146..160; the glazed joint fills w 141..146 beside it on the south face
 const GROUND = 4.4; // dark glazed ground floor under the red panels (estimate)
+const GROUND_RECESS = 0.5; // the ground-floor glass sits a little behind the red panels, which oversail it (IMG_0901, corner-ne)
 const RED_TOP = 20; // red parapet top. Estimate: about 1.15 times the 17.1 m lidar eave of the historic hip, from h225 and h270
+const GLASS_TOP = 20.7; // the curtain wall rises a little above the red parapet before the panel band (IMG_0901, estimate)
 const PAVILION_TOP = 20.4; // pavilion parapet sits a little above the red wing in h270 (estimate)
-const WHITE_TOP = 23.5; // white top storey, about 3.5 m of panel showing above the red parapet in h270 (estimate, round 2: was 24.2)
+const WHITE_TOP = 23.5; // white top storey, about 2.8 m of panel band above the glass in img0897 (estimate)
 const WHITE_U: [number, number] = [-187, NORTH], WHITE_W: [number, number] = [149, 157.5]; // set back 2.5 m from the east face, west edge from earth-topdown
 // At the north end the white storey widens west to about w 145.7 over the glazed end (earth-oblique-h180), with a lower
-// screened mechanical box beside it reaching the slate hip: together a white band across the top of the north face.
+// screened mechanical box beside it reaching the slate hip. A shallow panel screen at full height runs in front of the box
+// so the band reads level across the whole north face (img0897, IMG_0901).
 const WHITE_NORTH: [number, number] = [-153, NORTH], WHITE_NORTH_W0 = 145.7;
 const MECH_TOP = RED_TOP + 2.5; // mechanical box about 4.2 x 3 x 2.5 m (estimate)
 
-const additionDetails: Slab[] = [
-  // Glazed north end (reopening photograph and earth-oblique-h180), dark bronze grid over the glass.
-  { u: [NORTH - 0.12, NORTH + 0.04], w: [141, EAST], y0: 0, h: RED_TOP - 0.15, tone: "towerGlass" }, // pale reflective grey-teal in img0897; Earth h180 reads darker
-];
-for (let w = 141; w <= EAST; w += 1.5) { // roughly 1.5 m cells (img0897)
-  additionDetails.push({ u: [NORTH + 0.09, NORTH + 0.22], w: [w - 0.03, w + 0.03], y0: 0, h: RED_TOP, tone: "deck" }); // thin dark grey mullions
-}
-for (let y = 1.5; y < RED_TOP; y += 1.5) {
-  additionDetails.push({ u: [NORTH + 0.09, NORTH + 0.22], w: [141, EAST], y0: y, h: 0.06, tone: "deck" });
-}
-// Dark glazed ground floor along the red wing, with a bronze mullion every 1.85 m.
-additionDetails.push({ u: [RED_S, NORTH], w: [EAST, EAST + 0.04], y0: 0, h: GROUND, tone: "glass" });
-for (let u = RED_S + 0.9; u < NORTH - 0.2; u += 1.85) {
-  additionDetails.push({ u: [u, u + 0.085], w: [EAST, EAST + 0.075], y0: 0, h: GROUND, tone: "iron" });
-}
-additionDetails.push({ u: [RED_S, NORTH], w: [EAST, EAST + 0.09], y0: GROUND - 0.12, h: 0.12, tone: "iron" });
+const additionDetails: Slab[] = [];
+const box = (u: [number, number], w: [number, number], y0: number, h: number, tone: Slab["tone"], turn?: number): Slab =>
+  turn === undefined ? { u, w, y0, h, tone } : { u, w, y0, h, tone, turn };
 
-// Red wing windows (earth-oblique-h225, h270 and h315 agree): ten column groups south to north, pairs except a single
-// in the 6th and 10th, three rows. Each group sits in a framed vertical panel strip; the bottom row reads paler.
+// Glazed north end: reflective blue-teal curtain wall. The volume colour is the mid tone; slabs a hair proud give the dark
+// ground floor (interior shows through) and the sky-lit upper rows (IMG_0901). Bronze mullions about 1.5 m apart and a
+// transom every 2.3 m, the floor lines heavier (rows counted in IMG_0901, estimate).
+const GLASS_ROWS = [GROUND, 6.9, 9.2, 11.5, 13.8, 16.1, 18.4];
+const GLASS_FLOORS = [GROUND, 9.2, 13.8, 18.4];
+const SKY_FROM = 11.5;
+// Corner facets: arc centre and the vertex angles from +u (north) round to +w (east).
+const CORNER_C: [number, number] = [NORTH - CORNER_R, EAST - CORNER_R];
+const FACET_A = [0, 30, 60, 90];
+const facetPoint = (a: number, r = CORNER_R): [number, number] =>
+  [CORNER_C[0] + r * Math.cos(a * Math.PI / 180), CORNER_C[1] + r * Math.sin(a * Math.PI / 180)];
+const GLASS_OUTLINE: [number, number][] = [[RED_N, 141], [NORTH, 141], ...FACET_A.map((a) => facetPoint(a)), [RED_N, EAST]];
+{
+  const out = 0.03;
+  // North face, w 141 to the first facet.
+  const northW: [number, number] = [141, EAST - CORNER_R];
+  const bands: [number, number, Slab["tone"]][] = [[0, GROUND, "garlandCurtainDark"], [SKY_FROM, GLASS_TOP - SKY_FROM, "garlandCurtainSky"]];
+  for (const [y0, h, tone] of bands) {
+    additionDetails.push(box([NORTH, NORTH + out], northW, y0, h, tone));
+    additionDetails.push(box([RED_N, NORTH - CORNER_R], [EAST, EAST + out], y0, h, tone));
+  }
+  for (let w = 141 + 0.75; w < EAST - CORNER_R - 0.3; w += 1.5) {
+    additionDetails.push(box([NORTH, NORTH + 0.14], [w - 0.05, w + 0.05], 0, GLASS_TOP, "garlandBronze"));
+  }
+  for (const u of [RED_N + 0.1, (RED_N + NORTH - CORNER_R) / 2]) {
+    additionDetails.push(box([u - 0.05, u + 0.05], [EAST, EAST + 0.14], 0, GLASS_TOP, "garlandBronze"));
+  }
+  for (const y of GLASS_ROWS) {
+    const h = GLASS_FLOORS.includes(y) ? 0.22 : 0.1;
+    additionDetails.push(box([NORTH, NORTH + 0.13], northW, y - h / 2, h, "garlandBronze"));
+    additionDetails.push(box([RED_N, NORTH - CORNER_R], [EAST, EAST + 0.13], y - h / 2, h, "garlandBronze"));
+  }
+  // Cap and base along both faces.
+  additionDetails.push(box([NORTH, NORTH + 0.16], northW, GLASS_TOP - 0.3, 0.3, "garlandBronze"));
+  additionDetails.push(box([RED_N, NORTH - CORNER_R], [EAST, EAST + 0.16], GLASS_TOP - 0.3, 0.3, "garlandBronze"));
+  // Facets: tone bands and transoms turned to each facet, posts at the facet vertices.
+  for (let i = 0; i < FACET_A.length - 1; i++) {
+    const a0 = FACET_A[i]!, a1 = FACET_A[i + 1]!, mid = (a0 + a1) / 2;
+    const chord = 2 * CORNER_R * Math.sin((a1 - a0) / 2 * Math.PI / 180);
+    const reach = CORNER_R * Math.cos((a1 - a0) / 2 * Math.PI / 180);
+    const facet = (d: number, y0: number, h: number, tone: Slab["tone"]): Slab => {
+      const [cu, cw] = facetPoint(mid, reach + d);
+      return box([cu - d, cu + d], [cw - chord / 2, cw + chord / 2], y0, h, tone, mid);
+    };
+    for (const [y0, h, tone] of bands) additionDetails.push(facet(out / 2, y0, h, tone));
+    for (const y of GLASS_ROWS) {
+      const h = GLASS_FLOORS.includes(y) ? 0.22 : 0.1;
+      additionDetails.push(facet(0.065, y - h / 2, h, "garlandBronze"));
+    }
+    additionDetails.push(facet(0.08, GLASS_TOP - 0.3, 0.3, "garlandBronze"));
+  }
+  for (const a of FACET_A) {
+    const [u, w] = facetPoint(a, CORNER_R + 0.02);
+    additionDetails.push(box([u - 0.07, u + 0.07], [w - 0.07, w + 0.07], 0, GLASS_TOP, "garlandBronze"));
+  }
+}
+
+// Dark glazed ground floor along the red wing, set back under the oversailing panels, a bronze mullion every 1.85 m.
+const GROUND_FACE = EAST - GROUND_RECESS;
+additionDetails.push(box([RED_S, RED_N], [GROUND_FACE, GROUND_FACE + 0.04], 0, GROUND, "garlandCurtainDark"));
+for (let u = RED_S + 0.9; u < RED_N - 0.2; u += 1.85) {
+  additionDetails.push(box([u, u + 0.085], [GROUND_FACE, GROUND_FACE + 0.075], 0, GROUND, "garlandBronze"));
+}
+additionDetails.push(box([RED_S, RED_N], [GROUND_FACE, GROUND_FACE + 0.09], GROUND - 0.35, 0.12, "garlandBronze"));
+
+// Red wing (earth-oblique-h270 straight on, IMG_0901): ten column groups south to north, pairs except a single in the 6th
+// and 10th, three window rows. Each group is a vertical strip of cladding a little proud of the wall, holding its windows
+// with red spandrels between them. Windows read about 0.84 m wide by 3 m, lighter glass in a dark frame, pale sill.
+// The coral cladding has long horizontal panel joints about every 1.2 m. Sizes scaled from h270, estimates.
 const RED_GROUPS = [2, 2, 2, 2, 2, 1, 2, 2, 2, 1];
-const RED_PITCH = 3.17, RED_FIRST = RED_S + 3.6; // group centres, scaled from h270
-const RED_SILLS = [5.5, 9.7, 13.9], RED_WIN_H = 2.7, RED_WIN_W = 0.8, RED_GAP = 0.24; // estimates, about 4.2 m storeys
-const darkWindow = (u: number, w: number, y: number, width: number, height: number, axis: "u" | "w", out: 1 | -1, tone: Slab["tone"]): void => {
+const RED_FIRST = RED_S + 3.6, RED_LAST = RED_N - 2.9;
+const RED_PITCH = (RED_LAST - RED_FIRST) / (RED_GROUPS.length - 1);
+const RED_SILLS = [5.5, 10.3, 15.0], RED_WIN_H = 3.0, RED_WIN_W = 0.84, RED_GAP = 0.26;
+const STRIP_OUT = 0.1; // column strip proud of the wall
+const darkWindow = (u: number, w: number, y: number, width: number, height: number, axis: "u" | "w", out: 1 | -1, tone: Slab["tone"], frameTone: Slab["tone"] = "towerConcrete", base = 0): void => {
   const span = (c: number, half: number): [number, number] => [c - half, c + half];
-  const face = (d0: number, d1: number): [number, number] => out > 0 ? [d0, d1] : [-d1, -d0];
+  const face = (d0: number, d1: number): [number, number] => out > 0 ? [base + d0, base + d1] : [-base - d1, -base - d0];
   const frame = face(0, 0.05), pane = face(0, 0.07);
   const at = (d: [number, number], half: number, c: number): Pick<Slab, "u" | "w"> =>
     axis === "w" ? { u: span(c, half), w: [w + d[0], w + d[1]] } : { u: [u + d[0], u + d[1]], w: span(c, half) };
   const c = axis === "w" ? u : w;
-  additionDetails.push({ ...at(frame, width / 2 + 0.06, c), y0: y - 0.06, h: height + 0.12, tone: "towerConcrete" }); // light grey frame (h225, h315 close crops)
+  additionDetails.push({ ...at(frame, width / 2 + 0.06, c), y0: y - 0.06, h: height + 0.12, tone: frameTone });
   additionDetails.push({ ...at(pane, width / 2 - 0.02, c), y0: y + 0.02, h: height - 0.04, tone });
 };
+for (let y = GROUND + 1.2; y < RED_TOP - 0.4; y += 1.2) {
+  additionDetails.push(box([RED_S, RED_N], [EAST, EAST + 0.012], y, 0.035, "garlandCoralDeep"));
+}
 RED_GROUPS.forEach((count, i) => {
   const u = RED_FIRST + RED_PITCH * i;
   const offsets = count === 2 ? [-(RED_WIN_W + RED_GAP) / 2, (RED_WIN_W + RED_GAP) / 2] : [0];
-  RED_SILLS.forEach((y, row) => {
-    for (const d of offsets) darkWindow(u + d, EAST, y, RED_WIN_W, RED_WIN_H, "w", 1, row === 0 ? "glass" : "iron");
-  });
-  // Panel joints framing the column strip.
-  const half = count === 2 ? RED_WIN_W + RED_GAP / 2 + 0.22 : RED_WIN_W / 2 + 0.22;
-  for (const side of [-1, 1]) {
-    additionDetails.push({ u: [u + side * half - 0.03, u + side * half + 0.03], w: [EAST, EAST + 0.03], y0: RED_SILLS[0]! - 0.5, h: RED_SILLS[2]! + RED_WIN_H - RED_SILLS[0]! + 1, tone: "ribConcrete" });
+  const half = count === 2 ? RED_WIN_W + RED_GAP / 2 + 0.28 : RED_WIN_W / 2 + 0.28;
+  const y0 = RED_SILLS[0]! - 0.45, y1 = RED_SILLS[2]! + RED_WIN_H + 0.45;
+  additionDetails.push(box([u - half, u + half], [EAST, EAST + STRIP_OUT], y0, y1 - y0, "garlandCoral"));
+  for (const side of [-1, 1]) { // shadow joint down each side of the strip
+    additionDetails.push(box([u + side * half - 0.035, u + side * half + 0.035], [EAST, EAST + 0.02], y0, y1 - y0, "garlandCoralDeep"));
   }
+  RED_SILLS.forEach((y) => {
+    for (const d of offsets) darkWindow(u + d, EAST, y, RED_WIN_W, RED_WIN_H, "w", 1, "garlandPane", "garlandBronze", STRIP_OUT);
+    additionDetails.push(box([u - half + 0.12, u + half - 0.12], [EAST + STRIP_OUT, EAST + STRIP_OUT + 0.1], y - 0.14, 0.1, "towerConcrete")); // pale sill
+  });
 });
-// Pale coping on the red parapet.
-additionDetails.push({ u: [RED_S, NORTH], w: [EAST - 0.25, EAST + 0.06], y0: RED_TOP - 0.05, h: 0.3, tone: "white" });
-additionDetails.push({ u: [NORTH - 0.25, NORTH + 0.06], w: [141, EAST], y0: RED_TOP - 0.05, h: 0.3, tone: "white" });
-// Red panel seams about every 1.5 m, behind the window frames.
-for (let u = RED_S + 0.75; u < NORTH; u += 1.5) {
-  additionDetails.push({ u: [u - 0.02, u + 0.02], w: [EAST, EAST + 0.015], y0: GROUND, h: RED_TOP - GROUND, tone: "ribConcrete" });
-}
+// Thin pale coping on the red parapet.
+additionDetails.push(box([RED_S, RED_N], [EAST - 0.25, EAST + 0.06], RED_TOP - 0.05, 0.2, "white"));
 // The west face of the addition above the slate eave reads pale grey panel, not red (h315).
-additionDetails.push({ u: [RED_S, NORTH], w: [140.92, 141], y0: 17.1, h: RED_TOP - 17.1, tone: "white" });
+additionDetails.push(box([RED_S, NORTH], [140.92, 141], 17.1, RED_TOP - 17.1, "white"));
+// Grey metal panel band over the glazed north end: vertical joints about every 1.5 m and a mid joint (img0897).
+for (let w = 142.2; w < WHITE_W[1]; w += 1.5) {
+  additionDetails.push(box([NORTH, NORTH + 0.03], [w - 0.025, w + 0.025], GLASS_TOP, WHITE_TOP - GLASS_TOP, "towerConcrete"));
+}
+additionDetails.push(box([NORTH, NORTH + 0.03], [141.5, WHITE_W[1]], (GLASS_TOP + WHITE_TOP) / 2, 0.04, "towerConcrete"));
+additionDetails.push(box([NORTH - 0.1, NORTH + 0.08], [141.5, WHITE_W[1]], WHITE_TOP - 0.15, 0.2, "towerConcrete")); // darker cap line
 
 // White top storey: three small square openings and four downpipes on the east face (h270, h315).
 // Sizes remeasured from h270 against the red window pitch: about 1.6 x 1.7, 2.4 x 2.0 and 1.0 x 2.0 m (estimates).
 for (const [u, width, height] of [[-176.5, 1.6, 1.7], [-165, 2.4, 2.0], [-153.2, 1.0, 2.0]] as const) {
-  additionDetails.push({ u: [u - width / 2 - 0.07, u + width / 2 + 0.07], w: [WHITE_W[1], WHITE_W[1] + 0.04], y0: 20.9 - 0.07, h: height + 0.14, tone: "iron" });
-  additionDetails.push({ u: [u - width / 2, u + width / 2], w: [WHITE_W[1], WHITE_W[1] + 0.06], y0: 20.9, h: height, tone: "towerGlassPale" });
+  additionDetails.push(box([u - width / 2 - 0.07, u + width / 2 + 0.07], [WHITE_W[1], WHITE_W[1] + 0.04], 20.9 - 0.07, height + 0.14, "iron"));
+  additionDetails.push(box([u - width / 2, u + width / 2], [WHITE_W[1], WHITE_W[1] + 0.06], 20.9, height, "towerGlassPale"));
 }
 for (const u of [-180.3, -168.2, -156.2]) {
-  additionDetails.push({ u: [u - 0.08, u + 0.08], w: [WHITE_W[1], WHITE_W[1] + 0.12], y0: RED_TOP, h: WHITE_TOP - RED_TOP - 0.2, tone: "iron" });
+  additionDetails.push(box([u - 0.08, u + 0.08], [WHITE_W[1], WHITE_W[1] + 0.12], RED_TOP, WHITE_TOP - RED_TOP - 0.2, "iron"));
 }
 // Four skylights in a row between the slate hip and the white storey (earth-topdown, h0): about 5.6 x 3.6 m, the middle
 // two nearly touching. Low glass boxes with bronze ribs.
@@ -116,13 +184,14 @@ const pavilionColumn = (c: number, axis: "u" | "w", face: number, out: 1 | -1): 
 pavilionColumn(150.6, "u", SOUTH, -1);
 pavilionColumn(155.4, "u", SOUTH, -1);
 pavilionColumn((SOUTH + PAVILION_N) / 2, "w", EAST, 1);
-// Limestone blocks at the pier heads beside the upper windows, a low limestone base and a pale coping.
-for (const w of [147.4, 153, 158.6]) {
-  additionDetails.push({ u: [SOUTH - 0.12, SOUTH], w: [w - 0.6, w + 0.6], y0: 14.6, h: 1.4, tone: "limestone" });
+// Plain brick piers framing the two slot bays, full height and a little proud (earth-oblique-h0 shows brick, not stone,
+// at the pier heads; round 4 drops the limestone blocks). A low limestone base and a pale coping.
+for (const [w0, w1] of [[JOINT_W, 147.7], [152.15, 153.85], [158.3, EAST]] as const) {
+  additionDetails.push({ u: [SOUTH - 0.3, SOUTH], w: [w0, w1], y0: 0.6, h: PAVILION_TOP - 0.75, facade: "brick_garland_plain" });
 }
 additionDetails.push({ u: [SOUTH - 0.1, SOUTH + 0.02], w: [JOINT_W, EAST + 0.1], y0: 0, h: 0.6, tone: "limestone", foundation: true });
 additionDetails.push({ u: [SOUTH, PAVILION_N], w: [EAST - 0.02, EAST + 0.1], y0: 0, h: 0.6, tone: "limestone", foundation: true });
-additionDetails.push({ u: [SOUTH - 0.12, PAVILION_N], w: [JOINT_W, EAST + 0.12], y0: PAVILION_TOP - 0.2, h: 0.5, tone: "limestone" }); // cream stone cap
+additionDetails.push({ u: [SOUTH - 0.36, PAVILION_N], w: [JOINT_W, EAST + 0.12], y0: PAVILION_TOP - 0.2, h: 0.5, tone: "limestone" }); // cream stone cap
 // Glazed joints: the south face west of the pavilion and the east face between the pavilion and the red wing.
 additionDetails.push({ u: [SOUTH + 0.52, SOUTH + 0.6], w: [141, JOINT_W], y0: 0, h: RED_TOP - 0.2, tone: "glass" });
 additionDetails.push({ u: [PAVILION_N, RED_S], w: [EAST - 0.3, EAST - 0.22], y0: 0, h: RED_TOP - 0.2, tone: "glass" });
@@ -165,15 +234,15 @@ for (const y of [1.6, 5.2, 9.1, 13.05]) {
     windows.push({ u, w: 142.6, y, axis: "w", width: 1.18, height: 2.38, profile: "sash" });
   }
 }
-// North pavilion east return beside the glazed north end (web img0897): two groups of three sashes on each brick
-// floor, and larger single windows in the limestone ground storey. Positions are estimates.
+// North pavilion east gable beside the glazed north end (web IMG_0901): on each brick floor a single sash, a group of three
+// and a single sash, centred on the part of the face clear of the curtain wall (u -150 to -141), and four large windows in
+// the limestone ground storey. Positions are estimates read from IMG_0901.
+const NP_EAST_C = -145.35; // centre of the exposed east gable face
 for (const y of [5.2, 9.1, 13.05]) {
-  for (const c of [-147.6, -143.5]) {
-    for (const d of [-0.95, 0, 0.95]) windows.push({ u: c + d, w: 141, y, axis: "w", width: 0.82, height: 2.38, profile: "sash" });
-  }
+  for (const d of [-2.9, -0.95, 0, 0.95, 2.9]) windows.push({ u: NP_EAST_C + d, w: 141, y, axis: "w", width: 0.82, height: 2.38, profile: "sash" });
 }
-for (const u of [-148.4, -146.4, -144.4, -142.4]) {
-  windows.push({ u, w: 141, y: 1.2, axis: "w", width: 1.3, height: 2.3, profile: "sash" });
+for (const d of [-3, -1, 1, 3]) {
+  windows.push({ u: NP_EAST_C + d, w: 141, y: 1.2, axis: "w", width: 1.3, height: 2.3, profile: "sash" });
 }
 for (const u of [-174.25, -168.75]) {
   additionDetails.push({ u: [u - 0.68, u + 0.68], w: [121.87, 122.04], y0: 4.85, h: 4.8, tone: "limestone" });
@@ -186,21 +255,27 @@ for (const u of [-172.1, -170.9]) {
   }
 }
 
-// The old north pavilion has three close-set central sashes flanked by single windows.
+// The old north pavilion's north face: groups of three close-set sashes, the nearest about 2.9 m and 7.1 m in from each
+// corner (web img0897, scaled against the window width; estimates).
 for (const y of [1.15, 5.2, 9.1, 13.05]) {
-  for (const w of [123.1, 128.35, 130.2, 132.05, 137.2]) {
-    windows.push({ u: -141, w, y, width: 1.22, height: 2.45, columns: 1 });
+  for (const c of [122.5, 126.7, 133.9, 138.1]) {
+    for (const d of [-1.0, 0, 1.0]) windows.push({ u: -141, w: c + d, y, width: 0.86, height: 2.45, columns: 1 });
   }
 }
 windows.push({ u: -171.5, w: 123.2, axis: "w", flip: true, y: 10.05, width: 4.3, height: 3.35, columns: 3 });
 
-// Elliptical planting bed: centre (u, w), half lengths along u and w.
-function ellipseBed(u: number, w: number, ru: number, rw: number): [number, number][] {
-  return Array.from({ length: 16 }, (_, i): [number, number] => {
-    const a = (2 * Math.PI * i) / 16;
-    return [u + ru * Math.cos(a), w + rw * Math.sin(a)];
+// Paved band of the given width along a (u, w) polyline, as one closed ring.
+function ribbon(points: [number, number][], width: number): [number, number][] {
+  const side = (sign: number): [number, number][] => points.map(([u, w], i): [number, number] => {
+    const [u0, w0] = points[Math.max(0, i - 1)]!, [u1, w1] = points[Math.min(points.length - 1, i + 1)]!;
+    const len = Math.hypot(u1 - u0, w1 - w0);
+    return [u - sign * (w1 - w0) / len * width / 2, w + sign * (u1 - u0) / len * width / 2];
   });
+  return [...side(1), ...side(-1).reverse()];
 }
+// North walk, 5 m wide from the apron at the door, bending 6 m east over its last 10 m (validator round 3, IMG_0901).
+const NORTH_WALK: [number, number][] = [[-145, 143.5], [-143, 143.5], [-140.5, 144.2], [-138, 145.6], [-135.5, 147.5], [-133, 149.5],
+  [-133, 154.5], [-135.5, 152.5], [-138, 150.6], [-140.5, 149.2], [-143, 148.5], [-145, 148.5]];
 
 // Small triangular vents on the east slope of the slate hip (earth-topdown, h180, h315), stepped boxes in a pale grey
 // to read as about 1.6 m triangles. The slope surface height at w comes from the lidar eave 17.1 and rise 3.1.
@@ -210,12 +285,37 @@ const hipVents: Slab[] = [-181, -160.2].flatMap((u): Slab[] => {
     ({ u: [u - half!, u + half!], w: [w - 0.5, w + 0.6], y0: roof + lift!, h: h!, tone: "patio" }));
 });
 
+// Masonry parapet gables on both pavilions of the historic block (IMG_0901, img0897, earth2 corner-ne, corner-nw,
+// face-east-1): the end wall rises above the slate with corner kneelers, stone-coped rakes and a short flat apex. Kneelers
+// sit a little proud of the side walls to close the roof overhang. The exposed east gable of the north pavilion is centred
+// on the face clear of the curtain wall. Heights are estimates: coping about 0.9 m over the lidar ridge.
+const parapetGables: ParapetGable[] = [
+  { u: NP_EAST_C, w: 141, axis: "w", width: 9.3, eave: 17.6, rise: 2.6, above: 0.9, apex: 1.6, kneeler: [1.0, 1.5], foot: 2.15 }, // face carries the arch from 15.45 m
+  { u: -146.8, w: 119.6, axis: "w", flip: true, width: 12.2, eave: 17.6, rise: 2.6, above: 0.9, apex: 1.6, kneeler: [1.0, 1.1] },
+  { u: -195.2, w: 142.6, axis: "w", width: 10.2, eave: 18.2, rise: 2.2, above: 0.9, apex: 1.6, kneeler: [1.0, 1.1] },
+  { u: -195.2, w: 120.5, axis: "w", flip: true, width: 10.2, eave: 18.2, rise: 2.2, above: 0.9, apex: 1.6, kneeler: [1.0, 1.1] },
+];
+// Large pointed stone arch outlining the top windows on each exposed gable face (IMG_0901 east, corner-nw west). The hood
+// sits on the parapet plane; below it limestone legs run down beside the top windows to about their mid height.
+const GABLE_OUT = 0.14; // matches CONFIG.massing.parapetGable.out
+const hoods: ArchHood[] = [
+  { u: NP_EAST_C, w: 141 + GABLE_OUT, axis: "w", y: 15.55, width: 5.2, height: 3.6, rise: 3.3, frame: 0.42, pointed: true, panel: "garlandGableBrick" },
+  { u: -146.95, w: 119.6 - GABLE_OUT, axis: "w", flip: true, y: 15.6, width: 5.0, height: 3.6, rise: 3.2, frame: 0.42, pointed: true, panel: "garlandGableBrick" },
+  { u: -195.15, w: 120.5 - GABLE_OUT, axis: "w", flip: true, y: 15.6, width: 5.0, height: 3.8, rise: 3.2, frame: 0.42, pointed: true, panel: "garlandGableBrick" },
+];
+for (const side of [-1, 1]) {
+  const u = NP_EAST_C + side * 2.39;
+  additionDetails.push({ u: [u - 0.21, u + 0.21], w: [141, 141 + GABLE_OUT + 0.12], y0: 14.2, h: 1.4, tone: "limestone" });
+}
+
 export const GARLAND: Massing = {
   grid: 6.6,
   baseH: 4, // estimate: limestone ground floor, about 4 m in hustler-exterior-angled
   baseTone: "stone",
   baseWarm: true, // cream limestone ground storey in img0897, not grey
   featureWindows: windows,
+  parapetGables,
+  hoods,
   volumes: [
     // Main block with hipped roof between the two gabled end pavilions (lidar eave 17.1, rise 3.1).
     { u: [-190.4, -152.6], w: [124.8, 141], eave: 17.1, roof: "hip", ridge: 3.1, ridgeAlong: "u", facade: "brick_wilson", bands: [4.2] },
@@ -229,14 +329,18 @@ export const GARLAND: Massing = {
     // Glazed joints: south face west of the pavilion (set back 0.6 m) and the east face strip between pavilion and red wing.
     flat([SOUTH + 0.6, RED_S], [141, JOINT_W], RED_TOP - 0.2, { solidWall: "garlandGlass", roofColor: "membrane" }),
     flat([PAVILION_N, RED_S], [JOINT_W, EAST - 0.3], RED_TOP - 0.2, { solidWall: "garlandGlass", roofColor: "membrane" }),
-    // Red wing: dark glazed ground floor, red fiber-cement panels above to the parapet, flat white membrane roof.
-    flat([RED_S, NORTH], [141, EAST], GROUND, { solidWall: "garlandGlass" }),
-    flat([RED_S, NORTH], [141, EAST], RED_TOP, { y0: GROUND, solidWall: "garlandPanel", roofColor: "membrane" }),
+    // Red wing: dark glazed ground floor set back under coral fiber-cement panels to the parapet, flat white membrane roof.
+    flat([RED_S, RED_N], [141, EAST - GROUND_RECESS], GROUND, { solidWall: "garlandCurtain" }),
+    flat([RED_S, RED_N], [141, EAST], RED_TOP, { y0: GROUND, solidWall: "garlandCoral", roofColor: "membrane" }),
+    // Glazed north end: curtain wall over the full north face, wrapping the north-east corner in narrow facets.
+    { u: [RED_N, NORTH], w: [141, EAST], outline: GLASS_OUTLINE, eave: GLASS_TOP, roof: "flat", solidWall: "garlandCurtain", roofColor: "membrane" },
     // White and grey panel top storey, flat roof, flush with the glazed north end (h180, img0897).
     flat(WHITE_U, WHITE_W, WHITE_TOP, { y0: RED_TOP, solidWall: "white", roofColor: "membrane" }),
     // North end: the white storey widens west, then the screened mechanical box steps down to the slate (h180, topdown).
     flat(WHITE_NORTH, [WHITE_NORTH_W0, WHITE_W[0]], WHITE_TOP, { y0: RED_TOP, solidWall: "white", roofColor: "membrane" }),
     flat(WHITE_NORTH, [141.5, WHITE_NORTH_W0], MECH_TOP, { y0: RED_TOP, solidWall: "white", roofColor: "membrane" }),
+    // Grey metal panel band over the glass, level across the whole north face in front of the mechanical box.
+    flat([NORTH - 1.2, NORTH], [141.5, WHITE_W[1]], WHITE_TOP, { y0: GLASS_TOP, solidWall: "garlandMetal", roofColor: "membrane" }),
   ],
   passages: [{
     // The wooden doors sit against the main wall behind a projecting pointed stone vestibule.
@@ -257,6 +361,8 @@ export const GARLAND: Massing = {
     ...additionDetails,
     ...hipVents,
     // 0.3 m stone curb between the east planting strip and the walk.
+    // Low concrete terrace walls stepping the east strip near the south end (earth2 corner-ne), estimates.
+    ...[-184.6, -180.8, -177].map((u): Slab => ({ u: [u - 0.15, u + 0.15], w: [160, 162], h: 0.45, tone: "patio" })),
     { u: [-196, -150], w: [162, 162.3], h: 0.3, tone: "stone" },
     { u: [-175.08, -167.92], w: [123.1, 124.9], y0: 18.2, h: 0.18, tone: "limestone" },
     { u: [-174.8, -168], w: [120.2, 122], y0: 4.55, h: 0.3, tone: "limestone", foundation: true, facadeGrade: true },
@@ -276,12 +382,19 @@ export const GARLAND: Massing = {
     // Two planted beds, about 6 x 2 m, on the plaza's south edge (earth-oblique-h0).
     { points: [[-204, 143], [-202, 143], [-202, 149], [-204, 149]], tone: "mulch" },
     { points: [[-204, 153], [-202, 153], [-202, 159], [-204, 159]], tone: "mulch" },
-    // Paver walk to the glazed north end between mulch beds (web img0897), extent estimated.
-    { points: [[-150, 147], [-133, 147], [-133, 153], [-150, 153]], tone: "cobble2" },
-    // Two elliptical mulch beds about 8 x 3 m flanking the walk (img0897).
-    { points: ellipseBed(-144.5, 145.1, 4, 1.5), tone: "mulch" },
-    { points: ellipseBed(-144.5, 154.9, 4, 1.5), tone: "mulch" },
+    // North approach (web IMG_0901, img0897; positions estimated). A paver apron runs along the curtain wall, its outer
+    // 2 m a railed ramp from the red wing corner to the door by the pavilion. The walk leaves the apron at the door and bends
+    // about 6 m east over its last 10 m; a curved paver walk sweeps in from the east path past the corner.
+    { points: [[-150, 141.2], [-145, 141.2], [-145, 160], [-150, 160]], tone: "cobble2" },
+    { points: NORTH_WALK, tone: "cobble2" },
+    { points: ribbon([[-150, 164.15], [-146.5, 163.6], [-142.5, 161.8], [-139.3, 158.6], [-136.6, 155]], 3.7), tone: "cobble2" },
+    // Dense pine-straw beds: one wrapping the pavilion's north-east corner, a strip along its north face, and a broad bed
+    // between the walk and the red wing corner. The east part of that bed is left clear for the boulder garden.
+    { points: [[-144.8, 141.3], [-140.8, 141.3], [-140.8, 137], [-138, 135.5], [-134.5, 138], [-133.2, 148.6], [-138, 145.9], [-143, 143.2], [-144.8, 143.2]], tone: "mulch" },
+    { points: [[-140.8, 125.5], [-139.2, 125.5], [-139.2, 136.2], [-140.8, 137]], tone: "mulch" },
+    { points: [[-144.8, 150.5], [-144.8, 159.4], [-142.4, 160.4], [-139.9, 158.4], [-137.8, 154.9], [-138, 152.2], [-143, 149.6]], tone: "mulch" },
   ],
-  // Black handrails along the east walk and both sides of the north approach (img0897).
-  groundRails: [[[-194, 167.5], [-152, 167.5]], [[-149, 147.25], [-139.5, 147.25]], [[-149, 152.75], [-139.5, 152.75]]],
+  // Black steel handrails: the east walk, both sides of the ramp along the curtain wall, and the walk's first 5 m by the door.
+  groundRails: [[[-194, 167.5], [-152, 167.5]], [[-147.2, 147], [-147.2, 158.2]], [[-145.2, 148.6], [-145.2, 158.6]],
+    [[-145, 143.75], [-140, 143.75]], [[-145, 148.25], [-140, 148.25]]],
 };

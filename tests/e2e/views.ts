@@ -105,7 +105,12 @@ function garlandViews(): View[] {
     { name: "fit-garland-bird-overhead", pos: ((p) => [p[0], 150, p[2] - 1.5] as [number, number, number])(at(cu, cw, 0)), target: at(cu, cw, 0) },
     ...garlandEarthViews(),
     // Close look at the south brick pavilion and its glazed joint, 30 m out at 3 m.
-    { name: "fit-garland-south-close", pos: at(-226, 151, 3), target: at(-196, 151, 10), hour: 14 }];
+    { name: "fit-garland-south-close", pos: at(-226, 151, 3), target: at(-196, 151, 10), hour: 14 },
+    // Matches web IMG_0901: eye height north-east of the north end, looking south-west at the glazed corner with the red
+    // wing receding on the left and the historic north pavilion's gable on the right.
+    { name: "fit-garland-photo-0901", pos: at(-129, 164.6, 1.7), target: at(-155, 150, 11), hour: 10 },
+    // Matches web img0897: north of the north end looking south at the glass behind the pavilion.
+    { name: "fit-garland-photo-0897", pos: at(-118, 136, 1.7), target: at(-150, 146, 9), hour: 10 }];
 }
 
 // Matches for the Google Earth obliques in the private reference folder (earth-oblique-h<heading>, range 110 m, tilt 68):
