@@ -230,10 +230,10 @@ export const CONFIG = {
     faceJitter: 0.18, baseDark: 0.7, bandDark: 0.12, karstCrevice: -0.35, karstCreviceDark: 0.78,
     lichen: 0.12, lichenTint: [0.92, 1.0, 0.86] as const,
     // Planar broken faces per kind, each plane cutMin..cutMax from the centre; karst pillars sway sideways up their height.
-    cuts: { granite: 5, karst: 0, dark: 2, sandstone: 4, limestone: 4, slab: 3 } as const, cutMin: 0.62, cutMax: 0.92, karstSway: 0.1,
+    cuts: { granite: 5, karst: 0, dark: 2, sandstone: 3, limestone: 2, slab: 3 } as const, cutMin: 0.62, cutMax: 0.92, karstSway: 0.1,
     colors: {
-      granite: [0.66, 0.66, 0.64] as const, karst: [0.7, 0.64, 0.53] as const, dark: [0.3, 0.29, 0.27] as const,
-      sandstone: [0.7, 0.58, 0.44] as const, limestone: [0.78, 0.75, 0.67] as const, slab: [0.74, 0.72, 0.66] as const,
+      granite: [0.66, 0.66, 0.64] as const, karst: [0.78, 0.69, 0.54] as const, dark: [0.3, 0.29, 0.27] as const,
+      sandstone: [0.7, 0.58, 0.44] as const, limestone: [0.85, 0.82, 0.75] as const, slab: [0.74, 0.72, 0.66] as const,
     },
   },
   // Grass tufts (opt-in Massing.tufts, src/world/grassTufts.ts): blades per clump, shortest blade as a fraction of the

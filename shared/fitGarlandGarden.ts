@@ -17,7 +17,7 @@ const stone = (u: number, w: number, size: [number, number, number], kind: Bould
   y === undefined ? { u, w, size, kind, seed, turn } : { u, w, size, kind, seed, turn, y };
 
 export const GARLAND_GARDEN_PAVEMENTS: Pavement[] = [
-  { points: [[S, 160], [N, 160], [N, BED_W[0]], [S, BED_W[0]]], tone: "patio" }, // wall-foot gravel strip
+  { points: [[S, 159.5], [N, 159.5], [N, BED_W[0]], [S, BED_W[0]]], tone: "patio" }, // wall-foot gravel strip, under the oversailing panels to the recessed glass
   { points: [[S, BED_W[0]], [N, BED_W[0]], [N, BED_W[1]], [S, BED_W[1]]], tone: "mulch" },
   { points: [[S, WALK_W[0]], [N, WALK_W[0]], [N, WALK_W[1]], [S, WALK_W[1]]], tone: "flagstone" }, // grey-brown pavers
   // Small pine-straw bed at the corner between the curtain wall apron and the curved walk, holding the pillar.
@@ -63,10 +63,10 @@ export const GARLAND_GARDEN_BOULDERS: Boulder[] = [
   stone(-154.3, 162.5, [0.5, 0.35, 0.45], "limestone", 23, -20),
   // East rain garden, north of the dams: pale rounded stones scattered along the bed.
   ...([
-    [-174.6, 161.8, 1.8, 0.35, 1.1, "slab"], [-172.2, 162.4, 0.7, 0.45, 0.6, "limestone"], [-170.1, 161.2, 0.9, 0.55, 0.75, "granite"],
-    [-167.4, 162.5, 0.5, 0.32, 0.45, "limestone"], [-165.8, 161.6, 1.0, 0.6, 0.8, "sandstone"], [-163.1, 162.3, 0.6, 0.4, 0.5, "granite"],
-    [-161.2, 161.3, 0.75, 0.42, 0.65, "limestone"], [-159.4, 162.5, 0.45, 0.3, 0.4, "sandstone"], [-160.1, 162.0, 0.4, 0.25, 0.35, "granite"],
-    [-168.6, 161.0, 0.4, 0.25, 0.35, "limestone"], [-176.0, 162.6, 0.55, 0.3, 0.45, "granite"], [-158.6, 161.1, 0.6, 0.38, 0.5, "limestone"],
+    [-174.6, 161.8, 1.8, 0.35, 1.1, "slab"], [-172.2, 162.4, 0.7, 0.45, 0.6, "limestone"], [-170.1, 161.2, 0.9, 0.55, 0.75, "limestone"],
+    [-167.4, 162.5, 0.5, 0.32, 0.45, "limestone"], [-165.8, 161.6, 1.0, 0.6, 0.8, "sandstone"], [-163.1, 162.3, 0.6, 0.4, 0.5, "limestone"],
+    [-161.2, 161.3, 0.75, 0.42, 0.65, "limestone"], [-159.4, 162.5, 0.45, 0.3, 0.4, "sandstone"], [-160.1, 162.0, 0.4, 0.25, 0.35, "limestone"],
+    [-168.6, 161.0, 0.4, 0.25, 0.35, "limestone"], [-176.0, 162.6, 0.55, 0.3, 0.45, "limestone"], [-158.6, 161.1, 0.6, 0.38, 0.5, "limestone"],
   ] as const).map(([u, w, a, h, d, kind], i) => stone(u, w, [a, h, d], kind, 31 + i, (i * 47) % 180 - 90)),
   // River cobbles in each check-dam cell and a flat splash stone below each weir.
   ...DAMS.flatMap(([u], j): Boulder[] => [
