@@ -106,6 +106,10 @@ function lawSchoolViews(): View[] {
     { name: "fit-law-school-north", pos: at(225, 70, 1.8), target: at(205, 100, 6) }, // 13-sv-north
     { name: "fit-law-school-owen-walk", pos: at(203, 197, 1.8), target: at(182, 182, 4) }, // 10-sv-owen-side framing: Owen flights, planter, lamps
     // Close-ups of the new textures, 7 m out at 1.8 m (the tower one from the drive, the notch is narrower).
+    { name: "fit-law-school-circle", pos: at(204, 202, 12), target: at(186, 186, 0) }, // forecourt between Owen and the Law School, from above
+    { name: "fit-law-school-circle-low", pos: at(196, 196, 4), target: at(180, 184, 1) },
+    { name: "fit-law-school-door-east", pos: at(242, 146.6, 2.5), target: at(212.55, 146.6, 3) }, // user entrance photos 1 to 3
+    { name: "fit-law-school-door-west", pos: at(126, 143.7, 1.8), target: at(141.8, 143.7, 5) }, // user entrance photos 4 to 6
     { name: "fit-law-school-door-bays", pos: at(206, 187.4, 1.8), target: at(206, 180.35, 5) },
     { name: "fit-law-school-door-tall", pos: at(152, 187.4, 1.8), target: at(152, 180.35, 5) },
     { name: "fit-law-school-door-north", pos: at(166.5, 75.9, 1.8), target: at(166.5, 82.9, 6) },

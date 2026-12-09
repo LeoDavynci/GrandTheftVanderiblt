@@ -135,3 +135,14 @@ export function clipPolygonToChunk(ring: Pt[], cx: number, cz: number, S: number
   }
   return p.length >= 3 ? p : [];
 }
+
+/** Splits long segments so a ribbon draped on the terrain follows its bumps instead of cutting a straight chord through them. */
+export function densify(points: readonly Pt[], maxLen: number): Pt[] {
+  const out: Pt[] = [];
+  for (let i = 0; i + 1 < points.length; i++) {
+    const [ax, az] = points[i]!, [bx, bz] = points[i + 1]!, n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / maxLen));
+    for (let k = 0; k < n; k++) out.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
+  }
+  if (points.length) out.push(points[points.length - 1]!);
+  return out;
+}
