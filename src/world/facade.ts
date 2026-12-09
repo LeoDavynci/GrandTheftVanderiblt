@@ -18,9 +18,10 @@ const VARIETY = {
   var_storefront: ["stone", "shopfront"],
 } as const;
 export type WallKind = keyof typeof VARIETY | "brick_alumni_lawn_plain" | "brick_alumni_lawn" | "brick_student_center" | "brick_wilson" | "brick_wilson_windows" | "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_alumni_wing" | "brick_alumni_core" | "brick_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone" | "brick_stevenson" | "brick_stevenson_math" | "brick_stevenson_chem" | "concrete_stevenson_chem" | "brick_stevenson_top" | "concrete_stevenson_ground" | "concrete_mrb" | "stone_stevenson_stair" | "brick_paint_pink" | "siding_grey" | "siding_tan" | "siding_tan_black" | "siding_tan_grid" | "siding_tan_band" | "siding_red" | "stucco_salmon" | "greek_west_stone" | "greek_west_buff"
-  | "greek_vandy_paint" | "brick_kirkland" | "brick_kirkland_top" | "stone_kirkland" | "brick_kirkland_plain" | "stone_kirkland_plain";
+  | "greek_vandy_paint" | "brick_owen" | "brick_owen_slit" | "brick_owen_top" | "brick_owen_ribbon" | "brick_owen_hall" | "stone_owen" | "glass_owen" | "glass_owen_white" | "brick_owen_plain" | "stone_owen_plain" | "glass_owen_plain" | "brick_kirkland" | "brick_kirkland_top" | "stone_kirkland" | "brick_kirkland_plain" | "stone_kirkland_plain"
+  | "stone_law" | "stone_law_north" | "brick_law" | "brick_law_plain" | "brick_law_tower" | "stone_law_base";
 export type TrimKind = "white" | "stone" | "glass";
-export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront";
+export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 export function masonryTexture(wall: WallKind) {
@@ -51,6 +52,22 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "greek_west_buff") return { wall, trim: "stone", style: "tall" }; // opt-in: Greek row west, buff brick with tall narrow dark windows
   if (wall === "stucco_salmon") return { wall, trim: "glass", style: "wide" }; // opt-in: West End strip salmon stucco, wide dark windows
   if (wall === "greek_vandy_paint") return { wall, trim: "white", style: "punched" }; // opt-in: greek-vandy light painted walls (KA, KD)
+  // opt-in: Owen Management Hall, one-storey-tall tiles stacked in three volumes: larger dark windows low, narrow slits, a top ribbon
+  if (wall === "brick_owen") return { wall, trim: "glass", style: "owenLow" };
+  if (wall === "brick_owen_slit") return { wall, trim: "glass", style: "owenSlit" };
+  if (wall === "brick_owen_top") return { wall, trim: "glass", style: "owenRibbon" };
+  if (wall === "brick_owen_ribbon") return { wall, trim: "glass", style: "wide" }; // opt-in: Owen court arc, near-continuous ribbon windows
+  if (wall === "brick_owen_hall") return { wall, trim: "stone", style: "arch" }; // opt-in: Owen Victorian hall, round-arched windows
+  if (wall === "stone_owen") return { wall, trim: "glass", style: "owenTall" }; // opt-in: Owen 21st Ave wing, tall glazed bays between buff stone piers
+  if (wall === "glass_owen") return { wall, trim: "glass", style: "curtain" }; // opt-in: Owen curtain walls, wall-to-wall glass on a mullion grid
+  if (wall === "glass_owen_white") return { wall, trim: "white", style: "owenGrid" }; // opt-in: Owen court glass, turret, stair bay and links: one pane per bay, white mullions, three rows a storey
+  if (wall === "brick_owen_plain" || wall === "stone_owen_plain" || wall === "glass_owen_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Owen blank bays
+  // opt-in: Law School zones (data/reference/law-school)
+  if (wall === "stone_law") return { wall, trim: "white", style: "lawBay" }; // pale stone, two-storey glazed bays with grey spandrel panels (Owen side, east wall)
+  if (wall === "stone_law_north") return { wall, trim: "glass", style: "lawGrid" }; // pale stone north strip, tall grid windows
+  if (wall === "brick_law") return { wall, trim: "white", style: "lawTall" }; // red brick, tall triple windows with grey lower panels
+  if (wall === "brick_law_tower") return { wall, trim: "stone", style: "lawTower" }; // north tower, single windows with stone sill and head
+  if (wall === "brick_law_plain" || wall === "stone_law_base") return { wall, trim: "stone", style: "none" }; // blank brick bands, rough stone tower base
   if (wall === "concrete_mrb") return { wall, trim: "stone", style: "pair" }; // opt-in: MRB III, pale panels with rows of small paired windows
   if (wall === "brick_kirkland_plain" || wall === "stone_kirkland_plain") return { wall, trim: "white", style: "none" }; // opt-in: Kirkland piers, tower and blank bays, no windows
   if (wall === "stone_kirkland") return { wall, trim: "white", style: "arch" }; // opt-in: Kirkland Hall rough grey stone ground storey
@@ -166,8 +183,8 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
   // Simple flat wall: one color, faint horizontal courses, no per-brick noise. The window cell tiles cleanly.
   ctx.fillStyle = css(pal.base);
   ctx.fillRect(0, 0, size, size);
-  if (k.wall === "stone_kirkland" || k.wall === "stone_kirkland_plain") { // rough stone: big blocks of uneven shade between pale mortar
-    const s = F.kirklandStone, course = cell / s.courses, block = cell / s.blocks;
+  if (k.wall === "stone_kirkland" || k.wall === "stone_kirkland_plain" || k.wall === "stone_owen" || k.wall === "stone_owen_plain" || k.wall === "stone_law_base") { // rough stone: big blocks of uneven shade between pale mortar
+    const s = k.wall === "stone_law_base" ? F.lawStone : F.kirklandStone, course = cell / s.courses, block = cell / s.blocks;
     ctx.fillStyle = css(pal.line);
     ctx.fillRect(0, 0, size, size);
     for (let row = 0; row < F.tileBays * s.courses; row++) for (let col = 0; col <= F.tileBays * s.blocks; col++) {
@@ -258,7 +275,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     } else if (k.style === "tri") { ctx.fillStyle = css(FS.triTrim); ctx.fillRect(ox + wx - fr * 0.6, oy + wy - fr * 0.6, ww + fr * 1.2, wh + fr * 1.2); // thin buff frame
     } else { const sr = k.style === "rect" || k.style === "quad" || k.style === "rect3" ? fr * 2 : fr; ctx.fillRect(ox + wx - sr, oy + wy - sr, ww + sr * 2, wh + sr * 2); } // rect: wider cream surround
     const g = ctx.createLinearGradient(0, oy + wy, 0, oy + wy + wh);
-    const gl = k.style === "casement" || k.style === "kirkPair" || k.style === "kirkTop" || k.wall === "brick_wilson_windows" || k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" || k.wall === "brick_stevenson" || k.wall === "brick_stevenson_math" || k.wall === "brick_stevenson_chem" || k.wall === "concrete_stevenson_chem" || k.wall === "brick_stevenson_top" || k.wall === "concrete_stevenson_ground" || k.wall === "stone_stevenson_stair" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
+    const gl = k.style === "lawBay" || k.style === "lawGrid" ? F.palette.glassLaw : k.style === "curtain" || k.style === "owenTall" || k.style === "owenGrid" ? F.palette.glassOwen : k.style === "casement" || k.style === "kirkPair" || k.style === "kirkTop" || k.wall === "brick_wilson_windows" || k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" || k.wall === "brick_stevenson" || k.wall === "brick_stevenson_math" || k.wall === "brick_stevenson_chem" || k.wall === "concrete_stevenson_chem" || k.wall === "brick_stevenson_top" || k.wall === "concrete_stevenson_ground" || k.wall === "stone_stevenson_stair" || k.style === "lawTall" || k.style === "lawTower" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
     g.addColorStop(0, css(gl, F.flat ? 0.9 : 1.1));
     g.addColorStop(1, css(gl, F.flat ? 0.9 : 0.75));
     ctx.fillStyle = g;
@@ -267,7 +284,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     ctx.save();
     winPath(ctx, k.style, ox + wx, oy + wy, ww, wh);
     ctx.clip();
-    if (F.flat && k.style !== "wilson" && k.style !== "casement") { // storybook glass: a darker top band and one light diagonal glint, no gradient
+    if (F.flat && k.style !== "wilson" && k.style !== "casement" && k.style !== "lawBay" && k.style !== "lawTall") { // storybook glass: a darker top band and one light diagonal glint, no gradient
       ctx.fillStyle = "rgba(0,10,30,0.28)"; ctx.fillRect(ox + wx, oy + wy, ww, wh * 0.3);
       ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.beginPath(); ctx.moveTo(ox + wx + ww * 0.15, oy + wy + wh); ctx.lineTo(ox + wx + ww * 0.55, oy + wy + wh); ctx.lineTo(ox + wx + ww * 0.95, oy + wy + wh * 0.3); ctx.lineTo(ox + wx + ww * 0.55, oy + wy + wh * 0.3); ctx.closePath(); ctx.fill();
     }
@@ -312,6 +329,33 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     } else if (k.style === "triple") { // Featheringill: three panes divided by thin stone mullions, drawn even in flat mode
       const mw = Math.max(2, cell * FS.tripleMullion / F.bayWidth);
       for (let m = 1; m < 3; m++) ctx.fillRect(ox + wx + (ww * m) / 3 - mw / 2, oy + wy, mw, wh);
+    } else if (k.style === "lawBay") { // Law School: grey spandrel bands with panel courses, then the pane grid, drawn even in flat mode
+      const L = FS.lawBay, bar = Math.max(2, fr * 0.55);
+      for (const [a, b] of L.panels) {
+        ctx.fillStyle = css(L.panel); ctx.fillRect(ox + wx, oy + wy + wh * a, ww, wh * (b - a));
+        ctx.fillStyle = css(L.panelLine);
+        for (let c = 1; c < L.panelCourses; c++) ctx.fillRect(ox + wx, oy + wy + wh * (a + (b - a) * c / L.panelCourses) - bar / 4, ww, bar / 2);
+      }
+      ctx.fillStyle = css(trim);
+      for (let m = 1; m < L.cols; m++) ctx.fillRect(ox + wx + (ww * m) / L.cols - bar / 2, oy + wy, bar, wh);
+      for (const f of [...L.transoms, ...L.panels.flat()]) ctx.fillRect(ox + wx, oy + wy + wh * f - bar / 2, ww, bar);
+    } else if (k.style === "lawTall") { // Law School: grey panels below the transom, three lights, drawn even in flat mode
+      const L = FS.lawTall, bar = Math.max(2, fr * 0.6);
+      ctx.fillStyle = css(L.panel); ctx.fillRect(ox + wx, oy + wy + wh * L.transom, ww, wh * (1 - L.transom));
+      ctx.fillStyle = css(trim);
+      for (let m = 1; m < L.lights; m++) ctx.fillRect(ox + wx + (ww * m) / L.lights - bar / 2, oy + wy, bar, wh);
+      ctx.fillRect(ox + wx, oy + wy + wh * L.transom - bar / 2, ww, bar);
+    } else if (k.style === "lawGrid") { // Law School north strip: pane grid, drawn even in flat mode
+      const L = FS.lawGrid, bar = Math.max(2, fr * 0.5);
+      for (let m = 1; m < L.cols; m++) ctx.fillRect(ox + wx + (ww * m) / L.cols - bar / 2, oy + wy, bar, wh);
+      for (let m = 1; m < L.rows; m++) ctx.fillRect(ox + wx, oy + wy + (wh * m) / L.rows - bar / 2, ww, bar);
+    } else if (k.style === "owenGrid") { // Owen white grid: transoms at a third and two thirds of the storey, drawn even in flat mode
+      const bar = Math.max(3, fr * 1.1);
+      for (const f of [1 / 3, 2 / 3]) ctx.fillRect(ox + wx, oy + wy + wh * f - bar / 2, ww, bar);
+    } else if (k.style === "owenTall" || k.style === "curtain") { // Owen: two lights per bay and a transom per storey, drawn even in flat mode
+      const bar = Math.max(2, fr * 0.6), rows = k.style === "owenTall" ? FS.owenTallRows : 2;
+      ctx.fillRect(ox + wx + ww / 2 - bar / 2, oy + wy, bar, wh);
+      for (let m = 1; m < rows; m++) ctx.fillRect(ox + wx, oy + wy + (wh * m) / rows - bar / 2, ww, bar);
     } else if (k.style === "frame" || k.style === "frameTall") { // Stevenson: the band reads as a row of windows, drawn even in flat mode
       const mw = Math.max(2, cell * FS.frame.mullion);
       for (let m = 1; m < FS.frame.lights; m++) ctx.fillRect(ox + wx + (ww * m) / FS.frame.lights - mw / 2, oy + wy, mw, wh);
@@ -328,9 +372,9 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       if (k.style === "gothic") { ctx.fillRect(ox + wx + ww / 4 - 1, oy + wy + wh * 0.1, 2, wh * 0.3); ctx.fillRect(ox + wx + (ww * 3) / 4 - 1, oy + wy + wh * 0.1, 2, wh * 0.3); } // tracery lights
     }
     ctx.restore();
-    if (k.style === "tri" || (F.flat && k.style !== "sash" && k.style !== "triple")) return; // tri: no sill or lintel strips
+    if (k.style === "tri" || (F.flat && k.style !== "sash" && k.style !== "triple" && k.style !== "lawTower")) return; // tri: no sill or lintel strips
     if (k.style !== "ribbon") ctx.fillRect(ox + wx - fr * 1.6, oy + wy + wh + fr, ww + fr * 3.2, fr * 1.4); // sill
-    if (k.style === "punched" || k.style === "house" || k.style === "rect" || k.style === "sash" || k.style === "triple") ctx.fillRect(ox + wx - fr * 1.6, oy + wy - fr * 2.4, ww + fr * 3.2, fr * 1.4); // lintel
+    if (k.style === "punched" || k.style === "house" || k.style === "rect" || k.style === "sash" || k.style === "triple" || k.style === "lawTower") ctx.fillRect(ox + wx - fr * 1.6, oy + wy - fr * 2.4, ww + fr * 3.2, fr * 1.4); // lintel
   });
 }
 

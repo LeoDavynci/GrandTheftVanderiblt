@@ -31,13 +31,16 @@ export function volumeRing(grid: number, v: Volume): Pt[] {
   const corners = v.outline ?? (c > 0
     ? [[u0 + c, w0], [u1 - c, w0], [u1, w0 + c], [u1, w1 - c], [u1 - c, w1], [u0 + c, w1], [u0, w1 - c], [u0, w0 + c]] as Pt[]
     : [[u0, w0], [u1, w0], [u1, w1], [u0, w1]] as Pt[]);
-  return corners.map(([u, w]) => gridPoint(grid, u, w));
+  const uc = (u0 + u1) / 2, wc = (w0 + w1) / 2, [cx, cz] = gridPoint(grid, uc, wc);
+  return v.turn && !v.outline
+    ? corners.map(([u, w]) => { const [x, z] = gridPoint(grid + v.turn!, u - uc, w - wc); return [cx + x, cz + z] as Pt; })
+    : corners.map(([u, w]) => gridPoint(grid, u, w));
 }
 
 export function volumePlan(grid: number, v: Volume): GablePlan {
-  const alongU = v.ridgeAlong === "u";
+  const alongU = v.ridgeAlong === "u", g = grid + (v.turn ?? 0);
   const [cx, cz] = gridPoint(grid, (v.u[0] + v.u[1]) / 2, (v.w[0] + v.w[1]) / 2);
-  const [ax, az] = alongU ? gridPoint(grid, 1, 0) : gridPoint(grid, 0, 1);
+  const [ax, az] = alongU ? gridPoint(g, 1, 0) : gridPoint(g, 0, 1);
   const du = (v.u[1] - v.u[0]) / 2, dw = (v.w[1] - v.w[0]) / 2;
   return { cx, cz, ax, az, half: alongU ? du : dw, halfAcross: alongU ? dw : du, rectangularity: 1 };
 }
@@ -626,7 +629,8 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   const slabs = [...(mass.slabs ?? [])];
   for (const st of stairs) { // front wall faces the stair front, the wall runs across it
     const sgn = st.flip ? -1 : 1, [cx, cz] = gridPoint(mass.grid, st.u, st.w);
-    const [nx, nz] = st.axis === "w" ? gridPoint(mass.grid, 0, sgn) : gridPoint(mass.grid, sgn, 0), [ax, az] = st.axis === "w" ? gridPoint(mass.grid, 1, 0) : gridPoint(mass.grid, 0, 1);
+    const g = mass.grid + (st.turn ?? 0);
+    const [nx, nz] = st.axis === "w" ? gridPoint(g, 0, sgn) : gridPoint(g, sgn, 0), [ax, az] = st.axis === "w" ? gridPoint(g, 1, 0) : gridPoint(g, 0, 1);
     const plan: GablePlan = { cx, cz, ax, az, half: st.width * 2 /* stair width is a quarter of the wall width */, halfAcross: 0, rectangularity: 1, front: [nx, nz] };
     const rise = st.rise ?? K.plinthH;
     const cheek = st.brickCheeks ? { color: M.tones[st.cheekTone ?? "brick"], cap: M.tones.stone, capH: M.capH, over: st.cheekWidth ? M.capOver / 2 : M.capOver,
@@ -645,7 +649,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       }
     }
     if (st === mass.stair && mass.portal) addPortal(roofs, plan, baseY, stairProfile(rise, exactRise).top, K.stone);
-    if (st.trim) {
+    if (st.trim && !st.turn) {
       const trim = stairTrim(st, rise);
       const y0 = st.y0;
       slabs.push(...(y0 === undefined ? trim : trim.map((part) => ({ ...part, y0: y0 + (part.y0 ?? 0) }))));

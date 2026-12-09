@@ -80,15 +80,17 @@ export function buildingWalkSurfaces(data: readonly BuildingJson[], specs: Reado
       const tread = stair.tread ?? S.tread;
       const reach = S.landing + (n - 1) * tread;
       const half = Math.min(S.maxWidth, Math.max(stair.minW ?? S.minWidth, stair.width)) / 2;
-      const alongW = stair.axis === "w", start = alongW ? stair.w : stair.u;
-      const across = alongW ? stair.u : stair.w, sign = stair.flip ? -1 : 1;
+      // A turned flight is laid out in its own frame centred on (u, w).
+      const turned = stair.turn !== undefined, center = turned ? gridPoint(grid, stair.u, stair.w) : undefined;
+      const alongW = stair.axis === "w", start = turned ? 0 : alongW ? stair.w : stair.u;
+      const across = turned ? 0 : alongW ? stair.u : stair.w, sign = stair.flip ? -1 : 1;
       const run: Pt = stair.flip ? [start - reach, start] : [start, start + reach];
       const width: Pt = [across - half, across + half];
-      rect(grid, alongW ? width : run, alongW ? run : width, (u, w) => {
+      rect(grid + (stair.turn ?? 0), alongW ? width : run, alongW ? run : width, (u, w) => {
         const distance = ((alongW ? w : u) - start) * sign;
         const step = Math.min(n - 1, Math.max(0, 1 + Math.floor((distance - S.landing) / tread)));
         return foot + top - step * rise;
-      });
+      }, center);
     }
   }
 

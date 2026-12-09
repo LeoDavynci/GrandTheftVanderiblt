@@ -6,7 +6,7 @@ import type { System } from "../core/game";
 import { CONFIG } from "../core/config";
 import { InstanceSet } from "../props/instanceSet";
 import { writeMatrix } from "../props/instanceLod";
-import { inTreeClearing, plantedTrees } from "../props/treeClearings";
+import { inTreeClearing, plantedBenches, plantedTrees } from "../props/treeClearings";
 import { treeHitsBuilding } from "../props/treeClearance";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
@@ -484,7 +484,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !inTreeClearing(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
       && distanceToPeabodyBridge(t.x, t.z) > CONFIG.peabodyBridge.vegetationClearance
       && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)).concat(plantedTrees()),
-    benches: data.benches.filter((b) => inPlayZone(b.x, b.z)),
+    benches: data.benches.filter((b) => inPlayZone(b.x, b.z)).concat(plantedBenches()),
   };
   const CC = CONFIG.colliders;
   const benchGround = ({ x, z, lift }: TreesJson["benches"][number]): number =>

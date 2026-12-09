@@ -52,6 +52,67 @@ function furmanViews(): View[] {
     { name: "fit-furman-bird-top", pos: [c.x, 120, c.z + 0.5], target: [c.x, 0, c.z] }];
 }
 
+// Owen (way/285022929) in its 96.5 grid: +u east toward 21st Ave, +w south. Ring at 70 m around the court plus Earth-matched obliques.
+function owenViews(): View[] {
+  const at = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(96.5, u, w); return [x, y, z]; };
+  const c = at(270, 82, 9);
+  const ring = ([0, 45, 90, 135, 180, 225, 270, 315] as const).map((b): View => {
+    const r = b === 315 ? 48 : 70, rad = b * Math.PI / 180; // 70 m to the north west is inside the law school
+    return { name: `fit-owen-${["n", "ne", "e", "se", "s", "sw", "w", "nw"][b / 45]}`, pos: [c[0] + r * Math.sin(rad), 2.5, c[2] + r * Math.cos(rad)], target: c };
+  });
+  return [...ring,
+    { name: "fit-owen-bird-top", pos: [c[0], 190, c[2] + 0.5], target: [c[0], 0, c[2]] },
+    { name: "fit-owen-bird-south", pos: [c[0] + 25, 95, c[2] - 120], target: c },
+    { name: "fit-owen-bird-east", pos: [c[0] + 115, 70, c[2] - 10], target: c },
+    { name: "fit-owen-bird-nw", pos: [c[0] - 70, 55, c[2] + 60], target: c },
+    { name: "fit-owen-street-east", pos: at(322, 85, 1.8), target: at(290, 82, 12) },
+    { name: "fit-owen-street-se", pos: at(320, 140, 1.8), target: at(290, 112, 8) },
+    { name: "fit-owen-street-ne", pos: at(315, 30, 1.8), target: at(288, 55, 8) },
+    { name: "fit-owen-court", pos: at(225, 70, 6), target: at(262, 84, 7) },
+    // Court views matched to the user photos: u5 from the path by the glass looking toward the stair bay, u6 from the court mouth looking east
+    // past the stair bay to the glass and turret, u1 from high over the north drive looking south.
+    { name: "fit-owen-court-tour", pos: at(249.8, 92.7, 1.7), target: at(243.1, 75.1, 3) },
+    { name: "fit-owen-court-stairbay", pos: at(237.8, 84.2, 1.6), target: at(258, 78.5, 7) },
+    { name: "fit-owen-court-aerial", pos: at(250, 18, 75), target: at(255, 80, 6) },
+    { name: "fit-owen-court-top", pos: at(252.15, 79.37, 90), target: at(252.15, 79.9, 0) },
+    // Close-ups, 7 m out at 1.8 m: custom doors, the stone pier bays, the brick slots, the hall arches and the terrace steps.
+    { name: "fit-owen-door-south", pos: at(274, 130.9, 1.8), target: at(274, 123.9, 2) }, // heights are above local terrain
+    { name: "fit-owen-door-porch", pos: at(261.3, 46.7, 6.5), target: at(261.3, 53.7, 6.5) },
+    { name: "fit-owen-door-piers", pos: at(311.4, 78, 1.8), target: at(304.4, 78, 6) },
+    { name: "fit-owen-door-slots", pos: at(245, 124, 1.8), target: at(245, 117, 6) },
+    { name: "fit-owen-door-arches", pos: at(238, 52, 1.8), target: at(244, 58, 6) },
+    { name: "fit-owen-terrace", pos: at(311, 128, 1.8), target: at(300, 122, 3) },
+    // u8: from the north turnaround up the stair walk between the north end and the Law School; u7: the south forecourt from high to the south east.
+    { name: "fit-owen-north-walk", pos: at(280.5, 27, 2.5), target: at(252, 46, 4) },
+    { name: "fit-owen-forecourt", pos: at(335, 175, 40), target: at(278, 124, 2) },
+    { name: "fit-owen-top-north", pos: at(262, 35, 70), target: at(262, 34.5, 0) },
+    { name: "fit-owen-top-south", pos: at(275, 140, 70), target: at(275, 139.5, 0) }];
+}
+
+// Law School (relation/7779786) in its 58.6 grid: +u east north east toward 21st Ave, +w south south east toward Owen.
+function lawSchoolViews(): View[] {
+  const at = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(58.6, u, w); return [x, y, z]; };
+  const c = at(178, 131, 8);
+  const ring = ([0, 45, 90, 135, 180, 225, 270, 315] as const).map((b): View => {
+    const r = [62, 72, 62, 70, 72, 72, 62, 72][b / 45]!, rad = b * Math.PI / 180;
+    return { name: `fit-law-school-${["n", "ne", "e", "se", "s", "sw", "w", "nw"][b / 45]}`, pos: [c[0] + r * Math.sin(rad), 2.5, c[2] + r * Math.cos(rad)], target: c };
+  });
+  return [...ring,
+    { name: "fit-law-school-bird-top", pos: [c[0], 190, c[2] + 0.5], target: [c[0], 0, c[2]] },
+    { name: "fit-law-school-bird-nw", pos: at(110, 40, 75), target: c }, // 07-earth-low-h135: from the north west over the tall block
+    { name: "fit-law-school-bird-e", pos: at(285, 140, 85), target: c }, // 05-earth-h270: from over 21st Ave
+    { name: "fit-law-school-owen-side", pos: at(230, 196, 1.8), target: at(195, 176, 6) }, // 10-sv-owen-side
+    { name: "fit-law-school-south-west", pos: at(165, 190, 1.8), target: at(150, 180, 5) }, // 11-sv-south, between the Owen hall and its flights
+    { name: "fit-law-school-north", pos: at(225, 70, 1.8), target: at(205, 100, 6) }, // 13-sv-north
+    { name: "fit-law-school-owen-walk", pos: at(203, 197, 1.8), target: at(182, 182, 4) }, // 10-sv-owen-side framing: Owen flights, planter, lamps
+    // Close-ups of the new textures, 7 m out at 1.8 m (the tower one from the drive, the notch is narrower).
+    { name: "fit-law-school-door-bays", pos: at(206, 187.4, 1.8), target: at(206, 180.35, 5) },
+    { name: "fit-law-school-door-tall", pos: at(152, 187.4, 1.8), target: at(152, 180.35, 5) },
+    { name: "fit-law-school-door-north", pos: at(166.5, 75.9, 1.8), target: at(166.5, 82.9, 6) },
+    { name: "fit-law-school-door-stair", pos: at(207, 99, 1.8), target: at(202, 106, 1) }, // north flight, cheek walls and rails
+    { name: "fit-law-school-door-tower", pos: at(207, 107, 1.8), target: at(196.7, 114.3, 6) }];
+}
+
 function peabodyView(name: string, grid: number, eye: [number, number, number], aim: [number, number, number]): View {
   const point = ([u, w, y]: [number, number, number]): [number, number, number] => {
     const [x, z] = gridPoint(grid, u, w);
@@ -196,6 +257,8 @@ export const VIEWS: View[] = [
   ...stevensonViews(),
   ...featheringillViews(),
   ...furmanViews(),
+  ...owenViews(),
+  ...lawSchoolViews(),
   ...commonsViews(),
   ...buttrickViews(),
   ...garlandViews(),
