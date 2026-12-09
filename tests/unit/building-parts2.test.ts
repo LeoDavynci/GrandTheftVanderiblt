@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { CONFIG } from "../../src/core/config";
 import { emptyMesh, planGable, type Pt } from "../../src/world/buildingGeometry";
 import { addBattlement, addBellTower, addEntranceStair, addGothicTower, addMansard, addPorch } from "../../src/world/buildingParts2";
 
@@ -16,7 +15,7 @@ describe("building parts 2", () => {
     addBattlement(m, rect, 20, c);
     const ys = m.positions.filter((_, k) => k % 3 === 1);
     expect(Math.max(...ys)).toBeCloseTo(20 + 0.9 + 0.75, 5);
-    expect(Math.min(...ys)).toBeCloseTo(20 - CONFIG.landmarkParts2.battlement.band, 5);
+    expect(Math.min(...ys)).toBeCloseTo(20 - 0.5, 5);
     for (let k = 0; k < m.positions.length; k += 3) expect(m.positions[k]!).toBeLessThan(40.5); // nothing far outside the 40 m edge
     expect(colored(m) && valid(m)).toBe(true);
   });

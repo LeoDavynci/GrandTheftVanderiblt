@@ -521,7 +521,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       }
     }
     if (v.parapet) addParapet(roofs, ring, eaveY, K.stone);
-    if (v.battlement) addBattlement(roofs, ring, eaveY, M.tones.white);
+    if (v.battlement) addBattlement(roofs, ring, eaveY, M.tones.limestone);
     if (v.coping) addRoofCoping(roofs, ring, eaveY, earcut);
   }
   if (mass.dome) {
