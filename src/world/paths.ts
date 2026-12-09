@@ -67,6 +67,16 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
       return [];
     case "way/1050096514":
       return [{ ...path, points: [...path.points.slice(0, 7), kissam(108.26, -44.64)] }];
+    // Garland Hall's fitted rain garden walk (shared/fitGarlandGarden.ts) and north apron replace the mapped stroke along the
+    // east face and its diagonal across the north-east bed.
+    case "way/259997583":
+      return path.points.length === 7
+        ? [{ ...path, id: path.id + "#north", points: path.points.slice(0, 3) }, { ...path, id: path.id + "#south", points: path.points.slice(4) }]
+        : [path];
+    // The fitted curved walk past Garland's north-east corner replaces these two short strokes through the rock garden.
+    case "way/259997619":
+    case "way/285022968":
+      return [];
     // End the other fitted approaches at their aprons.
     case "way/1120485749":
       // Carmichael's fitted site supplies the paved greenway up to West End.

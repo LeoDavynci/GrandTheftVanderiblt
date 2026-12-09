@@ -215,3 +215,51 @@ export function addArcWall(m: MeshData, cx: number, cz: number, nx: number, nz: 
     if (cap) addBox(m, mx, g + h - cap.capH, mz, k.thick + 2 * cap.over, cap.capH, len, yaw, cap.cap); // stone cap
   }
 }
+
+type Profile = readonly (readonly [number, number])[];
+
+/** Extrude a star-shaped profile (across, y) between depths d0 and d1 along the outward normal. The hub must see every edge. */
+function addProfilePrism(m: MeshData, at: (a: number, y: number, d: number) => V, n: V, t: V, pts: Profile, hub: readonly [number, number], d0: number, d1: number, color: Rgba): void {
+  let area = 0;
+  for (let i = 0; i < pts.length; i++) { const [a0, y0] = pts[i]!, [a1, y1] = pts[(i + 1) % pts.length]!; area += a0 * y1 - a1 * y0; }
+  const ccw = area > 0 ? 1 : -1;
+  for (const [d, sign] of [[d1, 1], [d0, -1]] as const) {
+    const fn: V = [n[0] * sign, 0, n[2] * sign];
+    const h = vert(m, at(hub[0], hub[1], d), fn, [0, 0], color);
+    for (let i = 0; i < pts.length; i++) {
+      const [a0, y0] = pts[i]!, [a1, y1] = pts[(i + 1) % pts.length]!;
+      if (Math.abs((a0 - hub[0]) * (y1 - hub[1]) - (a1 - hub[0]) * (y0 - hub[1])) < 1e-9) continue;
+      tri(m, h, vert(m, at(a0, y0, d), fn, [0, 0], color), vert(m, at(a1, y1, d), fn, [0, 0], color), fn);
+    }
+  }
+  for (let i = 0; i < pts.length; i++) {
+    const [a0, y0] = pts[i]!, [a1, y1] = pts[(i + 1) % pts.length]!;
+    const len = Math.hypot(a1 - a0, y1 - y0);
+    if (len < 1e-9) continue;
+    const na = ccw * (y1 - y0) / len, ny = -ccw * (a1 - a0) / len;
+    const sn: V = [t[0] * na, ny, t[2] * na];
+    const q = [at(a0, y0, d0), at(a1, y1, d0), at(a1, y1, d1), at(a0, y0, d1)].map((p) => vert(m, p, sn, [0, 0], color));
+    tri(m, q[0]!, q[1]!, q[2]!, sn); tri(m, q[0]!, q[2]!, q[3]!, sn);
+  }
+}
+
+/** Masonry parapet gable (opt-in, Garland Hall): the end wall continues above its pitched roof as a coped parapet with corner
+ * kneelers and a flat apex. (x, z) is the gable centre on the wall face, (nx, nz) its outward normal, heights are world y. */
+export function addParapetGable(m: MeshData, x: number, z: number, nx: number, nz: number, eaveY: number,
+  g: { width: number; rise: number; above: number; apex: number; kneeler: readonly [number, number]; foot?: number }, brick: Rgba, stone: Rgba): void {
+  const P = CONFIG.massing.parapetGable;
+  const n: V = [nx, 0, nz], t: V = [nz, 0, -nx];
+  const at = (a: number, y: number, d: number): V => [x + t[0] * a + nx * d, eaveY + y, z + t[2] * a + nz * d];
+  const h = g.width / 2, [kw, kh] = g.kneeler, top = g.rise + g.above, ap = g.apex / 2, foot = g.foot ?? P.foot;
+  const wall: Profile = [[-h, -foot], [h, -foot], [h, kh], [h - kw, kh], [ap, top], [-ap, top], [-h + kw, kh], [-h, kh]];
+  addProfilePrism(m, at, n, t, wall, [0, -foot], P.out - P.thick, P.out, brick);
+  // Stone coping along the kneeler tops, both rakes and the apex, a little wider than the wall.
+  const crest = wall.slice(2);
+  for (let i = 0; i < crest.length - 1; i++) {
+    const [a0, y0] = crest[i]!, [a1, y1] = crest[i + 1]!;
+    const len = Math.hypot(a1 - a0, y1 - y0), oa = -(y1 - y0) / len * P.coping, oy = (a1 - a0) / len * P.coping;
+    const up = oy < 0 ? -1 : 1; // offset away from the wall body (upward)
+    const strip: Profile = [[a0, y0], [a1, y1], [a1 + oa * up, y1 + oy * up], [a0 + oa * up, y0 + oy * up]];
+    addProfilePrism(m, at, n, t, strip, strip[0]!, P.out - P.thick - P.copingOver, P.out + P.copingOver, stone);
+  }
+}

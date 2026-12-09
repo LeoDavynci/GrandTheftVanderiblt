@@ -124,3 +124,5 @@ One validation round per block, at the user's request. All blocks are below the 
 | greek-vandy | 60 | Tri Delta 66, Theta 57, Kappa Alpha 62, Kappa Delta 56 | window grouping; missing steps and walks |
 | greek-north | 50 | Sigma Chi 49, Chi Omega 42, Alpha Chi Omega 56, Alpha Delta Pi 51 | Chi Omega entry bay and Sigma Chi porch walls too tall |
 | greek-east | 56 | Beta 56, Lambda Chi 51, AEPi 51, Kappa Sigma 64 | missing patios and walls; Kappa Sigma wall reaches the road |
+
+Divinity School (shared/fitDivinity.ts) passed the fit loop at 90/100 in round 3, from Google Earth 3D frames and lidar. It still lacks eye-level photos of the west wing face along the white brick walk, the north entrance and the chapel south door.
