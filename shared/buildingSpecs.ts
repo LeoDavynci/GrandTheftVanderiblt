@@ -60,7 +60,7 @@ export interface Stair { u: number; w: number; width: number; flip?: boolean; ax
 // Canopy thickness gives an overhead cover a sloping underside.
 export interface Ramp { u: [number, number]; w: [number, number]; y: [number, number]; axis?: "u" | "w"; rails?: boolean; tone?: SlabTone; foundation?: true; canopyThickness?: number }
 // Paving follows terrain unless y sets the deck elevation above the building base.
-export type PavementTone = "deck" | "white" | "paving" | "plaza" | "patio" | "cobble2" | "flagstone" | "promenade" | "promenadeBorder" | "terraceBrick" | "redBrick" | "whiteBrick" | "mulch";
+export type PavementTone = "deck" | "white" | "paving" | "plaza" | "patio" | "cobble2" | "flagstone" | "promenade" | "promenadeBorder" | "terraceBrick" | "redBrick" | "whiteBrick" | "mulch" | "divinityLanding"; // divinityLanding: opt-in dark stone landing (Divinity School)
 export type Pavement = { points: [number, number][] } & (
   { y?: number; tone: PavementTone; foundation?: never } |
   { y: number; tone: "lawn" | "patio" | "paving"; foundation: true }

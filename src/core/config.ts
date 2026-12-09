@@ -133,7 +133,7 @@ export const CONFIG = {
       garlandBronze: [0.23, 0.25, 0.26, 1] as const, garlandPane: [0.2, 0.27, 0.32, 1] as const, garlandMetal: [0.8, 0.82, 0.83, 1] as const, garlandGableBrick: [0.57, 0.33, 0.26, 1] as const,
       // opt-in Divinity School: pale green weathered copper (verdigris) roofs and spire, the gable-end brick, the dark of the pierced and
       // louvered openings, and its pale slat tone (read by eye from the Google Earth frames, data/reference/divinity)
-      verdigris: [0.5, 0.72, 0.64, 1] as const, divinityBrick: [0.52, 0.27, 0.23, 1] as const, divinityDark: [0.12, 0.11, 0.11, 1] as const, divinitySlat: [0.6, 0.5, 0.45, 1] as const },
+      verdigris: [0.5, 0.72, 0.64, 1] as const, divinityBrick: [0.52, 0.27, 0.23, 1] as const, divinityLanding: [0.44, 0.43, 0.41, 1] as const, divinityDark: [0.12, 0.11, 0.11, 1] as const, divinitySlat: [0.6, 0.5, 0.45, 1] as const },
     roofGlass: { pane: 1.35, frame: 0.10, lift: 0.04, glazing: [0.43, 0.49, 0.53, 1] as const, frameColor: [0.59, 0.62, 0.62, 1] as const },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18, hipLift: 0.03 }, // hipLift: opt-in standing seams on hip roofs (Volume.seamedHip) float this far above the slope. pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
     masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },

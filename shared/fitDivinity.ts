@@ -18,7 +18,9 @@ import type { ArchHood, FeatureWindow, FittedDoor, Massing, Pavement, Slab, Slab
 
 const BRICK = "brick_divinity", PLAIN = "brick_divinity_plain", AISLE = "brick_divinity_aisle", PIERCED = "brick_benton_pierced";
 const ROOF: Partial<Volume> = { roofColor: "verdigris", gableTone: "divinityBrick", bands: [] };
-const BAY = 2.6; // punched window pitch (north face count in north-face.png, about 18 bays over the 47 m range; estimate)
+const BAY = 2.6; // punched window pitch on the west wing and east range (estimate)
+// North range and narthex: smaller windows at a tighter pitch (north-face.png, round 3): about 0.73 x 1.26 m at 2.2 m.
+const SMALL = "brick_divinity_small", NR_BAY = 2.2;
 
 // West wing along the walk. Lidar: roof cells from w 163 to 177.5, ridge 16 m at w 170 to 170.5, eaves 13 m; the OSM ring's
 // east edge at 174.6 is the courtyard face of a lower strip, but the lidar roof runs on to 177.5, so the wing is 14.2 m deep.
@@ -100,8 +102,8 @@ slabs.push(onFace(NORTH, [ENT_C - 3.95, ENT_C + 3.95], ENT_Y + 2.75, 1.2, 0.05, 
 // Stack on the north slope (north-face.png, about w 184), estimate.
 slabs.push(box([-148.9, -147.9], [183.7, 184.7], 14.2, 2.4, "divinityBrick"));
 // Top-floor windows are shorter than the ones below (north-face.png): a plain brick band over the top 30 percent of them.
-// The punched window runs 0.75 to 2.34 m up a 3.35 m floor, so the band covers 11.92 to 12.4 on the top floor; estimate.
-slabs.push(plate(NORTH, [WW[0], 208.0], 11.92, 0.5));
+// The small window runs 0.84 to 2.09 m up a 3.35 m floor, so the band covers 11.76 to 12.2 on the top floor; estimate.
+slabs.push(plate(NORTH, [WW[0], 208.0], 11.76, 0.45));
 // Tall narrow glazed strip at the west end of the north face (north-face.png), about 1.8 m wide from grade (3.1) to 13 m,
 // in a limestone frame over a plain brick panel that hides the punched windows behind it. Estimate.
 slabs.push(plate(NORTH, [167.8, 171.0], 3.0, 10.3));
@@ -182,13 +184,17 @@ const stairs: Stair[] = [
   // Two 4.75 m flights side by side, without end blocks so they read as one 9.5 m stair: a single flight is capped at the
   // shared stair maxWidth (6 m).
   ...[-1, 1].map((side): Stair => ({ u: NR_U[1], w: ENT_C + side * ENT_HALF / 2, width: ENT_HALF, y0: 1.4, rise: ENT_Y - 1.4, light: true, bare: true })),
-  { u: CH_LAND, w: CH_C, flip: true, width: 4, y0: 5.0, rise: CH_DOOR_Y - 5.0, light: true },
+  { u: CH_LAND, w: CH_C, flip: true, width: 4, y0: 5.0, rise: CH_DOOR_Y - 5.0, light: true, bare: true },
 ];
 // Paver apron in front of the north entrance (oblique-h180), extent estimated; the chapel south landing and forecourt.
 const pavements: Pavement[] = [
-  { points: [[-145, 184], [-135, 184], [-135, 197.5], [-145, 197.5]], tone: "cobble2" },
+  { points: [[-145, 182], [-135, 182], [-135, 199.5], [-145, 199.5]], tone: "divinityLanding" }, // dark stone landing (north-face.png)
   { points: [[CH_LAND, CH_FORE[0]], [CH_S, CH_FORE[0]], [CH_S, CH_FORE[1]], [CH_LAND, CH_FORE[1]]], y: CH_DOOR_Y, tone: "paving", foundation: true },
-  { points: [[-207.5, CH_FORE[0]], [CH_LAND, CH_FORE[0]], [CH_LAND, CH_FORE[1]], [-207.5, CH_FORE[1]]], tone: "cobble2" },
+  { points: [[-207.5, CH_FORE[0]], [CH_LAND, CH_FORE[0]], [CH_LAND, CH_FORE[1]], [-207.5, CH_FORE[1]]], tone: "divinityLanding" },
+  // Dark ground at the foot of the west wing between Garland's walk and the wall (walk-top.png shows it dark; round 3
+  // validator read). Garland's walk east edge, converted from its 6.6 grid, runs from w 161.9 (south) to 162.85 (north),
+  // so the strip starts just east of it and never covers the walk.
+  { points: [[WW_S, 161.95], [-153.4, 162.9], [-153.4, WW[0]], [WW_S, WW[0]]], tone: "deck" },
 ];
 
 export const DIVINITY: Massing = {
@@ -205,9 +211,9 @@ export const DIVINITY: Massing = {
     // West wing along the walk: copper gable, south gable end, the north end runs into the north range.
     { u: [WW_S, -151], w: WW, eave: WW_EAVE, roof: "gable", ridge: WW_RIDGE, ridgeAlong: "u", facade: BRICK, bayWidth: BAY, floors: 4, ...ROOF },
     // North range: hipped copper roof along w (the west end hip shows at the north-west corner in westwing-along-n.png).
-    { u: NR_U, w: [WW[0], CH_W[1]], eave: NR_EAVE, roof: "hip", ridge: 3.0, ridgeAlong: "w", seamedHip: true, facade: BRICK, bayWidth: BAY, floors: 4, ...ROOF },
+    { u: NR_U, w: [WW[0], CH_W[1]], eave: NR_EAVE, roof: "hip", ridge: 3.0, ridgeAlong: "w", seamedHip: true, facade: SMALL, bayWidth: NR_BAY, floors: 4, ...ROOF },
     // Narthex projection at the chapel's north end, hipped toward the north (north-face.png; lidar ridge 17 at w 216).
-    { u: [-152, -141.2], w: [208.0, 221.7], eave: 13.8, roof: "hip", ridge: 3.2, ridgeAlong: "u", seamedHip: true, facade: BRICK, bayWidth: BAY, floors: 4, ...ROOF },
+    { u: [-152, -141.2], w: [208.0, 221.7], eave: 13.8, roof: "hip", ridge: 3.2, ridgeAlong: "u", seamedHip: true, facade: SMALL, bayWidth: NR_BAY, floors: 4, ...ROOF },
     // East range to 21st Avenue: copper gable with its brick gable end facing east (oblique-h270).
     { u: ER_U, w: ER_W, eave: ER_EAVE, roof: "gable", ridge: 3.0, ridgeAlong: "w", facade: BRICK, bayWidth: BAY, floors: 4, ...ROOF },
     // Lower flat block south of it (lidar 10 m, pale membrane in oblique-h270).
@@ -228,9 +234,11 @@ export const DIVINITY: Massing = {
     flat(TW_U, TW_W, TW_TOP, { facade: PLAIN, roofColor: "verdigris" }),
     // Low block at the tower foot on the courtyard (lidar 7 to 8 m), estimate.
     flat([-176.0, -169.5], [201.5, TW_W[0]], 7.4, { facade: PLAIN, roofColor: "gravel" }),
-    // South cloister range closing the courtyard (OSM ring, lidar 10 m at both ends; the middle is under trees). One storey
-    // above the courtyard with a low copper gable. Estimate.
-    { u: [-197.0, -194.1], w: [WW[1], 207.4], eave: 8.3, roof: "gable", ridge: 1.6, ridgeAlong: "w", facade: PLAIN, ...ROOF },
+    // South cloister range: the lidar shows a flat roof at 9.8 m over u -198 to -194 at both ends (w 176 to 188.5 and
+    // 200.5 to 208) and nothing in between, where top.png shows only tree canopy. So two flat one-storey ends and an open
+    // middle (round 3 lidar read at 1 m).
+    flat([-198.3, -194.0], [WW[1], 188.5], 9.8, { facade: PLAIN, roofColor: "gravel" }),
+    flat([-198.3, -194.0], [200.5, 207.4], 9.8, { facade: PLAIN, roofColor: "gravel" }),
   ],
   slabs,
 };
