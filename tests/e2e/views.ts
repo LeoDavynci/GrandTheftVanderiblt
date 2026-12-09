@@ -101,7 +101,22 @@ function garlandViews(): View[] {
     { name: "fit-garland-addition", pos: at(-200, 182, 10), target: at(-173, 159, 11), hour: 9 },
     { name: "fit-garland-portal", pos: at(-175.3, 102, 3.4), target: at(-171.5, 123.2, 8), hour: 15 },
     { name: "fit-garland-bird-west", pos: at(cu + 30, cw - 70, 75), target: at(cu, cw, 4) },
-    { name: "fit-garland-bird-overhead", pos: at(cu, cw, 150), target: at(cu, cw, 0) }];
+    // Straight down with north at the top of the frame, like earth-topdown: the eye sits a hair south of the target.
+    { name: "fit-garland-bird-overhead", pos: ((p) => [p[0], 150, p[2] - 1.5] as [number, number, number])(at(cu, cw, 0)), target: at(cu, cw, 0) },
+    ...garlandEarthViews(),
+    // Close look at the south brick pavilion and its glazed joint, 30 m out at 3 m.
+    { name: "fit-garland-south-close", pos: at(-226, 151, 3), target: at(-196, 151, 10), hour: 14 }];
+}
+
+// Matches for the Google Earth obliques in the private reference folder (earth-oblique-h<heading>, range 110 m, tilt 68):
+// camera on the opposite bearing from the Earth centre 36.14653, -86.80148, at the same 22 degree look-down. The game
+// camera is much wider than Earth's, so the range is cut to 55 m (51 m out, 21 m up) to frame the building the same way.
+function garlandEarthViews(): View[] {
+  const c = toLocal({ lat: 36.14653, lon: -86.80148 });
+  return ([0, 225, 270, 315] as const).map((heading): View => {
+    const b = ((heading + 180) * Math.PI) / 180;
+    return { name: `fit-garland-earth-h${heading}`, pos: [c.x + Math.sin(b) * 51, 22.6, c.z + Math.cos(b) * 51], target: [c.x, 2, c.z], hour: 11 };
+  });
 }
 
 // Featheringill / Jacobs Hall: center at grid (u -368, w 8) in grid 5.9, local about (-30, -367). 8 eye-level headings
