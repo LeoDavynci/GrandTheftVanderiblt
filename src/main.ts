@@ -24,6 +24,7 @@ import { SkyTraffic } from "./systems/skyTraffic";
 import { Weather } from "./systems/weather";
 import { loadLamps } from "./world/lamps";
 import { loadStreetProps } from "./world/streetProps";
+import { loadCylinderInPrism } from "./world/cylinderInPrism";
 import { Rides } from "./systems/rides";
 import { Traffic } from "./systems/traffic";
 import { buildRoadNet, type Road } from "./props/roadMath";
@@ -201,6 +202,7 @@ async function prepareWorld(): Promise<void> {
     terrain ? startupAsset("map", () => MapData.load(terrain.available)) : null,
   ]);
 
+  if (terrain) loadCylinderInPrism(scene, groundAt, colliders);
   if (terrain) {
     const layers = [terrain.layer, buildings, paths].filter((layer) => layer !== null);
     streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, layers));
