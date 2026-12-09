@@ -25,12 +25,16 @@ export class Rides implements System {
   private mine: Ride;
   private car: Car | null = null;
   private prompted = "";
+  private stolen = new Map<Kind, Ride>(); // a spare of each kind, put under the player when they take someone's ride
+  /** The crowd's riders: the nearest within range, and throwing one off. */
+  riders: { near: (x: number, z: number, range: number) => { i: number; kind: Kind; x: number; z: number; yaw: number } | null; unseat: (i: number) => void } | null = null;
   private cranks: ReturnType<typeof buildCrankMeshes> | null = null;
   private sources = new Map<Kind, { frame: Mesh; wheel: Mesh }>();
 
-  constructor(scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number, racks: readonly Rack[] = [], private traffic: Traffic | null = null,
+  private mat: StandardMaterial;
+  constructor(private scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number, racks: readonly Rack[] = [], private traffic: Traffic | null = null,
     free: (x: number, z: number, y: number) => boolean = () => true, private events: EventBus | null = null) {
-    const mat = vertexColorMaterial(scene, "rides");
+    const mat = this.mat = vertexColorMaterial(scene, "rides");
     for (const r of R.racks) {
       const x = origin.x + r.dx, z = origin.z + r.dz;
       this.rides.push({ ...this.build(scene, r.kind, mat), kind: r.kind, spin: 0, x, z, y: heightAt(x, z) });
@@ -111,10 +115,37 @@ export class Rides implements System {
     w.mount(CONFIG.car);
   }
 
-  get driving(): boolean { return this.car !== null; }
+  get driving(): boolean { return this.car !== null || this.current !== null; }
+
+  /** Take the bike or scooter from the nearest rider in reach: they fall off, and you ride it from where they were. */
+  private hijackRider(): boolean {
+    const w = this.walker, p = w.pose, r = this.riders?.near(p.x, p.z, R.mountRange);
+    if (!r) return false;
+    let ride = this.stolen.get(r.kind);
+    if (!ride) { ride = { ...this.build(this.scene, r.kind, this.mat), kind: r.kind, spin: 0, x: 0, z: 0, y: 0 }; this.stolen.set(r.kind, ride); this.rides.push(ride); }
+    this.riders!.unseat(r.i);
+    w.placeAt(r.x, this.heightAt(r.x, r.z), r.z, r.yaw);
+    Object.assign(ride, { x: r.x, z: r.z, y: this.heightAt(r.x, r.z) });
+    ride.root.setEnabled(true);
+    this.place(ride, r.yaw);
+    this.current = ride;
+    w.mount(CONFIG[r.kind]);
+    return true;
+  }
+
+  private dismount(): void {
+    const w = this.walker, p = w.pose;
+    w.dismount();
+    this.current!.root.rotation.z = 0; // parked rides stand straight
+    this.current!.wheels[0]!.rotation.y = 0;
+    w.body.position.x += Math.cos(p.yaw) * R.dismountSide;
+    w.body.position.z -= Math.sin(p.yaw) * R.dismountSide;
+    this.current = null;
+  }
 
   /** Someone at (x, z) drags the player out of the car, on their side of it. */
   pullOut(x: number, z: number): void {
+    if (this.current && !this.car) return this.dismount(); // dragged off a bike or scooter
     if (!this.car) return;
     const p = this.walker.pose;
     this.exitCar((x - p.x) * Math.cos(p.yaw) - (z - p.z) * Math.sin(p.yaw) > 0 ? 1 : -1);
@@ -135,6 +166,8 @@ export class Rides implements System {
     if (this.car || this.current || w.squirrel || w.indoors || w.flying || !w.enabled) return "";
     const ride = this.nearestRide(p);
     if (ride) return `Ride ${ride.kind}`;
+    const rider = this.riders?.near(p.x, p.z, R.mountRange);
+    if (rider) return `Hijack ${rider.kind}`;
     const car = this.traffic?.nearest(p.x, p.z, T.enterRange);
     return car ? (car.spot ? "Hijack car" : "Drive car") : "";
   }
@@ -166,15 +199,7 @@ export class Rides implements System {
     if (!this.input.pressed("KeyE") || w.squirrel || w.indoors || w.flying || !w.enabled) return;
     if (this.car) return this.exitCar(-1); // out of the driver's side
     if (this.current) {
-      // Step off to the right of the ride, then leave it where it stands.
-      const p = w.pose;
-      w.dismount();
-      this.current.root.rotation.z = 0; // parked rides stand straight
-      this.current.wheels[0]!.rotation.y = 0;
-      w.body.position.x += Math.cos(p.yaw) * R.dismountSide;
-      w.body.position.z -= Math.sin(p.yaw) * R.dismountSide;
-      this.current = null;
-      return;
+      return this.dismount(); // step off to the right, leaving it where it stands
     }
     const p = w.pose;
     const best = this.nearestRide(p);
@@ -185,6 +210,7 @@ export class Rides implements System {
       w.mount(CONFIG[best.kind]);
       return;
     }
+    if (this.hijackRider()) return;
     const car = this.traffic?.nearest(p.x, p.z, T.enterRange);
     if (car) this.hijack(car);
   }

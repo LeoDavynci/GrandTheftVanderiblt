@@ -252,6 +252,24 @@ export class Crowd implements System {
     Object.assign(s, { post: null, act: null, ride: null, path: [], pi: 0, dest: null, fade: 1, fadeDir: 0, stuck: 0, home, homing: false, x, z, offX: 0, offZ: 0, spot: null, cur: 0, ko: -1, swing: 0, grab: 0, door: 0, chase: C.sec, yaw: Math.atan2(p.x - x, p.z - z) });
   }
 
+  /** The nearest NPC on a bike or scooter within range of (x, z), for hijacking. */
+  riderNear(x: number, z: number, range: number): { i: number; kind: RideKind; x: number; z: number; yaw: number } | null {
+    let best: { i: number; kind: RideKind; x: number; z: number; yaw: number } | null = null, near = range;
+    this.st.forEach((s, i) => {
+      const sx = s.x + s.offX, sz = s.z + s.offZ, d = Math.hypot(sx - x, sz - z);
+      if (s.live && s.ride && s.ko < 0 && d < near) { near = d; best = { i, kind: s.ride, x: sx, z: sz, yaw: s.yaw }; }
+    });
+    return best;
+  }
+
+  /** The rider is thrown off their ride and comes after whoever took it. */
+  unseat(i: number): void {
+    const s = this.st[i]!, p = this.player(), C = CONFIG.avatar.chase, x = s.x + s.offX, z = s.z + s.offZ;
+    if (s.partner >= 0) this.endChat(i);
+    if (s.rideIdx >= 0) this.rides.hide(s.rideIdx);
+    Object.assign(s, { post: null, act: null, ride: null, rideIdx: -1, speed: K.speedMin + s.pace * (K.speedMax - K.speedMin), path: [], pi: 0, dest: null, fade: 1, fadeDir: 0, stuck: 0, home: null, homing: false, x, z, offX: 0, offZ: 0, spot: null, cur: 0, swing: 0, grab: 0, door: 0, chase: C.sec, yaw: Math.atan2(p.x - x, p.z - z) });
+  }
+
   /** Brings slot i to life at (x, z). A door means they step out of it (growing from nothing) with a place to be next. */
   private place(i: number, x: number, z: number, spot: Spot | null, door: Door | null, ph: Phase | null): void {
     const student = this.st[i]!;
