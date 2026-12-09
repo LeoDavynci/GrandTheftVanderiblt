@@ -1,66 +1,69 @@
-# Divinity School (Vanderbilt Divinity School and Benton Chapel) fit report, round 2
+# Divinity School (Vanderbilt Divinity School and Benton Chapel) fit report, round 3
 
-Scale: building-fit rubric (.claude/skills/building-fit/rubric.md), 100 points, same scale as round 1: Plan 20, Heights 15, Roofs 10, Facade 15, Site parts 25, Colors 10, No regressions 5.
-Method: clean renders judged first against the Google Earth frames in data/reference/divinity, same angle pairs. Render PNG mtimes 19:28 to 19:42, newer than shared/fitDivinity.ts (19:25), so no re-render was needed. Score is rubric-only (tools/fit/score.ts does not exist).
-Builder decisions held to the lidar (nave south -201.6, court roof edge -169.8, tower top 33.9, narthex eave 13.8) are not penalised.
+Scale: building-fit rubric (.claude/skills/building-fit/rubric.md), 100 points, same as rounds 1 and 2: Plan 20, Heights 15, Roofs 10, Facade 15, Site parts 25, Colors 10, No regressions 5.
+Method: clean renders judged first against the Google Earth frames in data/reference/divinity. Render PNG mtimes 19:48 to 19:58, newer than commit bc4b2d8 (19:46:47) and shared/fitDivinity.ts (19:46:03), so no re-render was needed. Score is rubric-only (tools/fit/score.ts does not exist).
+Lidar-held values (nave south -201.6, court roof -169.8, tower 33.9, narthex eave 13.8) are not penalised.
 
-## Total: 85 / 100 (round 1: 78). Nothing excluded from the denominator.
+## Total: 90 / 100 (round 1: 78, round 2: 85). Nothing excluded from the denominator.
 
-Tests: npm test 594 passed, 0 failed (96 files). npm run build passes.
+Tests: npm test 594 passed, 0 failed (96 files; Kissam flake did not trigger). npm run build passes (chunk size warning only).
 
-| Item | R1 | R2 | Verdict |
-|---|---|---|---|
-| Plan and silhouette | 17 | 18 / 20 | MATCH (near) |
-| Heights | 13 | 14 / 15 | MATCH (near) |
-| Roofs | 8 | 9 / 10 | MATCH (near) |
-| Facade | 10 | 12 / 15 | CLOSE |
-| Site parts | 17 | 20 / 25 | CLOSE |
-| Colors and materials | 8 | 7 / 10 | CLOSE (went down) |
-| No regressions | 5 | 5 / 5 | MATCH (brick tone noted under Colors) |
+| Item | R1 | R2 | R3 | Verdict |
+|---|---|---|---|---|
+| Plan and silhouette | 17 | 18 | 19 / 20 | MATCH |
+| Heights | 13 | 14 | 14 / 15 | MATCH (near) |
+| Roofs | 8 | 9 | 9 / 10 | MATCH (near) |
+| Facade | 10 | 12 | 13 / 15 | CLOSE |
+| Site parts | 17 | 20 | 22 / 25 | CLOSE |
+| Colors and materials | 8 | 7 | 8 / 10 | CLOSE |
+| No regressions | 5 | 5 | 5 / 5 | MATCH |
 
-## Plan and silhouette (18/20)
-bird-overhead-clean vs top.png: U of west wing, north range, nave with tower on its west side, east range, brown court roof all present and proportioned. MATCH.
-- Nave south end: the reference nave runs about 40 px past the wing gable at render scale, the render about 30 px (roughly 1.5 m less). Lidar ends at -201.5, so not penalised. CLOSE only. Optional -201.6 to -202.4 if a second lidar read allows.
-- South cloister strip: renders as a long copper strip closing the court in earth-h045 and bird-south-west. Reference court is tree filled, nothing clearly roofed. Could not judge; if lidar shows no roof, remove it (small plan risk, about 1 pt).
-- Court brown roof edge -169.8: reads slightly short vs courtyard.png but lidar wins. Not penalised.
+## Round 2 fixes, judged
+1. Brick toward 0x84443b: CLOSE. Sunlit brick on the chapel south gable now reads as a warm medium red-brown, clearly better than round 2, but still a little darker and more purple than the salmon-red in south-face.png and oblique-h045. Fix: divinityBrick 0x84443b to about 0x93493d (one more half step), keep shaded faces as is.
+2. North range windows smaller, 2.2 m bay (brick_divinity_small): CLOSE, near MATCH. north-clean now has tighter, smaller windows and reads closer to north-face.png. The reference face is still darker and the lower two floors are denser near the entrance. Fix: optional, window width 1.2 m to 1.05 m within 12 m of the entrance frame; darken the north range brick about 10 percent (shade tone only).
+3. Dark ground strip west of the walk: MATCH as far as judgeable. walk-clean now shows dark ground under the railing against the wing wall, matching the dark gap in walk-top.png; Garland's walk and railing untouched. Cause of the gap in the reference is still unproven (no eye-level photo).
+4. Chapel south stair as one flight, width 4, bare ends: MATCH. door-chapel and south-clean show one flight under the door with no flanking stubs.
+5. North apron w 182..199.5, dark landing: MATCH. north-clean shows a dark stone landing wider than the frame, like north-face.png.
+6. Cloister strip replaced by two flat one-storey end blocks, open middle: MATCH for what can be seen. bird-overhead-clean and earth-h045-clean show two small brown flat blocks at the court's south ends with an open lawn between, consistent with the tree-filled court in top.png. Nave south end held at -201.6 per lidar: not penalised.
 
-## Heights (14/15)
-Tower vs nave ridge (tower-clean vs chapel-tower.png) and wing ridge vs Garland read right at the lidar values. Narthex ridge reads about 0.5 m low against the north range in north-face.png; held to lidar, not penalised. Eave of the lower east block reads about right. Small deduction for the wing ridge looking a touch flat vs the reference's steeper copper pitch in oblique-h045 (ridge 3.1 to 3.5 would be about 1 m taller; lidar says 16 total so leave).
+## Plan and silhouette (19/20) MATCH
+U of west wing, north range, nave with west-side tower, east range, brown court roof, open court with two small end blocks: all agree with top.png and oblique-h045. Remaining: nave runs about 1 m shorter than the reference at -201.6 (lidar held, not penalised); the east range stub at 21st Avenue reads a few percent short in bird-overhead. Fix if wanted: east stub east end +1.0 m.
 
-## Roofs (9/10)
-Verdigris standing seam on every pitched roof, hip on the north range, brown court membrane, pale east block, boxy limestone vents on the wing ridge (match the two vents in courtyard.png), brick stacks: MATCH. Ridge caps and the aisle roof seam lines are slightly coarser than the frames. CLOSE on those details.
+## Heights (14/15) MATCH (near)
+Tower, nave ridge, wing ridge, north range eave all read right at lidar values. Wing ridge still looks a touch flatter than the reference's copper pitch in oblique-h045 (ridge +0.8 m would match; lidar says leave). Narthex ridge about 0.5 m low vs north-face.png, held to lidar.
 
-## Facade by zone (12/15)
-- West wing, walk face: could not judge (no eye-level photo). walk-clean shows even pale-framed windows; plausible.
+## Roofs (9/10) MATCH (near)
+Verdigris standing seam, hip on the north range, brown court membrane, vents, stacks all present. Ridge caps and aisle roof seams slightly coarser than the frames. Fix: ridge cap thickness 0.25 m to 0.15 m, seam spacing 0.9 m to 0.7 m on the wing roof (about 0.5 pt).
+
+## Facade by zone (13/15) CLOSE
+- West wing walk face: could not judge (no eye-level photo); plausible.
 - West wing south gable (five strips): MATCH.
-- North range, north face: CLOSE. Tall glazed strip at the west end now present (reads in north-clean at the step), top-floor band added. The reference windows are smaller and in tighter groups (about 1.2 m wide, 1.5 m pitch near the entrance) and the whole face is much darker. Render windows are larger and evenly spaced. Fix: BAY 2.6 to 2.2 and window width about 20 percent smaller on the north range.
-- Nave pierced screen: MATCH (openings now about 60 percent of the cell, rows and count agree with chapel-tower.png).
-- Tower: MATCH. Aisles, east gable and low block, chapel south gable and window: MATCH.
+- North range north face: CLOSE (see fix 2), now near MATCH.
+- Nave pierced screen, tower, aisles, east gable, chapel south gable window: MATCH.
+- Deduction: north range density near the entrance and overall face darkness.
 
-## Site parts (20/25)
-- North entrance frame (3 floors) and doors: MATCH. Stair now 9.5 m: MATCH. Apron: CLOSE, the render apron is a flat grey slab; north-face.png shows a darker stone landing that runs the full frame width and about 1 m beyond each side. Fix: widen apron w 184 to 197.5 into w 182 to 199.5.
-- Chapel south door, window: MATCH. South forecourt: CLOSE. Pavement and 3-riser stair present, but the stair reads as two grey stub blocks flanking the door (door-chapel, south-clean) rather than one flight. Fix: make the chapel stair full width 4 with bare ends (as the north stair, bare true) or drop the end blocks.
+## Site parts (22/25) CLOSE
+- North entrance frame, doors, 9.5 m stair, dark apron: MATCH.
+- Chapel south door, window, single-flight stair: MATCH.
 - East gable door and glazed block: MATCH.
-- Walk side of the west wing: CLOSE. walk-top.png shows a continuous dark gap about 1.5 to 2 m wide between the planter and the green roof edge, which the render fills with a railing over bright green slope (walk-clean). I read the strip as a real shadowed gap or lightwell, not only the wall in shade (the wall is under the eave overhang and would be barely visible from straight above). The builder's reading (wall in shade) cannot be ruled out without an eye-level photo; mark could-not-judge for the cause, but the render tone is clearly lighter than the reference. Fix: darken the strip between the walk edge and the wing wall (w 160.8 to 163.2): dark ground (0x2a2d2e) instead of green slope, keep the railing.
-- Tower courtyard door, cloister, courtyard lawn: could not judge (trees).
+- Walk side dark strip and railing: CLOSE (cause unproven; render now plausible).
+- Cloister end blocks: MATCH within what trees allow.
 - Downpipes, stacks: present, CLOSE.
+- Tower courtyard door, courtyard lawn, forecourt grade: could not judge (trees). Points held at full share on those; the 3 lost points are the unverifiable walk side, minor trim and downpipes.
 
-## Colors and materials (7/10)
-Copper green and limestone MATCH. Brick: round 1 asked for a darker tone and it was applied, but the frames show sunlit brick on the chapel south gable, nave and east gable as a medium salmon red (about 0xa5503f) and shaded brick as dark purple-grey. The render sunlit brick is now a dark maroon (about 0x6b3b36), about 15 percent too dark and too purple in sun (south-clean vs south-face.png, earth-h270-clean vs oblique-h270). CLOSE. Fix: divinityBrick to about 0x84443b (halfway back from the round 1 value).
+## Colors and materials (8/10) CLOSE
+Copper green and limestone MATCH. Brick still about 8 percent too dark and purple in sun (see fix 1).
 
 ## No regressions (5/5)
-Views that matched round 1 (south gable, tower, east gable, roofs) still match. Only the brick darkening is a drift, scored under Colors.
+South gable, tower, east gable, roofs, walk view and bird view all still match. No view got worse than round 2.
 
 ## Could not judge
 - Eye-level west wing facade, walk-side steps and wall base, cause of the dark strip in walk-top.
-- South cloister, tower-foot court door, courtyard lawn (trees).
-- Forecourt grade and stair (trees).
+- Tower-foot court door, courtyard lawn, forecourt grade (trees). westwing-0 and westwing-2 are failed captures.
 Capture that unblocks: phone photos along the white brick walk facing east at two spots, the north entrance from 15 m, the chapel south door from 10 m.
 
-## Top 6 fixes ranked by points recovered
-1. Brick tone: divinityBrick 0x6b3b36 to about 0x84443b (about 1.5 pts).
-2. North range windows: BAY 2.6 to 2.2, windows about 20 percent smaller (about 1.5 pts).
-3. Walk side gap: dark ground between w 160.8 and 163.2 instead of green slope (about 1 pt).
-4. Chapel south stair: one flight width 4 with bare ends, no flanking stubs (about 1 pt).
-5. North apron: widen to w 182 to 199.5 and darken to the stone landing tone (about 1 pt).
-6. South cloister strip: check lidar and remove or lower if there is no roof (about 1 pt plan); nave south -201.6 to -202.4 if lidar allows (about 0.5 pt).
+## Ranked fixes (all small; pass bar of 90 is met)
+1. Brick tone: divinityBrick 0x84443b to about 0x93493d (about 1 pt).
+2. North range: window width 1.2 m to 1.05 m near the entrance, shade tone 10 percent darker (about 1 pt).
+3. Wing roof detail: ridge cap 0.25 to 0.15 m, seam spacing 0.9 to 0.7 m (about 0.5 pt).
+4. Wing ridge +0.8 m only if a second lidar read allows (about 0.5 pt).
