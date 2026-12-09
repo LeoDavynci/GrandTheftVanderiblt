@@ -133,8 +133,8 @@ export function seamPanels(len: number, spacing: number, rib: number): [number, 
 }
 
 /** Gable roof with slate or seams, brick ends, and an optional flat ridge. */
-export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], seams = true, closedEaves = false, slateTiles = false, ridgeFlat = 0, crestColor: readonly number[] = M.tones.patio, gableGlazing?: number, gableColor: readonly number[] = M.gableBrick, rakeColor: readonly number[] = M.tones.stone): void {
-  const G = M.gable, px = -p.az, pz = p.ax, L = p.half + G.endOver, W = p.halfAcross + G.sideOver, ry = eaveY + ridgeH;
+export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], seams = true, closedEaves = false, slateTiles = false, ridgeFlat = 0, crestColor: readonly number[] = M.tones.patio, gableGlazing?: number, gableColor: readonly number[] = M.gableBrick, rakeColor: readonly number[] = M.tones.stone, fine = false): void {
+  const G = fine ? { ...M.gable, seam: M.gable.fineSeam, rib: M.gable.fineRib } : M.gable, px = -p.az, pz = p.ax, L = p.half + G.endOver, W = p.halfAcross + G.sideOver, ry = eaveY + ridgeH;
   const pt = (s: number, t: number, y: number, w = W): V => [p.cx + p.ax * s + px * w * t, y, p.cz + p.az * s + pz * w * t];
   const dark = [rgba[0]! * G.ribDark, rgba[1]! * G.ribDark, rgba[2]! * G.ribDark, 1];
   const crest = ridgeFlat / 2;
@@ -595,10 +595,10 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     if (v.roof === "gable") {
       const plan = volumePlan(mass.grid, v), ridge = v.ridge ?? 4;
       addSeamGableRoof(roofs, plan, eaveY, ridge, rc, !v.smoothRoof, mass.closedEaves, !!facade.textureMeters,
-        v.ridgeFlat, v.ridgeColor && M.tones[v.ridgeColor], v.gableGlazing, v.gableTone && M.tones[v.gableTone], v.gableRake && M.tones.door); // gableTone: opt-in painted gable end
+        v.ridgeFlat, v.ridgeColor && M.tones[v.ridgeColor], v.gableGlazing, v.gableTone && M.tones[v.gableTone], v.gableRake && M.tones.door, v.fineSeams); // gableTone: opt-in painted gable end
       if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined, v.ridgeFlat);
     }
-    else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc, v.glazedHip ? 0 : undefined, v.glazedHip, v.seamedHip ? M.gable : undefined);
+    else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc, v.glazedHip ? 0 : undefined, v.glazedHip, v.seamedHip ? (v.fineSeams ? { ...M.gable, seam: M.gable.fineSeam, rib: M.gable.fineRib } : M.gable) : undefined);
     else if (!crown && !v.towerLights) {
       addFlatRoof(roofs, ring, [], eaveY, v.roofColor ? rc : M.flatRoof, earcut, slope);
       if (slope && v.smoothRoof === false) {

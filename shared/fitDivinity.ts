@@ -17,7 +17,8 @@ import type { ArchHood, FeatureWindow, FittedDoor, Massing, Pavement, Slab, Slab
 // - gable ends of the east range and (README) the west wing south end: five tall window strips with spandrel panels, fitted
 
 const BRICK = "brick_divinity", PLAIN = "brick_divinity_plain", AISLE = "brick_divinity_aisle", PIERCED = "brick_benton_pierced";
-const ROOF: Partial<Volume> = { roofColor: "verdigris", gableTone: "divinityBrick", bands: [] };
+// fineSeams: tighter, thinner standing seams on the copper (round 3 validator read of the obliques).
+const ROOF: Partial<Volume> = { roofColor: "verdigris", gableTone: "divinityBrick", bands: [], fineSeams: true };
 const BAY = 2.6; // punched window pitch on the west wing and east range (estimate)
 // North range and narthex: smaller windows at a tighter pitch (north-face.png, round 3): about 0.73 x 1.26 m at 2.2 m.
 const SMALL = "brick_divinity_small", NR_BAY = 2.2;
@@ -25,6 +26,8 @@ const SMALL = "brick_divinity_small", NR_BAY = 2.2;
 // West wing along the walk. Lidar: roof cells from w 163 to 177.5, ridge 16 m at w 170 to 170.5, eaves 13 m; the OSM ring's
 // east edge at 174.6 is the courtyard face of a lower strip, but the lidar roof runs on to 177.5, so the wing is 14.2 m deep.
 const WW: [number, number] = [163.2, 177.4], WW_C = (WW[0] + WW[1]) / 2;
+// Ridge kept at 3.1: a third lidar read (round 4) gives a median ridge of 15.9 m over base at w 169.5 to 170.5, so the
+// validator's +0.8 m would overshoot it. The 17.4 m and higher cells are the roof vents and the stack.
 const WW_S = -199.0, WW_EAVE = 13.0, WW_RIDGE = 3.1;
 // North range (lidar ridge 16.4 at u -151, eaves 13.4) and its east part, offset 3.5 m south (ridge 17 at u -154.5).
 const NR_U: [number, number] = [-157.0, -145.0], NR_EAVE = 13.4;
