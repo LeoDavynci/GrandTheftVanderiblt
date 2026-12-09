@@ -27,10 +27,12 @@ const WW_S = -199.0, WW_EAVE = 13.0, WW_RIDGE = 3.1;
 // North range (lidar ridge 16.4 at u -151, eaves 13.4) and its east part, offset 3.5 m south (ridge 17 at u -154.5).
 const NR_U: [number, number] = [-157.0, -145.0], NR_EAVE = 13.4;
 const ER_U: [number, number] = [-160.3, -148.7], ER_W: [number, number] = [222.9, 245.3], ER_EAVE = 14.0, ER_C = (ER_U[0] + ER_U[1]) / 2;
-// Chapel nave: lidar walls at w 209.5 and 223, eave 20.8, ridge 24.3 at w 216.25, from the south end to u -158.6.
-const CH_W: [number, number] = [209.5, 223.0], CH_C = (CH_W[0] + CH_W[1]) / 2, CH_S = -199.9, CH_N = -158.6, CH_EAVE = 20.8;
-// Bell tower: lidar 33 to 34 m over u -174.5..-168.6, w 205.5..211.5 on the nave's west side.
-const TW_U: [number, number] = [-174.6, -168.6], TW_W: [number, number] = [205.5, 211.5], TW_TOP = 33.6;
+// Chapel nave: lidar walls at w 209.5 and 223, eave 20.8, ridge 24.3 at w 216.25, from the south end to u -158.6. The lidar
+// roof runs to u -201.5 (round 2 check at 0.5 m; the validator read -203.5 off top.png, lidar wins).
+const CH_W: [number, number] = [209.5, 223.0], CH_C = (CH_W[0] + CH_W[1]) / 2, CH_S = -201.6, CH_N = -158.6, CH_EAVE = 20.8;
+// Bell tower: lidar 33.2 at the edges to 33.9 in the middle over u -174.5..-168.6, w 205.5..211.5 on the nave's west side.
+// Top set to the lidar maximum (the validator asked for 34.5; the lidar does not reach it).
+const TW_U: [number, number] = [-174.6, -168.6], TW_W: [number, number] = [205.5, 211.5], TW_TOP = 33.9;
 const TW_C: [number, number] = [(TW_U[0] + TW_U[1]) / 2, (TW_W[0] + TW_W[1]) / 2];
 
 const flat = (u: Volume["u"], w: Volume["w"], eave: number, extra: Partial<Volume> = {}): Volume => ({ u, w, eave, roof: "flat", bands: [], ...extra });
@@ -76,11 +78,8 @@ for (const [f, span] of [[{ axis: "w", face: WW[0], out: -1 }, [WW_S, -157]], [{
 }
 // Copper downpipes on the walk face, about every 16 m (estimate; not visible in the frames, typical for the copper gutters).
 for (const u of [-196.6, -181, -165.5]) slabs.push(onFace({ axis: "w", face: WW[0], out: -1 }, [u - 0.07, u + 0.07], 0, WW_EAVE - 0.3, 0.14, "verdigris"));
-// Small roof vents on the west slope (README: small vents on the copper gable): low copper boxes on the slope, estimate.
-for (const u of [-190, -176, -162]) {
-  const w = 167.3, roof = WW_EAVE + WW_RIDGE * (1 - (WW_C - w) / (WW_C - WW[0] + 0.3));
-  slabs.push(box([u - 0.4, u + 0.4], [w - 0.35, w + 0.35], roof - 0.3, 0.8, "verdigris"));
-}
+// Two boxy roof vents on the ridge with pale caps (validator read of the obliques: about 1.2 x 1.2 x 1.0 m at u -178 and -163).
+for (const u of [-178, -163]) slabs.push(box([u - 0.6, u + 0.6], [WW_C - 0.6, WW_C + 0.6], WW_EAVE + WW_RIDGE - 0.4, 1.4, "limestone"));
 // Brick stack where the west wing ridge meets the north range (westwing-along-n, walk-top), estimate 1.2 x 0.9 x 2 m.
 slabs.push(box([-153.2, -152.0], [WW_C - 0.45, WW_C + 0.45], 15.6, 2.0, "divinityBrick"));
 
@@ -88,7 +87,7 @@ slabs.push(box([-153.2, -152.0], [WW_C - 0.45, WW_C + 0.45], 15.6, 2.0, "divinit
 // Main entrance on the north face (north-face.png, scaled from the narthex width): a tall stone frame round a dark recess,
 // glazed doors at the bottom, about 9.5 m wide and two storeys high, centred about w 190.75. Estimates.
 const NORTH: Face = { axis: "u", face: NR_U[1], out: 1 };
-const ENT_C = 190.75, ENT_Y = 1.75, ENT_TOP = 9.2, ENT_HALF = 4.75;
+const ENT_C = 190.75, ENT_Y = 1.75, ENT_TOP = 10.4, ENT_HALF = 4.75; // frame about three floors tall (north-face.png)
 slabs.push(onFace(NORTH, [ENT_C - ENT_HALF + 0.6, ENT_C + ENT_HALF - 0.6], ENT_Y, ENT_TOP - ENT_Y - 0.5, 0.03, "divinityDark"));
 for (const side of [-1, 1]) {
   const c = ENT_C + side * (ENT_HALF - 0.3);
@@ -100,6 +99,15 @@ for (const side of [-1, 1]) slabs.push(onFace(NORTH, [ENT_C + side * 1.35, ENT_C
 slabs.push(onFace(NORTH, [ENT_C - 3.95, ENT_C + 3.95], ENT_Y + 2.75, 1.2, 0.05, "glass", 0.03));
 // Stack on the north slope (north-face.png, about w 184), estimate.
 slabs.push(box([-148.9, -147.9], [183.7, 184.7], 14.2, 2.4, "divinityBrick"));
+// Top-floor windows are shorter than the ones below (north-face.png): a plain brick band over the top 30 percent of them.
+// The punched window runs 0.75 to 2.34 m up a 3.35 m floor, so the band covers 11.92 to 12.4 on the top floor; estimate.
+slabs.push(plate(NORTH, [WW[0], 208.0], 11.92, 0.5));
+// Tall narrow glazed strip at the west end of the north face (north-face.png), about 1.8 m wide from grade (3.1) to 13 m,
+// in a limestone frame over a plain brick panel that hides the punched windows behind it. Estimate.
+slabs.push(plate(NORTH, [167.8, 171.0], 3.0, 10.3));
+slabs.push(onFace(NORTH, [168.3, 170.5], 3.0, 10.2, 0.12, "limestone", 0.08));
+slabs.push(onFace(NORTH, [168.5, 170.3], 3.1, 9.8, 0.05, "glass", 0.2));
+for (let y = 5.6; y < 13; y += 3.35) slabs.push(onFace(NORTH, [168.5, 170.3], y, 0.12, 0.08, "limestone", 0.2)); // floor transoms
 
 // ---- East range gable on 21st Avenue (oblique-h270 close up) ----
 const EAST: Face = { axis: "w", face: ER_W[1], out: 1 };
@@ -165,10 +173,21 @@ const doors: FittedDoor[] = [
   // Courtyard door into the low block at the tower foot (lidar 7 m block, courtyard.png), estimate.
   { name: "tower", u: -172.8, w: 201.5, axis: "w", flip: true, y: 5.45, width: 1.6, height: 2.4 },
 ];
-// The north entrance sits a little above the forecourt: two steps up to the doors (grade about 1.55 there).
-const stairs: Stair[] = [{ u: NR_U[1], w: ENT_C, width: 6, y0: 1.4, rise: ENT_Y - 1.4, light: true }];
-// Paver apron in front of the north entrance (oblique-h180), extent estimated.
-const pavements: Pavement[] = [{ points: [[-145, 184], [-137.5, 184], [-137.5, 197.5], [-145, 197.5]], tone: "cobble2" }];
+// The north entrance sits a little above the forecourt: two steps up to the doors (grade about 1.55 there), across the full
+// width of the stone frame (north-face.png, about 9.5 m).
+// Chapel south door: the grade falls south from 5.6 at the wall to 5.1 at u -207, so a paved landing at the door sill and
+// three risers down to a paved forecourt (south-face.png shows a dark paved forecourt; validator estimate, tree cover).
+const CH_LAND = -204.0, CH_FORE: [number, number] = [212.7, 219.8];
+const stairs: Stair[] = [
+  { u: NR_U[1], w: ENT_C, width: 9.5, y0: 1.4, rise: ENT_Y - 1.4, light: true },
+  { u: CH_LAND, w: CH_C, flip: true, width: 4, y0: 5.0, rise: CH_DOOR_Y - 5.0, light: true },
+];
+// Paver apron in front of the north entrance (oblique-h180), extent estimated; the chapel south landing and forecourt.
+const pavements: Pavement[] = [
+  { points: [[-145, 184], [-135, 184], [-135, 197.5], [-145, 197.5]], tone: "cobble2" },
+  { points: [[CH_LAND, CH_FORE[0]], [CH_S, CH_FORE[0]], [CH_S, CH_FORE[1]], [CH_LAND, CH_FORE[1]]], y: CH_DOOR_Y, tone: "paving", foundation: true },
+  { points: [[-207.5, CH_FORE[0]], [CH_LAND, CH_FORE[0]], [CH_LAND, CH_FORE[1]], [-207.5, CH_FORE[1]]], tone: "cobble2" },
+];
 
 export const DIVINITY: Massing = {
   grid: 5.4,
@@ -191,8 +210,9 @@ export const DIVINITY: Massing = {
     { u: ER_U, w: ER_W, eave: ER_EAVE, roof: "gable", ridge: 3.0, ridgeAlong: "w", facade: BRICK, bayWidth: BAY, floors: 4, ...ROOF },
     // Lower flat block south of it (lidar 10 m, pale membrane in oblique-h270).
     flat([-164.4, -160.3], [ER_W[0], 244.4], 10.0, { facade: BRICK, bayWidth: BAY, floors: 3, roofColor: "membrane" }),
-    // Courtyard range south of the north range: flat brown roof at 11 m (lidar; courtyard.png).
-    flat([-168.7, NR_U[0]], [WW[1], 204.0], 11.0, { facade: BRICK, bayWidth: BAY, floors: 3, roofColor: "gravel" }),
+    // Courtyard range south of the north range: flat brown roof at 11 m (lidar; courtyard.png). South edge at -169.8 where the
+    // lidar roof ends (round 2 check; the validator read -171.5, which the lidar only reaches by the tower).
+    flat([-169.8, NR_U[0]], [WW[1], 204.0], 11.0, { facade: BRICK, bayWidth: BAY, floors: 3, roofColor: "gravel" }),
     // Low connector between the north range and the nave's north gable (lidar 16 to 17), hidden behind the roofs.
     flat([CH_N - 0.1, NR_U[0] + 0.1], CH_W, 15.5, { facade: PLAIN, roofColor: "verdigris" }),
     // Chapel nave: pierced brick screen, eleven 3.75 m bays, rows about 1.04 m apart (chapel-tower.png close up).
