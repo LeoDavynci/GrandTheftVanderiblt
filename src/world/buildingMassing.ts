@@ -658,7 +658,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const elevation = pavement.y;
     const lift = pavementLift(pavement);
     const surface = elevation === undefined ? groundAt : () => baseY + elevation;
-    if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "terraceBrick" || pavement.tone === "redBrick") {
+    if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "terraceBrick" || pavement.tone === "redBrick" || pavement.tone === "whiteBrick") {
       const pavers = M.collegiate[pavement.tone];
       addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers, mass.grid);
     } else if (pavement.tone === "flagstone") {

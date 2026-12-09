@@ -163,6 +163,7 @@ export const CONFIG = {
       pavers: { color: [0.49, 0.46, 0.43, 1] as const, length: 0.53, width: 0.27, variation: [0.94, 1, 0.97, 1.04, 1.06, 0.98, 1.02] },
       terraceBrick: { color: [0.58, 0.42, 0.34, 1] as const, length: 0.48, width: 0.24, variation: [0.91, 0.97, 1.04, 1.08, 1.0] },
       redBrick: { color: [0.66, 0.34, 0.26, 1] as const, length: 0.48, width: 0.24, variation: [0.88, 1.06, 0.95, 1.12, 1.0, 0.92] },
+      whiteBrick: { color: [0.86, 0.84, 0.79, 1] as const, length: 0.4, width: 0.2, variation: [0.95, 1.02, 0.98, 1.05, 0.93, 1.0, 1.03] }, // opt-in: pale brick walk between Garland Hall and the Divinity School (user, Street View)
       promenade: { color: [0.68, 0.65, 0.59, 1] as const, length: 2.2, width: 2.8, variation: [0.97, 1.02, 0.99, 1.04, 0.95] },
       promenadeBorder: { color: [0.65, 0.62, 0.57, 1] as const, length: 0.24, width: 0.48, variation: [0.94, 1.04, 0.98, 1.02, 0.96] },
     },

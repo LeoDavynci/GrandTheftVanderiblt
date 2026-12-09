@@ -19,7 +19,7 @@ const stone = (u: number, w: number, size: [number, number, number], kind: Bould
 export const GARLAND_GARDEN_PAVEMENTS: Pavement[] = [
   { points: [[S, 159.5], [N, 159.5], [N, BED_W[0]], [S, BED_W[0]]], tone: "patio" }, // wall-foot gravel strip, under the oversailing panels to the recessed glass
   { points: [[S, BED_W[0]], [N, BED_W[0]], [N, BED_W[1]], [S, BED_W[1]]], tone: "mulch" },
-  { points: [[S, WALK_W[0]], [N, WALK_W[0]], [N, WALK_W[1]], [S, WALK_W[1]]], tone: "flagstone" }, // grey-brown pavers
+  { points: [[S, WALK_W[0]], [N, WALK_W[0]], [N, WALK_W[1]], [S, WALK_W[1]]], tone: "whiteBrick" }, // pale white brick pavers (user, from Street View)
   // Small pine-straw bed at the corner between the curtain wall apron and the curved walk, holding the pillar.
   { points: [[N, 160], [-146.2, 160], [-146.2, 162], [N, 162.6]], tone: "mulch" },
 ];

@@ -435,9 +435,9 @@ export const GARLAND: Massing = {
     // North approach (web IMG_0901, img0897; positions estimated). A paver apron runs along the curtain wall, its outer
     // 2 m a railed ramp from the red wing corner to the door by the pavilion. The walk leaves the apron at the door and bends
     // about 6 m east over its last 10 m; a curved paver walk sweeps in from the east path past the corner.
-    { points: [[-150, 141.2], [-145, 141.2], [-145, 160], [-150, 160]], tone: "flagstone" },
-    { points: NORTH_WALK, tone: "flagstone" },
-    { points: ribbon([[-150, 164.65], [-146.5, 164.1], [-142.5, 161.8], [-139.3, 158.6], [-136.6, 155]], 3.7), tone: "flagstone" },
+    { points: [[-150, 141.2], [-145, 141.2], [-145, 160], [-150, 160]], tone: "whiteBrick" },
+    { points: NORTH_WALK, tone: "whiteBrick" },
+    { points: ribbon([[-150, 164.65], [-146.5, 164.1], [-142.5, 161.8], [-139.3, 158.6], [-136.6, 155]], 3.7), tone: "whiteBrick" },
     // Dense pine-straw beds: one wrapping the pavilion's north-east corner, a strip along its north face, and a broad bed
     // between the walk and the red wing corner. The east part of that bed is left clear for the boulder garden.
     { points: [[-144.8, 141.3], [-140.8, 141.3], [-140.8, 137], [-138, 135.5], [-134.5, 138], [-133.2, 148.6], [-138, 145.9], [-143, 143.2], [-144.8, 143.2]], tone: "mulch" },
