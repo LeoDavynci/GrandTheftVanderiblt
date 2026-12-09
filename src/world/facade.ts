@@ -18,9 +18,10 @@ const VARIETY = {
   var_storefront: ["stone", "shopfront"],
 } as const;
 export type WallKind = keyof typeof VARIETY | "brick_alumni_lawn_plain" | "brick_alumni_lawn" | "brick_student_center" | "brick_wilson" | "brick_wilson_windows" | "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_alumni_wing" | "brick_alumni_core" | "brick_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone" | "brick_stevenson" | "brick_stevenson_math" | "brick_stevenson_chem" | "concrete_stevenson_chem" | "brick_stevenson_top" | "concrete_stevenson_ground" | "concrete_mrb" | "stone_stevenson_stair" | "brick_paint_pink" | "siding_grey" | "siding_tan" | "siding_tan_black" | "siding_tan_grid" | "siding_tan_band" | "siding_red" | "stucco_salmon" | "greek_west_stone" | "greek_west_buff"
-  | "greek_vandy_paint" | "brick_kirkland" | "brick_kirkland_top" | "stone_kirkland" | "brick_kirkland_plain" | "stone_kirkland_plain" | "brick_garland_plain";
+  | "greek_vandy_paint" | "brick_kirkland" | "brick_kirkland_top" | "stone_kirkland" | "brick_kirkland_plain" | "stone_kirkland_plain" | "brick_garland_plain"
+  | "brick_divinity" | "brick_divinity_plain" | "brick_divinity_aisle" | "brick_benton_pierced";
 export type TrimKind = "white" | "stone" | "glass";
-export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront";
+export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "pierced";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 export function masonryTexture(wall: WallKind) {
@@ -54,6 +55,10 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "concrete_mrb") return { wall, trim: "stone", style: "pair" }; // opt-in: MRB III, pale panels with rows of small paired windows
   if (wall === "brick_kirkland_plain" || wall === "stone_kirkland_plain") return { wall, trim: "white", style: "none" }; // opt-in: Kirkland piers, tower and blank bays, no windows
   if (wall === "brick_garland_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Garland Hall addition brick pavilion, plain coursed brick, fitted slot windows only
+  if (wall === "brick_divinity") return { wall, trim: "stone", style: "punched" }; // opt-in: Divinity School, dark brick with small pale-framed windows
+  if (wall === "brick_divinity_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Divinity School plain brick (tower, gable ends, blank bays)
+  if (wall === "brick_divinity_aisle") return { wall, trim: "stone", style: "tall" }; // opt-in: Benton Chapel side aisles, tall narrow windows
+  if (wall === "brick_benton_pierced") return { wall, trim: "stone", style: "pierced" }; // opt-in: Benton Chapel nave, pierced brick screen
   if (wall === "stone_kirkland") return { wall, trim: "white", style: "arch" }; // opt-in: Kirkland Hall rough grey stone ground storey
   if (wall === "brick_kirkland") return { wall, trim: "white", style: "kirkPair" }; // opt-in: Kirkland Hall, paired round-headed lights under white hoods
   if (wall === "brick_kirkland_top") return { wall, trim: "white", style: "kirkTop" }; // opt-in: Kirkland Hall top storey, small paired lights in a white frieze
@@ -151,6 +156,11 @@ function drawGlow(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, sty
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, size, size);
   if (k.style === "none") return;
+  if (k.style === "pierced") { // the chapel screen glows evenly, every opening lit
+    ctx.fillStyle = "rgb(255,214,150)";
+    for (const [x, y, w, h] of piercedHoles(size)) ctx.fillRect(x, y, w, h);
+    return;
+  }
   const { wx, wy, ww, wh } = windowRect(k, cell);
   styles.forEach((s, i) => {
     if (!s.lit) return;
@@ -211,12 +221,37 @@ function drawMasonry(ctx: CanvasRenderingContext2D, wall: WallKind): void {
   }
 }
 
+/** Pure: the small openings of the pierced brick screen (Benton Chapel) in a tile of `size` pixels, as [x, y, w, h]. */
+export function piercedHoles(size: number): [number, number, number, number][] {
+  const p = FS.pierced, cell = size / F.tileBays;
+  const w = (cell * p.w) / F.bayWidth, h = (cell * p.h) / F.floorHeight, out: [number, number, number, number][] = [];
+  for (let by = 0; by < F.tileBays; by++) for (let bx = 0; bx < F.tileBays; bx++) {
+    for (let r = 0; r < p.rows; r++) for (let c = 0; c < p.cols; c++) {
+      const cx = (bx + (c + 0.5) / p.cols) * cell, cy = (by + (r + 0.5) / p.rows) * cell;
+      out.push([cx - w / 2, cy - h / 2, w, h]);
+    }
+  }
+  return out;
+}
+
 /** Draw one tile: tileBays by tileBays cells, each one window bay on one floor (bayWidth by floorHeight meters). */
 function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles: BayStyle[]): void {
   const trim = F.palette.trim[k.trim];
   const n = F.tileBays, cell = size / n;
   drawWall(ctx, k, size, rng(k.wall.length * 977 + k.trim.length * 131 + k.style.length * 17));
   if (k.style === "none") return;
+  if (k.style === "pierced") { // opt-in: dark square holes in the brick, a lighter brick lip under each and a shadow down one side
+    const pal = wallPalette(k.wall);
+    for (const [x, y, w, h] of piercedHoles(size)) {
+      ctx.fillStyle = css(FS.pierced.dark);
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = css(pal.base, FS.pierced.shadeTone);
+      ctx.fillRect(x, y, w * FS.pierced.shadow, h);
+      ctx.fillStyle = css(pal.base, FS.pierced.sillTone);
+      ctx.fillRect(x, y + h, w, h * FS.pierced.sill);
+    }
+    return;
+  }
   const { ww, wh, wx, wy } = windowRect(k, cell);
   const fr = Math.max(3, cell / 40);
   styles.forEach((s, i) => {
@@ -259,7 +294,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     } else if (k.style === "tri") { ctx.fillStyle = css(FS.triTrim); ctx.fillRect(ox + wx - fr * 0.6, oy + wy - fr * 0.6, ww + fr * 1.2, wh + fr * 1.2); // thin buff frame
     } else { const sr = k.style === "rect" || k.style === "quad" || k.style === "rect3" ? fr * 2 : fr; ctx.fillRect(ox + wx - sr, oy + wy - sr, ww + sr * 2, wh + sr * 2); } // rect: wider cream surround
     const g = ctx.createLinearGradient(0, oy + wy, 0, oy + wy + wh);
-    const gl = k.style === "casement" || k.style === "kirkPair" || k.style === "kirkTop" || k.wall === "brick_wilson_windows" || k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" || k.wall === "brick_stevenson" || k.wall === "brick_stevenson_math" || k.wall === "brick_stevenson_chem" || k.wall === "concrete_stevenson_chem" || k.wall === "brick_stevenson_top" || k.wall === "concrete_stevenson_ground" || k.wall === "stone_stevenson_stair" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
+    const gl = k.style === "casement" || k.style === "kirkPair" || k.style === "kirkTop" || k.wall === "brick_wilson_windows" || k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" || k.wall === "brick_stevenson" || k.wall === "brick_stevenson_math" || k.wall === "brick_stevenson_chem" || k.wall === "concrete_stevenson_chem" || k.wall === "brick_stevenson_top" || k.wall === "concrete_stevenson_ground" || k.wall === "stone_stevenson_stair" || k.wall === "brick_divinity" || k.wall === "brick_divinity_aisle" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
     g.addColorStop(0, css(gl, F.flat ? 0.9 : 1.1));
     g.addColorStop(1, css(gl, F.flat ? 0.9 : 0.75));
     ctx.fillStyle = g;

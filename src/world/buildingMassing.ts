@@ -15,7 +15,7 @@ import { doorOpening, openingsOverlap, windowAgainstCorner, windowBeyondWall, ty
 import type { BuildingEntrance } from "./buildingEntrances";
 import { addArcWall, addBattlement, addEntranceStair, addParapetGable, addPortal, stairProfile } from "./buildingParts2";
 import { bufferPolyline } from "./pathsGeometry";
-import { addBand, addBox, addClockTower, addCylinder, addDome, addParapet, addPlinthAndBands } from "./buildingParts";
+import { addBand, addBox, addClockTower, addCylinder, addDome, addParapet, addPlinthAndBands, addPyramid } from "./buildingParts";
 
 import { addWestEndTower } from "./westEndTower";
 import { addSpiralStair } from "./spiralStair";
@@ -45,9 +45,11 @@ export function volumePlan(grid: number, v: Volume): GablePlan {
 }
 
 /** Hipped roof over a gable plan: four slopes, ridge shortened by the half width at both ends (45 degree hips). */
-export function addHipRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], overhang = 0.3, glazed = false): void {
+export function addHipRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], overhang = 0.3, glazed = false,
+  seams?: { seam: number; rib: number; ribDark: number; hipLift: number }): void {
   const px = -p.az, pz = p.ax;
   const L = p.half + overhang, W = p.halfAcross + overhang, R = Math.max(0, L - W);
+  if (seams && !glazed) addHipSeams(m, p, eaveY, ridgeH, rgba, L, W, R, seams);
   const pt = (s: number, t: number, y: number, len = L): V => [p.cx + p.ax * len * s + px * W * t, y, p.cz + p.az * len * s + pz * W * t];
   const ry = eaveY + ridgeH;
   const roofFace = (pts: V[]): void => {
@@ -87,6 +89,41 @@ export function addHipRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: num
     roofFace(front);
   }
   for (const s of [-1, 1]) roofFace([pt(s, -1, eaveY), pt(s, 1, eaveY), pt(s, 0, ry, R)]);
+}
+
+/** Opt-in standing seams on a hip roof (Divinity School copper): dark ribs run from the eave straight up each slope and stop at the hip line. */
+function addHipSeams(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], L: number, W: number, R: number,
+  s: { seam: number; rib: number; ribDark: number; hipLift: number }): void {
+  const det = detailOf(m), px = -p.az, pz = p.ax;
+  const dark = [rgba[0]! * s.ribDark, rgba[1]! * s.ribDark, rgba[2]! * s.ribDark, 1];
+  const at = (along: number, across: number, y: number): V => [p.cx + p.ax * along + px * across, y + s.hipLift, p.cz + p.az * along + pz * across];
+  const strip = (a: V, b: V, c: V, d: V): void => {
+    const e1: V = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2: V = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+    let n: V = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const l = Math.hypot(...n) || 1;
+    n = [n[0] / l, n[1] / l, n[2] / l];
+    if (n[1] < 0) n = [-n[0], -n[1], -n[2]];
+    face(det, [a, b, c, d], n, dark);
+  };
+  const run = L - R; // plan distance from an end eave to the ridge end, equal to W unless the hip is a pyramid
+  for (const t of [-1, 1]) { // long slopes: rib at along x climbs from across W to the hip line
+    for (const [, r0, r1] of seamPanels(2 * L, s.seam, s.rib).slice(0, -1)) {
+      const x0 = -L + r0, x1 = -L + r1, x = (x0 + x1) / 2;
+      const top = Math.abs(x) > R ? W * (Math.abs(x) - R) / run : 0;
+      if (top >= W - s.rib) continue;
+      const y = (a: number): number => eaveY + ridgeH * (1 - a / W);
+      strip(at(x0, t * W, eaveY), at(x1, t * W, eaveY), at(x1, t * top, y(top)), at(x0, t * top, y(top)));
+    }
+  }
+  for (const e of [-1, 1]) { // end slopes: rib at across c runs in from the end eave to the hip line
+    for (const [, r0, r1] of seamPanels(2 * W, s.seam, s.rib).slice(0, -1)) {
+      const c0 = -W + r0, c1 = -W + r1, c = (c0 + c1) / 2;
+      const stop = R + run * Math.abs(c) / W;
+      if (stop >= L - s.rib) continue;
+      const y = (along: number): number => eaveY + ridgeH * (L - along) / run;
+      strip(at(e * L, c0, eaveY), at(e * L, c1, eaveY), at(e * stop, c1, y(stop)), at(e * stop, c0, y(stop)));
+    }
+  }
 }
 
 /** Panel breakpoints along a slope of length `len`: n equal panels, each ending in a rib of width `rib`. Returns [start, ribStart, end] per panel. */
@@ -561,7 +598,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
         v.ridgeFlat, v.ridgeColor && M.tones[v.ridgeColor], v.gableGlazing, v.gableTone && M.tones[v.gableTone], v.gableRake && M.tones.door); // gableTone: opt-in painted gable end
       if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined, v.ridgeFlat);
     }
-    else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc, v.glazedHip ? 0 : undefined, v.glazedHip);
+    else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc, v.glazedHip ? 0 : undefined, v.glazedHip, v.seamedHip ? M.gable : undefined);
     else if (!crown && !v.towerLights) {
       addFlatRoof(roofs, ring, [], eaveY, v.roofColor ? rc : M.flatRoof, earcut, slope);
       if (slope && v.smoothRoof === false) {
@@ -708,6 +745,10 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   for (const finial of mass.finials ?? []) {
     const [x, z] = gridPoint(mass.grid, finial.u, finial.w);
     addDome(roofs, x, baseY + finial.y, z, finial.r, finial.r, M.tones.stone);
+  }
+  for (const spire of mass.spires ?? []) { // opt-in pyramids (Benton Chapel tower cap and spire)
+    const [x, z] = gridPoint(mass.grid, spire.u, spire.w);
+    addPyramid(roofs, x, baseY + spire.y, z, spire.half, spire.h, mass.grid * RAD, M.tones[spire.tone ?? "verdigris"]);
   }
   for (const door of mass.archDoors ?? []) addArchDoor(roofs, mass.grid, door, baseY);
   for (const hood of mass.hoods ?? []) addArchHood(roofs, mass.grid, hood, baseY);

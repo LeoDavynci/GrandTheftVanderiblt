@@ -131,6 +131,44 @@ function garlandEarthViews(): View[] {
   });
 }
 
+// Divinity School and Benton Chapel (shared/fitDivinity.ts), grid 5.4, complex centre about (u -171, w 204). Eight eye-level
+// headings, each pulled in or out to stay clear of Garland Hall (west), Owen (north-east) and the Heard Library (south-east);
+// the west one stands south of Garland and looks up the walk face. Two birds-eye, the white brick walk along the west wing,
+// close-ups of the custom textures and doors, and matches for the Google Earth obliques.
+function divinityViews(): View[] {
+  const grid = 5.4, cu = -171, cw = 204;
+  const at = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(grid, u, w); return [x, y, z]; };
+  const centre = at(cu, cw, 12);
+  const ring: [string, number, number][] = [["south", -222, 200], ["south-east", -215, 250], ["east", -172, 262], ["north-east", -130, 262],
+    ["north", -122, 200], ["north-west", -125, 150], ["west", -209, 158], ["south-west", -225, 165]];
+  return [
+    ...ring.map(([angle, u, w]): View => ({ name: `fit-divinity-${angle}`, pos: at(u, w, 2.5), target: angle === "west" ? at(-175, 168, 8) : centre })),
+    { name: "fit-divinity-bird-south-west", pos: at(cu - 60, cw - 60, 70), target: at(cu, cw, 4) },
+    { name: "fit-divinity-bird-overhead", pos: ((p) => [p[0], 160, p[2] - 1.5] as [number, number, number])(at(cu, cw, 0)), target: at(cu, cw, 0) },
+    // On the white brick walk (w 159.7..161.9 at the south end, 160.6..162.8 at the north in this grid), looking north along the wing.
+    { name: "fit-divinity-walk", pos: at(-197, 161, 1.7), target: at(-155, 163.6, 6), hour: 11 },
+    { name: "fit-divinity-walk-south", pos: at(-152, 161.9, 1.7), target: at(-195, 162.2, 5), hour: 15 },
+    // Custom textures and doors, 7 m out at 1.8 m (the pierced screen and tower are high, so those look up from farther out).
+    { name: "fit-divinity-door-north", pos: at(-138, 190.75, 1.8), target: at(-145, 190.75, 4), hour: 11 },
+    { name: "fit-divinity-door-chapel", pos: at(-207, 216.25, 1.8), target: at(-199.9, 216.25, 6), hour: 14 },
+    { name: "fit-divinity-door-east", pos: at(-162.35, 251.4, 1.8), target: at(-162.35, 244.4, 2), hour: 9 },
+    { name: "fit-divinity-pierced", pos: at(-183, 242, 8), target: at(-180, 223, 15), hour: 9 },
+    { name: "fit-divinity-tower", pos: at(-185, 190, 18), target: at(-171.6, 208.5, 28), hour: 11 },
+    ...divinityEarthViews(),
+  ];
+}
+
+// Matches for the Google Earth obliques in data/reference/divinity (oblique-h<heading>, 170 m out, tilt 62): camera on the
+// opposite bearing from the complex centre at the same 28 degree look-down, range halved like the Garland matches.
+function divinityEarthViews(): View[] {
+  const [cx, cz] = gridPoint(5.4, -171, 204);
+  return ([0, 45, 90, 135, 180, 225, 270, 315] as const).map((heading): View => {
+    const b = ((heading + 180) * Math.PI) / 180, range = 85, down = (28 * Math.PI) / 180;
+    const out = range * Math.cos(down);
+    return { name: `fit-divinity-earth-h${String(heading).padStart(3, "0")}`, pos: [cx + Math.sin(b) * out, range * Math.sin(down), cz + Math.cos(b) * out], target: [cx, 2, cz], hour: 11 };
+  });
+}
+
 // Featheringill / Jacobs Hall: center at grid (u -368, w 8) in grid 5.9, local about (-30, -367). 8 eye-level headings
 // (camera bearing from the center, looking back) plus 2 birds-eye. Reaches keep each sight line clear of neighbours
 // (Vaughn Home and Bryan Building crowd the north court, so n and nw stand inside it).
@@ -226,6 +264,7 @@ export const VIEWS: View[] = [
   ...commonsViews(),
   ...buttrickViews(),
   ...garlandViews(),
+  ...divinityViews(),
   peabodyView("wyatt-mall", 6.4, [-786, 442, 3.5], [-845, 442, 12]),
   peabodyView("wyatt-portico", 6.4, [-819, 421, 2.6], [-843, 442, 8.5]),
   peabodyView("wyatt-annex", 6.4, [-895, 392, 3], [-881, 414, 5]),
