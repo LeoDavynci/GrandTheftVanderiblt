@@ -43,6 +43,9 @@ export class Weather implements System {
     this.rain.setEnabled(false);
   }
 
+  /** How hard it is raining, 0..1. */
+  get rainAmount(): number { return weatherEffects(this.w).rain; }
+
   /** Dev override. Pass null to go back to the schedule. */
   setWeather(k: WeatherKind | null): void { this.forced = k; }
 

@@ -4,10 +4,11 @@ import { BAG_COLORS, BAGS, BOTTOM_COLORS, BOTTOMS, BUILDS, CLOTH_COLORS, GLASSES
 
 export interface Geo { positions: number[]; indices: number[] }
 export type Bone = "torso" | "head" | "upperArm" | "forearm" | "thigh" | "shin" | "foot";
-export type Slot = "skin" | "nose" | "lip" | "eye" | "brow" | "hair" | "stubble" | "top" | "bottom" | "shoe" | "sole" | "bag" | "frame" | "hat" | "scarf";
+export type Slot = "skin" | "nose" | "lip" | "eye" | "brow" | "hair" | "stubble" | "top" | "bottom" | "shoe" | "sole" | "bag" | "frame" | "hat" | "scarf" | "cup" | "phone";
 type V3 = readonly [number, number, number];
 /** key names a shape shared by everyone who wears it; scale (about pivot, in joint space) is per look. */
-export interface Piece { bone: Bone; key: string; slot: Slot; scale: V3; pivot: V3 }
+/** side: 0 left, 1 right for a piece worn on only one of a sided bone's two; omitted means both. */
+export interface Piece { bone: Bone; key: string; slot: Slot; scale: V3; pivot: V3; side?: 0 | 1 }
 
 /** Ring of a loft: height, radii across and front to back, and the ring center offset. */
 interface Ring { y: number; rx: number; rz: number; x?: number; z?: number }
@@ -352,6 +353,11 @@ const GEO: Record<string, () => Geo> = {
     box(0.022, 0.065, 0.068, 0, -0.372, 0.004), // fingers
     move(box(0.02, 0.06, 0.02, 0, -0.29, 0.052), rotX(0.35, -0.27, 0.045)), // thumb, forward and down
   ),
+  // A paper coffee cup in the left hand, held upright just ahead of the fingers.
+  // The cup's axis runs across the forearm (local z), so with the elbow bent to a right angle the forearm is level and the cup stands straight up.
+  "forearm.cup": () => move(loft([{ y: -0.055, rx: 0.026, rz: 0.026 }, { y: 0.03, rx: 0.038, rz: 0.038 }, { y: 0.06, rx: 0.04, rz: 0.04 }], 6), (p) => { const [x, y, z] = rotX(Math.PI / 2)(p); return [x, y - 0.32, z + 0.01]; }),
+  // A phone lying across the right palm, screen toward the face; the crowd shows it only while the hand is up (see crowd.write).
+  "forearm.phone": () => box(0.075, 0.14, 0.012, 0, -0.33, 0.045),
   "forearm.sleeve": () => hex([{ y: -0.245, rx: 0.036, rz: 0.04 }, { y: -0.1, rx: 0.044, rz: 0.048 }, { y: 0.035, rx: 0.047, rz: 0.049 }], true, false),
   "thigh.skin": () => hex([{ y: -0.47, rx: 0.042, rz: 0.044 }, { y: -0.3, rx: 0.06, rz: 0.062 }, { y: -0.1, rx: 0.077, rz: 0.08 }, { y: 0.07, rx: 0.075, rz: 0.075 }], true, false),
   "thigh.cloth": () => hex([{ y: -0.46, rx: 0.072, rz: 0.074 }, { y: -0.3, rx: 0.078, rz: 0.08 }, { y: -0.1, rx: 0.089, rz: 0.092 }, { y: 0.04, rx: 0.076, rz: 0.08 }], true, false),
@@ -384,12 +390,12 @@ const TALL_HAIR: ReadonlySet<string> = new Set(["curly", "bun", "afro", "sidepar
 const HAT_OVER_HAIR = 1.06, HAT_PIVOT: V3 = [0, 0.19, -0.01];
 
 /** The pieces a look wears, each once (limbs and feet are worn on both sides). */
-export function lookPieces(l: Look): Piece[] {
+export function lookPieces(l: Look, phone = false): Piece[] {
   const face = HERITAGES[l.heritage]!.face, build = BUILDS[l.build]!, top = TOPS[l.top]!, bottom = BOTTOMS[l.bottom]!.id, shoes = SHOES[l.shoes]!;
   const longSleeve = top.longSleeve, limb = build.limb * (l.female ? 0.93 : 1);
   const tx = build.torso[0], tz = build.torso[1], hips: V3 = [tx * (l.female ? 1.1 : 1), 1, tz * (l.female ? 1.03 : 1)];
   const out: Piece[] = [];
-  const add = (bone: Bone, key: string, slot: Slot, scale: V3 = ONE, pivot: V3 = ORIGIN) => out.push({ bone, key: `${bone}.${key}`, slot, scale, pivot });
+  const add = (bone: Bone, key: string, slot: Slot, scale: V3 = ONE, pivot: V3 = ORIGIN, side?: 0 | 1) => out.push({ bone, key: `${bone}.${key}`, slot, scale, pivot, side });
   const head: V3 = [face.headW, 1, 1];
   add("head", "skin", "skin", head);
   add("head", "nose", "nose", [face.noseW, 1, face.noseP], [0, 0.17, 0.1]);
@@ -417,6 +423,8 @@ export function lookPieces(l: Look): Piece[] {
   add("upperArm", "sleeve", "top", longSleeve ? thick : [limb, 0.42, limb]);
   add("forearm", "skin", "skin", thick);
   if (longSleeve) add("forearm", "sleeve", "top", thick);
+  if (l.cup) add("forearm", "cup", "cup", ONE, ORIGIN, 0);
+  if (phone) add("forearm", "phone", "phone", ONE, ORIGIN, 1);
   if (bottom !== "pants") add("thigh", "skin", "skin", thick);
   if (bottom !== "skirt") add("thigh", bottom === "shorts" ? "shorts" : "cloth", "bottom", thick);
   add("shin", bottom === "pants" ? "cloth" : "skin", bottom === "pants" ? "bottom" : "skin", thick);
@@ -427,7 +435,7 @@ export function lookPieces(l: Look): Piece[] {
 
 export const SIDED: ReadonlySet<Bone> = new Set(["upperArm", "forearm", "thigh", "shin", "foot"]);
 
-const FRAME = [0.09, 0.09, 0.1] as const, EYE: readonly [number, number, number] = [0.07, 0.055, 0.05], LIGHT_SOLE = [0.93, 0.92, 0.9] as const, DARK_SOLE = [0.16, 0.14, 0.13] as const;
+const CUP: RGB = [0.93, 0.9, 0.85], FRAME = [0.09, 0.09, 0.1] as const, EYE: readonly [number, number, number] = [0.07, 0.055, 0.05], LIGHT_SOLE = [0.93, 0.92, 0.9] as const, DARK_SOLE = [0.16, 0.14, 0.13] as const;
 /** Color of a slot for a look. Face details are tints of the skin and hair so they suit every tone. */
 export function slotColor(l: Look, slot: Slot): RGB {
   const skin = SKIN_TONES[l.skin]!, hair = HAIR_COLORS[l.hair]!, tint = (c: RGB, k: V3): RGB => [c[0] * k[0], c[1] * k[1], c[2] * k[2]];
@@ -447,5 +455,7 @@ export function slotColor(l: Look, slot: Slot): RGB {
     case "frame": return FRAME;
     case "hat": return CLOTH_COLORS[l.hatColor]!;
     case "scarf": return CLOTH_COLORS[l.scarfColor]!;
+    case "cup": return CUP;
+    case "phone": return [0.06, 0.06, 0.07];
   }
 }

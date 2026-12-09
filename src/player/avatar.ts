@@ -127,8 +127,8 @@ export class Avatar {
       this.meshes.push(m);
     };
     const pieces = lookPieces(look);
-    for (const bone of Object.keys(MESH_NAME) as Bone[]) for (const parent of this.bones[bone]) {
-      const parts = pieces.filter((p) => p.bone === bone)
+    for (const bone of Object.keys(MESH_NAME) as Bone[]) for (const [side, parent] of this.bones[bone].entries()) {
+      const parts = pieces.filter((p) => p.bone === bone && (p.side === undefined || p.side === side))
         .map((p) => paint(geoMesh(scene, p.key, scaleGeo(pieceGeo(p.key), p.scale, p.pivot)), slotColor(look, p.slot), 0, 0, 0, true));
       part(parts, MESH_NAME[bone], parent);
     }

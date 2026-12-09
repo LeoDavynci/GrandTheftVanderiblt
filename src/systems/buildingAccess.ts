@@ -117,6 +117,9 @@ export class BuildingAccess implements System {
     this.glowMaterial.fogEnabled = false;
   }
 
+  /** Every exterior door in the loaded chunks. */
+  get doors(): readonly BuildingEntrance[] { return this.entrances; }
+
   setChunk(key: string, entrances: BuildingEntrance[]): void {
     if (entrances.length) this.loaded.set(key, entrances);
     else this.loaded.delete(key);
