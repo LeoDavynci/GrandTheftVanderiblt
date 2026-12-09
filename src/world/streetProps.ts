@@ -198,8 +198,8 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
   });
   const sets = [
-    makeSet(scene, shrubLevels(scene, foliage.mat), [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z)), heightAt, foliage.mat),
-    makeSet(scene, flowerLevels(scene), blooms, heightAt, mat),
+    makeSet(scene, shrubLevels(scene, foliage.mat), [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z) && Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR), heightAt, foliage.mat),
+    makeSet(scene, flowerLevels(scene), blooms.filter(({ p }) => Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR), heightAt, mat),
     makeSet(scene, postLevels(scene), posts, heightAt, mat),
     makeSet(scene, rackLevels(scene), racks, heightAt, mat),
     makeSet(scene, kissamRackLevels(scene), kissamRacks, heightAt, mat),

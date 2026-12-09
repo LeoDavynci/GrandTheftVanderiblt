@@ -85,13 +85,32 @@ export const CONFIG = {
       greek_west_buff: { base: [0.76, 0.67, 0.53], line: [0.62, 0.54, 0.42] }, // opt-in: Greek row west, buff brick ranch house
       greek_vandy_paint: { base: [0.85, 0.84, 0.8], line: [0.8, 0.79, 0.75] }, // opt-in: greek-vandy light painted walls (KA, KD, Street View 2019)
       limestone: { base: [0.82, 0.76, 0.62], line: [0.68, 0.62, 0.5] },
+      brick_owen: { base: [0.76, 0.37, 0.19], line: [0.64, 0.31, 0.16] }, // opt-in: Owen Management Hall orange-red brick (Google 3D, Street View 2021, u1 and u3)
+      brick_owen_ribbon: { base: [0.76, 0.37, 0.19], line: [0.64, 0.31, 0.16] },
+      brick_owen_slit: { base: [0.76, 0.37, 0.19], line: [0.64, 0.31, 0.16] },
+      brick_owen_top: { base: [0.76, 0.37, 0.19], line: [0.64, 0.31, 0.16] },
+      brick_owen_hall: { base: [0.56, 0.27, 0.2], line: [0.48, 0.23, 0.17] }, // opt-in: Owen Victorian hall, darker red brick
+      stone_owen: { base: [0.83, 0.67, 0.46], line: [0.9, 0.82, 0.68] }, // opt-in: Owen 21st Ave wing, warm buff rough stone blocks of uneven shade between pale joints (u2, u4)
+      glass_owen: { base: [0.5, 0.53, 0.55], line: [0.42, 0.45, 0.47] }, // opt-in: Owen curtain wall, grey spandrel band between one glass tone
+      brick_owen_plain: { base: [0.76, 0.37, 0.19], line: [0.64, 0.31, 0.16] }, // Owen blank bays, same colours without windows
+      stone_owen_plain: { base: [0.83, 0.67, 0.46], line: [0.9, 0.82, 0.68] },
+      glass_owen_white: { base: [0.98, 0.98, 0.97], line: [0.95, 0.95, 0.94] }, // opt-in: Owen white mullion grid (court, turret, stair bay, links)
+      glass_owen_plain: { base: [0.36, 0.42, 0.46], line: [0.3, 0.35, 0.38] },
+      // opt-in: Law School (data/reference/law-school). Pale grey stone bays on the Owen side and east wall (10-sv-owen-side, Owen u8),
+      // pale stone north strip (Earth 04, 07), red brick with tall windows (11-sv-south), blank brick bands, the north tower (13-sv-north)
+      stone_law: { base: [0.84, 0.82, 0.77], line: [0.74, 0.72, 0.68] }, // warm pale grey
+      stone_law_north: { base: [0.77, 0.77, 0.74], line: [0.68, 0.68, 0.65] },
+      brick_law: { base: [0.62, 0.33, 0.25], line: [0.7, 0.64, 0.56] },
+      brick_law_plain: { base: [0.62, 0.33, 0.25], line: [0.7, 0.64, 0.56] },
+      brick_law_tower: { base: [0.66, 0.39, 0.28], line: [0.72, 0.66, 0.58] },
+      stone_law_base: { base: [0.68, 0.67, 0.63], line: [0.8, 0.79, 0.75] }, // rough grey stone blocks under the north tower
       trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.3, 0.33, 0.36] },
-      glassDay: [0.35, 0.48, 0.6], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], // glassDivinity: opt-in, Divinity north range, about 10% darker than glassCollege
-      glassPale: [0.68, 0.66, 0.56], // pale = sky reflection
+      glassDay: [0.35, 0.48, 0.6], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], // pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025), glassDivinity = Divinity north range, about 10% darker than glassCollege (opt-in)
     },
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
-    kirklandStone: { courses: 11, blocks: 5, joint: 3, variation: 0.26 }, // Kirkland ground storey stone, per window bay; joint in texture pixels
+    kirklandStone: { courses: 11, blocks: 5, joint: 3, variation: 0.26 },
+    lawStone: { courses: 16, blocks: 7, joint: 2, variation: 0.42 }, // Law School tower base: smaller, rougher bush hammered blocks (13-sv-north) // Kirkland ground storey stone, per window bay; joint in texture pixels
     rothschildMasonry: {
       size: 1024, width: 25.6, height: 8.32, columns: 112, courses: 104, clinker: [0.43, 0.30, 0.28] as const,
       seed: 305, variation: 0.21, clinkerFraction: 0.09, joint: 0.9,
@@ -123,7 +142,7 @@ export const CONFIG = {
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
   massing: { baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
-    tones: { ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const,
+    tones: { ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, ivy: [0.24, 0.3, 0.21, 1] as const, groundcover: [0.58, 0.62, 0.2, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const,
       // opt-in 21st Ave strip tones: painted green and blue stucco, its blue awning, a lighter brick and a weathered deck
       stripGreen: [0.30, 0.62, 0.25, 1] as const, stripBlue: [0.60, 0.75, 0.90, 1] as const, stripAwning: [0.20, 0.35, 0.70, 1] as const, stripBrick: [0.62, 0.40, 0.30, 1] as const, stripDeck: [0.55, 0.42, 0.28, 1] as const, stripRoof: [0.2, 0.21, 0.22, 1] as const, pergolaYellow: [0.9, 0.78, 0.26, 1] as const, stuccoSalmon: [0.9, 0.74, 0.66, 1] as const, signBlue: [0.18, 0.42, 0.74, 1] as const, woodOrange: [0.64, 0.4, 0.21, 1] as const,
       // opt-in Garland Hall 2025 addition (round 4, read by eye from web IMG_0901 and img0897): coral fiber-cement cladding and
@@ -187,7 +206,8 @@ export const CONFIG = {
     archDoor: { fanlight: { margin: 0.095, spokes: 8, rows: 3, columns: 4 }, samples: 10, frame: 0.23, projection: 0.08, leafOffset: 0.025, glazing: { span: 0.6, sill: 0.38, paneH: 0.13, gap: 0.035, rows: 3, columns: 2, depth: 0.01 } },
     plazaLift: 0.18, plazaSegs: 14, // brick plaza half disc: lift over terrain (above the 0.16 curb so roads never cover it), arc segments
     planting: [0.12, 0.28, 0.12, 1] as const, gableBrick: [0.5, 0.27, 0.21, 1] as const,  // brick gable ends, 90 percent of the brick tone so they sit with the lit wall brick
-    checkerH: 0.012, arcWallInset: 0.3, arcFillY: 0.7, capH: 0.15, capOver: 0.1, cheekTop: 1, arcHeight: 1.2, // cheek wall height over the top step, curved wall height
+    checkerH: 0.012,
+     arcWallInset: 0.3, arcFillY: 0.7, capH: 0.15, capOver: 0.1, cheekTop: 1, arcHeight: 1.2, // cheek wall height over the top step, curved wall height
      // stone cap on cheek walls and retaining walls: height and overhang per side
     patioTable: { legRadius: 0.045, height: 0.73, radius: 0.42, top: 0.05, chairOffset: 0.76, seatSize: 0.39, seatHeight: 0.45, backHeight: 0.36, backThickness: 0.045 },
     umbrella: { poleH: 2.4, poleR: 0.08, capR: 1.2, capH: 0.1, rise: 0.28 }, newel: 0.5, newelH: 1.6, railW: 0.08, railH: 0.1 },
@@ -196,19 +216,27 @@ export const CONFIG = {
     grassBlades: 0, speckles: 0, patchContrast: 0.25, slabJoints: false, // flat bright lawn with soft patches, plain pavement
     brickWalk: { tile: 1.6, cells: 16, mortar: "#987869", colors: ["#a66e50", "#b17c5e", "#b88365", "#9f6853", "#8c6960"], seed: 224, courtWidth: 2.75 },
     cover: { // GIS planting areas: height above terrain, longest triangle edge, color by kind
-      removed: [{ grid: 5.5, u: [-303, -294], w: [174, 203] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall
+      removed: [{ grid: 5.5, u: [-303, -294], w: [174, 203] }, { grid: 96.5, u: [236, 268], w: [64, 96] }, { grid: 96.5, u: [272, 290], w: [128, 157] }, { grid: 96.5, u: [288, 306], w: [120, 143] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall; the Owen court, whose old GIS mulch beds predate the paved court (u5, u6); the Owen south forecourt beds, redrawn as fitted beds (u7)
       round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
-      y: 0.05, maxEdge: 4, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
+      y: 0.02, maxEdge: 2, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
       shrubs: { spacing: 1.4, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
         flowers: { count: 22, size: 0.1, lift: 0.03 } }, // round flower heads on a blooming shrub, lift is how far past the leaf ellipsoid they sit, enough to peek out without floating
       colors: { mulch: [0.42, 0.28, 0.2], rock: [0.6, 0.59, 0.56], gravel: [0.68, 0.64, 0.56], dirt: [0.58, 0.45, 0.31], sand: [0.86, 0.77, 0.55], turf: [0.28, 0.55, 0.25] } as Record<string, readonly [number, number, number]>,
     },
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
-  lamps: { spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], rothschildHeight: 3.0, glow: [1, 0.85, 0.5] as const },
+  lamps: { planted: [[96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
+    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], rothschildHeight: 3.0, glow: [1, 0.85, 0.5] as const },
   clouds: { scale: 1.1, wind: [0.006, 0.0025] as const, coverage: 0.6, overhead: { coverage: 0.5, scale: 2.2, fadeStart: 0.12, fadeEnd: 0.4 }, height: 0.26, softness: 0.025, toon: true, toonDrift: 0.4, horizonFade: [0.02, 0.28] as const, nightOpacity: 0.06, sunsetTint: 0.6 },
   pixel: { enabled: true, level: 2 }, // low-res pixel look: render at 1/level of the screen size and upscale with nearest-neighbor, never finer than the tier's own scaling
   postProcess: { enabled: true, fxaa: false, toneMap: false, bloom: { threshold: 1.0, weight: 0.12, kernel: 48, scale: 0.5 }, exposure: 1.0, contrast: 1.03, vignette: { weight: 0.25, stretch: 0.4 }, warmGrade: { enabled: true, globalHue: 30, globalDensity: 0, globalSaturation: -20 } }, // storybook look: no filmic tone map, little vignette, muted color
+  // Cylinder in a Prism (Virginio Ferrari, 1980, bronze). Centre is the round planting bed in front of Furman Hall.
+  sculpture: {
+    x: 88.0, z: -53.5, yaw: 20, clearR: 2.6, collisionR: 1.9,
+    plinthR: 2.0, plinthH: 0.25, prismSide: 2.8, prismWall: 0.14, prismH: 4.0, prismGap: 0.9,
+    cylR: 0.62, cylH: 3.3,
+    bronze: [0.34, 0.22, 0.11] as const, bronzeBright: [0.66, 0.45, 0.2] as const, stone: [0.62, 0.6, 0.56] as const,
+  },
   streetProps: {
     seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
     lewisApproach: { x: -277.6, z: -856.4, clearRadius: 3 },
@@ -232,7 +260,7 @@ export const CONFIG = {
     portal: { width: 4.6, sideH: 5.5, apexH: 8.8, openW: 2.6, openSide: 3.0, openApex: 5.0, pierW: 0.9, pierH: 6.5, pinnacle: 1.7, out: 0.18 },
     arcWall: { height: 0.9, thick: 0.5, segs: 16 },
     // Tall stone battlement (opt-in Volume.battlement, Kirkland Hall): cornice band under the eave, solid parapet, merlons on top. Meters.
-    battlement: { band: 1.4, over: 0.15, wall: 0.9, thick: 0.45, merlonW: 1.0, merlonH: 0.75, pitch: 2.0 },
+    battlement: { band: 0.5, over: 0.15, wall: 0.9, thick: 0.45, merlonW: 1.0, merlonH: 0.75, pitch: 2.0 },
   },
   // Landscape boulders (opt-in Massing.boulders, src/world/boulderGeometry.ts). Shape amounts are fractions of the rock radius.
   boulders: {
@@ -256,7 +284,7 @@ export const CONFIG = {
     // Surveyed and lidar trees are dropped inside these boxes (building grid frame) and replaced by the planted list.
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
-    clearings: [{ grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 6.6, u: [-150, -134], w: [141.5, 161] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
+    clearings: [{ grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }, { grid: 6.6, u: [-150, -134], w: [141.5, 161] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
     // Hand placed trees and bushes, all on green: grid, u, w, height m, crown radius m.
     planted: [
       // The tall stand in the middle patio bed.
@@ -297,7 +325,15 @@ export const CONFIG = {
       // East rain garden grasses are Massing tufts (shared/fitGarlandGarden.ts); planted entries are at least 1.3 m.
       // North approach: more low shrubs and ferns in the pine-straw beds (round 4 validator, IMG_0901).
       ...([[-140, 128.5], [-140, 131.5], [-139.8, 134.4], [-137, 138.2], [-136, 143.2], [-135, 141]] as const).map(([u, w], i): [number, number, number, number, number] => [6.6, u, w, 0.7 + (i % 3) * 0.12, 0.5]),
+      // Owen court (u5, u6): small multi stem trees in the grass ring and low liriope clumps, inside the clearing above.
+      [96.5, 261.2, 73.1, 7.5, 2.3], [96.5, 262.9, 79.7, 7, 2.2], [96.5, 260.6, 87.0, 7.8, 2.3], [96.5, 253.7, 90.5, 7.2, 2.2], [96.5, 243.8, 85.9, 7.6, 2.3], [96.5, 242.0, 79.0, 7, 2.1],
+      [96.5, 261.2, 76.1, 1.2, 0.8], [96.5, 256.9, 87.5, 1.2, 0.8], [96.5, 250.4, 89.0, 1.2, 0.8], [96.5, 243.5, 81.7, 1.2, 0.8],
+      // Owen south forecourt (u7): one large tree in the oval mulch bed (the clearing above thins the stand hiding the south face), shrubs in the planter strips.
+      [96.5, 283, 144, 18.5, 6],
+      ...[289, 292, 295, 298, 301, 304].flatMap((u, i): [number, number, number, number, number][] => [[96.5, u, 126.75, 0.9 + (i % 2) * 0.3, 0.7], [96.5, u + 1.5, 128.55, 0.8 + (i % 3) * 0.2, 0.7]]),
     ] as readonly (readonly [number, number, number, number, number])[],
+    // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
+    benches: [[96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5]] as readonly (readonly [number, number, number, number])[],
     flat: true, billboard: true,
     inventory: { // GIS tree inventory merge (tools/build/inventory.ts), DBH in inches
       matchRadius: 5, duplicateRadius: 1, maxHeightRatio: 2,
@@ -353,7 +389,11 @@ export const CONFIG = {
       casement: { w: 1.08, h: 1.77, sill: 0.86 },
       wilson: { w: 1.42, h: 1.88, sill: 0.92 },
       house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, tall: { w: 1.2, h: 2.6, sill: 0.8 }, tri: { w: 3.0, h: 2.2, sill: 0.9 }, trilight: { w: 1.5, h: 2.0, sill: 0.9 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
-      triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, kirkPair: { w: 2.1, h: 2.25, sill: 0.9 }, kirkTop: { w: 1.9, h: 1.45, sill: 0.8 }, none: { w: 0, h: 0, sill: 0 }, pierced: { w: 0.67, h: 1.4, sill: 0 }, divinitySmall: { w: 1.05, h: 1.5, sill: 1.0 }, wide: { w: 2.5, h: 1.2, sill: 1.1 }, grid: { w: 2.4, h: 3.0, sill: 0.5 }, band: { w: 1.92, h: 1.5, sill: 1.6 }, // West End strip: grid is a 3.0 x 2.4 m window at bayWidth 4.55 and 3.2 m floors; band a 2.4 x 1.3 m window above a 1.4 m base // bigArch: one tall round-headed window per bay on the ground storey // Featheringill: triple-window bay, and the tower's small windows (3 per face at bayWidth 1.8)
+      triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, kirkPair: { w: 2.1, h: 2.25, sill: 0.9 }, kirkTop: { w: 1.9, h: 1.45, sill: 0.8 }, none: { w: 0, h: 0, sill: 0 }, pierced: { w: 0.67, h: 1.4, sill: 0 }, divinitySmall: { w: 1.05, h: 1.5, sill: 1.0 }, wide: { w: 2.5, h: 1.2, sill: 1.1 }, grid: { w: 2.4, h: 3.0, sill: 0.5 }, owenTall: { w: 2.1, h: 3.8, sill: 0.1 }, curtain: { w: 3.5, h: 3.5, sill: 0.3 }, owenLow: { w: 1.98, h: 0.89, sill: 2.22 }, owenSlit: { w: 1.08, h: 1.06, sill: 1.41 }, owenRibbon: { w: 3.3, h: 2.63, sill: 0.46 }, owenGrid: { w: 3.05, h: 3.7, sill: 0.14 }, band: { w: 1.92, h: 1.5, sill: 1.6 },
+      // Law School, sizes scaled to the 3.6 x 4 m reference cell. lawBay: one tile per 8.3 m stone storey at bayWidth 5.3, a 4.1 x 5.8 m two-storey glazed bay
+      // from 2 m, over the 1.5 m brick base course. lawGrid: 8.7 m storeys at bayWidth 4.7, a 3 x 6.4 m grid window. lawTall: one tile per 10.1 m wing at bayWidth 3.6, a 1.6 x 4.6 m
+      // window from 3.8 m (estimates from 11-sv-south and Earth 03). lawTower: 3.6 m storeys at bayWidth 4, a 1.2 x 1.9 m window (13-sv-north).
+      lawBay: { w: 2.78, h: 2.8, sill: 0.96 }, lawGrid: { w: 2.3, h: 2.94, sill: 0.55 }, lawTall: { w: 1.6, h: 1.82, sill: 1.5 }, lawTower: { w: 1.08, h: 2.13, sill: 1.0 }, // Owen: the owenLow, owenSlit and owenRibbon sizes assume one tile per volume (9, 6.8 and 3.5 m tall), giving 2.2 x 2 m windows at 4 m, 0.6 x 1.8 m slits at 2 m and a 2.3 m ribbon. owenTall spans the storeys between the stone piers, curtain is wall-to-wall glass. West End strip: grid is a 3.0 x 2.4 m window at bayWidth 4.55 and 3.2 m floors; band a 2.4 x 1.3 m window above a 1.4 m base // bigArch: one tall round-headed window per bay on the ground storey // Featheringill: triple-window bay, and the tower's small windows (3 per face at bayWidth 1.8)
     },
     frame: { column: 0.11, band: 0.13, mullion: 0.012, lights: 2, shade: 0.78, pairMullion: 0.08 }, // Stevenson concrete frame: column width and floor band height as fractions of a bay cell, mullion width as a fraction, lights per band, frame tone multiplier, paired-window mullion fraction
     // opt-in Benton Chapel pierced brick screen: per nominal 3.6 x 4 m cell, cols x rows small openings of w x h meters (scaled with
@@ -362,8 +402,13 @@ export const CONFIG = {
     kirklandPier: 0.22, // Kirkland paired lights: pier between the two lights as a fraction of the pair width
     quadMullion: 0.12, quadTransom: 0.28, // Alumni wing four-light window: mullion width in meters, transom as a fraction of window height
     tripleMullion: 0.3, // Featheringill triple window mullion in meters
+    // Law School windows. Fractions are of the window height from its top. lawBay: grey spandrel panel bands (3 courses each) over a 4 pane wide glass grid with
+    // transoms; lawTall: three lights, grey panels below the transom (11-sv-south); lawGrid: 3 x 4 panes.
+    lawBay: { panel: [0.6, 0.62, 0.62] as const, panelLine: [0.5, 0.52, 0.52] as const, panels: [[0.3, 0.55], [0.9, 1]] as const, panelCourses: 3, cols: 4, transoms: [0.15, 0.72] as const },
+    lawTall: { panel: [0.58, 0.6, 0.6] as const, transom: 0.45, lights: 3 },
+    lawGrid: { cols: 3, rows: 4 },
     triTrim: [0.78, 0.7, 0.55] as const, triMullion: 0.4, // Calhoun grouped windows: buff limestone frame, mullion width in meters
-    shutter: [0.2, 0.3, 0.24] as const, spandrel: [0.36, 0.4, 0.42] as const, tracery: 0.42, // tracery is the fraction of window height where the transom sits
+    shutter: [0.2, 0.3, 0.24] as const, spandrel: [0.36, 0.4, 0.42] as const, tracery: 0.42, owenTallRows: 3, // tracery is the fraction of window height where the transom sits
   },
   ambient: {
     radius: 60, treeSearch: 25, seed: 1851, // everything lives within radius of the player
@@ -423,7 +468,7 @@ export const CONFIG = {
     // Cars: anyone within reach of the car's center on its leading side flies; slower cars (between minSpeed and fullSpeed) throw less far.
     ram: { launch: 3, minSpeed: 3, fullSpeed: 12, minPower: 0.4, reach: 2.6 },
     // Getting even: run after the player for sec seconds, swing within reach, otherwise give up.
-    chase: { sec: 5, speedMin: 5, speedMax: 10.5, reach: 1.2, carReach: 2.8, carGraceSec: 1, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run; the player sprints at 8.25
+    chase: { sec: 5, speedMin: 5, speedMax: 10.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run; the player sprints at 8.25
     // At the player's car (center within carReach) they need carGraceSec with it slower than carShakeSpeed to pull the driver out, then pause grabSec, and keep at least afterPullSec of chase to land the hit.
     gait: {
       strideWalk: 1.15, strideSprint: 3.2, strideExp: 0.35, dutyWalk: 0.55, dutyRun: 0.26, runBack: 0.1, liftWalk: 0.1, liftRun: 0.42,
@@ -459,7 +504,7 @@ export const CONFIG = {
       bbY: 0.3, bbZ: -0.05, crankR: 0.16, pedalX: 0.135, metersPerCrank: 5 },
   },
   pathStyle: {
-    markY: 0.08, crosswalkY: 0.14, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline
+    markY: 0.035, crosswalkY: 0.045, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline
     marks: { edgeMinWidth: 5, centerMinWidth: 6, laneMinWidth: 12, edgeInset: 0.45, dash: 3, gap: 6, edgeLen: 3, clear: 0.5, zebraDepth: 3 },
     lineWidth: 0.12,
     yellow: [0.9, 0.72, 0.15] as const, white: [0.9, 0.9, 0.88] as const,
@@ -471,7 +516,11 @@ export const CONFIG = {
   },
   // Ground-level entrance parts (src/world/buildingParts3.ts): doors, P32 canopy, P33 loading dock, P36 steeple.
   // OSM paths left out by tools/build/paths.ts: the Stevenson courtyard paving and spiral stair replace them.
-  replacedPaths: ["way/764482809", "way/764482810", "way/764482806", "way/764482808", "way/722827997", "way/764482811", "way/764482813", "way/617554505", "way/203006128", "way/722827996"] as readonly string[],
+  replacedPaths: ["way/723023875", "way/723023874", "way/764482809", "way/764482810", "way/764482806", "way/764482808", "way/722827997", "way/764482811", "way/764482813", "way/617554505", "way/203006128", "way/722827996",
+    "way/199423339", "way/199423340", // old Owen south drives, now the fitted forecourt plaza and walks (u2, u7)
+    "way/723023864", "way/723023866", "way/723023867", "way/723023868", "way/723023869", "way/723023870", "way/723023871", "way/723023872", // Owen north walk steps, replaced by the fitted flights (u8)
+    "way/199423341", // old Owen service drive along 21st Ave, built over by the 21st Ave wing (lidar 2022, Earth 2025)
+  ] as readonly string[],
   // Spiral stair part for photo-fit massing (src/world/spiralStair.ts).
   spiralStair: { riser: 0.18, tread: 0.2, overlap: 1.15, parapet: 1.0, wall: 0.15, drumCap: 1.0, openTop: 3 },
   entrances: {
@@ -489,9 +538,6 @@ export const CONFIG = {
     // Going through a door: seconds to push in, black hold and pull back; dolly is the camera distance multiplier at the door.
     transition: { inSec: 0.45, fadeSec: 0.25, holdSec: 0.1, outSec: 0.6, dolly: 0.4, maxStep: 0.05 },
     interaction: { arriveStep: 1.1, key: "KeyE", reach: 1.65, sideReach: 0.35, heightReach: 0.55 },
-    room: { elevation: 600, width: 7, depth: 9, height: 3.4, wall: 0.18, spawnInset: 1.5,
-      plaster: [0.78, 0.76, 0.67, 1] as const, floor: [0.45, 0.46, 0.44, 1] as const,
-    },
   },
   // Terrain look: normalY above grassNy is pure grass, below rockNy full rock. Dirt noise above dirtThreshold ramps in worn bare patches. Tints are target colors.
   terrainLook: { grassNy: 0.94, rockNy: 0.78, rockColor: [0.6, 0.52, 0.38] as const, patchVariation: 0.22, dirtScale: 0.11, dirtOffset: [37.5, -91.25] as const, dirtThreshold: 0.68, dirtMax: 0.5, dirtColor: [0.72, 0.58, 0.38] as const },
@@ -502,7 +548,7 @@ export const CONFIG = {
    
   },
   crowd: {
-    count: 60, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // meters from the player
+    count: 80, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // meters from the player
     speedMin: 1, speedMax: 2.6, heightVar: 0.02, roamMinSec: 5, roamMaxSec: 15, spawnAttempts: 8,
     sepRadius: 0.9, sepStrength: 1.2, offsetMax: 1.4, offsetRate: 4, // separation push and its smoothing, meters and 1/s
     sidestep: { radius: 7, minSpeed: 3.5, offset: 1.6 }, // step aside when the player or a ride comes at speed
@@ -510,9 +556,35 @@ export const CONFIG = {
     // Per-student variety, uniform in each [min, max]: stride, arm swing and swing lift multipliers, slouch (rad), extra elbow bend (rad),
     // extra arm splay (rad) and hip sway multiplier. Hashed from the slot index so it does not use up the spawn random stream.
     style: { stride: [0.9, 1.1], arms: [0.55, 1.4], lift: [0.7, 1.4], slouch: [-0.04, 0.12], elbow: [0, 0.3], out: [0, 0.06], sway: [0.5, 2.2] },
+    // Standing talk circles of 2 to 5 (chance per arrival, odds of 2..5, seconds), benches along the walks, bikes and scooters on long routes, lawn life after 4pm.
+    tour: { chance: 0.03, min: 6, max: 10, minSec: 45, maxSec: 90, from: 9, to: 17 }, // a guide with a crowd around them, in the daytime
+    avoid: { look: 0.9, turns: [0.5, 1.0, 1.5, 2.2] as const }, // meters probed ahead, and the angles tried to either side to get around something in the way
+    phone: { perSec: 0.03, minSec: 6, maxSec: 20, seated: 0.55 }, // walkers look at a phone, take a call or stop to check one; share of sitters on a phone
+    party: { chance: 0.22, nightMul: 2.5, three: 0.3 }, // friends who come out of a door together and walk to the same place
+    rain: { slow: 0.35, quiet: 0.6, cover: 0.6, from: 0.3 }, // walkers speed up by this much in rain, the crowd thins by this much, share who cover their heads, rain level that starts it
+    notice: { speed: 4.5, range: 12, turn: 1.0, watchRange: 12, watchSec: [3, 5] as const, waveChance: 0.08, waveRange: 3.5, waveSec: 1.2, joggers: 0.22, jog: [3.4, 4.2] as const }, // heads turn to a fast player, people stop to watch a fight, wave hello, and some jog late to class
+    huddle: { chance: 0.14, sizes: [0.5, 0.25, 0.15, 0.1] as const, minSec: 15, maxSec: 45, radius: 0.6, radiusPerExtra: 0.2 },
+    seats: { spacing: 55, offset: 2.3, odds: 0.5, range: 100, sitMinSec: 20, sitMaxSec: 70, hangRange: 70 },
+    ride: { pool: 12, chance: 0.14, minRoute: 90, banNear: 5, maxStep: 0.2, // no riding within banNear meters of steps and patios, or over a rise of maxStep in 2 m
+       bike: [4.2, 5.8] as const, scooter: [3.2, 4.2] as const, bikeShare: 0.6 },
+    lawn: { setupSec: 1.8, packSec: 2.4, arriveRange: 90, runMax: 5.5, leapSec: 0.5, leapHeight: 0.6, leapOdds: 0.35, holdSec: [1, 1.8] as const, minArea: 1500, range: 120, blanketArea: 600, chairArea: 1500, sitSec: [60, 240] as const, court: 6, hitSec: 0.35, volleySec: 1.3, throwSec: 1.0,
+      sports: [{ at: [-103, -73], games: ["volley", "throw"] }, { at: [150, 65], games: ["throw", "volley"] }] as readonly { at: readonly [number, number]; games: readonly ("volley" | "throw")[] }[], sportAt: 40 }, // Alumni Lawn and Curry Field
     accel: 2.5, decel: 6, // m/s2: students ease into their pace and brake at curbs (feet stay planted because the gait follows the eased speed)
     // Each student gets a random look (player/character.ts randomLook). Chances: a skin tone and natural hair color typical of the heritage, a woman one height step shorter.
     lookOdds: { heritageTone: 0.85, naturalHair: 0.75, shorterWoman: 0.6 },
+  },
+  // Campus day (hours of the game clock). Classes end at :50 each hour from firstEnd to lastEnd and the halls empty for passMin minutes; after lawnFrom most classes are done.
+  schedule: {
+    firstEnd: 8, lastEnd: 15, endMinute: 50, passMin: 12, // class ends at 8:50 ... 15:50
+    lunch: { at: 12, width: 1.3 }, dinner: { at: 18.5, width: 1.1 }, // meal peaks and half widths, hours
+    lawnFrom: 15.9, lawnFull: 16.6, lawnFade: [19.5, 21] as const, // people drift onto the lawns after 4pm, and go in at dusk
+    awake: [7, 22.5] as const, base: { night: 0.04, day: 0.3 }, // share of the crowd out at night and in an ordinary hour
+    boost: { rush: 0.55, meal: 0.4, lawn: 0.3 }, // added to the share at a class change, at a meal and on the lawns
+    doorRange: 85, mealBoostRange: 110, // meters: doors that can empty or fill, and how near a dining hall lifts the whole crowd
+    spawnEvery: 0.25, rushEvery: 0.06, // seconds between arrivals, ordinary and at a class change
+    doorShare: { base: 0.15, rush: 0.75, meal: 0.35 }, // chance a new student comes out of a door instead of walking in from out of sight
+    enterReach: 0.9, fadeSec: 0.4, stuckSec: 8, // meters from the door point where they go inside, fade time, give-up time on a path
+    bridge: 3.5, // meters: sidewalk ends this close count as joined
   },
   weather: {
     seed: 7, blockHours: 6, rainChance: 0.14, fogChance: 0.08, cloudyChance: 0.2, startHour: 0, // one weather roll per block of game hours
@@ -569,8 +641,8 @@ export const CONFIG = {
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   snow: { durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
-  scooter: { maxSpeed: 8, accel: 5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
-  bike: { maxSpeed: 10, accel: 3.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
+  scooter: { maxSpeed: 8, accel: 3.5, stallMin: 1.5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
+  bike: { maxSpeed: 10, accel: 3.5, stallMin: 1.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
   // Parked rides, meters east and north of the spawn point. Press E nearby to mount, E again to hop off.
   rides: { mountRange: 2, callDistance: 1.6, dismountSide: 1.2, rackOffset: 0.8, steerAngle: 0.45, leanAngle: 0.2, steerRate: 8, clearR: 0.3, kissamEvery: 3, racks: [
     { kind: "scooter", dx: 6, dz: 0 }, { kind: "scooter", dx: 7.2, dz: 0 }, { kind: "scooter", dx: 8.4, dz: 0 },
@@ -580,7 +652,7 @@ export const CONFIG = {
   // direction catches up with the nose while drifting and after letting go; maxSlip is the widest slide angle, radians.
   drift: { minSpeed: 5, turnBoost: 1.7, grip: 1.6, recover: 5, maxSlip: 1.1 },
   // The player's car (top speed 90 mph). radius is the collision radius, reverse the top backing speed, seated hides the rider.
-  car: { maxSpeed: 40.23, accel: 6, brake: 14, turnRate: 1.3, hopHeight: 0, drag: 2, reverse: 5, radius: 1.1, camDistance: 7.5, seated: true },
+  car: { maxSpeed: 40.23, accel: 3.5, brake: 14, turnRate: 1.3, hopHeight: 0, stallMin: 2, drag: 2, reverse: 5, radius: 1.1, camDistance: 7.5, seated: true },
   // Cars cruising roads at least minRoadWidth wide. Distances are meters from the player unless noted.
   traffic: {
     count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, warmSec: 2, spawnAttempts: 40, gap: 12,
@@ -627,15 +699,23 @@ export const CONFIG = {
     defaultPathWidth: 1.5,
     laneWidth: 3.2, // used when OSM gives lanes but no width
     // Heights above the base ground, meters. Ordered so layers never z-fight.
-    heights: { lawn: 0.03, plaza: 0.04, road: 0.06, sidewalk: 0.12, steps: 0.13, curb: 0.16 },
+    heights: { lawn: 0.01, plaza: 0.014, road: 0.02, sidewalk: 0.03, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
+    zOffsetUnits: 12, // polygon offset that keeps the thin pavement layers over the terrain
+    maxSegment: 2, // path segments are split to this length (m) so the ribbon follows the terrain grid
     curbWidth: 0.25,
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled
     colors: { lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
   },
   terrain: {
+    // Terraforming: ground is levelled across every path so grass meets the paving. Meters.
+    pathGrade: { kinds: ["sidewalk", "road", "steps"], sampleStep: 1, shoulder: 4, edgeMargin: 0.6, smoothWindow: 12, straightLen: 60, maxDev: 1.5 },
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
-    cuts: [{ grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number }[], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
+    cuts: [{ grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
+      // Owen north walk (u8) in the old hall frame (grid 59.9): flat landings and ramps under the flights, see OWEN in shared/campusFitsCore.ts.
+      { grid: 59.9, u: [196.69, 197.59], w: [180.3, 187.3], y: -10.17, y1: -10.65, paved: true }, { grid: 59.9, u: [191.29, 196.69], w: [180.3, 187.3], y: -10.01, paved: true }, { grid: 59.9, u: [190.09, 191.29], w: [180.3, 187.3], y: -9.37, y1: -10.01, paved: true },
+      { grid: 59.9, u: [183.09, 190.09], w: [180.3, 193.3], y: -9.21, paved: true }, { grid: 59.9, u: [179.19, 183.09], w: [186.3, 193.3], y: -7.2, y1: -9.21, paved: true }, { grid: 59.9, u: [168.09, 179.19], w: [186.3, 193.3], y: -7.05, paved: true },
+    ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; paved?: true }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
      buildingSkirt: 4 },
   funMode: {
     keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyX", ledgeGrab: "KeyC", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air

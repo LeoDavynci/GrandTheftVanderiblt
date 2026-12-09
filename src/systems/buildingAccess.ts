@@ -6,9 +6,7 @@ import type { Input } from "../core/input";
 import type { Walker } from "../player/walker";
 import { DoorTransition } from "./doorTransition";
 import { walkingDoor, type BuildingEntrance } from "../world/buildingEntrances";
-import { emptyMesh, type MeshData } from "../world/buildingGeometry";
-import { addBox } from "../world/buildingParts";
-import { addSitedEntranceDoor } from "../world/buildingParts3";
+import type { MeshData } from "../world/buildingGeometry";
 import { buildAlumniInterior } from "../world/alumniInterior";
 import { buildEbiInterior } from "../world/ebiInterior";
 import { buildKirklandInterior } from "../world/kirklandInterior";
@@ -21,7 +19,7 @@ const I = CONFIG.ebiInterior;
 
 interface InteriorSource { name: string; elevation: number; build: (door: BuildingEntrance) => InteriorBuild; lightColor: readonly [number, number, number] }
 
-/** Buildings with a fitted interior, keyed by building id. Every other door opens the generic lobby. */
+/** Buildings with a fitted interior, keyed by building id. Every other door only says one is coming. */
 const INTERIORS: Record<string, InteriorSource> = {
   [I.buildingId]: { name: "ebiInterior", elevation: I.elevation, build: () => buildEbiInterior(), lightColor: [1.0, 0.92, 0.78] },
   [CONFIG.alumniInterior.buildingId]: {
@@ -117,6 +115,9 @@ export class BuildingAccess implements System {
     this.glowMaterial.fogEnabled = false;
   }
 
+  /** Every exterior door in the loaded chunks. */
+  get doors(): readonly BuildingEntrance[] { return this.entrances; }
+
   setChunk(key: string, entrances: BuildingEntrance[]): void {
     if (entrances.length) this.loaded.set(key, entrances);
     else this.loaded.delete(key);
@@ -136,6 +137,10 @@ export class BuildingAccess implements System {
     if (this.room?.elevators.length && this.elevator(this.room, pose, dt)) return;
     const target = this.walker.enabled && !this.walker.riding && !this.walker.flying && !this.walker.squirrel
       ? walkingDoor(this.room ? this.room.exits : this.entrances, pose) : undefined;
+    if (target && !this.room && !target.travel && !INTERIORS[target.building]) {
+      this.setPrompt("Interior coming soon", true);
+      return;
+    }
     const pressed = target ? this.input.pressed(E.interaction.key) : false; // with no door in reach the E tap is left for rides
     if (target && pressed) {
       const { x, y, z } = pose;
@@ -214,35 +219,14 @@ export class BuildingAccess implements System {
     this.events.emit("elevatorMenu", { floors: [] });
   }
 
-  private setPrompt(text: string): void {
+  private setPrompt(text: string, info = false): void {
     if (text === this.prompt) return;
     this.prompt = text;
-    this.events.emit("doorPrompt", { text });
+    this.events.emit("doorPrompt", { text, info });
   }
 
   private enter(door: BuildingEntrance, approach: Position): void {
-    const fitted = INTERIORS[door.building];
-    if (fitted) {
-      this.enterFitted(fitted, door, approach);
-      return;
-    }
-    const r = E.room;
-    const { x, z } = door, y = r.elevation;
-    const depth = r.depth / 2, width = r.width / 2;
-    const exit: BuildingEntrance = { building: door.building, x, y, z: z - depth, nx: 0, nz: 1, width: E.door.w, height: E.door.h };
-    const d = emptyMesh();
-    addBox(d, x, -r.wall, z, r.width + 2 * r.wall, r.wall, r.depth + 2 * r.wall, 0, r.floor);
-    addBox(d, x, r.height, z, r.width + 2 * r.wall, r.wall, r.depth + 2 * r.wall, 0, r.plaster);
-    for (const side of [-1, 1]) {
-      addBox(d, x + side * (width + r.wall / 2), 0, z, r.wall, r.height, r.depth, 0, r.plaster);
-      addBox(d, x, 0, z + side * (depth + r.wall / 2), r.width + 2 * r.wall, r.height, r.wall, 0, r.plaster);
-    }
-    addSitedEntranceDoor(d, { ...exit, y: 0 }, "F1");
-    const mesh = buildMesh("buildingLobby", d, this.material, this.scene, y, true);
-    this.room = { meshes: mesh ? [mesh] : [], lights: [], exits: [exit], elevators: [], floorLights: [], doors: [], outside: door, returnTo: approach };
-    this.walker.setIndoors(true);
-    this.events.emit("indoorsChanged", { indoors: true });
-    this.walker.placeAt(x, y, exit.z + r.spawnInset, 0);
+    this.enterFitted(INTERIORS[door.building]!, door, approach);
   }
 
   private enterFitted(source: InteriorSource, door: BuildingEntrance, approach: Position): void {

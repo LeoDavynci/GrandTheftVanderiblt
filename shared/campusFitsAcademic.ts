@@ -286,37 +286,127 @@ const plazaBin = ([u, w]: [number, number]): Slab[] => [
   { u: [u - 0.3, u + 0.3], w: [w - 0.3, w + 0.3], h: 1.08, tone: "iron" },
 ];
 
-export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = {
-  "relation/7779786": { // Vanderbilt Law School
-    grid: 58.6,
-    volumes: [
-      // The Law/Owen view shows the flat stepped roofs and the tree canopy over the court.
-      flat([154.7, 178.2], [82.9, 90.2], 18.2),
-      flat([144.8, 200], [90.2, 109.5], 14.8),
-      flat([178.2, 200], [88.4, 90.2], 15.1),
-      flat([150.5, 187.4], [109.5, 116.7], 14.8),
-      flat([153.7, 179.5], [93.5, 116.7], 18.9, 14.8),
-      flat([154.7, 178.2], [90.2, 93.5], 18.2, 14.8),
+// Vanderbilt Law School (relation/7779786), December 2026 photo fit (data/reference/law-school, plus data/reference/owen/web/u8-north-walk-to-law.jpg and data/reference/owen/12-sv-northeast.jpg). Grid 58.6: +u east north
+// east toward 21st Ave, +w south south east toward Owen. Heights are the class 6 lidar roof grid (data/lidar/out/building-chm.json); the rims of 14 m
+// just outside the south and east walls are tree canopy and are ignored. Facade zones, each its own opt-in wall kind:
+//   stone_law (lawBay): Owen side (south face from u 175.4) and the 21st Ave east wall, pale stone with two-storey glazed bays, under a brick band
+//   stone_law_north (lawGrid): the pale stone north strip under the grey sloped glass roof (Earth 04, 07) and the glazed skylight boxes
+//   brick_law (lawTall): west faces, the south west wing and the north wing, red brick with tall triple windows over grey panels (11-sv-south, Earth 03)
+//   brick_law_plain: blank brick bands, the tall reading room block, roof boxes; brick_law_tower and stone_law_base: the north tower (13-sv-north)
+const LAW_STONE = 8.3; // estimate: top of the stone bays, about three quarters of the Owen side wall (10-sv-owen-side)
+const LAW_BAY = 5.3; // the 37.2 m Owen side stone stretch reads as 7 bays (10-sv-owen-side, Earth 02)
+const lawVol = (u: Volume["u"], w: Volume["w"], eave: number, look: Partial<Volume>, y0?: number): Volume =>
+  ({ ...flat(u, w, eave, y0), roofColor: "gravel", coping: true, bands: [], blankFacade: "brick_law_plain", ...look });
+const LAW_BRICK: Partial<Volume> = { facade: "brick_law", floors: 1, bayWidth: 3.6 }; // about 1.6 m windows every 3.6 m (11-sv-south, Earth 03; estimate)
+const LAW_PLAIN: Partial<Volume> = { facade: "brick_law_plain" };
+const LAW_GLASS_ROOF: Partial<Volume> = { roofColor: "slateBlue", smoothRoof: false }; // ribbed grey glazing, drawn with seams
+// Owen side and east wall: stone bays to LAW_STONE, then blank brick to the lidar roof.
+const lawStone = (u: Volume["u"], w: Volume["w"], eave: number): Volume[] => [
+  lawVol(u, w, LAW_STONE, { facade: "stone_law", floors: 1, bayWidth: LAW_BAY }),
+  lawVol(u, w, eave, LAW_PLAIN, LAW_STONE),
+];
+// Brick base course under the stone bays (10-sv-owen-side): 0.2 m proud, 1.5 m above the local grade, in short runs so each follows the ground.
+// The wide flights, ivy slope, globe lamps and brick planter terrace on the Owen side are Owen's grounds (shared/campusFitsCore.ts), not repeated here.
+const lawBaseCourse = (from: [number, number], to: [number, number], side: "u" | "w"): Slab[] => {
+  const n = Math.max(1, Math.round(Math.hypot(to[0] - from[0], to[1] - from[1]) / LAW_BAY));
+  return Array.from({ length: n }, (_, i): Slab => {
+    const a = (k: number): [number, number] => [from[0] + (to[0] - from[0]) * k / n, from[1] + (to[1] - from[1]) * k / n];
+    const [p, q] = [a(i), a(i + 1)];
+    return side === "w"
+      ? { u: [Math.min(p[0], q[0]), Math.max(p[0], q[0])], w: [p[1] - 0.05, p[1] + 0.2], h: 1.5, tone: "brick" }
+      : { u: [p[0] - 0.05, p[0] + 0.2], w: [Math.min(p[1], q[1]), Math.max(p[1], q[1])], h: 1.5, tone: "brick" };
+  });
+};
+// Raised brick planter box on the south east roof (Earth 09), mulch inside a stone capped brick rim.
+const lawPlanter = (u: Slab["u"], w: Slab["w"]): Slab[] => [
+  { u, w, y0: 10.7, h: 0.9, tone: "brick" },
+  { u: [u[0] + 0.25, u[1] - 0.25], w: [w[0] + 0.25, w[1] - 0.25], y0: 11.6, h: 0.02, tone: "mulch" },
+];
+// Brick screen walls round the open roof well over the library (Earth 03, 05: rims at 16 m in lidar, 12 to 14 m inside).
+const lawScreen = ([u0, u1]: Slab["u"], [w0, w1]: Slab["w"], top: number, base: number): Slab[] => ([
+  { u: [u0, u1], w: [w0, w0 + 0.35] }, { u: [u0, u1], w: [w1 - 0.35, w1] }, { u: [u0, u0 + 0.35], w: [w0, w1] }, { u: [u1 - 0.35, u1], w: [w0, w1] },
+] as Pick<Slab, "u" | "w">[]).map((s): Slab => ({ ...s, y0: base, h: top - base, tone: "brick" }));
+const LAW_SCHOOL: Massing = {
+  grid: 58.6,
+  baseH: 0, // brick and stone run to grade in the photos
+  volumes: [
+    // North wing (lidar 14.8 to 15.1) round the tall reading room block (lidar 18.9), blank brick above the wing roof (Earth 03, 09).
+    lawVol([144.8, 178.2], [90.2, 109.5], 14.8, { ...LAW_BRICK, floors: 2 }),
+    // North east block on the drive: rough stone ground storey, brick with single windows above (13-sv-north; stone height estimate).
+    lawVol([178.2, 200], [88.4, 109.5], 14.9, { facade: "brick_law_tower", groundFacade: "stone_law_base", floors: 3, bayWidth: 4, bands: [4.5, 4.72] }),
+    lawVol([150.5, 187.4], [109.5, 116.7], 14.8, { ...LAW_BRICK, floors: 2 }),
+    lawVol([153.7, 179.5], [93.5, 116.7], 18.9, LAW_PLAIN, 14.8),
+    lawVol([154.7, 178.2], [90.2, 93.5], 18.2, LAW_PLAIN, 14.8),
+    // Pale stone north strip with tall grid windows under a grey glass roof that falls toward the north face (Earth 04, 07; lidar 18 to 19,
+    // the 1.4 m fall is an estimate from the obliques).
+    lawVol([154.7, 178.2], [82.9, 90.2], 17.4, { facade: "stone_law_north", floors: 2, bayWidth: 4.7, slopeW: 1.4, ...LAW_GLASS_ROOF }),
 
-      // Library wing and the low roof surrounding the OSM courtyard.
-      flat([145, 150.5], [116, 116.7], 12.7),
-      flat([145, 212.55], [116.7, 143], 12.7),
-      flat([147.5, 157.5], [118.5, 139], 15.5, 12.7),
-      flat([160, 174], [117, 119.5], 16.2, 12.7),
-      flat([189.6, 200.1], [116.7, 127.6], 15.7, 12.7),
-      flat([141.8, 145], [140.35, 147.1], 10),
-      flat([145, 146.65], [143, 147.1], 10),
-      flat([146.65, 158.2], [143, 180.35], 10.1),
-      flat([158.2, 175.4], [143, 147.8], 13.1),
-      flat([158.2, 175.4], [168.7, 180.35], 10.1),
-      flat([175.4, 191.15], [143, 180.35], 10.1),
-      flat([181.6, 190.5], [143, 147.7], 12.7, 10.1),
-      flat([191.15, 212.55], [143, 180.35], 10.7),
-      flat([205.8, 212.55], [143, 146.1], 12.7, 10.7),
-      flat([192.4, 201.2], [151.1, 171], 13.6, 10.7),
-      flat([205.2, 212.55], [151.1, 171.3], 14, 10.7),
-    ].map((volume) => ({ ...volume, roofColor: "gravel" })),
-  },
+    // Library wing (lidar 12.7): brick with tall windows on the west, stone bays on the 21st Ave east wall.
+    lawVol([145, 150.5], [116, 116.7], 12.7, LAW_BRICK),
+    lawVol([145, 187], [116.7, 143], 12.7, LAW_BRICK),
+    ...lawStone([187, 212.55], [116.7, 143], 12.7),
+    lawVol([160, 174], [117, 119.5], 16.2, LAW_PLAIN, 12.7),
+    // Brick tower over the north entrance (lidar 15.7 over u 192.5..201, w 114.5..126), stone base like the block beside it (estimate).
+    lawVol([192.5, 201], [114.3, 126.3], 5, { facade: "stone_law_base", floors: 1, bands: [4.5, 4.72] }), // 0.5 m stone coping band at the base top
+    lawVol([192.5, 201], [114.3, 126.3], 15.7, { facade: "brick_law_tower", floors: 3, bayWidth: 4 }, 5),
+
+    // South west wing (lidar 10 to 10.1) round the OSM courtyard. The glazed west entrance and its walk have a pale glass roof (Earth 01, 06).
+    lawVol([141.8, 145], [140.35, 147.1], 10, { ...LAW_BRICK, roofColor: "membrane" }),
+    lawVol([145, 146.65], [143, 147.1], 10, { ...LAW_BRICK, roofColor: "membrane" }),
+    lawVol([146.65, 158.2], [143, 150], 10.1, { ...LAW_BRICK, roofColor: "membrane" }),
+    lawVol([146.65, 158.2], [150, 180.35], 10.1, LAW_BRICK),
+    lawVol([158.2, 175.4], [168.7, 180.35], 10.1, LAW_BRICK),
+    // Dark glass skylight on the courtyard's north side (Earth 05, 06; lidar 13.1), falling 1 m toward the court (estimate), glazed walls.
+    lawVol([158.2, 175.4], [143, 147.8], 13.6, { facade: "stone_law_north", floors: 2, bayWidth: 4.7, slopeW: -1, ...LAW_GLASS_ROOF }),
+    // Owen side: stone bays from u 175.4 east (law-school/10-sv-owen-side, owen/web/u8-north-walk-to-law, owen/12-sv-northeast), round the corner onto the east wall (Earth 05).
+    ...lawStone([175.4, 191.15], [143, 180.35], 10.1),
+    ...lawStone([191.15, 212.55], [143, 180.35], 10.7),
+    lawVol([176, 185], [143, 148], 10.4, { solidWall: "white", roofColor: "membrane" }, 10.1), // pale glass walk roof (Earth 01, 05)
+    lawVol([205.8, 212.55], [143, 146.1], 12.7, LAW_PLAIN, 10.7),
+    // Raised skylight box: glazed clerestory under dark sloped glass (Earth 05, 06, 09; lidar 14, the 1 m rise to the east is an estimate).
+    lawVol([192.4, 200.2], [151.1, 171], 13.1, { facade: "stone_law_north", floors: 1, bayWidth: 4.7, slopeU: 1, ...LAW_GLASS_ROOF }, 10.7),
+    lawVol([202, 212.55], [151.1, 171.3], 14, LAW_PLAIN, 10.7), // brick walled roof box (Earth 09, lidar 14)
+  ],
+  slabs: [
+    ...lawBaseCourse([175.4, 180.35], [212.55, 180.35], "w"), ...lawBaseCourse([212.55, 116.7], [212.55, 180.35], "u"),
+    // Low brick retaining wall with a stone cap at the foot of the ivy bank east of Owen's planter terrace (10-sv-owen-side; height estimated).
+    ...lawBaseCourse([201.5, 184.2], [212.8, 184.2], "w").map((s): Slab => ({ ...s, h: 0.7, cap: true, capTone: "stone" })),
+    ...lawScreen([147.5, 157.5], [118.5, 139], 15.8, 12.7),
+    // Plant boxes on the south east roof and grey plant units by the reading room (Earth 07, 09; sizes estimated).
+    ...lawPlanter([199.5, 202.5], [174.5, 179.5]), ...lawPlanter([203.5, 207.5], [172.5, 176.5]), ...lawPlanter([208.5, 211.8], [172, 179.5]),
+    { u: [181, 185], w: [111, 114], y0: 14.8, h: 1.6, tone: "white" },
+    { u: [181.5, 186], w: [101, 105], y0: 14.8, h: 1.2, tone: "white" },
+    // North entrance court in the notch: a raised landing under a flat canopy (lidar 4.5 m strip at w 112.5..114), heights estimated.
+    { u: [188, 201.8], w: [109.6, 114.3], y0: 0, h: 2.5, tone: "patio", foundation: true },
+    { u: [192, 203.5], w: [109.6, 114.3], y0: 4.6, h: 0.3, tone: "stone" },
+    // East front: landing the flight climbs to, the two fluted columns, a wide stone lintel and the cheek blocks round the doors.
+    { u: [212.55, 222.5], w: [140.6, 152.6], y0: 0, h: 2.07, tone: "stone", foundation: true },
+    { u: [212.55, 214.2], w: [142.4, 144.2], y0: 2.07, h: 8, tone: "stone" },
+    { u: [212.55, 214.2], w: [149, 150.8], y0: 2.07, h: 8, tone: "stone" },
+    { u: [212.55, 214.2], w: [142.4, 150.8], y0: 10.07, h: 0.5, tone: "stone" },
+    // West back: canopy over the entrance, the low stone seal blocks at the forecourt corners and a flagstone apron.
+    { u: [137.6, 141.8], w: [139.9, 147.5], y0: 8.1, h: 0.35, tone: "stone" },
+    { u: [135.6, 139.4], w: [139.2, 140.4], y0: 4.87, h: 1.1, tone: "stone" },
+    { u: [135.6, 139.4], w: [147, 148.2], y0: 4.87, h: 1.1, tone: "stone" },
+  ],
+  // Front entrance on the 21st Ave (east) face: glazed double doors between two fluted stone columns, reached by a wide railed flight
+  // (Earth Street View 2023, 2 and 3 of the user's entrance photos). Floors are metres above the building base (-11.07 m): the west plaza is
+  // -6.2 m, the east floor is 2.07 (-9.0 m, the ground at the wall) and its flight foots on the 21st Ave kerb at -12.55 m (u 228.5), so it is long and has a deep landing; heights are estimates.
+  // Back entrance on the west face: a glazed vestibule under a flat stone canopy on a flagstone forecourt (Photo Sphere 2013, nothing newer).
+  doors: [
+    { name: "front", u: 212.55, w: 146.6, y: 2.07, width: 3.4, height: 5.2, axis: "u", glazed: true, storefront: true },
+    { name: "back", u: 141.8, w: 143.7, y: 4.87, width: 3.6, height: 3.2, axis: "u", flip: true, glazed: true, storefront: true },
+  ],
+  // Ivy bank between the stone bays and the retaining wall, east of Owen's planter (Owen's own ivy slope covers the walk side).
+  pavements: [{ points: [[201.5, 180.6], [212.6, 180.6], [212.8, 184.1], [201.5, 184.1]], tone: "ivy" }],
+  // North entrance flight along the north east block, rising south from the drive to the landing (13-sv-north). The foot follows the baked
+  // terrain; rise, width and position are estimates, the photo is half hidden by a tree.
+  stairs: [{ u: 222.5, w: 146.6, width: 8.5, axis: "u", y0: -1.48, rise: 3.55, light: true, brickCheeks: true, slopedCheeks: true, cheekTone: "stone", rails: true },
+    { u: 202, w: 109.6, width: 3, axis: "w", flip: true, rise: 1.2, follow: [202, 104], light: true, brickCheeks: true, slopedCheeks: true, cheekTone: "stone", rails: true }],
+};
+
+export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = {
+  "relation/7779786": LAW_SCHOOL,
 
   "way/544597163": { // Stevenson Center Complex
     grid: 5.5, bayWidth: STV_BAY, baseH: 0, // concrete piers and panels run to grade, no grey plinth band

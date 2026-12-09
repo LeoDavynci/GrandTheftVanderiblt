@@ -38,6 +38,11 @@ try {
   const only = args.find((a) => !a.startsWith("--")); // optional name prefix, e.g. fit-kirkland
   const clean = args.includes("--clean"); // hide trees, props, people, weather and the HUD so only buildings, ground and sky show
   const suffix = clean ? "-clean" : "";
+  const hideArg = args.find((a) => a.startsWith("--hide="))?.slice(7); // regex of mesh names to disable, to find which layer a flicker belongs to
+  if (hideArg) await page.evaluate((re) => {
+    const g = (window as unknown as { game: { scene: { meshes: { name: string; setEnabled(b: boolean): void }[] } } }).game;
+    for (const m of g.scene.meshes) if (new RegExp(re).test(m.name)) m.setEnabled(false);
+  }, hideArg);
   if (clean) {
     await page.evaluate(() => {
       const hide = /^(treeL|coniferL|benchL|lamp|crowd|ambient|rain|player|avatar|scooter|bike|wheel)/;

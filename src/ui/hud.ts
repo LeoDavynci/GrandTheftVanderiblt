@@ -52,12 +52,13 @@ export class Hud implements System {
     gear.onclick = () => events.emit("openScreen", { screen: "settings" });
 
     const promptText = el("span", "");
-    el("kbd", "", "E", this.prompt);
+    const promptKey = el("kbd", "", "E", this.prompt);
     this.prompt.appendChild(promptText);
     this.root.appendChild(this.prompt);
-    let door = "", ride = "";
+    let door = "", ride = "", info = false;
     const showPrompt = (): void => {
-      const text = door || ride; // a door in reach wins, as it does for the E key
+      const text = info ? ride || door : door || ride; // a door in reach wins E, unless it has nothing to press
+      promptKey.hidden = info && !ride;
       if (text) promptText.textContent = text;
       this.prompt.classList.toggle("out", !text);
     };
@@ -89,7 +90,7 @@ export class Hud implements System {
       events.on("landmarkFound", ({ name }) => this.showToast("New landmark", name, "Open the log with L.")),
       events.on("toast", ({ title, body }) => this.showToast(title, body, "")),
       events.on("modeStatus", ({ text }) => { this.status.textContent = text; this.status.hidden = text === ""; }),
-      events.on("doorPrompt", ({ text }) => { door = text; showPrompt(); }),
+      events.on("doorPrompt", ({ text, info: only }) => { door = text; info = only === true; showPrompt(); }),
       events.on("ridePrompt", ({ text }) => { ride = text; showPrompt(); }),
       events.on("elevatorMenu", ({ floors }) => {
         if (floors.length) {

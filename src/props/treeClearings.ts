@@ -14,3 +14,11 @@ export function plantedTrees(): { x: number; z: number; height: number; crownRad
     return { x, z, height, crownRadius, genus: "Acer" }; // broadleaf: tall narrow trees without a genus read as conifers, which are not drawn
   });
 }
+
+/** Hand placed benches: grid, u, w, facing in degrees (0 = north, clockwise). */
+export function plantedBenches(): { x: number; z: number; yaw: number }[] {
+  return CONFIG.trees.benches.map(([grid, u, w, facing]) => {
+    const [x, z] = gridPoint(grid, u, w);
+    return { x, z, yaw: facing * Math.PI / 180 };
+  });
+}

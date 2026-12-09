@@ -14,6 +14,7 @@ import { addCoveredVault } from "../../src/world/buildingVault";
 import { stairProfile } from "../../src/world/buildingParts2";
 import { addHipRoof, addMassing, addSeamGableRoof, gridPoint, plazaRing, seamPanels, slabSpan, volumePlan, volumeRing } from "../../src/world/buildingMassing";
 import { CONFIG } from "../../src/core/config";
+import { CAMPUS_FITS_CORE } from "../../shared/campusFitsCore";
 
 it("uses the same finished courtyard grade for footing and wall clearance", () => {
   const massing: Massing = {
@@ -57,6 +58,21 @@ it("finds Carmichael’s finished courtyard, vault, ramp and stair surfaces in t
   expect(at(stair.u - landing / 2, stair.w)).toBeCloseTo(baseY + stair.y0! + top);
   expect(at(stair.u - landing - stair.tread! / 2, stair.w)).toBeCloseTo(baseY + stair.y0! + top - rise);
   expect(heightAt(0, 0)).toBe(-Infinity);
+});
+
+it("lays a turned stair out in its own frame: landing at the head, the lowest step at the far end, nothing beside it", () => {
+  const turn = -36.6, st = { u: 10, w: 20, width: 3, turn, y0: 1, rise: 0.8 };
+  const massing: Massing = { grid: 96.5, volumes: [], stairs: [st] };
+  const spec = { id: "turned", roof: "flat", floorHeight: 4, trim: "stone", wall: "brick_red", massing };
+  const heightAt = buildingWalkSurfaces([{ id: spec.id, footprint: [[0, 0]], height: 10 }], new Map([[spec.id, spec]]), () => 0);
+  const { landing, tread } = CONFIG.landmarkParts2.stair;
+  const { n, top, rise } = stairProfile(st.rise, true);
+  const [cx, cz] = gridPoint(96.5, st.u, st.w);
+  const along = (d: number, o = 0) => { const [ax, az] = gridPoint(96.5 + turn, d, o); return heightAt(cx + ax, cz + az); };
+  expect(along(landing / 2)).toBeCloseTo(st.y0 + top);
+  expect(along(landing + (n - 1.5) * tread)).toBeCloseTo(st.y0 + rise);
+  expect(along(landing / 2, 2)).toBe(-Infinity);
+  expect(along(-0.5)).toBe(-Infinity);
 });
 
 it("indexes a perpendicular gallery passage and keeps the dining canopy out of ground routing", () => {
@@ -192,6 +208,16 @@ describe("building massing grid", () => {
     const r = volumeRing(59, { u: [0, 10], w: [0, 4], eave: 10, roof: "flat" });
     expect(Math.hypot(r[1]![0] - r[0]![0], r[1]![1] - r[0]![1])).toBeCloseTo(10);
     expect(Math.hypot(r[2]![0] - r[1]![0], r[2]![1] - r[1]![1])).toBeCloseTo(4);
+  });
+  it("turns a volume about its centre and its ridge with it", () => {
+    const v = { u: [0, 10], w: [0, 4], eave: 10, roof: "gable", ridgeAlong: "u", turn: 90 } as const;
+    const r = volumeRing(0, { ...v, u: [0, 10], w: [0, 4] }), [cx, cz] = gridPoint(0, 5, 2);
+    expect(r[1]![0] - r[0]![0]).toBeCloseTo(10); // grid 0 runs u north; a 90 degree turn sends it east
+    expect(r[1]![1] - r[0]![1]).toBeCloseTo(0);
+    expect(r.reduce((s, p) => s + p[0], 0) / 4).toBeCloseTo(cx);
+    expect(r.reduce((s, p) => s + p[1], 0) / 4).toBeCloseTo(cz);
+    const p = volumePlan(0, { ...v, u: [0, 10], w: [0, 4] });
+    expect(p.ax).toBeCloseTo(1); expect(p.az).toBeCloseTo(0);
   });
   it("cuts the four corners of a chamfered volume", () => {
     const r = volumeRing(90, { u: [0, 10], w: [0, 8], eave: 12, roof: "flat", chamfer: 2 });
@@ -434,5 +460,20 @@ describe("covered passages", () => {
     expect(distance(new Vector3(6, 4, -5), Vector3.Forward())).toBeCloseTo(1.5);
     expect(distance(new Vector3(-1, 1, 0), Vector3.Right())).toBeCloseTo(1);
     expect(distance(new Vector3(-1, 4.2, 0), Vector3.Right())).toBe(Infinity);
+  });
+});
+
+describe("Owen court", () => {
+  it("leaves the court open to the sky across the patio and the glass ring", () => {
+    const owen = CAMPUS_FITS_CORE["way/285022929"]!;
+    const inside = ([x, z]: readonly [number, number], ring: readonly (readonly [number, number])[]) => ring.reduce((odd, [ax, az], i) => {
+      const [bx, bz] = ring[(i + 1) % ring.length]!;
+      return (az > z) !== (bz > z) && x < ax + (z - az) * (bx - ax) / (bz - az) ? !odd : odd;
+    }, false);
+    // Circle centre, patio, the path by the glass to the south and east, and the court mouth (grid 96.5).
+    for (const [u, w] of [[252.15, 79.37], [255.4, 83.8], [252.15, 93.2], [265.9, 79.37], [240, 80]] as const) {
+      const p = gridPoint(owen.grid, u, w);
+      expect(owen.volumes.filter((v) => inside(p, volumeRing(owen.grid, v)))).toEqual([]);
+    }
   });
 });

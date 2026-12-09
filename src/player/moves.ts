@@ -38,7 +38,7 @@ export const wallRight = (nx: number, nz: number): { x: number; z: number } => (
 /** Slide speed: current speed plus boost, never below the minimum that starts a slide. */
 export const slideSpeed = (speed: number): number => (speed >= M.slideMinSpeed ? speed + M.slideBoost : 0);
 
-export interface RideSpec { maxSpeed: number; accel: number; brake: number; turnRate: number; drag: number; hopHeight: number; reverse?: number; radius?: number; camDistance?: number; seated?: boolean }
+export interface RideSpec { maxSpeed: number; accel: number; brake: number; turnRate: number; drag: number; hopHeight: number; reverse?: number; stallMin?: number; radius?: number; camDistance?: number; seated?: boolean }
 
 /** Forward speed of a ride. throttle +1 pushes, -1 brakes (then backs up if the ride can), 0 coasts. */
 export function rideSpeed(speed: number, throttle: number, spec: RideSpec, dt: number): number {
