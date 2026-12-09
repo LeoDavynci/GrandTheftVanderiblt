@@ -230,11 +230,12 @@ async function prepareWorld(): Promise<void> {
     if (!onStreet(to.x, to.z) || onStreet(from.x, from.z)) return true; // only stepping off the curb waits
     const j = junctions.find((q) => q.signal && Math.hypot(q.x - to.x, q.z - to.z) < q.radius + 6);
     return !j || lightFor(j, Math.atan2(to.x - from.x, to.z - from.z), signals.time) === "green"; // walk with the parallel traffic
-  }));
+  }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) }));
   colliders.addDynamic(crowd.colliderSource);
   walker.punchTarget = (x, y, z) => crowd.inReach(x, y, z);
   walker.onPunch = (x, z, yaw, move) => { if (crowd.punch(x, z, yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
   walker.onRam = (x, z, yaw, speed) => { if (crowd.ram(x, z, yaw, speed)) game.events.emit("bop", { slap: false }); };
+  crowd.rain = () => weather.rainAmount;
   crowd.playerPunching = () => walker.punching;
   crowd.playerDown = () => walker.down;
   crowd.onHitBack = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); };

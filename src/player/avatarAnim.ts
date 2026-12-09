@@ -40,7 +40,17 @@ export interface AvatarState {
   seed?: number; // per-person offset for fidget timing
   punchP?: number | null; // 0..1 through a right-handed attack
   punchMove?: number; // index into CONFIG.avatar.punch.moves
+  seat?: SeatKind | null; // sitting on a bench, a lawn chair or the grass
+  play?: { kind: "volley" | "throw"; k: number } | null; // 0..1 pulse while hitting, throwing or catching in a game
+  hands?: HandsKind | null; // a phone, a call, a wave or a hand held over the head against rain
+  glance?: number; // radians the head is turned, positive right
+  sip?: number; // 0..1: the left hand lifts a cup to the mouth
+  cup?: boolean; // holding a cup: the left elbow stays at a right angle with the forearm level
 }
+
+export type HandsKind = "look" | "call" | "wave" | "cover";
+
+export type SeatKind = "bench" | "chair" | "ground";
 
 /** Per-person walking style: multipliers on stride, arm swing, swing lift and hip sway; slouch, extra elbow bend and arm splay in radians. */
 export interface GaitStyle { stride: number; arms: number; lift: number; slouch: number; elbow: number; out: number; sway: number }
@@ -148,8 +158,42 @@ function glance(t: number, sec: number, ease: number, seed: number): number {
 /** Envelope 0..1 for an action of len seconds starting at t0: eases in and out over edge seconds. */
 const envelope = (t: number, len: number, edge: number): number => (t < 0 || t > len ? 0 : smoothstep01(t / edge) * smoothstep01((len - t) / edge));
 
+/** Pure: sitting. Hips drop to the seat, thighs reach forward, feet as far ahead as the seat allows (on the grass the legs stretch out and the arms prop behind). */
+function seatPose(p: AvatarPose, s: AvatarState): AvatarPose {
+  const kind = s.seat!, grass = kind === "ground", hipY = grass ? 0.12 : kind === "chair" ? 0.4 : 0.46;
+  const leg = reach(grass ? 0.72 : 0.4, hipY - (grass ? 0.04 : 0) - B.ankle, B.thigh, B.shin, false);
+  const seed = s.seed ?? 0, sway = Math.sin(s.time * 0.5 + seed) * 0.25;
+  return { ...p, drop: hipY - B.hipY, legL: leg.angle, legR: leg.angle, kneeL: leg.bend, kneeR: leg.bend, flat: 1,
+    armL: grass ? -0.5 : 0.5, armR: grass ? -0.5 : 0.5, elbowL: grass ? 0.1 : 1.1, elbowR: grass ? 0.1 : 1.1, armOut: grass ? 0.25 : 0,
+    lean: grass ? -0.12 : 0.06, look: sway, nod: 0.05 };
+}
+
+/** Pure: arms up for a volleyball hit or a catch, a sidearm swing for a throw. */
+function playPose(p: AvatarPose, s: AvatarState): AvatarPose {
+  const { kind, k } = s.play!;
+  if (kind === "volley") return { ...p, armL: p.armL + (1.7 - p.armL) * k, armR: p.armR + (1.7 - p.armR) * k, elbowL: 0.2, elbowR: 0.2, armOut: 0.1, drop: p.drop - 0.08 * k, kneeL: p.kneeL + 0.4 * k, kneeR: p.kneeR + 0.4 * k };
+  return { ...p, armR: p.armR + (2.1 - p.armR) * k, elbowR: 0.3, armL: p.armL + (0.8 - p.armL) * k, twist: p.twist - 0.4 * k, lean: p.lean + 0.1 * k };
+}
+
+/** Pure: what the hands are up to. A phone held at the chest with the head bowed, a phone at the ear, a wave, or both arms over the head. */
+function handsPose(p: AvatarPose, s: AvatarState): AvatarPose {
+  switch (s.hands) {
+    case "look": return { ...p, armR: 0.5, elbowR: 1.5, outR: 0, nod: p.nod + 0.8, lean: p.lean + 0.1 }; // slouched over a phone held low at the belly
+    case "call": return { ...p, armR: 0.25, elbowR: 2.5, outR: 0.2, nod: p.nod + 0.05, tilt: p.tilt + 0.07 }; // elbow at the side, forearm up to the ear
+    case "wave": return { ...p, armR: 2.5, elbowR: 0.6 + Math.sin(s.time * 14) * 0.35, outR: 0.25 };
+    case "cover": return { ...p, armL: 2.6, armR: 2.6, elbowL: 1.9, elbowR: 1.9, armOut: 0.15, nod: p.nod + 0.2 };
+    default: return p;
+  }
+}
+
 export function avatarPose(s: AvatarState): AvatarPose {
-  const p = basePose(s), q = s.punchP;
+  let p = basePose(s);
+  if (s.hands) p = handsPose(p, s);
+  if (s.play) p = playPose(p, s);
+  if (s.cup && !s.ride) p = { ...p, armL: 0.15, elbowL: Math.PI / 2, armOut: 0.03 };
+  if (s.sip) p = { ...p, armL: lerp(p.armL, 1.9, s.sip), elbowL: lerp(p.elbowL, 2.3, s.sip), nod: p.nod - 0.1 * s.sip };
+  if (s.glance) p = { ...p, look: p.look + s.glance };
+  const q = s.punchP;
   if (q == null) return p;
   const P = A.punch, M = P.moves[s.punchMove ?? 0]!;
   const w = smoothstep01(q / P.windup), x = smoothstep01((q - P.windup) / P.strike); // draw back, then strike
@@ -187,6 +231,7 @@ function basePose(s: AvatarState): AvatarPose {
       legL: w.leg, legR: w.leg, kneeL: w.knee, kneeR: w.knee, elbowL: L ? 0.15 : 0.7, elbowR: L ? 0.7 : 0.15,
       tilt: (s.webTilt ?? (L ? 1 : -1)) * (w.tiltBase + w.tiltSpeed * (s.webSpeed ?? 0)) };
   }
+  if (s.seat) return seatPose(p, s);
   if (s.ride) return { ...p, ...ridePose(s.ride, s.phase) }; // phase is the crank angle on a bike
   if (s.slide) { // drop in fast, glide, then stand back up; lead leg straight, the other tucked under, a trailing hand and a small bank
     const q = s.slideP, e = q == null ? 1 : Math.min(smoothstep01(q / A.slideIn), smoothstep01((1 - q) / (1 - A.slideOut)));
