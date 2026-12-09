@@ -416,7 +416,7 @@ export const CONFIG = {
     // Cars: anyone within reach of the car's center on its leading side flies; slower cars (between minSpeed and fullSpeed) throw less far.
     ram: { launch: 3, minSpeed: 3, fullSpeed: 12, minPower: 0.4, reach: 2.6 },
     // Getting even: run after the player for sec seconds, swing within reach, otherwise give up.
-    chase: { sec: 5, speedMin: 5, speedMax: 10.5, reach: 1.2, carReach: 2.8, carGraceSec: 1, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run; the player sprints at 8.25
+    chase: { sec: 5, speedMin: 5, speedMax: 10.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run; the player sprints at 8.25
     // At the player's car (center within carReach) they need carGraceSec with it slower than carShakeSpeed to pull the driver out, then pause grabSec, and keep at least afterPullSec of chase to land the hit.
     gait: {
       strideWalk: 1.15, strideSprint: 3.2, strideExp: 0.35, dutyWalk: 0.55, dutyRun: 0.26, runBack: 0.1, liftWalk: 0.1, liftRun: 0.42,
@@ -600,7 +600,7 @@ export const CONFIG = {
   // direction catches up with the nose while drifting and after letting go; maxSlip is the widest slide angle, radians.
   drift: { minSpeed: 5, turnBoost: 1.7, grip: 1.6, recover: 5, maxSlip: 1.1 },
   // The player's car (top speed 90 mph). radius is the collision radius, reverse the top backing speed, seated hides the rider.
-  car: { maxSpeed: 40.23, accel: 6, brake: 14, turnRate: 1.3, hopHeight: 0, drag: 2, reverse: 5, radius: 1.1, camDistance: 7.5, seated: true },
+  car: { maxSpeed: 40.23, accel: 3.5, brake: 14, turnRate: 1.3, hopHeight: 0, stallMin: 2, drag: 2, reverse: 5, radius: 1.1, camDistance: 7.5, seated: true },
   // Cars cruising roads at least minRoadWidth wide. Distances are meters from the player unless noted.
   traffic: {
     count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, warmSec: 2, spawnAttempts: 40, gap: 12,

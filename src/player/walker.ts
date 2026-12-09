@@ -882,7 +882,8 @@ export class Walker implements System {
     this.move(dt);
     // Hitting something head on stops the ride.
     const wanted = Math.abs(this.rideV * dt);
-    if (wanted > 0 && Math.hypot(this.body.position.x - this.lastX, this.body.position.z - this.lastZ) < wanted * 0.3) this.rideV = 0;
+    // Only at speed: creeping away from a stop, a prop circle pushing back every frame must not zero the speed and pin the car.
+    if (wanted > 0 && Math.abs(this.rideV) > (r.stallMin ?? 0) && Math.hypot(this.body.position.x - this.lastX, this.body.position.z - this.lastZ) < wanted * 0.3) this.rideV = 0;
     this.lastX = this.body.position.x;
     this.lastZ = this.body.position.z;
   }
