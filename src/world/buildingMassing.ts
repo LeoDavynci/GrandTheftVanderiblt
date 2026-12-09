@@ -1,6 +1,7 @@
 // Photo-fit massing: turns a spec's volumes into walls, roofs and a tower. Pure math plus mesh writes, no Babylon.
 import { CONFIG } from "../core/config";
 import { gridPoint } from "../../shared/grid";
+import { addBoulder } from "./boulderGeometry";
 import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
 import { addFlatRoof, addWalls, detailOf, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import { addPassage, addRoofCoping, addStoneCrown, addStoneRibs, face, gothicArch } from "./buildingMasonry";
@@ -660,6 +661,10 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   for (const g of mass.parapetGables ?? []) { // opt-in masonry parapet gables (Garland Hall)
     const p = featureWindowFace(mass.grid, { u: g.u, w: g.w, axis: g.axis, flip: g.flip, y: g.eave, width: g.width, height: 0 }, baseY);
     addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones.garlandGableBrick, M.tones.limestone);
+  }
+  for (const b of mass.boulders ?? []) { // opt-in landscape boulders (Garland rock garden); y lifts the base, e.g. onto a plinth
+    const [x, z] = gridPoint(mass.grid, b.u, b.w);
+    addBoulder(roofs, { x, y: groundAt(x, z) + (b.y ?? 0), z, size: b.size, yaw: (mass.grid + (b.turn ?? 0)) * RAD, kind: b.kind, seed: b.seed });
   }
   for (const panel of panels) addFeatureWindow(roofs, panel);
   for (const sl of slabs) {

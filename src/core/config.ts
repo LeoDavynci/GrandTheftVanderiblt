@@ -222,6 +222,18 @@ export const CONFIG = {
     // Tall stone battlement (opt-in Volume.battlement, Kirkland Hall): cornice band under the eave, solid parapet, merlons on top. Meters.
     battlement: { band: 1.4, over: 0.15, wall: 0.9, thick: 0.45, merlonW: 1.0, merlonH: 0.75, pitch: 2.0 },
   },
+  // Landscape boulders (opt-in Massing.boulders, src/world/boulderGeometry.ts). Shape amounts are fractions of the rock radius.
+  boulders: {
+    bumps: 6, bumpAmp: 0.18, bumpWidth: 0.25, minRadius: 0.45,
+    karstFlute: 0.08, karstFlutes: 7, karstPits: 10, karstPitDepth: 0.22, karstPitWidth: 0.04,
+    ledge: 0.05, ledges: 3, flatTop: 0.55, settle: 0.25, sink: 0.08,
+    faceJitter: 0.18, baseDark: 0.7, bandDark: 0.12, karstCrevice: -0.2, karstCreviceDark: 0.55,
+    lichen: 0.12, lichenTint: [0.92, 1.0, 0.86] as const,
+    colors: {
+      granite: [0.66, 0.66, 0.64] as const, karst: [0.6, 0.59, 0.55] as const, dark: [0.3, 0.29, 0.27] as const,
+      sandstone: [0.7, 0.58, 0.44] as const, limestone: [0.78, 0.75, 0.67] as const, slab: [0.74, 0.72, 0.66] as const,
+    },
+  },
   trees: {
     // Surveyed and lidar trees are dropped inside these boxes (building grid frame) and replaced by the planted list.
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
