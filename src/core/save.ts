@@ -27,7 +27,8 @@ export function funSettings(save: Pick<SaveData, "settings">): FunSettings {
   for (const t of TOYS) {
     d.toys[t] = f.toys?.[t] ?? d.toys[t];
     const key = f.keys?.[t];
-    if (key !== undefined) d.keys[t] = key;
+    const moved = (t === "glider" && key === "KeyX") || (t === "ledgeGrab" && key === "KeyC"); // old defaults now belong to slide and zoom
+    if (key !== undefined && !moved) d.keys[t] = key;
   }
   d.enabled = f.enabled ?? d.enabled;
   return d;

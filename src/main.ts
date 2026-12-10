@@ -105,7 +105,7 @@ net.onChange = (others, on) => { // each player who joins takes some of your cro
 net.onHit = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); }; // another player got us
 net.onIdle = () => game.events.emit("toast", { title: "Singleplayer", body: "No one else was online for a minute, so you were moved to singleplayer." });
 game.add(new AmbientAudio(game.events, save.settings.volume));
-const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind }));
+const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind, zoom: () => walker.spy }));
 hud.minimap.others = () => net.positions;
 const chat = new Chat({ send: (t) => net.say(t), setGameInput: (on) => input.setEnabled(on), name: () => net.name, menuOpen: () => document.querySelector<HTMLElement>(".u-screen")?.hidden === false });
 net.onChat = (name, text) => chat.push(name, text);
@@ -159,9 +159,10 @@ game.add(new Menus(game.events, save, canvas, {
     return null;
   },
 }));
-game.add({ // K: reset when stuck, to the closest open ground
+game.add({ // K: reset when stuck, to the closest open ground, or the inside of the entrance when indoors
   update: () => {
-    if (!input.pressed("KeyK") || walker.indoors) return;
+    if (!input.pressed("KeyK")) return;
+    if (walker.indoors) { buildingAccess.respawnInside(); return; } // back to the inside of the door you came in by
     const p = walker.body.position, spot = mapInfo?.data.landing(p.x, p.z, (x, z) => chunkAvailable(mapInfo!.available, x, z)) ?? { x: p.x, z: p.z };
     walker.placeAt(spot.x, groundAt(spot.x, spot.z) + 0.3, spot.z, walker.pose.yaw);
   },

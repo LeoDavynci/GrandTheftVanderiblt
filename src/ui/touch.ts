@@ -12,7 +12,7 @@ export function isTouchDevice(): boolean {
 
 // [label, key, hold]. Hold buttons stay down while touched (jump, slide); the rest are a tap.
 const BUTTONS: readonly (readonly [string, string, string])[] = [
-  ["JUMP", "Space", "big"], ["USE", "KeyE", ""], ["BIKE", "KeyB", ""], ["SLIDE", "KeyC", ""], ["DRONE", "KeyP", ""], ["MAP", "KeyM", "top"],
+  ["JUMP", "Space", "big"], ["USE", "KeyE", ""], ["BIKE", "KeyB", ""], ["SLIDE", "KeyX", ""], ["DRONE", "KeyP", ""], ["MAP", "KeyM", "top"],
 ];
 
 export class TouchControls {

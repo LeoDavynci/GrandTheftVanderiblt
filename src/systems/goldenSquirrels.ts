@@ -8,8 +8,12 @@ import { roadTest } from "../props/roadSurface";
 import type { Road } from "../props/roadMath";
 import { treeHitsBuilding } from "../props/treeClearance";
 import { pickSquirrelSpots, type SquirrelSpot } from "../props/goldenSquirrels";
+import { mulberry32, newSquirrel, stepSquirrel, type Squirrel } from "../props/ambientMath";
+import { makeGroundTest } from "../props/streetProps";
 
 const G = CONFIG.goldenSquirrels;
+// The ambient squirrel brain, minus the running away: they stay catchable, freeze and stare when you get close, and never leave.
+const PARAMS = { ...CONFIG.ambient, boltDist: 0, freezeDist: G.freezeM, leash: 1e9 };
 
 /** Squirrel-shaped gold: a body, a head, a tail and ears, merged into one mesh. Local +z is the way it faces. */
 function buildMesh(scene: Scene): Mesh {
@@ -31,14 +35,17 @@ function buildMesh(scene: Scene): Mesh {
   return merged;
 }
 
-/** Fifteen golden squirrels sitting at the foot of trees across campus. Walk up to one to collect it; the count is saved. */
+/** Fifteen golden squirrels pottering around the foot of trees across campus. Walk up to one to collect it; the count is saved. */
 class GoldenSquirrels implements System {
   private mesh: Mesh;
   private buf: Float32Array;
   private t = 0;
   private hinted = new Set<number>();
+  private rng = mulberry32(G.seed);
+  private brains: Squirrel[];
 
-  constructor(scene: Scene, private events: EventBus, private save: SaveData, private spots: readonly SquirrelSpot[], private heightAt: (x: number, z: number) => number, private pos: () => { x: number; z: number }) {
+  constructor(scene: Scene, private events: EventBus, private save: SaveData, private spots: readonly SquirrelSpot[], private heightAt: (x: number, z: number) => number, private pos: () => { x: number; z: number }, private blocked: (x: number, z: number) => boolean) {
+    this.brains = spots.map((s) => ({ ...newSquirrel(this.rng), state: "idle" as const, x: s.x, z: s.z, heading: s.yaw }));
     this.mesh = buildMesh(scene);
     this.buf = new Float32Array(spots.length * 16);
     this.mesh.thinInstanceSetBuffer("matrix", this.buf, 16, false);
@@ -47,7 +54,11 @@ class GoldenSquirrels implements System {
   update(dt: number): void {
     this.t += dt;
     const me = this.pos(), done = new Set(this.save.goldenSquirrels ?? []);
-    this.spots.forEach((s, i) => {
+    const ctx = { px: me.x, pz: me.z, rng: this.rng, blocked: this.blocked, findTree: () => null };
+    this.spots.forEach((home, i) => {
+      let s = stepSquirrel(this.brains[i]!, dt, ctx, PARAMS);
+      if (Math.hypot(s.x - home.x, s.z - home.z) > G.roamM) s = { ...s, heading: Math.atan2(home.x - s.x, home.z - s.z) }; // wandered far enough: head back to the tree
+      this.brains[i] = s;
       const d = Math.hypot(s.x - me.x, s.z - me.z);
       if (!done.has(i) && d < G.grabM) {
         this.save.goldenSquirrels = [...done, i];
@@ -59,8 +70,9 @@ class GoldenSquirrels implements System {
         this.hinted.add(i);
         this.events.emit("toast", { title: "Something glints", body: "A golden squirrel is hiding near a tree." });
       }
-      const y = this.heightAt(s.x, s.z) + Math.abs(Math.sin(this.t * 2 + i)) * G.bobM;
-      const m = Matrix.Scaling(done.has(i) ? 0 : G.scale, G.scale, G.scale).multiply(Matrix.RotationY(s.yaw)).multiply(Matrix.Translation(s.x, y, s.z));
+      const hop = s.state === "forage" ? Math.abs(Math.sin(this.t * CONFIG.ambient.hopHz * Math.PI + i)) * CONFIG.ambient.hopHeight : 0;
+      const k = done.has(i) ? 0 : G.scale;
+      const m = Matrix.Scaling(k, k, k).multiply(Matrix.RotationY(s.heading)).multiply(Matrix.Translation(s.x, this.heightAt(s.x, s.z) + hop, s.z));
       m.copyToArray(this.buf, i * 16);
     });
     this.mesh.thinInstanceBufferUpdated("matrix");
@@ -78,7 +90,7 @@ export async function loadGoldenSquirrels(scene: Scene, events: EventBus, save: 
     // Same trees the game plants: inside the play zone, off the roads, clear of walls.
     const near = trees.filter((t) => inPlayZone(t.x, t.z) && Math.hypot(t.x, t.z) < G.maxFromOriginM && !onRoad(t.x, t.z, 2)
       && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac));
-    return new GoldenSquirrels(scene, events, save, pickSquirrelSpots(near), heightAt, pos);
+    return new GoldenSquirrels(scene, events, save, pickSquirrelSpots(near), heightAt, pos, makeGroundTest(footprints, [], 0).inBuilding);
   } catch {
     return null;
   }
