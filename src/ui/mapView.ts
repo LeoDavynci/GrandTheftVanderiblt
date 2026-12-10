@@ -23,6 +23,8 @@ export class MapData {
   readonly canvas = document.createElement("canvas");
   readonly pxPerM = U.mapPxPerM;
   readonly places: Named[] = [];
+  /** Every named building, for the labels on the full map. */
+  get labels(): readonly Named[] { return this.names; }
   private readonly names: Named[] = [];
   private readonly footprints: Pt[][] = [];
 
@@ -147,7 +149,20 @@ export function buildWorldMap(data: MapData, player: MapPose, onPick: (p: MapPic
     g.save(); g.translate(qx, qy); g.rotate(player.yaw); g.scale(k * 0.8, k * 0.8);
     g.fillStyle = "#fff"; g.strokeStyle = "#3b3a36"; g.lineWidth = 2;
     g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 5); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke(); g.restore();
+    labels();
     if (pick) dot(pick.x, pick.z, 6, "#d9392b", "#fff");
+  };
+  // Pins are always named; zoomed in, every named building is, skipping any label that would overlap one already placed.
+  const labels = () => {
+    g.font = `600 ${10.5 * k}px system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = 3 * k;
+    const placed: { x: number; y: number; w: number }[] = [];
+    for (const n of zoom >= U.mapLabelZoom ? [...data.places, ...data.labels] : data.places) {
+      const [px, py] = worldToMap(data.bounds, data.pxPerM, n.x, n.z), w = g.measureText(n.name).width;
+      if (placed.some((q) => Math.abs(q.x - px) < (q.w + w) / 2 + 2 * k && Math.abs(q.y - py) < 12 * k)) continue;
+      placed.push({ x: px, y: py, w });
+      g.strokeStyle = "rgba(255,248,225,0.9)"; g.strokeText(n.name, px, py);
+      g.fillStyle = "#3b3a36"; g.fillText(n.name, px, py);
+    }
   };
   // Wheel or pinch zooms toward the cursor, drag pans. The canvas is scaled with CSS, so marks stay one size (draw reads the displayed width).
   let zoom = 1, tx = 0, ty = 0, moved = 0;

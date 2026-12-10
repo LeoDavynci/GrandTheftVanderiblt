@@ -1,7 +1,7 @@
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
-import { LANDMARKS } from "../ui/landmarks";
+import { addCampusLandmarks, allLandmarks, LANDMARKS } from "../ui/landmarks";
 import type { BuildingJson } from "../world/buildings";
 
 type Pt = readonly [number, number];
@@ -25,7 +25,7 @@ export function distToFootprint(x: number, z: number, poly: readonly Pt[]): numb
 export function landmarksInRange(
   x: number, z: number, radius: number, footprints: ReadonlyMap<string, readonly Pt[]>, found: ReadonlySet<string>,
 ): string[] {
-  return LANDMARKS.filter((l) => {
+  return allLandmarks().filter((l) => {
     const fp = footprints.get(l.id);
     return fp && !found.has(l.id) && distToFootprint(x, z, fp) <= radius;
   }).map((l) => l.id);
@@ -34,6 +34,7 @@ export function landmarksInRange(
 // Emits landmarkFound the first time the player walks near a named building. Menus persists the discovery.
 export class LandmarkDiscovery implements System {
   private footprints = new Map<string, readonly Pt[]>();
+  private heroes = new Map<string, readonly Pt[]>();
   private found: Set<string>;
   private timer = 0;
 
@@ -43,15 +44,16 @@ export class LandmarkDiscovery implements System {
 
   /** Call once building data arrives. Landmarks with no matching OSM name are skipped with a warning. */
   setBuildings(buildings: readonly BuildingJson[]): void {
-    for (const l of LANDMARKS) {
-      const b = buildings.find((x) => x.name === l.osmName);
-      if (b) this.footprints.set(l.id, b.footprint);
+    addCampusLandmarks(buildings);
+    for (const l of allLandmarks()) {
+      const b = buildings.find((x) => x.id === l.id || x.name === l.osmName);
+      if (b) { this.footprints.set(l.id, b.footprint); if (LANDMARKS.includes(l)) this.heroes.set(l.id, b.footprint); }
       else console.warn(`landmark ${l.id}: no OSM building named "${l.osmName}"`);
     }
   }
 
-  /** Footprints of landmarks that matched a building. */
-  get targets(): ReadonlyMap<string, readonly Pt[]> { return this.footprints; }
+  /** Footprints of the hero landmarks that matched a building: the speedrun and the hunt use only these, not every named building. */
+  get targets(): ReadonlyMap<string, readonly Pt[]> { return this.heroes; }
 
   isFound(id: string): boolean { return this.found.has(id); }
 
@@ -61,7 +63,7 @@ export class LandmarkDiscovery implements System {
     const { x, z } = this.pos();
     for (const id of landmarksInRange(x, z, CONFIG.ui.discoverRadiusM, this.footprints, this.found)) {
       this.found.add(id);
-      const l = LANDMARKS.find((m) => m.id === id)!;
+      const l = allLandmarks().find((m) => m.id === id)!;
       this.events.emit("landmarkFound", { id, name: l.name });
     }
   }

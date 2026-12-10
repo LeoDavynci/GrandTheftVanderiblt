@@ -22,6 +22,7 @@ import { AmbientAudio } from "./systems/ambientAudio";
 import { PlayerAudio } from "./systems/playerAudio";
 import { SkyTraffic } from "./systems/skyTraffic";
 import { Weather } from "./systems/weather";
+import type { WeatherKind } from "./world/weatherMath";
 import { loadLamps } from "./world/lamps";
 import { loadStreetProps } from "./world/streetProps";
 import { loadCylinderInPrism } from "./world/cylinderInPrism";
@@ -35,6 +36,9 @@ import { roadTest, pavedTop } from "./props/roadSurface";
 import { findJunctions, lightFor } from "./props/junctions";
 import { Signals } from "./world/signals";
 import { Drone } from "./systems/drone";
+import { loadGoldenSquirrels } from "./systems/goldenSquirrels";
+import { Helicopter } from "./systems/helicopter";
+import { zepposHeliPad } from "./props/heliPad";
 import { DebugOverlay } from "./ui/debugOverlay";
 import { loadBuildingChunks } from "./world/buildings";
 import { terrainSurfaceAt } from "./world/buildingFacadeGrade";
@@ -99,6 +103,7 @@ game.add(new AmbientAudio(game.events, save.settings.volume));
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind }));
 new TouchControls(input);
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
+const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume));
 const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events));
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
 let mapInfo: ReturnType<MenuHost["map"]> = null;
@@ -129,7 +134,7 @@ game.add(new Menus(game.events, save, canvas, {
     walker.showFront(on);
   },
   look: (l) => { walker.setLook(l); net.setLook(l); },
-  multiplayer: { lobby: () => fetchStatus(netUrl, CONFIG.net.lobby), join: (name) => net.join(CONFIG.net.lobby, name), leave: () => net.leave() },
+  multiplayer: { lobby: () => fetchStatus(netUrl, CONFIG.net.lobby), join: (name) => { weather.setWeather(null); net.join(CONFIG.net.lobby, name); }, leave: () => net.leave() },
   orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
   squirrel: (build) => {
     walker.setSquirrel(build);
@@ -137,6 +142,7 @@ game.add(new Menus(game.events, save, canvas, {
   },
   map: () => mapInfo,
   pose: () => walker.pose,
+  weather: { get: () => weather.forcedKind, set: (k) => weather.setWeather(k as WeatherKind | null) },
   time: { hour: () => time.hour, set: (h) => time.set(h), frozen: () => time.frozen, setFrozen: (on) => { time.frozen = on; } },
   teleport: (x, z) => {
     if (walker.indoors) return "Step outside first";
@@ -157,7 +163,7 @@ const time = game.add(new TimeOfDay(game.events, save.timeOfDay));
 const tier = resolveTier(save.settings.quality);
 const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierSettings(tier).shadowMapMul, tierSettings(tier).cascades, tierSettings(tier).shadows));
 const weather = game.add(new Weather(scene, lighting));
-if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | null) => weather.setWeather(k) });
+if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k) });
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
 const post = new PostProcess(scene, walker.camera);
 if (import.meta.env.DEV) Object.assign(window, { postFx: (on?: boolean) => post.setEnabled(on ?? !post.enabled) });
@@ -173,7 +179,12 @@ walker.sensitivityScale = save.settings.sensitivity;
 walker.setFirstPerson(save.settings.firstPerson, true);
 walker.setFun(funSettings(save));
 game.events.on("pauseChanged", (p) => { if (!p.paused) input.clearTaps(); });
-game.events.on("settingsChanged", (s) => { walker.setFun(s.fun ?? funSettings(save)); walker.sensitivityScale = s.sensitivity; quality.apply(resolveTier(save.settings.quality), save.settings.resolution); });
+const setRenderDistance = (chunks: number): void => { // fog ends inside the streamed edge, so scale it with the radius
+  if (streamer) streamer.loadRadius = chunks;
+  lighting.fogMul = chunks / CONFIG.streaming.loadRadiusChunks;
+};
+setRenderDistance(save.settings.renderDistance ?? CONFIG.streaming.loadRadiusChunks);
+game.events.on("settingsChanged", (s) => { setRenderDistance(s.renderDistance ?? CONFIG.streaming.loadRadiusChunks); walker.setFun(s.fun ?? funSettings(save)); walker.sensitivityScale = s.sensitivity; quality.apply(resolveTier(save.settings.quality), save.settings.resolution); });
 game.events.emit("modeChanged", { mode: "student" });
 const progress = (done: number): void => game.events.emit("loadProgress", { done, total: 3 });
 progress(0);
@@ -206,8 +217,8 @@ async function prepareWorld(): Promise<void> {
 
   let blocked = (_x: number, _z: number, _y: number) => false;
   let fittedFloorAt = (_x: number, _z: number) => -Infinity;
-  const [buildings, paths, lamps, props, trees, grass, ambient, map] = await Promise.all([
-    startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => discovery.setBuildings(b), (key, doors) => buildingAccess.setChunk(key, doors),
+  const [buildings, paths, lamps, props, trees, grass, ambient, map, squirrels] = await Promise.all([
+    startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => { discovery.setBuildings(b); const z = b.find((x) => x.name === "Nicolas S. Zeppos College"); if (z) helicopter.setPad(zepposHeliPad(z.footprint, groundAt)); }, (key, doors) => buildingAccess.setChunk(key, doors),
       (obstacles, surfaces) => { blocked = obstacles; fittedFloorAt = surfaces; })),
     startupAsset("paths", () => loadPathChunks(scene, heightAt)),
     startupAsset("lamps", () => loadLamps(scene, heightAt, colliders)),
@@ -216,17 +227,19 @@ async function prepareWorld(): Promise<void> {
     startupAsset("grass", () => loadGrass(scene, heightAt)),
     startupAsset("ambient", () => loadAmbientLife(scene, groundAt, () => walker.body.position, () => time.hour)),
     terrain ? startupAsset("map", () => MapData.load(terrain.available)) : null,
+    loadGoldenSquirrels(scene, game.events, save, groundAt, () => walker.body.position),
   ]);
 
   if (terrain) loadCylinderInPrism(scene, groundAt, colliders);
   if (terrain) {
     const layers = [terrain.layer, buildings, paths].filter((layer) => layer !== null);
     streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, layers));
+    streamer.loadRadius = save.settings.renderDistance ?? CONFIG.streaming.loadRadiusChunks;
     game.add(new SafeGround(walker, terrain.available, terrain.heightAt));
     if (map) { mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }
   }
   if (CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
-  game.add(new Drone(scene, game.events, input, walker, groundAt));
+  const drone = game.add(new Drone(scene, game.events, input, walker, groundAt));
   task("crowd", "start");
   await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
   const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;
@@ -251,7 +264,9 @@ async function prepareWorld(): Promise<void> {
   walker.punchTarget = (x, y, z) => crowd.inReach(x, y, z);
   walker.onPunch = (x, z, yaw, move) => { if (crowd.punch(x, z, yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
   walker.onRam = (x, z, yaw, speed) => { if (crowd.ram(x, z, yaw, speed)) game.events.emit("bop", { slap: false }); };
+  drone.blast = (x, z, r) => crowd.blast(x, z, r);
   crowd.rain = () => weather.rainAmount;
+  crowd.snow = () => weather.snowAmount;
   setCrowdScale = (scale) => { crowd.scale = scale; };
   setCrowdScale(crowdScale);
   if (import.meta.env.DEV) Object.assign(window, { crowd });
@@ -263,6 +278,8 @@ async function prepareWorld(): Promise<void> {
     return !terrain || terrain.available.has(chunkKey(cx, cz));
   }, junctions, () => signals.time));
   colliders.addDynamic(traffic.colliderSource);
+  game.add({ update: () => { traffic.speedMul = 1 - CONFIG.weather.snow.carSlow * weather.snowAmount; } });
+  traffic.onHonk = (x, z) => game.events.emit("honk", { x, z });
   const rides = game.add(new Rides(scene, input, walker, SPAWN, (x, z) => terrainSurfaceAt(groundAt, x, z), props?.racks, traffic, (x, z, y) => {
     const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);
     return q.x === x && q.z === z;
@@ -273,7 +290,7 @@ async function prepareWorld(): Promise<void> {
   crowd.carSpeed = () => walker.motion.hs;
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
   task("crowd", "done");
-  for (const system of [lamps?.system, props, trees, grass, ambient]) if (system) game.add(system);
+  for (const system of [lamps?.system, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
   progress(2);
 
   task("area", "start");

@@ -32,10 +32,12 @@ export class ChunkManager implements System {
 
   get loadedCount(): number { return this.loaded.size; }
 
+  /** Chunks loaded around the player in each direction. Lower is faster on weak laptops; chunks past the new radius unload with the usual margin. */
+  loadRadius: number = CONFIG.streaming.loadRadiusChunks;
+
   get areaReady(): boolean {
-    const s = CONFIG.streaming;
     return !this.job && planStreaming(chunkOf(this.position()), this.loaded, this.available, {
-      loadRadius: s.loadRadiusChunks, unloadRadius: Infinity, maxLoads: 1,
+      loadRadius: this.loadRadius, unloadRadius: Infinity, maxLoads: 1,
     }).load.length === 0;
   }
 
@@ -52,7 +54,7 @@ export class ChunkManager implements System {
   private stream(): void {
     const s = CONFIG.streaming;
     const plan = planStreaming(chunkOf(this.position()), this.loaded, this.available, {
-      loadRadius: s.loadRadiusChunks, unloadRadius: s.unloadRadiusChunks, maxLoads: s.maxLoadsPerFrame, retainedCenter: this.retainedCenter,
+      loadRadius: this.loadRadius, unloadRadius: this.loadRadius + s.unloadRadiusChunks - s.loadRadiusChunks, maxLoads: s.maxLoadsPerFrame, retainedCenter: this.retainedCenter,
     });
     // Time-sliced: the first step always runs, more only while this frame's budget lasts, so a border crossing spreads over frames.
     const start = performance.now();

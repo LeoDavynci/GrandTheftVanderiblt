@@ -18,6 +18,8 @@ export interface SimCar {
 }
 
 export class TrafficSim {
+  /** Cruising speed multiplier: cars take it slowly in snow. */
+  speedMul = 1;
   private rng = mulberry32(T.seed);
   private net: RoadNet;
   private spots: Spot[] = [];
@@ -119,7 +121,7 @@ export class TrafficSim {
     const person = players.some((you) => Math.hypot(you.x - car.x, you.z - car.z) < T.enterRange + 0.5) || obstacles.some((o) => inPath(car, o.x, o.z, T.brakeReach, T.laneHalf));
     // Two cars can block each other at a junction, so after a while a car noses through.
     const queued = car.stopped < T.patienceSec && this.cars.some((o) => o !== car && o.active && inPath(car, o.x, o.z, T.brakeReach, T.laneHalf));
-    const target = person || queued || this.mustStop(car, dt) ? 0 : T.speed;
+    const target = person || queued || this.mustStop(car, dt) ? 0 : T.speed * this.speedMul;
     car.speed += Math.max(-T.brake * dt, Math.min(T.accel * dt, target - car.speed));
     car.stopped = car.speed < 0.1 ? car.stopped + dt : car.stopped > T.patienceSec ? car.stopped - dt : 0;
     const before = car.spot!, after = advance(this.net, before, car.speed * dt, this.rng);

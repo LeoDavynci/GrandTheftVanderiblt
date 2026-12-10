@@ -29,13 +29,17 @@ const FAR = -1000; // dead slots park below the world at zero scale
  * Draw calls follow the number of shapes, not of outfits, so every student can wear a different combination. */
 interface Part { mesh: Mesh; buf: Float32Array }
 /** Where one worn piece of a student goes: its instance in a part, the piece's own scale, and the rig joint it follows. */
-interface Entry { part: Part; at: number; local: Matrix; node: TransformNode; phone?: boolean } // phone: drawn only while its owner holds it up
+interface Entry { part: Part; at: number; local: Matrix; node: TransformNode; phone?: boolean; umbrella?: boolean } // phone, umbrella: drawn only while its owner holds it up
+
+/** Whether student i would shelter from rain under an umbrella (the rest cover their heads with a hand or get wet). Only these students are built with one. */
+const hasUmbrella = (i: number): boolean => rand01(K.seed + 3, i) < K.rain.cover && rand01(K.seed + 9, i) < K.rain.umbrella;
 
 export function buildCrowdParts(scene: Scene, looks: readonly Look[], rig: Avatar): { parts: Part[]; entries: Entry[][] } {
   const mat = vertexColorMaterial(scene, "crowd");
   const groups = new Map<string, { student: number; color: readonly number[]; local: Matrix; node: TransformNode }[]>();
   looks.forEach((look, student) => {
     for (const p of lookPieces(look, true)) {
+      if (p.slot === "umbrella" && !hasUmbrella(student)) continue;
       const [sx, sy, sz] = p.scale, [px, py, pz] = p.pivot;
       const local = Matrix.Translation(-px, -py, -pz).multiply(Matrix.Scaling(sx, sy, sz)).multiply(Matrix.Translation(px, py, pz));
       const nodes = p.side !== undefined ? [rig.bones[p.bone][p.side]!] : SIDED.has(p.bone) ? rig.bones[p.bone] : rig.bones[p.bone].slice(0, 1);
@@ -57,7 +61,7 @@ export function buildCrowdParts(scene: Scene, looks: readonly Look[], rig: Avata
     mesh.alwaysSelectAsActiveMesh = true; // matrices rewritten each frame
     const part = { mesh, buf };
     parts.push(part);
-    list.forEach((e, at) => entries[e.student]!.push({ part, at, local: e.local, node: e.node, phone: key === "forearm.phone" }));
+    list.forEach((e, at) => entries[e.student]!.push({ part, at, local: e.local, node: e.node, phone: key === "forearm.phone", umbrella: key === "forearm.umbrella" }));
   }
   return { parts, entries };
 }
@@ -127,6 +131,8 @@ export class Crowd implements System {
   private propTimer = 0;
   /** How hard it rains, 0..1: the crowd thins, walkers hurry and many cover their heads. */
   rain: () => number = () => 0;
+  /** How hard it snows, 0..1: lawn groups pelt each other with snowballs and build snowmen instead of playing volleyball or picnicking. */
+  snow: () => number = () => 0;
   /** Share of the crowd to keep, 0..1: other players in a multiplayer room take some of it away. */
   scale = 1;
 
@@ -198,6 +204,8 @@ export class Crowd implements System {
     return s ? { x: s.x + s.offX, y: this.floorAt(s.x + s.offX, s.z + s.offZ), z: s.z + s.offZ } : null;
   }
 
+  private calm = new Set<number>(); // students knocked down by a drone missile: they do not chase when they get up
+
   /** A chaser landed their swing, facing yaw. */
   onHitBack: (yaw: number, move: number) => void = () => {};
   /** While the player is on the ground chasers wait for them to get up, and their patience does not run out. */
@@ -225,6 +233,19 @@ export class Crowd implements System {
       const dx = s.x + s.offX - x, dz = s.z + s.offZ - z;
       if (!s.live || s.ko >= 0 || Math.hypot(dx, dz) > R.reach || dx * Math.sin(yaw) + dz * Math.cos(yaw) < 0) return;
       this.knockDown(i, R.launch, yaw, power);
+      hits++;
+    });
+    return hits;
+  }
+
+  /** An explosion at (x, z): everyone within radius is thrown away from it. They get up confused, not angry, since nobody can tell who flew the drone. Returns how many. */
+  blast(x: number, z: number, radius: number): number {
+    let hits = 0;
+    this.st.forEach((s, i) => {
+      const dx = s.x + s.offX - x, dz = s.z + s.offZ - z, d = Math.hypot(dx, dz);
+      if (!s.live || s.ko >= 0 || d > radius) return;
+      this.knockDown(i, CONFIG.avatar.ram.launch, Math.atan2(dx, dz), 1 - 0.5 * (d / radius));
+      this.calm.add(i);
       hits++;
     });
     return hits;
@@ -408,8 +429,8 @@ export class Crowd implements System {
   private spawnLawn(i: number, p: { x: number; z: number }): boolean {
     const g = this.graph;
     if (!g) return false;
-    const picks: { l: number; k: number; w: number }[] = [];
-    this.lawns.forEach((lawn, l) => lawn.sc?.spots.forEach((sp, k) => { if (this.spotFree(l, k)) picks.push({ l, k, w: sp.kind === "volley" || sp.kind === "throw" ? 3 : 1 }); }));
+    const picks: { l: number; k: number; w: number }[] = [], snowing = this.snow() > K.snow.from;
+    this.lawns.forEach((lawn, l) => lawn.sc?.spots.forEach((sp, k) => { if (this.spotFree(l, k)) picks.push({ l, k, w: snowing ? (sp.kind === "throw" ? K.snow.fightWeight : sp.kind === "volley" ? 0 : K.snow.buildWeight) : sp.kind === "volley" || sp.kind === "throw" ? 3 : 1 }); }));
     const at = picks[pickWeighted(picks.map((q) => q.w), this.rng())];
     if (!at) return false;
     const lawn = this.lawns[at.l]!, sp = lawn.sc!.spots[at.k]!;
@@ -568,7 +589,7 @@ export class Crowd implements System {
         const x = s.x + s.vx * dt, z = s.z + s.vz * dt;
         if (this.walkable(x + s.offX, z + s.offZ, this.floorAt(x + s.offX, z + s.offZ))) { s.x = x; s.z = z; } // a wall stops the flight
       }
-      if (knockAt(s.move, s.ko, s.rest).done) { s.ko = -1; s.chase = CONFIG.avatar.chase.sec; }
+      if (knockAt(s.move, s.ko, s.rest).done) { s.ko = -1; s.chase = this.calm.delete(i) ? 0 : CONFIG.avatar.chase.sec; }
       return;
     }
     if (s.fadeDir) {
@@ -609,7 +630,7 @@ export class Crowd implements System {
     s.glance += ((fast ? Math.max(-K.notice.turn, Math.min(K.notice.turn, Math.atan2(Math.sin(Math.atan2(p.x - s.x, p.z - s.z) - s.yaw), Math.cos(Math.atan2(p.x - s.x, p.z - s.z) - s.yaw)))) * 0.8 : 0) - s.glance) * Math.min(1, dt * 5); // heads turn to a player or ride tearing past
     s.wait = hold && s.chat <= 0;
     // Ease into the pace and brake at a curb or a chat; the gait follows the eased pace, so the feet stay planted through both.
-    s.cur = hold ? Math.max(0, s.cur - K.decel * dt) : Math.min(s.speed * (1 + K.rain.slow * Math.min(1, this.rain())), s.cur + K.accel * dt);
+    s.cur = hold ? Math.max(0, s.cur - K.decel * dt) : Math.min(s.speed * (1 + K.rain.slow * Math.min(1, this.rain())) * (1 - K.snow.slow * Math.min(1, this.snow())), s.cur + K.accel * dt);
     if (s.cur > 0) {
       const distance = s.cur * dt, hd = s.dest ? this.around(s) : s.heading;
       const x = s.x + Math.sin(hd) * distance, z = s.z + Math.cos(hd) * distance;
@@ -684,7 +705,7 @@ export class Crowd implements System {
       if (this.seatOk[k]) benches.push({ x: q.x, y: this.floorAt(q.x, q.z), z: q.z, yaw: q.yaw });
     });
     this.props.benches.set(benches);
-    const blankets: Prop[] = [], chairs: Prop[] = [], nets: Prop[] = [];
+    const blankets: Prop[] = [], chairs: Prop[] = [], nets: Prop[] = [], snowmen: Prop[] = [], snowing = this.snow() > K.snow.from;
     this.lawns.forEach((lawn) => {
       const near = Math.hypot(lawn.cx - p.x, lawn.cz - p.z) < K.lawn.range;
       if (!lawn.sc) { if (!near || ph.lawn < 0.05) return; this.buildLawn(lawn); }
@@ -697,17 +718,17 @@ export class Crowd implements System {
         const item = b ?? c ?? n;
         if (!there || !item) return;
         const out = { x: item.x, y: this.floorAt(item.x, item.z), z: item.z, yaw: item.yaw };
-        if (b) blankets.push({ ...out, y: out.y + 0.02, scale: spread, tint: b.color });
+        if (b) (snowing ? snowmen : blankets).push({ ...out, y: out.y + 0.02, scale: spread, tint: b.color }); // a picnic spot builds a snowman instead
         else if (c) chairs.push({ ...out, scale: spread });
-        else nets.push({ ...out, scale: spread });
+        else if (!snowing) nets.push({ ...out, scale: spread });
       });
     });
-    this.props.blankets.forEach((set, k) => set.set(blankets.filter((q) => q.tint === k))); this.props.chairs.set(chairs); this.props.nets.set(nets);
+    this.props.blankets.forEach((set, k) => set.set(blankets.filter((q) => q.tint === k))); this.props.chairs.set(chairs); this.props.nets.set(nets); this.props.snowmen.set(snowmen);
   }
 
   /** Every frame: who is in each lawn group, how far its blanket or net is spread, and the ball or disc: whose hands it is in, or where it is flying. */
   private tickGames(dt: number): void {
-    const balls: Prop[] = [], discs: Prop[] = [], H = K.lawn.holdSec;
+    const balls: Prop[] = [], discs: Prop[] = [], H = K.lawn.holdSec, snowing = this.snow() > K.snow.from, thrown = snowing ? balls : discs; // in snow the thrown thing is a snowball
     this.lawns.forEach((lawn, l) => {
       if (!lawn.sc) return;
       lawn.groups.forEach((g) => g.members.fill(-1));
@@ -737,8 +758,8 @@ export class Crowd implements System {
           g.ev = this.nextThrow(lawn, g, live, from, this.time + H[0] + this.rng() * (H[1] - H[0]));
         }
         const f = g.ev, h = at(f.from);
-        if (this.time < f.t0) discs.push({ x: h.x + Math.sin(h.yaw) * 0.35, y: this.floorAt(h.x, h.z) + 1.0, z: h.z + Math.cos(h.yaw) * 0.35, yaw: h.yaw }); // held
-        else { const pos = flight({ x: f.rx, z: f.rz }, { x: f.cx, z: f.cz }, Math.min(1, (this.time - f.t0) / f.dur), 1.3, 0.7); discs.push({ x: pos.x, y: this.floorAt(pos.x, pos.z) + pos.y, z: pos.z, yaw: this.time * 14 }); }
+        if (this.time < f.t0) thrown.push({ x: h.x + Math.sin(h.yaw) * 0.35, y: this.floorAt(h.x, h.z) + 1.0, z: h.z + Math.cos(h.yaw) * 0.35, yaw: h.yaw }); // held
+        else { const pos = flight({ x: f.rx, z: f.rz }, { x: f.cx, z: f.cz }, Math.min(1, (this.time - f.t0) / f.dur), 1.3, 0.7); thrown.push({ x: pos.x, y: this.floorAt(pos.x, pos.z) + pos.y, z: pos.z, yaw: this.time * 14 }); }
       }
     });
     this.props.balls.set(balls); this.props.discs.set(discs);
@@ -902,9 +923,10 @@ export class Crowd implements System {
       const seat = a && a.stage === "on" && (a.kind === "bench" || a.kind === "ground" || a.kind === "chair") ? a.kind : null;
       const sport = a && g && a.stage === "on" && (a.kind === "volley" || a.kind === "throw") ? a.kind : null;
       const ev = g?.ev, hit = K.lawn.hitSec;
-      const wet = Math.min(1, this.rain()), covered = wet > K.rain.from && s.moving > 0.5 && rand01(K.seed + 3, i) < K.rain.cover;
+      const wet = Math.min(1, this.rain()), caught = wet > K.rain.from && s.moving > 0.5 && rand01(K.seed + 3, i) < K.rain.cover;
+      const brolly = caught && hasUmbrella(i), covered = caught && !brolly; // some have an umbrella, the rest hold a hand over their head, the others just get wet
       const phone = s.phone === 2 ? "call" : s.phone ? "look" : seat === "bench" && rand01(K.seed + 5, i) < K.phone.seated ? "look" : null; // some sitters are on a phone
-      hands = s.wave > 0 ? "wave" : covered ? "cover" : phone;
+      hands = s.wave > 0 ? "wave" : brolly ? "umbrella" : covered ? "cover" : phone;
       const k = sport && ev ? (a!.slot === ev.from && a!.kind === "throw" && this.time < ev.t0 ? 0.25 : a!.slot === ev.from ? Math.sin(Math.PI * Math.min(1, Math.max(0, (this.time - ev.t0) / hit))) : a!.slot === ev.to ? Math.min(1, Math.max(0, 1 - (ev.t0 + ev.dur - this.time) / hit)) : 0) : 0;
       rig.apply(s.ko >= 0 ? ragdollPose(s.move, s.ko, s.rest) : avatarPose({ mode: "walk", speed: s.moving, grounded: s.jumpY <= 0.01, vy: s.jumpVy, slide: false, ride: s.ride, seat, hands, glance: s.glance, cup: this.looks[i]!.cup > 0 && !covered, sip: this.looks[i]!.cup && !covered && s.moving < 2.5 ? Math.max(0, Math.sin(Math.PI * (((this.time + i * 3.1) % (9 + (i % 5))) / 1.6))) * (((this.time + i * 3.1) % (9 + (i % 5))) < 1.6 ? 1 : 0) : 0, play: sport ? { kind: sport, k } : null, phase: s.phase, time: this.time + i, climbT: 0,
         stride: strideLen(s.moving, s.style.stride), scale: s.scale, style: s.style, accel: s.acc, yawRate: s.yawRate, idleT: s.idle, wait: s.wait, seed: i,
@@ -919,7 +941,7 @@ export class Crowd implements System {
     for (const node of this.rigNodes) node.computeWorldMatrix(true);
     const holding = hands === "look" || hands === "call";
     for (const e of this.entries[i]!) {
-      if (e.phone && !holding) e.part.buf.fill(0, e.at * 16, e.at * 16 + 16); // a zero matrix draws nothing
+      if ((e.phone && !holding) || (e.umbrella && hands !== "umbrella")) e.part.buf.fill(0, e.at * 16, e.at * 16 + 16); // a zero matrix draws nothing
       else e.local.multiplyToArray(e.node.getWorldMatrix(), e.part.buf, e.at * 16);
     }
   }
