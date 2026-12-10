@@ -699,7 +699,7 @@ export const CONFIG = {
     plane: { everySec: [50, 110], firstSec: [20, 45], alt: [800, 1100], speed: 190, radius: 2400, scale: 70, trail: 900 },
     minElevDeg: -6, // helicopters and planes fly while the sun is above this, birds from ambient.minElevDeg
   },
-  features: { soloModes: false }, // speedrun (T), squirrel hunt (G) and snowballs (H): code kept, switched off for players for now
+  features: { soloModes: false, flight: !!import.meta.env?.DEV || (typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname)) }, // flight (double tap Space) is for dev and localhost only; the drone and helicopter stay // speedrun (T), squirrel hunt (G) and snowballs (H): code kept, switched off for players for now
   audio: {
     slap: { sec: 0.12, cutoff: 1800, gain: 1.2 }, // The punch stays above what laptop speakers drop: a mid crack over a falling thump.
     thud: { sec: 0.22, cutoff: 900, gain: 1.6, from: 260, to: 70, crackHz: 2200, crackSec: 0.05, crackGain: 1.4 },
