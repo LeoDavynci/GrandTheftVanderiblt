@@ -24,6 +24,8 @@ export class Rides implements System {
   private current: Ride | null = null;
   private mine: Ride;
   private car: Car | null = null;
+  /** Other players' rides: what E would do about them (climb on, get off), and doing it. Set when multiplayer is on. */
+  seats: { offer(): string; action(): boolean } | null = null;
   private prompted = "";
   private stolen = new Map<Kind, Ride>(); // a spare of each kind, put under the player when they take someone's ride
   /** The crowd's riders: the nearest within range, and throwing one off. */
@@ -163,13 +165,14 @@ export class Rides implements System {
   /** What E would do right now, shown like the door prompt. */
   private offer(): string {
     const w = this.walker, p = w.pose;
+    if (w.seated) return this.seats?.offer() ?? "";
     if (this.car || this.current || w.squirrel || w.indoors || w.flying || !w.enabled) return "";
     const ride = this.nearestRide(p);
     if (ride) return `Ride ${ride.kind}`;
     const rider = this.riders?.near(p.x, p.z, R.mountRange);
     if (rider) return `Hijack ${rider.kind}`;
     const car = this.traffic?.nearest(p.x, p.z, T.enterRange);
-    return car ? (car.spot ? "Hijack car" : "Drive car") : "";
+    return car ? (car.spot ? "Hijack car" : "Drive car") : this.seats?.offer() ?? "";
   }
 
   private nearestRide(p: { x: number; z: number }): Ride | null {
@@ -197,6 +200,7 @@ export class Rides implements System {
     }
     if (this.input.pressed("KeyB") && !w.squirrel && !w.indoors && !this.current && !this.car && w.enabled) this.callBike();
     if (!this.input.pressed("KeyE") || w.squirrel || w.indoors || w.flying || !w.enabled) return;
+    if (w.seated) { this.seats?.action(); return; }
     if (this.car) return this.exitCar(-1); // out of the driver's side
     if (this.current) {
       return this.dismount(); // step off to the right, leaving it where it stands
@@ -213,5 +217,6 @@ export class Rides implements System {
     if (this.hijackRider()) return;
     const car = this.traffic?.nearest(p.x, p.z, T.enterRange);
     if (car) this.hijack(car);
+    else this.seats?.action();
   }
 }

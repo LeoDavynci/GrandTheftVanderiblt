@@ -10,6 +10,7 @@ import { advancePhase, avatarPose, poseKind, smoothYaw, strideLen, type AvatarSt
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, chargeJumpHeight, glideVelocity, swingPivot, swingRelease, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy, webKind, zipVelocity } from "./funMoves";
 import { approach, jumpSpeed, moveDir } from "./math";
+import type { NetWeb } from "../net/protocol";
 import { type RideSpec, rideSpeed, rideTurn, stepSlip, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
@@ -56,6 +57,7 @@ export class Walker implements System {
   private regrab = 0;
   private slideT = 0;
   private ride: RideSpec | null = null;
+  private seatFollow: (() => { x: number; y: number; z: number; yaw: number; speed: number } | null) | null = null; // riding along: where the driver's seat spot is
   private rideV = 0;
   private mode: "walk" | "hang" | "climb" = "walk";
   private ledge = { top: 0, nx: 0, nz: 0, px: 0, pz: 0 }; // wall contact point and outward normal
@@ -68,6 +70,7 @@ export class Walker implements System {
   private jumpsLeft = 0;
   private airT = 0; // seconds since last grounded
   flying = false;
+  noFly = false; // multiplayer: no flight, no drone
   private chargeT = 0;
   private gliding = false;
   private wallRunning = false;
@@ -207,7 +210,7 @@ export class Walker implements System {
     this.airT = this.grounded ? 0 : this.airT + dt;
     const flightTap = this.airT * 1000 < F.doubleTapMs && this.jumpsLeft === FM.doubleJump.count;
     const airJump = !this.flying && !this.grounded && !this.indoors && this.toy("doubleJump") && !flightTap;
-    const toggleFlight = this.input.doubleSpace(F.doubleTapMs) && !airJump;
+    const toggleFlight = this.input.doubleSpace(F.doubleTapMs) && !airJump && !this.noFly;
     if (!this.enabled) { this.webBuffer = 0; this.stopSwing(); return; }
     if (toggleFlight && !this.indoors && !this.ride && !this.squirrel) {
       this.input.pressed("Space");
@@ -232,7 +235,7 @@ export class Walker implements System {
     else if (this.mode === "hang") this.updateHang(dt);
     else if (this.mode === "climb") this.updateClimb(dt);
     else if (this.squirrel) this.updateSquirrel(dt);
-    else if (this.ride) this.updateRide(dt);
+    else if (this.ride) this.seatFollow ? this.updateSeat() : this.updateRide(dt);
     else this.updateWalk(dt);
     this.updateAvatar(dt);
     this.placeCamera();
@@ -754,6 +757,41 @@ export class Walker implements System {
     };
   }
 
+  /** Riding along with another player on their ride: no steering, the body follows `follow` until leaveSeat(). */
+  get seated(): boolean { return this.seatFollow !== null; }
+
+  board(spec: RideSpec, follow: () => { x: number; y: number; z: number; yaw: number; speed: number } | null): void {
+    const p = follow();
+    if (p) this.placeAt(p.x, p.y, p.z, p.yaw);
+    this.mount(spec);
+    this.seatFollow = follow;
+  }
+
+  /** Get off, stepping to the right of the ride. */
+  leaveSeat(): void {
+    if (!this.seatFollow) return;
+    const yaw = this.heading;
+    this.seatFollow = null;
+    this.dismount();
+    this.rideV = this.vx = this.vz = 0;
+    this.body.position.x += Math.cos(yaw) * CONFIG.rides.dismountSide;
+    this.body.position.z -= Math.sin(yaw) * CONFIG.rides.dismountSide;
+  }
+
+  private updateSeat(): void {
+    const p = this.seatFollow?.();
+    this.input.pressed("Space");
+    if (!p) return; // the driver's ride is not here yet: stay put, the server will tell us if we are out
+    this.body.position.set(p.x, p.y + S.height / 2, p.z);
+    this.heading = p.yaw; this.rideV = p.speed; this.vx = this.vz = this.vy = 0;
+    this.grounded = true; this.steer = this.lean = 0;
+  }
+
+  /** What the others need to draw our web: 1 swinging, 2 a zip web just fired, 3 the zip pose with no rope, 0 none. */
+  private get webMode(): 0 | 1 | 2 | 3 {
+    return this.swinging ? 1 : this.webFlash > 0 ? 2 : this.zipPoseT > 0 ? 3 : 0;
+  }
+
   get riding(): boolean {
     return this.ride !== null;
   }
@@ -785,12 +823,14 @@ export class Walker implements System {
   }
 
   /** What other players need to draw us: facing, speeds and the flags the pose depends on. ride: 0 on foot, 1 scooter, 2 bike, 3 car. */
-  get netState(): { yaw: number; speed: number; vy: number; grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; ride: 0 | 1 | 2 | 3 } {
+  get netState(): { yaw: number; speed: number; vy: number; grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; ride: 0 | 1 | 2 | 3; down: boolean; punch: boolean; web: NetWeb | null } {
     const r = this.ride;
     return {
       yaw: this.avatarYaw, speed: this.mode === "walk" ? (r ? this.rideV : Math.hypot(this.vx, this.vz)) : 0, vy: this.vy,
       grounded: this.grounded || this.wallRunning, slide: this.slideT > 0 || this.chargeT > 0, glide: this.gliding && !this.swinging, squirrel: !!this.squirrel,
-      ride: r === null ? 0 : r === CONFIG.bike ? 2 : r === CONFIG.car ? 3 : 1,
+      ride: r === null || this.seatFollow ? 0 : r === CONFIG.bike ? 2 : r === CONFIG.car ? 3 : 1, // a passenger is drawn by the others on the driver's ride, not on a ride of their own
+      down: this.ko >= 0, punch: this.punchT > 0,
+      web: this.webMode ? { mode: this.webMode, hand: this.webHand, tilt: this.webTilt, ax: this.swingHit.x, ay: this.swingHit.y, az: this.swingHit.z } : null,
     };
   }
 

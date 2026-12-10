@@ -90,13 +90,17 @@ const net = game.add(new Net(scene, walker, { url: netUrl, name: (query.get("nam
 let crowdScale = 1, setCrowdScale: ((scale: number) => void) | null = null;
 net.onChange = (others, on) => { // each player who joins takes some of your crowd away
   online.set(net.name, on ? others : null);
-  crowdScale = on ? npcScale(others.length, CONFIG.net.npcStep, CONFIG.net.npcMin) : 1;
+  crowdScale = on ? npcScale(others.length, CONFIG.net.npcBase, CONFIG.net.npcStep, CONFIG.net.npcMin) : 1;
   setCrowdScale?.(crowdScale);
+  walker.noFly = on;
+  if (on) walker.flying = false;
+  time.synced = on; // everyone in a room sees the same time of day
 };
+net.onHit = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); }; // another player got us
 net.onIdle = () => game.events.emit("toast", { title: "Singleplayer", body: "No one else was online for a minute, so you were moved to singleplayer." });
-if (query.get("room")) net.join(query.get("room")!);
 game.add(new AmbientAudio(game.events, save.settings.volume));
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind }));
+hud.minimap.others = () => net.positions;
 new TouchControls(input);
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
 const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events));
@@ -129,7 +133,7 @@ game.add(new Menus(game.events, save, canvas, {
     walker.showFront(on);
   },
   look: (l) => { walker.setLook(l); net.setLook(l); },
-  multiplayer: { lobby: () => fetchStatus(netUrl, CONFIG.net.lobby), join: (name) => net.join(CONFIG.net.lobby, name), leave: () => net.leave() },
+  multiplayer: { online: () => net.online, lobby: () => fetchStatus(netUrl, CONFIG.net.lobby), join: (name) => net.join(CONFIG.net.lobby, name), leave: () => net.leave() },
   orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
   squirrel: (build) => {
     walker.setSquirrel(build);
@@ -137,6 +141,7 @@ game.add(new Menus(game.events, save, canvas, {
   },
   map: () => mapInfo,
   pose: () => walker.pose,
+  others: () => net.positions,
   time: { hour: () => time.hour, set: (h) => time.set(h), frozen: () => time.frozen, setFrozen: (on) => { time.frozen = on; } },
   teleport: (x, z) => {
     if (walker.indoors) return "Step outside first";
@@ -154,6 +159,8 @@ game.add({ // K: reset when stuck, to the closest open ground
 const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
 if (CONFIG.features.soloModes) game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
 const time = game.add(new TimeOfDay(game.events, save.timeOfDay));
+if (query.get("room")) net.join(query.get("room")!); // after the clock exists: joining updates it
+if (import.meta.env.DEV) Object.assign(window, { net, time });
 const tier = resolveTier(save.settings.quality);
 const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierSettings(tier).shadowMapMul, tierSettings(tier).cascades, tierSettings(tier).shadows));
 const weather = game.add(new Weather(scene, lighting));
@@ -248,9 +255,10 @@ async function prepareWorld(): Promise<void> {
     return !j || lightFor(j, Math.atan2(to.x - from.x, to.z - from.z), signals.time) === "green"; // walk with the parallel traffic
   }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) }));
   colliders.addDynamic(crowd.colliderSource);
-  walker.punchTarget = (x, y, z) => crowd.inReach(x, y, z);
-  walker.onPunch = (x, z, yaw, move) => { if (crowd.punch(x, z, yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
-  walker.onRam = (x, z, yaw, speed) => { if (crowd.ram(x, z, yaw, speed)) game.events.emit("bop", { slap: false }); };
+  const P = CONFIG.avatar;
+  walker.punchTarget = (x, y, z) => net.inReach(x, y, z) ?? crowd.inReach(x, y, z); // other players are fair game too
+  walker.onPunch = (x, z, yaw, move) => { if (net.strike(x, walker.pose.y, z, yaw, move, P.punch.reach, P.punch.coneCos) || crowd.punch(x, z, yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
+  walker.onRam = (x, z, yaw, speed) => { if (net.strike(x, walker.pose.y, z, yaw, P.ram.launch, P.ram.reach, 0) || crowd.ram(x, z, yaw, speed)) game.events.emit("bop", { slap: false }); };
   crowd.rain = () => weather.rainAmount;
   setCrowdScale = (scale) => { crowd.scale = scale; };
   setCrowdScale(crowdScale);
@@ -269,6 +277,7 @@ async function prepareWorld(): Promise<void> {
   }, game.events));
   traffic.onEject = (x, z, car) => crowd.recruit(x, z, { door: () => traffic.door(car), enter: () => traffic.resume(car) });
   crowd.playerInCar = () => rides.driving;
+  rides.seats = { offer: () => net.seatOffer(), action: () => net.seatAction() };
   rides.riders = { near: (x, z, range) => crowd.riderNear(x, z, range), unseat: (i) => crowd.unseat(i) };
   crowd.carSpeed = () => walker.motion.hs;
   crowd.pullOut = (x, z) => rides.pullOut(x, z);

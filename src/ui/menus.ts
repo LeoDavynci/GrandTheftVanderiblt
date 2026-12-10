@@ -14,6 +14,7 @@ import { el, uiRoot } from "./dom";
 import { LANDMARKS } from "./landmarks";
 import { isFull } from "../net/lobby";
 import { NAME_MAX, tidyName } from "../net/protocol";
+import type { OtherPlayer } from "./mapMath";
 import { buildWorldMap, type MapData, type MapPick, type MapPose } from "./mapView";
 
 type Screen = "none" | "title" | "settings" | "map" | "character" | "log" | "credits";
@@ -27,10 +28,11 @@ export interface MenuHost {
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
   look(l: Look): void;
-  multiplayer: { lobby(): Promise<{ online: number; max: number } | null>; join(name: string): void; leave(): void }; // lobby: how full the room is, null when the server cannot be reached
+  multiplayer: { online(): boolean; lobby(): Promise<{ online: number; max: number } | null>; join(name: string): void; leave(): void }; // lobby: how full the room is, null when the server cannot be reached
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
   pose(): MapPose;
+  others(): readonly OtherPlayer[]; // other players in the room, for the map
   time: { hour(): number; set(h: number): void; frozen(): boolean; setFrozen(on: boolean): void };
 }
 
@@ -276,11 +278,13 @@ export class Menus implements System {
     this.slider(body, "Resolution", this.save.settings.resolution ?? CONFIG.ui.resolutionDefault, CONFIG.ui.resolutionRange, 0.05, (v) => { this.save.settings.resolution = v; });
     const row = (label: string, on: boolean, set: (on: boolean) => void) => { const r = el("div", "u-krow", "", body); el("span", "", label, r); this.pill(r, label, on, (v) => { set(v); this.commit(); }); };
     row("Show FPS", this.save.settings.showFps !== false, (v) => { this.save.settings.showFps = v; });
-    const tr = el("div", "u-row", "", body), tl = el("span", "", `Time of day  ${formatClock(this.host.time.hour())}`, tr), ts = el("input", "", "", tr);
-    ts.type = "range"; ts.min = "0"; ts.max = "24"; ts.step = "0.25"; ts.value = String(this.host.time.hour());
-    ts.oninput = () => { this.host.time.set(Number(ts.value)); tl.textContent = `Time of day  ${formatClock(this.host.time.hour())}`; };
-    const fr = el("div", "u-krow", "", body); el("span", "", "Freeze time", fr);
-    this.pill(fr, "Freeze time", this.host.time.frozen(), (v) => this.host.time.setFrozen(v));
+    if (!this.host.multiplayer.online()) { // in a room the clock is shared, so it cannot be changed
+      const tr = el("div", "u-row", "", body), tl = el("span", "", `Time of day  ${formatClock(this.host.time.hour())}`, tr), ts = el("input", "", "", tr);
+      ts.type = "range"; ts.min = "0"; ts.max = "24"; ts.step = "0.25"; ts.value = String(this.host.time.hour());
+      ts.oninput = () => { this.host.time.set(Number(ts.value)); tl.textContent = `Time of day  ${formatClock(this.host.time.hour())}`; };
+      const fr = el("div", "u-krow", "", body); el("span", "", "Freeze time", fr);
+      this.pill(fr, "Freeze time", this.host.time.frozen(), (v) => this.host.time.setFrozen(v));
+    }
     row("Key hints", this.save.settings.showHints !== false, (v) => { this.save.settings.showHints = v; });
     row("Minimap north-up", this.save.settings.northUp === true, (v) => { this.save.settings.northUp = v; });
     el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
@@ -297,7 +301,7 @@ export class Menus implements System {
     const view = buildWorldMap(info.data, this.host.pose(), (p, why) => {
       pick = p; go.disabled = !p;
       caption.textContent = p ? (p.label ?? "Marker dropped") : (why ?? "Tap the map to drop a marker");
-    }, info.available);
+    }, info.available, () => this.host.others());
     card.insertBefore(view, caption);
     const row = el("div", "u-foot", "", card);
     row.append(go);

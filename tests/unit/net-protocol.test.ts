@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cleanLook, cleanName, tidyName, decodePose, decodeRelayed, encodePose, LOOK_MAX_CHARS, NAME_MAX, parseHi, parseServerMsg, POSE_BYTES, RELAYED_BYTES, relayPose, type NetPose } from "../../src/net/protocol";
+import { cleanLook, cleanName, tidyName, decodePose, decodeRelayed, encodePose, LOOK_MAX_CHARS, NAME_MAX, parseHi, parseServerMsg, POSE_BYTES, RELAYED_BYTES, RELAYED_WEB_BYTES, WEB_BYTES, relayPose, type NetPose } from "../../src/net/protocol";
 import { lerpYaw, push, sample, type Snap } from "../../src/net/interp";
 
-const pose: NetPose = { x: 12.5, y: 3.25, z: -40.75, yaw: 1.5, speed: 5.5, vy: -2.5, grounded: true, slide: false, glide: true, squirrel: false, ride: 2 };
+const pose: NetPose = { x: 12.5, y: 3.25, z: -40.75, yaw: 1.5, speed: 5.5, vy: -2.5, grounded: true, slide: false, glide: true, squirrel: false, ride: 2, down: false, punch: false };
 const snap = (t: number, x: number, over: Partial<NetPose> = {}): Snap => ({ t, pose: { ...pose, x, z: 0, ...over } });
 
 describe("net protocol", () => {
@@ -90,5 +90,27 @@ describe("interpolation", () => {
     for (let i = 0; i < 40; i++) push(buf, snap(i, i), 10);
     expect(buf).toHaveLength(10);
     expect(buf[0]!.t).toBe(30);
+  });
+});
+
+describe("web in a pose", () => {
+  const web = { mode: 1 as const, hand: 1 as const, tilt: -1 as const, ax: 12.5, ay: 30.25, az: -8 };
+  it("round trips, and costs bytes only while webbing", () => {
+    expect(encodePose({ ...pose }).byteLength).toBe(20);
+    const buf = encodePose({ ...pose, web });
+    expect(buf.byteLength).toBe(WEB_BYTES);
+    expect(decodePose(buf)?.web).toEqual(web);
+    expect(decodePose(encodePose({ ...pose }))?.web).toBeUndefined();
+  });
+  it("is relayed with the sender's id", () => {
+    const out = relayPose(encodePose({ ...pose, web }), 7)!;
+    expect(out.byteLength).toBe(RELAYED_WEB_BYTES);
+    const m = decodeRelayed(out)!;
+    expect(m.id).toBe(7); expect(m.pose.web).toEqual(web); expect(m.pose.x).toBe(pose.x);
+  });
+  it("drops a web with a nonsense anchor, keeping the pose", () => {
+    const b = new DataView(encodePose({ ...pose, web })); b.setFloat32(25, NaN);
+    const p = decodePose(b.buffer);
+    expect(p).not.toBeNull(); expect(p?.web).toBeUndefined();
   });
 });

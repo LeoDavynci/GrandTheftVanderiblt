@@ -15,4 +15,4 @@ export async function fetchStatus(wsUrl: string, room: string, get: typeof fetch
 export const isFull = (s: Status): boolean => s.online >= s.max;
 
 /** Multiplier on the crowd size with `others` other players in the room: each takes `step` off, never below `min`. */
-export const npcScale = (others: number, step: number, min: number): number => Math.max(min, 1 - step * Math.max(0, others));
+export const npcScale = (others: number, base: number, step: number, min: number): number => Math.max(min, base - step * Math.max(0, others));

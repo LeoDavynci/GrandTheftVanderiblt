@@ -52,3 +52,15 @@ export function centroid(poly: readonly (readonly [number, number])[]): { x: num
   for (const p of poly) { x += p[0]; z += p[1]; }
   return { x: x / poly.length, z: z / poly.length };
 }
+
+export interface OtherPlayer { id: number; name: string; x: number; z: number }
+
+/** Where another player shows on a round minimap of radius radiusM turned by rot: unit-circle offset (x right, y down, 1 is the rim), pinned to the rim with `far` set when they are out of range. */
+export function minimapOffset(dx: number, dz: number, rot: number, radiusM: number): { x: number; y: number; far: boolean } {
+  const px = dx / radiusM, py = -dz / radiusM, c = Math.cos(rot), s = Math.sin(rot);
+  const x = px * c - py * s, y = px * s + py * c, d = Math.hypot(x, y);
+  return d > 1 ? { x: x / d, y: y / d, far: true } : { x, y, far: false };
+}
+
+/** A steady colour per player id, so a dot on the map is the same one every time. */
+export const playerColor = (id: number): string => `hsl(${(id * 137.5) % 360} 80% 55%)`;

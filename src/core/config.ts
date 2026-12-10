@@ -661,8 +661,8 @@ export const CONFIG = {
     colors: [[0.72, 0.1, 0.1], [0.12, 0.25, 0.6], [0.88, 0.88, 0.86], [0.1, 0.1, 0.12], [0.9, 0.68, 0.1]] as const,
   },
   // Junctions of roads at least minWidth wide. Both crossing roads at signalWidth or more get lights, others stop signs.
-  // Multiplayer: the title screen joins the lobby room. ?room=name joins another instead. npcStep: each other player in the room takes this share off your crowd, down to npcMin. aloneSec: alone in a room this long and you are moved to singleplayer. url is the relay server; ?mp=ws://localhost:8788/ws points the game at a local one.
-  net: { url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 10, delayMs: 150, lobby: "lobby", aloneSec: 60, statusPollSec: 5, npcStep: 0.12, npcMin: 0.2, retrySec: 2, tagHeight: 0.35, tagWidth: 1.6, tagFont: 48, teleportM: 30 },
+  // Multiplayer: the title screen joins the lobby room. ?room=name joins another instead. npcBase: share of the normal crowd kept in a room, and npcStep: each other player takes this much more off, down to npcMin. dayMinutes: a game day in a room lasts this many real minutes (solo it is time.dayLengthMinutes). aloneSec: alone in a room this long and you are moved to singleplayer. url is the relay server; ?mp=ws://localhost:8788/ws points the game at a local one.
+  net: { url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, delayMs: 250, lobby: "lobby", dayMinutes: 96, aloneSec: 60, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2, tagHeight: 0.35, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
   junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25,
     dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },

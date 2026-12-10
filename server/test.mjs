@@ -3,9 +3,9 @@ const base = process.env.URL ?? "ws://localhost:8788/ws";
 const room = "t" + Date.now();
 const open = (name, r = room) => new Promise((resolve) => {
   const ws = new WebSocket(`${base}?room=${r}`); ws.binaryType = "arraybuffer";
-  const c = { ws, name, id: 0, joins: [], leaves: [], poses: [] };
+  const c = { ws, name, id: 0, joins: [], leaves: [], poses: [], hits: [], seats: [] };
   ws.onmessage = (e) => {
-    if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "hello") c.id = m.id; else if (m.t === "join") c.joins.push(m); else if (m.t === "leave") c.leaves.push(m.id); }
+    if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "hello") c.id = m.id; else if (m.t === "hit") c.hits.push(m); else if (m.t === "seat") c.seats.push(m); else if (m.t === "join") c.joins.push(m); else if (m.t === "leave") c.leaves.push(m.id); }
     else c.poses.push(new Uint8Array(e.data));
   };
   ws.onopen = () => resolve(c);
@@ -36,9 +36,36 @@ a.ws.send(new Uint8Array(30).buffer); a.ws.send("garbage"); await wait(150);
 check(b.poses.length === 1, "malformed packets are not relayed");
 a.ws.close(); await wait(300);
 check(b.leaves.includes(a.id) && late.leaves.includes(a.id), "others are told when A leaves");
+late.ws.send(JSON.stringify({ t: "hi", name: "Cy", look: null })); const c2 = await open("D"); c2.ws.send(JSON.stringify({ t: "hi", name: "Di", look: null })); await wait(300);
+late.ws.send(JSON.stringify({ t: "hit", to: b.id, yaw: 1.5, move: 2 })); await wait(300);
+check(b.hits.length === 1 && b.hits[0].from === late.id && b.hits[0].yaw === 1.5 && b.hits[0].move === 2, "a hit reaches only its victim, naming the attacker");
+check(late.hits.length === 0 && c2.hits.length === 0, "nobody else hears about it");
+late.ws.send(JSON.stringify({ t: "hit", to: late.id, yaw: 0, move: 0 })); late.ws.send(JSON.stringify({ t: "hit", to: 99, yaw: 0, move: 0 })); late.ws.send(JSON.stringify({ t: "hit", to: b.id, yaw: 0, move: 7 })); await wait(300);
+check(late.hits.length === 0 && b.hits.length === 1, "hits on yourself, on nobody, or with a made-up move are dropped");
+const ridePose = (ride) => { const b = new DataView(new ArrayBuffer(20)); b.setUint8(0, 1); b.setFloat32(1, 5); b.setFloat32(5, 1); b.setFloat32(9, 2); b.setUint8(19, 1 | (ride << 4)); return b.buffer; };
+const board = (c, to) => c.ws.send(JSON.stringify({ t: "board", to }));
+board(late, b.id); await wait(300);
+check(late.seats.length === 0, "nobody can board a driver who is on foot");
+b.ws.send(ridePose(1)); await wait(200); // B rides a scooter
+board(late, b.id); await wait(300);
+check([b, late, c2].every((c) => c.seats.some((m) => m.id === late.id && m.on === b.id)), "boarding a scooter is told to everyone");
+board(c2, b.id); await wait(300);
+check(!c2.seats.some((m) => m.id === c2.id), "a scooter takes one passenger");
+b.ws.send(ridePose(0)); await wait(300);
+check([b, late, c2].every((c) => c.seats.some((m) => m.id === late.id && m.on === 0)), "the passenger is out when the driver gets off");
+b.ws.send(ridePose(3)); await wait(200);
+board(late, b.id); board(c2, b.id); await wait(300);
+check(c2.seats.some((m) => m.id === c2.id && m.on === b.id) && late.seats.filter((m) => m.id === late.id).pop().on === b.id, "a car takes more than one");
+late.ws.send(JSON.stringify({ t: "unboard" })); await wait(300);
+check(b.seats.filter((m) => m.id === late.id).pop().on === 0, "a passenger can get off");
+b.ws.send(ridePose(0)); await wait(300);
+const webPose = () => { const b = new DataView(new ArrayBuffer(33)); b.setUint8(0, 1); b.setFloat32(1, 5); b.setFloat32(5, 1); b.setFloat32(9, 2); b.setUint8(20, 1 | 4); b.setFloat32(21, 9); b.setFloat32(25, 30); b.setFloat32(29, 7); return b.buffer; };
+const before = late.poses.length; b.ws.send(webPose()); await wait(300);
+const webGot = late.poses.slice(before).find((p) => p.byteLength === 34);
+check(webGot && webGot[1] === b.id && new DataView(webGot.buffer, webGot.byteOffset).getFloat32(26) === 30, "a pose with a web is relayed whole");
 const status = async (r) => (await fetch(`${base.replace(/^ws/, "http").replace(/\/ws$/, "/status")}?room=${r}`)).json();
 const s1 = await status(room);
-check(s1.online === 2 && s1.max === 16, "status counts who is connected and reports the cap");
+check(s1.online === 3 && s1.max === 16, "status counts who is connected and reports the cap");
 const full = "full" + Date.now(), crowd = [];
 for (let i = 0; i < 16; i++) crowd.push(await open("p" + i, full));
 await wait(200);
