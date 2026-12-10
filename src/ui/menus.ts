@@ -12,6 +12,8 @@ import { resolveTier } from "../systems/quality";
 import { TIERS, type Tier } from "../systems/qualityMath";
 import { el, uiRoot } from "./dom";
 import { LANDMARKS } from "./landmarks";
+import { isFull } from "../net/lobby";
+import { NAME_MAX, tidyName } from "../net/protocol";
 import { buildWorldMap, type MapData, type MapPick, type MapPose } from "./mapView";
 
 type Screen = "none" | "title" | "settings" | "map" | "character" | "log" | "credits";
@@ -25,6 +27,7 @@ export interface MenuHost {
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
   look(l: Look): void;
+  multiplayer: { lobby(): Promise<{ online: number; max: number } | null>; join(name: string): void; leave(): void }; // lobby: how full the room is, null when the server cannot be reached
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
   pose(): MapPose;
@@ -178,11 +181,51 @@ export class Menus implements System {
     const mid = el("div", "u-title-mid", "", box);
     el("h1", "u-title", "Vanderbilt Simulator", mid);
     const menu = el("div", "u-menu", "", mid);
-    this.btn(menu, "PLAY", () => { this.host.squirrel(null); this.play(); }, "primary");
-    this.btn(menu, "PLAY AS SQUIRREL", () => { this.host.squirrel(Math.floor(Math.random() * SQUIRREL_BUILDS.length)); this.play(); });
+    this.btn(menu, "SINGLEPLAYER", () => { this.host.multiplayer.leave(); this.host.squirrel(null); this.play(); }, "primary");
+    this.multiplayerButton(menu);
+    this.btn(menu, "PLAY AS SQUIRREL", () => { this.host.multiplayer.leave(); this.host.squirrel(Math.floor(Math.random() * SQUIRREL_BUILDS.length)); this.play(); });
     this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
+  }
+
+  /** Joins the lobby. Shows how many are online, and is switched off (singleplayer stays) when the lobby is full or unreachable. */
+  private multiplayerButton(menu: HTMLElement): void {
+    let open = false;
+    const b = this.btn(menu, "MULTIPLAYER · CHECKING", () => { if (open) this.nameForm(menu); });
+    b.disabled = true;
+    const poll = async (): Promise<void> => {
+      const s = await this.host.multiplayer.lobby();
+      if (!b.isConnected) return; // the title screen was left: stop asking
+      open = !!s && !isFull(s);
+      b.disabled = !open;
+      b.textContent = !s ? "MULTIPLAYER · OFFLINE" : isFull(s) ? `MULTIPLAYER · FULL ${s.online}/${s.max}` : `MULTIPLAYER · ${s.online} ONLINE`;
+      setTimeout(() => void poll(), CONFIG.net.statusPollSec * 1000);
+    };
+    void poll();
+  }
+
+  /** Joining the lobby asks for a name first, filled in with the one saved from last time. */
+  private nameForm(menu: HTMLElement): void {
+    menu.replaceChildren();
+    el("div", "u-lbl", "CHOOSE A NAME", menu);
+    const input = el("input", "u-name", "", menu);
+    input.maxLength = NAME_MAX; input.placeholder = "Your name"; input.value = tidyName(this.save.name); input.setAttribute("aria-label", "Name");
+    const go = this.btn(menu, "JOIN", () => {
+      const name = tidyName(input.value);
+      if (!name) return;
+      this.save.name = name;
+      writeSave(this.save);
+      this.host.multiplayer.join(name);
+      this.host.squirrel(null);
+      this.play();
+    }, "primary");
+    const check = (): void => { go.disabled = !tidyName(input.value); };
+    input.oninput = check;
+    input.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter" && !go.disabled) go.click(); };
+    check();
+    this.btn(menu, "BACK", () => this.show("title"));
+    input.focus();
   }
 
   private settingsPanel(): HTMLElement {
@@ -206,7 +249,7 @@ export class Menus implements System {
     this.btn(foot, "CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
     this.btn(foot, "LANDMARKS", () => this.show("log"));
     this.btn(foot, "MAP", () => this.show("map"));
-    this.btn(foot, "MAIN MENU", () => { this.inTitle = true; this.host.backdrop(true); this.show("title"); });
+    this.btn(foot, "MAIN MENU", () => { this.host.multiplayer.leave(); this.inTitle = true; this.host.backdrop(true); this.show("title"); });
     this.btn(foot, "RESUME", () => this.resume(), "primary wide"); // the click is the user gesture pointer lock needs
     return card;
   }

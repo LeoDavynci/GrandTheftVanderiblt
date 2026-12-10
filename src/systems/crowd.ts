@@ -127,6 +127,8 @@ export class Crowd implements System {
   private propTimer = 0;
   /** How hard it rains, 0..1: the crowd thins, walkers hurry and many cover their heads. */
   rain: () => number = () => 0;
+  /** Share of the crowd to keep, 0..1: other players in a multiplayer room take some of it away. */
+  scale = 1;
 
   constructor(
     scene: Scene, private heightAt: HeightAt, private player: () => { x: number; z: number },
@@ -531,7 +533,7 @@ export class Crowd implements System {
     this.propTimer -= dt;
     if (this.propTimer <= 0) { this.propTimer = 0.5; this.refreshScenes(p, ph); }
     const nearDining = this.doorList.some((d) => d.kinds.some((k) => k.kind === "dine") && Math.hypot(d.x - p.x, d.z - p.z) < SC.mealBoostRange);
-    const target = this.graph ? Math.round(K.count * Math.min(1, ph.target + (nearDining ? 0.25 * ph.meal : 0))) : K.count;
+    const target = Math.round((this.graph ? K.count * Math.min(1, ph.target + (nearDining ? 0.25 * ph.meal : 0)) : K.count) * this.scale);
     let alive = this.liveFlags.reduce((n, f) => n + (f ? 1 : 0), 0);
     this.st.forEach((s, i) => {
       if (s.live && Math.hypot(s.x - p.x, s.z - p.z) > K.recycleRange) { if (s.partner >= 0) this.endChat(i); s.live = false; alive--; }

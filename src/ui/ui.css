@@ -208,3 +208,10 @@ body.is-touch .u-toast.out { transform: translateX(-50%) translateY(-8px); }
   .u-tpad { grid-template-columns: repeat(3, 56px); gap: 8px; } .u-tbtn { width: 56px; height: 56px; } .u-tbtn.big { width: 76px; height: 76px; grid-column: auto; grid-row: span 2; }
 }
 .u-fade { position: absolute; inset: 0; background: #000; pointer-events: none; transition: opacity .25s ease; } .u-fade.out { opacity: 0; }
+
+/* Who is online (multiplayer) */
+.u-online-wrap { pointer-events: none; }
+.u-online { position: absolute; top: 70px; right: 18px; min-width: 130px; max-width: 220px; padding: 10px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border-soft); backdrop-filter: blur(12px); font-size: 12px; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); }
+.u-online-head { font-size: 11px; letter-spacing: .22em; color: var(--fg-2); margin-bottom: 4px; }
+.u-online-row { color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-online-row.you { color: var(--fg-2); }
