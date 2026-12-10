@@ -561,7 +561,8 @@ export const CONFIG = {
     avoid: { look: 0.9, turns: [0.5, 1.0, 1.5, 2.2] as const }, // meters probed ahead, and the angles tried to either side to get around something in the way
     phone: { perSec: 0.03, minSec: 6, maxSec: 20, seated: 0.55 }, // walkers look at a phone, take a call or stop to check one; share of sitters on a phone
     party: { chance: 0.22, nightMul: 2.5, three: 0.3 }, // friends who come out of a door together and walk to the same place
-    rain: { slow: 0.35, quiet: 0.6, cover: 0.6, from: 0.3 }, // walkers speed up by this much in rain, the crowd thins by this much, share who cover their heads, rain level that starts it
+    snow: { from: 0.3, fightWeight: 6, buildWeight: 3, slow: 0.25 }, // snow level that changes the lawn games, and how often lawn spots become snowball fights and snowmen (a volleyball spot is 3 in clear weather)
+    rain: { slow: 0.35, quiet: 0.6, cover: 0.6, umbrella: 0.65, from: 0.3 }, // walkers speed up by this much in rain, the crowd thins by this much, share who shelter, share of those with an umbrella (the rest cover their heads with a hand), rain level that starts it
     notice: { speed: 4.5, range: 12, turn: 1.0, watchRange: 12, watchSec: [3, 5] as const, waveChance: 0.08, waveRange: 3.5, waveSec: 1.2, joggers: 0.22, jog: [3.4, 4.2] as const }, // heads turn to a fast player, people stop to watch a fight, wave hello, and some jog late to class
     huddle: { chance: 0.14, sizes: [0.5, 0.25, 0.15, 0.1] as const, minSec: 15, maxSec: 45, radius: 0.6, radiusPerExtra: 0.2 },
     seats: { spacing: 55, offset: 2.3, odds: 0.5, range: 100, sitMinSec: 20, sitMaxSec: 70, hangRange: 70 },
@@ -586,12 +587,16 @@ export const CONFIG = {
     enterReach: 0.9, fadeSec: 0.4, stuckSec: 8, // meters from the door point where they go inside, fade time, give-up time on a path
     bridge: 3.5, // meters: sidewalk ends this close count as joined
   },
+  goldenSquirrels: { count: 15, seed: 4242, minSepM: 90, maxFromOriginM: 800, offset: 1, grabM: 2.5, hintM: 30, scale: 1.8, bobM: 0.06 }, // hidden at the foot of trees at least minSep apart, within maxFromOrigin of Kirkland; grabM to collect, hintM for the glint toast
   weather: {
-    seed: 7, blockHours: 6, rainChance: 0.14, fogChance: 0.08, cloudyChance: 0.2, startHour: 0, // one weather roll per block of game hours
+    seed: 7, blockHours: 6, rainChance: 0.14, fogChance: 0.08, snowChance: 0.07, cloudyChance: 0.2, startHour: 0, // one weather roll per block of game hours
     transitionSec: 25, // real seconds to blend between kinds
-    sunMul: { cloudy: 0.6, rain: 0.35, fog: 0.5 }, ambientMul: { cloudy: 0.9, rain: 0.8, fog: 0.9 },
-    fogGrey: [0.55, 0.58, 0.62] as const, fogGreyBlend: { cloudy: 0.2, rain: 0.6, fog: 0.75 }, fogDistMul: { cloudy: 0.9, rain: 0.55, fog: 0.3 },
-    cloud: { cloudy: 0.75, rain: 1, fog: 0.8 }, wetRate: 0.05, dryRate: 0.01, wetDarken: 0.25, // wetness moves per second
+    sunMul: { cloudy: 0.6, rain: 0.35, fog: 0.5, snow: 0.55 }, ambientMul: { cloudy: 0.9, rain: 0.8, fog: 0.9, snow: 0.95 },
+    fogGrey: [0.55, 0.58, 0.62] as const, fogGreyBlend: { cloudy: 0.2, rain: 0.6, fog: 0.75, snow: 0.5 }, fogDistMul: { cloudy: 0.9, rain: 0.55, fog: 0.3, snow: 0.3 },
+    cloud: { cloudy: 0.75, rain: 1, fog: 0.8, snow: 0.9 }, wetRate: 0.05, dryRate: 0.01, wetDarken: 0.25, // wetness moves per second
+    snowFog: { color: [0.86, 0.89, 0.94] as const, amount: 0.75 }, // a bright white-blue whiteout that thickens with the snow
+    snowRate: 0.004, meltRate: 0.003, depthGround: 0.2, depthRoof: 0.15, // snow cover per second while it falls and after, and how white the ground gets under full cover
+    snow: { flakes: 3600, boxXZ: 24, boxY: 14, fall: 2.2, drift: 0.8, size: 0.07, alpha: 0.9, wander: 0.5, carSlow: 0.35, nearFade: [0.8, 3] as const },
     rain: { streaks: 1500, boxXZ: 24, boxY: 18, fall: 22, slant: 4, length: 0.9, width: 0.012, alpha: 0.35 },
   },
   quality: {
@@ -658,6 +663,7 @@ export const CONFIG = {
     count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, warmSec: 2, spawnAttempts: 40, gap: 12,
     speed: 7, accel: 3, brake: 12, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6,
     enterRange: 3, exitSide: 2.1, axle: 1.35, colliderR: 1, colliderH: 1.5,
+    honk: { afterSec: 4, gapSec: 7, range: 45 }, // a car stopped this long honks, then again after the gap, when within range of you
     colors: [[0.72, 0.1, 0.1], [0.12, 0.25, 0.6], [0.88, 0.88, 0.86], [0.1, 0.1, 0.12], [0.9, 0.68, 0.1]] as const,
   },
   // Junctions of roads at least minWidth wide. Both crossing roads at signalWidth or more get lights, others stop signs.
@@ -666,7 +672,9 @@ export const CONFIG = {
   junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25,
     dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },
-  drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4 }, // range: max meters from the player, inside the streamed radius
+  drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4,
+    missile: { speed: 50, lifeSec: 3, reloadSec: 1.2, blastR: 6, puffSec: 0.5, power: 1, length: 2.4, radius: 0.18, launchSpeed: 0.3, speedUp: 0.7, windAmp: 1.6, windFreq: 9, windRamp: 0.35, trailEvery: 0.03, trailSize: 0.35, trailSec: 1.2, smokePuffs: 9, smokeSec: 2.2 } }, // left click fires along the view; it explodes on the ground and bowls over everyone within blastR // range: max meters from the player, inside the streamed radius
+  helicopter: { maxSpeed: 40, boost: 1.8, verticalSpeed: 9, accel: 10, range: 1e9, minAltitude: 0.05, maxAltitude: 350, scale: 3.5, boardRange: 4.5, exitSide: 3, chaseDistance: 16, lean: 0.25, rotorSpin: 40, soundGain: 0.5, padDu: -3.9, padDw: 3.8 }, // shaped like the sky helicopter, scaled up; padDu/padDw: where it parks on the Zeppos tower roof, meters from the tower center in the building grid
   camera: { zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 3.0, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 70, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 },
   time: { dayLengthMinutes: 24, startHour: 10.5 },
   // Budgets from CLAUDE.md, drawn as bars on the F3 overlay.
@@ -688,9 +696,11 @@ export const CONFIG = {
     rustle: { range: 16, gain: 0.6, minGapSec: 0.9, maxGapSec: 2.4 }, // meters from a trunk where leaves are heard, and the random pause between rustles
     air: { minSpeed: 8, fullSpeed: 34, gain: 0.6 }, // wind rush ramps in between these speeds while airborne or swinging
     thwip: { gain: 0.7 },
+    honk: { sec: 0.4, hz: [392, 494] as const, gain: 0.35, range: 70 }, // two horn notes; heard up to range meters away
+    crash: { sec: 0.55, cutoff: 1400, gain: 1.6, thumpFrom: 140, thumpTo: 35, clangHz: 850, clangGain: 0.9, minDrop: 6, fullDrop: 18 }, // minDrop: m/s lost in one frame that counts as a crash; fullDrop is the loudest
   }, // per-layer gain, multiplied by the Volume setting
   ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], resolutionRange: [0.25, 1], resolutionDefault: 0.5,
-    minimapPx: 160, minimapRadiusM: 90, mapZoomMax: 6, mapPxPerM: 0.55, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
+    minimapPx: 160, minimapRadiusM: 90, mapZoomMax: 6, mapLabelZoom: 1.8, mapPxPerM: 0.55, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
     menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view
     settingsPanelPx: 380,
     touch: { deadZone: 0.25, sprintAt: 0.92, lookScale: 1.4 } }, // phone controls: stick dead zone, stick fraction that sprints, drag pixels to mouse pixels

@@ -24,6 +24,7 @@ import { bedPlants, type GroundArea } from "./groundCover";
 import { createFoliageMaterial } from "./foliageMaterial";
 import { LEAF, shrubLevels } from "./trees";
 import { inTreeClearing } from "../props/treeClearings";
+import { roadTest } from "../props/roadSurface";
 
 const S = CONFIG.streetProps;
 type HeightAt = (x: number, z: number) => number;
@@ -137,8 +138,9 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const commonsDecks = commons.flatMap((fit) => fit?.slabs?.filter((slab) => slab.facadeGrade).map(({ u, w }) => ({
     minU: u[0], maxU: u[1], minW: w[0], maxW: w[1], grid: fit.grid,
   })) ?? []);
+  const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
   const keep = <T extends { x: number; z: number }>(list: readonly T[]) => list.filter((p) => {
-    if (!inPlayZone(p.x, p.z) || distanceToPeabodyBridge(p.x, p.z) <= CONFIG.peabodyBridge.vegetationClearance || !zepposGround.free(p.x, p.z)) return false;
+    if (!inPlayZone(p.x, p.z) || onRoad(p.x, p.z) || distanceToPeabodyBridge(p.x, p.z) <= CONFIG.peabodyBridge.vegetationClearance || !zepposGround.free(p.x, p.z)) return false;
     const lewis = S.lewisApproach;
     if (Math.hypot(p.x - lewis.x, p.z - lewis.z) < lewis.clearRadius) return false;
     if (commonsPaving.some((ring) => pointInRing(p.x, p.z, ring))) return false;

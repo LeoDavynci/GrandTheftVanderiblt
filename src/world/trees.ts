@@ -484,7 +484,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !inTreeClearing(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
       && distanceToPeabodyBridge(t.x, t.z) > CONFIG.peabodyBridge.vegetationClearance
       && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)).concat(plantedTrees()),
-    benches: data.benches.filter((b) => inPlayZone(b.x, b.z)).concat(plantedBenches()),
+    benches: data.benches.filter((b) => inPlayZone(b.x, b.z) && !onRoad(b.x, b.z, CONFIG.colliders.benchR)).concat(plantedBenches()),
   };
   const CC = CONFIG.colliders;
   const benchGround = ({ x, z, lift }: TreesJson["benches"][number]): number =>

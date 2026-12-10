@@ -8,6 +8,7 @@ export interface GameEvents {
   timeChanged: { hour: number };
   hijackProgress: { t: number }; // 0 hides the ring, 1 is complete
   landmarkFound: { id: string; name: string };
+  squirrelFound: { found: number; total: number }; // a golden squirrel was collected
   loadProgress: { done: number; total: number };
   loadTask: { id: LoadTaskId; state: LoadTaskState }; // one startup job began or finished, for the loading screen checklist
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it
@@ -18,9 +19,11 @@ export interface GameEvents {
   indoorsChanged: { indoors: boolean };
   modeStarted: { kind: string }; // solo modes are exclusive: starting one stops the others
   bop: { slap: boolean }; // a punch or slap connected
+  honk: { x: number; z: number }; // a car horn at a place; the player's own, or a traffic car
+  crash: { x: number; z: number; force: number }; // the player's car hit something hard; force is 0..1
   toast: { title: string; body: string };
   pauseChanged: { paused: boolean };
-  settingsChanged: { sensitivity: number; volume: number; firstPerson: boolean; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings };
+  settingsChanged: { sensitivity: number; volume: number; firstPerson: boolean; renderDistance?: number; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings };
   openScreen: { screen: "settings" | "map" }; // HUD buttons ask the menus to open
 }
 

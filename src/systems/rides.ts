@@ -25,6 +25,7 @@ export class Rides implements System {
   private mine: Ride;
   private car: Car | null = null;
   private prompted = "";
+  private carSpeed = 0; // last frame's speed while driving, to spot a sudden stop
   private stolen = new Map<Kind, Ride>(); // a spare of each kind, put under the player when they take someone's ride
   /** The crowd's riders: the nearest within range, and throwing one off. */
   riders: { near: (x: number, z: number, range: number) => { i: number; kind: Kind; x: number; z: number; yaw: number } | null; unseat: (i: number) => void } | null = null;
@@ -184,7 +185,13 @@ export class Rides implements System {
   update(): void {
     const w = this.walker, text = this.offer();
     if (text !== this.prompted) this.events?.emit("ridePrompt", { text: (this.prompted = text) });
-    if (this.car) this.traffic!.drive(this.car, w.pose);
+    if (this.car) {
+      this.traffic!.drive(this.car, w.pose);
+      const p = w.pose, speed = Math.abs(w.motion.hs), A = CONFIG.audio.crash, drop = this.carSpeed - speed;
+      if (this.input.pressed("KeyN")) this.events?.emit("honk", { x: p.x, z: p.z });
+      if (drop > A.minDrop) this.events?.emit("crash", { x: p.x, z: p.z, force: Math.min(1, drop / A.fullDrop) });
+      this.carSpeed = speed;
+    } else this.carSpeed = 0;
     if (this.current) {
       const p = w.pose, c = this.current;
       c.spin = wheelSpin(c.spin, Math.hypot(p.x - c.x, p.z - c.z), CONFIG.rideModel[c.kind].wheelR);

@@ -39,6 +39,8 @@ export class PlayerAudio implements System {
     events.on("settingsChanged", (s) => { this.volume = s.volume; this.setMaster(); });
     events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.setMaster(); });
     events.on("bop", ({ slap }) => this.bop(slap));
+    events.on("honk", ({ x, z }) => this.honk(x, z));
+    events.on("crash", ({ force }) => this.crash(force));
     const start = () => {
       window.removeEventListener("pointerdown", start); window.removeEventListener("keydown", start);
       void this.build();
@@ -94,6 +96,36 @@ export class PlayerAudio implements System {
     tone.frequency.setValueAtTime(K.thud.from, t); tone.frequency.exponentialRampToValueAtTime(K.thud.to, t + B.sec);
     tg.gain.setValueAtTime(B.gain, t); tg.gain.exponentialRampToValueAtTime(0.001, t + B.sec);
     tone.connect(tg).connect(this.master); tone.start(t); tone.stop(t + B.sec);
+  }
+
+  /** Two sawtooth horn notes. Quieter the farther the horn is from you. */
+  private honk(x: number, z: number): void {
+    const ctx = this.ctx, H = K.honk, me = this.pos(), near = 1 - Math.min(1, Math.hypot(x - me.x, z - me.z) / H.range);
+    if (!ctx || near <= 0) return;
+    const t = ctx.currentTime, g = ctx.createGain(), lp = ctx.createBiquadFilter(), detune = 0.94 + Math.random() * 0.12;
+    lp.type = "lowpass"; lp.frequency.value = 1800;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(H.gain * near, t + 0.02); g.gain.setValueAtTime(H.gain * near, t + H.sec - 0.06); g.gain.linearRampToValueAtTime(0, t + H.sec);
+    g.connect(lp).connect(this.master);
+    for (const hz of H.hz) { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz * detune; o.connect(g); o.start(t); o.stop(t + H.sec); }
+  }
+
+  /** A hit in a car: a dull noise burst, a falling thump and a metal clang, louder the harder the hit. */
+  private crash(force: number): void {
+    const ctx = this.ctx, C = K.crash;
+    if (!ctx) return;
+    const t = ctx.currentTime, vol = 0.4 + 0.6 * force;
+    const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * C.sec), ctx.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2;
+    const noise = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), ng = ctx.createGain();
+    noise.buffer = buf; lp.type = "lowpass"; lp.frequency.value = C.cutoff; ng.gain.value = C.gain * vol;
+    noise.connect(lp).connect(ng).connect(this.master); noise.start(t);
+    const clang = ctx.createBufferSource(), band = ctx.createBiquadFilter(), cg = ctx.createGain();
+    clang.buffer = buf; band.type = "bandpass"; band.frequency.value = C.clangHz; band.Q.value = 6; cg.gain.value = C.clangGain * vol;
+    clang.connect(band).connect(cg).connect(this.master); clang.start(t);
+    const tone = ctx.createOscillator(), tg = ctx.createGain();
+    tone.frequency.setValueAtTime(C.thumpFrom, t); tone.frequency.exponentialRampToValueAtTime(C.thumpTo, t + C.sec);
+    tg.gain.setValueAtTime(C.gain * vol, t); tg.gain.exponentialRampToValueAtTime(0.001, t + C.sec);
+    tone.connect(tg).connect(this.master); tone.start(t); tone.stop(t + C.sec);
   }
 
   update(dt: number): void {
