@@ -35,10 +35,10 @@ describe("lobby", () => {
   });
 
   it("thins the crowd with each player who joins, down to a floor", () => {
-    expect(npcScale(0, 0.12, 0.2)).toBe(1);
-    expect(npcScale(1, 0.12, 0.2)).toBeCloseTo(0.88);
-    expect(npcScale(3, 0.12, 0.2)).toBeCloseTo(0.64);
-    expect(npcScale(15, 0.12, 0.2)).toBe(0.2);
-    expect(npcScale(-2, 0.12, 0.2)).toBe(1);
+    expect(npcScale(0, 0.3, 0.03, 0.1)).toBe(0.3);
+    expect(npcScale(1, 0.3, 0.03, 0.1)).toBeCloseTo(0.27);
+    expect(npcScale(3, 0.3, 0.03, 0.1)).toBeCloseTo(0.21);
+    expect(npcScale(15, 0.3, 0.03, 0.1)).toBe(0.1);
+    expect(npcScale(-2, 0.3, 0.03, 0.1)).toBe(0.3);
   });
 });

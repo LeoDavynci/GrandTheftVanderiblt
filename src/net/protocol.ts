@@ -4,6 +4,8 @@
 export const POSE = 1;
 export const POSE_BYTES = 20; // client to server: kind, x, y, z, yaw (f32 each), speed, vy, flags
 export const RELAYED_BYTES = 21; // server to clients: kind, id, then the same 19 bytes after kind
+export const WEB_BYTES = 33; // a pose while webbing: the 20 above, then a web byte and the anchor (x, y, z f32)
+export const RELAYED_WEB_BYTES = 34;
 
 /** 0 on foot, 1 scooter, 2 bike, 3 car. */
 export type RideCode = 0 | 1 | 2 | 3;
@@ -11,18 +13,24 @@ export interface NetPose {
   x: number; y: number; z: number; yaw: number; // feet position and facing
   speed: number; vy: number; // horizontal speed, vertical speed
   grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; ride: RideCode;
+  down: boolean; punch: boolean; // knocked down, mid-swing
+  web?: NetWeb | null; // webbing right now
 }
+
+/** mode 1: swinging on a rope to the anchor. 2: a zip web has just fired to the anchor. 3: still in the zip pose, no rope. hand: the hand the web leaves. tilt: lean direction. */
+export interface NetWeb { mode: 1 | 2 | 3; hand: 0 | 1; tilt: 1 | -1; ax: number; ay: number; az: number }
 
 const SPEED_SCALE = 8, VY_SCALE = 4;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 export function encodePose(p: NetPose): ArrayBuffer {
-  const b = new DataView(new ArrayBuffer(POSE_BYTES));
+  const b = new DataView(new ArrayBuffer(p.web ? WEB_BYTES : POSE_BYTES));
+  if (p.web) { b.setUint8(20, p.web.mode | (p.web.hand << 2) | (+(p.web.tilt < 0) << 3)); b.setFloat32(21, p.web.ax); b.setFloat32(25, p.web.ay); b.setFloat32(29, p.web.az); }
   b.setUint8(0, POSE);
   b.setFloat32(1, p.x); b.setFloat32(5, p.y); b.setFloat32(9, p.z); b.setFloat32(13, p.yaw);
   b.setUint8(17, Math.round(clamp(p.speed, 0, 31.9) * SPEED_SCALE));
   b.setInt8(18, Math.round(clamp(p.vy, -31, 31) * VY_SCALE));
-  b.setUint8(19, +p.grounded | (+p.slide << 1) | (+p.glide << 2) | (+p.squirrel << 3) | (p.ride << 4));
+  b.setUint8(19, +p.grounded | (+p.slide << 1) | (+p.glide << 2) | (+p.squirrel << 3) | (p.ride << 4) | (+p.down << 6) | (+p.punch << 7));
   return b.buffer;
 }
 
@@ -33,8 +41,12 @@ function readPose(b: DataView, at: number): NetPose | null {
   const p: NetPose = {
     x: b.getFloat32(at + 1), y: b.getFloat32(at + 5), z: b.getFloat32(at + 9), yaw: b.getFloat32(at + 13),
     speed: b.getUint8(at + 17) / SPEED_SCALE, vy: b.getInt8(at + 18) / VY_SCALE,
-    grounded: !!(f & 1), slide: !!(f & 2), glide: !!(f & 4), squirrel: !!(f & 8), ride: ((f >> 4) & 3) as RideCode,
+    grounded: !!(f & 1), slide: !!(f & 2), glide: !!(f & 4), squirrel: !!(f & 8), ride: ((f >> 4) & 3) as RideCode, down: !!(f & 64), punch: !!(f & 128),
   };
+  if (b.byteLength >= at + WEB_BYTES) {
+    const w = b.getUint8(at + 20), mode = w & 3, web: NetWeb = { mode: mode as NetWeb["mode"], hand: ((w >> 2) & 1) as 0 | 1, tilt: w & 8 ? -1 : 1, ax: b.getFloat32(at + 21), ay: b.getFloat32(at + 25), az: b.getFloat32(at + 29) };
+    if (mode && [web.ax, web.ay, web.az].every(Number.isFinite)) p.web = web;
+  }
   return [p.x, p.y, p.z, p.yaw].every(Number.isFinite) ? p : null;
 }
 
@@ -42,17 +54,17 @@ export const decodePose = (buf: ArrayBuffer): NetPose | null => readPose(new Dat
 
 /** The server prefixes the sender's id so the others know who moved: [POSE, id, ...19 bytes]. */
 export function relayPose(buf: ArrayBuffer, id: number): ArrayBuffer | null {
-  if (buf.byteLength !== POSE_BYTES || new Uint8Array(buf)[0] !== POSE) return null;
-  const out = new Uint8Array(RELAYED_BYTES);
+  if ((buf.byteLength !== POSE_BYTES && buf.byteLength !== WEB_BYTES) || new Uint8Array(buf)[0] !== POSE) return null;
+  const out = new Uint8Array(buf.byteLength + 1);
   out[0] = POSE; out[1] = id; out.set(new Uint8Array(buf, 1), 2);
   return out.buffer;
 }
 
 export function decodeRelayed(buf: ArrayBuffer): { id: number; pose: NetPose } | null {
-  if (buf.byteLength !== RELAYED_BYTES) return null;
+  if (buf.byteLength !== RELAYED_BYTES && buf.byteLength !== RELAYED_WEB_BYTES) return null;
   const v = new DataView(buf), id = v.getUint8(1);
-  // Rebuild the 20-byte client layout so one reader serves both.
-  const c = new Uint8Array(POSE_BYTES);
+  // Rebuild the client layout so one reader serves both.
+  const c = new Uint8Array(buf.byteLength - 1);
   c[0] = POSE; c.set(new Uint8Array(buf, 2), 1);
   const pose = readPose(new DataView(c.buffer), 0);
   return pose ? { id, pose } : null;
@@ -63,7 +75,29 @@ export interface Hi { t: "hi"; name: string; look: unknown }
 export interface Hello { t: "hello"; id: number }
 export interface Join { t: "join"; id: number; name: string; look: object | null }
 export interface Leave { t: "leave"; id: number }
-export type ServerMsg = Hello | Join | Leave;
+/** A landed punch or ram. Client to server it names the victim (`to`); the server passes it to that player alone, naming the attacker (`from`). */
+export interface HitOut { t: "hit"; to: number; yaw: number; move: number }
+export interface Hit { t: "hit"; from: number; yaw: number; move: number }
+/** Someone sits on another player's ride (`on` is the driver's id) or gets off (`on` is 0). The server decides who fits and tells everyone. */
+export interface Seat { t: "seat"; id: number; on: number }
+export type ServerMsg = Hello | Join | Leave | Hit | Seat;
+export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
+
+export function parseSeatOut(text: string): SeatOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; to?: unknown };
+    if (m.t === "unboard") return { t: "unboard" };
+    return m.t === "board" && Number.isInteger(m.to) ? { t: "board", to: m.to as number } : null;
+  } catch { return null; }
+}
+export const HIT_MOVES = 4; // 0 jab, 1 uppercut, 2 slap, 3 car
+
+export function parseHitOut(text: string): HitOut | null {
+  try {
+    const m = JSON.parse(text) as Partial<HitOut>;
+    return m && m.t === "hit" && Number.isInteger(m.to) && Number.isFinite(m.yaw) && Number.isInteger(m.move) && m.move! >= 0 && m.move! < HIT_MOVES ? { t: "hit", to: m.to!, yaw: m.yaw!, move: m.move! } : null;
+  } catch { return null; }
+}
 
 export const NAME_MAX = 16, LOOK_MAX_CHARS = 1500;
 /** Players per room. Each remote player is about 15 draw calls against the 500 budget, so 16 is the ceiling. */
@@ -96,7 +130,9 @@ export function parseHi(text: string): Hi | null {
 export function parseServerMsg(text: string): ServerMsg | null {
   try {
     const m = JSON.parse(text) as Record<string, unknown>;
+    if (m.t === "hit") return typeof m.from === "number" && Number.isFinite(m.yaw) && Number.isInteger(m.move) && (m.move as number) >= 0 && (m.move as number) < HIT_MOVES ? { t: "hit", from: m.from, yaw: m.yaw as number, move: m.move as number } : null;
     if (typeof m.id !== "number") return null;
+    if (m.t === "seat") return typeof m.on === "number" ? { t: "seat", id: m.id, on: m.on } : null;
     if (m.t === "hello") return { t: "hello", id: m.id };
     if (m.t === "leave") return { t: "leave", id: m.id };
     if (m.t === "join") return { t: "join", id: m.id, name: cleanName(m.name), look: cleanLook(m.look) };

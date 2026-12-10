@@ -4,7 +4,7 @@ import { distToFootprint } from "../systems/landmarks";
 import type { BuildingJson } from "../world/buildings";
 import type { PathJson } from "../world/paths";
 import { el } from "./dom";
-import { boundsOfChunks, centroid, chunkAvailable, mapToWorld, nearestNamed, worldToMap, type Bounds, type Named } from "./mapMath";
+import { boundsOfChunks, centroid, chunkAvailable, mapToWorld, minimapOffset, nearestNamed, playerColor, worldToMap, type Bounds, type Named, type OtherPlayer } from "./mapMath";
 
 type Pt = readonly [number, number];
 const U = CONFIG.ui;
@@ -90,6 +90,8 @@ export class Minimap implements System {
   private readonly title = el("div", "u-mini-name");
   private readonly sub = el("div", "u-mini-sub", "Central Campus");
   private data: MapData | null = null;
+  /** Other players in the room, drawn as coloured dots; past the rim they sit on it, pointing the way. */
+  others: () => readonly OtherPlayer[] = () => [];
 
   constructor(parent: HTMLElement, private pose: () => MapPose, private northUp: () => boolean) {
     this.box = el("div", "u-mini-box", "", parent);
@@ -115,6 +117,11 @@ export class Minimap implements System {
     g.translate(R, R); g.rotate(rot); g.scale(k, k);
     g.drawImage(d.canvas, -mx, -my);
     g.restore();
+    for (const o of this.others()) {
+      const m = minimapOffset(o.x - p.x, o.z - p.z, rot, U.minimapRadiusM), r = W * (m.far ? 0.03 : 0.04), at = R - r - W * 0.01;
+      g.beginPath(); g.arc(R + m.x * at, R + m.y * at, r, 0, Math.PI * 2); g.fillStyle = playerColor(o.id); g.fill();
+      g.lineWidth = W * 0.012; g.strokeStyle = "#fff"; g.stroke();
+    }
     // Player arrow: always at the center, pointing up in heading-up mode.
     g.save(); g.translate(R, R); g.rotate(this.northUp() ? p.yaw : 0);
     g.fillStyle = "#fff"; g.strokeStyle = "#3b3a36"; g.lineWidth = W * 0.012;
@@ -130,7 +137,7 @@ export class Minimap implements System {
 export interface MapPick { x: number; z: number; label: string | null }
 
 /** Full map for the teleport screen. Click drops a marker (pins snap). Returns the element plus a getter for the current pick. */
-export function buildWorldMap(data: MapData, player: MapPose, onPick: (p: MapPick | null, why: string | null) => void, available: ReadonlySet<string>): HTMLElement {
+export function buildWorldMap(data: MapData, player: MapPose, onPick: (p: MapPick | null, why: string | null) => void, available: ReadonlySet<string>, others: () => readonly OtherPlayer[] = () => []): HTMLElement {
   const wrap = el("div", "u-map");
   const cv = el("canvas", "", "", wrap);
   cv.width = data.canvas.width; cv.height = data.canvas.height;
@@ -151,6 +158,12 @@ export function buildWorldMap(data: MapData, player: MapPose, onPick: (p: MapPic
     g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 5); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke(); g.restore();
     labels();
     if (pick) dot(pick.x, pick.z, 6, "#d9392b", "#fff");
+    for (const o of others()) {
+      dot(o.x, o.z, 5, playerColor(o.id), "#fff");
+      const [ox, oy] = worldToMap(data.bounds, data.pxPerM, o.x, o.z);
+      g.font = `bold ${12 * k}px sans-serif`; g.lineWidth = 3 * k; g.strokeStyle = "#fff"; g.fillStyle = "#3b3a36";
+      g.strokeText(o.name, ox + 8 * k, oy + 4 * k); g.fillText(o.name, ox + 8 * k, oy + 4 * k);
+    }
   };
   // Pins are always named; zoomed in, every named building is, skipping any label that would overlap one already placed.
   const labels = () => {
@@ -164,6 +177,8 @@ export function buildWorldMap(data: MapData, player: MapPose, onPick: (p: MapPic
       g.fillStyle = "#3b3a36"; g.fillText(n.name, px, py);
     }
   };
+  const live = setInterval(() => { if (wrap.isConnected) draw(); else if (done) clearInterval(live); }, 500); // players move while the map is open
+  let done = false; requestAnimationFrame(() => { done = true; });
   // Wheel or pinch zooms toward the cursor, drag pans. The canvas is scaled with CSS, so marks stay one size (draw reads the displayed width).
   let zoom = 1, tx = 0, ty = 0, moved = 0;
   wrap.style.overflow = "hidden";

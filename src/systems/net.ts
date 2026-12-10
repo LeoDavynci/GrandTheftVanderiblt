@@ -4,7 +4,8 @@ import type { System } from "../core/game";
 import type { Look } from "../player/character";
 import type { Walker } from "../player/walker";
 import { AloneWatch } from "../net/alone";
-import { decodeRelayed, encodePose, parseServerMsg } from "../net/protocol";
+import { hasRoom, seatSpot } from "../net/seat";
+import { decodeRelayed, encodePose, parseServerMsg, type NetPose, type RideCode } from "../net/protocol";
 import { RemoteKit, RemotePlayer } from "./remotePlayer";
 
 const N = CONFIG.net;
@@ -18,6 +19,8 @@ export class Net implements System {
   onChange: (others: readonly string[], online: boolean) => void = () => {};
   /** Alone in the room for CONFIG.net.aloneSec, so we left: the game says so and carries on in singleplayer. */
   onIdle: () => void = () => {};
+  /** Someone landed a punch or a ram on us: where they were facing, and which move. */
+  onHit: (yaw: number, move: number) => void = () => {};
   private ws: WebSocket | null = null;
   private alone = new AloneWatch(N.aloneSec * 1000, () => { this.leave(); this.onIdle(); });
   private room: string | null = null;
@@ -25,12 +28,19 @@ export class Net implements System {
   private kit: RemoteKit | null = null; // built when the first player appears
   private selfId = 0;
   private sendT = 0;
+  private lastFlags = "";
+  private seats = new Map<number, number>(); // passenger id to driver id, for everyone in the room
+  private boardWait = 0; // seconds until another board request may go out
   private retry: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private scene: Scene, private walker: Walker, private opts: NetOptions) {}
 
   get name(): string { return this.opts.name; }
   get online(): boolean { return this.ws?.readyState === WebSocket.OPEN; }
+  /** Where each other player is drawn now, for the maps. */
+  get positions(): { id: number; name: string; x: number; z: number }[] {
+    return [...this.remotes].flatMap(([id, r]) => (r.shown ? [{ id, name: r.name, x: r.shown.x, z: r.shown.z }] : []));
+  }
   get others(): string[] { return [...this.remotes.values()].map((r) => r.name); }
 
   /** Enter a room, under `name` if given. Reconnects by itself if the connection drops, until leave(). */
@@ -50,6 +60,93 @@ export class Net implements System {
     this.ws = null;
     ws?.close();
     this.clear();
+  }
+
+  /** Our own ride as another player would see it, or null on foot. */
+  private mine(): { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode } | null {
+    const p = this.walker.pose, s = this.walker.netState;
+    return s.ride ? { x: p.x, y: p.y, z: p.z, yaw: s.yaw, speed: s.speed, ride: s.ride } : null;
+  }
+
+  /** A driver's ride, wherever they are: ours, or a remote's as drawn now. */
+  private rideOf(id: number): { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode } | null {
+    if (id === this.selfId) return this.mine();
+    const s = this.remotes.get(id)?.shown;
+    return s && s.ride ? s : null;
+  }
+
+  /** Server says `id` now sits with driver `on`, or (0) got off. */
+  private seated(id: number, on: number): void {
+    if (on) this.seats.set(id, on); else this.seats.delete(id);
+    const anchor = (d: number) => () => { const r = this.rideOf(d); return r ? { ...r, ...seatSpot(r.x, r.z, r.yaw, r.ride) } : null; };
+    if (id === this.selfId) {
+      if (!on) { this.walker.leaveSeat(); return; }
+      const r = this.rideOf(on);
+      if (r) this.walker.board(r.ride === 3 ? CONFIG.car : r.ride === 2 ? CONFIG.bike : CONFIG.scooter, anchor(on));
+      else this.seats.delete(id); // their ride is not on our screen yet: stay out and let them ask again
+      if (!r) this.ws?.send(JSON.stringify({ t: "unboard" }));
+      return;
+    }
+    const r = this.remotes.get(id);
+    if (r) r.anchor = on ? () => this.rideOf(on) : null;
+  }
+
+  private seatedWith(driver: number): number { let n = 0; for (const d of this.seats.values()) if (d === driver) n++; return n; }
+
+  /** The ride of a player close enough to climb onto that has room, if any. */
+  private rideTarget(): number {
+    if (!this.online || this.seats.has(this.selfId) || this.walker.riding || this.walker.squirrel || this.walker.indoors) return 0;
+    const p = this.walker.pose;
+    let best = 0, near: number = CONFIG.rides.mountRange;
+    for (const [id, r] of this.remotes) {
+      const s = r.shown;
+      if (!s || !s.ride || this.seats.has(id) || !hasRoom(s.ride, this.seatedWith(id))) continue;
+      const d = Math.hypot(s.x - p.x, s.z - p.z);
+      if (d < near && Math.abs(s.y - p.y) < 2) { best = id; near = d; }
+    }
+    return best;
+  }
+
+  /** What E would do about another player's ride right now: "Ride with Ann", or "Get off" while seated, or nothing. */
+  seatOffer(): string {
+    if (this.seats.has(this.selfId)) return "Get off";
+    const id = this.rideTarget();
+    return id ? `Ride with ${this.remotes.get(id)!.name}` : "";
+  }
+
+  /** E: climb onto the nearest ride that has room, or get off. True when it did something. */
+  seatAction(): boolean {
+    if (this.seats.has(this.selfId)) { this.ws?.send(JSON.stringify({ t: "unboard" })); this.seated(this.selfId, 0); return true; }
+    const id = this.rideTarget();
+    if (!id || this.boardWait > 0) return false;
+    this.boardWait = 0.5;
+    this.ws!.send(JSON.stringify({ t: "board", to: id }));
+    return true;
+  }
+
+  /** The standing player nearest to (x, z) within `reach` and in front (dot of direction with yaw at least cosMin of the distance), on about the same floor as y. */
+  private target(x: number, y: number, z: number, reach: number, yaw: number | null, cosMin: number): { id: number; x: number; y: number; z: number } | null {
+    let best: { id: number; x: number; y: number; z: number } | null = null, near = reach;
+    for (const [id, r] of this.remotes) {
+      const s = r.shown;
+      if (!s || s.down || this.seats.has(id) || Math.abs(s.y - y) >= CONFIG.colliders.personH) continue;
+      const dx = s.x - x, dz = s.z - z, d = Math.hypot(dx, dz);
+      if (d < near && (yaw === null || dx * Math.sin(yaw) + dz * Math.cos(yaw) >= d * cosMin)) { best = { id, x: s.x, y: s.y, z: s.z }; near = d; }
+    }
+    return best;
+  }
+
+  /** A standing player within punching reach of feet at (x, y, z), if any: the same test as for the crowd. */
+  inReach(x: number, y: number, z: number): { x: number; y: number; z: number } | null {
+    return this.online ? this.target(x, y, z, CONFIG.avatar.punch.reach, null, 0) : null;
+  }
+
+  /** A swing from (x, y, z) facing yaw lands on the nearest player in front, if any. True when it hit someone. */
+  strike(x: number, y: number, z: number, yaw: number, move: number, reach: number, cosMin: number): boolean {
+    const t = this.online ? this.target(x, y, z, reach, yaw, cosMin) : null;
+    if (!t) return false;
+    this.ws!.send(JSON.stringify({ t: "hit", to: t.id, yaw, move }));
+    return true;
   }
 
   /** The character screen changed our look: tell the room. */
@@ -85,12 +182,17 @@ export class Net implements System {
     }
     const m = parseServerMsg(data);
     if (!m) return;
+    if (m.t === "seat") { this.seated(m.id, m.on); return; }
+    if (m.t === "hit") { this.onHit(m.yaw, m.move); return; }
     if (m.t === "hello") { this.selfId = m.id; return; }
-    if (m.t === "leave") { this.remove(m.id); this.changed(); return; }
+    if (m.t === "leave") { this.remove(m.id); this.seats.delete(m.id); this.changed(); return; }
     if (m.id === this.selfId) return;
     this.remove(m.id); // a join for someone we know is a new look
     this.kit ??= new RemoteKit(this.scene);
-    this.remotes.set(m.id, new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look));
+    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look);
+    const d = this.seats.get(m.id);
+    if (d) rp.anchor = () => this.rideOf(d); // they were already riding along when we arrived
+    this.remotes.set(m.id, rp);
     this.changed();
   }
 
@@ -107,6 +209,8 @@ export class Net implements System {
 
   private clear(): void {
     this.alone.set(false);
+    this.seats.clear();
+    this.walker.leaveSeat();
     const had = this.remotes.size > 0;
     for (const r of this.remotes.values()) r.dispose();
     this.remotes.clear();
@@ -115,13 +219,16 @@ export class Net implements System {
 
   update(dt: number): void {
     const now = performance.now();
+    this.boardWait = Math.max(0, this.boardWait - dt);
     for (const r of this.remotes.values()) r.update(dt, now);
     if (!this.online) return;
     this.sendT += dt;
-    if (this.sendT < 1 / N.sendHz) return;
-    this.sendT -= 1 / N.sendHz;
-    const p = this.walker.pose, s = this.walker.netState;
-    this.ws!.send(encodePose({ x: p.x, y: p.y, z: p.z, yaw: s.yaw, speed: s.speed, vy: s.vy, grounded: s.grounded, slide: s.slide, glide: s.glide, squirrel: s.squirrel, ride: s.ride }));
+    const p = this.walker.pose, s = this.walker.netState, pose: NetPose = { x: p.x, y: p.y, z: p.z, ...s };
+    const flags = `${+s.down}${+s.punch}${s.ride}${s.web?.mode ?? 0}${s.web?.hand ?? 0}`; // a swing or a fall is shorter than a send interval, so a change goes out at once
+    if (this.sendT < 1 / N.sendHz && flags === this.lastFlags) return;
+    this.lastFlags = flags;
+    this.sendT = this.sendT >= 1 / N.sendHz ? this.sendT - 1 / N.sendHz : 0;
+    this.ws!.send(encodePose(pose));
   }
 
   dispose(): void { this.leave(); }

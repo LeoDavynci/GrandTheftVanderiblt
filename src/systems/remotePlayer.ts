@@ -1,10 +1,12 @@
-import { Color3, DynamicTexture, Mesh, MeshBuilder, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
+import { Color3, DynamicTexture, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { Avatar, vertexColorMaterial } from "../player/avatar";
+import { ragdollPose, restFor } from "../player/knock";
 import { advancePhase, avatarPose, poseKind, strideLen, wheelSpin, type AvatarState } from "../player/avatarAnim";
 import type { Look } from "../player/character";
 import { push, sample, type Snap } from "../net/interp";
 import type { NetPose, RideCode } from "../net/protocol";
+import { seatSpot } from "../net/seat";
 import { buildCarMesh, buildRideMeshes } from "../world/vehicleMeshes";
 
 const A = CONFIG.avatar;
@@ -29,10 +31,13 @@ export class RemoteKit {
 export class RemotePlayer {
   private avatar: Avatar;
   private buf: Snap[] = [];
+  private koT = -1; private punchT = -1; // seconds into a knockdown / a swing, -1 when not
   private phase = 0; private crank = 0; private time = 0; private spin = 0;
   private kind = ""; private blendT = 0;
   private ride: { code: RideCode; root: TransformNode; wheels: TransformNode[] } | null = null;
   private readonly tag: Mesh;
+  private rope: LinesMesh | null = null; // the web line, made the first time they web
+  private webKind = 0; private webT = 0; private ropeMode = 0; private ropeT = 0; // pose kind (0 none, 1 swing, 2 squirrel) and seconds in it; rope mode and seconds in it
 
   constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null) {
     this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined);
@@ -48,10 +53,11 @@ export class RemotePlayer {
     tex.hasAlpha = true;
     const ctx = tex.getContext() as CanvasRenderingContext2D;
     ctx.clearRect(0, 0, 512, 128);
-    ctx.font = `bold ${N.tagFont}px sans-serif`;
+    let size = N.tagFont; // as big as fits: long names shrink instead of running off the plate
+    for (ctx.font = `bold ${size}px sans-serif`; ctx.measureText(this.name).width > 480 && size > 24; ctx.font = `bold ${size}px sans-serif`) size -= 4;
     ctx.textAlign = "center";
-    ctx.lineWidth = 8; ctx.strokeStyle = "rgba(0,0,0,0.65)"; ctx.strokeText(this.name, 256, 82);
-    ctx.fillStyle = "#fff"; ctx.fillText(this.name, 256, 82);
+    ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = 10; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4; // a soft shadow behind white text, no outline
+    ctx.fillStyle = "#fff"; ctx.fillText(this.name, 256, 64 + size * 0.35);
     tex.update();
     const mat = new StandardMaterial(`tagMat${this.id}`, this.scene);
     mat.diffuseTexture = tex; mat.emissiveColor = Color3.White(); mat.disableLighting = true; mat.useAlphaFromDiffuseTexture = true; mat.backFaceCulling = false;
@@ -83,12 +89,20 @@ export class RemotePlayer {
     this.ride = { code, root, wheels };
   }
 
+  /** Where this player is drawn right now, and whether they are down (nothing to hit then). Null before their first update. */
+  shown: { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode; down: boolean } | null = null;
+  /** Set while this player rides along with a driver: the driver's pose, which this player then sits on. */
+  anchor: (() => { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode } | null) | null = null;
+
   update(dt: number, now: number): void {
-    const s = sample(this.buf, now - N.delayMs, N.teleportM);
+    let s = sample(this.buf, now - N.delayMs, N.teleportM);
     if (!s) return;
+    const a = this.anchor?.() ?? null; // riding along: take the driver's pose, sit behind them
+    if (a) s = { ...s, ...seatSpot(a.x, a.z, a.yaw, a.ride), y: a.y, yaw: a.yaw, speed: a.speed, ride: a.ride, grounded: true, slide: false, glide: false, squirrel: false };
     this.time += dt;
+    this.shown = { x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, ride: s.ride, down: s.down };
     const onRide = s.ride !== 0, kind = s.ride === 0 || s.ride === 3 ? null : RIDES[s.ride];
-    this.setRide(s.squirrel ? 0 : s.ride);
+    this.setRide(s.squirrel || a ? 0 : s.ride); // the driver's screen-mate draws the ride; a passenger only sits on it
     if (onRide) this.crank = (this.crank + (s.speed * dt) / CONFIG.rideModel.bike.metersPerCrank * TAU) % TAU;
     else this.phase = advancePhase(this.phase, s.speed, dt, strideLen(s.speed));
     const state: AvatarState = {
@@ -96,25 +110,57 @@ export class RemotePlayer {
       phase: onRide ? this.crank : this.phase, time: this.time, climbT: 0, glide: s.glide,
       stride: strideLen(s.speed), scale: this.avatar.root.scaling.y,
     };
+    const web = s.web ?? null, wk = web ? (web.mode === 1 ? 1 : 2) : 0;
+    if (wk !== this.webKind) { this.webKind = wk; this.webT = 0; } else this.webT += dt;
+    const rm = web && web.mode < 3 ? web.mode : 0;
+    if (rm !== this.ropeMode) { this.ropeMode = rm; this.ropeT = 0; } else this.ropeT += dt;
+    if (web) Object.assign(state, { web: wk === 1 ? "swing" : "squirrel", webHand: web.hand, webTilt: web.tilt, webSpeed: Math.min(1, Math.hypot(s.speed, s.vy) / CONFIG.funMode.swing.maxSpeed), zipT: this.webT });
+    this.koT = s.down ? Math.max(0, this.koT) + dt : -1; // the victim reports being down; we play the fall from when we first see it
+    this.punchT = s.punch ? Math.max(0, this.punchT) + dt : -1;
+    if (this.punchT >= 0) { state.punchP = Math.min(1, this.punchT / A.punch.sec); state.punchMove = 0; }
     // Same easing rule as the player: blend across a change of state, never while walking (feet would skate) or riding.
     const k = poseKind(state);
     if (k !== this.kind) { this.kind = k; this.blendT = A.blendSec; }
     this.blendT = Math.max(0, this.blendT - dt);
-    this.avatar.apply(avatarPose(state), onRide || this.blendT <= 0 ? 0 : dt);
+    this.avatar.apply(this.koT >= 0 ? ragdollPose(0, Math.max(0, this.koT), restFor(0.5)) : avatarPose(state), onRide || this.blendT <= 0 || this.koT >= 0 ? 0 : dt);
     this.avatar.setGlider(s.glide);
     this.avatar.setRiding(onRide);
     this.avatar.place(s.x, s.y, s.z, s.yaw);
     this.avatar.setVisible(!s.squirrel && s.ride !== 3); // a driver is hidden inside the car
+    this.drawRope(web, rm);
     if (this.ride) {
       this.ride.root.position.set(s.x, s.y, s.z);
       this.ride.root.rotation.y = s.yaw;
       if (kind) { this.spin = wheelSpin(this.spin, s.speed * dt, CONFIG.rideModel[kind].wheelR); for (const w of this.ride.wheels) w.rotation.x = this.spin; }
     }
-    this.tag.setEnabled(!s.squirrel);
     this.tag.position.set(s.x, s.y + CONFIG.student.height * this.avatar.root.scaling.y + N.tagHeight, s.z);
+    const cam = this.scene.activeCamera, d = cam ? Vector3.Distance(cam.globalPosition, this.tag.position) : 0;
+    const fade = Math.min(1, Math.max(0, (N.tagFadeEnd - d) / (N.tagFadeEnd - N.tagFadeStart))); // full up close, gone by tagFadeEnd
+    if (this.tag.material) this.tag.material.alpha = fade;
+    this.tag.setEnabled(!s.squirrel && fade > 0);
+  }
+
+  /** The web line from their hand to the anchor, shooting out the way it does for the player. */
+  private drawRope(web: NetPose["web"], mode: number): void {
+    const S = CONFIG.funMode.swing;
+    if (!web || !mode || (mode === 2 && this.ropeT >= S.shootSec * 1.5)) { this.rope?.setEnabled(false); return; }
+    const hand = this.avatar.handPos(web.hand);
+    if (!hand) { this.rope?.setEnabled(false); return; }
+    const anchor = new Vector3(web.ax, web.ay, web.az);
+    const end = mode === 1 ? Vector3.Lerp(anchor, hand, Math.max(0, S.shootSec - this.ropeT) / S.shootSec) : Vector3.Lerp(hand, anchor, Math.min(1, this.ropeT / (S.shootSec * 0.75)));
+    if (!this.rope) {
+      this.rope = MeshBuilder.CreateLines("remoteRope", { points: [hand, end], updatable: true }, this.scene);
+      this.rope.color = new Color3(0.95, 0.95, 0.95);
+      this.rope.isPickable = false; this.rope.checkCollisions = false;
+      this.rope.alwaysSelectAsActiveMesh = true; // bounds are not refreshed when the points move
+      this.rope.layerMask = CONFIG.render.sharedLayerMask;
+    }
+    MeshBuilder.CreateLines("remoteRope", { points: [hand, end], instance: this.rope });
+    this.rope.setEnabled(true);
   }
 
   dispose(): void {
+    this.rope?.dispose();
     this.avatar.dispose();
     this.ride?.root.dispose(false, true);
     this.tag.material?.dispose(true, true);
