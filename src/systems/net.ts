@@ -21,6 +21,8 @@ export class Net implements System {
   onIdle: () => void = () => {};
   /** Someone landed a punch or a ram on us: where they were facing, and which move. */
   onHit: (yaw: number, move: number) => void = () => {};
+  /** Someone in the room said something. */
+  onChat: (name: string, text: string) => void = () => {};
   private ws: WebSocket | null = null;
   private alone = new AloneWatch(N.aloneSec * 1000, () => { this.leave(); this.onIdle(); });
   private room: string | null = null;
@@ -149,6 +151,13 @@ export class Net implements System {
     return true;
   }
 
+  /** Send a chat line to the room. False when we are not in one. */
+  say(text: string): boolean {
+    if (!this.online) return false;
+    this.ws!.send(JSON.stringify({ t: "say", text }));
+    return true;
+  }
+
   /** The character screen changed our look: tell the room. */
   setLook(look: Look): void {
     this.opts = { ...this.opts, look };
@@ -183,6 +192,7 @@ export class Net implements System {
     const m = parseServerMsg(data);
     if (!m) return;
     if (m.t === "seat") { this.seated(m.id, m.on); return; }
+    if (m.t === "say") { if (m.id !== this.selfId) this.onChat(m.name, m.text); return; }
     if (m.t === "hit") { this.onHit(m.yaw, m.move); return; }
     if (m.t === "hello") { this.selfId = m.id; return; }
     if (m.t === "leave") { this.remove(m.id); this.seats.delete(m.id); this.changed(); return; }

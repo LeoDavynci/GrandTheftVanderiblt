@@ -29,6 +29,7 @@ import { loadCylinderInPrism } from "./world/cylinderInPrism";
 import { Rides } from "./systems/rides";
 import { Traffic } from "./systems/traffic";
 import { Net } from "./systems/net";
+import { Chat } from "./ui/chat";
 import { OnlineList } from "./ui/online";
 import { fetchStatus, npcScale } from "./net/lobby";
 import { buildRoadNet, type Road } from "./props/roadMath";
@@ -106,6 +107,8 @@ net.onIdle = () => game.events.emit("toast", { title: "Singleplayer", body: "No 
 game.add(new AmbientAudio(game.events, save.settings.volume));
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind }));
 hud.minimap.others = () => net.positions;
+const chat = new Chat({ send: (t) => net.say(t), setGameInput: (on) => input.setEnabled(on), name: () => net.name, menuOpen: () => document.querySelector<HTMLElement>(".u-screen")?.hidden === false });
+net.onChat = (name, text) => chat.push(name, text);
 new TouchControls(input);
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume));

@@ -1,11 +1,11 @@
 // Multiplayer relay: one Durable Object per room. It tells players who is here and passes poses between them.
 // Poses are relayed as they arrive (about 5 a second per player), so a room with nobody in it does no work.
 import { hasRoom } from "../../src/net/seat";
-import { cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseSeatOut, relayPose, type Seat, type Join, type Leave, type Hello, type Hit, type Status } from "../../src/net/protocol";
+import { cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseSayOut, parseSeatOut, relayPose, type Say, type Seat, type Join, type Leave, type Hello, type Hit, type Status } from "../../src/net/protocol";
 
 export interface Env { ROOM: DurableObjectNamespace }
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
-interface Player { id: number; name: string; look: object | null; hi: boolean; ride: 0 | 1 | 2 | 3; seat: number } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
+interface Player { id: number; name: string; look: object | null; hi: boolean; ride: 0 | 1 | 2 | 3; seat: number; sayAt: number } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -33,7 +33,7 @@ export class Room implements DurableObject {
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
     server.binaryType = "arraybuffer"; // newer compatibility dates default to Blob
-    const player: Player = { id: this.freeId(), name: "Student", look: null, hi: false, ride: 0, seat: 0 };
+    const player: Player = { id: this.freeId(), name: "Student", look: null, hi: false, ride: 0, seat: 0, sayAt: 0 };
     this.players.set(server, player);
     this.ids.add(player.id);
     server.send(JSON.stringify({ t: "hello", id: player.id } satisfies Hello));
@@ -57,6 +57,12 @@ export class Room implements DurableObject {
       if (hit) { // a punch lands on one player: only they hear about it
         if (!me.hi || hit.to === me.id) return;
         for (const [s, p] of this.players) if (p.id === hit.to && p.hi) { try { s.send(JSON.stringify({ t: "hit", from: me.id, yaw: hit.yaw, move: hit.move } satisfies Hit)); } catch { /* closing */ } }
+        return;
+      }
+      const say = parseSayOut(data);
+      if (say) { // chat is relayed and forgotten, so no database; at most one line every 400 ms per player
+        const now = Date.now();
+        if (me.hi && now - me.sayAt >= 400) { me.sayAt = now; this.broadcast(JSON.stringify({ t: "say", id: me.id, name: me.name, text: say } satisfies Say), from); }
         return;
       }
       const seat = parseSeatOut(data);

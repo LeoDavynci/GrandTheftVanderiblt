@@ -80,7 +80,9 @@ export interface HitOut { t: "hit"; to: number; yaw: number; move: number }
 export interface Hit { t: "hit"; from: number; yaw: number; move: number }
 /** Someone sits on another player's ride (`on` is the driver's id) or gets off (`on` is 0). The server decides who fits and tells everyone. */
 export interface Seat { t: "seat"; id: number; on: number }
-export type ServerMsg = Hello | Join | Leave | Hit | Seat;
+/** A chat line. Client to server it is just the text; the server adds who said it. Nothing is stored: the room only relays it. */
+export interface Say { t: "say"; id: number; name: string; text: string }
+export type ServerMsg = Hello | Join | Leave | Hit | Seat | Say;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -96,6 +98,16 @@ export function parseHitOut(text: string): HitOut | null {
   try {
     const m = JSON.parse(text) as Partial<HitOut>;
     return m && m.t === "hit" && Number.isInteger(m.to) && Number.isFinite(m.yaw) && Number.isInteger(m.move) && m.move! >= 0 && m.move! < HIT_MOVES ? { t: "hit", to: m.to!, yaw: m.yaw!, move: m.move! } : null;
+  } catch { return null; }
+}
+
+export const CHAT_MAX = 140;
+/** A chat line the server will relay: control characters dropped, trimmed, at most CHAT_MAX. Empty when nothing is left. */
+export const cleanSay = (raw: unknown): string => (typeof raw === "string" ? raw.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, CHAT_MAX) : "");
+export function parseSayOut(text: string): string | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; text?: unknown };
+    return m && m.t === "say" ? cleanSay(m.text) || null : null;
   } catch { return null; }
 }
 
@@ -132,6 +144,7 @@ export function parseServerMsg(text: string): ServerMsg | null {
     const m = JSON.parse(text) as Record<string, unknown>;
     if (m.t === "hit") return typeof m.from === "number" && Number.isFinite(m.yaw) && Number.isInteger(m.move) && (m.move as number) >= 0 && (m.move as number) < HIT_MOVES ? { t: "hit", from: m.from, yaw: m.yaw as number, move: m.move as number } : null;
     if (typeof m.id !== "number") return null;
+    if (m.t === "say") { const text = cleanSay(m.text); return text ? { t: "say", id: m.id, name: cleanName(m.name), text } : null; }
     if (m.t === "seat") return typeof m.on === "number" ? { t: "seat", id: m.id, on: m.on } : null;
     if (m.t === "hello") return { t: "hello", id: m.id };
     if (m.t === "leave") return { t: "leave", id: m.id };
