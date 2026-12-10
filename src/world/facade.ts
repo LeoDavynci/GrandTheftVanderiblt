@@ -20,7 +20,9 @@ const VARIETY = {
 export type WallKind = keyof typeof VARIETY | "brick_alumni_lawn_plain" | "brick_alumni_lawn" | "brick_student_center" | "brick_wilson" | "brick_wilson_windows" | "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_alumni_wing" | "brick_alumni_core" | "brick_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone" | "brick_stevenson" | "brick_stevenson_math" | "brick_stevenson_chem" | "concrete_stevenson_chem" | "brick_stevenson_top" | "concrete_stevenson_ground" | "concrete_mrb" | "stone_stevenson_stair" | "brick_paint_pink" | "siding_grey" | "siding_tan" | "siding_tan_black" | "siding_tan_grid" | "siding_tan_band" | "siding_red" | "stucco_salmon" | "greek_west_stone" | "greek_west_buff"
   | "greek_vandy_paint" | "brick_owen" | "brick_owen_slit" | "brick_owen_top" | "brick_owen_ribbon" | "brick_owen_hall" | "stone_owen" | "glass_owen" | "glass_owen_white" | "brick_owen_plain" | "stone_owen_plain" | "glass_owen_plain" | "brick_kirkland" | "brick_kirkland_top" | "stone_kirkland" | "brick_kirkland_plain" | "stone_kirkland_plain" | "brick_garland_plain"
   | "stone_law" | "stone_law_north" | "brick_law" | "brick_law_plain" | "brick_law_tower" | "stone_law_base"
-  | "brick_divinity" | "brick_divinity_plain" | "brick_divinity_aisle" | "brick_divinity_small" | "brick_benton_pierced";
+  | "brick_divinity" | "brick_divinity_plain" | "brick_divinity_aisle" | "brick_divinity_small" | "brick_benton_pierced"
+  | "concrete_olin" | "concrete_olin_ribbon"
+  | "brick_esb" | "brick_esb_north" | "stone_esb_podium" | "concrete_esb_top" | "glass_esb" | "glass_esb_pavilion";
 export type TrimKind = "white" | "stone" | "glass";
 export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
@@ -70,6 +72,16 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "brick_law_tower") return { wall, trim: "stone", style: "lawTower" }; // north tower, single windows with stone sill and head
   if (wall === "brick_law_plain" || wall === "stone_law_base") return { wall, trim: "stone", style: "none" }; // blank brick bands, rough stone tower base
   if (wall === "concrete_mrb") return { wall, trim: "stone", style: "pair" }; // opt-in: MRB III, pale panels with rows of small paired windows
+  // opt-in: Olin Hall raw concrete (blank, west face glass bands, low glazed base)
+  if (wall === "concrete_olin") return { wall, trim: "stone", style: "none" };
+  if (wall === "concrete_olin_ribbon") return { wall, trim: "glass", style: "quad" };
+  // opt-in: Science and Engineering Building zones (south brick, north brick, precast podium, cream top storey, curtain glass, Wond'ry band)
+  if (wall === "brick_esb") return { wall, trim: "white", style: "rect" };
+  if (wall === "brick_esb_north") return { wall, trim: "white", style: "tall" };
+  if (wall === "stone_esb_podium") return { wall, trim: "stone", style: "slot" };
+  if (wall === "concrete_esb_top") return { wall, trim: "stone", style: "none" };
+  if (wall === "glass_esb") return { wall, trim: "glass", style: "curtain" };
+  if (wall === "glass_esb_pavilion") return { wall, trim: "white", style: "owenGrid" };
   if (wall === "brick_kirkland_plain" || wall === "stone_kirkland_plain") return { wall, trim: "white", style: "none" }; // opt-in: Kirkland piers, tower and blank bays, no windows
   if (wall === "brick_garland_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Garland Hall addition brick pavilion, plain coursed brick, fitted slot windows only
   if (wall === "brick_divinity") return { wall, trim: "stone", style: "punched" }; // opt-in: Divinity School, dark brick with small pale-framed windows
@@ -217,6 +229,12 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
     }
     return;
   }
+  if (k.wall === "concrete_olin" || k.wall === "concrete_olin_ribbon") { // opt-in: Olin Hall precast panels, thin joints at each storey and every half bay
+    const j = Math.max(1, cell * FS.olinJoint);
+    ctx.fillStyle = css(pal.line);
+    for (let i = 0; i < F.tileBays; i++) { ctx.fillRect(0, i * cell, size, j); ctx.fillRect(i * cell, 0, j, size); ctx.fillRect(i * cell + cell / 2, 0, j, size); }
+    return;
+  }
   ctx.fillStyle = css(pal.base, F.courseShade); // course lines a shade darker than the wall
   const step = cell / F.courses;
   for (let y = 0; y < size; y += step) ctx.fillRect(0, y, size, Math.max(1, step * 0.12));
@@ -312,7 +330,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     } else if (k.style === "tri") { ctx.fillStyle = css(FS.triTrim); ctx.fillRect(ox + wx - fr * 0.6, oy + wy - fr * 0.6, ww + fr * 1.2, wh + fr * 1.2); // thin buff frame
     } else { const sr = k.style === "rect" || k.style === "quad" || k.style === "rect3" ? fr * 2 : fr; ctx.fillRect(ox + wx - sr, oy + wy - sr, ww + sr * 2, wh + sr * 2); } // rect: wider cream surround
     const g = ctx.createLinearGradient(0, oy + wy, 0, oy + wy + wh);
-    const gl = k.wall === "brick_divinity_small" ? F.palette.glassDivinity : k.style === "lawBay" || k.style === "lawGrid" ? F.palette.glassLaw : k.style === "curtain" || k.style === "owenTall" || k.style === "owenGrid" ? F.palette.glassOwen : k.style === "casement" || k.style === "kirkPair" || k.style === "kirkTop" || k.wall === "brick_wilson_windows" || k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" || k.wall === "brick_stevenson" || k.wall === "brick_stevenson_math" || k.wall === "brick_stevenson_chem" || k.wall === "concrete_stevenson_chem" || k.wall === "brick_stevenson_top" || k.wall === "concrete_stevenson_ground" || k.wall === "stone_stevenson_stair" || k.style === "lawTall" || k.style === "lawTower" || k.wall === "brick_divinity" || k.wall === "brick_divinity_aisle" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
+    const gl = k.wall === "brick_divinity_small" ? F.palette.glassDivinity : k.style === "lawBay" || k.style === "lawGrid" ? F.palette.glassLaw : k.style === "curtain" || k.style === "owenTall" || k.style === "owenGrid" ? F.palette.glassOwen : k.style === "casement" || k.style === "kirkPair" || k.style === "kirkTop" || k.wall === "brick_wilson_windows" || k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" || k.wall === "brick_stevenson" || k.wall === "brick_stevenson_math" || k.wall === "brick_stevenson_chem" || k.wall === "concrete_stevenson_chem" || k.wall === "brick_stevenson_top" || k.wall === "concrete_stevenson_ground" || k.wall === "stone_stevenson_stair" || k.style === "lawTall" || k.style === "lawTower" || k.wall === "brick_divinity" || k.wall === "brick_divinity_aisle" || k.wall === "concrete_olin_ribbon" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
     g.addColorStop(0, css(gl, F.flat ? 0.9 : 1.1));
     g.addColorStop(1, css(gl, F.flat ? 0.9 : 0.75));
     ctx.fillStyle = g;

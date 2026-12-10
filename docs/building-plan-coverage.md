@@ -29,12 +29,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 120 |
+| landmark | 121 |
 | name | 204 |
 | type | 65 |
-| zone | 728 |
+| zone | 727 |
 
-Landmark recipes: 120. Buildings flagged needsPhoto: 252.
+Landmark recipes: 121. Buildings flagged needsPhoto: 252.
 
 ## Largest named footprint fallbacks
 

@@ -32,7 +32,7 @@ try {
     const g = (window as unknown as { game: { scene: { meshes: { name: string }[] } } }).game;
     return g.scene.meshes.some((m) => m.name.startsWith("treeL0")) && g.scene.meshes.some((m) => m.name.startsWith("paths_"));
   }, undefined, { timeout: 30_000 }).catch(() => console.warn("paths or trees did not load, shooting anyway"));
-  await page.getByRole("button", { name: "PLAY", exact: true }).click({ timeout: 240_000 });
+  await page.getByRole("button", { name: "SINGLEPLAYER", exact: true }).click({ timeout: 480_000 }); // the title menu renamed PLAY; it shows once the start area has streamed
 
   const args = process.argv.slice(2);
   const only = args.find((a) => !a.startsWith("--")); // optional name prefix, e.g. fit-kirkland

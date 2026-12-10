@@ -405,6 +405,86 @@ const LAW_SCHOOL: Massing = {
     { u: 202, w: 109.6, width: 3, axis: "w", flip: true, rise: 1.2, follow: [202, 104], light: true, brickCheeks: true, slopedCheeks: true, cheekTone: "stone", rails: true }],
 };
 
+// Outline in the winding the renderer uses for plain boxes (counterclockwise with u across and w up).
+const ccw = (pts: [number, number][]): [number, number][] =>
+  pts.reduce((a, [u, w], i) => { const [u2, w2] = pts[(i + 1) % pts.length]!; return a + u * w2 - u2 * w; }, 0) >= 0 ? pts : [...pts].reverse();
+const outlineVolume = (outline: [number, number][], eave: number, y0?: number): Volume => {
+  const us = outline.map(([u]) => u), ws = outline.map(([, w]) => w);
+  return { ...flat([Math.min(...us), Math.max(...us)], [Math.min(...ws), Math.max(...ws)], eave, y0), outline: ccw(outline) };
+};
+const circle = (u: number, w: number, r: number, n = 20): [number, number][] =>
+  Array.from({ length: n }, (_, i): [number, number] => [u + r * Math.cos((2 * Math.PI * i) / n), w + r * Math.sin((2 * Math.PI * i) / n)]);
+
+// Olin Hall (way/461630341), grid 6.4: u runs north, w runs east. Plan from the OSM footprint. Heights from the USGS class 6 lidar:
+// main roof 34 to 35 m on the west half and 32 to 33 m on the east, a sunken plant well at 29 m, a 7 m base strip along the east bays,
+// 7 to 9 m over the south base and annex. The lidar grid reads about 1.5 m east of the footprint here, so its edges are moved onto the
+// footprint. Round 2 (user-* photos): warm grey precast, five fin bays of four-pane ribbon windows over sloped sill ledges under a blank
+// top band, rounded ribs sweeping out to grade, and a panelled pylon tower at the north end with a dark glass slot. Fin spacing, ledge
+// levels, band depth, pylon rounding and slot sizes are photo estimates.
+const OLIN_W_FACE = -163.5; // west window wall; the ribs sweep out from it to the footprint toe at w -171.4
+const OLIN_E_FACE = -143.2; // recessed east bays; pylons and the base strip reach the footprint edge
+const OLIN_E_EDGE = -140.5;
+const OLIN_TOP = 34.3;
+const OLIN_TOP_E = 33.2;
+const OLIN_BAND = 29.3; // estimate: blank top band about 1.5 storeys deep (user-postcard-west-fins)
+const OLIN_FLOOR = OLIN_BAND / 8; // eight window rows under the band
+const OLIN_FINS = [-621.4, -614.4, -607.3, -600.3, -593.2, -586.2]; // six ribs, five bays (lidar rib tops, user-postcard-west-fins)
+// Rib profile as [distance out from the window wall, height]: 1 m deep down to 22 m, then a concave sweep to the toe
+// (lidar about 14 m at 1.5 m out and 5 m at 4.5 m out; curve shape from user-fins-and-pylons and ge-obl-h135).
+const OLIN_SWEEP: [number, number][] = [[7.9, 0.8], [5.5, 3.5], [3.6, 7], [2.3, 11], [1.4, 16], [1, 22]];
+const olinReach = (y: number): number => {
+  for (let i = 1; i < OLIN_SWEEP.length; i++) {
+    const [d0, h0] = OLIN_SWEEP[i - 1]!, [d1, h1] = OLIN_SWEEP[i]!;
+    if (y <= h1) return d0 + ((d1 - d0) * Math.max(0, y - h0)) / (h1 - h0);
+  }
+  return 1;
+};
+// Precast panels about 2 m by one storey (user-fins-from-above).
+const OLIN_CONCRETE: Partial<Volume> = { facade: "concrete_olin", bayWidth: 4, bands: [], roofColor: "membrane" };
+const olinFin = (u: number): Volume[] => [
+  { ...flat([u - 0.3, u + 0.3], [OLIN_W_FACE - 1, OLIN_W_FACE], OLIN_TOP + 0.4), ...OLIN_CONCRETE, chamfer: 0.2 },
+  ...OLIN_SWEEP.slice(0, -1).map(([d0, h0], i): Volume => {
+    const [d1, h1] = OLIN_SWEEP[i + 1]!;
+    return { ...flat([u - 0.3, u + 0.3], [OLIN_W_FACE - d0, OLIN_W_FACE - d1], h0), slopeW: h1 - h0, ...OLIN_CONCRETE, chamfer: 0.2 };
+  }),
+];
+// Sloped sill ledge under each window row: falls 0.35 m to its lip, with a darker underside (user-fins-and-pylons).
+const olinLedge = (u: Slab["u"], y: number): Ramp[] => {
+  const w: [number, number] = [OLIN_W_FACE - Math.max(1.1, olinReach(y)), OLIN_W_FACE];
+  return [
+    { u, w, y: [y - 0.35, y], axis: "w", tone: "olinConcrete", canopyThickness: 0.3 },
+    { u, w, y: [y - 0.66, y - 0.31], axis: "w", tone: "olinShade", canopyThickness: 0.04 },
+  ];
+};
+const OLIN_LEDGES = OLIN_FINS.slice(0, -1).flatMap((u0, i) => Array.from({ length: 7 }, (_, k) => olinLedge([u0 + 0.3, OLIN_FINS[i + 1]! - 0.3], OLIN_FLOOR * (k + 1))));
+// East pylons [u0, u1, top, outer face]: the two corners stand a little proud of the roof, every pylon cap falls 3 m to its face.
+const OLIN_PYLONS: [number, number, number, number][] = [[-622.3, -619.1, 35, -141], [-608.4, -605.1, 34.3, OLIN_E_EDGE], [-602.9, -599.6, 34.3, OLIN_E_EDGE], [-587.4, -584.4, 35, -140.3]];
+
+// Science and Engineering Building with The Wond'ry (way/461630342), grid 8: u runs north, w runs east. Plan from the OSM footprint and
+// the floor plan read (plans.md). Heights from the USGS class 6 lidar above the base at the south-west corner: main roof 43.8 m, the north
+// band 40.2 m, west fin towers 36 and 40 m with 35 m concrete fins, plant 44 to 48 m, the Wond'ry band 18.6 m, the drum 21 to 22 m, the
+// east wing 13.4 m, the west terrace 3 to 5 m and the south dock 5.8 m. Storey splits, window types and the north face curve are photo
+// estimates (sv-south-h000, ge-obl-h000, ge-obl-h180, sv-northwest-h130, sv-west-25th-h090, sv-north-garland-h200).
+const ESB_PODIUM = 10.5; // estimate: two precast storeys under the brick, grade about 2 m over the base on Highland
+const ESB_TOP = 43.8;
+const ESB_NORTH_TOP = 40.2;
+// Precast podium, brick storeys, then one cream panel storey under the roof.
+const esbStack = (u: Volume["u"], w: Volume["w"], top: number, brick: string, outline?: [number, number][]): Volume[] => {
+  const shape = (eave: number, y0?: number): Volume => (outline ? outlineVolume(outline, eave, y0) : flat(u, w, eave, y0));
+  return [
+    { ...shape(ESB_PODIUM), facade: "stone_esb_podium", floors: 2, bands: [] },
+    { ...shape(top - 4.2, ESB_PODIUM), facade: brick, floors: Math.round((top - 4.2 - ESB_PODIUM) / 4.7), bands: [] },
+    { ...shape(top, top - 4.2), facade: "concrete_esb_top", floors: 1, bands: [], roofColor: "membrane" },
+  ];
+};
+// North face of the main block: bows out toward Garland, furthest north in the middle-east (lidar 40 m edge, ge-top).
+const ESB_NORTH: [number, number][] = [[-611, -219.5], [-604.3, -219.5], [-602.9, -212], [-601.8, -204], [-601, -196], [-600.6, -188], [-600.4, -180], [-600.5, -170], [-611, -170]];
+// The Wond'ry: the curved glazed band and its west stair block, from the footprint arc, closed against the tower and the drum.
+const ESB_WONDRY: [number, number][] = [[-600.8, -174.5], [-585.2, -172], [-584.3, -173.8], [-583.6, -177.4], [-583.1, -181.3], [-582.8, -185.5], [-582.9, -190.5],
+  [-583.5, -196.1], [-584.6, -201.2], [-585.2, -203.4], [-587.3, -202.8], [-588.6, -207.8], [-592.9, -206.6], [-597.5, -206.6], [-597.2, -204.2], [-600.3, -203.8], [-601.4, -201.4], [-601, -193]];
+const ESB_DRUM = { u: -593.8, w: -168.4, r: 5.5 }; // lidar ring of 22 m around a 21 m centre, about 11 m across (plans.md: about 12 m)
+const esbPlant = (u: Volume["u"], w: Volume["w"], top: number, y0: number): Volume => ({ ...flat(u, w, top, y0), solidWall: "white", roofColor: "membrane" });
+
 export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = {
   "relation/7779786": LAW_SCHOOL,
 
@@ -1014,61 +1094,138 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
     ],
   },
 
-  "way/461630342": { // Science and Engineering Building
+  "way/461630342": { // Science and Engineering Building and The Wond'ry
     grid: 8,
+    baseH: 0,
+    bayWidth: 3,
     volumes: [
-      // Rounded and angled perimeter walls are represented by stepped bounds.
-      flat([-621.5, -610.5], [-232.1, -228.5], 4.4),
-      flat([-636.1, -627.1], [-226.5, -214.1], 43.8),
-      flat([-627.1, -615], [-227.1, -222], 36),
-      flat([-615, -603], [-228.5, -219.8], 40.2),
-      flat([-635.3, -603], [-214.1, -205.2], 43.8),
-      flat([-635.3, -603], [-205.2, -193], 43.8),
-      flat([-634.7, -602.1], [-193, -163.5], 43.8),
-      flat([-627.1, -615], [-222, -214.1], 43.8),
-      flat([-615, -604], [-219.8, -214.1], 43.8),
-      flat([-637.1, -627.1], [-214.1, -195.8], 43.8),
-      flat([-636, -635.3], [-195.8, -193], 43.8),
-      flat([-640.5, -637.1], [-213.5, -195.8], 5.8),
-      flat([-629.9, -627.4], [-164, -162.5], 43.8),
-      flat([-627.4, -602.1], [-163.5, -162.5], 43.8),
-      flat([-633.6, -626.8], [-211.4, -184], 46.6, 43.8),
-      flat([-623.2, -616], [-219.3, -215.5], 46.7, 43.8),
-      flat([-622.3, -616.6], [-193.7, -177.7], 45.5, 43.8),
-      flat([-611.2, -605.6], [-214, -174.5], 45.7, 43.8),
-
-      flat([-603, -600.5], [-205.2, -201.5], 40.1),
-      flat([-603, -601.4], [-201.5, -193], 40.1),
-      flat([-602.1, -600.7], [-193, -171.2], 40.1),
-      flat([-601.4, -598], [-201.5, -193], 18.4),
-      flat([-600.7, -598], [-193, -175.5], 18.4),
-      flat([-598, -588.8], [-206.5, -175.5], 18.4),
-      flat([-588.8, -585.5], [-202.5, -173], 18.9),
-      flat([-585.5, -583.25], [-196, -178], 18.9),
-      flat([-599.9, -592.4], [-175.5, -162.8], 21.5),
-      flat([-592.4, -589.4], [-173.1, -165.3], 21.5),
-      flat([-599.9, -592.4], [-162.8, -154.9], 13.4),
-      flat([-626.6, -599.9], [-162.5, -154.5], 13.4),
+      // South and middle block: precast podium, red brick with white-framed windows, cream top storey (sv-south-h000, ge-obl-h000).
+      ...esbStack([-636.1, -625.5], [-226.3, -214.1], ESB_TOP, "brick_esb"),
+      ...esbStack([-625.5, -611], [-221, -214.1], ESB_TOP, "brick_esb"),
+      ...esbStack([-637.1, -611], [-214.1, -195.8], ESB_TOP, "brick_esb"),
+      ...esbStack([-635, -611], [-195.8, -162.5], ESB_TOP, "brick_esb"),
+      // North band one storey lower, bowed toward Garland, tall narrow windows (ge-wondry-pavilion-low-h240, lidar 40 m).
+      ...esbStack([-611, -600.4], [-219.5, -170], ESB_NORTH_TOP, "brick_esb_north", ESB_NORTH),
+      // North-east corner: curved curtain wall from the podium to the roof (ge-wondry-pavilion-low-h180).
+      { ...outlineVolume([[-611, -170], [-600.5, -170], [-601.2, -165], [-602.6, -162.5], [-611, -162.5]], ESB_NORTH_TOP, ESB_PODIUM), facade: "glass_esb", floors: 7, bands: [], roofColor: "membrane" },
+      { ...flat([-611, -602.6], [-170, -162.5], ESB_PODIUM), facade: "stone_esb_podium", floors: 2, bands: [] },
+      // West face on 25th Ave: a glass fin tower to 36 m, then the north-west glass block on concrete pilotis to 40 m with its corner
+      // rounded (sv-west-25th-h090, sv-northwest-h130, ge-obl-h090).
+      { ...flat([-625.5, -613.5], [-226.8, -221], 36), facade: "glass_esb", floors: 8, bands: [], roofColor: "membrane" },
+      { ...outlineVolume([[-613.5, -226.5], [-605.6, -226.5], [-604.3, -224], [-604.3, -219.5], [-613.5, -219.5]], 40.4, 8), facade: "glass_esb", floors: 7, bands: [], roofColor: "membrane" },
+      { ...flat([-613.5, -604.8], [-223.5, -219.5], 8), facade: "stone_esb_podium", floors: 2, bands: [] }, // recessed ground storey behind the pilotis
+      // East wing toward Olin, pale precast, with the arched entry on its north end (sv-north-garland-h200, lidar 13.4 m).
+      { ...flat([-626.7, -592.2], [-162.5, -154], 13.4), facade: "stone_esb_podium", floors: 3, bands: [], roofColor: "membrane" },
+      // Concrete block joining the drum to the tower (lidar 22 m).
+      { ...flat([-601, -596.5], [-174.5, -162.5], 21.8), solidWall: "towerConcrete", roofColor: "membrane" },
+      // The Wond'ry: concrete plinth, two glazed storeys on a pale mullion grid, a concrete fascia and a dark roof (ge-wondry-pavilion-low-h180).
+      { ...outlineVolume(ESB_WONDRY, 6.6), facade: "stone_esb_podium", floors: 1, bands: [] },
+      { ...outlineVolume(ESB_WONDRY, 15.8, 6.6), facade: "glass_esb_pavilion", floors: 2, bands: [] },
+      { ...outlineVolume(ESB_WONDRY, 18.6, 15.8), solidWall: "towerConcrete", roofColor: "slate" },
+      // Round stair drum at the east end of the band: glazed shaft, concrete top band, shallow cap (dome below).
+      { ...outlineVolume(circle(ESB_DRUM.u, ESB_DRUM.w, ESB_DRUM.r), 16.8), facade: "glass_esb", floors: 3, bands: [] },
+      { ...outlineVolume(circle(ESB_DRUM.u, ESB_DRUM.w, ESB_DRUM.r), 20.6, 16.8), solidWall: "towerConcrete", roofColor: "membrane" },
+      // West terrace behind the 25th Ave retaining wall (lidar 4 to 5 m north, 2 to 3 m south).
+      { ...flat([-627, -604.5], [-234.5, -226.3], 4.2), solidWall: "stone", roofColor: "membrane" },
+      { ...flat([-640, -627], [-233, -226.3], 2.8), solidWall: "stone", roofColor: "membrane" },
+      // South loading dock with two roller doors (sv-south-h000, lidar 5.8 m).
+      { ...flat([-641.1, -636.1], [-214, -195.6], 5.8), facade: "stone_esb_podium", floors: 1, bands: [], roofColor: "membrane" },
+      // Rooftop plant (lidar 44 to 48 m; ge-top, ge-roof-close-h090).
+      esbPlant([-633.6, -626.8], [-211.4, -184], 46.8, ESB_TOP),
+      esbPlant([-623.2, -616], [-219.3, -215.5], 46.7, ESB_TOP),
+      esbPlant([-622.3, -616.6], [-193.7, -177.7], 46, ESB_TOP),
+      esbPlant([-629.5, -624.5], [-182.5, -177.5], 48, ESB_TOP),
+      esbPlant([-610.6, -603.5], [-223, -211], 46, ESB_NORTH_TOP),
+      esbPlant([-610.6, -604], [-208, -197], 46, ESB_NORTH_TOP),
+      esbPlant([-610.6, -605], [-196, -178], 44.2, ESB_NORTH_TOP),
+    ],
+    dome: { u: ESB_DRUM.u, w: ESB_DRUM.w, base: 20.6, radius: 5.3, drum: 0.4, rise: 0.8 },
+    slabs: [
+      // Concrete fins on the west towers: full height on the 36 m tower, from the pilotis up on the north-west block (lidar 35 m fins).
+      ...[-625.8, -619.5, -613.4].map((u): Slab => ({ u: [u - 0.35, u + 0.35], w: [-228.4, -226.8], y0: 4.2, h: 32.3, tone: "towerConcrete" })),
+      ...[-609.3, -605.2].map((u): Slab => ({ u: [u - 0.35, u + 0.35], w: [-228.8, -226.5], y0: 8, h: 27, tone: "towerConcrete" })),
+      ...[-612.8, -609.3, -605.2].map((u): Slab => ({ u: [u - 0.45, u + 0.45], w: [-226.4, -225.5], y0: 0, h: 8, tone: "towerConcrete", foundation: true })), // pilotis
+      // Roller doors in the dock face.
+      ...[[-211, -206.5], [-205.5, -201]].map((w): Slab => ({ u: [-641.25, -641.1], w: w as [number, number], y0: 2, h: 4.2, tone: "cobble2" })),
+      // Wond'ry roof: four skylight frames along the curve.
+      ...([[-588.5, -199.5, 18], [-587.4, -193.5, 8], [-587, -187.5, 0], [-587.4, -181.5, -8]] as const).map(([u, w, turn]): Slab => ({ u: [u - 2, u + 2], w: [w - 2.4, w + 2.4], y0: 18.6, h: 0.5, turn, tone: "towerGlass" })),
+      // Roof: cooling fans on the north-west plant, silver duct runs and exhaust stacks (ge-top, ge-roof-close-h090).
+      ...[-609, -606].flatMap((u) => [-206.3, -203, -199.7].map((w): Slab => ({ u: [u - 1.2, u + 1.2], w: [w - 1.2, w + 1.2], y0: 46, h: 0.5, tone: "iron" }))),
+      { u: [-619.2, -618], w: [-213, -180], y0: ESB_TOP, h: 1.4, tone: "towerGlassPale" },
+      { u: [-627.5, -619.2], w: [-190.8, -189.6], y0: ESB_TOP, h: 1.4, tone: "towerGlassPale" },
+      { u: [-614.5, -613.3], w: [-210, -176], y0: ESB_TOP, h: 1.2, tone: "towerGlassPale" },
+      ...([[-614, -200], [-614, -195.5], [-620.5, -205.5], [-628, -175]] as const).map(([u, w]): Slab => ({ u: [u - 0.5, u + 0.5], w: [w - 0.5, w + 0.5], y0: ESB_TOP, h: 3.6, tone: "white" })),
+    ],
+    hoods: [
+      // Big concrete arch over the glazed east entry (sv-north-garland-h200; size estimated).
+      { u: -592.2, w: -158.3, y: 3.4, width: 6.6, height: 7.4, rise: 3.3, frame: 0.6, panel: "towerGlass", frameTone: "towerConcrete" },
+    ],
+    doors: [
+      { name: "wondry", u: -582.8, w: -186, y: 2.65, width: 3.2, height: 3, glazed: true, storefront: true },
+      { name: "east-arch", u: -592.2, w: -158.3, y: 3.4, width: 3.4, height: 3.3, arch: 1, glazed: true },
+      { name: "south", u: -636.1, w: -218.5, flip: true, y: 0.7, width: 1.2, height: 2.4 },
+    ],
+    // Ramp up the face of the 25th Ave retaining wall and a short flight onto the terrace near the north corner (sv-west-25th-h090).
+    ramps: [{ u: [-640, -615], w: [-236.3, -234.6], y: [0.3, 4.2], axis: "u", rails: true, tone: "paving" }],
+    stairs: [{ u: -606, w: -234.5, axis: "w", flip: true, width: 3, y0: 1.1, rise: 3.1, light: true, rails: true }],
+    pavements: [
+      { points: [[-626.5, -234.2], [-604.8, -234.2], [-604.8, -226.6], [-626.5, -226.6]], y: 4.22, tone: "mulch" }, // planted terrace top
+      { points: [[-585.5, -208], [-578.5, -208], [-577.5, -186], [-578.5, -168], [-587.5, -160], [-590.6, -171.5]], tone: "paving" }, // apron off Garland
     ],
   },
 
   "way/461630341": { // Olin Hall
     grid: 6.4,
+    baseH: 0,
+    bayWidth: 3,
     volumes: [
-      // The low south edge is distinct from the surveyed 34 m main roof.
-      flat([-621.2, -584.4], [-171.4, -164.5], 5.5),
-      flat([-621.2, -584.4], [-171.4, -169.7], 9.8, 5.5),
-      flat([-621.2, -584.4], [-165.6, -163.7], 14.2),
-      flat([-621.8, -584.4], [-163.7, -151.8], 34.1),
-      flat([-627.3, -621.8], [-161.2, -147.8], 33.5),
-      flat([-621.8, -584.4], [-151.8, -141.1], 32.2),
-      flat([-626.7, -625.45], [-147.8, -141.1], 7.8),
-      flat([-625.45, -621.8], [-147.8, -141.1], 32.4),
-      flat([-627.2, -622.5], [-141.1, -132.5], 7.6),
-      flat([-622.5, -619.1], [-141.1, -141], 32.2),
-      flat([-619.1, -587.2], [-141.1, -140.5], 7.2),
-      flat([-586.6, -584.4], [-141.1, -140.3], 32.2),
-      flat([-584.4, -578.6], [-161.5, -147.5], 34.3),
+      // West window wall: four-pane ribbon windows with dark frames between the ribs, under a blank top band.
+      { ...flat([-621.8, -584.4], [OLIN_W_FACE, OLIN_W_FACE + 0.8], OLIN_BAND), facade: "concrete_olin_ribbon", floors: 8, bayWidth: 2.6, bands: [] },
+      { ...flat([-621.8, -584.4], [OLIN_W_FACE - 0.6, OLIN_W_FACE + 0.8], OLIN_TOP, OLIN_BAND), ...OLIN_CONCRETE },
+      // Core, split round the sunken plant well (lidar 29 m, about 9 by 10 m); the west half stands about a metre higher.
+      { ...flat([-621.8, -609], [OLIN_W_FACE + 0.8, -154], OLIN_TOP), ...OLIN_CONCRETE },
+      { ...flat([-621.8, -609], [-154, OLIN_E_FACE], OLIN_TOP_E), ...OLIN_CONCRETE },
+      { ...flat([-609, -600], [OLIN_W_FACE + 0.8, -153.5], OLIN_TOP), ...OLIN_CONCRETE },
+      { ...flat([-609, -600], [-153.5, OLIN_E_FACE], 28.8), ...OLIN_CONCRETE },
+      { ...flat([-600, -584.4], [OLIN_W_FACE + 0.8, -154], OLIN_TOP), ...OLIN_CONCRETE },
+      { ...flat([-600, -584.4], [-154, OLIN_E_FACE], OLIN_TOP_E), ...OLIN_CONCRETE },
+      // North pylon tower: a big rounded panelled block, a dark glass slot, then a narrower block set back (user-fins-and-pylons).
+      { ...flat([-584.4, -578.6], [-161.5, -152.6], 34.6), ...OLIN_CONCRETE, chamfer: 0.9 },
+      { ...flat([-584.4, -579.8], [-152.6, -151.3], 33.6), ...OLIN_CONCRETE },
+      { ...flat([-584.4, -579.3], [-151.3, -147.5], 33.6), ...OLIN_CONCRETE, chamfer: 0.7 },
+      // South stair block.
+      { ...flat([-627.3, -621.8], [-161.2, -147.8], 34.2), ...OLIN_CONCRETE, chamfer: 0.7 },
+      // East pylons with rounded corners.
+      ...OLIN_PYLONS.map(([u0, u1, top, edge]): Volume => ({ ...flat([u0, u1], [OLIN_E_FACE, edge], top), slopeW: -3, ...OLIN_CONCRETE, chamfer: 0.5 })),
+      // Base strip between the pylons (lidar 7 m).
+      { ...flat([-619.1, -608.4], [OLIN_E_FACE, OLIN_E_EDGE], 6.8), ...OLIN_CONCRETE },
+      { ...flat([-599.6, -587.4], [OLIN_E_FACE, OLIN_E_EDGE], 6.8), ...OLIN_CONCRETE },
+      // Low south base with the doors, and the south-east annex (lidar 7 to 9 m; sv-south-h000), blank concrete.
+      { ...flat([-626.7, -621.8], [-147.8, -141], 8.2), ...OLIN_CONCRETE },
+      { ...flat([-627.2, -622.5], [-141, -132.5], 8.6), ...OLIN_CONCRETE },
+      // Rounded ribs sweeping out to grade.
+      ...OLIN_FINS.flatMap(olinFin),
+    ],
+    ramps: OLIN_LEDGES.flat(),
+    slabs: [
+      // Dark glass slots: north tower, staggered groups on the south block, narrow pale strips beside the east pylons and down the
+      // middle pair (user-fins-and-pylons, ge-low-nw, sv-east-h270).
+      { u: [-579.95, -579.75], w: [-152.6, -151.3], y0: 5, h: 27, tone: "olinGlass" },
+      ...([[-156.6, 13], [-155.8, 19], [-156.6, 25]] as const).map(([w, y0]): Slab => ({ u: [-627.45, -627.3], w: [w, w + 1.4], y0, h: 5.4, tone: "olinGlass" })),
+      ...[[-619.1, -618.6], [-608.9, -608.4], [-599.6, -599.1], [-587.9, -587.4]].map((u): Slab => ({ u: u as [number, number], w: [OLIN_E_FACE, OLIN_E_FACE + 0.12], y0: 7.2, h: 24.5, tone: "towerGlass" })),
+      { u: [-604.6, -603.4], w: [OLIN_E_FACE, OLIN_E_FACE + 0.12], y0: 7.2, h: 20.5, tone: "towerGlass" },
+      // Roof well plant: a casing with three fans, and small boxes round the well edge (ge-top, esb ge-obl-h270).
+      { u: [-607.8, -601.2], w: [-152.5, -145], y0: 28.8, h: 2.4, tone: "olinConcrete" },
+      ...[-606.3, -604.5, -602.7].map((u): Slab => ({ u: [u - 0.6, u + 0.6], w: [-149.6, -148.4], y0: 31.2, h: 0.3, tone: "iron" })),
+      { u: [-612.5, -610], w: [-152, -149], y0: OLIN_TOP_E, h: 1.5, tone: "olinConcrete" },
+      { u: [-598.5, -596], w: [-150, -147], y0: OLIN_TOP_E, h: 1.5, tone: "olinConcrete" },
+      { u: [-605.5, -602.5], w: [-157.5, -155], y0: OLIN_TOP, h: 1.5, tone: "olinConcrete" },
+      // Low planter wall along the east base, about 40 m (ge-obl-h270, ge-obl-h315, sv-east-h270).
+      { u: [-622, -582], w: [OLIN_E_EDGE, OLIN_E_EDGE + 1.2], h: 1, tone: "olinConcrete", cap: true },
+    ],
+    doors: [
+      { name: "south", u: -627.3, w: -155.9, flip: true, y: 1.6, width: 1.8, height: 2.6, glazed: true, storefront: true },
+      { name: "south-base", u: -626.7, w: -144.5, flip: true, y: 0.8, width: 3.2, height: 2.9, glazed: true, storefront: true },
     ],
   },
 
