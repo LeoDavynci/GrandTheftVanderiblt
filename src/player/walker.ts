@@ -211,9 +211,9 @@ export class Walker implements System {
   update(dt: number): void {
     // With double jump on, an air Space is a jump. The exception is the second tap of a double tap that began with a ground jump (airborne under the tap window, no air jump used), which toggles flight.
     this.airT = this.grounded ? 0 : this.airT + dt;
-    const flightTap = this.airT * 1000 < F.doubleTapMs && this.jumpsLeft === FM.doubleJump.count;
+    const flightTap = CONFIG.features.flight && this.airT * 1000 < F.doubleTapMs && this.jumpsLeft === FM.doubleJump.count;
     const airJump = !this.flying && !this.grounded && !this.indoors && this.toy("doubleJump") && !flightTap;
-    const toggleFlight = this.input.doubleSpace(F.doubleTapMs) && !airJump && !this.noFly;
+    const toggleFlight = this.input.doubleSpace(F.doubleTapMs) && !airJump && !this.noFly && CONFIG.features.flight;
     if (!this.enabled) { this.webBuffer = 0; this.stopSwing(); return; }
     if (toggleFlight && !this.indoors && !this.ride && !this.squirrel) {
       this.input.pressed("Space");
