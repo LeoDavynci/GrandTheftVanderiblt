@@ -234,6 +234,65 @@ function divinityEarthViews(): View[] {
   });
 }
 
+// Matches for Google Earth obliques: camera on the opposite bearing from the centre at the oblique's look-down, range halved like the
+// Divinity matches (the frames were taken 170 to 200 m out at tilt 65, so 25 degrees down).
+function earthViews(prefix: string, grid: number, u: number, w: number, headings: readonly number[], range: number, downDeg = 25): View[] {
+  const [cx, cz] = gridPoint(grid, u, w);
+  return headings.map((heading): View => {
+    const b = ((heading + 180) * Math.PI) / 180, down = (downDeg * Math.PI) / 180, out = range * Math.cos(down);
+    return { name: `${prefix}-earth-h${String(heading).padStart(3, "0")}`, pos: [cx + Math.sin(b) * out, range * Math.sin(down), cz + Math.cos(b) * out], target: [cx, 8, cz], hour: 11 };
+  });
+}
+
+// Olin Hall (shared/campusFitsAcademic.ts), grid 6.4, centre about (u -603, w -152). The Science and Engineering Building stands
+// against the west face, so the west camera looks along the fins from Garland Ave and the south-west one from Highland.
+function olinViews(): View[] {
+  const grid = 6.4, cu = -603, cw = -152;
+  const at = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(grid, u, w); return [x, y, z]; };
+  const centre = at(cu, cw, 15);
+  const ring: [string, number, number][] = [["south", -662, -152], ["south-east", -648, -108], ["east", -603, -104], ["north-east", -558, -110],
+    ["north", -545, -152], ["north-west", -560, -186], ["west", -576, -178], ["south-west", -652, -186]];
+  return [
+    ...ring.map(([angle, u, w]): View => ({ name: `fit-olin-hall-${angle}`, pos: at(u, w, 2.5), target: angle === "west" ? at(-606, -166, 14) : centre })),
+    { name: "fit-olin-hall-bird-south-west", pos: at(cu - 60, cw - 60, 70), target: at(cu, cw, 10) },
+    { name: "fit-olin-hall-bird-overhead", pos: ((p) => [p[0], 150, p[2] - 1.5] as [number, number, number])(at(cu, cw, 0)), target: at(cu, cw, 0) },
+    // Close-ups of the custom facades and the south doors.
+    { name: "fit-olin-hall-fins", pos: at(-636, -168, 3), target: at(-606, -164, 14), hour: 15 },
+    { name: "fit-olin-hall-pylons", pos: at(-610, -122, 4), target: at(-604, -142, 16), hour: 9 },
+    { name: "fit-olin-hall-door-south", pos: at(-634.5, -150, 1.8), target: at(-627, -151, 2.5), hour: 12 },
+    // Matches user-fins-and-pylons: low from Garland to the north-west, the pylon tower left and the fin face receding right.
+    { name: "fit-olin-hall-user-three-quarter", pos: at(-560, -192, 2), target: at(-600, -163, 17), hour: 11 },
+    ...earthViews("fit-olin-hall", grid, cu, cw, [0, 45, 135, 180, 225, 270, 315], 100),
+    // h090 looks east from over the Science and Engineering Building, so its camera stands far enough out to clear that roof.
+    ...earthViews("fit-olin-hall", grid, cu, cw, [90], 175),
+    // ge-low-nw: tilt 75, 80 m out, heading 340.
+    ...earthViews("fit-olin-hall-low", grid, cu, cw, [340], 40, 15),
+  ];
+}
+
+// Science and Engineering Building and The Wond'ry, grid 8, centre about (u -613, w -195). Olin closes the east side, so the east
+// camera stands on Garland by the drum and looks back at the arched entry.
+function esbViews(): View[] {
+  const grid = 8, cu = -613, cw = -195;
+  const at = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(grid, u, w); return [x, y, z]; };
+  const centre = at(cu, cw, 15);
+  const ring: [string, number, number][] = [["south", -652, -195], ["south-east", -650, -150], ["east", -574, -142], ["north-east", -565, -168],
+    ["north", -560, -195], ["north-west", -572, -246], ["west", -613, -252], ["south-west", -656, -246]];
+  return [
+    ...ring.map(([angle, u, w]): View => ({ name: `fit-esb-wondry-${angle}`, pos: at(u, w, 2.5), target: angle === "east" ? at(-592, -164, 8) : centre })),
+    { name: "fit-esb-wondry-bird-south-west", pos: at(cu - 75, cw - 75, 85), target: at(cu, cw, 10) },
+    { name: "fit-esb-wondry-bird-overhead", pos: ((p) => [p[0], 180, p[2] - 1.5] as [number, number, number])(at(cu, cw, 0)), target: at(cu, cw, 0) },
+    // Close-ups of the custom facades and doors.
+    { name: "fit-esb-wondry-door-wondry", pos: at(-575.8, -186, 1.8), target: at(-582.8, -186, 3), hour: 12 },
+    { name: "fit-esb-wondry-door-east-arch", pos: at(-585.2, -158.3, 1.8), target: at(-592.2, -158.3, 4), hour: 12 },
+    { name: "fit-esb-wondry-west-fins", pos: at(-600, -245, 3), target: at(-615, -226, 14), hour: 15 },
+    { name: "fit-esb-wondry-south-podium", pos: at(-652, -205, 1.8), target: at(-637, -207, 6), hour: 12 },
+    ...earthViews("fit-esb-wondry", grid, cu, cw, [0, 90, 135, 180, 270], 85),
+    // ge-wondry-pavilion-low-h180: tilt 72, close on the band from the north.
+    ...earthViews("fit-esb-wondry-pavilion", grid, -590, -186, [180], 40, 18),
+  ];
+}
+
 // Featheringill / Jacobs Hall: center at grid (u -368, w 8) in grid 5.9, local about (-30, -367). 8 eye-level headings
 // (camera bearing from the center, looking back) plus 2 birds-eye. Reaches keep each sight line clear of neighbours
 // (Vaughn Home and Bryan Building crowd the north court, so n and nw stand inside it).
@@ -332,6 +391,8 @@ export const VIEWS: View[] = [
   ...buttrickViews(),
   ...garlandViews(),
   ...divinityViews(),
+  ...olinViews(),
+  ...esbViews(),
   peabodyView("wyatt-mall", 6.4, [-786, 442, 3.5], [-845, 442, 12]),
   peabodyView("wyatt-portico", 6.4, [-819, 421, 2.6], [-843, 442, 8.5]),
   peabodyView("wyatt-annex", 6.4, [-895, 392, 3], [-881, 414, 5]),
