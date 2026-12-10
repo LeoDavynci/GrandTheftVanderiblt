@@ -1,6 +1,7 @@
 import { Color3, Matrix, Mesh, MeshBuilder, Quaternion, type Scene, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
+import { sharedTotalHours } from "../net/clock";
 import { hash01, scheduleKind, stepSnowCover, stepWeights, stepWet, targetWeights, type WeatherKind, weatherEffects, type Weights } from "../world/weatherMath";
 import { GROUND_SNOW, LEAF_SNOW, ROOF_SNOW, SnowPlugin, type SnowLook, type SnowState } from "../world/snowPlugin";
 import type { Lighting } from "./lighting";
@@ -70,10 +71,13 @@ export class Weather implements System {
   get forcedKind(): WeatherKind | null { return this.forced; }
   setWeather(k: WeatherKind | null): void { this.forced = k; }
 
+  /** In a multiplayer room the weather follows the shared wall clock with the fixed seed, the same for everyone; a forced weather is ignored. */
+  synced = false;
+
   update(dt: number): void {
     this.t += dt;
     this.hours += (dt * 24) / (CONFIG.time.dayLengthMinutes * 60);
-    this.kind = this.forced ?? scheduleKind(this.hours, this.seed);
+    this.kind = this.synced ? scheduleKind(sharedTotalHours(Date.now(), CONFIG.net.dayMinutes), W.seed) : this.forced ?? scheduleKind(this.hours, this.seed);
     this.w = stepWeights(this.w, targetWeights(this.kind), dt);
     const fx = weatherEffects(this.w);
     this.wet = stepWet(this.wet, fx.rain, dt);

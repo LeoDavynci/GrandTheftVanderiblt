@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { sharedHour } from "../../src/net/clock";
+import { sharedHour, sharedTotalHours } from "../../src/net/clock";
 import { decodePose, encodePose, parseHitOut, parseServerMsg } from "../../src/net/protocol";
 
 describe("shared clock", () => {
+  it("gives the weather schedule the same total hours to everyone", () => {
+    const t = 1_800_000_000_000;
+    expect(sharedTotalHours(t, 96)).toBe(sharedTotalHours(t, 96));
+    expect(sharedTotalHours(t + 96 * 60000, 96) - sharedTotalHours(t, 96)).toBeCloseTo(24);
+  });
   it("gives the same hour to everyone at the same instant, in range", () => {
     const t = 1_800_000_000_000;
     expect(sharedHour(t, 24, 10.5)).toBe(sharedHour(t, 24, 10.5));
