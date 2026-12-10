@@ -89,6 +89,9 @@ export class RemotePlayer {
     this.ride = { code, root, wheels };
   }
 
+  /** Inside the shared helicopter: not drawn, no name tag. */
+  hidden = false;
+
   /** Where this player is drawn right now, and whether they are down (nothing to hit then). Null before their first update. */
   shown: { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode; down: boolean } | null = null;
   /** Set while this player rides along with a driver: the driver's pose, which this player then sits on. */
@@ -102,7 +105,7 @@ export class RemotePlayer {
     this.time += dt;
     this.shown = { x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, ride: s.ride, down: s.down };
     const onRide = s.ride !== 0, kind = s.ride === 0 || s.ride === 3 ? null : RIDES[s.ride];
-    this.setRide(s.squirrel || a ? 0 : s.ride); // the driver's screen-mate draws the ride; a passenger only sits on it
+    this.setRide(s.squirrel || a || this.hidden ? 0 : s.ride); // the driver's screen-mate draws the ride; a passenger only sits on it
     if (onRide) this.crank = (this.crank + (s.speed * dt) / CONFIG.rideModel.bike.metersPerCrank * TAU) % TAU;
     else this.phase = advancePhase(this.phase, s.speed, dt, strideLen(s.speed));
     const state: AvatarState = {
@@ -126,7 +129,7 @@ export class RemotePlayer {
     this.avatar.setGlider(s.glide);
     this.avatar.setRiding(onRide);
     this.avatar.place(s.x, s.y, s.z, s.yaw);
-    this.avatar.setVisible(!s.squirrel && s.ride !== 3); // a driver is hidden inside the car
+    this.avatar.setVisible(!s.squirrel && s.ride !== 3 && !this.hidden); // a driver is hidden inside the car
     this.drawRope(web, rm);
     if (this.ride) {
       this.ride.root.position.set(s.x, s.y, s.z);
@@ -137,7 +140,7 @@ export class RemotePlayer {
     const cam = this.scene.activeCamera, d = cam ? Vector3.Distance(cam.globalPosition, this.tag.position) : 0;
     const fade = Math.min(1, Math.max(0, (N.tagFadeEnd - d) / (N.tagFadeEnd - N.tagFadeStart))); // full up close, gone by tagFadeEnd
     if (this.tag.material) this.tag.material.alpha = fade;
-    this.tag.setEnabled(!s.squirrel && fade > 0);
+    this.tag.setEnabled(!s.squirrel && fade > 0 && !this.hidden);
   }
 
   /** The web line from their hand to the anchor, shooting out the way it does for the player. */

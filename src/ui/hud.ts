@@ -26,6 +26,8 @@ export class Hud implements System {
   private readonly toast = el("div", "u-panel u-abs u-toast out");
   private readonly fps = el("div", "u-fps");
   private readonly prompt = el("div", "u-prompt out");
+  private readonly br = el("div", "u-br"); // bottom right column: a tip on top, the key hints below
+  private readonly tip = el("div", "u-keyrow u-tip");
   private readonly keys = el("div", "u-keys");
   private readonly scope = el("div", "u-scope"); // binocular vignette, faded in by the hold-C zoom
   private toastLeft = 0;
@@ -73,7 +75,9 @@ export class Hud implements System {
     hints(KEY_HINTS);
     events.on("modeChanged", ({ mode }) => hints(mode === "squirrel" ? SQUIRREL_HINTS : KEY_HINTS));
     this.keys.hidden = opts.settings.showHints === false;
-    this.root.appendChild(this.keys);
+    this.tip.hidden = true;
+    this.br.append(this.tip, this.keys);
+    this.root.appendChild(this.br);
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", this.root);
 
     const ringBox = el("div", "u-abs", "", this.root);
@@ -93,6 +97,7 @@ export class Hud implements System {
       events.on("toast", ({ title, body }) => this.showToast(title, body, "")),
       events.on("modeStatus", ({ text }) => { this.status.textContent = text; this.status.hidden = text === ""; }),
       events.on("doorPrompt", ({ text, info: only }) => { door = text; info = only === true; showPrompt(); }),
+      events.on("aboardTip", ({ text }) => { this.tip.replaceChildren(); this.tip.hidden = !text; if (text) { el("kbd", "", "E", this.tip); el("span", "", text, this.tip); } }),
       events.on("ridePrompt", ({ text }) => { ride = text; showPrompt(); }),
       events.on("elevatorMenu", ({ floors }) => {
         if (floors.length) {
