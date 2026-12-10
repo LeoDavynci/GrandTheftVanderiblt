@@ -172,7 +172,9 @@ body.is-title .u-hud { display: none; }
 body.is-drone .u-hud { display: none; }
 
 /* Key reminders, bottom left. */
-.u-keys { position: absolute; right: 18px; bottom: 34px; display: grid; gap: 6px; font-size: 12px; letter-spacing: .08em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
+.u-br { position: absolute; right: 18px; bottom: 34px; display: grid; gap: 10px; justify-items: start; }
+.u-tip { font-size: 13px; color: var(--fg); letter-spacing: .08em; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); } .u-tip[hidden] { display: none; }
+.u-keys { display: grid; gap: 6px; font-size: 12px; letter-spacing: .08em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
 .u-keyrow { display: flex; align-items: center; gap: 10px; }
 .u-keyrow kbd { font: inherit; font-weight: 600; min-width: 46px; padding: 3px 8px; text-align: center; color: var(--fg); background: var(--panel); border: 1px solid var(--border-soft); border-radius: 8px; backdrop-filter: blur(8px); text-shadow: none; }
 

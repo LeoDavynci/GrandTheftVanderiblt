@@ -14,6 +14,7 @@ export interface GameEvents {
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it
   doorPrompt: { text: string; info?: boolean }; // info: nothing to press
   ridePrompt: { text: string }; // what E does to a nearby ride or car, empty hides it
+  aboardTip: { text: string }; // a corner tip such as "Jump out" while aboard the helicopter, "" hides it
   elevatorMenu: { floors: string[] }; // empty closes it
   fade: { on: boolean };
   indoorsChanged: { indoors: boolean };

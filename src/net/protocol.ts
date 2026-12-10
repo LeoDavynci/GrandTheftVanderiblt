@@ -1,3 +1,4 @@
+import type { HeliPose, HeliState } from "./heli";
 // Wire format shared by the game and the multiplayer server. No engine imports. Units are meters and seconds.
 // Poses are binary and sent about 10 times a second; everything else is a small JSON message.
 
@@ -82,7 +83,9 @@ export interface Hit { t: "hit"; from: number; yaw: number; move: number }
 export interface Seat { t: "seat"; id: number; on: number }
 /** A chat line. Client to server it is just the text; the server adds who said it. Nothing is stored: the room only relays it. */
 export interface Say { t: "say"; id: number; name: string; text: string }
-export type ServerMsg = Hello | Join | Leave | Hit | Seat | Say;
+/** The shared helicopter after any change (and to everyone who joins). `take` is the rider who now flies after the pilot left, 0 otherwise; `state.at` then carries the pose to continue from. */
+export interface Heli { t: "heli"; state: HeliState; take: number }
+export type ServerMsg = Hello | Join | Leave | Hit | Seat | Say | Heli;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -99,6 +102,26 @@ export function parseHitOut(text: string): HitOut | null {
     const m = JSON.parse(text) as Partial<HitOut>;
     return m && m.t === "hit" && Number.isInteger(m.to) && Number.isFinite(m.yaw) && Number.isInteger(m.move) && m.move! >= 0 && m.move! < HIT_MOVES ? { t: "hit", to: m.to!, yaw: m.yaw!, move: m.move! } : null;
   } catch { return null; }
+}
+
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+export function cleanHeliPose(raw: unknown): HeliPose | null {
+  const m = raw as Partial<HeliPose> | null;
+  return m && [m.x, m.y, m.z, m.yaw, m.vx, m.vy, m.vz].every(finite) ? { x: m.x!, y: m.y!, z: m.z!, yaw: m.yaw!, vx: m.vx!, vy: m.vy!, vz: m.vz! } : null;
+}
+/** Client to server: climb into the helicopter. */
+export const parseHeliBoard = (text: string): boolean => { try { return (JSON.parse(text) as { t?: unknown }).t === "hboard"; } catch { return false; } };
+/** Client to server: get out, with whether it is on the ground and where it is (a pilot's pose, which a rider taking over continues from). */
+export function parseHeliLeave(text: string): { grounded: boolean; at: HeliPose | null } | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; grounded?: unknown; at?: unknown };
+    return m && m.t === "hleave" ? { grounded: m.grounded === true, at: cleanHeliPose(m.at) } : null;
+  } catch { return null; }
+}
+function cleanHeliState(raw: unknown): HeliState | null {
+  const m = raw as Partial<HeliState> | null;
+  if (!m || (m.phase !== "parked" && m.phase !== "flying" && m.phase !== "wreck") || !Number.isInteger(m.pilot) || !Array.isArray(m.riders) || !m.riders.every(Number.isInteger)) return null;
+  return { phase: m.phase, pilot: m.pilot!, riders: m.riders as number[], at: m.at ? cleanHeliPose(m.at) : null };
 }
 
 export const CHAT_MAX = 140;
@@ -143,6 +166,7 @@ export function parseServerMsg(text: string): ServerMsg | null {
   try {
     const m = JSON.parse(text) as Record<string, unknown>;
     if (m.t === "hit") return typeof m.from === "number" && Number.isFinite(m.yaw) && Number.isInteger(m.move) && (m.move as number) >= 0 && (m.move as number) < HIT_MOVES ? { t: "hit", from: m.from, yaw: m.yaw as number, move: m.move as number } : null;
+    if (m.t === "heli") { const state = cleanHeliState(m.state); return state && Number.isInteger(m.take) ? { t: "heli", state, take: m.take as number } : null; }
     if (typeof m.id !== "number") return null;
     if (m.t === "say") { const text = cleanSay(m.text); return text ? { t: "say", id: m.id, name: cleanName(m.name), text } : null; }
     if (m.t === "seat") return typeof m.on === "number" ? { t: "seat", id: m.id, on: m.on } : null;

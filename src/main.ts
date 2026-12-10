@@ -112,6 +112,7 @@ net.onChat = (name, text) => chat.push(name, text);
 new TouchControls(input);
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume));
+helicopter.attach(net);
 const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events));
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
 let mapInfo: ReturnType<MenuHost["map"]> = null;
