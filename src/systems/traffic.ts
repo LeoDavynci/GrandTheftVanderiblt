@@ -17,6 +17,12 @@ export class Traffic implements System {
   private sim: TrafficSim;
   private meshes = new Map<SimCar, InstancedMesh>();
   readonly cars: Car[];
+  /** A stopped car leans on its horn. */
+  /** Cruising speed multiplier, 1 on dry roads. */
+  set speedMul(v: number) { this.sim.speedMul = v; }
+  onHonk: (x: number, z: number) => void = () => {};
+  private clock = 0;
+  private nextHonk = new Map<Car, number>(); // clock time each car may honk again
 
   constructor(
     scene: Scene, roads: readonly Road[], private heightAt: HeightAt, private player: () => Pt,
@@ -64,6 +70,13 @@ export class Traffic implements System {
     this.people((c) => obstacles.push({ x: c.x, z: c.z }));
     this.sim.update(dt, [this.player()], obstacles);
     for (const car of this.cars) this.place(car);
+    this.clock += dt;
+    const me = this.player(), H = T.honk;
+    for (const car of this.cars) {
+      if (!car.active || car.driven || car.stopped < H.afterSec || this.clock < (this.nextHonk.get(car) ?? 0) || Math.hypot(car.x - me.x, car.z - me.z) > H.range) continue;
+      this.nextHonk.set(car, this.clock + H.gapSec * (1 + Math.random()));
+      this.onHonk(car.x, car.z);
+    }
   }
 
   private place(c: Car): void {

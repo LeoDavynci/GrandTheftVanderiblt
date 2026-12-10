@@ -3,7 +3,7 @@ import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { isShadowCaster, isShadowReceiver } from "./shadowRules";
 import { cloudLook, skyState } from "../world/sky";
-import { fogAltitudeMul, hazeColor, NEUTRAL_EFFECTS, sunFacing, type WeatherEffects } from "../world/weatherMath";
+import { fogAltitudeMul, hazeColor, NEUTRAL_EFFECTS, snowHaze, sunFacing, type WeatherEffects } from "../world/weatherMath";
 import { SkyDome } from "../world/skyDome";
 import type { TimeOfDay } from "./timeOfDay";
 
@@ -137,6 +137,9 @@ export class Lighting implements System {
   /** Weather multipliers from the Weather system; they take effect on the next apply (every frame). */
   setWeather(w: WeatherEffects): void { this.wx = w; }
 
+  /** Pulls the fog in so a shorter render distance never shows the edge of the streamed world. 1 is the full distance. */
+  fogMul = 1;
+
   private apply(): void {
     const s = skyState(this.time.hour);
     const d = new Vector3(-s.toLight[0], -s.toLight[1], -s.toLight[2]);
@@ -148,17 +151,17 @@ export class Lighting implements System {
     this.ambient.intensity = s.ambient * wx.ambientMul;
     this.ambient.diffuse = new Color3(...s.ambientColor);
     // Fog matches the dome horizon so far buildings fade into the sky; looking toward the sun it lifts and warms.
-    const horizon = hazeColor(s.sky, s.sunColor, 0, wx.fogGrey);
-    const zenith = hazeColor(s.zenith, s.sunColor, 0, wx.fogGrey * 0.7);
+    const horizon = snowHaze(hazeColor(s.sky, s.sunColor, 0, wx.fogGrey), wx.snow);
+    const zenith = snowHaze(hazeColor(s.zenith, s.sunColor, 0, wx.fogGrey * 0.7), wx.snow * 0.6);
     const fwd = this.scene.activeCamera?.getForwardRay(1).direction;
     const facing = fwd ? sunFacing([fwd.x, fwd.y, fwd.z], s.toSun, s.elevationDeg) : 0;
-    const fog = hazeColor(s.sky, s.sunColor, facing, wx.fogGrey);
+    const fog = snowHaze(hazeColor(s.sky, s.sunColor, facing, wx.fogGrey), wx.snow);
     this.scene.clearColor.set(horizon[0], horizon[1], horizon[2], 1);
     this.scene.fogColor.set(fog[0], fog[1], fog[2]);
     const cam = this.scene.activeCamera, height = cam ? cam.globalPosition.y - this.focus().y : 0;
     const lift = fogAltitudeMul(height, CONFIG.fog.end); // from a drone or aerial view the world edge is farther away, so the fog lifts
-    this.scene.fogStart = CONFIG.fog.start * wx.fogDistMul * lift * lift; // start lifts twice as fast, so the near field is clear from above
-    this.scene.fogEnd = CONFIG.fog.end * wx.fogDistMul * lift;
+    this.scene.fogStart = CONFIG.fog.start * wx.fogDistMul * lift * lift * this.fogMul; // start lifts twice as fast, so the near field is clear from above
+    this.scene.fogEnd = CONFIG.fog.end * wx.fogDistMul * lift * this.fogMul;
     // Windows and lamp heads glow once the sun is low. Materials with metadata.glow opt in; there are only a handful.
     const night = 1 - Math.min(1, Math.max(0, (s.elevationDeg + 3) / 9));
     for (const m of this.scene.materials) {

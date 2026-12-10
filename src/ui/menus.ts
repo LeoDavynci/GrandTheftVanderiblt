@@ -11,7 +11,7 @@ import { defaultLook, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type 
 import { resolveTier } from "../systems/quality";
 import { TIERS, type Tier } from "../systems/qualityMath";
 import { el, uiRoot } from "./dom";
-import { LANDMARKS } from "./landmarks";
+import { allLandmarks } from "./landmarks";
 import { isFull } from "../net/lobby";
 import { NAME_MAX, tidyName } from "../net/protocol";
 import type { OtherPlayer } from "./mapMath";
@@ -33,13 +33,14 @@ export interface MenuHost {
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
   pose(): MapPose;
   others(): readonly OtherPlayer[]; // other players in the room, for the map
+  weather: { get(): string | null; set(k: string | null): void }; // null is the automatic schedule
   time: { hour(): number; set(h: number): void; frozen(): boolean; setFrozen(on: boolean): void };
 }
 
 // Fixed bindings shown on the Controls tab. Fun mode keys are rebindable on their own tab.
 const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
   ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Sprint", "L Shift"], ["Jump", "Space"], ["Fly (C goes down)", "Space twice"], ["Slide", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
-  ["Get around", [["Door, ride, or car", "E"], ["Call your bike", "B"], ["Drone", "P"], ["First person", "V"]]],
+  ["Get around", [["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["Missile (in drone)", "Left click"], ["First person", "V"]]],
   ["World", [["Open map", "M"], ["Landmark log", "L"]]],
 ];
 
@@ -161,8 +162,10 @@ export class Menus implements System {
     if (s === "character") return this.characterScreen();
     const card = el("div", "u-panel u-card");
     if (s === "log") {
-      el("div", "u-lbl u-head", `Landmark log · ${this.found.size} / ${LANDMARKS.length}`, card);
-      for (const l of LANDMARKS) {
+      const list = allLandmarks();
+      el("div", "u-lbl u-head", `Landmark log · ${list.filter((l) => this.found.has(l.id)).length} / ${list.length}`, card);
+      el("div", "u-sub", `Golden squirrels · ${this.save.goldenSquirrels?.length ?? 0} / ${CONFIG.goldenSquirrels.count}`, card);
+      for (const l of list) {
         const got = this.found.has(l.id);
         const row = el("div", "u-row", "", card);
         const left = el("div", "", "", row);
@@ -275,6 +278,7 @@ export class Menus implements System {
     };
     sel("View", [["third", "Third person"], ["first", "First person"]], this.save.settings.firstPerson ? "first" : "third", (v) => { this.save.settings.firstPerson = v === "first"; });
     sel("Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(this.save.settings.quality), (v) => { this.save.settings.quality = v as Tier; });
+    sel("Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(this.save.settings.renderDistance ?? CONFIG.streaming.loadRadiusChunks), (v) => { this.save.settings.renderDistance = Number(v); });
     this.slider(body, "Resolution", this.save.settings.resolution ?? CONFIG.ui.resolutionDefault, CONFIG.ui.resolutionRange, 0.05, (v) => { this.save.settings.resolution = v; });
     const row = (label: string, on: boolean, set: (on: boolean) => void) => { const r = el("div", "u-krow", "", body); el("span", "", label, r); this.pill(r, label, on, (v) => { set(v); this.commit(); }); };
     row("Show FPS", this.save.settings.showFps !== false, (v) => { this.save.settings.showFps = v; });
@@ -282,6 +286,11 @@ export class Menus implements System {
       const tr = el("div", "u-row", "", body), tl = el("span", "", `Time of day  ${formatClock(this.host.time.hour())}`, tr), ts = el("input", "", "", tr);
       ts.type = "range"; ts.min = "0"; ts.max = "24"; ts.step = "0.25"; ts.value = String(this.host.time.hour());
       ts.oninput = () => { this.host.time.set(Number(ts.value)); tl.textContent = `Time of day  ${formatClock(this.host.time.hour())}`; };
+      const wr = el("div", "u-krow", "", body); el("span", "", "Weather", wr);
+      const ws = el("select", "u-select", "", wr);
+      for (const [v, t] of [["auto", "Automatic"], ["clear", "Clear"], ["cloudy", "Cloudy"], ["rain", "Rain"], ["fog", "Fog"], ["snow", "Snow"]]) { const o = el("option", "", t!, ws); o.value = v!; }
+      ws.value = this.host.weather.get() ?? "auto";
+      ws.onchange = () => this.host.weather.set(ws.value === "auto" ? null : ws.value);
       const fr = el("div", "u-krow", "", body); el("span", "", "Freeze time", fr);
       this.pill(fr, "Freeze time", this.host.time.frozen(), (v) => this.host.time.setFrozen(v));
     }

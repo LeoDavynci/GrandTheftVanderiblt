@@ -48,7 +48,7 @@ export interface AvatarState {
   cup?: boolean; // holding a cup: the left elbow stays at a right angle with the forearm level
 }
 
-export type HandsKind = "look" | "call" | "wave" | "cover";
+export type HandsKind = "look" | "call" | "wave" | "cover" | "umbrella";
 
 export type SeatKind = "bench" | "chair" | "ground";
 
@@ -181,6 +181,7 @@ function handsPose(p: AvatarPose, s: AvatarState): AvatarPose {
     case "look": return { ...p, armR: 0.5, elbowR: 1.5, outR: 0, nod: p.nod + 0.8, lean: p.lean + 0.1 }; // slouched over a phone held low at the belly
     case "call": return { ...p, armR: 0.25, elbowR: 2.5, outR: 0.2, nod: p.nod + 0.05, tilt: p.tilt + 0.07 }; // elbow at the side, forearm up to the ear
     case "wave": return { ...p, armR: 2.5, elbowR: 0.6 + Math.sin(s.time * 14) * 0.35, outR: 0.25 };
+    case "umbrella": return { ...p, armR: 2.2, elbowR: 0.9, outR: 0.12 }; // right fist up holding an umbrella over the head
     case "cover": return { ...p, armL: 2.6, armR: 2.6, elbowL: 1.9, elbowR: 1.9, armOut: 0.15, nod: p.nod + 0.2 };
     default: return p;
   }
