@@ -326,12 +326,15 @@ function addArchHood(mesh: MeshData, grid: number, hood: ArchHood, baseY: number
   const p = featureWindowFace(grid, { u: hood.u, w: hood.w, axis: hood.axis, flip: hood.flip, y: hood.y, width: hood.width, height: hood.height }, baseY);
   const normal: V = [p.nx, 0, p.nz], d = M.hood;
   const face = (inset: number, depth: number, color: readonly number[]): void => {
-    const half = hood.width / 2 - inset, rise = Math.min((hood.rise ?? hood.width / 2) - inset * 0.5, hood.height);
+    const outerRise = hood.rise ?? hood.width / 2, ring = hood.ring === true && inset > 0;
+    const half = hood.width / 2 - inset, rise = ring ? Math.max(outerRise - inset, 0) : Math.min(outerRise - inset * 0.5, hood.height);
+    const spring = ring ? hood.height - outerRise : hood.height - rise; // a ring panel shares the hood's spring line
     const arc = Array.from({ length: d.samples + 1 }, (_, i): Pt => {
       const a = i * Math.PI / d.samples;
-      return [half * Math.cos(a), hood.height - rise + rise * (hood.pointed ? gothicArch(Math.cos(a)) : Math.sin(a))];
+      return [half * Math.cos(a), spring + rise * (hood.pointed ? gothicArch(Math.cos(a)) : Math.sin(a))];
     });
-    const ids = ([[-half, inset ? d.panelFoot : 0], [half, inset ? d.panelFoot : 0], ...arc] as Pt[]).map(([across, h]) =>
+    const foot = inset && !ring ? d.panelFoot : 0;
+    const ids = ([[-half, foot], [half, foot], ...arc] as Pt[]).map(([across, h]) =>
       vert(mesh, [p.x + p.nx * depth + p.nz * across, p.y + h, p.z + p.nz * depth - p.nx * across], normal, [0, 0], color));
     for (let i = 1; i < ids.length - 1; i++) tri(mesh, ids[0]!, ids[i]!, ids[i + 1]!, normal);
   };
@@ -388,6 +391,31 @@ function addArchSurround(mesh: MeshData, p: { x: number; y: number; z: number; n
       tri(mesh, a, b, c, normal);
       tri(mesh, a, c, e, normal);
     }
+    if (j === 0 && o.soffit) addArchSoffit(mesh, p, normal, hole, outer, depth, o.soffit, color);
+  }
+}
+
+// Opt-in (ArchOpening.soffit): jambs and arch soffit run from the face back through the wall, closed by an inner face of the
+// same outline, so the open arch has a real thickness when seen at an angle or from behind.
+function addArchSoffit(mesh: MeshData, p: { x: number; y: number; z: number; nx: number; nz: number }, normal: V,
+  hole: readonly Pt[], outer: readonly Pt[], depth: number, soffit: number, color: readonly number[]): void {
+  const put = (across: number, h: number, d: number, n: V): number =>
+    vert(mesh, [p.x + p.nx * d + p.nz * across, p.y + h, p.z + p.nz * d - p.nx * across], n, [0, 0], color);
+  const back = depth - soffit, inward: V = [-normal[0], 0, -normal[2]];
+  for (let i = 0; i < hole.length - 1; i++) {
+    const [a0, h0] = hole[i]!, [a1, h1] = hole[i + 1]!;
+    const len = Math.hypot(a1 - a0, h1 - h0);
+    if (len < 1e-9) continue;
+    // The hole is walked counterclockwise in (across, height), so the left normal points into the opening.
+    const na = -(h1 - h0) / len, nh = (a1 - a0) / len;
+    const n: V = [p.nz * na, nh, -p.nx * na];
+    const q = [put(a0, h0, depth, n), put(a1, h1, depth, n), put(a1, h1, back, n), put(a0, h0, back, n)];
+    tri(mesh, q[0]!, q[1]!, q[2]!, n);
+    tri(mesh, q[0]!, q[2]!, q[3]!, n);
+    const b0 = put(a0, h0, back, inward), b1 = put(a1, h1, back, inward);
+    const c1 = put(outer[i + 1]![0], outer[i + 1]![1], back, inward), c0 = put(outer[i]![0], outer[i]![1], back, inward);
+    tri(mesh, b0, b1, c1, inward);
+    tri(mesh, b0, c1, c0, inward);
   }
 }
 
@@ -758,7 +786,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   for (const hood of mass.hoods ?? []) addArchHood(roofs, mass.grid, hood, baseY);
   for (const g of mass.parapetGables ?? []) { // opt-in masonry parapet gables (Garland Hall)
     const p = featureWindowFace(mass.grid, { u: g.u, w: g.w, axis: g.axis, flip: g.flip, y: g.eave, width: g.width, height: 0 }, baseY);
-    addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones.garlandGableBrick, M.tones.limestone);
+    addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[g.tone ?? "garlandGableBrick"], M.tones.limestone);
   }
   for (const b of mass.boulders ?? []) { // opt-in landscape boulders (Garland rock garden); y lifts the base, e.g. onto a plinth
     const [x, z] = gridPoint(mass.grid, b.u, b.w);
