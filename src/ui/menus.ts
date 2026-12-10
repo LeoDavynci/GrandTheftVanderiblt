@@ -39,7 +39,7 @@ export interface MenuHost {
 
 // Fixed bindings shown on the Controls tab. Fun mode keys are rebindable on their own tab.
 const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
-  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Sprint", "L Shift"], ["Jump", "Space"], ["Fly (C goes down)", "Space twice"], ["Slide", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
+  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Sprint", "L Shift"], ["Jump", "Space"], ["Fly (C goes down)", "Space twice"], ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
   ["Get around", [["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["Missile (in drone)", "Left click"], ["First person", "V"]]],
   ["World", [["Open map", "M"], ["Landmark log", "L"]]],
 ];
@@ -160,14 +160,15 @@ export class Menus implements System {
     if (s === "settings") return this.settingsPanel();
     if (s === "map") return this.mapScreen();
     if (s === "character") return this.characterScreen();
-    const card = el("div", "u-panel u-card");
+    const card = el("div", s === "log" ? "u-panel u-card u-logcard" : "u-panel u-card");
     if (s === "log") {
       const list = allLandmarks();
       el("div", "u-lbl u-head", `Landmark log · ${list.filter((l) => this.found.has(l.id)).length} / ${list.length}`, card);
       el("div", "u-sub", `Golden squirrels · ${this.save.goldenSquirrels?.length ?? 0} / ${CONFIG.goldenSquirrels.count}`, card);
+      const rows = el("div", "u-body u-loglist", "", card); // scrolls, so the BACK button stays on screen
       for (const l of list) {
         const got = this.found.has(l.id);
-        const row = el("div", "u-row", "", card);
+        const row = el("div", "u-row", "", rows);
         const left = el("div", "", "", row);
         el("div", "u-val", got ? l.name : "???", left);
         if (got && l.fact) el("div", "u-sub", l.fact, left);

@@ -226,3 +226,5 @@ body.is-touch .u-toast.out { transform: translateX(-50%) translateY(-8px); }
 .u-chat.open .u-chat-box { display: block; }
 .u-chat-hint { color: var(--fg-2); font-size: 11px; letter-spacing: .08em; }
 .u-chat.open .u-chat-hint { display: none; }
+.u-scope { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 38%, rgba(0, 0, 0, .55) 62%, #000 78%); }
+.u-logcard { display: flex; flex-direction: column; max-height: 88vh; } .u-loglist { flex: 1 1 auto; min-height: 0; }

@@ -47,6 +47,9 @@ export class Walker implements System {
   private vz = 0;
   private vy = 0;
   private grounded = false;
+  /** 0 to 1: how far the hold-C binocular zoom has eased in. */
+  spy = 0;
+  private spyMag: number = CONFIG.camera.spy.mag;
   private camZoom = 1; // third person distance multiplier, eased toward zoomTarget
   private zoomTarget = 1;
   private shots = 0; // webs fired so far
@@ -224,10 +227,15 @@ export class Walker implements System {
     if (this.input.pressed("KeyV")) this.firstPerson = !this.firstPerson;
     this.blend = stepBlend(this.blend, this.firstPerson ? 1 : 0, dt, C.blendSec);
     const { dx, dy } = this.input.look();
-    this.zoomTarget = Math.min(C.zoom.max, Math.max(C.zoom.min, this.zoomTarget * Math.exp(this.input.scroll() * C.zoom.speed))); // wheel sets where the third person camera wants to be
+    const spying = this.input.held("KeyC") && !this.flying; // C is also fly down, so zoom waits until you land
+    this.spy = stepBlend(this.spy, spying ? 1 : 0, dt, C.spy.sec);
+    const wheel = this.input.scroll();
+    if (spying) this.spyMag = Math.min(C.spy.max, Math.max(C.spy.min, this.spyMag * Math.exp(-wheel * C.spy.wheel))); // while zoomed the wheel changes magnification
+    else this.zoomTarget = Math.min(C.zoom.max, Math.max(C.zoom.min, this.zoomTarget * Math.exp(wheel * C.zoom.speed))); // wheel sets where the third person camera wants to be
     this.camZoom += (this.zoomTarget - this.camZoom) * (1 - Math.exp(-C.zoom.smooth * dt)); // and it eases there
-    this.yaw += dx * C.sensitivity * this.sensitivityScale;
-    this.pitch = Math.min(Math.max(this.pitch - dy * C.sensitivity * this.sensitivityScale, C.pitchMinDeg * DEG), C.pitchMaxDeg * DEG);
+    const aim = C.sensitivity * this.sensitivityScale / (1 + (this.spyMag - 1) * this.spy); // slower look while magnified
+    this.yaw += dx * aim;
+    this.pitch = Math.min(Math.max(this.pitch - dy * aim, C.pitchMinDeg * DEG), C.pitchMaxDeg * DEG);
 
     this.near = this.punchTarget(this.body.position.x, this.shownFeetY(), this.body.position.z);
     if (this.ko >= 0) this.updateKnocked(dt);
@@ -383,7 +391,7 @@ export class Walker implements System {
     const sprint = (i.held("ShiftLeft") || i.held("ShiftRight")) && !charging;
     const speed = sprint ? S.sprint : S.walk;
     const hs = Math.hypot(this.vx, this.vz);
-    if (this.grounded && this.slideT === 0 && i.pressed("KeyC") && hs >= M.slideMinSpeed) {
+    if (this.grounded && this.slideT === 0 && i.pressed("KeyX") && hs >= M.slideMinSpeed) {
       const k = slideSpeed(hs) / hs;
       this.vx *= k;
       this.vz *= k;
@@ -1045,14 +1053,14 @@ export class Walker implements System {
     const head = this.body.position.add(new Vector3(0, (this.squirrel ? Q.eyeHeight + Q.camLift : S.eyeHeight) - S.height / 2, 0));
     const cp = Math.cos(this.pitch);
     const look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
-    let dist = blendedDistance((this.squirrel ? C.distance.squirrel : this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) * this.camZoom * this.dolly, this.blend);
+    let dist = blendedDistance((this.squirrel ? C.distance.squirrel : this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) * this.camZoom * this.dolly * (1 - this.spy), this.blend);
     // Pull the camera in front of any wall between the head and where it wants to be.
     if (dist > 0) {
       const hit = this.scene.pickWithRay(new Ray(head, look.scale(-1), dist + 0.3), (m) => m.checkCollisions && m !== this.body);
       if (hit?.hit && Number.isFinite(hit.distance)) dist = Math.min(dist, Math.max(hit.distance - 0.3, 0.3));
     }
     this.camera.position.copyFrom(head.subtract(look.scale(dist)));
-    this.camera.fov = blendedFov(C.fovThirdDeg, C.fovFirstDeg, this.blend) * DEG;
+    this.camera.fov = 2 * Math.atan(Math.tan((blendedFov(C.fovThirdDeg, C.fovFirstDeg, this.blend) * DEG) / 2) / (1 + (this.spyMag - 1) * this.spy));
     // Hide the avatar once the camera is inside it, so it never fills the screen.
     this.avatar.setVisible(!this.squirrel && !this.ride?.seated && dist > S.radius + 0.3);
     this.squirrel?.setVisible(dist > Q.radius + 0.3);

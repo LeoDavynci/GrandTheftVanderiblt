@@ -40,6 +40,8 @@ interface Lobby {
   lights: PointLight[];
   outside: BuildingEntrance;
   returnTo: Position;
+  /** Where the player appeared on entering: the inside of the door they came through. */
+  arrival: { x: number; y: number; z: number; yaw: number };
   exits: BuildingEntrance[];
   elevators: InteriorElevator[];
   floorLights: Array<{ y: number; lights: PointLight[] }>;
@@ -279,10 +281,21 @@ export class BuildingAccess implements System {
     }));
     const arrival = built.spawn(door);
     const outsideDoors = this.entrances.filter((e) => e.building === door.building);
-    this.room = { meshes, lights, doors, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach };
+    this.room = { meshes, lights, doors, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
     this.walker.setIndoors(true);
     this.events.emit("indoorsChanged", { indoors: true });
     this.walker.placeAt(arrival.x, arrival.y, arrival.z, arrival.yaw);
+  }
+
+  /** K while stuck indoors: back to the inside of the entrance used. False when not indoors or mid transition. */
+  respawnInside(): boolean {
+    const room = this.room;
+    if (!room || this.through.busy) return false;
+    this.closeMenu();
+    this.ride = undefined;
+    const a = room.arrival;
+    this.walker.placeAt(a.x, a.y, a.z, a.yaw);
+    return true;
   }
 
   private leave(via?: BuildingEntrance): void {

@@ -7,11 +7,11 @@ import { el, uiRoot } from "./dom";
 import { formatClock } from "./format";
 import { Minimap, type MapPose } from "./mapView";
 
-export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string }
+export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number }
 
 // Bottom left reminders of features players might not know about. Shown unless turned off in settings.
 const SQUIRREL_HINTS: readonly (readonly [string, string])[] = [["W", "Run, climb a tree"], ["Space", "Hop, leap off"], ["Shift", "Dash"], ["S", "Climb down"], ["V", "First person"], ["K", "Reset if stuck"]];
-const KEY_HINTS: readonly (readonly [string, string])[] = [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], ["C", "Slide"], ["Click", "Punch"], ["K", "Reset if stuck"]];
+const KEY_HINTS: readonly (readonly [string, string])[] = [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], ["X", "Slide"], ["C", "Zoom (hold)"], ["Click", "Punch"], ["K", "Reset if stuck"]];
 
 // In-game HUD: minimap and place name top left, clock and weather top center, fps and settings button top right, door prompt screen center.
 // Reactive: it listens to the event bus and only polls the small getters it is handed.
@@ -27,12 +27,14 @@ export class Hud implements System {
   private readonly fps = el("div", "u-fps");
   private readonly prompt = el("div", "u-prompt out");
   private readonly keys = el("div", "u-keys");
+  private readonly scope = el("div", "u-scope"); // binocular vignette, faded in by the hold-C zoom
   private toastLeft = 0;
   private fpsAvg = 60;
   private weatherT = 0;
   private offs: Array<() => void> = [];
 
   constructor(events: EventBus, private opts: HudOptions) {
+    this.root.prepend(this.scope);
     this.minimap = new Minimap(this.root, opts.pose, () => opts.settings.northUp ?? false);
     const top = el("div", "u-top", "", this.root);
     top.append(this.clock, this.weather);
@@ -112,6 +114,7 @@ export class Hud implements System {
 
   update(dt: number): void {
     this.minimap.update();
+    this.scope.style.opacity = String(this.opts.zoom?.() ?? 0);
     if (dt > 0) { this.fpsAvg += (1 / dt - this.fpsAvg) * 0.05; if (!this.fps.hidden) this.fps.textContent = `${Math.round(this.fpsAvg)} fps · ${(dt * 1000).toFixed(1)} ms`; }
     if ((this.weatherT -= dt) <= 0) { this.weatherT = 1; this.weather.textContent = this.opts.weather().toUpperCase(); }
     if (this.toastLeft > 0 && (this.toastLeft -= dt) <= 0) this.toast.classList.add("out");
