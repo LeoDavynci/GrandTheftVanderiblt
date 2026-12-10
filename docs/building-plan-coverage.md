@@ -6,9 +6,9 @@ Every one of the 1117 OSM buildings has a spec. Buildings missing a spec: 0.
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 70 |
+| Existing landmark massing | 71 |
 | Individually reviewed LiDAR drafts | 59 |
-| Automatic LiDAR fit | 712 |
+| Automatic LiDAR fit | 711 |
 | OSM footprint fallback | 276 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.

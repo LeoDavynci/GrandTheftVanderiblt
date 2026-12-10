@@ -53,6 +53,14 @@ export const CONFIG = {
       brick_kirkland: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] }, // Kirkland Hall orange-red brick
       brick_kirkland_plain: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] },
       brick_kirkland_top: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] }, // Kirkland Hall top storey: same brick, small paired lights between white bands
+      brick_garland_plain: { base: [0.63, 0.34, 0.25], line: [0.74, 0.7, 0.62] }, // opt-in: Garland Hall 2025 addition, pale orange brick of the south pavilion, no windows (openings are fitted)
+      // opt-in: Divinity School and Benton Chapel (1959), dark red-brown brick with a purple cast, read by eye from the Google Earth
+      // frames in the private reference folder (sunlit gable ends read warmer, shaded faces purple-grey; this sits between)
+      brick_divinity: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // punched windows
+      brick_divinity_plain: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // no windows (tower, gable ends, plain bays)
+      brick_divinity_aisle: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // chapel side aisles, tall narrow windows
+      brick_divinity_small: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // north range, smaller punched windows in tighter rows
+      brick_benton_pierced: { base: [0.62, 0.31, 0.255], line: [0.66, 0.6, 0.55] }, // chapel nave: pierced brick screen, a dense grid of small openings
       var_house_white: { base: [0.86, 0.85, 0.8], line: [0.76, 0.75, 0.7] }, // shared/facadeVariety.ts
       var_house_blue: { base: [0.53, 0.63, 0.69], line: [0.45, 0.54, 0.6] }, // shared/facadeVariety.ts
       var_house_sage: { base: [0.62, 0.67, 0.55], line: [0.53, 0.58, 0.47] }, // shared/facadeVariety.ts
@@ -97,7 +105,7 @@ export const CONFIG = {
       brick_law_tower: { base: [0.66, 0.39, 0.28], line: [0.72, 0.66, 0.58] },
       stone_law_base: { base: [0.68, 0.67, 0.63], line: [0.8, 0.79, 0.75] }, // rough grey stone blocks under the north tower
       trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.3, 0.33, 0.36] },
-      glassDay: [0.35, 0.48, 0.6], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], // pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025)
+      glassDay: [0.35, 0.48, 0.6], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], // pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025), glassDivinity = Divinity north range, about 10% darker than glassCollege (opt-in)
     },
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
@@ -136,9 +144,18 @@ export const CONFIG = {
   massing: { baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
     tones: { ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, ivy: [0.24, 0.3, 0.21, 1] as const, groundcover: [0.58, 0.62, 0.2, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const,
       // opt-in 21st Ave strip tones: painted green and blue stucco, its blue awning, a lighter brick and a weathered deck
-      stripGreen: [0.30, 0.62, 0.25, 1] as const, stripBlue: [0.60, 0.75, 0.90, 1] as const, stripAwning: [0.20, 0.35, 0.70, 1] as const, stripBrick: [0.62, 0.40, 0.30, 1] as const, stripDeck: [0.55, 0.42, 0.28, 1] as const, stripRoof: [0.2, 0.21, 0.22, 1] as const, pergolaYellow: [0.9, 0.78, 0.26, 1] as const, stuccoSalmon: [0.9, 0.74, 0.66, 1] as const, signBlue: [0.18, 0.42, 0.74, 1] as const, woodOrange: [0.64, 0.4, 0.21, 1] as const },
+      stripGreen: [0.30, 0.62, 0.25, 1] as const, stripBlue: [0.60, 0.75, 0.90, 1] as const, stripAwning: [0.20, 0.35, 0.70, 1] as const, stripBrick: [0.62, 0.40, 0.30, 1] as const, stripDeck: [0.55, 0.42, 0.28, 1] as const, stripRoof: [0.2, 0.21, 0.22, 1] as const, pergolaYellow: [0.9, 0.78, 0.26, 1] as const, stuccoSalmon: [0.9, 0.74, 0.66, 1] as const, signBlue: [0.18, 0.42, 0.74, 1] as const, woodOrange: [0.64, 0.4, 0.21, 1] as const,
+      // opt-in Garland Hall 2025 addition (round 4, read by eye from web IMG_0901 and img0897): coral fiber-cement cladding and
+      // its joint shadow, reflective blue-teal curtain wall (mid, sky-lit upper rows, dark ground floor), dark bronze frames,
+      // lighter window glass in the red wing, pale grey metal panel band, and the historic gable brick
+      garlandCoral: [0.88, 0.44, 0.4, 1] as const, garlandCoralDeep: [0.56, 0.25, 0.23, 1] as const, garlandSlate: [0.36, 0.38, 0.42, 1] as const, // garlandSlate: opt-in darker slate for the Garland hip
+      garlandCurtain: [0.56, 0.74, 0.88, 1] as const, garlandCurtainSky: [0.72, 0.86, 0.97, 1] as const, garlandCurtainDark: [0.3, 0.4, 0.46, 1] as const,
+      garlandBronze: [0.23, 0.25, 0.26, 1] as const, garlandPane: [0.2, 0.27, 0.32, 1] as const, garlandMetal: [0.8, 0.82, 0.83, 1] as const, garlandGableBrick: [0.57, 0.33, 0.26, 1] as const,
+      // opt-in Divinity School: pale green weathered copper (verdigris) roofs and spire, the gable-end brick, the dark of the pierced and
+      // louvered openings, and its pale slat tone (read by eye from the Google Earth frames, data/reference/divinity)
+      verdigris: [0.5, 0.72, 0.64, 1] as const, divinityBrick: [0.57, 0.29, 0.235, 1] as const, divinityLanding: [0.44, 0.43, 0.41, 1] as const, divinityDark: [0.12, 0.11, 0.11, 1] as const, divinitySlat: [0.6, 0.5, 0.45, 1] as const },
     roofGlass: { pane: 1.35, frame: 0.10, lift: 0.04, glazing: [0.43, 0.49, 0.53, 1] as const, frameColor: [0.59, 0.62, 0.62, 1] as const },
-    gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18 }, // pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
+    gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18, hipLift: 0.03, fineSeam: 0.45, fineRib: 0.06 }, // fineSeam, fineRib: opt-in tighter, thinner standing seams (Volume.fineSeams, Divinity School copper). // hipLift: opt-in standing seams on hip roofs (Volume.seamedHip) float this far above the slope. pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
     masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
     collegiate: {
       window: { trim: 0.18, depth: 0.12, mullion: 0.105, tallPaneH: 2.5, clearGlass: [0.42, 0.56, 0.57, 1] as const, reveal: 0.025, wallClearance: 0.72 },
@@ -176,6 +193,7 @@ export const CONFIG = {
       pavers: { color: [0.49, 0.46, 0.43, 1] as const, length: 0.53, width: 0.27, variation: [0.94, 1, 0.97, 1.04, 1.06, 0.98, 1.02] },
       terraceBrick: { color: [0.58, 0.42, 0.34, 1] as const, length: 0.48, width: 0.24, variation: [0.91, 0.97, 1.04, 1.08, 1.0] },
       redBrick: { color: [0.66, 0.34, 0.26, 1] as const, length: 0.48, width: 0.24, variation: [0.88, 1.06, 0.95, 1.12, 1.0, 0.92] },
+      whiteBrick: { color: [0.86, 0.84, 0.79, 1] as const, length: 0.4, width: 0.2, variation: [0.95, 1.02, 0.98, 1.05, 0.93, 1.0, 1.03] }, // opt-in: pale brick walk between Garland Hall and the Divinity School (user, Street View)
       promenade: { color: [0.68, 0.65, 0.59, 1] as const, length: 2.2, width: 2.8, variation: [0.97, 1.02, 0.99, 1.04, 0.95] },
       promenadeBorder: { color: [0.65, 0.62, 0.57, 1] as const, length: 0.24, width: 0.48, variation: [0.94, 1.04, 0.98, 1.02, 0.96] },
     },
@@ -183,6 +201,7 @@ export const CONFIG = {
     loggia: { inset: 0.33, radius: 0.23, fascia: 0.62 },
     portico: { cornice: { capOver: 0.27, capHeight: 0.28, lipOver: 0.14, lipHeight: 0.16 }, corinthian: { radius: 0.55, base: 0.71, capital: 0.72, entablature: 0.93, leafCount: 8 }, inset: 0.65, shaftRadius: 0.36, baseRadius: 0.49, plinth: 0.28, capital: 0.32, entablature: 0.64, segments: 12, oculus: { center: 0.43, radius: 0.47, fanWidth: 0.98, trim: 0.13 } },
     ramp: { skirt: 0.3, railHeight: 0.95, railSize: 0.055, postSpacing: 1.3, groundPostSpacing: 1 },
+    parapetGable: { thick: 0.55, out: 0.14, foot: 0.6, coping: 0.2, copingOver: 0.06 }, // opt-in masonry parapet gable (Massing.parapetGables): wall depth, proud of the face, overlap below the shoulder, stone coping height and overhang, meters
     hood: { samples: 12, frame: 0.28, projection: 0.12, panelOver: 0.03, panelFoot: 0.3 }, // stone arch hood over a recessed panel, meters
     archDoor: { fanlight: { margin: 0.095, spokes: 8, rows: 3, columns: 4 }, samples: 10, frame: 0.23, projection: 0.08, leafOffset: 0.025, glazing: { span: 0.6, sill: 0.38, paneH: 0.13, gap: 0.035, rows: 3, columns: 2, depth: 0.01 } },
     plazaLift: 0.18, plazaSegs: 14, // brick plaza half disc: lift over terrain (above the 0.16 curb so roads never cover it), arc segments
@@ -243,10 +262,29 @@ export const CONFIG = {
     // Tall stone battlement (opt-in Volume.battlement, Kirkland Hall): cornice band under the eave, solid parapet, merlons on top. Meters.
     battlement: { band: 0.5, over: 0.15, wall: 0.9, thick: 0.45, merlonW: 1.0, merlonH: 0.75, pitch: 2.0 },
   },
+  // Landscape boulders (opt-in Massing.boulders, src/world/boulderGeometry.ts). Shape amounts are fractions of the rock radius.
+  boulders: {
+    bumps: 7, bumpAmp: 0.2, bumpWidth: 0.25, minRadius: 0.45,
+    karstFlute: 0.08, karstFlutes: 7, karstPits: 40, karstPitDepth: 0.16, karstPitWidth: 0.018,
+    ledge: 0.05, ledges: 3, flatTop: 0.55, settle: 0.25, sink: 0.08,
+    faceJitter: 0.18, baseDark: 0.7, bandDark: 0.12, karstCrevice: -0.35, karstCreviceDark: 0.78,
+    lichen: 0.12, lichenTint: [0.92, 1.0, 0.86] as const,
+    // Planar broken faces per kind, each plane cutMin..cutMax from the centre; karst pillars sway sideways up their height.
+    cuts: { granite: 5, karst: 0, dark: 2, sandstone: 3, limestone: 2, slab: 3 } as const, cutMin: 0.62, cutMax: 0.92, karstSway: 0.1,
+    colors: {
+      granite: [0.66, 0.66, 0.64] as const, karst: [0.78, 0.69, 0.54] as const, dark: [0.3, 0.29, 0.27] as const,
+      sandstone: [0.7, 0.58, 0.44] as const, limestone: [0.85, 0.82, 0.75] as const, slab: [0.74, 0.72, 0.66] as const,
+    },
+  },
+  // Grass tufts (opt-in Massing.tufts, src/world/grassTufts.ts): blades per clump, shortest blade as a fraction of the
+  // tuft height, outward lean per meter of blade, blade foot half width, colour jitter, and green and straw colours.
+  grassTufts: { blades: 22, minHeight: 0.45, lean: 0.4, bladeWidth: 0.04, jitter: 0.25,
+    green: [0.36, 0.47, 0.22] as const, dry: [0.66, 0.58, 0.36] as const },
   trees: {
     // Surveyed and lidar trees are dropped inside these boxes (building grid frame) and replaced by the planted list.
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
-    clearings: [{ grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
+    // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
+    clearings: [{ grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }, { grid: 6.6, u: [-150, -134], w: [141.5, 161] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
     // Hand placed trees and bushes, all on green: grid, u, w, height m, crown radius m.
     planted: [
       // The tall stand in the middle patio bed.
@@ -276,6 +314,17 @@ export const CONFIG = {
       ...[-60, -40, -20, 0, 20, 45, 230, 250, 270, 290].map((b, i): [number, number, number, number, number] => [5.5, -309.8 + (13 + (i % 2)) * Math.cos((b * Math.PI) / 180), 95.6 + (13 + (i % 2)) * Math.sin((b * Math.PI) / 180), 0.8 + (i % 3) * 0.2, 1]),
       // Shrubs in the fenced garden west of the Mathematics entry.
       ...([[-302.5, 122], [-300, 125.5], [-302.5, 127], [-298, 122.5]] as const).map(([u, w], i): [number, number, number, number, number] => [5.5, u, w, 1.1 + (i % 3) * 0.4, 0.9]),
+      // Garland Hall north approach and east strip (web IMG_0901): young trees in the pine-straw beds, low shrubs along the
+      // pavilion, ornamental grasses and ferns in the west half of the corner bed (its east half is kept clear for boulders),
+      // and young trees and low shrubs in the strip along the red wing. Positions are estimates.
+      [6.6, -142.8, 152.3, 5.5, 1.5], [6.6, -142.4, 142.3, 5, 1.3], [6.6, -137.2, 140.6, 5.5, 1.5],
+      [6.6, -147.4, 162.1, 4.5, 1.2], // young tree over the limestone pillar at the corner by the curved walk (IMG_0901)
+      ...[127, 130, 133, 136].map((w): [number, number, number, number, number] => [6.6, -140, w, 0.9, 0.6]),
+      ...([[-143.8, 142.4], [-139.4, 138.8], [-136.4, 141.4], [-135, 145], [-138.6, 144.1]] as const).map(([u, w]): [number, number, number, number, number] => [6.6, u, w, 0.9, 0.6]),
+      ...([[-143.6, 151.2], [-141, 151.4], [-139.4, 153.2], [-143.8, 154.2], [-141.6, 154.8]] as const).map(([u, w], i): [number, number, number, number, number] => [6.6, u, w, 0.5 + (i % 2) * 0.15, 0.45]),
+      // East rain garden grasses are Massing tufts (shared/fitGarlandGarden.ts); planted entries are at least 1.3 m.
+      // North approach: more low shrubs and ferns in the pine-straw beds (round 4 validator, IMG_0901).
+      ...([[-140, 128.5], [-140, 131.5], [-139.8, 134.4], [-137, 138.2], [-136, 143.2], [-135, 141]] as const).map(([u, w], i): [number, number, number, number, number] => [6.6, u, w, 0.7 + (i % 3) * 0.12, 0.5]),
       // Owen court (u5, u6): small multi stem trees in the grass ring and low liriope clumps, inside the clearing above.
       [96.5, 261.2, 73.1, 7.5, 2.3], [96.5, 262.9, 79.7, 7, 2.2], [96.5, 260.6, 87.0, 7.8, 2.3], [96.5, 253.7, 90.5, 7.2, 2.2], [96.5, 243.8, 85.9, 7.6, 2.3], [96.5, 242.0, 79.0, 7, 2.1],
       [96.5, 261.2, 76.1, 1.2, 0.8], [96.5, 256.9, 87.5, 1.2, 0.8], [96.5, 250.4, 89.0, 1.2, 0.8], [96.5, 243.5, 81.7, 1.2, 0.8],
@@ -340,13 +389,16 @@ export const CONFIG = {
       casement: { w: 1.08, h: 1.77, sill: 0.86 },
       wilson: { w: 1.42, h: 1.88, sill: 0.92 },
       house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, tall: { w: 1.2, h: 2.6, sill: 0.8 }, tri: { w: 3.0, h: 2.2, sill: 0.9 }, trilight: { w: 1.5, h: 2.0, sill: 0.9 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
-      triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, kirkPair: { w: 2.1, h: 2.25, sill: 0.9 }, kirkTop: { w: 1.9, h: 1.45, sill: 0.8 }, none: { w: 0, h: 0, sill: 0 }, wide: { w: 2.5, h: 1.2, sill: 1.1 }, grid: { w: 2.4, h: 3.0, sill: 0.5 }, owenTall: { w: 2.1, h: 3.8, sill: 0.1 }, curtain: { w: 3.5, h: 3.5, sill: 0.3 }, owenLow: { w: 1.98, h: 0.89, sill: 2.22 }, owenSlit: { w: 1.08, h: 1.06, sill: 1.41 }, owenRibbon: { w: 3.3, h: 2.63, sill: 0.46 }, owenGrid: { w: 3.05, h: 3.7, sill: 0.14 }, band: { w: 1.92, h: 1.5, sill: 1.6 },
+      triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, kirkPair: { w: 2.1, h: 2.25, sill: 0.9 }, kirkTop: { w: 1.9, h: 1.45, sill: 0.8 }, none: { w: 0, h: 0, sill: 0 }, pierced: { w: 0.67, h: 1.4, sill: 0 }, divinitySmall: { w: 1.05, h: 1.5, sill: 1.0 }, wide: { w: 2.5, h: 1.2, sill: 1.1 }, grid: { w: 2.4, h: 3.0, sill: 0.5 }, owenTall: { w: 2.1, h: 3.8, sill: 0.1 }, curtain: { w: 3.5, h: 3.5, sill: 0.3 }, owenLow: { w: 1.98, h: 0.89, sill: 2.22 }, owenSlit: { w: 1.08, h: 1.06, sill: 1.41 }, owenRibbon: { w: 3.3, h: 2.63, sill: 0.46 }, owenGrid: { w: 3.05, h: 3.7, sill: 0.14 }, band: { w: 1.92, h: 1.5, sill: 1.6 },
       // Law School, sizes scaled to the 3.6 x 4 m reference cell. lawBay: one tile per 8.3 m stone storey at bayWidth 5.3, a 4.1 x 5.8 m two-storey glazed bay
       // from 2 m, over the 1.5 m brick base course. lawGrid: 8.7 m storeys at bayWidth 4.7, a 3 x 6.4 m grid window. lawTall: one tile per 10.1 m wing at bayWidth 3.6, a 1.6 x 4.6 m
       // window from 3.8 m (estimates from 11-sv-south and Earth 03). lawTower: 3.6 m storeys at bayWidth 4, a 1.2 x 1.9 m window (13-sv-north).
       lawBay: { w: 2.78, h: 2.8, sill: 0.96 }, lawGrid: { w: 2.3, h: 2.94, sill: 0.55 }, lawTall: { w: 1.6, h: 1.82, sill: 1.5 }, lawTower: { w: 1.08, h: 2.13, sill: 1.0 }, // Owen: the owenLow, owenSlit and owenRibbon sizes assume one tile per volume (9, 6.8 and 3.5 m tall), giving 2.2 x 2 m windows at 4 m, 0.6 x 1.8 m slits at 2 m and a 2.3 m ribbon. owenTall spans the storeys between the stone piers, curtain is wall-to-wall glass. West End strip: grid is a 3.0 x 2.4 m window at bayWidth 4.55 and 3.2 m floors; band a 2.4 x 1.3 m window above a 1.4 m base // bigArch: one tall round-headed window per bay on the ground storey // Featheringill: triple-window bay, and the tower's small windows (3 per face at bayWidth 1.8)
     },
     frame: { column: 0.11, band: 0.13, mullion: 0.012, lights: 2, shade: 0.78, pairMullion: 0.08 }, // Stevenson concrete frame: column width and floor band height as fractions of a bay cell, mullion width as a fraction, lights per band, frame tone multiplier, paired-window mullion fraction
+    // opt-in Benton Chapel pierced brick screen: per nominal 3.6 x 4 m cell, cols x rows small openings of w x h meters (scaled with
+    // the cell like the window sizes above). At bayWidth 3.76 and 2.08 m floors this gives about 0.5 x 0.6 m holes at 1.9 x 1.04 m pitch.
+    pierced: { cols: 2, rows: 2, w: 0.67, h: 1.4, dark: [0.11, 0.1, 0.1] as const, sill: 0.12, sillTone: 1.25, shadow: 0.18, shadeTone: 0.72 }, // w, h in the nominal 3.6 x 4 m cell: about 0.7 m wide by 0.73 m tall on the nave (3.75 m bays, 2.08 m floors); chapel-tower.png shows the holes a little taller than wide, so narrower than the 0.8 m the validator asked. sill: lighter brick lip under each hole (fraction of h, brightness); shadow: darker brick down one side (fraction of w, brightness)
     kirklandPier: 0.22, // Kirkland paired lights: pier between the two lights as a fraction of the pair width
     quadMullion: 0.12, quadTransom: 0.28, // Alumni wing four-light window: mullion width in meters, transom as a fraction of window height
     tripleMullion: 0.3, // Featheringill triple window mullion in meters
