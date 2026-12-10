@@ -27,6 +27,9 @@ import { loadStreetProps } from "./world/streetProps";
 import { loadCylinderInPrism } from "./world/cylinderInPrism";
 import { Rides } from "./systems/rides";
 import { Traffic } from "./systems/traffic";
+import { Net } from "./systems/net";
+import { OnlineList } from "./ui/online";
+import { fetchStatus, npcScale } from "./net/lobby";
 import { buildRoadNet, type Road } from "./props/roadMath";
 import { roadTest, pavedTop } from "./props/roadSurface";
 import { findJunctions, lightFor } from "./props/junctions";
@@ -80,6 +83,18 @@ game.add(new DebugOverlay(game, input, {
 if (import.meta.env.DEV) Object.assign(window, { game, walker, streamerStats: (reset = false) => streamer && (reset && (streamer.maxFrameMs = streamer.maxOpMs = 0), { loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs, maxFrameMs: streamer.maxFrameMs, layerMs: streamer.layerMs }) }); // console debugging only
 new LoadingScreen(game.events);
 const save = loadSave();
+// Multiplayer: the title screen's MULTIPLAYER button joins the lobby. ?room=name joins another room straight away (?name=Ann sets your name, ?mp=ws://localhost:8788/ws uses a local server).
+const query = new URLSearchParams(location.search), netUrl = query.get("mp") ?? CONFIG.net.url;
+const online = new OnlineList();
+const net = game.add(new Net(scene, walker, { url: netUrl, name: (query.get("name") ?? save.name ?? "").trim() || `Student${Math.floor(Math.random() * 900 + 100)}`, look: save.look }));
+let crowdScale = 1, setCrowdScale: ((scale: number) => void) | null = null;
+net.onChange = (others, on) => { // each player who joins takes some of your crowd away
+  online.set(net.name, on ? others : null);
+  crowdScale = on ? npcScale(others.length, CONFIG.net.npcStep, CONFIG.net.npcMin) : 1;
+  setCrowdScale?.(crowdScale);
+};
+net.onIdle = () => game.events.emit("toast", { title: "Singleplayer", body: "No one else was online for a minute, so you were moved to singleplayer." });
+if (query.get("room")) net.join(query.get("room")!);
 game.add(new AmbientAudio(game.events, save.settings.volume));
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind }));
 new TouchControls(input);
@@ -113,7 +128,8 @@ game.add(new Menus(game.events, save, canvas, {
     }
     walker.showFront(on);
   },
-  look: (l) => walker.setLook(l),
+  look: (l) => { walker.setLook(l); net.setLook(l); },
+  multiplayer: { lobby: () => fetchStatus(netUrl, CONFIG.net.lobby), join: (name) => net.join(CONFIG.net.lobby, name), leave: () => net.leave() },
   orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
   squirrel: (build) => {
     walker.setSquirrel(build);
@@ -236,6 +252,9 @@ async function prepareWorld(): Promise<void> {
   walker.onPunch = (x, z, yaw, move) => { if (crowd.punch(x, z, yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
   walker.onRam = (x, z, yaw, speed) => { if (crowd.ram(x, z, yaw, speed)) game.events.emit("bop", { slap: false }); };
   crowd.rain = () => weather.rainAmount;
+  setCrowdScale = (scale) => { crowd.scale = scale; };
+  setCrowdScale(crowdScale);
+  if (import.meta.env.DEV) Object.assign(window, { crowd });
   crowd.playerPunching = () => walker.punching;
   crowd.playerDown = () => walker.down;
   crowd.onHitBack = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); };

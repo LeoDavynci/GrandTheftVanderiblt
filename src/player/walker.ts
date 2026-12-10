@@ -784,6 +784,16 @@ export class Walker implements System {
     return { hs: Math.hypot(this.vx, this.vz), speed: Math.hypot(this.vx, this.vy, this.vz), grounded: this.grounded, swinging: this.swinging, riding: !!this.ride, shots: this.shots };
   }
 
+  /** What other players need to draw us: facing, speeds and the flags the pose depends on. ride: 0 on foot, 1 scooter, 2 bike, 3 car. */
+  get netState(): { yaw: number; speed: number; vy: number; grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; ride: 0 | 1 | 2 | 3 } {
+    const r = this.ride;
+    return {
+      yaw: this.avatarYaw, speed: this.mode === "walk" ? (r ? this.rideV : Math.hypot(this.vx, this.vz)) : 0, vy: this.vy,
+      grounded: this.grounded || this.wallRunning, slide: this.slideT > 0 || this.chargeT > 0, glide: this.gliding && !this.swinging, squirrel: !!this.squirrel,
+      ride: r === null ? 0 : r === CONFIG.bike ? 2 : r === CONFIG.car ? 3 : 1,
+    };
+  }
+
   /** Feet position and heading, for the ride mesh to follow. */
   get pose(): { x: number; y: number; z: number; yaw: number } {
     return { x: this.body.position.x, y: this.feetY(), z: this.body.position.z, yaw: this.ride ? this.heading : this.yaw };

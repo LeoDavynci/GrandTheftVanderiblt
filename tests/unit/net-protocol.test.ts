@@ -1,0 +1,94 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { cleanLook, cleanName, tidyName, decodePose, decodeRelayed, encodePose, LOOK_MAX_CHARS, NAME_MAX, parseHi, parseServerMsg, POSE_BYTES, RELAYED_BYTES, relayPose, type NetPose } from "../../src/net/protocol";
+import { lerpYaw, push, sample, type Snap } from "../../src/net/interp";
+
+const pose: NetPose = { x: 12.5, y: 3.25, z: -40.75, yaw: 1.5, speed: 5.5, vy: -2.5, grounded: true, slide: false, glide: true, squirrel: false, ride: 2 };
+const snap = (t: number, x: number, over: Partial<NetPose> = {}): Snap => ({ t, pose: { ...pose, x, z: 0, ...over } });
+
+describe("net protocol", () => {
+  it("imports no engine, so the server can use it", () => {
+    for (const f of ["src/net/protocol.ts", "src/net/interp.ts"]) expect(readFileSync(f, "utf8")).not.toMatch(/@babylonjs/);
+  });
+
+  it("round-trips a pose in 20 bytes", () => {
+    const buf = encodePose(pose);
+    expect(buf.byteLength).toBe(POSE_BYTES);
+    expect(decodePose(buf)).toEqual(pose);
+  });
+
+  it("clamps speeds that do not fit and keeps flags apart", () => {
+    const p = decodePose(encodePose({ ...pose, speed: 99, vy: -99, grounded: false, slide: true, squirrel: true, ride: 3 }))!;
+    expect(p.speed).toBeCloseTo(31.875);
+    expect(p.vy).toBe(-31);
+    expect(p).toMatchObject({ grounded: false, slide: true, glide: true, squirrel: true, ride: 3 });
+  });
+
+  it("relays with the sender's id and rejects anything the wrong size or kind", () => {
+    const out = relayPose(encodePose(pose), 7)!;
+    expect(out.byteLength).toBe(RELAYED_BYTES);
+    expect(decodeRelayed(out)).toEqual({ id: 7, pose });
+    expect(relayPose(new ArrayBuffer(5), 1)).toBeNull();
+    const wrongKind = new Uint8Array(encodePose(pose)); wrongKind[0] = 9;
+    expect(relayPose(wrongKind.buffer, 1)).toBeNull();
+    expect(decodeRelayed(new ArrayBuffer(3))).toBeNull();
+  });
+
+  it("rejects a pose with a non-finite position", () => {
+    expect(decodePose(encodePose({ ...pose, x: NaN }))).toBeNull();
+  });
+
+  it("cleans names and looks before they are relayed", () => {
+    expect(cleanName("  <b>Vince</b>  ")).toBe("bVinceb");
+    expect(cleanName("x".repeat(100))).toHaveLength(NAME_MAX);
+    expect(cleanName(42)).toBe("Student");
+    expect(tidyName("  <>  ")).toBe(""); // nothing usable: the join form keeps its button off
+    expect(tidyName("  Ann Lee ")).toBe("Ann Lee");
+    expect(cleanLook({ hair: 3 })).toEqual({ hair: 3 });
+    expect(cleanLook([1])).toBeNull();
+    expect(cleanLook({ big: "x".repeat(LOOK_MAX_CHARS) })).toBeNull();
+  });
+
+  it("parses messages and ignores junk", () => {
+    expect(parseHi(JSON.stringify({ t: "hi", name: "Ann", look: { a: 1 } }))).toEqual({ t: "hi", name: "Ann", look: { a: 1 } });
+    expect(parseHi("not json")).toBeNull();
+    expect(parseHi(JSON.stringify({ t: "other" }))).toBeNull();
+    expect(parseServerMsg(JSON.stringify({ t: "hello", id: 3 }))).toEqual({ t: "hello", id: 3 });
+    expect(parseServerMsg(JSON.stringify({ t: "leave", id: 3 }))).toEqual({ t: "leave", id: 3 });
+    expect(parseServerMsg(JSON.stringify({ t: "join", id: 4, name: "Bo", look: null }))).toEqual({ t: "join", id: 4, name: "Bo", look: null });
+    expect(parseServerMsg(JSON.stringify({ t: "hello" }))).toBeNull();
+  });
+});
+
+describe("interpolation", () => {
+  it("blends between the two snapshots around the time", () => {
+    const buf = [snap(0, 0), snap(100, 10)];
+    expect(sample(buf, 50)!.x).toBeCloseTo(5);
+    expect(sample(buf, 25)!.x).toBeCloseTo(2.5);
+  });
+
+  it("holds the ends instead of guessing", () => {
+    const buf = [snap(100, 4), snap(200, 8)];
+    expect(sample(buf, 0)!.x).toBe(4);
+    expect(sample(buf, 999)!.x).toBe(8);
+    expect(sample([], 5)).toBeNull();
+  });
+
+  it("does not slide across a teleport", () => {
+    const buf = [snap(0, 0), snap(100, 500)];
+    expect(sample(buf, 50)!.x).toBe(0);
+    expect(sample(buf, 100)!.x).toBe(500);
+  });
+
+  it("turns the short way round", () => {
+    expect(lerpYaw(3, -3, 0.5)).toBeCloseTo(Math.PI, 5);
+    expect(Math.abs(lerpYaw(0.1, 6.2, 0.5))).toBeLessThan(0.1);
+  });
+
+  it("keeps only the newest snapshots", () => {
+    const buf: Snap[] = [];
+    for (let i = 0; i < 40; i++) push(buf, snap(i, i), 10);
+    expect(buf).toHaveLength(10);
+    expect(buf[0]!.t).toBe(30);
+  });
+});

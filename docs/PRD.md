@@ -26,7 +26,7 @@ The project succeeds if a Vanderbilt student recognizes the place within seconds
 
 **Non-goals (for now)**
 
-- Multiplayer or accounts.
+- Accounts. Multiplayer is a small friends lobby (up to 16 players, poses only for now), see DECISIONS.md and server/README.md.
 - Building interiors, except maybe a few landmarks later.
 - Mobile support.
 - Photoreal streaming of Google 3D Tiles for anything the player touches.

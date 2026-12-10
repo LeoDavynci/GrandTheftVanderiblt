@@ -1,0 +1,18 @@
+// Lobby helpers with no engine imports: how full a room is, and how big the crowd should be with other players around.
+import { parseStatus, type Status } from "./protocol";
+
+/** http(s) address of the status endpoint that sits next to the relay's ws(s) address. */
+export const statusUrl = (wsUrl: string, room: string): string => `${wsUrl.replace(/^ws/, "http").replace(/\/ws$/, "/status")}?room=${encodeURIComponent(room)}`;
+
+/** How full a room is, or null when the server cannot be reached. */
+export async function fetchStatus(wsUrl: string, room: string, get: typeof fetch = fetch, timeoutMs = 3000): Promise<Status | null> {
+  try {
+    const r = await get(statusUrl(wsUrl, room), { signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
+    return r.ok ? parseStatus(await r.json()) : null;
+  } catch { return null; }
+}
+
+export const isFull = (s: Status): boolean => s.online >= s.max;
+
+/** Multiplier on the crowd size with `others` other players in the room: each takes `step` off, never below `min`. */
+export const npcScale = (others: number, step: number, min: number): number => Math.max(min, 1 - step * Math.max(0, others));
