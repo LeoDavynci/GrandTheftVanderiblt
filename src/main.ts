@@ -99,6 +99,7 @@ net.onChange = (others, on) => { // each player who joins takes some of your cro
   walker.noFly = on;
   if (on) walker.flying = false;
   time.synced = on; // everyone in a room sees the same time of day
+  weather.synced = on; // and the same weather
 };
 net.onHit = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); }; // another player got us
 net.onIdle = () => game.events.emit("toast", { title: "Singleplayer", body: "No one else was online for a minute, so you were moved to singleplayer." });
@@ -165,11 +166,11 @@ game.add({ // K: reset when stuck, to the closest open ground
 const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
 if (CONFIG.features.soloModes) game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
 const time = game.add(new TimeOfDay(game.events, save.timeOfDay));
-if (query.get("room")) net.join(query.get("room")!); // after the clock exists: joining updates it
 if (import.meta.env.DEV) Object.assign(window, { net, time });
 const tier = resolveTier(save.settings.quality);
 const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierSettings(tier).shadowMapMul, tierSettings(tier).cascades, tierSettings(tier).shadows));
 const weather = game.add(new Weather(scene, lighting));
+if (query.get("room")) net.join(query.get("room")!); // after the clock and weather exist: joining updates it
 if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k) });
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
 const post = new PostProcess(scene, walker.camera);
