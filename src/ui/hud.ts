@@ -79,7 +79,7 @@ export class Hud implements System {
     el("b", "", "E", this.ring);
     ringBox.append(this.ring, el("div", "u-lbl", "Hijacking"));
     ringBox.hidden = true;
-    this.toast.style.cssText = "bottom:64px;right:16px;max-width:300px";
+    this.toast.style.cssText = "top:64px;right:16px;max-width:300px";
     this.root.appendChild(this.toast);
 
     this.clock.textContent = formatClock(CONFIG.time.startHour);

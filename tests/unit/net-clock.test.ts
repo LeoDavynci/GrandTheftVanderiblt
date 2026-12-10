@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sharedHour, sharedTotalHours } from "../../src/net/clock";
-import { decodePose, encodePose, parseHitOut, parseServerMsg } from "../../src/net/protocol";
+import { cleanSay, decodePose, encodePose, parseHitOut, parseSayOut, parseServerMsg } from "../../src/net/protocol";
 
 describe("shared clock", () => {
   it("gives the weather schedule the same total hours to everyone", () => {
@@ -62,5 +62,18 @@ describe("riding along", () => {
     expect(parseSeatOut('{"t":"board","to":3}')).toEqual({ t: "board", to: 3 });
     expect(parseSeatOut('{"t":"unboard"}')).toEqual({ t: "unboard" });
     for (const bad of ['{"t":"board","to":"x"}', '{"t":"board"}', "nope"]) expect(parseSeatOut(bad)).toBeNull();
+  });
+});
+
+describe("chat", () => {
+  it("cleans and bounds a line, drops empty ones", () => {
+    expect(cleanSay("  hi\u0007 there  ")).toBe("hi there");
+    expect(cleanSay("x".repeat(500))).toHaveLength(140);
+    expect(parseSayOut('{"t":"say","text":"   "}')).toBeNull();
+    expect(parseSayOut('{"t":"say","text":"yo"}')).toBe("yo");
+  });
+  it("reads a relayed line", () => {
+    expect(parseServerMsg('{"t":"say","id":3,"name":"Ann","text":"hey"}')).toEqual({ t: "say", id: 3, name: "Ann", text: "hey" });
+    expect(parseServerMsg('{"t":"say","id":3,"name":"Ann","text":""}')).toBeNull();
   });
 });
