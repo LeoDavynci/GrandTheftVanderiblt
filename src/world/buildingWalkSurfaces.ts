@@ -76,7 +76,7 @@ export function buildingWalkSurfaces(data: readonly BuildingJson[], specs: Reado
     }
     for (const stair of [...(mass.stair ? [mass.stair] : []), ...(mass.stairs ?? [])]) {
       const foot = stairBase(grid, stair, baseY, heightAt);
-      const { n, rise, top } = stairProfile(stair.rise ?? CONFIG.landmarkParts.plinthH, stair.y0 !== undefined);
+      const { n, rise, top } = stairProfile(stair.rise ?? CONFIG.landmarkParts.plinthH, stair.y0 !== undefined, stair.risers);
       const tread = stair.tread ?? S.tread;
       const reach = S.landing + (n - 1) * tread;
       const half = Math.min(S.maxWidth, Math.max(stair.minW ?? S.minWidth, stair.width)) / 2;

@@ -235,7 +235,7 @@ const S = CONFIG.landmarkParts2.stair;
 
 /** Scroll newels and iron rails for a stair, as slabs. Mirrors addEntranceStair: landing then treads, cheek walls every second step. */
 export function stairTrim(st: Stair, riseTotal: number): Slab[] {
-  const { n, rise, top } = stairProfile(riseTotal, st.y0 !== undefined);
+  const { n, rise, top } = stairProfile(riseTotal, st.y0 !== undefined, st.risers);
   const w = Math.min(S.maxWidth, Math.max(S.minWidth, st.width)), sgn = st.flip ? -1 : 1;
   const rect = (d0: number, d1: number, o0: number, o1: number): Pick<Slab, "u" | "w"> => {
     const d: [number, number] = sgn > 0 ? [d0, d1] : [-d1, -d0];
@@ -796,9 +796,9 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const exactRise = st.y0 !== undefined;
     const foot = stairBase(mass.grid, st, baseY, groundAt);
     const color = st.tone ? M.tones[st.tone] : st.light ? M.tones.stone : K.stone;
-    addEntranceStair(roofs, plan, foot, rise, color, cheek, st.minW, st.tread, exactRise, st.bare);
+    addEntranceStair(roofs, plan, foot, rise, color, cheek, st.minW, st.tread, exactRise, st.bare, st.risers);
     if (st.rails) {
-      const profile = stairProfile(rise, exactRise);
+      const profile = stairProfile(rise, exactRise, st.risers);
       const reach = S.landing + (profile.n - 1) * (st.tread ?? S.tread);
       const width = Math.min(S.maxWidth, Math.max(st.minW ?? S.minWidth, st.width));
       const at = (d: number, o: number): Pt => [cx + d * nx + o * ax, cz + d * nz + o * az];
@@ -806,7 +806,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
         addHandrail(roofs, at(S.landing / 2, side), at(reach, side), foot + profile.top, foot + profile.rise, earcut, st.railSpacing);
       }
     }
-    if (st === mass.stair && mass.portal) addPortal(roofs, plan, baseY, stairProfile(rise, exactRise).top, K.stone);
+    if (st === mass.stair && mass.portal) addPortal(roofs, plan, baseY, stairProfile(rise, exactRise, st.risers).top, K.stone);
     if (st.trim && !st.turn) {
       const trim = stairTrim(st, rise);
       const y0 = st.y0;

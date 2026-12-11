@@ -289,6 +289,11 @@ function bensonViews(): View[] {
     { name: "fit-benson-door-front", pos: b(28.3, 139.5, 1.8), target: b(21.3, 139.5, 3.5), hour: 10 },
     { name: "fit-benson-door-oldcentral", pos: o(-21.9, 136, 1.8), target: o(-12, 136, 3), hour: 15 },
     { name: "fit-benson-tower", pos: b(48, 139.5, 22), target: b(16.7, 139.5, 26), hour: 10 },
+    // Close-ups for the parts that read small from the Earth ranges: south mansard dormers, the darker basement band with its water
+    // table on the north-east corner, and the terrace at Old Central's floor height north of the join.
+    { name: "fit-benson-mansard", pos: b(2, 172, 24), target: b(0, 146, 15.5), hour: 13 },
+    { name: "fit-benson-basement", pos: b(34, 116, 2.2), target: b(19, 128, 2), hour: 10 },
+    { name: "fit-benson-terrace", pos: b(4, 112, 4.5), target: b(-10, 127, 2), hour: 10 },
     ...[0, 45, 90, 135, 180, 225, 270, 315].map((n) => earth(`fit-benson-earth-h${h(n)}`, pair, n, 150, 62, 2)),
     ...[45, 135, 225, 315].map((n) => earth(`fit-benson-earth-low-h${h(n)}`, pair, n, 95, 76, 6)),
     ...[60, 240].map((n) => earth(`fit-benson-earth-link-h${h(n)}`, { x: link[0], z: link[2] }, n, 55, 74, 8)),
