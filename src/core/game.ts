@@ -23,6 +23,7 @@ export class Game {
     // Opaque canvas: foliage writes its leaf marker into alpha, which made copied frames (title cross fade) flash bright.
     this.engine = new Engine(canvas, true, { stencil: true, alpha: false });
     this.scene = new Scene(this.engine);
+    if (import.meta.env.DEV) (window as unknown as { scene: Scene }).scene = this.scene; // console debugging on localhost only
     this.scene.skipPointerMovePicking = true; // nothing reacts to hover, and looking around would raycast on every mouse move
     window.addEventListener("resize", () => this.engine.resize());
     this.events.on("pauseChanged", ({ paused }) => { this.paused = paused; });

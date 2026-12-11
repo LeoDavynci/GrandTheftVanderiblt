@@ -106,6 +106,7 @@ export class Walker implements System {
   mouseSwingBlocked = false; // set by the snowball fight, which owns left click while a round runs
   private rope: LinesMesh;
   sensitivityScale = 1; // from the settings menu
+  fovDeg: number = C.fovThirdDeg; // third person vertical field of view from the settings menu, first person keeps its offset
   enabled = true; // false while another system (the drone) owns input and camera
   indoors = false;
   dolly = 1; // third person distance multiplier for door transitions
@@ -619,9 +620,9 @@ export class Walker implements System {
 
   private rayFrame = -1;
   private rayMemo: WebHit | null = null;
-  private webRay(): WebHit | null { // once per frame, the HUD and the fire key both ask
+  private webRay(fresh = false): WebHit | null { // the HUD reuses the last cast for a few frames, the fire key always casts fresh
     const f = this.scene.getFrameId();
-    if (f !== this.rayFrame) { this.rayFrame = f; this.rayMemo = this.castWeb(this.camera.position, this.centerLook()); }
+    if (f - this.rayFrame >= (fresh ? 1 : FM.swing.scan.everyFrames)) { this.rayFrame = f; this.rayMemo = this.castWeb(this.camera.position, this.centerLook()); }
     return this.rayMemo;
   }
 
@@ -638,6 +639,7 @@ export class Walker implements System {
   private updateScan(): void {
     const K = FM.swing.scan, n = K.cols * K.rows;
     if (!this.webReady) { this.scan.length = 0; return; }
+    if (this.scene.getFrameId() % K.everyFrames !== 0) return; // each ray tests every solid mesh, so the grid refreshes at a third of the rate
     const eng = this.scene.getEngine(), hs = eng.getHardwareScalingLevel(), W = eng.getRenderWidth() * hs, H = eng.getRenderHeight() * hs; // picking rays use CSS pixels
     for (let i = 0; i < K.raysPerFrame; i++) {
       const slot = this.scanIdx++ % n, col = slot % K.cols, row = Math.floor(slot / K.cols);
@@ -666,13 +668,13 @@ export class Walker implements System {
   /** The one point a click would use: the center ray's hit if it finds something, else the scan point nearest the center inside the window. */
   private targetFrame = -1;
   private targetMemo: { w: WebHit; sp: { x: number; y: number }; kind: "zip" | "swing" } | null = null;
-  private webTarget(): { w: WebHit; sp: { x: number; y: number }; kind: "zip" | "swing" } | null {
+  private webTarget(fresh = false): { w: WebHit; sp: { x: number; y: number }; kind: "zip" | "swing" } | null {
     if (!this.webReady) return null;
     const f = this.scene.getFrameId();
-    if (f === this.targetFrame) return this.targetMemo;
+    if (f === this.targetFrame && !fresh) return this.targetMemo;
     this.targetFrame = f;
     this.targetMemo = null;
-    const c = this.webRay(), list: { w: WebHit; d: number }[] = [];
+    const c = this.webRay(fresh), list: { w: WebHit; d: number }[] = [];
     for (const w of this.scan) {
       if (!w) continue;
       const sp = this.project(w.aimPoint ?? w.pt);
@@ -695,7 +697,7 @@ export class Walker implements System {
 
   /** Fire a web at the crosshair. Level or low: zip, boosting toward it. Taller than us: swing from a pivot out from the wall, with a hop for clearance. */
   private fireWeb(): boolean {
-    const w = this.webTarget()?.w ?? null;
+    const w = this.webTarget(true)?.w ?? null;
     const kind = w && this.kindOf(w);
     if (!w || !kind) return false;
     const p = this.body.position;
@@ -1084,11 +1086,11 @@ export class Walker implements System {
     let dist = blendedDistance((this.squirrel ? C.distance.squirrel : this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) * this.camZoom * this.dolly * (1 - this.spy), this.blend);
     // Pull the camera in front of any wall between the head and where it wants to be.
     if (dist > 0) {
-      const hit = this.scene.pickWithRay(new Ray(head, look.scale(-1), dist + 0.3), (m) => m.checkCollisions && m !== this.body);
+      const hit = this.scene.pickWithRay(new Ray(head, look.scale(-1), dist + 0.3), (m) => m.checkCollisions && m !== this.body && !m.name.includes("roof")); // the camera never needs roofs, so skip them
       if (hit?.hit && Number.isFinite(hit.distance)) dist = Math.min(dist, Math.max(hit.distance - 0.3, 0.3));
     }
     this.camera.position.copyFrom(head.subtract(look.scale(dist)));
-    this.camera.fov = 2 * Math.atan(Math.tan((blendedFov(C.fovThirdDeg, C.fovFirstDeg, this.blend) * DEG) / 2) / (1 + (this.spyMag - 1) * this.spy));
+    this.camera.fov = 2 * Math.atan(Math.tan((blendedFov(this.fovDeg, this.fovDeg + C.fovFirstDeg - C.fovThirdDeg, this.blend) * DEG) / 2) / (1 + (this.spyMag - 1) * this.spy));
     // Hide the avatar once the camera is inside it, so it never fills the screen.
     this.avatar.setVisible(!this.squirrel && !this.ride?.seated && dist > S.radius + 0.3);
     this.squirrel?.setVisible(dist > Q.radius + 0.3);

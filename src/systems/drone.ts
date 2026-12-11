@@ -46,6 +46,8 @@ export function droneLean(vx: number, vz: number, yaw: number): { forward: numbe
 // WASD move, Space up, C down, Shift boost, mouse looks. The camera chases from behind.
 // shortcut: no collision with buildings or trees, add capsule vs bounding volumes (PRD drone section) when it matters.
 export class Drone implements System {
+  /** True while the player is flying it. For the key hints. */
+  get active(): boolean { return this.mesh !== null; }
   private mesh: TransformNode | null = null; // root: position and yaw
   private tilt: TransformNode | null = null; // lean about the body center
   private props: Mesh[] = [];

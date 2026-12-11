@@ -1,3 +1,4 @@
+import { mixLevel } from "../core/mixer";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
@@ -13,10 +14,10 @@ export class AmbientAudio implements System {
   private volume: number;
   private started = false;
 
-  constructor(events: EventBus, volume: number) {
+  constructor(events: EventBus, volume: number) { // volume arrives already scaled by the ambience slider
     this.volume = volume;
     this.apply();
-    events.on("settingsChanged", (s) => { this.volume = s.volume; this.apply(); });
+    events.on("settingsChanged", (s) => { this.volume = s.volume * mixLevel(s.mix, "ambience"); this.apply(); });
     const start = () => {
       if (this.started) return;
       this.started = true;

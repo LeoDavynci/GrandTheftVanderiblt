@@ -1,3 +1,4 @@
+import { MIX_KEYS, MIX_LABELS, mixLevel } from "../core/mixer";
 import "./ui.css";
 import credits from "../../CREDITS.md?raw";
 import { CONFIG } from "../core/config";
@@ -18,8 +19,8 @@ import type { OtherPlayer } from "./mapMath";
 import { buildWorldMap, type MapData, type MapPick, type MapPose } from "./mapView";
 
 type Screen = "none" | "title" | "settings" | "map" | "character" | "log" | "credits";
-type Tab = "controls" | "fun" | "display";
-const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["fun", "FUN MODE"], ["display", "DISPLAY"]];
+type Tab = "controls" | "fun" | "graphics" | "sound" | "world";
+const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["fun", "FUN MODE"], ["graphics", "GRAPHICS"], ["sound", "SOUND"], ["world", "WORLD"]];
 
 // What the menus need from the rest of the game. main.ts supplies it so the menus never import the walker.
 export interface MenuHost {
@@ -50,7 +51,6 @@ const TOY_ROWS: readonly { toy: FunToy; name: string; desc: string; hasKey: bool
   { toy: "wallRun", name: "Wall run", desc: "hold beside a wall in the air; jump to kick off", hasKey: true },
   { toy: "doubleJump", name: "Double jump", desc: "jump again in the air", hasKey: false },
   { toy: "glider", name: "Glider", desc: "press in the air to open or stow", hasKey: true },
-  { toy: "ledgeGrab", name: "Ledge grab", desc: "catch edges automatically; jump climbs up", hasKey: true },
   { toy: "charge", name: "Charge jump", desc: "hold on the ground, release to launch", hasKey: true },
 ];
 
@@ -133,6 +133,7 @@ export class Menus implements System {
     document.body.classList.toggle("is-title", this.inTitle && next !== "none");
     this.root.replaceChildren();
     if (next !== "none") this.root.appendChild(this.build(next));
+    this.events.emit("screenChanged", { screen: next });
     if (was !== this.paused) this.events.emit("pauseChanged", { paused: this.paused });
   }
 
@@ -249,7 +250,9 @@ export class Menus implements System {
     }
     const body = el("div", "u-body", "", card);
     if (this.tab === "controls") this.controlsTab(body);
-    else if (this.tab === "display") this.displayTab(body);
+    else if (this.tab === "graphics") this.graphicsTab(body);
+    else if (this.tab === "sound") this.soundTab(body);
+    else if (this.tab === "world") this.worldTab(body);
     else this.funTab(body);
     const foot = el("div", "u-foot", "", card);
     this.btn(foot, "CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
@@ -262,14 +265,23 @@ export class Menus implements System {
 
   private controlsTab(body: HTMLElement): void {
     this.slider(body, "Look sensitivity", this.save.settings.sensitivity, CONFIG.ui.sensitivityRange, 0.05, (v) => { this.save.settings.sensitivity = v; });
-    this.slider(body, "Volume", this.save.settings.volume, CONFIG.ui.volumeRange, 0.05, (v) => { this.save.settings.volume = v; });
+    this.slider(body, "Field of view", this.save.settings.fov ?? CONFIG.camera.fovThirdDeg, CONFIG.ui.fovRange, 1, (v) => { this.save.settings.fov = v; });
     for (const [title, rows] of KEYS) {
       el("div", "u-lbl u-sect", title, body);
       for (const [name, key] of rows) { const r = el("div", "u-krow", "", body); el("span", "", name, r); el("span", "u-kbd", key, r); }
     }
   }
 
-  private displayTab(body: HTMLElement): void {
+  private soundTab(body: HTMLElement): void {
+    this.slider(body, "Master volume", this.save.settings.volume, CONFIG.ui.volumeRange, 0.05, (v) => { this.save.settings.volume = v; });
+    el("div", "u-lbl u-sect", "MIXER", body);
+    for (const k of MIX_KEYS) {
+      this.slider(body, MIX_LABELS[k], mixLevel(this.save.settings.mix, k), CONFIG.ui.volumeRange, 0.05, (v) => { this.save.settings.mix = { ...this.save.settings.mix, [k]: v }; });
+    }
+    el("div", "u-sub", "Each slider scales the master volume.", body);
+  }
+
+  private graphicsTab(body: HTMLElement): void {
     const sel = (label: string, opts: readonly (readonly [string, string])[], value: string, set: (v: string) => void) => {
       const r = el("div", "u-krow", "", body);
       el("span", "", label, r);
@@ -281,6 +293,10 @@ export class Menus implements System {
     sel("Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(this.save.settings.quality), (v) => { this.save.settings.quality = v as Tier; });
     sel("Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(this.save.settings.renderDistance ?? CONFIG.streaming.loadRadiusChunks), (v) => { this.save.settings.renderDistance = Number(v); });
     this.slider(body, "Resolution", this.save.settings.resolution ?? CONFIG.ui.resolutionDefault, CONFIG.ui.resolutionRange, 0.05, (v) => { this.save.settings.resolution = v; });
+    el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
+  }
+
+  private worldTab(body: HTMLElement): void {
     const row = (label: string, on: boolean, set: (on: boolean) => void) => { const r = el("div", "u-krow", "", body); el("span", "", label, r); this.pill(r, label, on, (v) => { set(v); this.commit(); }); };
     row("Show FPS", this.save.settings.showFps !== false, (v) => { this.save.settings.showFps = v; });
     if (!this.host.multiplayer.online()) { // in a room the clock is shared, so it cannot be changed
@@ -297,7 +313,6 @@ export class Menus implements System {
     }
     row("Key hints", this.save.settings.showHints !== false, (v) => { this.save.settings.showHints = v; });
     row("Minimap north-up", this.save.settings.northUp === true, (v) => { this.save.settings.northUp = v; });
-    el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
   }
 
   private mapScreen(): HTMLElement {
@@ -395,11 +410,12 @@ export class Menus implements System {
     const pill = (parent: HTMLElement, label: string, on: boolean, set: (on: boolean) => void) => this.pill(parent, label, on, set);
     const head = el("div", "u-fun-head", "", wrap);
     const titles = el("div", "", "", head);
-    el("div", "u-val", "FUN MODE", titles);
+    const title = el("div", "u-val", "FUN MODE", titles);
+    el("span", "u-warn", "might drop fps", title);
     el("div", "u-sub", "traversal toys, each with its own switch", titles);
     pill(head, "Fun mode", funSettings(this.save).enabled, (on) => { edit((f) => applyToggle(f, "enabled", on)); wrap.classList.toggle("off", !on); });
     for (const { toy, name, desc, hasKey } of TOY_ROWS) {
-      const row = el("div", toy === "ledgeGrab" ? "u-row u-toy always" : "u-row u-toy", "", wrap);
+      const row = el("div", "u-row u-toy", "", wrap);
       pill(row, name, funSettings(this.save).toys[toy], (on) => edit((f) => applyToggle(f, toy, on)));
       const txt = el("div", "u-toy-txt", "", row);
       el("b", "", name, txt);
