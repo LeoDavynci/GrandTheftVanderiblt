@@ -1,46 +1,99 @@
-# Calhoun Hall fit report (round 3, final)
+# Calhoun Hall fit report, round 6 (validator, judged cold)
 
-Scale: rubric 100 (plan 20, heights 15, roof 10, facade 15, site parts 25, colors 10, no regressions 5). Rubric-only, no tools/fit/score.ts. Denominator 100.
-Commit 1a16143.
+Previous scores: R1 78, R2 83, R3 87, R4 86.5, R5 87.7. User focus: the east gable arch "is the main feature of Calhoun".
 
-## Image freshness
-- shared/fitCalhoun.ts last edit 19:29. The -clean set is 19:31-19:32, so it is newer than the source and was used for scoring (all 10 views present, including fit-calhoun-w-clean).
-- The normal set was only partly present (n 19:34, ne 19:35); context only, not scored.
+## Scale and freshness
+`.claude/skills/building-fit/rubric.md`, 100 points: plan 20, heights 15, roofs 10, facade 15, site parts 25, colors 10, no regressions 5.
+MATCH = full points, CLOSE = half or more, OFF = under half. Lidar wins on height. `tools/fit/score.ts` does not exist, so the score is
+rubric-only. Arch scores are out of 10 each; the arch share sits inside facade and site parts.
 
-## Score: 80 / 100 (round 2: 74, delta +6). Does NOT reach 90.
+**Total: 88.5 / 100** (denominator 100, nothing excluded). Pass bar 90 not met. Tests and build pass.
 
-| Item | R2 | R3 | Delta | Verdict | Fix |
-|---|---|---|---|---|---|
-| Plan and silhouette (20) | 16 | 17 | +1 | CLOSE | Pavilion face now at w 118.2; L shape reads in the top view. Pavilion silhouette from the top is still a plain rectangle with a few dots. No reference top-down, low confidence. |
-| Heights (15) | 10 | 11 | +1 | CLOSE | Pavilion ridge 3.0 now reads closer to the Hustler 2019 photo, but the render still shows a sloped triangular gable with a small step cluster at the apex; photo top is a flat stepped parapet. Set pavilion roof to a flat parapet: eave 24.0, ridge 0, three steps of 0.8 m from 24.0 to 26.4. |
-| Roof (10) | 7 | 7 | 0 | CLOSE | Crow steps now exist (0.8 x 0.6 m) but are only visible as a few cream specks at the apex in sw/bird views. Widen each step to 1.2 m deep and make the lowest step span the full 12.8 m gable width, tone stone. |
-| Facade (15) | 11 | 13 | +2 | CLOSE | Big gain: tall windows grouped in threes with buff mullions and frames, floor bands gone, matches the Hustler photos. Remaining: no brick piers vs frames contrast on the pavilions, no stone sill band under the top-floor windows, and base course reads uniform. Add a 0.3 m stone band at the top of floor 1 (y 4.6 to 4.9) only on the west face. |
-| Site parts (25) | 17 | 20 | +3 | CLOSE | Entrance now visible in w-clean: 3.4 x 5 m pointed arch, stone surround 5.8 m wide x 7 m tall with 0.8 m piers to 8.6 m, 3 m walk, widened stair, basement windows. vs hustler-2020-door.jpg: surround shape and proportions are close, but it reads as a flat grey slab. Missing: the stone window band and nameplate panel above the arch (about 1.5 m tall, between y 7 and 8.5), a recessed double arch (second inner arch 0.5 m inside the first), and the gabled finials on the piers. Add a 0.5 m deep outer arch ring and a 4.6 x 1.2 m plaque slab at y 7.2. Stone tone is grey, photo is warm buff (see colors). Walk position and basement window sizes remain estimated. |
-| Colors and materials (10) | 8 | 8 | 0 | CLOSE | Brick is darker and browner than the photos (photo about 0.65, 0.33, 0.25 warm red; render reads about 0.35, 0.18, 0.14 in shade). Stone surround and base render grey-tan; photo limestone is warm cream (about 0.84, 0.78, 0.64). Set the surround stone tone to the limestone palette and brighten brick_calhoun base to [0.66, 0.37, 0.27]. |
-| No regressions (5) | 5 | 3 | -2 | CLOSE | See below: Alumni Hall was switched to the new wall kind. |
+Freshness: `shared/fitCalhoun.ts` last written 05:33:29. All 15 `fit-calhoun-*-clean.png` are dated 05:38:13 to 05:40:03, after the code, so fresh
+(uncommitted diff: fitCalhoun.ts, config.ts, building-specs.json). Measured on the gable-arch-clean crop (x 540..760, y 300..560, 4x) against
+zoom-east-gable-arch.jpg; also ge-e, ge-se, se, portico, ne clean renders. Earth views are from about 19 m up, so ratios carry about +/-0.05.
 
-Sub-total: 17 + 11 + 7 + 13 + 20 + 8 + 3 = 79 rounded; roof and plan nudged for the readable pavilion step cluster = 80 total.
+## ARCHES (user focus)
 
-## brick_calhoun opt-in check
-- Code: the new kind is only reached via `wall === "brick_calhoun"` in facade.ts (facadeKey, drawWall, glass choice, window draw); `tri` window style and triTrim/triMullion config only fire for that kind. Default paths are unchanged.
-- NOT strictly opt-in for one other building: shared/buildingSpecs.ts line 369 changes "Alumni Hall" from wall "brick_rect" to "brick_calhoun". Alumni Hall now gets Calhoun's tall triple windows and frames instead of its 3 x 4 pane rect windows and cream surround. This is outside the Calhoun brief and is a regression risk for the Alumni fit. Fix: revert Alumni Hall to `wall: "brick_rect"` unless the Alumni fit owner approves. Not render-compared (no Alumni render checked).
-- npm test passes, but no test covers this change.
+### (a) East gable arch: 9.0 / 10 (R5 8.8)
 
-## Ranked fixes (points recovered)
-1. Revert Alumni Hall to wall "brick_rect" in shared/buildingSpecs.ts (+2 regressions).
-2. Entrance: add outer arch ring 0.5 m, plaque slab 4.6 x 1.2 m at y 7.2, finials on piers, and recolor stone to warm limestone [0.84, 0.78, 0.64] (+3 site, +1 colors).
-3. Pavilion top: flat stepped parapet, eave 24.0, steps 0.8 m, lowest step full 12.8 m width, 1.2 m deep (+2 heights, +2 roof).
-4. Brick tone brighten to [0.66, 0.37, 0.27], stone trim tone to buff (+2 colors).
-5. West-face stone band 0.3 m at y 4.6 to 4.9 and brick piers between window groups (+1 facade, +1 site).
+| Measure | Reference | R6 render | R5 | Verdict |
+|---|---|---|---|---|
+| Rise / outer width | 0.45 to 0.50 | 0.49 (215 px over 437 px) | 0.52 | MATCH (fixed) |
+| Tympanum (intrados crown to window heads) / window height | 0.85 to 0.87 | 0.86 (180 px over 210 px) | 1.0 | MATCH (fixed) |
+| Window h / w | 2.5 | 2.47 (210 px over 85 px) | 2.3 | MATCH (fixed) |
+| Window w / arch w ; pitch ; row pitch | 0.17 to 0.19 ; 0.29 ; 0.89 | 0.19 ; 0.28 ; 0.86 | same | MATCH |
+| Ring thickness / width | 0.09 to 0.10 | 0.09 to 0.10 | same | MATCH |
+| Head shape | gentle point | gentle point, a little more pointed than the round head, reads right | | MATCH |
+| Ring colour | near white, about (245,240,230) | sampled (207,211,197), cool pale grey | (205,205,195) | CLOSE: the tone change had no visible effect |
+| Sill colour | bright white blocks | sampled (182,187,177), mid grey, darker than the ring | light grey | CLOSE/OFF on tone: still not white |
+| Outline, recess crescent, jamb strips | brown line, shaded left intrados, dark left jamb | all present and consistent | same | MATCH |
+| Pane look | single dark pane | two-light sash with mullion | same | CLOSE |
 
-Reaching 90 needs about +10: fixes 1 to 5 are worth roughly +11 at best, so 90 is possible only if nearly all land, and it is limited by the lack of scaled references.
+Form is now essentially right (rise, tympanum and window proportions all inside the +/-0.05 measurement error). The one real gap left is tone:
+raising `calhounRing` to 1.3 and `calhounSill` to 1.25 changed nothing on screen (ring about 207, sill about 183, same as round 5), so the values
+above 1 are being clamped or the lighting multiplies them down (the east face is in partial shade at the grazing sun angle). Sills are darker than the ring,
+so the sill is lit differently (a downward-facing or shaded facet) or the sill tone is not being used.
 
-## Could not judge
-- North and rear facade and courtyard: no reference (Street View south and east are tree-blocked, 2013). Capture: Google 3D oblique from north and a winter Street View.
-- Exact eave heights, pavilion top profile: no scaled or straight-on elevation photo. Capture: a straight-on west elevation photo with a known-height reference.
-- Top-down plan: no reference; plan scored from lidar fit only. Capture: a Google 3D top-down.
+Numeric fixes for (a):
+1. Tone: find why the vertex tone is not reaching the screen. Either the facade shader clamps colour to 1 (then lift the ring through an emissive or unlit
+   term of about +0.18, or add a flat white face with no lighting), or the ring and sill take a different tone path. Target rendered ring (240,238,228) and sills (235,235,228).
+2. Mullion: thin the sash centre bar to 0.03 m for the Calhoun sashes only (a per-spec override), or leave as is.
+3. Optional: shade crescent 0.4 to 0.3 (it is a touch wide at the foot).
+
+### (b) Other gable arches: 8.0 / 10 (R5 7.8)
+- The taller sashes keep the same relations on the wing south and north faces and the main gables: window heads still meet the ring spring, tympanum and slit still read as in the photo (se-clean, ge-se, ne-clean).
+- Rings are still cream-grey and are not as white as the photo rings; pavilion rings are still about 0.5 rise/width against 0.58 to 0.6 in the photos; no recess crescent on the south and north wing gables. Sills are thin on the small gables.
+- Fixes: tone as (a) 1; pavilion ring point 0.32 and drop 0.12; add `shade` 0.3 on the south and north wing gables.
+
+### (c) SE portico arches: 8.3 / 10 (R5 8.2)
+- Stone is a touch whiter (0.94,0.91,0.85) and now closer to the pale photo stone, though it still reads warm-beige against the white, stained original. Topology and proportions unchanged and matching: round south and east arches, corner pier, two doorways, plinth, shaded soffits.
+- Interior and mural wall cannot be judged.
+- Fixes: east arch crown 5.8 to 5.6 m; stone toward (0.96,0.93,0.88) with slight staining noise.
+
+## Regression check for the taller sashes (SASH_H 2.0 to 2.15)
+Checked se-clean, portico-clean, ne-clean, ge-e, ge-se, e/s views: the three rows on the wing east, south and north faces still fit between the stone top and the eave
+(top-row heads reach the ring spring on every wing gable, sills still sit on their blocks, no overlap with the stone sill course or the parapet), the doors,
+portico arches and main-block windows are unchanged. No clipped or overlapping windows found. NO REGRESSIONS.
+
+## Rubric table
+
+| Item | R1 | R2 | R3 | R4 | R5 | R6 | Delta | Result | Notes and numeric fix |
+|---|---|---|---|---|---|---|---|---|---|
+| Plan and silhouette (20) | 17 | 18 | 18 | 18 | 18 | 18 | 0 | MATCH | Outlines still match the bird and oblique views. Wing end length unproven. |
+| Heights within 10 percent (15) | 12 | 13 | 13 | 13 | 13 | 13 | 0 | CLOSE | Hold. Wing north end hip vs parapet unconfirmed; only if confirmed, north end eave 19.3 to 21.0 m. |
+| Roof shapes and colors (10) | 8 | 7 | 8 | 8 | 8 | 8 | 0 | CLOSE | Flat grey-blue; photo is a white-grey speckle with ridges. Fix: noise about 10 percent plus 0.1 m ridge lines. |
+| Facade (15) | 10 | 11 | 12 | 12 | 12.5 | 13.3 | +0.8 | CLOSE | Rise, tympanum and window h/w now match; ring/sill grey and the mullion hold it below 15. |
+| Site parts (25) | 19 | 21 | 22 | 21.5 | 22.2 | 22.9 | +0.7 | CLOSE | East gable arch share 2.5 to 2.8, portico arches 2.4 and 2.4; other parts as R5. |
+| Colors and materials (10) | 7 | 8 | 9 | 9 | 9 | 9.3 | +0.3 | CLOSE | Portico stone whiter; ring and sill tone still about 0.15 too dark and grey. |
+| No regressions (5) | 5 | 5 | 5 | 5 | 5 | 5 | 0 | MATCH | Taller sashes cause no clipping. |
+| **Total** | 78 | 83 | 87 | 86.5 | 87.7 | **88.5** | +0.8 | | |
+
+Overall verdict: **CLOSE** (88.5). The east arch form is now a MATCH; tone is the main thing left.
+
+## Ranked remaining fixes (about +1.5 to reach 90)
+1. Make ring and sill tones actually reach near white (diagnose the clamp or lighting; add an emissive or flat-white path), all gables: +0.9 (facade, colors, site parts).
+2. Roof speckle noise about 10 percent plus 0.1 m ridge lines: +0.8.
+3. Pavilion arches point 0.32, add crescent to south and north wing gables: +0.4.
+4. Portico stone whiter and staining, east crown 5.6 m: +0.3.
+5. Sash mullion thinned for Calhoun only: +0.2.
+6. Wing north end hip, west row count: only with new imagery, +1.0 at risk.
+
+## Could not judge, and what would unblock it
+| Item | Why | Imagery that unblocks |
+|---|---|---|
+| Arch rise precision | Earth views from about 19 m up (+/-0.05) | Eye-level or telephoto photo of the east gable |
+| Count of lights under pavilion arches | Blurry mesh texture | Close phone photos of south and north gables |
+| Portico interior and mural wall | Trees block every angle | Phone photos from inside the portico |
+| Wing north end hip vs parapet | Tree-heavy frames | Leaf-off Earth frame or NE courtyard photo |
+| West row count (4 vs 5) | Blurry west frames | Eye-level photo from the west lawn |
+| True ring whiteness | Earth imagery is exposure-adjusted | Phone photo in flat light |
+| Roof ridges and texture | Smooth in render | Top-down Earth at tilt 0 with a ridge trace |
+| Wing end length | OSM and lidar only | Top-down Earth with scale bar, or survey plan |
 
 ## Checks
-- npm test: pass, 62 files, 360 tests.
-- npm run build: pass (chunk size warning only).
-- Changed files vs 59ba9f8: shared/buildingSpecs.ts, shared/fitCalhoun.ts, src/core/config.ts, src/world/facade.ts, tests/e2e/views.ts. buildingSpecs.ts edit includes the Alumni Hall change above. Uncommitted generated files remain in the worktree: public/world/building-specs.json, docs/building-plan-coverage.md (not reviewed).
+- `npm test`: PASS, 106 files, 666 of 666 tests.
+- `npm run build`: PASS (existing large-chunk warning only).
+- Opt-in safety: unchanged from round 5 and still PASS. The round 6 diff touches only `shared/fitCalhoun.ts` (Calhoun arch and sash numbers), the Calhoun
+  tones in `src/core/config.ts` (`calhounStone` is used only by Calhoun) and the Calhoun entry of `public/world/building-specs.json`.
+- Score is rubric-only: `tools/fit/score.ts` is absent.

@@ -70,6 +70,14 @@ export class Weather implements System {
   /** Dev override. Pass null to go back to the schedule. */
   get forcedKind(): WeatherKind | null { return this.forced; }
   setWeather(k: WeatherKind | null): void { this.forced = k; }
+  /** Dev override that skips the blend: weights, wetness and snow cover jump to the forced kind (screenshot runs). */
+  snapWeather(k: WeatherKind): void {
+    this.forced = k;
+    this.w = targetWeights(k);
+    const fx = weatherEffects(this.w);
+    this.wet = fx.rain;
+    this.cover = fx.snow;
+  }
 
   /** In a multiplayer room the weather follows the shared wall clock with the fixed seed, the same for everyone; a forced weather is ignored. */
   synced = false;

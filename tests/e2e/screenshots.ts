@@ -50,6 +50,9 @@ try {
       for (const m of g.scene.meshes) if (hide.test(m.name)) m.setEnabled(false);
       const ui = document.getElementById("ui");
       if (ui) ui.style.display = "none";
+      // Weather is random per run; clean shots snap to clear skies (no blend, dry ground) so colours compare across rounds and
+      // single-view runs match full ones (dev-only hook from main.ts).
+      (window as unknown as { snapWeather?: (k: "clear") => void }).snapWeather?.("clear");
     });
   }
   for (const v of VIEWS.filter((x) => !only || x.name.startsWith(only))) {

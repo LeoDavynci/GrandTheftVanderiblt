@@ -144,13 +144,31 @@ const CALHOUN_VIEWS: View[] = (() => {
   const [cx, cz] = gridPoint(5.2, -92, 130);
   const names = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
   const eye = names.map((n, i): View => {
-    if (n === "w") { const [dx, dz] = gridPoint(5.2, -80, 98); return { name: "fit-calhoun-w", pos: [dx, 2.5, dz], target: gridPoint(5.2, -80, 118).flatMap((v, j) => j ? [4, v] : [v]) as [number, number, number] }; } // 20 m west of the door, facing it
+    if (n === "w") { const [dx, dz] = gridPoint(5.2, -92.5, 98); return { name: "fit-calhoun-w", pos: [dx, 2.5, dz], target: gridPoint(5.2, -92.5, 118).flatMap((v, j) => j ? [4, v] : [v]) as [number, number, number] }; } // 20 m west of the door (mid west face), facing it
     const b = i * 45 * Math.PI / 180;
     return { name: `fit-calhoun-${n}`, pos: [cx + Math.sin(b) * 52, 2.5, cz + Math.cos(b) * 52], target: [cx, 9, cz] };
   });
   return [...eye,
-    { name: "fit-calhoun-bird-top", pos: [cx, 120, cz - 1], target: [cx, 0, cz] },
-    { name: "fit-calhoun-bird-oblique", pos: [cx - 50, 55, cz - 50], target: [cx, 8, cz] }];
+    { name: "fit-calhoun-bird-top", pos: [cx, 80, cz - 1], target: [cx, 0, cz] }, // 80 m: at 120 m the fog hid the plan
+    { name: "fit-calhoun-bird-oblique", pos: [cx - 50, 55, cz - 50], target: [cx, 8, cz] },
+    // East gable arch head on: eye level, 30 m due east of the east wing (grid u -93.5), facing west.
+    { name: "fit-calhoun-east-arch", pos: [...gridPoint(5.2, -93.5, 179.4)].flatMap((v, j) => j ? [2.5, v] : [v]) as [number, number, number], target: [...gridPoint(5.2, -93.5, 150.2)].flatMap((v, j) => j ? [10, v] : [v]) as [number, number, number] },
+    // Stone portico at the SE corner of the east wing (grid u -104.8, w 149.4): 15 m to the south-east at 1.8 m, facing the corner.
+    (() => { const [sx, sz] = gridPoint(5.2, -104.8, 149.4); const d = 15 / Math.SQRT2; return { name: "fit-calhoun-portico", pos: [sx + d, 1.8, sz - d], target: [sx, 3, sz] } as View; })(),
+    // Google Earth matches. ge-east-low-h270 (target 36.147242,-86.80124 on the gable bay, tilt 84, heading 270): Earth reports the
+    // camera at 189 m over ground near 165 m, about 24 m over the ground under it, and the frame centre falls on the bay parapet
+    // shoulders (about 20.5 m over the building base) with the facade verticals parallel, so the camera looks about 6 deg down from
+    // about 22.5 m. The game lens is much wider (70 deg vertical, about 102 deg across against Earth's about 55), so the camera is
+    // moved in along the same line to 18.8 m, where the 11.2 m bay fills the same 26 percent of the frame width as in the photo.
+    // Heights: the target ground is 0.38 m over the base and the camera ground 0.76 m under it (terrain bins), so y is 20.1 at the
+    // target and 23.2 at the camera. ge-portico-se-h315-t72 (target the wing SE corner, 45 m, tilt 72, heading 315: 42.8 m out toward
+    // the south-east, 18 deg down) keeps the earlier clamp of about 20 m over the grade.
+    (() => { const t = toLocal({ lat: 36.147242, lon: -86.80124 }); return { name: "fit-calhoun-ge-e", pos: [t.x + 18.8, 23.2, t.z], target: [t.x, 20.1, t.z] } as View; })(),
+    // Close look at the east gable arch for zoom-east-gable-arch.jpg: 20 m east of the bay front (grid u -93.5, w 150.5) at 15 m
+    // over the base, aimed at the arch centre (about 19.2 m over the base). Ground there is 0.8 m under the base and 0.37 m over it
+    // at the bay (terrain bins), so y is 15.8 at the camera and 18.8 at the target.
+    { name: "fit-calhoun-gable-arch", pos: [...gridPoint(5.2, -93.5, 170.5)].flatMap((v, j) => j ? [15.8, v] : [v]) as [number, number, number], target: [...gridPoint(5.2, -93.5, 150.5)].flatMap((v, j) => j ? [18.8, v] : [v]) as [number, number, number], hour: 12 }, // midday: the face is lit with no cast shadows across it (the references are evenly lit; 8 and 10 throw shadows)
+    (() => { const t = toLocal({ lat: 36.147134, lon: -86.801257 }); const run = 45 * Math.sin(72 * Math.PI / 180), d = run / Math.SQRT2, fall = run * Math.tan(18 * Math.PI / 180); return { name: "fit-calhoun-ge-se", pos: [t.x + d, 20, t.z - d], target: [t.x, 20 - fall, t.z] } as View; })()];
 })();
 
 // Garland Hall: 8 eye-level headings on an ellipse around the center in grid 6.6, plus two birds-eye views.
