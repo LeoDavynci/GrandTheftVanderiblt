@@ -773,7 +773,24 @@ export const VIEWS: View[] = [
   { name: "fit-fgh-ne-oblique", pos: [70, 40, -280], target: [0, 8, -360] },
   ...CALHOUN_VIEWS,
   ...stadiumViews(),
+  ...memorialViews(),
 ];
+
+function memorialViews(): View[] {
+  return [
+    { name: "fit-memorial-top", pos: [-399, 210, -408.5], target: [-399, 0, -409] },
+    { name: "fit-memorial-bird-se", pos: [-305, 95, -555], target: [-402, 10, -406] },
+    { name: "fit-memorial-bird-ne", pos: [-295, 85, -260], target: [-405, 10, -412] },
+    { name: "fit-memorial-bird-nw", pos: [-520, 90, -280], target: [-395, 10, -412] },
+    { name: "fit-memorial-bird-sw", pos: [-520, 95, -540], target: [-395, 10, -408] },
+    { name: "fit-memorial-east-street", pos: [-324, 2.5, -408], target: [-365, 10, -416] },
+    { name: "fit-memorial-ne-entry", pos: [-352, 2.5, -365], target: [-382, 8, -385] },
+    { name: "fit-memorial-north-kensington", pos: [-412, 2.5, -328], target: [-408, 12, -372] },
+    { name: "fit-memorial-west-parmer", pos: [-478, 2.5, -395], target: [-452, 9, -412] },
+    { name: "fit-memorial-south-hawkins", pos: [-382, 8.0, -490], target: [-385, 10, -444] },
+    { name: "fit-memorial-se-corner", pos: [-318, 2.5, -465], target: [-362, 10, -440] },
+  ];
+}
 
 function stadiumViews(): View[] {
   const at = (u: number, w: number, y: number): [number, number, number] => {
