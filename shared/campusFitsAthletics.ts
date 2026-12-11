@@ -1,48 +1,11 @@
 import type { Massing } from "./buildingSpecs";
+import { MEMORIAL_MASSING } from "./fitMemorial";
 
 // OSM supplies the plans and 2022 USGS LiDAR supplies the roof elevations.
 // The fresh Maps 3D view corroborates Memorial's roof silhouette and the open football bowl.
 export const CAMPUS_FITS_ATHLETICS: Readonly<Partial<Record<string, Massing>>> = {
-  // Memorial Gymnasium. The arena has a broad cross-shaped top with both ends
-  // sweeping up. Joined slopes approximate the curved roof sections.
-  "way/544597209": {
-    grid: 60.7,
-    volumes: [
-      { u: [-580, -535.5], w: [109.5, 188.8], chamfer: 2.5, eave: 23.5, roof: "flat", solidWall: "brick" },
-      { u: [-595, -580], w: [131, 170], eave: 23.8, slopeU: -0.3, roof: "flat", solidWall: "brick" },
-      { u: [-604, -595], w: [131, 170], eave: 25.3, slopeU: -1.5, roof: "flat", solidWall: "brick" },
-      { u: [-612.6, -604], w: [131, 170], eave: 27.7, slopeU: -2.4, roof: "flat", solidWall: "brick" },
-      { u: [-535.5, -520], w: [129.5, 168.9], eave: 23.5, slopeU: 0.4, roof: "flat", solidWall: "brick" },
-      { u: [-520, -511.6], w: [129.5, 168.9], eave: 23.9, slopeU: 1.2, roof: "flat", solidWall: "brick" },
-      { u: [-511.6, -502.6], w: [129.5, 168.9], eave: 25.1, slopeU: 2.6, roof: "flat", solidWall: "brick" },
-      // Lower roofs and access wings on either side of the central arena.
-      { u: [-594.5, -579], w: [101.5, 131], eave: 11.9, roof: "flat" },
-      { u: [-582, -576], w: [101.2, 109.5], eave: 14.1, roof: "flat" },
-      { u: [-576, -543], w: [94.6, 109.5], chamfer: 1.8, eave: 18.2, roof: "flat" },
-      { u: [-543, -534], w: [101.2, 109.5], eave: 14.1, roof: "flat" },
-      { u: [-535.5, -525.4], w: [100, 129.5], eave: 11.8, roof: "flat" },
-      { u: [-525.4, -517.1], w: [111, 130], eave: 11.7, roof: "flat" },
-      { u: [-517.1, -511], w: [120, 131], eave: 11.2, roof: "flat" },
-      // Pale rounded wing by the baseball field, with a lower outer return.
-      { u: [-616.9, -580], w: [169.9, 198], chamfer: 3.5, eave: 12.1, roof: "flat", roofColor: "membrane" },
-      { u: [-610.3, -583.1], w: [198, 203.6], chamfer: 2.4, eave: 12.1, roof: "flat", roofColor: "membrane" },
-      { u: [-602.5, -583], w: [202, 208.8], chamfer: 2.8, eave: 9.5, roof: "flat" },
-      { u: [-592.5, -588.4], w: [173, 184.3], y0: 12.1, eave: 14.7, roof: "flat" },
-      // The two returns stop at the OSM recess between the gym and the street wing.
-      { u: [-582.1, -572.2], w: [188.8, 197.8], eave: 14.2, roof: "flat" },
-      { u: [-572.2, -542.4], w: [188.8, 201.5], eave: 17.8, roof: "flat" },
-      { u: [-542.4, -532.1], w: [187, 214.1], chamfer: 2, eave: 20.1, roof: "flat", roofColor: "slate" },
-      { u: [-535.5, -501.1], w: [168.1, 199.4], chamfer: 2.3, eave: 20.7, roof: "flat", roofColor: "slate" },
-      { u: [-514, -506], w: [186.4, 196.9], y0: 20.7, eave: 23.7, roof: "flat", roofColor: "slate" },
-      { u: [-532.1, -503.8], w: [196.8, 217.4], chamfer: 2.3, eave: 15.8, roof: "flat", roofColor: "slate" },
-      { u: [-535.4, -507.8], w: [217.4, 230.1], chamfer: 4.5, eave: 15.8, roof: "flat", roofColor: "slate" },
-    ],
-    slabs: [
-      // Thin standing seams across the level portion of the arena roof.
-      { u: [-580, -535.5], w: [132, 132.2], y0: 23.5, h: 0.08, tone: "patio" },
-      { u: [-580, -535.5], w: [168.4, 168.6], y0: 23.5, h: 0.08, tone: "patio" },
-    ],
-  },
+  // Memorial Gymnasium (way/544597209) lives in shared/fitMemorial.ts.
+  "way/544597209": MEMORIAL_MASSING,
 
   // McGugin Center. The long low wing, the raised cross-wing, and the enclosed
   // returns are visible in the LiDAR. Small equipment and facade details are uncertain.
