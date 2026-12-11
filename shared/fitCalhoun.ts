@@ -19,6 +19,8 @@ import type { ArchHood, FeatureWindow, Massing, ParapetGable, RoofTone, Slab, Sl
 
 const PLAIN = "brick_calhoun_plain", LIME = "limestone_calhoun";
 const BRICK: SlabTone = "calhounBrick", STONE: SlabTone = "calhounStone";
+// Near-white stone of the gable arch rings (zoom-east-gable-arch: lit ring about [0.90, 0.89, 0.88], brighter than the trim stone).
+const RING: SlabTone = "calhounRing";
 // Pale light-grey speckled slate of the Earth roofs (ge-east-low-h270, ge-h0-t65), lighter than the shared slate tone.
 const SLATE: RoofTone = "calhounSlate";
 
@@ -32,16 +34,34 @@ const WING_S = -104.8, WING_N = -81.2, WING_NOTCH_U = -85.5, WING_NOTCH_W = 138.
 const WING_RIDGE_W = (W_EAST + WING_E) / 2;
 // East gable bay: the bay is 0.48 of the wing's east face in structure/east-h270 (283 of 590 px) and structure/top.png (131 of
 // 275 px), so 11.2 m wide on the 23.6 m OSM wing; centre from the same frames. The window column sits in a recess (BAY_FACE) between
-// brick faces BAY_FRONT, read from the dark and lit jamb bands either side of the column in ge-east-low-h270.
-const BAY_C = -93.5, BAY_HALF = 5.6, BAY_FACE = 150.2, BAY_FRONT = BAY_FACE + 0.3, RECESS = 1.85;
+// brick faces BAY_FRONT, read from the dark and lit jamb bands either side of the column in ge-east-low-h270. Round 4: the shaded
+// jamb reads as a 0.2 to 0.25 m dark strip in zoom-east-gable-arch, so the recess is about 0.4 m deep (estimate); the front stays at
+// w 150.5. The recess is as wide as the arch ring outside (BAY_ARCH): the ring legs land on the jamb lines.
+const BAY_C = -93.5, BAY_HALF = 5.6, BAY_FACE = 150.1, BAY_FRONT = BAY_FACE + 0.4;
+// East gable arch (zoom-east-gable-arch, ge-arch-e-h270-t78, about 79 px/m from the 1.17 m window spacing): outer 4.13 to 4.3 m
+// (drawn 4.2), ring 0.38 to 0.44 m, springing at the top-row window heads, rise about 2.2 to 2.3 m (0.52 to 0.55 of the width),
+// tympanum from the window heads to the intrados about 0.9 of a window. The crown has a clear point (each side about 14 deg off
+// level) while the head is no taller than a round one and the legs lean in a little where they meet the jambs, so it is drawn as a
+// two-centered arch with its centres 0.28 of the half span off the axis and 0.18 under the spring (rise 2.27 m, 0.54 of the width;
+// sides 12.5 deg off level at the crown, legs 82 deg at the spring). 0.34 and 0.22 read too Gothic against the photo.
+// Round 3 drew a semicircle; a plain two-centered head with legs rising vertically (round 4 first pass, centres 0.12 and 0.2 off
+// the axis) read round at the crown or too tall. Round 4 review: 0.28 and 0.18 still read sharper than the photo's gentle point, so
+// centres 0.18 and 0.08 (sides 8.8 deg off level at the crown, legs 86 deg, rise 2.29 m, 0.545 of the width). Round 5 validator:
+// that head reads nearly round against the photo's gentle point, while the straight-on frame (ge-arch-e-h270-t78) measures rise
+// 0.545 of the width, so centres 0.22 and 0.12 keep the rise (2.28 m) with a clearer point (sides about 10.5 deg off level).
+// The ring lines (ringArch) are drawn inside the frame, so the frame is the white ring (about 0.38 m, 0.09 of the width) plus the
+// inner line.
+const BAY_ARCH = { width: 4.2, frame: 0.46, point: 0.22, drop: 0.12 };
+const RECESS = BAY_ARCH.width / 2;
 // Three brick floors over the limestone storey on every wing face (ge-portico-se-h315-t60 and t72: three rows of windows on the
 // south, east and bay faces, the bottom sills on the stone). Storey about 3.6 m: the bay face is 3.14 storeys wide in
 // ge-east-low-h270 and 75 px per storey against 23.75 px/m in ge-portico-se-h315-t60. The lidar eave 19.3 sits 2.97 storeys over the
 // stone top, so the limestone storey is about 8.5 m over the base (about 7.4 m over the SE grade, 1.86 storeys in the t72 frame).
 const STONE_TOP = 8.5;
 const ROWS = [8.75, 12.35, 15.95]; // sills; top-row sill 3.35 m under the eave (ge-east-low-h270: about 3.3 m)
-const SASH_H = 2.3, SASH_W = 1.0; // glass about 0.8 x 2.2 m (t60); with its frame about 1.0 m wide (35 px of 36 px/m, ge-east-low-h270)
-const SPRING = ROWS[2]! + SASH_H; // the cream arches spring just over the top-row window heads (ge-east-low-h270)
+// Round 4 (zoom-east-gable-arch, 75 to 79 px/m): frames 0.80 to 0.82 m wide and 1.85 to 2.13 m tall, brick mullions about 0.35 m.
+const SASH_H = 2.0, SASH_W = 0.85;
+const SPRING = ROWS[2]! + SASH_H; // the cream arches spring at the top-row window heads (zoom-east-gable-arch, ge-arch-e-h270-t78)
 // Gable parapets of the wing: the kneeler tops stand about 2.0 m over the wing eave and the arch crowns about 0.95 m over it
 // (ge-east-low-h270 and ge-ground-east-h270; t60 reads more), so the parapet shoulders sit 1.0 m over the eave.
 const PAR_EAVE = WING_EAVE + 1.0;
@@ -68,22 +88,30 @@ const gableAt = (f: Face, c: number, g: Omit<ParapetGable, "u" | "w" | "axis" | 
 
 const windows: FeatureWindow[] = [];
 const details: Slab[] = [];
-/** Fitted sash with the white stone sill seen under every window in the Earth frames. */
-function sash(f: Face, c: number, y: number, width = 0.9, height = 2.05, depth?: number): void {
+/** Fitted sash on its own chunky white stone sill block (every window in zoom-east-gable-arch and ge-arch-se-h315-t80: a separate
+ * block a little wider than the frame and about 0.28 m tall, standing well proud; no continuous sill band). */
+function sash(f: Face, c: number, y: number, width = SASH_W, height = SASH_H, depth?: number): void {
   windows.push(windowAt(f, c, y, width, height, depth));
-  details.push(onFace(f, [c - width / 2 - 0.1, c + width / 2 + 0.1], y - 0.13, 0.13, 0.13, "limestone"));
+  details.push(onFace(f, [c - width / 2 - 0.06, c + width / 2 + 0.06], y - 0.3, 0.3, 0.22, "calhounSill"));
 }
+/** Cream ring arch with a slight point, outlined by warm brown shadow lines about 0.1 m wide (zoom-east-gable-arch: about 0.015 of
+ * the arch width outside, a wider shadow under the intrados). y is the spring. */
+const ringArch = (outer: number, spring: number, frame = BAY_ARCH.frame, shade?: number): Omit<ArchHood, "u" | "w" | "axis" | "flip"> => {
+  const { point, drop } = BAY_ARCH, half = outer / 2, c = point * half, d = drop * half;
+  const rise = Math.sqrt((half + c) ** 2 + d * d - c * c) - d; // twoCenteredArc crown over the spring
+  return { y: spring, width: outer, height: rise, frame, ring: true, point, drop, panel: BRICK, frameTone: RING,
+    ringLines: { tone: "calhounLine", outer: 0.1, inner: 0.08, shade } };
+};
 
 // ---- East wing, east face (the user's "arch on the east side"; ge-east-low-h270, ge-ground-east-h270, ge-portico-se-h315-t60).
-// Gable bay: a single sash, a column of three sashes per floor set in a recess under a big cream round arch, a single sash.
-// The arch is about 0.37 of the bay face (outer ring 4.2 m), ring about 0.4 m (13.5 px of 36 px/m), a semicircle springing just
-// over the top-row window heads with its crown about 0.95 m over the wing eave. Column windows 1.17 m apart, singles 3.6 m off centre.
+// Gable bay: a single sash, a column of three sashes per floor set in a recess under the big cream arch (BAY_ARCH), a single sash.
+// Column windows 1.17 m apart, singles 3.6 m off centre.
 // The bay column rows line up with the wing face rows (no half storey offset: ge-east-low-h270 puts both top-row sills on one line;
 // the apparent step in ge-portico-se-h315-t72 is perspective).
 const COLUMN = [-1.17, 0, 1.17];
 for (const y of ROWS) {
-  for (const d of COLUMN) sash(EAST_BAY, BAY_C + d, y, SASH_W, SASH_H);
-  for (const d of [-3.6, 3.6]) sash(BAY_FRONT_FACE, BAY_C + d, y, SASH_W, SASH_H);
+  for (const d of COLUMN) sash(EAST_BAY, BAY_C + d, y);
+  for (const d of [-3.6, 3.6]) sash(BAY_FRONT_FACE, BAY_C + d, y);
 }
 // Brick faces either side of the recessed window column and over it from the arch spring, up to the parapet (textured brick).
 const bayBrick = (u: [number, number], y0: number): Slab => ({ u, w: [BAY_FACE, BAY_FRONT], y0, h: PAR_EAVE - y0, facade: PLAIN });
@@ -91,15 +119,14 @@ details.push(
   bayBrick([BAY_C - BAY_HALF, BAY_C - RECESS], STONE_TOP), bayBrick([BAY_C + RECESS, BAY_C + BAY_HALF], STONE_TOP),
   bayBrick([BAY_C - RECESS, BAY_C + RECESS], SPRING),
 );
-// Dark jamb bands down both sides of the recessed column (the shadowed reveals in ge-east-low-h270, about 0.15 m).
-for (const [a, b] of [[-RECESS, 0.15 - RECESS], [RECESS - 0.15, RECESS]]) {
+// Dark jamb strips down both sides of the recessed column from the ring legs to the limestone storey: the shaded south reveal reads
+// 0.25 to 0.3 m wide in zoom-east-gable-arch, the lit north one a thin dark line. Their outer edges line up with the ring outside.
+for (const [a, b] of [[-RECESS, 0.3 - RECESS], [RECESS - 0.08, RECESS]]) {
   details.push(onFace(EAST_BAY, [BAY_C + a!, BAY_C + b!], STONE_TOP, SPRING - STONE_TOP, 0.03, "calhounJamb"));
 }
-// Narrow slit in the brick tympanum under the crown (the small vertical mark in ge-east-low-h300).
-windows.push(windowAt(BAY_FRONT_FACE, BAY_C, SPRING + 0.45, 0.22, 0.95, 0.2));
 // Wing east face beside the gable bay, three rows: three sashes south of the bay (a single and a pair, ge-portico-se-h315-t60) and
 // a pair north of it (ge-east-low-h270).
-for (const y of ROWS) for (const u of [-103.5, -101.5, -100.0, -85.3, -83.8]) sash(EAST_WING, u, y, SASH_W, SASH_H);
+for (const y of ROWS) for (const u of [-103.5, -101.5, -100.0, -85.3, -83.8]) sash(EAST_WING, u, y);
 
 // Wing gable ends rise to the parapet shoulders: a brick band from the eave up, flush with the parapet front (0.14 m proud).
 const PAR_OUT = 0.14;
@@ -110,11 +137,12 @@ const gableFill = (f: Face, c: [number, number]): Slab => {
 const SOUTH_FRONT: Face = { ...SOUTH_WING, at: WING_S - PAR_OUT }, NORTH_FRONT: Face = { ...NORTH_WING, at: WING_N + PAR_OUT };
 
 // ---- East wing, south face: gable with the arch over a pair of sashes framed in stone blocks (the chequered stone column in
-// ge-portico-se-h315-t72), single sashes near each corner. Arch outer about 0.37 of the 14 m face in ge-portico-s-h350-t72; drawn 4.6 m.
+// ge-portico-se-h315-t72), single sashes near each corner. Round 4 (ge-arch-s-h0-t76 head on): pair windows about 0.95 m wide and
+// 1.35 m apart on separate sill blocks.
 const S_C = WING_RIDGE_W;
 for (const y of ROWS) {
-  for (const d of [-0.6, 0.6]) sash(SOUTH_WING, S_C + d, y, SASH_W, SASH_H);
-  for (const c of [137.6, 147.3]) sash(SOUTH_WING, c, y, SASH_W, SASH_H);
+  for (const d of [-0.68, 0.68]) sash(SOUTH_WING, S_C + d, y, 0.95);
+  for (const c of [137.6, 147.3]) sash(SOUTH_WING, c, y);
 }
 for (const d of [-1.5, 1.5]) { // stone frame strips with alternating blocks
   details.push(onFace(SOUTH_WING, [S_C + d - 0.22, S_C + d + 0.22], STONE_TOP, SPRING - STONE_TOP, 0.08, STONE));
@@ -127,8 +155,8 @@ details.push(gableFill(SOUTH_WING, [W_EAST, WING_E]));
 // in that frame) with an arch over a pair of sashes, singles near the corners, three rows.
 const N_C = (WING_NOTCH_W + WING_E) / 2;
 for (const y of ROWS) {
-  for (const d of [-0.6, 0.6]) sash(NORTH_WING, N_C + d, y, SASH_W, SASH_H);
-  for (const c of [140.6, 147.7]) sash(NORTH_WING, c, y, SASH_W, SASH_H);
+  for (const d of [-0.62, 0.62]) sash(NORTH_WING, N_C + d, y);
+  for (const c of [140.6, 147.7]) sash(NORTH_WING, c, y);
 }
 details.push(gableFill(NORTH_WING, [WING_NOTCH_W, WING_E]));
 
@@ -139,8 +167,9 @@ details.push(gableFill(NORTH_WING, [WING_NOTCH_W, WING_E]));
 // the mural on its back wall seen through the east arch. Sizes are estimates: south arch 5.6 m clear with its outer crown about 1 m
 // under the stone top (t72); east arch 5.4 m clear, its ring about 2.3 m under the stone top (t60), both semicircular heads.
 // ge-portico-se-h315-t60 (23.75 px/m at the corner, south face seen at 50 deg, east face at 40 deg): about 3 m of solid stone between
-// the corner and the south arch opening, about 1.0 m between the corner and the first doorway on the east face, doorways about
-// 1.4 x 3.0 m (round 2 validator, t60) centred 1.5 and 4.0 m from the corner, the east arch's outer edge 8.7 m from it.
+// the corner and the south arch opening, doorways about 1.4 x 3.0 m (round 2 validator, t60), the east arch's outer edge 8.7 m from
+// the corner. Round 4 (round 3 validator, t60): the solid corner pier on the east face is about 2.1 m, so the doorways sit 2.7 and
+// 4.75 m from the corner (the second just clear of the gable bay).
 const PORTICO_U: [number, number] = [WING_S, -90.2], PORTICO_W: [number, number] = [141.0, WING_E];
 const EAST_ARCH_C = -93.3, EAST_ARCH_HALF = 3.6; // hood (outer surround) half width
 const PIER_W = 147.6; // corner pier and east wall from here to the east face
@@ -155,7 +184,7 @@ details.push(
   LIME_SLAB([BAY_C - BAY_HALF, EAST_ARCH_C - EAST_ARCH_HALF], [PIER_W, STONE_FRONT]),
   LIME_SLAB([EAST_ARCH_C + EAST_ARCH_HALF, BAY_C + BAY_HALF], [PIER_W, STONE_FRONT]),
   // Two dark doorways in the east wall.
-  ...[-103.3, -100.8].map((u): Slab => onFace({ axis: "w", at: WING_E + 0.12, flip: false }, [u - 0.7, u + 0.7], 0.8, 3.0, 0.05, "glass")),
+  ...[-102.1, -100.05].map((u): Slab => onFace({ axis: "w", at: WING_E + 0.12, flip: false }, [u - 0.7, u + 0.7], 0.8, 3.0, 0.05, "glass")),
   // Stone sill course on top of the limestone storey, all round the wing.
   onFace(EAST_WING, [WING_S - 0.2, BAY_C - BAY_HALF], STONE_TOP - 0.25, 0.3, 0.2, STONE),
   onFace({ ...EAST_BAY, at: STONE_FRONT }, [BAY_C - BAY_HALF, BAY_C + BAY_HALF], STONE_TOP - 0.25, 0.3, 0.12, STONE),
@@ -165,10 +194,12 @@ details.push(
 );
 const hoods: ArchHood[] = [
   hoodAt(SOUTH_WING, SOUTH_ARCH_C, { y: 0.8, width: 2 * (PIER_W - SOUTH_ARCH_C), height: STONE_TOP - 0.8, frameTone: STONE,
-    opening: { width: 5.6, spring: 3.4, height: 6.1, orders: 2, step: 0.22, depthStep: 0.1, soffit: 1.0 } }),
+    opening: { width: 5.6, spring: 3.4, height: 6.1, orders: 2, step: 0.22, depthStep: 0.1, soffit: 1.0, soffitTone: "calhounSoffit" } }),
   hoodAt({ ...EAST_BAY, at: STONE_FRONT }, EAST_ARCH_C, { y: 0.3, width: 2 * EAST_ARCH_HALF, height: STONE_TOP - 0.3, frameTone: STONE,
-    opening: { width: 5.4, spring: 3.1, height: 5.8, orders: 2, step: 0.2, depthStep: 0.1, soffit: STONE_FRONT - PIER_W } }),
+    opening: { width: 5.4, spring: 3.1, height: 5.8, orders: 2, step: 0.2, depthStep: 0.1, soffit: STONE_FRONT - PIER_W, soffitTone: "calhounSoffit" } }),
 ];
+// Plinth step across the foot of the east arch and the stone piers either side (round 3 validator; height an estimate).
+details.push({ onGround: true, u: [EAST_ARCH_C - EAST_ARCH_HALF - 0.1, EAST_ARCH_C + EAST_ARCH_HALF + 0.1], w: [PIER_W + 0.3, STONE_FRONT + 0.25], h: 0.3, tone: STONE });
 // Mural panel on the portico back wall, facing out through the east arch: a stone-edged panel with a segmental top, filled with
 // four plain warm colour fields (season blocks). Not a copy of the artwork.
 const MURAL_WALL: Face = { axis: "w", at: PORTICO_W[0], flip: false };
@@ -204,18 +235,27 @@ const parapetGables: ParapetGable[] = [
   gableAt(SOUTH_END, (SP_W[0] + SP_W[1]) / 2, crossGable(SP_W[1] - SP_W[0], SP_RISE)),
   gableAt(NORTH_END, (NP_W[0] + NP_W[1]) / 2, crossGable(NP_W[1] - NP_W[0], NP_RISE)),
 ];
-// Cream round arches. Wing gables: even semicircular rings about 0.4 m wide springing at SPRING (outer 4.2 m east, crown 20.35;
-// south 4.6 m, crown 20.55; north 4.0 m, crown 20.25), drawn on the brick faces that carry each gable up. Main gables a little smaller.
-const wingArch = (outer: number) => ({ y: SPRING, width: outer, height: outer / 2, rise: outer / 2, frame: 0.4, ring: true as const, panel: BRICK, frameTone: STONE });
+// Cream ring arches with a slight point, drawn on the brick faces that carry each gable up. East bay: BAY_ARCH, crown 20.22.
+// South: outer about 4.6 to 5.0 m with a 0.45 m ring and its crown about 20.75 (ge-arch-s-h0-t76), drawn 4.8. North: 4.2, crown
+// 20.22 (ge-north-end-h200-t70 shows the same motif, too far for a finer read).
 hoods.push(
-  hoodAt(BAY_FRONT_FACE, BAY_C, wingArch(4.2)),
-  hoodAt(SOUTH_FRONT, S_C, wingArch(4.6)),
-  hoodAt(NORTH_FRONT, N_C, wingArch(4.0)),
+  // East bay: the recess shadow runs on up under the south half of the ring from the wide south jamb strip, thinning to nothing at
+  // the crown (zoom-east-gable-arch, both frames).
+  hoodAt(BAY_FRONT_FACE, BAY_C, ringArch(BAY_ARCH.width, SPRING, BAY_ARCH.frame, 0.4)),
+  hoodAt(SOUTH_FRONT, S_C, ringArch(4.8, 18.13, 0.49)),
+  hoodAt(NORTH_FRONT, N_C, ringArch(4.2, SPRING)),
 );
+// Main block east, south and north gables (ge-arch-se-h315-t80, ge-east-low-h270): the same cream pointed ring over three equal
+// top-floor windows with dark jambs, their heads at the spring, a brick tympanum about a window high with a narrow slit under the
+// crown. Sizes are estimates scaled from the wing arches: outer 4.2 m, spring 17.9, crown 20.17.
+const MAIN_SPRING = 17.9;
 for (const [f, c] of [[EAST, cwS], [EAST, cwN], [SOUTH_END, (SP_W[0] + SP_W[1]) / 2], [NORTH_END, (NP_W[0] + NP_W[1]) / 2]] as [Face, number][]) {
-  hoods.push(hoodAt(f, c, { y: 16.2, width: 4.4, height: 3.2, rise: 2.2, frame: 0.55, panel: BRICK, frameTone: STONE }));
-  sash(f, c, 16.7, 0.7, 2.0, 0.26);
-  for (const d of [-0.95, 0.95]) sash(f, c + d, 16.7, 0.7, 1.6, 0.26);
+  hoods.push(hoodAt(f, c, ringArch(4.2, MAIN_SPRING)));
+  // Brick backing under the arch (hides the storey texture behind the fitted windows), with dark jamb lines under the ring legs.
+  details.push(onFace(f, [c - 2.1, c + 2.1], MAIN_SPRING - 2.6, 2.6, 0.1, BRICK));
+  for (const [a, b] of [[-2.1, -1.9], [1.95, 2.1]]) details.push(onFace(f, [c + a!, c + b!], MAIN_SPRING - 2.6, 2.6, 0.12, "calhounJamb"));
+  for (const d of [-1.1, 0, 1.1]) sash(f, c + d, MAIN_SPRING - 2.0, 0.75, 2.0, 0.3);
+  details.push(onFace(f, [c - 0.1, c + 0.1], MAIN_SPRING + 0.55, 0.8, 0.22, "glass")); // the slit, in front of the arch panel
 }
 for (const c of [cwS, cwN]) {
   hoods.push(hoodAt(WEST, c, { y: 12.8, width: 4.6, height: 6.6, rise: 3.0, frame: 0.5, pointed: true, panel: BRICK, frameTone: STONE }));
@@ -278,7 +318,10 @@ export const CALHOUN: Massing = {
     // East gable bay: 0.8 m projection to the recessed column face, walls up to the parapet shoulders, and its cross gable roof
     // running back to the wing ridge (ridge level with the wing ridge, 21.5 m).
     { u: [BAY_C - BAY_HALF, BAY_C + BAY_HALF], w: [WING_E, BAY_FACE], y0: STONE_TOP, eave: PAR_EAVE, roof: "flat", facade: PLAIN, blankFacade: PLAIN, floors: 3, bands: [] },
-    { u: [BAY_C - BAY_HALF, BAY_C + BAY_HALF], w: [WING_RIDGE_W, BAY_FACE], y0: WING_EAVE, eave: PAR_EAVE, roof: "gable", roofColor: SLATE, ridge: WING_EAVE + WING_RISE - PAR_EAVE, ridgeAlong: "w", facade: PLAIN, blankFacade: PLAIN, floors: 1, bands: [], smoothRoof: true },
+    // Its east end stops 0.25 m short of the parapet gable's back face (BAY_FRONT - 0.55; the roof runs 0.1 past its end), over the
+    // bay's flat roof: round 3 ended it inside the parapet, and its slope edge showed through the gable brick as a dotted diagonal
+    // (still faintly at 0.05 m short). Its sides sit 0.3 m in so the eave overhang ends flush with the bay walls.
+    { u: [BAY_C - BAY_HALF + 0.3, BAY_C + BAY_HALF - 0.3], w: [WING_RIDGE_W, BAY_FRONT - 0.55 - 0.35], y0: WING_EAVE, eave: PAR_EAVE, roof: "gable", roofColor: SLATE, ridge: WING_EAVE + WING_RISE - PAR_EAVE, ridgeAlong: "w", facade: PLAIN, blankFacade: PLAIN, floors: 1, bands: [], smoothRoof: true },
   ],
   parapetGables,
   hoods,

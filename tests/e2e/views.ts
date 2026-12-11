@@ -164,6 +164,10 @@ const CALHOUN_VIEWS: View[] = (() => {
     // target and 23.2 at the camera. ge-portico-se-h315-t72 (target the wing SE corner, 45 m, tilt 72, heading 315: 42.8 m out toward
     // the south-east, 18 deg down) keeps the earlier clamp of about 20 m over the grade.
     (() => { const t = toLocal({ lat: 36.147242, lon: -86.80124 }); return { name: "fit-calhoun-ge-e", pos: [t.x + 18.8, 23.2, t.z], target: [t.x, 20.1, t.z] } as View; })(),
+    // Close look at the east gable arch for zoom-east-gable-arch.jpg: 20 m east of the bay front (grid u -93.5, w 150.5) at 15 m
+    // over the base, aimed at the arch centre (about 19.2 m over the base). Ground there is 0.8 m under the base and 0.37 m over it
+    // at the bay (terrain bins), so y is 15.8 at the camera and 18.8 at the target.
+    { name: "fit-calhoun-gable-arch", pos: [...gridPoint(5.2, -93.5, 170.5)].flatMap((v, j) => j ? [15.8, v] : [v]) as [number, number, number], target: [...gridPoint(5.2, -93.5, 150.5)].flatMap((v, j) => j ? [18.8, v] : [v]) as [number, number, number], hour: 12 }, // midday: the face is lit with no cast shadows across it (the references are evenly lit; 8 and 10 throw shadows)
     (() => { const t = toLocal({ lat: 36.147134, lon: -86.801257 }); const run = 45 * Math.sin(72 * Math.PI / 180), d = run / Math.SQRT2, fall = run * Math.tan(18 * Math.PI / 180); return { name: "fit-calhoun-ge-se", pos: [t.x + d, 20, t.z - d], target: [t.x, 20 - fall, t.z] } as View; })()];
 })();
 

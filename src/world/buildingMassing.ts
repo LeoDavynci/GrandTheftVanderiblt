@@ -322,28 +322,61 @@ function addRamp(mesh: MeshData, grid: number, ramp: Ramp, baseY: number, earcut
 }
 
 /** Stone arch hood: a stone arch face with a darker brick panel set inside it, both a little proud of the wall. */
+/**
+ * Two-centered arch over a span of half width `half`, its centres `point * half` either side of the axis (point 0 is a semicircle,
+ * 1 the equilateral Gothic arch) and `drop * half` under the spring line (0: the legs rise vertically from the spring; more: a
+ * flatter pointed head whose legs meet the spring at a slant). Offset inward by `inset`, every inset is concentric. Points run from
+ * the right foot over the crown to the left foot as [across, height over the spring].
+ */
+function twoCenteredArc(half: number, point: number, inset: number, samples: number, drop = 0): Pt[] {
+  const c = point * half, d = drop * half, r = Math.max(Math.hypot(half + c, d) - inset, Math.hypot(c, d) + 1e-6);
+  const from = Math.asin(Math.min(1, d / r)), top = Math.acos(Math.min(1, c / r)), n = Math.max(1, Math.round(samples / 2));
+  const right = Array.from({ length: n + 1 }, (_, i): Pt => {
+    const a = from + (top - from) * i / n;
+    return [i === n ? 0 : r * Math.cos(a) - c, i === 0 ? 0 : r * Math.sin(a) - d];
+  });
+  return [...right, ...right.slice(0, -1).reverse().map(([x, y]): Pt => [-x, y])];
+}
+
+/** Crown height over the spring of twoCenteredArc. */
+function twoCenteredRise(half: number, point: number, inset: number, drop = 0): number {
+  const c = point * half, d = drop * half, r = Math.hypot(half + c, d) - inset;
+  return Math.sqrt(Math.max(0, r * r - c * c)) - d;
+}
+
 function addArchHood(mesh: MeshData, grid: number, hood: ArchHood, baseY: number): void {
   const p = featureWindowFace(grid, { u: hood.u, w: hood.w, axis: hood.axis, flip: hood.flip, y: hood.y, width: hood.width, height: hood.height }, baseY);
   const normal: V = [p.nx, 0, p.nz], d = M.hood;
-  const face = (inset: number, depth: number, color: readonly number[]): void => {
-    const outerRise = hood.rise ?? hood.width / 2, ring = hood.ring === true && inset > 0;
+  // Opt-in two-centered ring head (ArchHood.point): every inset shares the outer arc's centres, so the ring stays even.
+  const point = hood.ring === true && hood.point !== undefined ? hood.point : undefined;
+  const face = (inset: number, depth: number, color: readonly number[], shift = 0): void => {
+    const outerRise = point !== undefined ? twoCenteredRise(hood.width / 2, point, 0, hood.drop) : hood.rise ?? hood.width / 2;
+    const ring = hood.ring === true && inset !== 0;
     const half = hood.width / 2 - inset, rise = ring ? Math.max(outerRise - inset, 0) : Math.min(outerRise - inset * 0.5, hood.height);
-    const spring = ring ? hood.height - outerRise : hood.height - rise; // a ring panel shares the hood's spring line
-    const arc = Array.from({ length: d.samples + 1 }, (_, i): Pt => {
-      const a = i * Math.PI / d.samples;
-      return [half * Math.cos(a), spring + rise * (hood.pointed ? gothicArch(Math.cos(a)) : Math.sin(a))];
-    });
+    const spring = ring || point !== undefined ? hood.height - outerRise : hood.height - rise; // a ring panel shares the hood's spring line
+    const arc = point !== undefined ? twoCenteredArc(hood.width / 2, point, inset, d.samples, hood.drop).map(([a, h]): Pt => [a, spring + h])
+      : Array.from({ length: d.samples + 1 }, (_, i): Pt => {
+        const a = i * Math.PI / d.samples;
+        return [half * Math.cos(a), spring + rise * (hood.pointed ? gothicArch(Math.cos(a)) : Math.sin(a))];
+      });
     const foot = inset && !ring ? d.panelFoot : 0;
     const ids = ([[-half, foot], [half, foot], ...arc] as Pt[]).map(([across, h]) =>
-      vert(mesh, [p.x + p.nx * depth + p.nz * across, p.y + h, p.z + p.nz * depth - p.nx * across], normal, [0, 0], color));
+      vert(mesh, [p.x + p.nx * depth + p.nz * (across + shift), p.y + h, p.z + p.nz * depth - p.nx * (across + shift)], normal, [0, 0], color));
     for (let i = 1; i < ids.length - 1; i++) tri(mesh, ids[0]!, ids[i]!, ids[i + 1]!, normal);
   };
   if (hood.opening) {
     addArchSurround(mesh, p, normal, hood, hood.opening, M.tones[hood.frameTone ?? "stone"]);
     return;
   }
+  const frame = hood.frame ?? d.frame, lines = hood.ring === true ? hood.ringLines : undefined;
+  // Opt-in ring lines: a dark rim just behind the ring round its extrados, and a dark band under its intrados in front of it.
+  if (lines) face(-lines.outer, d.projection - d.panelOver * 0.5, M.tones[lines.tone]);
   face(0, d.projection, M.tones[hood.frameTone ?? "stone"]);
-  face(hood.frame ?? d.frame, d.projection + d.panelOver, M.tones[hood.panel ?? "brickDeep"]);
+  if (lines) face(frame - lines.inner, d.projection + d.panelOver, M.tones[lines.tone]);
+  // Opt-in shade: the opening shifted sideways in the line tone, so only a crescent shows past the panel, widest at the foot on
+  // that side and gone at the crown (a recess shadow under one side of the ring).
+  if (lines?.shade) face(frame, d.projection + d.panelOver * 1.5, M.tones[lines.tone], lines.shade);
+  face(frame, d.projection + d.panelOver * (lines ? 2 : 1), M.tones[hood.panel ?? "brickDeep"]);
 }
 
 // Open arch surround: per order, a flat stone face covering the hood rectangle minus an arched hole, stepping out from the wall.
@@ -391,7 +424,7 @@ function addArchSurround(mesh: MeshData, p: { x: number; y: number; z: number; n
       tri(mesh, a, b, c, normal);
       tri(mesh, a, c, e, normal);
     }
-    if (j === 0 && o.soffit) addArchSoffit(mesh, p, normal, hole, outer, depth, o.soffit, color);
+    if (j === 0 && o.soffit) addArchSoffit(mesh, p, normal, hole, outer, depth, o.soffit, o.soffitTone ? M.tones[o.soffitTone] : color);
   }
 }
 
