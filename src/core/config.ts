@@ -68,7 +68,7 @@ export const CONFIG = {
       brick_benson: { base: [0.79, 0.41, 0.29], line: [0.84, 0.76, 0.64] }, // two tall storeys of narrow round-headed windows
       brick_benson_base: { base: [0.6, 0.31, 0.23], line: [0.7, 0.62, 0.54] }, // raised basement, darker brick, short segmental windows
       brick_benson_plain: { base: [0.79, 0.41, 0.29], line: [0.84, 0.76, 0.64] }, // no windows (west end wall, chimney breasts)
-      brick_oldcentral: { base: [0.66, 0.34, 0.25], line: [0.76, 0.7, 0.62] }, // Old Central, tall white-trimmed sash windows
+      brick_oldcentral: { base: [0.66, 0.28, 0.22], line: [0.76, 0.7, 0.62] }, // Old Central, tall white-trimmed sash windows
       var_house_white: { base: [0.86, 0.85, 0.8], line: [0.76, 0.75, 0.7] }, // shared/facadeVariety.ts
       var_house_blue: { base: [0.53, 0.63, 0.69], line: [0.45, 0.54, 0.6] }, // shared/facadeVariety.ts
       var_house_sage: { base: [0.62, 0.67, 0.55], line: [0.53, 0.58, 0.47] }, // shared/facadeVariety.ts
@@ -180,9 +180,9 @@ export const CONFIG = {
       verdigris: [0.5, 0.72, 0.64, 1] as const, divinityBrick: [0.57, 0.29, 0.235, 1] as const, divinityLanding: [0.44, 0.43, 0.41, 1] as const, divinityDark: [0.12, 0.11, 0.11, 1] as const, divinitySlat: [0.6, 0.5, 0.45, 1] as const,
       // opt-in Benson Science Hall and Old Central: brick to match brick_benson, the grey-blue mansard slate, pale painted cornice
       // and dormers, Old Central's deeper brick and its pale grey standing-seam tin roof
-      bensonBrick: [0.79, 0.41, 0.29, 1] as const, bensonBase: [0.6, 0.31, 0.23, 1] as const, bensonSlate: [0.42, 0.45, 0.52, 1] as const, bensonSpire: [0.36, 0.4, 0.48, 1] as const,
+      bensonBrick: [0.79, 0.41, 0.29, 1] as const, bensonBase: [0.6, 0.31, 0.23, 1] as const, bensonSlate: [0.54, 0.57, 0.62, 1] as const, bensonSpire: [0.36, 0.4, 0.48, 1] as const,
       bensonTrim: [0.9, 0.85, 0.75, 1] as const, bensonDark: [0.15, 0.13, 0.12, 1] as const, bensonGlass: [0.3, 0.12, 0.1, 1] as const,
-      oldCentralBrick: [0.66, 0.34, 0.25, 1] as const, oldCentralTin: [0.8, 0.82, 0.84, 1] as const,
+      oldCentralBrick: [0.66, 0.28, 0.22, 1] as const, oldCentralTin: [0.8, 0.82, 0.84, 1] as const,
       // opt-in Calhoun Hall: gable and arch-panel brick (about 90 percent of the lit wall brick), warm limestone, and plain warm
       // colours for the portico mural panel (simple blocks, not a copy of the artwork)
       calhounBrick: [0.7, 0.41, 0.3, 1] as const, calhounSlate: [0.64, 0.66, 0.68, 1] as const, calhounJamb: [0.2, 0.15, 0.15, 1] as const, calhounStone: [0.94, 0.91, 0.85, 1] as const, calhounOchre: [0.78, 0.6, 0.3, 1] as const, calhounOlive: [0.47, 0.52, 0.3, 1] as const, calhounRust: [0.66, 0.36, 0.22, 1] as const, calhounRing: [1.3, 1.28, 1.2, 1] as const, calhounSoffit: [0.62, 0.58, 0.52, 1] as const, calhounSill: [1.25, 1.24, 1.18, 1] as const, calhounLine: [0.28, 0.17, 0.12, 1] as const }, // calhounRing: the near-white gable arch rings (over 1 so the shaded east face still reads white as in the photos); calhounSill: bright window sill blocks; calhounLine: warm brown shadow lines round the rings; calhounSoffit: shaded portico arch soffits

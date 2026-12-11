@@ -54,10 +54,11 @@ const WEST: Face = { axis: "u", face: MAIN_U[0], out: -1 };
 const SOUTH_END: Face = { axis: "w", face: CROSS_W[1], out: 1 }, NORTH_END: Face = { axis: "w", face: CROSS_W[0], out: -1 };
 // West end wall: blank brick to the eave (benson-h090, link-h060); the mansard ends in a brick trapezoid above it.
 slabs.push(plate(WEST, MAIN_W, 0, EAVE));
-// West chimney on the end wall, centred (lidar 23.8 to 23.9 over u -9.0..-6.0 and w 138.5..141.0 at 0.5 m cells, so a stack
-// about 3.0 x 2.6 m; the top stays at the lidar 23.9).
-slabs.push(box([-9.3, -6.3], [138.3, 140.9], EAVE - 1, 23.9 - EAVE + 1, "bensonBrick"));
-slabs.push(box([-9.45, -6.15], [138.15, 141.05], 23.5, 0.3, "bensonBrick"));
+// West chimney on the end wall, centred. Lidar reads one flat top at 23.8 to 23.9 (no separate flues) over u -9.0..-6.0 and
+// w 138.5..141.0 in 0.5 m cells, so about 2.5 x 2.0 m once the half cell of blur each side is taken off; benson-h000 shows
+// about 1.8 m across u. Modelled 2.4 x 2.0 m with a corbelled cap, top at the lidar 23.9.
+slabs.push(box([-9.1, -6.7], [138.6, 140.6], EAVE - 1, 23.9 - EAVE + 1, "bensonBrick"));
+slabs.push(box([-9.25, -6.55], [138.45, 140.75], 23.5, 0.3, "bensonBrick"));
 // Chimney breasts in the middle of both cross block ends, rising through the mansard to about 19.4 (lidar 18.6 to 19 at u 13..15,
 // so they stay below 20; the frames show them a little proud of the deck,
 // a brick stack in the south end mansard in low-h315). The bays either side are plain brick (the south end shows one window
@@ -81,20 +82,20 @@ slabs.push(box([19.6, BAY_FRONT + 0.3], [BAY_W[0] - 0.2, BAY_W[1] + 0.2], DECK -
 slabs.push(box([-1.8, 0.2], [134.9, 136.5], DECK - 0.05, 0.45, "glass"), box([-1.95, 0.35], [134.75, 136.65], DECK - 0.05, 0.25, "bensonTrim"));
 slabs.push(box([10.4, 12.4], [131.2, 132.8], DECK - 0.05, 0.45, "glass"), box([10.25, 12.55], [131.05, 132.95], DECK - 0.05, 0.25, "bensonTrim"));
 
-// Belfry: three tall round-headed openings on every face (oldcentral-h270, low-h225), about 0.7 x 3.2 m from 21.1, in cream
-// surrounds with dark louvres behind (low-h315).
+// Belfry: three tall narrow round-headed openings on every face (oldcentral-h270, low-h225, low-h315), running from just over the
+// string course nearly to the cornice (0.65 x 3.9 m from 20.95), in cream surrounds with dark louvres behind.
 const TOWER_FACES: Face[] = [
   { axis: "u", face: TOWER_U[1], out: 1 }, { axis: "u", face: TOWER_U[0], out: -1 },
   { axis: "w", face: TOWER_W[1], out: 1 }, { axis: "w", face: TOWER_W[0], out: -1 },
 ];
 const featureWindows: FeatureWindow[] = TOWER_FACES.flatMap((f) => [-1.55, 0, 1.55].map((d): FeatureWindow => ({
   u: f.axis === "u" ? f.face : TC[0] + d, w: f.axis === "w" ? f.face : TC[1] + d, axis: f.axis, flip: f.out < 0,
-  y: 21.1, width: 0.8, height: 3.3, arch: 0.4, depth: 0.35, trimTone: "bensonTrim", glassTone: "bensonDark",
+  y: 20.95, width: 0.65, height: 3.9, arch: 0.33, depth: 0.35, trimTone: "bensonTrim", glassTone: "bensonDark",
 })));
 
 // Spire: blue-grey slate pyramid set just inside the tower cornice (low-h315 shows it nearly as wide as the shaft at its foot).
-// Tip 38.1 m: the 12 m height is an estimate from low-h315, where the spire stands about 2.6 times the 5.3 m belfry stage above
-// the cornice. The lidar keeps 32.2 m over the middle 2 m of the tower: at 32.2 this pyramid is still 2.9 m wide, and a thin tip
+// Tip 38.1 m: the 12 m height is measured on low-h315 against the 3.3 m belfry openings, about 45 px a metre there, with
+// 550 px from the cornice to the tip (12.2 m); the lower 5 m is the flared base with the lucarnes, the upper 7 m the needle. The lidar keeps 32.2 m over the middle 2 m of the tower: at 32.2 this pyramid is still 2.9 m wide, and a thin tip
 // drops out of 0.5 m lidar cells, so 32.2 is a floor, not the tip (a 30.5 m tip would sit below the lidar plateau).
 const SPIRE_HALF = 2.9;
 const spires: Spire[] = [{ u: TC[0], w: TC[1], y: TOWER_TOP + 0.3, half: SPIRE_HALF, h: 12.0, tone: "bensonSpire" }];
@@ -105,11 +106,13 @@ const spires: Spire[] = [{ u: TC[0], w: TC[1], y: TOWER_TOP + 0.3, half: SPIRE_H
 // (low-h225, oldcentral-h270). Cross block ends: two dormers either side of the chimney breast (low-h315). Spire: a lucarne on
 // each face at its foot. Sizes by eye, estimates.
 const small = (u: number, w: number, axis: "u" | "w", flip: boolean): MansardDormer => ({ u, w, axis, flip, y: EAVE + 0.2, width: 1.7, height: 2.1, depth: 1.8, rise: 0.9 });
+// The cross block end dormers are a little wider and start 0.3 m lower, breaking through the cornice (low-h315).
+const endDormer = (u: number, w: number, flip: boolean): MansardDormer => ({ ...small(u, w, "w", flip), y: EAVE - 0.1, width: 1.9 });
 const dormers: MansardDormer[] = [
   ...[-4.61, -1.35, 1.91].flatMap((u) => [small(u, MAIN_W[1], "w", false), small(u, MAIN_W[0], "w", true)]),
   ...[130.9, 147.9].map((w): MansardDormer => ({ u: CROSS_U[1], w, y: EAVE + 0.2, width: 3.0, height: 2.1, depth: 1.8, rise: 1.0, lights: 3 })),
   small(CROSS_U[0], 128.9, "u", true), small(CROSS_U[0], 149.6, "u", true),
-  ...[9.4, 18.3].flatMap((u) => [small(u, CROSS_W[1], "w", false), small(u, CROSS_W[0], "w", true)]),
+  ...[9.4, 18.3].flatMap((u) => [endDormer(u, CROSS_W[1], false), endDormer(u, CROSS_W[0], true)]),
   ...TOWER_FACES.map((f): MansardDormer => ({ u: f.axis === "u" ? TC[0] + f.out * (SPIRE_HALF - 0.1) : TC[0], w: f.axis === "w" ? TC[1] + f.out * (SPIRE_HALF - 0.1) : TC[1],
     axis: f.axis, flip: f.out < 0, y: TOWER_TOP + 0.4, width: 0.9, height: 1.2, depth: 1.3, rise: 0.8, tone: "bensonTrim", roofTone: "bensonSlate" })),
 ];
@@ -128,12 +131,15 @@ const stairs: Stair[] = [
 // Walk from the stair foot east along the door axis to the campus walk 13 m out (paths.json sidewalk at x 97, z -110).
 const walks = [{ points: [[25.4, TC[1]], [39.0, TC[1]]] as [number, number][], width: 2.4 }];
 // Old Central's floor stands 1.9 m above Benson's base (terrain 1.9 above it north of the join, 1.35 five metres east). A level
-// lawn terrace at that height runs 6 m north from the link along Old Central's north-east side, held by a brick retaining wall
-// with a stone cap facing east (estimate: the ground there is under trees in every frame).
+// lawn terrace at that height runs east from Old Central's north-east side, held by a brick retaining wall 6 m long, 0.4 m thick
+// with a 0.3 m cream cap, facing east at u -5.4 where the terrain has dropped to 0.24 to 1.35 (so 0.5 to 1.6 m of it stands
+// above grade), and a short return along the terrace's south edge to the link (estimate: the ground is under trees in every frame).
 const pavements: Pavement[] = [
-  { points: [[-11.6, 123.5], [-8.3, 123.5], [-8.3, 129.5], [-11.49, 129.5]], y: 1.9, tone: "lawn", foundation: true },
+  { points: [[-11.6, 123.5], [-5.4, 123.5], [-5.4, 129.5], [-11.49, 129.5]], y: 1.9, tone: "lawn", foundation: true },
 ];
-slabs.push({ u: [-8.3, -7.85], w: [123.5, 129.5], y0: 0, h: 2.15, tone: "bensonBrick", cap: true, capTone: "stone" });
+for (const [u, w] of [[[-5.4, -5.0], [123.5, 129.9]], [[-9.5, -5.0], [129.5, 129.9]]] as [[number, number], [number, number]][]) {
+  slabs.push(box(u, w, 0, 1.6, "bensonBrick"), box([u[0] - 0.05, u[1] + 0.05], [w[0] - 0.05, w[1] + 0.05], 1.6, 0.3, "bensonTrim"));
+}
 
 const upper = (u: [number, number], w: [number, number], bay: number, extra: Partial<Volume> = {}): Volume =>
   ({ u, w, y0: FLOOR, eave: EAVE, roof: "flat", floors: 2, facade: "brick_benson", bayWidth: bay, bands: [], ...extra });
@@ -180,9 +186,11 @@ const OC_EAVE = 10.0, OC_RIDGE = 2.0;
 const OC_ROOF: Partial<Volume> = { roof: "hip", ridge: OC_RIDGE, roofColor: "oldCentralTin", seamedHip: true, fineSeams: true, facade: "brick_oldcentral", floors: 2, bayWidth: 3.0, bands: [] };
 const OC_PORCH_W = 136.0, OC_FRONT = -12.04, OC_PORCH_D = 2.9;
 const ocSlabs: Slab[] = [
-  // Stone plinth under both blocks up to the 0.9 m floor (the porch floor and door sill), so the raised floor reads.
+  // Brick skirt with a 0.3 m cream cap round every face, up to the 0.95 m floor line just under the ground floor sills (about
+  // 1.0 m). The corners stand 0 to 0.64 m above the building base (terrain), so 0.3 to 0.95 m of it shows.
   ...([[[-6.06, 3.03], [126.8, 142.4]], [[-12.04, -4.82], [131.3, 146.5]], [[-4.82, -0.6], [142.4, 146.5]]] as [[number, number], [number, number]][])
-    .map(([u, w]): Slab => box([u[0] - 0.12, u[1] + 0.12], [w[0] - 0.12, w[1] + 0.12], 0, 0.9, "stone")),
+    .flatMap(([u, w]): Slab[] => [box([u[0] - 0.12, u[1] + 0.12], [w[0] - 0.12, w[1] + 0.12], 0, 0.65, "bensonBase"),
+      box([u[0] - 0.18, u[1] + 0.18], [w[0] - 0.18, w[1] + 0.18], 0.65, 0.3, "bensonTrim")]),
   box([-8.6, -7.0], [139.6, 141.0], 8.5, 5.5, "oldCentralBrick"),
   box([-1.0, 0.4], [128.9, 130.3], 8.5, 5.5, "oldCentralBrick"),
   // Pale cornice frieze under the eaves (the white eave line in oblique-h090), estimate 0.4 m.
@@ -207,6 +215,11 @@ export const OLD_CENTRAL: Massing = {
   volumes: [
     { u: [-6.06, 3.03], w: [126.8, 142.4], eave: OC_EAVE, ridgeAlong: "w", ...OC_ROOF } as Volume,
     { u: [-12.04, -4.82], w: [131.3, 146.5], eave: OC_EAVE, ridgeAlong: "w", ...OC_ROOF } as Volume,
+    // North end of the east block is a gable, not a hip: lidar holds 11.7 to 11.8 right at the north wall (w 126.5..127) over
+    // u -1..0.5, falling to 10 at u -4 and 2.5. A gable over the north part laid on the hip shows the break; its walls stay
+    // under the eave frieze, and its south end meets the cross ridge at w 138.1, under that roof.
+    { u: [-4.5, 2.8], w: [126.8, 138.1], y0: OC_EAVE - 0.05, eave: OC_EAVE, roof: "gable", ridge: 1.9, ridgeAlong: "w", roofColor: "oldCentralTin", gableTone: "white",
+      facade: "brick_oldcentral", floors: 1, bands: [] } as Volume,
     // Lower hip in the south-east inside corner: lidar 10 (eave level only) over u -4.5..-0.5, w 142.5..146.5.
     { u: [-4.82, -0.6], w: [142.4, 146.5], eave: 8.6, ridgeAlong: "u", ...OC_ROOF, ridge: 1.4, seamedHip: undefined } as Volume,
     // Ridge along u joining the two hips, set 5 cm inside the outer walls so its gable-free ends never share a plane with them.
