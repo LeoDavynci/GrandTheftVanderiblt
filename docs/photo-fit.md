@@ -126,3 +126,7 @@ One validation round per block, at the user's request. All blocks are below the 
 | greek-east | 56 | Beta 56, Lambda Chi 51, AEPi 51, Kappa Sigma 64 | missing patios and walls; Kappa Sigma wall reaches the road |
 
 Divinity School (shared/fitDivinity.ts) passed the fit loop at 90/100 in round 3, from Google Earth 3D frames and lidar. It still lacks eye-level photos of the west wing face along the white brick walk, the north entrance and the chapel south door.
+
+## Benson Science Hall and Old Central status
+
+Fitted as one connected pair in shared/fitBenson.ts (BENSON, OLD_CENTRAL), with the new mansard roof and dormer part in src/world/buildingMansard.ts. Three builder and validator rounds scored 67, 80 and 89 out of 100, rubric only. That is one point under the 90 target, so it stopped at the default 3 round cap and is not locked. Heights come from lidar. The spire tip (38.1 m) is a photo estimate above the 32.2 m lidar plateau. Remaining items: the Old Central plinth reads weakly at range, the Old Central roof is simpler than the reference (no south-west hip step), and the Old Central roof is slightly too white. Trees hide Old Central's south and west faces, the porch, and the real step and terrace between the buildings. Leaf-off or ground-level photos would unblock them. Report: docs/fit-reports/benson.md.
