@@ -117,8 +117,15 @@ export const CONFIG = {
       concrete_esb_top: { base: [0.88, 0.86, 0.8], line: [0.8, 0.78, 0.72] }, // cream panel top storey
       glass_esb: { base: [0.5, 0.56, 0.6], line: [0.42, 0.47, 0.5] }, // blue-grey curtain wall of the fin towers, corners and drum
       glass_esb_pavilion: { base: [0.9, 0.9, 0.88], line: [0.84, 0.84, 0.82] }, // Wond'ry curved band, pale mullion grid
-      trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.3, 0.33, 0.36] },
-      glassDay: [0.35, 0.48, 0.6], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], // pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025), glassDivinity = Divinity north range, about 10% darker than glassCollege (opt-in)
+      // opt-in: FirstBank Stadium (data/reference/stadium, 2025/2026 Huber Center and South End Zone)
+      stadium_charcoal: { base: [0.25, 0.27, 0.30], line: [0.18, 0.20, 0.23] },
+      stadium_charcoal_plain: { base: [0.25, 0.27, 0.30], line: [0.18, 0.20, 0.23] },
+      stadium_glass: { base: [0.28, 0.35, 0.41], line: [0.17, 0.20, 0.24] },
+      stadium_frosted: { base: [0.91, 0.92, 0.93], line: [0.81, 0.82, 0.84] },
+      stadium_tan: { base: [0.85, 0.80, 0.71], line: [0.74, 0.69, 0.60] },
+      stadium_white: { base: [0.91, 0.91, 0.88], line: [0.79, 0.79, 0.76] },
+      trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.22, 0.24, 0.27] },
+      glassDay: [0.35, 0.48, 0.6], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], glassStadium: [0.22, 0.31, 0.39], // pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025), glassDivinity = Divinity north range, about 10% darker than glassCollege (opt-in)
     },
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
@@ -154,6 +161,38 @@ export const CONFIG = {
       collarWidth: 0.80, collarDepth: 0.69, collarHeight: 0.14, collarDrop: 0.44, capRise: 0.83,
     },
   },
+  stadium: {
+    field: {
+      y0: 0.46, h: 0.14, stripeLift: 0.05, lineW: 0.24, borderW: 0.72, hashW: 0.16, hashLen: 0.75,
+      uStart: -601.1, uEnd: -491.5, wWest: -491.7, wEast: -442.8,
+      goalStart: -592.0, goalEnd: -500.6, yard5: 4.572, hashOffset: 6.0,
+      numInset: 8.2, numHeight: 1.83, numDigitW: 1.05, numHalfGap: 0.28, arrowOffset: 0.35, arrowLen: 0.55, arrowHalfW: 0.36,
+      wordCharW: 3.05, wordCharGap: 0.72, wordCharH: 5.3, wordOutline: 0.24,
+      centerLogoHalfU: 5.4, centerLogoHalfW: 4.6, centerLogoOutline: 0.38,
+      turf: [0.22, 0.50, 0.21, 1] as const, turfAlt: [0.28, 0.57, 0.26, 1] as const,
+      endzone: [0.68, 0.55, 0.25, 1] as const, markBorder: [0.08, 0.08, 0.09, 1] as const,
+      line: [0.95, 0.95, 0.93, 1] as const, goalPost: [0.92, 0.76, 0.18, 1] as const,
+      postY0: 0.60, postBaseOut: 1.8, crossbarH: 3.05, crossbarW: 5.64, uprightH: 7.6, postR: 0.13,
+    },
+    bowl: {
+      segments: 18, tiers: 16, innerWallH: 2.2, innerWallThick: 0.6, topParapetH: 1.35, topParapetThick: 0.6,
+      aisleCount: 5, aisleWidth: 1.35, portalCount: 5, portalWidth: 3.2, portalHeight: 2.5, portalTier: 0.42,
+      concourseFrac: 0.58, concourseTop: 10.5, strutRadius: 0.2, braceRadius: 0.1,
+      pierSpacing: 7.5, pierSize: 0.9, pierH: 3.2, wallH: 1.1, fenceH: 2.0, picketSpacing: 0.55,
+      gateGap: [-561, -549] as const, towerZones: [[-579.5, -568.5], [-523.5, -512.5]] as const,
+      poleRadius: 0.26, poleBankW: 4.0, poleBankH: 2.0, poleBankD: 0.65,
+      concrete: [0.74, 0.72, 0.68, 1] as const, soffit: [0.65, 0.63, 0.60, 1] as const,
+      treadStripe: [0.46, 0.46, 0.48, 1] as const, stair: [0.85, 0.83, 0.79, 1] as const,
+      portalDark: [0.12, 0.13, 0.15, 1] as const, steel: [0.85, 0.85, 0.83, 1] as const,
+      eastSeatStripe: [0.27, 0.28, 0.31, 1] as const,
+      brick: [0.58, 0.28, 0.21, 1] as const, cap: [0.82, 0.79, 0.72, 1] as const,
+      iron: [0.14, 0.14, 0.15, 1] as const, lampHead: [0.92, 0.93, 0.95, 1] as const,
+      southTop: 12.8, southTiers: 10,
+      eastTop: 22.6, westTop: 21.5, eastPoleTop: 39.7, westPoleTop: 39.8,
+      eastPoles: [-594, -580, -563, -531, -515, -499] as const,
+      westPoles: [-592, -574, -518, -499] as const,
+    },
+  },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
   massing: { roofPickTris: 1500, baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
     tones: { ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, ivy: [0.24, 0.3, 0.21, 1] as const, groundcover: [0.58, 0.62, 0.2, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const, olinConcrete: [0.69, 0.67, 0.63, 1] as const, olinShade: [0.5, 0.48, 0.45, 1] as const, olinGlass: [0.2, 0.23, 0.26, 1] as const,
@@ -168,6 +207,12 @@ export const CONFIG = {
       // opt-in Divinity School: pale green weathered copper (verdigris) roofs and spire, the gable-end brick, the dark of the pierced and
       // louvered openings, and its pale slat tone (read by eye from the Google Earth frames, data/reference/divinity)
       verdigris: [0.5, 0.72, 0.64, 1] as const, divinityBrick: [0.57, 0.29, 0.235, 1] as const, divinityLanding: [0.44, 0.43, 0.41, 1] as const, divinityDark: [0.12, 0.11, 0.11, 1] as const, divinitySlat: [0.6, 0.5, 0.45, 1] as const,
+      // opt-in: FirstBank Stadium (2025/2026 Huber Center and South End Zone)
+      stadiumCharcoal: [0.25, 0.27, 0.30, 1] as const, stadiumFrosted: [0.91, 0.92, 0.93, 1] as const,
+      stadiumTan: [0.85, 0.80, 0.71, 1] as const, stadiumGlass: [0.30, 0.42, 0.50, 1] as const,
+      stadiumScreen: [0.11, 0.12, 0.14, 1] as const, stadiumTurf: [0.22, 0.50, 0.21, 1] as const,
+      stadiumSoffit: [0.56, 0.36, 0.22, 1] as const, stadiumBrick: [0.58, 0.28, 0.21, 1] as const,
+      stadiumGold: [0.68, 0.55, 0.26, 1] as const, stadiumWhite: [0.94, 0.94, 0.91, 1] as const,
       // opt-in Calhoun Hall: gable and arch-panel brick (about 90 percent of the lit wall brick), warm limestone, and plain warm
       // colours for the portico mural panel (simple blocks, not a copy of the artwork)
       calhounBrick: [0.7, 0.41, 0.3, 1] as const, calhounSlate: [0.64, 0.66, 0.68, 1] as const, calhounJamb: [0.2, 0.15, 0.15, 1] as const, calhounStone: [0.94, 0.91, 0.85, 1] as const, calhounOchre: [0.78, 0.6, 0.3, 1] as const, calhounOlive: [0.47, 0.52, 0.3, 1] as const, calhounRust: [0.66, 0.36, 0.22, 1] as const, calhounRing: [1.3, 1.28, 1.2, 1] as const, calhounSoffit: [0.62, 0.58, 0.52, 1] as const, calhounSill: [1.25, 1.24, 1.18, 1] as const, calhounLine: [0.28, 0.17, 0.12, 1] as const }, // calhounRing: the near-white gable arch rings (over 1 so the shaded east face still reads white as in the photos); calhounSill: bright window sill blocks; calhounLine: warm brown shadow lines round the rings; calhounSoffit: shaded portico arch soffits
@@ -233,7 +278,15 @@ export const CONFIG = {
     grassBlades: 0, speckles: 0, patchContrast: 0.25, slabJoints: false, // flat bright lawn with soft patches, plain pavement
     brickWalk: { tile: 1.6, cells: 16, mortar: "#987869", colors: ["#a66e50", "#b17c5e", "#b88365", "#9f6853", "#8c6960"], seed: 224, courtWidth: 2.75 },
     cover: { // GIS planting areas: height above terrain, longest triangle edge, color by kind
-      removed: [{ grid: 5.5, u: [-303, -294], w: [174, 203] }, { grid: 96.5, u: [236, 268], w: [64, 96] }, { grid: 96.5, u: [272, 290], w: [128, 157] }, { grid: 96.5, u: [288, 306], w: [120, 143] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall; the Owen court, whose old GIS mulch beds predate the paved court (u5, u6); the Owen south forecourt beds, redrawn as fitted beds (u7)
+      removed: [
+        { grid: 5.5, u: [-303, -294], w: [174, 203] },
+        { grid: 96.5, u: [236, 268], w: [64, 96] },
+        { grid: 96.5, u: [272, 290], w: [128, 157] },
+        { grid: 96.5, u: [288, 306], w: [120, 143] },
+        { grid: 9.2, u: [-495, -427], w: [-548, -440] },
+        { grid: 9.2, u: [-614, -482], w: [-508, -428] },
+        { grid: 9.2, u: [-655, -600], w: [-552, -400] },
+      ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall; Owen court and south forecourt beds; FirstBank Stadium Huber plaza, Dudley Field, and South End Zone plaza
       round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
       y: 0.02, maxEdge: 2, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
       shrubs: { spacing: 1.4, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
@@ -301,7 +354,7 @@ export const CONFIG = {
     // Surveyed and lidar trees are dropped inside these boxes (building grid frame) and replaced by the planted list.
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
-    clearings: [{ grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }, { grid: 6.6, u: [-150, -134], w: [141.5, 161] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
+    clearings: [{ grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }, { grid: 6.6, u: [-150, -134], w: [141.5, 161] }, { grid: 9.2, u: [-492, -415], w: [-536, -424] }, { grid: 9.2, u: [-665, -478], w: [-552, -402] }, { grid: 9.2, u: [-575, -528], w: [-385, -358] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
     // Hand placed trees and bushes, all on green: grid, u, w, height m, crown radius m.
     planted: [
       // The tall stand in the middle patio bed.

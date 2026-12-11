@@ -1,11 +1,21 @@
 // Planting areas from the campus GIS (ground.json), meshed into the per-chunk path meshes.
 import earcut from "earcut";
+import { toGrid } from "../../shared/grid";
 import { bufferPolyline, type MeshData, type Pt } from "./pathsGeometry";
 import { pointInPolygon, rand01, type PropPoint } from "../props/streetProps";
 
 type Rgba = readonly [number, number, number, number];
 
 export interface GroundArea { kind: string; rings: Pt[][]; planted?: true } // outer ring first, then holes
+export interface RemovedGroundBox { readonly grid: number; readonly u: readonly [number, number]; readonly w: readonly [number, number] }
+
+/** True if every vertex of a planting ring falls inside one of the suppressed ground-cover grid boxes. */
+export function isRemovedGroundArea(ring: readonly Pt[], boxes: readonly RemovedGroundBox[]): boolean {
+  return boxes.some(({ grid, u, w }) => ring.every(([x, z]) => {
+    const [pu, pw] = toGrid(grid, x, z);
+    return pu >= u[0] && pu <= u[1] && pw >= w[0] && pw <= w[1];
+  }));
+}
 
 export const inArea = (x: number, z: number, { rings }: GroundArea): boolean =>
   pointInPolygon(x, z, rings[0]!) && !rings.slice(1).some((hole) => pointInPolygon(x, z, hole));

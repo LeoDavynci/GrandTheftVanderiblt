@@ -1,7 +1,7 @@
 import { offRoad, roadTest } from "../props/roadSurface";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { brickWalkTexture, speckleTexture } from "./groundTextures";
-import { areaMesh, featherMesh, type GroundArea } from "./groundCover";
+import { areaMesh, featherMesh, isRemovedGroundArea, type GroundArea } from "./groundCover";
 import { lawnDirtNoise, lawnTint } from "./terrainMath";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CARMICHAEL_PROMENADE_END, CARMICHAEL_PROMENADE_SIDEWALK } from "../../shared/carmichaelFit";
@@ -113,6 +113,10 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
       // Morgan's fitted ramp supplies the last section of this sidewalk.
       return path.kind === "sidewalk" && path.points.length === 5
         ? [{ ...path, points: [...path.points.slice(0, 3), gridPoint(7.34, -851.45, -223.28)] }] : [path];
+    // FirstBank Stadium's fitted turf deck replaces the overlapping Dudley Field plaza and lawn layers.
+    case "way/185562957":
+    case "way/1119505699":
+      return [];
     default:
       return [path];
   }
@@ -269,7 +273,8 @@ export async function loadPathChunks(scene: Scene, heightAt?: HeightAt): Promise
     const res = await fetch("/world/ground.json");
     if (!res.ok) throw new Error(String(res.status));
     for (const a of (await res.json()) as GroundArea[]) {
-      const [x, z] = a.rings[0]![0]!, k = chunkKey(Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE));
+      if (!a.rings[0] || isRemovedGroundArea(a.rings[0], CONFIG.ground.cover.removed)) continue;
+      const [x, z] = a.rings[0][0]!, k = chunkKey(Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE));
       (ground.get(k) ?? ground.set(k, []).get(k)!).push(a);
     }
   } catch (e) {

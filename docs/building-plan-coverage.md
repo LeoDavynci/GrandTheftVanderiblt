@@ -6,10 +6,10 @@ Every one of the 1117 OSM buildings has a spec. Buildings missing a spec: 0.
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 71 |
-| Individually reviewed LiDAR drafts | 59 |
+| Existing landmark massing | 72 |
+| Individually reviewed LiDAR drafts | 61 |
 | Automatic LiDAR fit | 711 |
-| OSM footprint fallback | 276 |
+| OSM footprint fallback | 273 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -23,18 +23,18 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 35 |
-| F7 | 702 |
-| F8 | 10 |
+| F7 | 701 |
+| F8 | 11 |
 | F9 | 126 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 121 |
-| name | 204 |
+| landmark | 124 |
+| name | 202 |
 | type | 65 |
-| zone | 727 |
+| zone | 726 |
 
-Landmark recipes: 121. Buildings flagged needsPhoto: 252.
+Landmark recipes: 124. Buildings flagged needsPhoto: 255.
 
 ## Largest named footprint fallbacks
 
@@ -136,6 +136,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | North House | way/307017789 | F2 | peabody-dorm |
 | Office of the University Chaplain and Religious Life | way/544597159 | F11 | family default |
 | Oliver C. Carmichael College | relation/19167610 | F1 | carmichael |
+| Parmer Field House | way/544597255 | F8 | ne-gatehouse-pavilion |
 | Payne Building | way/370608831 | F2 | payne |
 | Pembroke Hall | way/543948931 | F9 | family default |
 | Police Building | way/773568511 | F9 | family default |
