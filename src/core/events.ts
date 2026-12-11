@@ -1,8 +1,10 @@
 import type { LoadTaskId, LoadTaskState } from "./loadTasks";
+import type { Mix } from "./mixer";
 import type { FunSettings } from "./save";
 
 // Typed event bus so systems never import each other. Add events to GameEvents as systems appear.
 export interface GameEvents {
+  screenChanged: { screen: string }; // a menu screen opened or closed, "none" means the world
   modeChanged: { mode: "student" | "scooter" | "squirrel" | "drone" };
   hijack: { by: "player"; victimId: string };
   timeChanged: { hour: number };
@@ -24,7 +26,7 @@ export interface GameEvents {
   crash: { x: number; z: number; force: number }; // the player's car hit something hard; force is 0..1
   toast: { title: string; body: string };
   pauseChanged: { paused: boolean };
-  settingsChanged: { sensitivity: number; volume: number; firstPerson: boolean; renderDistance?: number; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings };
+  settingsChanged: { sensitivity: number; volume: number; mix?: Mix; fov?: number; firstPerson: boolean; renderDistance?: number; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings };
   openScreen: { screen: "settings" | "map" }; // HUD buttons ask the menus to open
 }
 

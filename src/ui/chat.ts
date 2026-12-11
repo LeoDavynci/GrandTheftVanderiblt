@@ -43,6 +43,9 @@ export class Chat {
     this.box.addEventListener("keyup", (e) => e.stopPropagation());
   }
 
+  /** Close the box, and give game keys back. Safe to call when it is already closed. */
+  close(): void { if (this.open) this.show(false); }
+
   /** A line from someone else. */
   push(name: string, text: string, color?: string): void { this.line(name, text, color); }
 

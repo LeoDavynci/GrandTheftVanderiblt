@@ -5,13 +5,13 @@ import type { System } from "../core/game";
 import type { SaveData } from "../core/save";
 import { el, uiRoot } from "./dom";
 import { formatClock } from "./format";
+import { keyLabel } from "../core/input";
+import { hintId, hintsFor, type Hint, type HintCtx } from "./hintMath";
 import { Minimap, type MapPose } from "./mapView";
 
-export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number }
+export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number; hintCtx?: () => HintCtx }
 
-// Bottom left reminders of features players might not know about. Shown unless turned off in settings.
-const SQUIRREL_HINTS: readonly (readonly [string, string])[] = [["W", "Run, climb a tree"], ["Space", "Hop, leap off"], ["Shift", "Dash"], ["S", "Climb down"], ["V", "First person"], ["K", "Reset if stuck"]];
-const KEY_HINTS: readonly (readonly [string, string])[] = [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], ["X", "Slide"], ["C", "Zoom (hold)"], ["Click", "Punch"], ["K", "Reset if stuck"]];
+// Bottom right key hints follow the situation (on foot, indoors, riding, flying, fun mode): see hintMath.ts. Shown unless turned off in settings.
 
 // In-game HUD: minimap and place name top left, clock and weather top center, fps and settings button top right, door prompt screen center.
 // Reactive: it listens to the event bus and only polls the small getters it is handed.
@@ -33,6 +33,9 @@ export class Hud implements System {
   private toastLeft = 0;
   private fpsAvg = 60;
   private weatherT = 0;
+  private hintT = 0;
+  private hintShown = "";
+  private showHints: (list: readonly Hint[]) => void = () => {};
   private offs: Array<() => void> = [];
 
   constructor(events: EventBus, private opts: HudOptions) {
@@ -68,12 +71,11 @@ export class Hud implements System {
     };
     const menu = el("div", "u-prompt out", "", this.root);
     const fade = el("div", "u-fade out", "", this.root);
-    const hints = (list: typeof KEY_HINTS): void => {
+    this.showHints = (list) => {
+      this.hintShown = hintId(list);
       this.keys.replaceChildren();
       for (const [k, name] of list) { const r = el("div", "u-keyrow", "", this.keys); el("kbd", "", k, r); el("span", "", name, r); }
     };
-    hints(KEY_HINTS);
-    events.on("modeChanged", ({ mode }) => hints(mode === "squirrel" ? SQUIRREL_HINTS : KEY_HINTS));
     this.keys.hidden = opts.settings.showHints === false;
     this.tip.hidden = true;
     this.br.append(this.tip, this.keys);
@@ -111,6 +113,14 @@ export class Hud implements System {
     );
   }
 
+  /** Rebuild the key hint rows only when the list for the current situation changed. */
+  private refreshHints(): void {
+    const ctx = this.opts.hintCtx?.();
+    if (!ctx) return;
+    const list = hintsFor(ctx, keyLabel);
+    if (hintId(list) !== this.hintShown) this.showHints(list);
+  }
+
   private showToast(title: string, body: string, hint: string): void {
     this.toast.replaceChildren(el("div", "u-lbl", title), el("div", "u-val", body), el("div", "u-sub", hint));
     this.toast.classList.remove("out");
@@ -121,6 +131,7 @@ export class Hud implements System {
     this.minimap.update();
     this.scope.style.opacity = String(this.opts.zoom?.() ?? 0);
     if (dt > 0) { this.fpsAvg += (1 / dt - this.fpsAvg) * 0.05; if (!this.fps.hidden) this.fps.textContent = `${Math.round(this.fpsAvg)} fps · ${(dt * 1000).toFixed(1)} ms`; }
+    if ((this.hintT -= dt) <= 0) { this.hintT = 0.25; this.refreshHints(); }
     if ((this.weatherT -= dt) <= 0) { this.weatherT = 1; this.weather.textContent = this.opts.weather().toUpperCase(); }
     if (this.toastLeft > 0 && (this.toastLeft -= dt) <= 0) this.toast.classList.add("out");
   }

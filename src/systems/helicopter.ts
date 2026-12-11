@@ -1,3 +1,4 @@
+import { mixLevel } from "../core/mixer";
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
@@ -63,7 +64,7 @@ export class Helicopter implements System {
   constructor(private scene: Scene, private events: EventBus, private input: Input, private walker: Walker, private heightAt: (x: number, z: number) => number, volume: number) {
     this.volume = volume;
     this.sound.loop = true;
-    events.on("settingsChanged", (s) => { this.volume = s.volume; });
+    events.on("settingsChanged", (s) => { this.volume = s.volume * mixLevel(s.mix, "helicopters"); });
   }
 
   /** Join the room's helicopter: the relay's word on who is aboard replaces the local rules. */
@@ -165,6 +166,9 @@ export class Helicopter implements System {
     const d = this.drawn;
     return new Vector3(d.x, d.y + H.skidLift * H.scale, d.z);
   }
+
+  /** Whether this player is flying it, riding in it, or neither. For the key hints. */
+  get seat(): "none" | "pilot" | "rider" { return this.role; }
 
   private canBoard(): boolean {
     const w = this.walker;

@@ -73,7 +73,7 @@ body.is-title .u-hud { display: none; }
 
 /* Settings panel */
 .u-side { width: var(--panel-w, 380px); max-height: calc(100vh - 94px); display: flex; flex-direction: column; }
-.u-tabs { display: flex; gap: 18px; margin-bottom: 8px; }
+.u-tabs { display: flex; gap: 14px; margin-bottom: 8px; }
 .u-tab { font: inherit; font-size: 11px; letter-spacing: .22em; color: var(--muted); background: none; border: 0; padding: 6px 0; cursor: pointer; }
 .u-tab[aria-pressed=true] { color: var(--fg); }
 .u-tab:hover, .u-tab:focus-visible { color: var(--fg); outline: none; }
@@ -219,7 +219,7 @@ body.is-touch .u-toast.out { transform: translateX(-50%) translateY(-8px); }
 .u-online-row.you { color: var(--fg-2); }
 
 /* Chat, bottom left */
-.u-chat { position: absolute; left: 18px; bottom: 22px; width: min(360px, 40vw); display: grid; gap: 6px; font-size: 13px; text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
+.u-chat { position: absolute; left: 18px; bottom: 22px; width: min(360px, 40vw); display: grid; gap: 6px; font-size: 13px; text-shadow: 0 1px 6px rgba(0, 0, 0, .45); }
 .u-chat-log { display: grid; gap: 2px; max-height: 40vh; overflow: hidden; align-content: end; pointer-events: none; }
 .u-chat-line { color: var(--fg); overflow-wrap: anywhere; transition: opacity .6s; } .u-chat-line b { margin-right: 6px; } .u-chat-line.sys { color: var(--fg-2); font-style: italic; }
 .u-chat-line.old { opacity: 0; }
@@ -230,3 +230,4 @@ body.is-touch .u-toast.out { transform: translateX(-50%) translateY(-8px); }
 .u-chat.open .u-chat-hint { display: none; }
 .u-scope { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 38%, rgba(0, 0, 0, .55) 62%, #000 78%); }
 .u-logcard { display: flex; flex-direction: column; max-height: 88vh; } .u-loglist { flex: 1 1 auto; min-height: 0; }
+.u-warn { margin-left: 10px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #f2c14e; vertical-align: middle; }
