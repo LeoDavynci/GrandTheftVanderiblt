@@ -51,7 +51,10 @@ const BAY_C = -93.5, BAY_HALF = 5.6, BAY_FACE = 150.1, BAY_FRONT = BAY_FACE + 0.
 // 0.545 of the width, so centres 0.22 and 0.12 keep the rise (2.28 m) with a clearer point (sides about 10.5 deg off level).
 // The ring lines (ringArch) are drawn inside the frame, so the frame is the white ring (about 0.38 m, 0.09 of the width) plus the
 // inner line.
-const BAY_ARCH = { width: 4.2, frame: 0.46, point: 0.22, drop: 0.12 };
+// Round 6 validator: the tympanum (window heads to the intrados crown) reads 1.0 window heights against 0.85 in the photo, so the
+// sashes grow to 2.15 m (heads and spring up 0.15) and centres 0.24 and 0.2 lower the rise to 2.17 m (0.52 of the width): the crown
+// stays within 0.05 m of round 5 and the tympanum drops to about 0.8 of the taller window.
+const BAY_ARCH = { width: 4.2, frame: 0.46, point: 0.24, drop: 0.2 };
 const RECESS = BAY_ARCH.width / 2;
 // Three brick floors over the limestone storey on every wing face (ge-portico-se-h315-t60 and t72: three rows of windows on the
 // south, east and bay faces, the bottom sills on the stone). Storey about 3.6 m: the bay face is 3.14 storeys wide in
@@ -60,7 +63,7 @@ const RECESS = BAY_ARCH.width / 2;
 const STONE_TOP = 8.5;
 const ROWS = [8.75, 12.35, 15.95]; // sills; top-row sill 3.35 m under the eave (ge-east-low-h270: about 3.3 m)
 // Round 4 (zoom-east-gable-arch, 75 to 79 px/m): frames 0.80 to 0.82 m wide and 1.85 to 2.13 m tall, brick mullions about 0.35 m.
-const SASH_H = 2.0, SASH_W = 0.85;
+const SASH_H = 2.15, SASH_W = 0.85; // round 6: 2.15 m (height 2.5 of the width, zoom-east-gable-arch)
 const SPRING = ROWS[2]! + SASH_H; // the cream arches spring at the top-row window heads (zoom-east-gable-arch, ge-arch-e-h270-t78)
 // Gable parapets of the wing: the kneeler tops stand about 2.0 m over the wing eave and the arch crowns about 0.95 m over it
 // (ge-east-low-h270 and ge-ground-east-h270; t60 reads more), so the parapet shoulders sit 1.0 m over the eave.
