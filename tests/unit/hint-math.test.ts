@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { defaultFun } from "../../src/core/save";
+import { hintId, hintsFor, type HintCtx } from "../../src/ui/hintMath";
+
+const base: HintCtx = { squirrel: false, indoors: false, ride: 0, seated: false, heli: "none", drone: false, flying: false, fun: { ...defaultFun(), enabled: false } };
+const label = (c: string): string => c.replace("Key", "");
+const text = (c: Partial<HintCtx>): string => hintsFor({ ...base, ...c }, label).map(([k, t]) => `${k} ${t}`).join("\n");
+
+describe("key hints", () => {
+  it("changes with the situation", () => {
+    const ids = [{}, { indoors: true }, { ride: 1 as const }, { ride: 3 as const }, { heli: "pilot" as const }, { heli: "rider" as const }, { drone: true }, { squirrel: true }, { fun: { ...defaultFun(), enabled: true } }]
+      .map((c) => hintId(hintsFor({ ...base, ...c }, label)));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+  it("shows the right keys for each place", () => {
+    expect(text({ ride: 3 })).toContain("Honk");
+    expect(text({ ride: 1 })).not.toContain("Honk");
+    expect(text({ indoors: true })).not.toContain("Drone");
+    expect(text({ heli: "pilot" })).toContain("Climb out");
+    expect(text({ drone: true })).toContain("Missile");
+    expect(text({})).toContain("Punch");
+  });
+  it("lists fun mode toys with their keys, only when on and enabled", () => {
+    const fun = defaultFun();
+    expect(text({ fun: { ...fun, enabled: true } })).toContain("Web swing");
+    expect(text({ fun: { ...fun, enabled: true, toys: { ...fun.toys, swing: false } } })).not.toContain("Web swing");
+    expect(text({ fun: { ...fun, enabled: false } })).not.toContain("Web swing");
+  });
+  it("puts the more specific mode first", () => {
+    expect(text({ drone: true, ride: 3 })).toContain("Missile");
+    expect(text({ indoors: true, ride: 2 })).toContain("Hop");
+  });
+});

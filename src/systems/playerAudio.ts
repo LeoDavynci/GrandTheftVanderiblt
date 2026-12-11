@@ -1,5 +1,6 @@
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
+import { mixLevel, type Mix } from "../core/mixer";
 import type { System } from "../core/game";
 import type { Colliders } from "../props/colliders";
 import { airGain, rustleGain, smooth, stepInterval, SurfaceMap, type SurfacePath } from "./playerAudioMath";
@@ -16,6 +17,9 @@ const FILES = {
   air: ["air.ogg"],
 } as const;
 type Bank = keyof typeof FILES;
+type Bus = "steps" | "web" | "impacts" | "horns";
+const BUSES: readonly Bus[] = ["steps", "web", "impacts", "horns"];
+const BANK_BUS: Record<Bank, Bus> = { stoneL: "steps", stoneR: "steps", stepL: "steps", stepR: "steps", rustle: "steps", thwip: "web", air: "web" };
 interface Motion { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number }
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)]!;
 
@@ -24,6 +28,8 @@ export class PlayerAudio implements System {
   readonly runWhenPaused = true;
   private ctx: AudioContext | null = null;
   private master!: GainNode;
+  private bus: Partial<Record<Bus, GainNode>> = {}; // one slider each in the Sound tab, all feed the master
+  private mix: Mix | undefined;
   private banks: Partial<Record<Bank, AudioBuffer[]>> = {};
   private air: { gain: GainNode; src: AudioBufferSourceNode } | null = null;
   private volume: number;
@@ -34,9 +40,10 @@ export class PlayerAudio implements System {
   private left = false;
   private surface: SurfaceMap | null = null;
 
-  constructor(events: EventBus, volume: number, private motion: () => Motion, private pos: () => { x: number; z: number }, private colliders: Colliders, private indoors: () => boolean) {
+  constructor(events: EventBus, volume: number, mix: Mix | undefined, private motion: () => Motion, private pos: () => { x: number; z: number }, private colliders: Colliders, private indoors: () => boolean) {
     this.volume = volume;
-    events.on("settingsChanged", (s) => { this.volume = s.volume; this.setMaster(); });
+    this.mix = mix;
+    events.on("settingsChanged", (s) => { this.volume = s.volume; this.mix = s.mix; this.setMaster(); });
     events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.setMaster(); });
     events.on("bop", ({ slap }) => this.bop(slap));
     events.on("honk", ({ x, z }) => this.honk(x, z));
@@ -48,11 +55,17 @@ export class PlayerAudio implements System {
     window.addEventListener("pointerdown", start); window.addEventListener("keydown", start);
   }
 
-  private setMaster(): void { if (this.master) this.master.gain.value = this.paused ? 0 : this.volume; }
+  private setMaster(): void {
+    if (!this.master) return;
+    this.master.gain.value = this.paused ? 0 : this.volume;
+    for (const b of BUSES) { const g = this.bus[b]; if (g) g.gain.value = mixLevel(this.mix, b); }
+  }
 
   private async build(): Promise<void> {
     const ctx = new AudioContext();
-    this.master = ctx.createGain(); this.master.connect(ctx.destination); this.setMaster();
+    this.master = ctx.createGain(); this.master.connect(ctx.destination);
+    for (const b of BUSES) { const g = ctx.createGain(); g.connect(this.master); this.bus[b] = g; }
+    this.setMaster();
     await Promise.all((Object.keys(FILES) as Bank[]).map(async (k) => {
       this.banks[k] = await Promise.all(FILES[k].map(async (f) => {
         try { return await ctx.decodeAudioData(await (await fetch(DIR + f)).arrayBuffer()); } catch { return null; }
@@ -62,7 +75,7 @@ export class PlayerAudio implements System {
     if (wind) {
       const src = ctx.createBufferSource(), gain = ctx.createGain();
       src.buffer = wind; src.loop = true; gain.gain.value = 0;
-      src.connect(gain).connect(this.master); src.start(0, Math.random() * wind.duration);
+      src.connect(gain).connect(this.bus.web!); src.start(0, Math.random() * wind.duration);
       this.air = { gain, src };
     }
     try { this.surface = new SurfaceMap((await (await fetch("/world/paths.json")).json()) as SurfacePath[], K.step.hardEdge); } catch { /* no paths: everything is grass */ }
@@ -75,7 +88,7 @@ export class PlayerAudio implements System {
     if (!ctx || !buf) return;
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = buf; src.playbackRate.value = rate; g.gain.value = gain;
-    src.connect(g).connect(this.master); src.start();
+    src.connect(g).connect(this.bus[BANK_BUS[bank]]!); src.start();
   }
 
   /** Synthesized so there is no asset to credit: a slap is a sharp burst of bright noise, a punch a crack over a falling thump. */
@@ -87,15 +100,15 @@ export class PlayerAudio implements System {
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
     const noise = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), g = ctx.createGain();
     noise.buffer = buf; filter.type = slap ? "highpass" : "lowpass"; filter.frequency.value = B.cutoff; g.gain.value = B.gain;
-    noise.connect(filter).connect(g).connect(this.master); noise.start(t);
+    noise.connect(filter).connect(g).connect(this.bus.impacts!); noise.start(t);
     if (slap) return;
     const crack = ctx.createBufferSource(), band = ctx.createBiquadFilter(), cg = ctx.createGain();
     crack.buffer = buf; band.type = "bandpass"; band.frequency.value = K.thud.crackHz; cg.gain.value = K.thud.crackGain;
-    crack.connect(band).connect(cg).connect(this.master); crack.start(t); crack.stop(t + K.thud.crackSec);
+    crack.connect(band).connect(cg).connect(this.bus.impacts!); crack.start(t); crack.stop(t + K.thud.crackSec);
     const tone = ctx.createOscillator(), tg = ctx.createGain();
     tone.frequency.setValueAtTime(K.thud.from, t); tone.frequency.exponentialRampToValueAtTime(K.thud.to, t + B.sec);
     tg.gain.setValueAtTime(B.gain, t); tg.gain.exponentialRampToValueAtTime(0.001, t + B.sec);
-    tone.connect(tg).connect(this.master); tone.start(t); tone.stop(t + B.sec);
+    tone.connect(tg).connect(this.bus.impacts!); tone.start(t); tone.stop(t + B.sec);
   }
 
   /** Two sawtooth horn notes. Quieter the farther the horn is from you. */
@@ -105,7 +118,7 @@ export class PlayerAudio implements System {
     const t = ctx.currentTime, g = ctx.createGain(), lp = ctx.createBiquadFilter(), detune = 0.94 + Math.random() * 0.12;
     lp.type = "lowpass"; lp.frequency.value = 1800;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(H.gain * near, t + 0.02); g.gain.setValueAtTime(H.gain * near, t + H.sec - 0.06); g.gain.linearRampToValueAtTime(0, t + H.sec);
-    g.connect(lp).connect(this.master);
+    g.connect(lp).connect(this.bus.horns!);
     for (const hz of H.hz) { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz * detune; o.connect(g); o.start(t); o.stop(t + H.sec); }
   }
 
@@ -118,14 +131,14 @@ export class PlayerAudio implements System {
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2;
     const noise = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), ng = ctx.createGain();
     noise.buffer = buf; lp.type = "lowpass"; lp.frequency.value = C.cutoff; ng.gain.value = C.gain * vol;
-    noise.connect(lp).connect(ng).connect(this.master); noise.start(t);
+    noise.connect(lp).connect(ng).connect(this.bus.impacts!); noise.start(t);
     const clang = ctx.createBufferSource(), band = ctx.createBiquadFilter(), cg = ctx.createGain();
     clang.buffer = buf; band.type = "bandpass"; band.frequency.value = C.clangHz; band.Q.value = 6; cg.gain.value = C.clangGain * vol;
-    clang.connect(band).connect(cg).connect(this.master); clang.start(t);
+    clang.connect(band).connect(cg).connect(this.bus.impacts!); clang.start(t);
     const tone = ctx.createOscillator(), tg = ctx.createGain();
     tone.frequency.setValueAtTime(C.thumpFrom, t); tone.frequency.exponentialRampToValueAtTime(C.thumpTo, t + C.sec);
     tg.gain.setValueAtTime(C.gain * vol, t); tg.gain.exponentialRampToValueAtTime(0.001, t + C.sec);
-    tone.connect(tg).connect(this.master); tone.start(t); tone.stop(t + C.sec);
+    tone.connect(tg).connect(this.bus.impacts!); tone.start(t); tone.stop(t + C.sec);
   }
 
   update(dt: number): void {

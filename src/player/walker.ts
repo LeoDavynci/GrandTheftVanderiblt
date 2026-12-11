@@ -27,7 +27,7 @@ const DEG = Math.PI / 180;
 
 // On-foot player: WASD, shift sprint, space jump, mouse look, third-person camera that does not clip walls.
 /** A web target: where it lands, the wall normal facing us, and whether the surface is a floor. */
-interface WebHit { pt: Vector3; nx: number; nz: number; floor: boolean; wall?: boolean; aimPoint?: Vector3 } // wall: pt is still the raw spot, not yet moved up to the roofline
+interface WebHit { pt: Vector3; nx: number; nz: number; floor: boolean; wall?: boolean; aimPoint?: Vector3; track?: () => V3 | null } // wall: pt is still the raw spot, not yet moved up to the roofline
 
 export class Walker implements System {
   readonly body: Mesh;
@@ -73,7 +73,7 @@ export class Walker implements System {
   private jumpsLeft = 0;
   private airT = 0; // seconds since last grounded
   flying = false;
-  noFly = false; // multiplayer: no flight, no drone
+  noFly = false; // multiplayer: no flight (the drone is still allowed)
   private chargeT = 0;
   private gliding = false;
   private wallRunning = false;
@@ -84,6 +84,10 @@ export class Walker implements System {
   private swingHit = Vector3.Zero(); // where the rope meets the building, for the line
   private swingLen = 0;
   private swingTarget = 0;
+  /** Something that can carry a web anchor, like a flying helicopter: the nearest hit along a ray (distance, the anchor now, and where the anchor is later, null once it is gone). */
+  hooks: ((o: Vector3, look: Vector3, reach: number) => { t: number; pt: Vector3; track: () => V3 | null } | null) | null = null;
+  private swingTrack: (() => V3 | null) | null = null;
+  private pivotV: V3 = { x: 0, y: 0, z: 0 }; // how fast a moving anchor is going
   private swingShoot = 0; // seconds until the fired web reaches the anchor
   private webBuffer = 0; // time remaining to catch an anchor after a fresh press
   private scan: (WebHit | null)[] = []; // latest result per scan grid slot
@@ -102,6 +106,7 @@ export class Walker implements System {
   mouseSwingBlocked = false; // set by the snowball fight, which owns left click while a round runs
   private rope: LinesMesh;
   sensitivityScale = 1; // from the settings menu
+  fovDeg: number = C.fovThirdDeg; // third person vertical field of view from the settings menu, first person keeps its offset
   enabled = true; // false while another system (the drone) owns input and camera
   indoors = false;
   dolly = 1; // third person distance multiplier for door transitions
@@ -110,6 +115,8 @@ export class Walker implements System {
   private fixedView: { pos: Vector3; target: Vector3 } | null = null;
   private avatar: Avatar;
   private avatarYaw = 0;
+  /** Set while aboard the helicopter: the facing the others see, since the body itself does not turn. */
+  heliYaw: number | null = null;
   private phase = 0;
   private gait = { speed: 0, accel: 0, yawRate: 0, idleT: 0, landT: Infinity, landVy: 0, airVy: 0, kind: "", blendT: 0 }; // smoothed inputs for the pose, and its last branch
   crank = 0; // pedal angle on a bike
@@ -498,6 +505,7 @@ export class Walker implements System {
   }
 
   private stopSwing(): void {
+    this.swingTrack = null; this.pivotV = { x: 0, y: 0, z: 0 };
     this.swinging = false;
     this.rope.setEnabled(false);
   }
@@ -530,6 +538,14 @@ export class Walker implements System {
       MeshBuilder.CreateLines("swingRope", { points: [q, Vector3.Lerp(q, this.swingHit, Math.min(1, (T - this.webFlash) / (T * 0.5)))], instance: this.rope });
       if (this.webFlash === 0) this.rope.setEnabled(false);
     }
+    if (this.swinging && this.swingTrack) { // the anchor moves (a helicopter): follow it, and let go when it is gone
+      const a = this.swingTrack();
+      if (!a) { this.stopSwing(); return false; }
+      const o = this.swingPivot;
+      this.pivotV = dt > 0 ? { x: (a.x - o.x) / dt, y: (a.y - o.y) / dt, z: (a.z - o.z) / dt } : this.pivotV;
+      this.swingPivot = { x: a.x, y: a.y, z: a.z };
+      this.swingHit.set(a.x, a.y, a.z);
+    }
     if (!this.swinging) return false;
     const p = this.body.position;
     const chest = this.avatar.handPos(this.webHand) ?? p.add(new Vector3(0, S.eyeHeight - S.height / 2 - 0.4, 0)); // webs leave the hand; the chest only when the avatar is hidden
@@ -542,9 +558,10 @@ export class Walker implements System {
       this.swingLen = Math.min(Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z), FM.swing.range);
       this.swingTarget = swingRopeLen(a.y, p.y, this.swingLen);
     }
-    const st = swingStep({ x: p.x, y: p.y, z: p.z }, { x: this.vx, y: this.vy, z: this.vz }, this.swingPivot, this.swingLen, this.swingTarget, dir, dt);
+    const pv = this.pivotV; // swing in the anchor's frame, so a moving anchor tows us instead of snapping us
+    const st = swingStep({ x: p.x, y: p.y, z: p.z }, { x: this.vx - pv.x, y: this.vy - pv.y, z: this.vz - pv.z }, this.swingPivot, this.swingLen, this.swingTarget, dir, dt);
     this.swingLen = st.len;
-    this.vx = st.v.x; this.vy = st.v.y; this.vz = st.v.z;
+    this.vx = st.v.x + pv.x; this.vy = st.v.y + pv.y; this.vz = st.v.z + pv.z;
     const d = new Vector3(st.p.x - p.x, st.p.y - p.y, st.p.z - p.z), before = p.clone();
     this.move(dt, false, d);
     const moved = p.subtract(before).length();
@@ -585,6 +602,8 @@ export class Walker implements System {
     }
     const prop = this.colliders?.rayHit(o, look, reach, FM.swing.aimAssist, FM.swing.minPropHeight);
     if (prop && prop.t < t) cand = { pt: new Vector3(prop.top.x, prop.top.y, prop.top.z), nx: prop.nx, nz: prop.nz, floor: false }; // trees and poles: the very top
+    const hook = this.hooks?.(o, look, reach);
+    if (hook && hook.t < Math.min(t, prop ? prop.t : Infinity)) cand = { pt: hook.pt, nx: 0, nz: 0, floor: false, track: hook.track }; // a helicopter in the way of the ray
     return cand && Vector3.Distance(cand.pt, p) <= FM.swing.webRange && this.kindOf(cand) ? cand : null;
   }
 
@@ -601,9 +620,9 @@ export class Walker implements System {
 
   private rayFrame = -1;
   private rayMemo: WebHit | null = null;
-  private webRay(): WebHit | null { // once per frame, the HUD and the fire key both ask
+  private webRay(fresh = false): WebHit | null { // the HUD reuses the last cast for a few frames, the fire key always casts fresh
     const f = this.scene.getFrameId();
-    if (f !== this.rayFrame) { this.rayFrame = f; this.rayMemo = this.castWeb(this.camera.position, this.centerLook()); }
+    if (f - this.rayFrame >= (fresh ? 1 : FM.swing.scan.everyFrames)) { this.rayFrame = f; this.rayMemo = this.castWeb(this.camera.position, this.centerLook()); }
     return this.rayMemo;
   }
 
@@ -620,6 +639,7 @@ export class Walker implements System {
   private updateScan(): void {
     const K = FM.swing.scan, n = K.cols * K.rows;
     if (!this.webReady) { this.scan.length = 0; return; }
+    if (this.scene.getFrameId() % K.everyFrames !== 0) return; // each ray tests every solid mesh, so the grid refreshes at a third of the rate
     const eng = this.scene.getEngine(), hs = eng.getHardwareScalingLevel(), W = eng.getRenderWidth() * hs, H = eng.getRenderHeight() * hs; // picking rays use CSS pixels
     for (let i = 0; i < K.raysPerFrame; i++) {
       const slot = this.scanIdx++ % n, col = slot % K.cols, row = Math.floor(slot / K.cols);
@@ -648,13 +668,13 @@ export class Walker implements System {
   /** The one point a click would use: the center ray's hit if it finds something, else the scan point nearest the center inside the window. */
   private targetFrame = -1;
   private targetMemo: { w: WebHit; sp: { x: number; y: number }; kind: "zip" | "swing" } | null = null;
-  private webTarget(): { w: WebHit; sp: { x: number; y: number }; kind: "zip" | "swing" } | null {
+  private webTarget(fresh = false): { w: WebHit; sp: { x: number; y: number }; kind: "zip" | "swing" } | null {
     if (!this.webReady) return null;
     const f = this.scene.getFrameId();
-    if (f === this.targetFrame) return this.targetMemo;
+    if (f === this.targetFrame && !fresh) return this.targetMemo;
     this.targetFrame = f;
     this.targetMemo = null;
-    const c = this.webRay(), list: { w: WebHit; d: number }[] = [];
+    const c = this.webRay(fresh), list: { w: WebHit; d: number }[] = [];
     for (const w of this.scan) {
       if (!w) continue;
       const sp = this.project(w.aimPoint ?? w.pt);
@@ -677,7 +697,7 @@ export class Walker implements System {
 
   /** Fire a web at the crosshair. Level or low: zip, boosting toward it. Taller than us: swing from a pivot out from the wall, with a hop for clearance. */
   private fireWeb(): boolean {
-    const w = this.webTarget()?.w ?? null;
+    const w = this.webTarget(true)?.w ?? null;
     const kind = w && this.kindOf(w);
     if (!w || !kind) return false;
     const p = this.body.position;
@@ -700,7 +720,9 @@ export class Walker implements System {
       this.rope.setEnabled(true);
       return true;
     }
-    this.swingPivot = swingPivot(w.pt, w.nx, w.nz, p);
+    this.swingPivot = w.track ? { x: w.pt.x, y: w.pt.y, z: w.pt.z } : swingPivot(w.pt, w.nx, w.nz, p); // a helicopter is hooked right at its cabin
+    this.swingTrack = w.track ?? null;
+    this.pivotV = { x: 0, y: 0, z: 0 };
     this.shots++;
     this.swingShoot = FM.swing.shootSec;
     this.swinging = true;
@@ -754,6 +776,14 @@ export class Walker implements System {
     this.body.computeWorldMatrix(true);
     this.updateAvatar(0);
     this.placeCamera();
+  }
+
+  /** Leave a vehicle in the air: keep its velocity, fall in the zip pose until we land. */
+  leap(vx: number, vy: number, vz: number): void {
+    this.vx = vx; this.vy = vy; this.vz = vz;
+    this.grounded = false; this.gliding = this.wallRunning = false;
+    this.swingFly = true; // keep the speed, light steering only
+    this.zipPoseT = 600; // the flying squirrel pose, held until we land (it clears when grounded)
   }
 
   /** Eye position and unit look direction, for throwing. */
@@ -834,7 +864,7 @@ export class Walker implements System {
   get netState(): { yaw: number; speed: number; vy: number; grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; ride: 0 | 1 | 2 | 3; down: boolean; punch: boolean; web: NetWeb | null } {
     const r = this.ride;
     return {
-      yaw: this.avatarYaw, speed: this.mode === "walk" ? (r ? this.rideV : Math.hypot(this.vx, this.vz)) : 0, vy: this.vy,
+      yaw: this.heliYaw ?? this.avatarYaw, speed: this.mode === "walk" ? (r ? this.rideV : Math.hypot(this.vx, this.vz)) : 0, vy: this.vy,
       grounded: this.grounded || this.wallRunning, slide: this.slideT > 0 || this.chargeT > 0, glide: this.gliding && !this.swinging, squirrel: !!this.squirrel,
       ride: r === null || this.seatFollow ? 0 : r === CONFIG.bike ? 2 : r === CONFIG.car ? 3 : 1, // a passenger is drawn by the others on the driver's ride, not on a ride of their own
       down: this.ko >= 0, punch: this.punchT > 0,
@@ -1056,11 +1086,11 @@ export class Walker implements System {
     let dist = blendedDistance((this.squirrel ? C.distance.squirrel : this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) * this.camZoom * this.dolly * (1 - this.spy), this.blend);
     // Pull the camera in front of any wall between the head and where it wants to be.
     if (dist > 0) {
-      const hit = this.scene.pickWithRay(new Ray(head, look.scale(-1), dist + 0.3), (m) => m.checkCollisions && m !== this.body);
+      const hit = this.scene.pickWithRay(new Ray(head, look.scale(-1), dist + 0.3), (m) => m.checkCollisions && m !== this.body && !m.name.includes("roof")); // the camera never needs roofs, so skip them
       if (hit?.hit && Number.isFinite(hit.distance)) dist = Math.min(dist, Math.max(hit.distance - 0.3, 0.3));
     }
     this.camera.position.copyFrom(head.subtract(look.scale(dist)));
-    this.camera.fov = 2 * Math.atan(Math.tan((blendedFov(C.fovThirdDeg, C.fovFirstDeg, this.blend) * DEG) / 2) / (1 + (this.spyMag - 1) * this.spy));
+    this.camera.fov = 2 * Math.atan(Math.tan((blendedFov(this.fovDeg, this.fovDeg + C.fovFirstDeg - C.fovThirdDeg, this.blend) * DEG) / 2) / (1 + (this.spyMag - 1) * this.spy));
     // Hide the avatar once the camera is inside it, so it never fills the screen.
     this.avatar.setVisible(!this.squirrel && !this.ride?.seated && dist > S.radius + 0.3);
     this.squirrel?.setVisible(dist > Q.radius + 0.3);

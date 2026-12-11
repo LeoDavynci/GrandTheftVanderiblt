@@ -54,6 +54,7 @@ import { loadAmbientLife } from "./systems/ambientLife";
 import { Crowd } from "./systems/crowd";
 import { funSettings, loadSave } from "./core/save";
 import { Hud } from "./ui/hud";
+import { mixLevel } from "./core/mixer";
 import { Crosshair } from "./ui/crosshair";
 import { TouchControls } from "./ui/touch";
 import { LoadingScreen } from "./ui/loading";
@@ -104,14 +105,19 @@ net.onChange = (others, on) => { // each player who joins takes some of your cro
 };
 net.onHit = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); }; // another player got us
 net.onIdle = () => game.events.emit("toast", { title: "Singleplayer", body: "No one else was online for a minute, so you were moved to singleplayer." });
-game.add(new AmbientAudio(game.events, save.settings.volume));
-const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind, zoom: () => walker.spy }));
+game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "ambience")));
+let drone: Drone | null = null; // built later during loading
+const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind, zoom: () => walker.spy, hintCtx: () => ({
+  squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter.seat, drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save),
+}) }));
 hud.minimap.others = () => net.positions;
 const chat = new Chat({ send: (t) => net.say(t), setGameInput: (on) => input.setEnabled(on), name: () => net.name, menuOpen: () => document.querySelector<HTMLElement>(".u-screen")?.hidden === false });
 net.onChat = (name, text) => chat.push(name, text);
+game.events.on("screenChanged", ({ screen }) => { if (screen !== "none") chat.close(); }); // a menu and the chat box are never open together
 new TouchControls(input);
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
-const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume));
+const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
+helicopter.attach(net);
 const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events));
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
 let mapInfo: ReturnType<MenuHost["map"]> = null;
@@ -175,19 +181,20 @@ const tier = resolveTier(save.settings.quality);
 const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierSettings(tier).shadowMapMul, tierSettings(tier).cascades, tierSettings(tier).shadows));
 const weather = game.add(new Weather(scene, lighting));
 if (query.get("room")) net.join(query.get("room")!); // after the clock and weather exist: joining updates it
-if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k) });
+if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k), snapWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow") => weather.snapWeather(k) });
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
 const post = new PostProcess(scene, walker.camera);
 if (import.meta.env.DEV) Object.assign(window, { postFx: (on?: boolean) => post.setEnabled(on ?? !post.enabled) });
 game.add({ update: () => post.setNight(walker.indoors ? 0 : nightAmount(skyState(time.hour).elevationDeg)) }); // bloom and exposure rise after dark
 game.events.on("indoorsChanged", ({ indoors }) => lighting.setIndoors(indoors));
 const colliders = new Colliders();
-game.add(new SkyTraffic(scene, game.events, save.settings.volume, () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));
+game.add(new SkyTraffic(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "helicopters"), () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));
 walker.colliders = colliders;
-game.add(new PlayerAudio(game.events, save.settings.volume, () => walker.motion, () => walker.body.position, colliders, () => walker.indoors));
+game.add(new PlayerAudio(game.events, save.settings.volume, save.settings.mix, () => walker.motion, () => walker.body.position, colliders, () => walker.indoors));
 const quality = game.add(new Quality(game.engine, post));
 quality.apply(tier, save.settings.resolution);
 walker.sensitivityScale = save.settings.sensitivity;
+walker.fovDeg = save.settings.fov ?? CONFIG.camera.fovThirdDeg;
 walker.setFirstPerson(save.settings.firstPerson, true);
 walker.setFun(funSettings(save));
 game.events.on("pauseChanged", (p) => { if (!p.paused) input.clearTaps(); });
@@ -196,7 +203,7 @@ const setRenderDistance = (chunks: number): void => { // fog ends inside the str
   lighting.fogMul = chunks / CONFIG.streaming.loadRadiusChunks;
 };
 setRenderDistance(save.settings.renderDistance ?? CONFIG.streaming.loadRadiusChunks);
-game.events.on("settingsChanged", (s) => { setRenderDistance(s.renderDistance ?? CONFIG.streaming.loadRadiusChunks); walker.setFun(s.fun ?? funSettings(save)); walker.sensitivityScale = s.sensitivity; quality.apply(resolveTier(save.settings.quality), save.settings.resolution); });
+game.events.on("settingsChanged", (s) => { setRenderDistance(s.renderDistance ?? CONFIG.streaming.loadRadiusChunks); walker.setFun(s.fun ?? funSettings(save)); walker.sensitivityScale = s.sensitivity; walker.fovDeg = s.fov ?? CONFIG.camera.fovThirdDeg; quality.apply(resolveTier(save.settings.quality), save.settings.resolution); });
 game.events.emit("modeChanged", { mode: "student" });
 const progress = (done: number): void => game.events.emit("loadProgress", { done, total: 3 });
 progress(0);
@@ -251,7 +258,7 @@ async function prepareWorld(): Promise<void> {
     if (map) { mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }
   }
   if (CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
-  const drone = game.add(new Drone(scene, game.events, input, walker, groundAt));
+  drone = game.add(new Drone(scene, game.events, input, walker, groundAt));
   task("crowd", "start");
   await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
   const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;

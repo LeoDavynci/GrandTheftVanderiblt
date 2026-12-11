@@ -35,7 +35,9 @@ export const CONFIG = {
       brick_rect: { base: [0.61, 0.37, 0.29], line: [0.72, 0.68, 0.6] }, // muted brick at Alumni Hall
       brick_alumni_wing: { base: [0.61, 0.37, 0.29], line: [0.72, 0.68, 0.6] }, // Alumni Hall wings, same brick as brick_rect
       brick_alumni_core: { base: [0.61, 0.37, 0.29], line: [0.72, 0.68, 0.6] }, // Alumni Hall cores and spine, same brick as brick_rect
-      brick_calhoun: { base: [0.62, 0.36, 0.27], line: [0.72, 0.68, 0.6] },
+      brick_calhoun: { base: [0.74, 0.43, 0.32], line: [0.74, 0.7, 0.62] },
+      brick_calhoun_plain: { base: [0.74, 0.43, 0.32], line: [0.74, 0.7, 0.62] }, // opt-in: Calhoun Hall brick with no windows (openings are fitted)
+      limestone_calhoun: { base: [0.9, 0.86, 0.76], line: [0.7, 0.66, 0.57] }, // opt-in: Calhoun Hall pale limestone ground storey, coursed ashlar (calhounAshlar), no windows
       brick_fgh: { base: [0.6, 0.32, 0.25], line: [0.7, 0.64, 0.55] }, // Featheringill Hall: maroon brick from the Google 3D crops
       brick_fgh_ground: { base: [0.6, 0.32, 0.25], line: [0.7, 0.64, 0.55] },
       brick_fgh_tower: { base: [0.6, 0.32, 0.25], line: [0.7, 0.64, 0.55] },
@@ -128,6 +130,7 @@ export const CONFIG = {
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
     kirklandStone: { courses: 11, blocks: 5, joint: 3, variation: 0.26 },
+    calhounAshlar: { courses: 6, blocks: 3, joint: 2, variation: 0.07 }, // opt-in limestone_calhoun: smooth coursed ashlar per window bay, joint in texture pixels
     lawStone: { courses: 16, blocks: 7, joint: 2, variation: 0.42 }, // Law School tower base: smaller, rougher bush hammered blocks (13-sv-north) // Kirkland ground storey stone, per window bay; joint in texture pixels
     rothschildMasonry: {
       size: 1024, width: 25.6, height: 8.32, columns: 112, courses: 104, clinker: [0.43, 0.30, 0.28] as const,
@@ -191,7 +194,7 @@ export const CONFIG = {
     },
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
-  massing: { baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
+  massing: { roofPickTris: 1500, baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
     tones: { ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, ivy: [0.24, 0.3, 0.21, 1] as const, groundcover: [0.58, 0.62, 0.2, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const, olinConcrete: [0.69, 0.67, 0.63, 1] as const, olinShade: [0.5, 0.48, 0.45, 1] as const, olinGlass: [0.2, 0.23, 0.26, 1] as const,
       // opt-in 21st Ave strip tones: painted green and blue stucco, its blue awning, a lighter brick and a weathered deck
       stripGreen: [0.30, 0.62, 0.25, 1] as const, stripBlue: [0.60, 0.75, 0.90, 1] as const, stripAwning: [0.20, 0.35, 0.70, 1] as const, stripBrick: [0.62, 0.40, 0.30, 1] as const, stripDeck: [0.55, 0.42, 0.28, 1] as const, stripRoof: [0.2, 0.21, 0.22, 1] as const, pergolaYellow: [0.9, 0.78, 0.26, 1] as const, stuccoSalmon: [0.9, 0.74, 0.66, 1] as const, signBlue: [0.18, 0.42, 0.74, 1] as const, woodOrange: [0.64, 0.4, 0.21, 1] as const,
@@ -209,7 +212,10 @@ export const CONFIG = {
       stadiumTan: [0.85, 0.80, 0.71, 1] as const, stadiumGlass: [0.30, 0.42, 0.50, 1] as const,
       stadiumScreen: [0.11, 0.12, 0.14, 1] as const, stadiumTurf: [0.22, 0.50, 0.21, 1] as const,
       stadiumSoffit: [0.56, 0.36, 0.22, 1] as const, stadiumBrick: [0.58, 0.28, 0.21, 1] as const,
-      stadiumGold: [0.68, 0.55, 0.26, 1] as const, stadiumWhite: [0.94, 0.94, 0.91, 1] as const },
+      stadiumGold: [0.68, 0.55, 0.26, 1] as const, stadiumWhite: [0.94, 0.94, 0.91, 1] as const,
+      // opt-in Calhoun Hall: gable and arch-panel brick (about 90 percent of the lit wall brick), warm limestone, and plain warm
+      // colours for the portico mural panel (simple blocks, not a copy of the artwork)
+      calhounBrick: [0.7, 0.41, 0.3, 1] as const, calhounSlate: [0.64, 0.66, 0.68, 1] as const, calhounJamb: [0.2, 0.15, 0.15, 1] as const, calhounStone: [0.94, 0.91, 0.85, 1] as const, calhounOchre: [0.78, 0.6, 0.3, 1] as const, calhounOlive: [0.47, 0.52, 0.3, 1] as const, calhounRust: [0.66, 0.36, 0.22, 1] as const, calhounRing: [1.3, 1.28, 1.2, 1] as const, calhounSoffit: [0.62, 0.58, 0.52, 1] as const, calhounSill: [1.25, 1.24, 1.18, 1] as const, calhounLine: [0.28, 0.17, 0.12, 1] as const }, // calhounRing: the near-white gable arch rings (over 1 so the shaded east face still reads white as in the photos); calhounSill: bright window sill blocks; calhounLine: warm brown shadow lines round the rings; calhounSoffit: shaded portico arch soffits
     roofGlass: { pane: 1.35, frame: 0.10, lift: 0.04, glazing: [0.43, 0.49, 0.53, 1] as const, frameColor: [0.59, 0.62, 0.62, 1] as const },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18, hipLift: 0.03, fineSeam: 0.45, fineRib: 0.06 }, // fineSeam, fineRib: opt-in tighter, thinner standing seams (Volume.fineSeams, Divinity School copper). // hipLift: opt-in standing seams on hip roofs (Volume.seamedHip) float this far above the slope. pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
     masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
@@ -739,7 +745,7 @@ export const CONFIG = {
     dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4,
     missile: { speed: 50, lifeSec: 3, reloadSec: 1.2, blastR: 6, puffSec: 0.5, power: 1, length: 2.4, radius: 0.18, launchSpeed: 0.3, speedUp: 0.7, windAmp: 1.6, windFreq: 9, windRamp: 0.35, trailEvery: 0.03, trailSize: 0.35, trailSec: 1.2, smokePuffs: 9, smokeSec: 2.2 } }, // left click fires along the view; it explodes on the ground and bowls over everyone within blastR // range: max meters from the player, inside the streamed radius
-  helicopter: { maxSpeed: 40, boost: 1.8, verticalSpeed: 9, accel: 10, range: 1e9, minAltitude: 0.05, maxAltitude: 350, scale: 3.5, boardRange: 4.5, exitSide: 3, chaseDistance: 16, lean: 0.25, rotorSpin: 40, soundGain: 0.5, padDu: -3.9, padDw: 3.8 }, // shaped like the sky helicopter, scaled up; padDu/padDw: where it parks on the Zeppos tower roof, meters from the tower center in the building grid
+  helicopter: { maxSpeed: 40, boost: 1.8, verticalSpeed: 9, accel: 10, range: 1e9, minAltitude: 0.05, maxAltitude: 350, scale: 8, boardRange: 8, exitSide: 3, chaseDistance: 36, padR: 6, skidLift: 0.22, jumpOut: 2.5, lean: 0.25, rotorSpin: 40, soundGain: 0.5, padDu: -0.85, padDw: 0.83 }, // shaped like the sky helicopter, scaled up; padDu/padDw: where it parks on the Zeppos tower roof, meters from the tower center in the building grid
   camera: { spy: { mag: 4, min: 2, max: 12, sec: 0.18, wheel: 0.0015 }, zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 3.0, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 70, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 },
   time: { dayLengthMinutes: 24, startHour: 10.5 },
   // Budgets from CLAUDE.md, drawn as bars on the F3 overlay.
@@ -764,10 +770,10 @@ export const CONFIG = {
     honk: { sec: 0.4, hz: [392, 494] as const, gain: 0.35, range: 70 }, // two horn notes; heard up to range meters away
     crash: { sec: 0.55, cutoff: 1400, gain: 1.6, thumpFrom: 140, thumpTo: 35, clangHz: 850, clangGain: 0.9, minDrop: 6, fullDrop: 18 }, // minDrop: m/s lost in one frame that counts as a crash; fullDrop is the loudest
   }, // per-layer gain, multiplied by the Volume setting
-  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], resolutionRange: [0.25, 1], resolutionDefault: 0.5,
+  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.5,
     minimapPx: 160, minimapRadiusM: 90, mapZoomMax: 12, mapLabelZoom: 1.4, mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
     menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view
-    settingsPanelPx: 380,
+    settingsPanelPx: 520,
     touch: { deadZone: 0.25, sprintAt: 0.92, lookScale: 1.4 } }, // phone controls: stick dead zone, stick fraction that sprints, drag pixels to mouse pixels
   paths: {
     // Default widths in meters by highway tag, used when OSM has no width tag.
@@ -801,7 +807,7 @@ export const CONFIG = {
       // A held press can catch a target or the end of the cooldown for this many seconds.
       inputGrace: 0.25, cooldownSec: 0.28, shootSec: 0.1,
       range: 48, webRange: 100,
-      scan: { winW: 0.38, winH: 0.36, cols: 7, rows: 4, raysPerFrame: 1, minSep: 0.045 },
+      scan: { winW: 0.38, winH: 0.36, cols: 7, rows: 4, raysPerFrame: 1, everyFrames: 3, minSep: 0.045 },
       aimAssist: 1.2, minPropHeight: 2.5, floorNy: 0.9, minAnchorHeightAboveFeet: 1.8,
       // Rope lengths and clearances in meters, speeds in m/s and accelerations in m/s².
       minRope: 3, lowClear: 1.3, standoff: 4, reelSpeed: 16, bounce: 0.25,

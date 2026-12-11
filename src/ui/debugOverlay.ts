@@ -2,6 +2,7 @@ import { SceneInstrumentation } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { Game, System } from "../core/game";
 import type { Input } from "../core/input";
+import { DebugDetail } from "./debugDetail";
 import { estimateTextureBytes, formatDebug, topCosts } from "./debugFormat";
 
 export interface DebugSources {
@@ -24,9 +25,11 @@ export class DebugOverlay implements System {
   private frames = 0;
   private history: number[] = [];
   private scene = { find: 0, shadows: 0, draw: 0 };
+  private detail: DebugDetail;
 
   constructor(private game: Game, private input: Input, private src: DebugSources) {
     this.inst = new SceneInstrumentation(game.scene);
+    this.detail = new DebugDetail(game.scene, game.engine, W + 16);
     this.el = document.createElement("canvas");
     const dpr = window.devicePixelRatio || 1;
     this.el.width = W * dpr;
@@ -55,12 +58,14 @@ export class DebugOverlay implements System {
     this.since += ms / 1000;
     if (this.since < REFRESH_SEC) return;
     this.draw();
+    this.detail.draw(this.history, this.since);
     this.reset();
   }
 
   private toggle(): void {
     this.visible = !this.visible;
     this.el.style.display = this.visible ? "block" : "none";
+    this.detail.setVisible(this.visible);
     // Timing costs a little, so it only runs while the overlay is open.
     this.inst.captureActiveMeshesEvaluationTime = this.visible;
     this.inst.captureRenderTargetsRenderTime = this.visible;
@@ -149,6 +154,7 @@ export class DebugOverlay implements System {
   }
 
   dispose(): void {
+    this.detail.dispose();
     this.inst.dispose();
     this.el.remove();
   }

@@ -1,3 +1,4 @@
+import { mixLevel } from "../core/mixer";
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
@@ -44,7 +45,7 @@ export class SkyTraffic implements System {
   constructor(scene: Scene, events: EventBus, volume: number, private player: () => { x: number; y: number; z: number }, private hour: () => number) {
     this.volume = volume;
     this.sound.loop = true; this.sound.volume = 0;
-    events.on("settingsChanged", (s) => { this.volume = s.volume; });
+    events.on("settingsChanged", (s) => { this.volume = s.volume * mixLevel(s.mix, "helicopters"); });
     events.on("pauseChanged", ({ paused }) => { this.paused = paused; });
     // Bird: the same V of two wings the ambient birds use, flapped by scaling y.
     const bird = new Mesh("sky_bird", scene), vd = new VertexData();

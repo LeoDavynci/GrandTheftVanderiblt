@@ -5,6 +5,7 @@ import type { Look } from "../player/character";
 import type { Walker } from "../player/walker";
 import { AloneWatch } from "../net/alone";
 import { hasRoom, seatSpot } from "../net/seat";
+import { aboard, padHeli, type HeliPose, type HeliState } from "../net/heli";
 import { decodeRelayed, encodePose, parseServerMsg, type NetPose, type RideCode } from "../net/protocol";
 import { RemoteKit, RemotePlayer } from "./remotePlayer";
 
@@ -23,6 +24,9 @@ export class Net implements System {
   onHit: (yaw: number, move: number) => void = () => {};
   /** Someone in the room said something. */
   onChat: (name: string, text: string) => void = () => {};
+  /** The shared helicopter changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
+  onHeli: (state: HeliState, take: number) => void = () => {};
+  heli: HeliState = padHeli();
   private ws: WebSocket | null = null;
   private alone = new AloneWatch(N.aloneSec * 1000, () => { this.leave(); this.onIdle(); });
   private room: string | null = null;
@@ -38,6 +42,18 @@ export class Net implements System {
   constructor(private scene: Scene, private walker: Walker, private opts: NetOptions) {}
 
   get name(): string { return this.opts.name; }
+  /** Our id in the room, 0 when not in one. */
+  get id(): number { return this.online ? this.selfId : 0; }
+  /** Where another player is drawn now (feet), for the helicopter to follow its pilot. */
+  poseOf(id: number): { x: number; y: number; z: number; yaw: number } | null { return this.remotes.get(id)?.shown ?? null; }
+  nameOf(id: number): string { return this.remotes.get(id)?.name ?? "someone"; }
+  heliBoard(): void { this.ws?.send(JSON.stringify({ t: "hboard" })); }
+  heliLeave(grounded: boolean, at: HeliPose | null): void { this.ws?.send(JSON.stringify({ t: "hleave", grounded, at })); }
+  private setHeli(state: HeliState, take: number): void {
+    this.heli = state;
+    for (const [id, r] of this.remotes) r.hidden = aboard(state, id); // they are inside it
+    this.onHeli(state, take);
+  }
   get online(): boolean { return this.ws?.readyState === WebSocket.OPEN; }
   /** Where each other player is drawn now, for the maps. */
   get positions(): { id: number; name: string; x: number; z: number }[] {
@@ -192,6 +208,7 @@ export class Net implements System {
     const m = parseServerMsg(data);
     if (!m) return;
     if (m.t === "seat") { this.seated(m.id, m.on); return; }
+    if (m.t === "heli") { this.setHeli(m.state, m.take); return; }
     if (m.t === "say") { if (m.id !== this.selfId) this.onChat(m.name, m.text); return; }
     if (m.t === "hit") { this.onHit(m.yaw, m.move); return; }
     if (m.t === "hello") { this.selfId = m.id; return; }
@@ -200,6 +217,7 @@ export class Net implements System {
     this.remove(m.id); // a join for someone we know is a new look
     this.kit ??= new RemoteKit(this.scene);
     const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look);
+    rp.hidden = aboard(this.heli, m.id);
     const d = this.seats.get(m.id);
     if (d) rp.anchor = () => this.rideOf(d); // they were already riding along when we arrived
     this.remotes.set(m.id, rp);
@@ -220,6 +238,7 @@ export class Net implements System {
   private clear(): void {
     this.alone.set(false);
     this.seats.clear();
+    if (this.heli.phase !== "parked" || this.heli.pilot) this.setHeli(padHeli(), 0); // the room is gone: the helicopter is back to its own
     this.walker.leaveSeat();
     const had = this.remotes.size > 0;
     for (const r of this.remotes.values()) r.dispose();

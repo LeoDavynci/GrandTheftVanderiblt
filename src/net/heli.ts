@@ -1,0 +1,42 @@
+// The shared helicopter: who is flying it, who rides along, and where it rests. Pure rules, no engine imports, used by the relay
+// (the real thing) and by the game when offline (a room of one). The relay only decides; each client draws and simulates the motion.
+
+/** Passengers besides the pilot, so four aboard. */
+export const HELI_RIDERS = 3;
+/** Seconds a crashed helicopter lies where it fell before it is back on its pad. */
+export const HELI_RESPAWN_SEC = 60;
+
+export interface HeliPose { x: number; y: number; z: number; yaw: number; vx: number; vy: number; vz: number }
+
+/** parked: sitting still, on its pad when `at` is null. flying: someone is flying it (it may be on the ground with riders climbing in). wreck: crashed at `at`, back on the pad later. */
+/** `at` means: parked, where it sits (null is its pad); wreck, where it fell; flying, the pose a rider takes over from right after a handoff. */
+export interface HeliState { phase: "parked" | "flying" | "wreck"; pilot: number; riders: number[]; at: HeliPose | null }
+
+export const padHeli = (): HeliState => ({ phase: "parked", pilot: 0, riders: [], at: null });
+
+export const aboard = (s: HeliState, id: number): boolean => s.pilot === id || s.riders.includes(id);
+
+/** Someone climbs in: the first aboard flies, the next three ride. Null when it is crashed, full, or they are already in. */
+export function board(s: HeliState, id: number): HeliState | null {
+  if (s.phase === "wreck" || aboard(s, id)) return null;
+  if (s.phase === "parked") return { phase: "flying", pilot: id, riders: [], at: s.at };
+  return s.riders.length < HELI_RIDERS ? { ...s, riders: [...s.riders, id] } : null;
+}
+
+export interface HeliLeave { state: HeliState; /** The rider who now flies, or 0. */ takeover: number }
+
+/** Someone gets out (jumps, climbs down, or drops off the network: `at` null, `grounded` false). A leaving pilot hands the helicopter to the first rider; with nobody left it stays put if it was on the ground and crashes if not. */
+export function leave(s: HeliState, id: number, grounded: boolean, at: HeliPose | null): HeliLeave {
+  if (!aboard(s, id)) return { state: s, takeover: 0 };
+  if (s.pilot !== id) return { state: { ...s, riders: s.riders.filter((r) => r !== id) }, takeover: 0 };
+  const where = at ?? s.at;
+  const [next, ...rest] = s.riders;
+  if (next !== undefined) return { state: { phase: "flying", pilot: next, riders: rest, at }, takeover: next }; // `at` is the pose to continue from, null when it is not known (the new pilot carries on from what they saw)
+  return { state: { phase: grounded && where ? "parked" : "wreck", pilot: 0, riders: [], at: where }, takeover: 0 };
+}
+
+/** A crashed helicopter that has lain long enough goes back to its pad. */
+export const respawn = (s: HeliState): HeliState => (s.phase === "wreck" ? padHeli() : s);
+
+/** Whether `from` is within `range` meters of the helicopter on the ground plane: the check for climbing in. */
+export const nearHeli = (x: number, z: number, at: { x: number; z: number }, range: number): boolean => Math.hypot(x - at.x, z - at.z) < range;
