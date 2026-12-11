@@ -754,4 +754,27 @@ export const VIEWS: View[] = [
   { name: "fit-fgh-court", pos: [-30, 2.5, -345], target: [-35, 8, -375] },
   { name: "fit-fgh-ne-oblique", pos: [70, 40, -280], target: [0, 8, -360] },
   ...CALHOUN_VIEWS,
+  ...stadiumViews(),
 ];
+
+function stadiumViews(): View[] {
+  const at = (u: number, w: number, y: number): [number, number, number] => {
+    const [x, z] = gridPoint(9.2, u, w);
+    return [x, y, z];
+  };
+  return [
+    { name: "fit-stadium-top", pos: at(-553, -467, 260), target: at(-552, -467, 0) },
+    { name: "fit-stadium-bird-ne", pos: at(-410, -310, 105), target: at(-550, -470, 8) },
+    { name: "fit-stadium-bird-se", pos: at(-670, -330, 88), target: at(-540, -475, 10) },
+    { name: "fit-stadium-bird-sw", pos: at(-685, -615, 95), target: at(-545, -460, 10) },
+    { name: "fit-stadium-bird-nw", pos: at(-400, -610, 85), target: at(-550, -465, 10) },
+    { name: "fit-stadium-west-street", pos: at(-555, -568, 2.2), target: at(-555, -520, 16) },
+    { name: "fit-stadium-north-street", pos: at(-422, -496, 2.2), target: at(-456, -490, 10) },
+    { name: "fit-stadium-kensington", pos: at(-418, -451, 2.2), target: at(-458, -445, 9) },
+    { name: "fit-stadium-parmer", pos: at(-428, -395, 2.5), target: at(-460, -422, 6) },
+    { name: "fit-stadium-south-street", pos: at(-668, -468, 2.2), target: at(-625, -468, 12) },
+    { name: "fit-stadium-east-walk", pos: at(-555, -346, 3.0), target: at(-555, -396, 12) },
+    { name: "fit-stadium-field-north", pos: at(-585, -467, 2.5), target: at(-470, -467, 14) },
+    { name: "fit-stadium-field-south", pos: at(-505, -467, 2.5), target: at(-615, -467, 10) },
+  ];
+}

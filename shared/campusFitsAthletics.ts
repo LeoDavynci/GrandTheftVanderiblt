@@ -117,6 +117,28 @@ export const CAMPUS_FITS_ATHLETICS: Readonly<Partial<Record<string, Massing>>> =
     ],
   },
 
-  // FirstBank's curved seating and open field retain their OSM geometry.
-  // Parmer Field House has no classified roof returns inside its OSM footprint.
+  // FirstBank Stadium (way/187083441) lives in shared/fitStadium.ts.
+  // Former Parmer Field House site (demolished Jan 2022): 1-story NE gatehouse pavilion tucked against East Grandstand tip.
+  "way/544597255": {
+    grid: 50.7,
+    baseH: 0,
+    doors: [{ u: -630.0, w: -18.0, axis: "u", y: 0.4, width: 1.6, height: 2.3, storefront: true }],
+    volumes: [
+      { u: [-639.0, -630.0], w: [-24.0, -12.0], eave: 4.5, roof: "flat", solidWall: "stadiumTan", roofColor: "stadiumWhite" },
+    ],
+  },
+
+  // East stadium support building between East Grandstand and Hawkins Field left field.
+  "way/840679510": {
+    grid: 9.2,
+    baseH: 0,
+    doors: [{ u: -550.0, w: -372.3, axis: "w", y: 0.4, width: 1.6, height: 2.4, glazed: true }],
+    volumes: [
+      {
+        u: [-570.5, -531.5], w: [-384.2, -370.5],
+        outline: [[-570.5, -384.2], [-531.5, -384.2], [-531.5, -370.5], [-539.5, -370.5], [-539.5, -372.3], [-570.5, -372.3]],
+        eave: 8.8, roof: "flat", facade: "brick_divinity_small", floors: 2, bayWidth: 4.5, roofColor: "slate",
+      },
+    ],
+  },
 };

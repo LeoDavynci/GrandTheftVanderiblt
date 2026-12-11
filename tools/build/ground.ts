@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { toLocal } from "../../shared/coords";
 import { inPlayZone } from "../../shared/playZone";
 import { CONFIG } from "../../src/core/config";
-import { roundRing, type GroundArea } from "../../src/world/groundCover";
+import { roundRing, isRemovedGroundArea, type GroundArea } from "../../src/world/groundCover";
 
 type Ring = [number, number][];
 interface Feature {
@@ -17,10 +17,7 @@ const KINDS: Record<string, string> = { Mulch: "mulch", Planter: "mulch", Rock: 
 const data = JSON.parse(readFileSync("data/gis/vanderbilt_campus_geodata.json", "utf8")) as Record<string, { features: Feature[] }>;
 const out: GroundArea[] = [];
 // Beds that no longer fit a hand built feature: any area wholly inside one of these grid boxes is left out.
-const removed = (ring: Ring) => CONFIG.ground.cover.removed.some(({ grid, u, w }) => ring.every(([x, z]) => {
-  const s = Math.sin((grid * Math.PI) / 180), c = Math.cos((grid * Math.PI) / 180), pu = x * s + z * c, pw = x * c - z * s;
-  return pu >= u[0] && pu <= u[1] && pw >= w[0] && pw <= w[1];
-}));
+const removed = (ring: Ring) => isRemovedGroundArea(ring, CONFIG.ground.cover.removed);
 for (const layer of ["ground_cover", "other_landscape"]) for (const { geometry: g, properties } of data[layer]!.features) {
   const kind = KINDS[properties.SURFTYPE ?? ""];
   if (!kind || !g) continue;
