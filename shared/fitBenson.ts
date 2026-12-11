@@ -1,0 +1,191 @@
+import type { FeatureWindow, FittedDoor, MansardDormer, Massing, Portico, Slab, SlabTone, Spire, Stair, Volume } from "./buildingSpecs";
+
+// Benson Science Hall (1880, Second Empire) and Old Central (1859) as one connected pair: Google Earth labels them "Benson Old
+// Central" and Old Central's north-east side meets Benson's west end. Plans from the OSM rings (way/544413708, way/544413709);
+// heights from the class 6 lidar grids in data/lidar/out/building-chm.json, sampled on each building's grid at 0.5 m; the look
+// from the Google Earth frames in data/reference/benson (README there). Lidar heights win over photo reads. Each building keeps
+// its own grid and base: Old Central's base sits 1.9 m above Benson's (lidar 1.82), so the pair is two massings that touch.
+//
+// Benson, grid 64.4: u runs east-north-east, w south-south-east. Two masses:
+// - main block (west wing) u -9.5..6.8, w 132.7..145.9. The OSM ring gives w 132.3..144.6, but the lidar mansard is symmetric
+//   about w 139.5 (slope cells from 132.5 to 134.8 and from 144.2 to 146.3), so the south wall moves out to 145.9.
+// - cross block u 6.8..20.8, w 125.4..153.0 with the tower centred on its east front (lidar tower body u 13.2..19.9,
+//   w 136.3..142.6; the OSM ring ends at u 20.15, the lidar eave at 21.3, so the wall sits at 20.8).
+// Lidar (over the CHM base): eave 14.8 on every face, mansard deck 18.1 to 18.5, tower cornice 26 to 27, spire cells 32.2 over the
+// middle 2 m (thin; the tip is an estimate), west chimney 23.9, end chimney breasts 19 at u 13..15, front stair 2.8 at the door
+// falling to 0.8 at u 26. Photos: two tall storeys over a raised basement (window rows at about 4.6 and 10.6 m on the south end,
+// low-h315), the front door at the stair top (2.6 m).
+//
+// Facade zones (Google Earth frames) and the tile each uses:
+// - main block and cross block, both storeys: orange-red brick, tall narrow round-headed windows in pale surrounds, one a bay
+//   (brick_benson, bensonArch); main block bays 3.26 m (five on the 16.3 m south face, low-h315), cross block 3.45 m
+// - raised basement under both: short segmental windows (brick_benson_base, bensonLow), mostly behind trees
+// - west end wall against Old Central and the plain bays either side of the end chimney breasts: no windows (brick_benson_plain)
+// - tower bay on the east front: the same tile at 3.1 m bays (two windows a storey, low-h225), the stage in front of the tower
+//   above the eave two round-headed windows (oldcentral-h270)
+// - tower belfry: three tall round-headed openings a face (fitted feature windows); spire lucarnes and mansard dormers fitted
+// - Old Central: deeper red brick, tall white-trimmed sash windows (brick_oldcentral, sash); white two-storey porch to the west
+
+const B = 64.4, OC = 70.8;
+const MAIN_U: [number, number] = [-9.5, 6.8], MAIN_W: [number, number] = [132.7, 145.9];
+const CROSS_U: [number, number] = [6.8, 20.8], CROSS_W: [number, number] = [125.4, 153.0];
+const FLOOR = 2.6; // raised first floor: the front stair tops out at 2.6 (lidar 2.8 with the cheek walls)
+const EAVE = 14.8, RISE = 3.4, DECK = EAVE + RISE; // lidar eave 14.8 and deck 18.1 to 18.5
+const RUN = 2.4; // plan depth of the steep slope from the cornice edge (lidar deck edge 2.1 m in from the wall, plus the 0.35 overhang)
+const TOWER_U: [number, number] = [13.6, 19.8], TOWER_W: [number, number] = [136.4, 142.6], TOWER_TOP = 25.8; // lidar edges 26 to 27 include the cornice
+const TC: [number, number] = [(TOWER_U[0] + TOWER_U[1]) / 2, (TOWER_W[0] + TOWER_W[1]) / 2];
+const BAY_W: [number, number] = [136.4, 142.6], BAY_FRONT = 21.3; // tower bay, a little proud of the east front
+const MANSARD: Partial<Volume> = { roof: "hip", ridge: RISE, roofColor: "bensonSlate", bands: [] };
+
+type Face = { axis: "u" | "w"; face: number; out: 1 | -1 };
+const box = (u: [number, number], w: [number, number], y0: number, h: number, tone: SlabTone): Slab => ({ u, w, y0, h, tone });
+const onFace = (f: Face, across: [number, number], y0: number, h: number, depth: number, tone: SlabTone, from = 0): Slab => {
+  const d: [number, number] = f.out > 0 ? [f.face + from, f.face + from + depth] : [f.face - from - depth, f.face - from];
+  return f.axis === "u" ? box(d, across, y0, h, tone) : box(across, d, y0, h, tone);
+};
+// Plain brick plate over a face that the volume tiles with windows.
+const plate = (f: Face, across: [number, number], y0: number, h: number): Slab => {
+  const d: [number, number] = f.out > 0 ? [f.face, f.face + 0.08] : [f.face - 0.08, f.face];
+  return f.axis === "u" ? { u: d, w: across, y0, h, facade: "brick_benson_plain" } : { u: across, w: d, y0, h, facade: "brick_benson_plain" };
+};
+
+const slabs: Slab[] = [];
+const WEST: Face = { axis: "u", face: MAIN_U[0], out: -1 };
+const SOUTH_END: Face = { axis: "w", face: CROSS_W[1], out: 1 }, NORTH_END: Face = { axis: "w", face: CROSS_W[0], out: -1 };
+// West end wall: blank brick to the eave (benson-h090, link-h060); the mansard ends in a brick trapezoid above it.
+slabs.push(plate(WEST, MAIN_W, 0, EAVE));
+// West chimney on the end wall, centred (lidar 23.9 over u -9..-6, w 138..141; the photos show a stack about 2.2 m square).
+slabs.push(box([-9.7, -7.5], [138.4, 140.6], EAVE - 1, 23.9 - EAVE + 1, "bensonBrick"));
+slabs.push(box([-9.85, -7.35], [138.25, 140.75], 23.5, 0.3, "bensonBrick"));
+// Chimney breasts in the middle of both cross block ends, rising through the mansard to about 19.4 (lidar 19 at u 13..15,
+// a brick stack in the south end mansard in low-h315). The bays either side are plain brick (the south end shows one window
+// near each corner).
+for (const [f, inner] of [[SOUTH_END, CROSS_W[1] - RUN - 0.2], [NORTH_END, CROSS_W[0] + RUN + 0.2]] as [Face, number][]) {
+  slabs.push(plate(f, [10.3, 17.3], 0, EAVE));
+  const w: [number, number] = f.out > 0 ? [inner, f.face + 0.3] : [f.face - 0.3, inner];
+  slabs.push(box([13.1, 14.9], w, 0, 19.4, "bensonBrick"));
+  slabs.push(box([12.95, 15.05], f.out > 0 ? [w[1] - 0.6, w[1] + 0.15] : [w[0] - 0.15, w[0] + 0.6], 19.1, 0.3, "bensonBrick"));
+}
+// Stone water table over the raised basement on the fronts that show (pale line under the first floor windows), estimate.
+for (const [f, across] of [[{ axis: "w", face: MAIN_W[1], out: 1 }, MAIN_U], [{ axis: "w", face: MAIN_W[0], out: -1 }, MAIN_U],
+  [{ axis: "u", face: CROSS_U[1], out: 1 }, CROSS_W], [SOUTH_END, CROSS_U], [NORTH_END, CROSS_U]] as [Face, [number, number]][]) {
+  slabs.push(onFace(f, across, FLOOR - 0.25, 0.25, 0.12, "bensonTrim"));
+}
+// Tower: string course under the belfry, cornice and the deck skylights (pale frames on the copper in oldcentral-h270).
+slabs.push(box([TOWER_U[0] - 0.15, TOWER_U[1] + 0.15], [TOWER_W[0] - 0.15, TOWER_W[1] + 0.15], 20.5, 0.3, "bensonTrim"));
+slabs.push(box([TOWER_U[0] - 0.35, TOWER_U[1] + 0.35], [TOWER_W[0] - 0.35, TOWER_W[1] + 0.35], TOWER_TOP - 0.2, 0.5, "bensonTrim"));
+slabs.push(box([19.6, BAY_FRONT + 0.3], [BAY_W[0] - 0.2, BAY_W[1] + 0.2], DECK - 0.35, 0.45, "bensonTrim")); // cornice on the stage in front of the tower
+slabs.push(box([-1.8, 0.2], [134.9, 136.5], DECK - 0.05, 0.45, "glass"), box([-1.95, 0.35], [134.75, 136.65], DECK - 0.05, 0.25, "bensonTrim"));
+slabs.push(box([10.4, 12.4], [131.2, 132.8], DECK - 0.05, 0.45, "glass"), box([10.25, 12.55], [131.05, 132.95], DECK - 0.05, 0.25, "bensonTrim"));
+
+// Belfry: three tall round-headed openings on every face (oldcentral-h270, low-h225), about 0.7 x 3.2 m from 21.1.
+const TOWER_FACES: Face[] = [
+  { axis: "u", face: TOWER_U[1], out: 1 }, { axis: "u", face: TOWER_U[0], out: -1 },
+  { axis: "w", face: TOWER_W[1], out: 1 }, { axis: "w", face: TOWER_W[0], out: -1 },
+];
+const featureWindows: FeatureWindow[] = TOWER_FACES.flatMap((f) => [-1.55, 0, 1.55].map((d): FeatureWindow => ({
+  u: f.axis === "u" ? f.face : TC[0] + d, w: f.axis === "w" ? f.face : TC[1] + d, axis: f.axis, flip: f.out < 0,
+  y: 21.1, width: 0.8, height: 3.3, arch: 0.4, depth: 0.35,
+})));
+
+// Spire: slender slate pyramid set inside the tower cornice (the frames show it narrower than the shaft). The 12 m height is an
+// estimate from the frames (spire about 1.7 times the belfry stage seen above the mansard in oblique-h270 and low-h315): the lidar
+// keeps a flat 32.2 m over the middle 2 m and loses the thin tip, so it only bounds the spire from below.
+const SPIRE_HALF = 2.6;
+const spires: Spire[] = [{ u: TC[0], w: TC[1], y: TOWER_TOP + 0.3, half: SPIRE_HALF, h: 12.0, tone: "bensonSlate" }];
+
+// Mansard dormers. Main block sides: three small gabled dormers a side (low-h315 shows two on the south face, the third is under
+// the skylight's shadow; north side assumed the same). Cross block east front: one wide three-light dormer over each half
+// (low-h225, oldcentral-h270). Cross block ends: two dormers either side of the chimney breast (low-h315). Spire: a lucarne on
+// each face at its foot. Sizes by eye, estimates.
+const small = (u: number, w: number, axis: "u" | "w", flip: boolean): MansardDormer => ({ u, w, axis, flip, y: EAVE + 0.2, width: 1.4, height: 2.0, depth: 1.8, rise: 0.9 });
+const dormers: MansardDormer[] = [
+  ...[-6.0, -1.3, 3.4].flatMap((u) => [small(u, MAIN_W[1], "w", false), small(u, MAIN_W[0], "w", true)]),
+  ...[130.9, 147.9].map((w): MansardDormer => ({ u: CROSS_U[1], w, y: EAVE + 0.2, width: 3.0, height: 2.1, depth: 1.8, rise: 1.0, lights: 3 })),
+  small(CROSS_U[0], 128.9, "u", true), small(CROSS_U[0], 149.6, "u", true),
+  ...[9.4, 18.3].flatMap((u) => [small(u, CROSS_W[1], "w", false), small(u, CROSS_W[0], "w", true)]),
+  ...TOWER_FACES.map((f): MansardDormer => ({ u: f.axis === "u" ? TC[0] + f.out * (SPIRE_HALF - 0.1) : TC[0], w: f.axis === "w" ? TC[1] + f.out * (SPIRE_HALF - 0.1) : TC[1],
+    axis: f.axis, flip: f.out < 0, y: TOWER_TOP + 0.4, width: 0.9, height: 1.2, depth: 1.3, rise: 0.8, tone: "bensonTrim", roofTone: "bensonSlate" })),
+];
+
+// Front door at the stair top in the tower bay (the stair and a dark doorway in low-h225), round headed, estimate 1.8 x 3.3 m.
+const doors: FittedDoor[] = [
+  { name: "front", u: BAY_FRONT, w: TC[1], y: FLOOR, width: 1.8, height: 3.3, arch: 0.9, fanlight: true },
+];
+// Front stair: lidar 2.6 to 2.8 at the door falling to 0.8 at u 26, cheek walls higher than the treads, about 5 m wide.
+const stairs: Stair[] = [
+  { u: BAY_FRONT, w: TC[1], width: 4.6, y0: 0.05, rise: FLOOR - 0.05, tread: 0.22, light: true, brickCheeks: true, cheekTone: "bensonBrick" },
+];
+
+const upper = (u: [number, number], w: [number, number], bay: number, extra: Partial<Volume> = {}): Volume =>
+  ({ u, w, y0: FLOOR, eave: EAVE, roof: "flat", floors: 2, facade: "brick_benson", bayWidth: bay, bands: [], ...extra });
+const basement = (u: [number, number], w: [number, number], bay: number): Volume =>
+  ({ u, w, eave: FLOOR, roof: "flat", floors: 1, facade: "brick_benson_base", bayWidth: bay, bands: [] });
+
+export const BENSON: Massing = {
+  grid: B,
+  baseH: 0, // brick to grade, the basement tile carries the low windows
+  closedEaves: true,
+  featureWindows,
+  spires,
+  dormers,
+  doors,
+  stairs,
+  volumes: [
+    basement(MAIN_U, MAIN_W, 3.26),
+    upper(MAIN_U, MAIN_W, 3.26, { ...MANSARD, ridgeAlong: "u", mansard: { run: RUN, ends: false } }),
+    basement(CROSS_U, CROSS_W, 3.45),
+    upper(CROSS_U, CROSS_W, 3.45, { ...MANSARD, ridgeAlong: "w", mansard: { run: RUN } }),
+    // Tower bay: two windows a storey, then the stage in front of the tower above the eave (two round-headed windows).
+    basement([CROSS_U[1], BAY_FRONT], BAY_W, 3.1),
+    upper([CROSS_U[1], BAY_FRONT], BAY_W, 3.1),
+    { u: [19.7, BAY_FRONT], w: BAY_W, y0: EAVE, eave: DECK, roof: "flat", floors: 1, facade: "brick_benson", bayWidth: 3.1, bands: [], roofColor: "verdigris" },
+    // Tower shaft over the roof: plain brick, belfry openings fitted.
+    { u: TOWER_U, w: TOWER_W, y0: EAVE, eave: TOWER_TOP, roof: "flat", floors: 1, facade: "brick_benson_plain", bands: [], roofColor: "bensonSlate" },
+    // Low link at the join with Old Central: lidar 3.3 to 3.6 over the base between Benson's west end and Old Central's east wall,
+    // reaching a little past both ends of the join (u -12..-9.5, w 130..146). Its west side follows Old Central's wall.
+    { u: [-12.85, MAIN_U[0]], w: [129.5, 146.3], outline: [[-11.49, 129.5], [MAIN_U[0], 129.5], [MAIN_U[0], 146.3], [-12.4, 146.3], [-12.4, 141.9], [-12.85, 141.83]],
+      eave: 3.4, roof: "flat", facade: "brick_benson_plain", bands: [], roofColor: "membrane" },
+  ],
+  slabs,
+};
+
+// ---- Old Central, grid 70.8: u east-north-east, w south-south-east, its own base (1.9 m above Benson's) ----
+// Lidar: eaves 10 (9.6 to 10.4), ridges 12 (11.6 to 12.4): one ridge along w at u -1.5..0 over the east block (u -6..3,
+// w 126.8..142.4), one along w at u -9..-6.5 over the west block (u -12..-4.8, w 131.3..146.5), and a ridge along u at
+// w 136.5..139 joining them; chimneys 14 at u -9..-6.5, w 139.5..141 and u -1..0.5, w 129..130.5. The roof is pale grey
+// standing-seam metal with hips (oblique-h000, link-h060). A two-storey white porch on the west front: lidar 8.1 to 8.9 over
+// u -15..-12.5, w 134..137.5, a pediment toward the west and white posts (oldcentral-h090).
+const OC_EAVE = 10.0, OC_RIDGE = 2.0;
+const OC_ROOF: Partial<Volume> = { roof: "hip", ridge: OC_RIDGE, roofColor: "oldCentralTin", seamedHip: true, fineSeams: true, facade: "brick_oldcentral", floors: 2, bayWidth: 3.0, bands: [] };
+const OC_PORCH_W = 136.0, OC_FRONT = -12.04, OC_PORCH_D = 2.9;
+const ocSlabs: Slab[] = [
+  box([-8.6, -7.0], [139.6, 141.0], 8.5, 5.5, "oldCentralBrick"),
+  box([-1.0, 0.4], [128.9, 130.3], 8.5, 5.5, "oldCentralBrick"),
+  // Pale cornice frieze under the eaves (the white eave line in oblique-h090), estimate 0.4 m.
+  ...([[[-6.06, 3.03], [126.8, 142.4]], [[-12.04, -4.82], [131.3, 146.5]]] as [[number, number], [number, number]][]).flatMap(([u, w]): Slab[] => [
+    box([u[0] - 0.1, u[1] + 0.1], [w[0] - 0.1, w[1] + 0.1], OC_EAVE - 0.4, 0.4, "white"),
+  ]),
+  // Porch floor and the upper porch deck (two storeys of posts, oldcentral-h090), estimates.
+  { u: [OC_FRONT - OC_PORCH_D, OC_FRONT], w: [OC_PORCH_W - 1.9, OC_PORCH_W + 1.9], y0: 0, h: 0.9, tone: "patio", foundation: true },
+  box([OC_FRONT - OC_PORCH_D + 0.1, OC_FRONT], [OC_PORCH_W - 1.8, OC_PORCH_W + 1.8], 4.6, 0.25, "white"),
+  box([OC_FRONT - OC_PORCH_D + 0.15, OC_FRONT - OC_PORCH_D + 0.25], [OC_PORCH_W - 1.75, OC_PORCH_W + 1.75], 4.85, 0.9, "white"), // upper rail
+];
+const porticos: Portico[] = [
+  { u: OC_FRONT, w: OC_PORCH_W, flip: true, width: 3.8, depth: OC_PORCH_D, base: 0.9, eave: 7.8, ridge: 1.1, columns: 2, roofColor: "oldCentralTin", cornice: true, gableTone: "white" },
+];
+
+export const OLD_CENTRAL: Massing = {
+  grid: OC,
+  baseH: 0,
+  porticos,
+  doors: [{ name: "oldcentral", u: OC_FRONT, w: OC_PORCH_W, flip: true, y: 0.9, width: 1.3, height: 2.7, fanlight: true }],
+  stairs: [{ u: OC_FRONT - OC_PORCH_D, w: OC_PORCH_W, flip: true, width: 2.4, y0: 0.35, rise: 0.55, light: true, bare: true }],
+  volumes: [
+    { u: [-6.06, 3.03], w: [126.8, 142.4], eave: OC_EAVE, ridgeAlong: "w", ...OC_ROOF } as Volume,
+    { u: [-12.04, -4.82], w: [131.3, 146.5], eave: OC_EAVE, ridgeAlong: "w", ...OC_ROOF } as Volume,
+    // Ridge along u joining the two hips, set 5 cm inside the outer walls so its gable-free ends never share a plane with them.
+    { u: [-11.99, 2.98], w: [134.6, 141.6], eave: OC_EAVE - 0.02, ridgeAlong: "u", ...OC_ROOF, seamedHip: undefined } as Volume, // plain: seams on both crossing roofs flicker
+  ],
+  slabs: ocSlabs,
+};
