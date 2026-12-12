@@ -185,12 +185,19 @@ export const BENSON: Massing = {
 const OC_EAVE = 10.0, OC_RIDGE = 2.0;
 const OC_ROOF: Partial<Volume> = { roof: "hip", ridge: OC_RIDGE, roofColor: "oldCentralTin", seamedHip: true, fineSeams: true, facade: "brick_oldcentral", floors: 2, bayWidth: 3.0, bands: [] };
 const OC_PORCH_W = 136.0, OC_FRONT = -12.04, OC_PORCH_D = 2.9;
+// Slim ridge caps (0.3 m wide, a shade darker than the tin) along the cross ridge and the two gable ridges, so the ridge lines
+// read in top.png and the oldcentral frames.
+const ridgeCap = (u: [number, number], w: [number, number], y: number): Slab => box(u, w, y - 0.08, 0.16, "oldCentralRidge");
 const ocSlabs: Slab[] = [
-  // Brick skirt with a 0.3 m cream cap round every face, up to the 0.95 m floor line just under the ground floor sills (about
-  // 1.0 m). The corners stand 0 to 0.64 m above the building base (terrain), so 0.3 to 0.95 m of it shows.
+  ridgeCap([-8.49, -0.52], [137.95, 138.25], OC_EAVE - 0.02 + OC_RIDGE),
+  ridgeCap([-1.0, -0.7], [126.7, 138.1], OC_EAVE + 1.9),
+  ridgeCap([-8.5, -8.2], [138.1, 146.6], OC_EAVE + 1.9),
+  // Brick skirt round every face with a 0.3 m cream cap projecting 0.32 m (so it throws a shadow line), its top at 1.0 m, just
+  // under the ground floor sash sills (1.03 m: the sash sill of 0.82 in the 4 m cell, scaled to the 5 m storey). The corners stand
+  // 0 to 0.64 m above the building base (terrain), so 0.35 to 1.0 m of it shows.
   ...([[[-6.06, 3.03], [126.8, 142.4]], [[-12.04, -4.82], [131.3, 146.5]], [[-4.82, -0.6], [142.4, 146.5]]] as [[number, number], [number, number]][])
-    .flatMap(([u, w]): Slab[] => [box([u[0] - 0.12, u[1] + 0.12], [w[0] - 0.12, w[1] + 0.12], 0, 0.65, "bensonBase"),
-      box([u[0] - 0.18, u[1] + 0.18], [w[0] - 0.18, w[1] + 0.18], 0.65, 0.3, "bensonTrim")]),
+    .flatMap(([u, w]): Slab[] => [box([u[0] - 0.12, u[1] + 0.12], [w[0] - 0.12, w[1] + 0.12], 0, 0.7, "bensonBase"),
+      box([u[0] - 0.32, u[1] + 0.32], [w[0] - 0.32, w[1] + 0.32], 0.7, 0.3, "bensonTrim")]),
   box([-8.6, -7.0], [139.6, 141.0], 8.5, 5.5, "oldCentralBrick"),
   box([-1.0, 0.4], [128.9, 130.3], 8.5, 5.5, "oldCentralBrick"),
   // Pale cornice frieze under the eaves (the white eave line in oblique-h090), estimate 0.4 m.
@@ -219,6 +226,11 @@ export const OLD_CENTRAL: Massing = {
     // u -1..0.5, falling to 10 at u -4 and 2.5. A gable over the north part laid on the hip shows the break; its walls stay
     // under the eave frieze, and its south end meets the cross ridge at w 138.1, under that roof.
     { u: [-4.5, 2.8], w: [126.8, 138.1], y0: OC_EAVE - 0.05, eave: OC_EAVE, roof: "gable", ridge: 1.9, ridgeAlong: "w", roofColor: "oldCentralTin", gableTone: "white",
+      facade: "brick_oldcentral", floors: 1, bands: [] } as Volume,
+    // South end of the west block is a gable too: lidar keeps the 11.8 ridge (u -8..-7) right to the south wall (w 147.5) with no
+    // hip fall. The same overlay from the cross ridge (w 138.1) south. No hip step at the south-west corner: the lidar there is
+    // the plain slope (10.1 to 10.3) with only a 0.5 m step in the wall line.
+    { u: [-11.8, -4.9], w: [138.1, 146.5], y0: OC_EAVE - 0.05, eave: OC_EAVE, roof: "gable", ridge: 1.9, ridgeAlong: "w", roofColor: "oldCentralTin", gableTone: "white",
       facade: "brick_oldcentral", floors: 1, bands: [] } as Volume,
     // Lower hip in the south-east inside corner: lidar 10 (eave level only) over u -4.5..-0.5, w 142.5..146.5.
     { u: [-4.82, -0.6], w: [142.4, 146.5], eave: 8.6, ridgeAlong: "u", ...OC_ROOF, ridge: 1.4, seamedHip: undefined } as Volume,
