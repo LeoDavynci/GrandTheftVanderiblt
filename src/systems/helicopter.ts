@@ -120,6 +120,7 @@ export class Helicopter implements System {
   }
 
   private takeCockpit(): void {
+    this.walker.resetChaseView();
     this.walker.enabled = false;
     this.walker.hideAvatar(); // everyone aboard is inside; placeCamera brings the avatar back once they step out
     this.sound.volume = Math.min(1, this.volume * H.soundGain);
@@ -274,9 +275,9 @@ export class Helicopter implements System {
     this.walker.body.position.set(d.x, d.y + SH / 2, d.z); // feet at the skids, so the others read the same height
     const cp = Math.cos(this.pitch), look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
     const cam = this.walker.camera, at = new Vector3(d.x, d.y, d.z);
-    cam.position.copyFrom(at.subtract(look.scale(H.chaseDistance)));
+    cam.position.copyFrom(at.subtract(look.scale(H.chaseDistance * this.walker.chaseView(d.x, d.y, d.z, dt))));
     cam.position.y = Math.max(cam.position.y, this.heightAt(cam.position.x, cam.position.z) + 0.5);
     cam.setTarget(at.add(new Vector3(0, 0.2 * H.scale, 0))); // look at the cabin, not the skids
-    void dt; void h;
+    void h;
   }
 }

@@ -266,6 +266,8 @@ export class Menus implements System {
   private controlsTab(body: HTMLElement): void {
     this.slider(body, "Look sensitivity", this.save.settings.sensitivity, CONFIG.ui.sensitivityRange, 0.05, (v) => { this.save.settings.sensitivity = v; });
     this.slider(body, "Field of view", this.save.settings.fov ?? CONFIG.camera.fovThirdDeg, CONFIG.ui.fovRange, 1, (v) => { this.save.settings.fov = v; });
+    const sf = el("div", "u-krow", "", body); el("span", "", "Widen view with speed", sf);
+    this.pill(sf, "Widen view with speed", this.save.settings.speedFov !== false, (v) => { this.save.settings.speedFov = v; this.commit(); });
     for (const [title, rows] of KEYS) {
       el("div", "u-lbl u-sect", title, body);
       for (const [name, key] of rows) { const r = el("div", "u-krow", "", body); el("span", "", name, r); el("span", "u-kbd", key, r); }

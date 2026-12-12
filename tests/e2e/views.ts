@@ -168,7 +168,18 @@ const CALHOUN_VIEWS: View[] = (() => {
     // over the base, aimed at the arch centre (about 19.2 m over the base). Ground there is 0.8 m under the base and 0.37 m over it
     // at the bay (terrain bins), so y is 15.8 at the camera and 18.8 at the target.
     { name: "fit-calhoun-gable-arch", pos: [...gridPoint(5.2, -93.5, 170.5)].flatMap((v, j) => j ? [15.8, v] : [v]) as [number, number, number], target: [...gridPoint(5.2, -93.5, 150.5)].flatMap((v, j) => j ? [18.8, v] : [v]) as [number, number, number], hour: 12 }, // midday: the face is lit with no cast shadows across it (the references are evenly lit; 8 and 10 throw shadows)
-    (() => { const t = toLocal({ lat: 36.147134, lon: -86.801257 }); const run = 45 * Math.sin(72 * Math.PI / 180), d = run / Math.SQRT2, fall = run * Math.tan(18 * Math.PI / 180); return { name: "fit-calhoun-ge-se", pos: [t.x + d, 20, t.z - d], target: [t.x, 20 - fall, t.z] } as View; })()];
+    (() => { const t = toLocal({ lat: 36.147134, lon: -86.801257 }); const run = 45 * Math.sin(72 * Math.PI / 180), d = run / Math.SQRT2, fall = run * Math.tan(18 * Math.PI / 180); return { name: "fit-calhoun-ge-se", pos: [t.x + d, 20, t.z - d], target: [t.x, 20 - fall, t.z] } as View; })(),
+    // The breezeway on grid line w 143.8 (south arch at u -104.8, north arch at u -81.2). Ground over the building base: 1.7 at the
+    // south sidewalk (u -117.4), 1.1 and 0.4 at the mouths, -0.8 at u -60, 2.0 at u -125, so targets are set for a near level gaze.
+    ...(() => {
+      const at = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(5.2, u, w); return [x, y, z]; };
+      return [
+        { name: "fit-calhoun-passage-s", pos: at(-116.8, 143.8, 1.7), target: at(-60, 143.8, 3.0), hour: 12 }, // 12 m south of the south arch, on the walk
+        { name: "fit-calhoun-passage-n", pos: at(-69.2, 143.8, 1.7), target: at(-125, 143.8, 0.3), hour: 12 }, // 12 m north of the north arch
+        { name: "fit-calhoun-passage-in", pos: at(-101.5, 143.2, 1.7), target: at(-80, 144.5, 2.2), hour: 12 }, // in the porch looking north: mural left, east arch right
+        { name: "fit-calhoun-passage-top", pos: at(-91, 185, 42), target: at(-91, 143.8, 0), hour: 12 }, // from the east, 45 deg down: both walks reach their sidewalks
+      ] satisfies View[];
+    })()];
 })();
 
 // Garland Hall: 8 eye-level headings on an ellipse around the center in grid 6.6, plus two birds-eye views.
