@@ -52,6 +52,7 @@ import { loadTrees } from "./world/trees";
 import { loadGrass } from "./world/grass";
 import { loadAmbientLife } from "./systems/ambientLife";
 import { SquirrelLife } from "./systems/squirrelLife";
+import { Wildlife } from "./systems/wildlife";
 import { loadCampusTrees } from "./world/campusTrees";
 import { Crowd } from "./systems/crowd";
 import { funSettings, loadSave } from "./core/save";
@@ -299,6 +300,8 @@ async function prepareWorld(): Promise<void> {
   const campusTrees = await loadCampusTrees();
   const surfaceAt = (x: number, z: number): number => Math.max(terrainSurfaceAt(groundAt, x, z), paved(x, z));
   game.add(new SquirrelLife(scene, input, walker, crowd, game.events, save, props?.bins ?? [], campusTrees?.trees ?? [], surfaceAt));
+  game.add(new Wildlife(scene, game.events, walker, ambient, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]),
+    campusTrees?.trees ?? [], groundAt, () => time.hour, campusTrees?.inBuilding ?? (() => false)));
   const traffic = game.add(new Traffic(scene, roads, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, crowd.colliderSource, (x, z) => {
     const { cx, cz } = chunkOf({ x, z });
     return !terrain || terrain.available.has(chunkKey(cx, cz));

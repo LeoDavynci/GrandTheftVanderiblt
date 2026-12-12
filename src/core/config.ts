@@ -794,6 +794,24 @@ export const CONFIG = {
     beg: { range: 2.4, sec: 2.2, cooldownSec: 90 },
     chitter: { sec: 0.8, range: 9, cooldownSec: 1.2 },
   },
+  // Rabbits on the lawns and a few birds of prey. See src/props/wildlifeMath.ts and src/systems/wildlife.ts.
+  // Distances in meters, times in seconds, rates are chances per second. Rabbits are fewer than the ambient squirrels (CONFIG.ambient.squirrelCount).
+  wildlife: {
+    seed: 4417,
+    rabbits: {
+      count: 5, scale: 1, hopDist: 0.5, hopSec: 0.3, hopHeight: 0.13, chainHop: 0.55, turn: 1.1, grazeMin: 1.5, grazeMax: 5,
+      freezeDist: 9, boltDist: 4.5, squirrelFearMul: 0.35, freezeSec: 2.5, boltSpeed: 6.5, boltSec: 2.2, boltHz: 3.2, boltHeight: 0.22,
+      zigSec: 0.42, zigAngle: 0.9, binkyChance: 0.08, binkySec: 0.55, binkyHeight: 0.45,
+      spawnMin: 15, spawnMax: 50, leash: 75, respawnMin: 3, respawnMax: 10,
+    },
+    // Falcons by day, owls by night (sky below CONFIG.ambient.minElevDeg). Each hunt always misses: no injuries, just wounded pride.
+    raptors: {
+      count: 2, scale: 1.3, huntRange: 35, playerShare: 0.45, cooldownSec: 25, catchR: 0.9, safeTreeR: 1.8, diveSec: 4,
+      spawnMin: 45, spawnMax: 80, leash: 120, respawnMin: 15, respawnMax: 45, leaveSec: 10, perchSearch: 45, climbRate: 5,
+      falcon: { soarRadius: [16, 32] as const, soarAlt: [26, 42] as const, soarSec: [25, 50] as const, cruise: 10, perchRate: 0.015, perchMin: 8, perchMax: 20, huntRate: 0.03, stalkSec: 2.4, stalkAlt: 14, diveSpeed: 24, callRate: 0.035, flapHz: 4.5 },
+      owl: { soarRadius: [9, 18] as const, soarAlt: [9, 15] as const, soarSec: [10, 20] as const, cruise: 6.5, perchRate: 0.08, perchMin: 15, perchMax: 40, huntRate: 0.035, stalkSec: 1.8, stalkAlt: 6, diveSpeed: 13, callRate: 0.08, flapHz: 2.6 },
+    },
+  },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4,
     missile: { speed: 50, lifeSec: 3, reloadSec: 1.2, blastR: 6, puffSec: 0.5, power: 1, length: 2.4, radius: 0.18, launchSpeed: 0.3, speedUp: 0.7, windAmp: 1.6, windFreq: 9, windRamp: 0.35, trailEvery: 0.03, trailSize: 0.35, trailSec: 1.2, smokePuffs: 9, smokeSec: 2.2 } }, // left click fires along the view; it explodes on the ground and bowls over everyone within blastR // range: max meters from the player, inside the streamed radius
   helicopter: { maxSpeed: 40, boost: 1.8, verticalSpeed: 9, accel: 10, range: 1e9, minAltitude: 0.05, maxAltitude: 350, scale: 8, boardRange: 8, exitSide: 3, chaseDistance: 36, padR: 6, skidLift: 0.22, jumpOut: 2.5, lean: 0.25, rotorSpin: 40, soundGain: 0.5, padDu: -0.85, padDw: 0.83 }, // shaped like the sky helicopter, scaled up; padDu/padDw: where it parks on the Zeppos tower roof, meters from the tower center in the building grid

@@ -2,7 +2,7 @@ import type { Mesh, Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import {
-  birdPose, birdsAbroad, mulberry32, nearbyTrees, nearestTree, newSquirrel, spawnLeaf, stepLeaf, stepSquirrel,
+  birdPose, birdsAbroad, boltFrom, mulberry32, nearbyTrees, nearestTree, newSquirrel, spawnLeaf, stepLeaf, stepSquirrel,
   type Leaf, type Squirrel, type TreeLite,
 } from "../props/ambientMath";
 import { writeMatrix } from "../props/instanceLod";
@@ -63,6 +63,22 @@ export class AmbientLife implements System {
     this.updateSquirrels(dt, p);
     this.updateBirds(dt, p);
     this.updateLeaves(dt);
+  }
+
+  /** Squirrels on the ground, for the raptors to eye up. i is the index startle takes as except. */
+  squirrelSpots(): { i: number; x: number; y: number; z: number }[] {
+    const out: { i: number; x: number; y: number; z: number }[] = [];
+    this.squirrels.forEach((s, i) => { if (s.state !== "gone" && s.state !== "climb") out.push({ i, x: s.x, y: this.heightAt(s.x, s.z), z: s.z }); });
+    return out;
+  }
+
+  /** Alarm: squirrels on the ground within r of (x, z) bolt for a tree, all but the one at index except. */
+  startle(x: number, z: number, r: number, except = -1): void {
+    this.squirrels.forEach((s, i) => {
+      if (i === except || (s.state !== "idle" && s.state !== "forage") || Math.hypot(s.x - x, s.z - z) > r) return;
+      const tree = nearestTree(this.near.filter((t) => this.pathClear(s.x, s.z, t.x, t.z)), s.x, s.z, A.treeSearch);
+      this.squirrels[i] = boltFrom(s, x, z, tree, A);
+    });
   }
 
   private updateSquirrels(dt: number, p: { x: number; z: number }): void {

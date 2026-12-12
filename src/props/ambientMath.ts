@@ -59,13 +59,7 @@ export function stepSquirrel(s: Squirrel, dt: number, c: SquirrelCtx, P: Squirre
   if (s.state === "gone") return s.t - dt <= 0 ? respawn() : { ...s, t: s.t - dt };
   if (dP > P.leash) return respawn();
   if (s.state === "idle" || s.state === "forage") {
-    if (dP < P.boltDist) {
-      const tree = c.findTree(s.x, s.z);
-      const away = Math.atan2(s.x - c.px, s.z - c.pz);
-      return tree
-        ? { ...s, state: "flee", hasTree: true, treeX: tree.x, treeZ: tree.z, heading: Math.atan2(tree.x - s.x, tree.z - s.z) }
-        : { ...s, state: "flee", hasTree: false, heading: away, t: P.noTreeFleeSec };
-    }
+    if (dP < P.boltDist) return boltFrom(s, c.px, c.pz, c.findTree(s.x, s.z), P);
     if (dP < P.freezeDist) return s; // freeze, staring at the player
     const t = s.t - dt;
     if (s.state === "idle") return t <= 0 ? { ...s, state: "forage", t: range(P.forageMin, P.forageMax), heading: c.rng() * Math.PI * 2 } : { ...s, t };
@@ -89,6 +83,13 @@ export function stepSquirrel(s: Squirrel, dt: number, c: SquirrelCtx, P: Squirre
   }
   const climbY = s.climbY + P.climbSpeed * dt; // climb
   return climbY >= P.climbMax ? { ...s, state: "gone", climbY: 0, t: range(P.respawnMin, P.respawnMax) } : { ...s, climbY };
+}
+
+/** Run for the tree, or straight away from (fx, fz) with no tree in reach. */
+export function boltFrom(s: Squirrel, fx: number, fz: number, tree: TreeLite | null, P: Pick<SquirrelParams, "noTreeFleeSec">): Squirrel {
+  return tree
+    ? { ...s, state: "flee", hasTree: true, treeX: tree.x, treeZ: tree.z, heading: Math.atan2(tree.x - s.x, tree.z - s.z) }
+    : { ...s, state: "flee", hasTree: false, heading: Math.atan2(s.x - fx, s.z - fz), t: P.noTreeFleeSec };
 }
 
 export interface BirdParams {

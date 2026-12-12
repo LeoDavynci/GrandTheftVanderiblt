@@ -36,7 +36,7 @@ const TAIL_N = 4;
 const TAIL_REST = [0.95, 0.5, 0.35, -0.35]; // segment bends, positive curls up toward the head: rises behind, tip flips back
 
 /** Flat shaded vertex colored triangle soup. */
-class Geo {
+export class Geo {
   pos: number[] = []; nrm: number[] = []; col: number[] = [];
   get triangles(): number { return this.pos.length / 9; }
   /** Wound so the face points away from ref (Babylon front face: (a - b) x (c - b)). */
@@ -53,10 +53,10 @@ class Geo {
 
 const hash = (a: number, b: number, s: number): number => { const x = Math.sin(a * 12.9898 + b * 78.233 + s * 37.719) * 43758.5453; return x - Math.floor(x); };
 
-interface Ell { c: V; r: V; paint: RGB | ((d: V) => RGB); seg?: number; rings?: number; pitch?: number; yaw?: number; egg?: number; jitter?: number; seed?: number }
+export interface Ell { c: V; r: V; paint: RGB | ((d: V) => RGB); seg?: number; rings?: number; pitch?: number; yaw?: number; egg?: number; jitter?: number; seed?: number }
 
 /** Ellipsoid of radii r at c. paint gets the unit direction of each face in the part's own frame. pitch tips +z up, yaw turns +z toward +x. egg grows the +z end; jitter roughens the surface like fur. */
-function ell(g: Geo, o: Ell): void {
+export function ell(g: Geo, o: Ell): void {
   const seg = o.seg ?? 8, rings = o.rings ?? 6, cp = Math.cos(o.pitch ?? 0), sp = Math.sin(o.pitch ?? 0), cy = Math.cos(o.yaw ?? 0), sy = Math.sin(o.yaw ?? 0);
   const paint = typeof o.paint === "function" ? o.paint : (): RGB => o.paint as RGB;
   const dirs: V[][] = [], pts: V[][] = [];
@@ -82,7 +82,7 @@ function ell(g: Geo, o: Ell): void {
 }
 
 /** Closed cone from a base ring of radius r at base to tip (ear tufts). */
-function cone(g: Geo, base: V, tip: V, r: number, rgb: RGB, seg = 4): void {
+export function cone(g: Geo, base: V, tip: V, r: number, rgb: RGB, seg = 4): void {
   const ring: V[] = Array.from({ length: seg }, (_, j) => { const a = (2 * Math.PI * j) / seg; return [base[0] + r * Math.cos(a), base[1], base[2] + r * Math.sin(a)]; });
   const mid: V = [(base[0] * 2 + tip[0]) / 3, (base[1] * 2 + tip[1]) / 3, (base[2] * 2 + tip[2]) / 3];
   ring.forEach((p, j) => { const q = ring[(j + 1) % seg]!; g.tri(p, q, tip, rgb, mid); g.tri(p, q, base, rgb, mid); });
