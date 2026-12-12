@@ -94,7 +94,8 @@ interface Student {
   live: boolean; heading: number; roam: number; speed: number; run: number; pace: number; yaw: number; phase: number;
   x: number; z: number; offX: number; offZ: number; scale: number;
   spot: Spot | null; chat: number; partner: number; cool: number; moving: number; // chat seconds left, partner index, cooldown, gait speed
-  cur: number; acc: number; yawRate: number; idle: number; wait: boolean; chatT: number; ko: number; move: number; vx: number; vz: number; chase: number; swing: number; grab: number; door: number; rest: number; // rest: seconds this knockdown stays on the ground. ko: seconds into a knockdown, -1 on their feet; chase: seconds left getting even
+  cur: number; acc: number; yawRate: number; idle: number; wait: boolean; chatT: number; ko: number; move: number; vx: number; vz: number; chase: number; swing: number; grab: number; door: number; rest: number;
+  startle: number; flee: number; stomp: number; // bitten by a squirrel: seconds left of the yelp hop, of running off, of stomping after it // rest: seconds this knockdown stays on the ground. ko: seconds into a knockdown, -1 on their feet; chase: seconds left getting even
    style: GaitStyle; // eased pace and its change, turn rate, seconds stopped, held at a curb, seconds chatting
 }
 
@@ -162,7 +163,7 @@ export class Crowd implements System {
     this.st = Array.from({ length: K.count }, () => ({
       phone: 0, phoneT: 0, watch: 0, watchX: 0, watchZ: 0, wave: 0, glance: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: "", fade: 1, fadeDir: 0, stuck: 0,
       home: null, homing: false, live: false, heading: 0, roam: 0, speed: 0, run: 0, pace: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
-      cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, grab: 0, door: 0, rest: 0, style: gaitStyle(0),
+      cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, grab: 0, door: 0, rest: 0, style: gaitStyle(0), startle: 0, flee: 0, stomp: 0,
     }));
     this.st.forEach((s, i) => { s.style = gaitStyle(i + 1); });
     const deck = new Map<string, number[]>();
@@ -256,7 +257,104 @@ export class Crowd implements System {
     if (s.partner >= 0) this.endChat(i);
     this.st.forEach((q, k) => { if (k !== i && q.live && !q.act && !q.ride && q.ko < 0 && q.chase <= 0 && q.watch <= 0 && Math.hypot(q.x - s.x, q.z - s.z) < K.notice.watchRange) { q.watch = K.notice.watchSec[0] + this.rng() * (K.notice.watchSec[1] - K.notice.watchSec[0]); q.watchX = s.x; q.watchZ = s.z; } });
     if (s.act && s.act.kind !== "talk") { s.post = { act: s.act, x: s.x, z: s.z }; s.act = null; s.jumpY = 0; } else this.breakAct(s); // a sitter or player gets up to chase, then goes back
-    Object.assign(s, { homing: false, ko: 0, rest: restFor(s.pace), move, vx: v.x * power, vz: v.z * power, chase: 0, swing: 0, grab: 0, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the hit, so falls away
+    Object.assign(s, { startle: 0, flee: 0, stomp: 0, jumpY: 0, jumpVy: 0, homing: false, ko: 0, rest: restFor(s.pace), move, vx: v.x * power, vz: v.z * power, chase: 0, swing: 0, grab: 0, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the hit, so falls away
+  }
+
+  /** A stomping person caught up with the squirrel and punted it toward yaw. */
+  onBoot: (yaw: number) => void = () => {};
+  private begCool = new Map<number, number>(); // student index to the time they will give again
+
+  /** A squirrel at (x, z) facing yaw bites the nearest ankle in reach. The person yelps and hops, then runs off or stomps after it. Returns where they stand. */
+  bite(x: number, z: number, yaw: number): { x: number; z: number } | null {
+    const B = CONFIG.squirrelLife.bite;
+    const i = this.nearest(x, z, (dx, dz, d, j) => {
+      const q = this.st[j]!;
+      return d < B.reach && !q.act && !q.ride && !q.home && q.chase <= 0 && q.startle + q.flee + q.stomp === 0 && (d < 0.15 || dx * Math.sin(yaw) + dz * Math.cos(yaw) >= d * B.coneCos);
+    });
+    const s = this.st[i];
+    if (!s) return null;
+    if (s.partner >= 0) this.endChat(i);
+    s.startle = B.hopSec; s.cur = 0; s.wait = false; s.phone = 0; s.phoneT = 0;
+    if (this.rng() < B.stompChance) s.stomp = B.stompSec;
+    else s.flee = B.fleeSec[0] + this.rng() * (B.fleeSec[1] - B.fleeSec[0]);
+    this.st.forEach((q, k) => {
+      if (k !== i && q.live && !q.act && !q.ride && q.ko < 0 && q.chase <= 0 && q.watch <= 0 && Math.hypot(q.x - s.x, q.z - s.z) < B.watchRange) {
+        q.watch = K.notice.watchSec[0] + this.rng() * (K.notice.watchSec[1] - K.notice.watchSec[0]); q.watchX = s.x; q.watchZ = s.z;
+      }
+    });
+    return { x: s.x + s.offX, z: s.z + s.offZ };
+  }
+
+  /** A squirrel chattering at (x, z): people near it stop and look for a moment. Returns how many. */
+  lookAt(x: number, z: number, range: number): number {
+    let n = 0;
+    this.st.forEach((q) => {
+      if (!q.live || q.act || q.ride || q.ko >= 0 || q.chase > 0 || q.startle + q.flee + q.stomp > 0 || Math.hypot(q.x - x, q.z - z) > range) return;
+      q.watch = Math.max(q.watch, 1.2 + this.rng()); q.watchX = x; q.watchZ = z; n++;
+    });
+    return n;
+  }
+
+  /** The nearest seated or chatting person within range of (x, z) who has not given the squirrel anything lately, or -1. */
+  begTarget(x: number, z: number, range: number): number {
+    let best = -1, near = range;
+    this.st.forEach((q, i) => {
+      const kind = q.act?.kind, still = kind === "bench" || kind === "ground" || kind === "chair" || kind === "talk";
+      const d = Math.hypot(q.x + q.offX - x, q.z + q.offZ - z);
+      if (q.live && q.ko < 0 && still && d < near && (this.begCool.get(i) ?? 0) <= this.time) { best = i; near = d; }
+    });
+    return best;
+  }
+
+  /** Person i tosses the squirrel a crumb with a little wave, then will not again for cooldown seconds. */
+  toss(i: number, cooldown: number): void {
+    const s = this.st[i];
+    if (!s) return;
+    s.wave = K.notice.waveSec;
+    this.begCool.set(i, this.time + cooldown);
+  }
+
+  /** Squirrel bite reactions: the yelp hop, then running off or stomping after the squirrel. Back to their day after. */
+  private startled(s: Student, dt: number, p: { x: number; z: number }): void {
+    const B = CONFIG.squirrelLife.bite, x0 = s.x + s.offX, z0 = s.z + s.offZ;
+    const toward = Math.atan2(p.x - x0, p.z - z0), d = Math.hypot(p.x - x0, p.z - z0);
+    s.moving = 0;
+    if (s.startle > 0) { // a yelp and a hop straight up, looking down at it
+      s.startle = Math.max(0, s.startle - dt);
+      const u = 1 - s.startle / B.hopSec;
+      s.jumpY = s.startle > 0 ? B.hop * 4 * u * (1 - u) : 0;
+      s.jumpVy = s.startle > 0 ? 3 * (1 - 2 * u) : 0;
+      s.yaw = smoothYaw(s.yaw, toward, dt);
+    } else {
+      let speed = 0, hd = s.yaw;
+      if (s.stomp > 0) {
+        s.stomp = Math.max(0, s.stomp - dt);
+        hd = toward;
+        if (d < B.bootReach) { this.onBoot(toward); s.stomp = 0; s.wave = K.notice.waveSec; } // a shooing wave as it rolls away
+        else speed = B.stompSpeed;
+      } else if (s.flee > 0) {
+        s.flee = Math.max(0, s.flee - dt);
+        hd = toward + Math.PI + 0.35 * Math.sin(this.time * 3 + s.phase); // away, weaving a little
+        speed = s.run * 0.7;
+      }
+      s.yaw = smoothYaw(s.yaw, hd, dt);
+      if (speed > 0) {
+        const step = speed * dt, x = s.x + Math.sin(hd) * step, z = s.z + Math.cos(hd) * step;
+        if (this.walkable(x + s.offX, z + s.offZ, this.floorAt(x + s.offX, z + s.offZ))) { s.x = x; s.z = z; s.moving = speed; }
+        else if (s.flee > 0) s.flee = 0; // cornered: give up and carry on
+      }
+      if (s.stomp + s.flee === 0) { // over it: back to the nearest stretch of sidewalk unless headed somewhere
+        s.cur = 0; s.cool = K.chat.cooldownSec;
+        if (!s.dest && this.walks) {
+          let best = Infinity;
+          for (const start of this.starts) {
+            const q = lanePose(this.walks, start), far = Math.hypot(q.x - s.x, q.z - s.z);
+            if (far < best) { best = far; s.spot = { ...start }; }
+          }
+        }
+      }
+    }
+    s.phase = advancePhase(s.phase, s.moving, dt, strideLen(s.moving, s.style.stride));
   }
 
   /** Puts a student at (x, z) who is out to get the player: the farthest unbusy one is borrowed. They take a moment to find their feet. */
@@ -302,6 +400,7 @@ export class Crowd implements System {
       live: true, home: null, homing: false, pace, speed: K.speedMin + pace * (K.speedMax - K.speedMin), run: C.speedMin + pace * (C.speedMax - C.speedMin), yaw: student.heading, phase: this.rng() * 2 * Math.PI,
       x, z, spot, offX: 0, offZ: 0, cur: 0, idle: 0, wait: false, ko: -1, chase: 0, swing: 0, grab: 0, scale: heightScale(this.looks[i]!) * (1 + (this.rng() * 2 - 1) * K.heightVar), chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
       phone: 0, phoneT: 0, watch: 0, wave: 0, glance: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: door?.building ?? "", fade: 1, fadeDir: 0, stuck: 0,
+      startle: 0, flee: 0, stomp: 0,
     });
     if (ph && this.graph) this.assign(i);
   }
@@ -598,6 +697,7 @@ export class Crowd implements System {
       if (s.fadeDir < 0 && s.fade <= 0) { if (s.partner >= 0) this.endChat(i); s.live = false; s.fadeDir = 0; return; }
     }
     if (s.chase > 0) return this.chase(s, dt, p);
+    if (s.startle + s.flee + s.stomp > 0) return this.startled(s, dt, p);
     if (s.act) return this.stepAct(s, i, dt);
     if (s.homing) return this.goHome(s, dt);
     if (this.playerPunching() && Math.hypot(s.x + s.offX - p.x, s.z + s.offZ - p.z) < CONFIG.avatar.punch.reach) { s.moving = s.cur = 0; return; }

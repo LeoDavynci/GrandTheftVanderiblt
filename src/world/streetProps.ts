@@ -119,7 +119,9 @@ const pick = <T>(a: readonly T[], t: number): T => a[Math.min(a.length - 1, Math
 
 /** Where a parked bike or scooter can stand. */
 export interface Rack { x: number; z: number; yaw: number; y?: number } // y: only where paving is raised above the terrain
-export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders): Promise<(System & { racks: Rack[] }) | null> {
+/** A trash bin a squirrel can rummage in: its spot and the height of its rim. */
+export interface Bin { x: number; z: number; top: number }
+export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders): Promise<(System & { racks: Rack[]; bins: Bin[] }) | null> {
   let paths: PathJson[], buildings: { id: string; footprint: [number, number][] }[];
   try {
     const [pr, br] = await Promise.all([fetch("/world/paths.json"), fetch("/world/buildings.json")]);
@@ -207,5 +209,6 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     makeSet(scene, kissamRackLevels(scene), kissamRacks, heightAt, mat),
   ].filter((s): s is InstanceSet => s !== null);
   const rideRacks: Rack[] = [...r.racks, ...kissamRacks.filter((_, i) => i % CONFIG.rides.kissamEvery === 0).map(({ p, y }) => ({ ...p, y }))];
-  return { racks: rideRacks, update: (dt) => { clock += dt; foliage.setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => { sets.forEach((s) => s.dispose()); mat.dispose(); foliage.mat.dispose(); } };
+  const bins: Bin[] = r.bins.map(({ x, z }) => ({ x, z, top: heightAt(x, z) + S.binSize[1] }));
+  return { racks: rideRacks, bins, update: (dt) => { clock += dt; foliage.setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => { sets.forEach((s) => s.dispose()); mat.dispose(); foliage.mat.dispose(); } };
 }

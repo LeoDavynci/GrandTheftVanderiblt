@@ -1,3 +1,4 @@
+import type { Cache, SquirrelStats } from "../player/squirrelActs";
 import { CONFIG } from "./config";
 import type { Tier } from "../systems/qualityMath";
 import type { Mix } from "./mixer";
@@ -42,6 +43,7 @@ export interface SaveData {
   timeOfDay: number;
   discovered: string[];
   goldenSquirrels?: number[]; // indexes of the hidden golden squirrels found so far
+  squirrel?: { stats: SquirrelStats; caches: Cache[] }; // squirrel mode: lifetime counts and the snacks buried around campus
   bestRunSec?: number;
   bestSnowScore?: number;
   name?: string;

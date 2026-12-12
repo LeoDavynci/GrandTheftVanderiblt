@@ -1,5 +1,5 @@
 import { CONFIG } from "../core/config";
-import type { EventBus } from "../core/events";
+import type { CritterSound, EventBus } from "../core/events";
 import { mixLevel, type Mix } from "../core/mixer";
 import type { System } from "../core/game";
 import type { Colliders } from "../props/colliders";
@@ -17,8 +17,8 @@ const FILES = {
   air: ["air.ogg"],
 } as const;
 type Bank = keyof typeof FILES;
-type Bus = "steps" | "web" | "impacts" | "horns";
-const BUSES: readonly Bus[] = ["steps", "web", "impacts", "horns"];
+type Bus = "steps" | "web" | "impacts" | "horns" | "ambience";
+const BUSES: readonly Bus[] = ["steps", "web", "impacts", "horns", "ambience"];
 const BANK_BUS: Record<Bank, Bus> = { stoneL: "steps", stoneR: "steps", stepL: "steps", stepR: "steps", rustle: "steps", thwip: "web", air: "web" };
 interface Motion { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number }
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)]!;
@@ -48,6 +48,7 @@ export class PlayerAudio implements System {
     events.on("bop", ({ slap }) => this.bop(slap));
     events.on("honk", ({ x, z }) => this.honk(x, z));
     events.on("crash", ({ force }) => this.crash(force));
+    events.on("critter", ({ kind, x, z }) => this.critter(kind, x, z));
     const start = () => {
       window.removeEventListener("pointerdown", start); window.removeEventListener("keydown", start);
       void this.build();
@@ -109,6 +110,56 @@ export class PlayerAudio implements System {
     tone.frequency.setValueAtTime(K.thud.from, t); tone.frequency.exponentialRampToValueAtTime(K.thud.to, t + B.sec);
     tg.gain.setValueAtTime(B.gain, t); tg.gain.exponentialRampToValueAtTime(0.001, t + B.sec);
     tone.connect(tg).connect(this.bus.impacts!); tone.start(t); tone.stop(t + B.sec);
+  }
+
+  /** A short tone from f0 to f1 (Hz) with a quick attack and an exponential fade. */
+  private tone(t: number, sec: number, f0: number, f1: number, type: OscillatorType, gain: number, bus: Bus, band = 0): void {
+    const ctx = this.ctx!, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + sec);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.01, sec / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + sec);
+    let out: AudioNode = o.connect(g);
+    if (band) { const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = band; f.Q.value = 2; out = out.connect(f); }
+    out.connect(this.bus[bus]!); o.start(t); o.stop(t + sec + 0.02);
+  }
+
+  /** A burst of filtered noise. */
+  private hiss(t: number, sec: number, cutoff: number, kind: BiquadFilterType, gain: number, bus: Bus): void {
+    const ctx = this.ctx!, buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * sec), ctx.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / data.length);
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = buf; f.type = kind; f.frequency.value = cutoff; g.gain.value = gain;
+    src.connect(f).connect(g).connect(this.bus[bus]!); src.start(t);
+  }
+
+  /** Squirrel mode and wildlife noises, synthesized so there is no asset to credit. Quieter with distance; birds of prey carry farther. */
+  private critter(kind: CritterSound, x: number, z: number): void {
+    const ctx = this.ctx, A = K.critter;
+    if (!ctx || this.indoors()) return;
+    const me = this.pos(), range = kind === "screech" || kind === "hoot" ? A.farRange : A.range;
+    const v = A.gain * Math.max(0, 1 - Math.hypot(x - me.x, z - me.z) / range);
+    if (v <= 0.001) return;
+    const t = ctx.currentTime, r = () => 0.9 + Math.random() * 0.2;
+    switch (kind) {
+      case "chitter": for (let i = 0; i < 9; i++) this.tone(t + i * 0.055, 0.04, 3400 * r(), 2300, "square", v * 0.25, "ambience", 3000); break;
+      case "alarm": for (let i = 0; i < 5; i++) this.tone(t + i * 0.16, 0.07, 1900 * r(), 1300, "square", v * 0.25, "ambience", 1700); break;
+      case "yelp": this.tone(t, 0.12, 700 * r(), 1350, "triangle", v * 0.6, "impacts"); this.tone(t + 0.11, 0.18, 1350, 650, "triangle", v * 0.5, "impacts"); break;
+      case "crunch": for (let i = 0; i < 5; i++) this.hiss(t + i * 0.11 + Math.random() * 0.03, 0.05, 2600, "bandpass", v * 1.4, "steps"); break;
+      case "rustle": this.hiss(t, 0.7, 1400, "lowpass", v * 1.2, "steps"); this.hiss(t + 0.35, 0.6, 2200, "bandpass", v, "steps"); break;
+      case "dig": for (let i = 0; i < 6; i++) this.hiss(t + i * 0.13, 0.08, 800, "lowpass", v * 1.5, "steps"); break;
+      case "pop": this.tone(t, 0.14, 280, 900, "sine", v * 0.5, "steps"); break;
+      case "boot": this.hiss(t, 0.08, 500, "lowpass", v * 1.8, "impacts"); this.tone(t, 0.12, 180, 70, "sine", v * 0.7, "impacts"); this.tone(t + 0.08, 0.35, 900, 300, "sine", v * 0.3, "impacts"); break;
+      case "screech": { // a hawk's kee-eeer: a falling scream with a wobble
+        const o = ctx.createOscillator(), w = ctx.createOscillator(), wg = ctx.createGain(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+        o.type = "sawtooth"; o.frequency.setValueAtTime(2600, t); o.frequency.exponentialRampToValueAtTime(1500, t + 0.9);
+        w.frequency.value = 28; wg.gain.value = 120; w.connect(wg).connect(o.frequency);
+        f.type = "bandpass"; f.frequency.value = 2200; f.Q.value = 3;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * 0.35, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+        o.connect(f).connect(g).connect(this.bus.ambience!); o.start(t); w.start(t); o.stop(t + 1); w.stop(t + 1);
+        break;
+      }
+      case "hoot": this.tone(t, 0.32, 400, 360, "sine", v * 0.5, "ambience"); this.tone(t + 0.45, 0.22, 380, 350, "sine", v * 0.4, "ambience"); this.tone(t + 0.72, 0.45, 390, 330, "sine", v * 0.5, "ambience"); break;
+      case "flap": for (let i = 0; i < 3; i++) this.hiss(t + i * 0.12, 0.09, 600, "lowpass", v * 1.2, "ambience"); break;
+    }
   }
 
   /** Two sawtooth horn notes. Quieter the farther the horn is from you. */

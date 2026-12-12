@@ -152,6 +152,9 @@ const zeroPose = (): Pose => Object.fromEntries(POSE_KEYS.map((k) => [k, 0])) as
 type Mode = "idle" | "bound" | "leap" | "climb";
 const MODES: readonly Mode[] = ["idle", "bound", "leap", "climb"];
 
+/** One-off moves laid over the gait: a lunge, eating with both paws, digging, chattering, head first in a bin, sitting pretty, a roll. */
+export type SquirrelMove = "bite" | "nibble" | "dig" | "chitter" | "rummage" | "beg" | "tumble";
+
 /** Posable player squirrel: about 0.45 m nose to tail for the standard builds. */
 export class SquirrelRig {
   readonly root: TransformNode;
@@ -173,6 +176,9 @@ export class SquirrelRig {
   private look = 0;
   private rng: () => number;
   private act: { kind: "none" | "sit" | "look" | "flick"; left: number; gap: number; yaw: number; t: number } = { kind: "none", left: 0, gap: 1, yaw: 0, t: 0 };
+  private move: { kind: SquirrelMove; t: number; sec: number } | null = null;
+  /** In front of the teeth, for whatever is being carried. Parent a mesh here. */
+  readonly mouth: TransformNode;
 
   constructor(scene: Scene, buildIndex: number) {
     const b = SQUIRREL_BUILDS[((buildIndex % SQUIRREL_BUILDS.length) + SQUIRREL_BUILDS.length) % SQUIRREL_BUILDS.length]!;
@@ -195,6 +201,7 @@ export class SquirrelRig {
     this.torso = add(p.torso, "squirrel-torso", this.hips);
     this.headN = node("squirrel-head", this.hips, p.headAt);
     add(p.head, "squirrel-headMesh", this.headN);
+    this.mouth = node("squirrel-mouth", this.headN, [0, -0.018 * b.head, 0.085 * b.head]);
     this.legs = [
       node("squirrel-fl", this.hips, [-p.shoulder[0], p.shoulder[1], p.shoulder[2]]), node("squirrel-fr", this.hips, p.shoulder),
       node("squirrel-hl", this.hips, [-p.hip[0], p.hip[1], p.hip[2]]), node("squirrel-hr", this.hips, p.hip),
@@ -236,8 +243,26 @@ export class SquirrelRig {
       for (const key of POSE_KEYS) out[key] += p[key] * w;
     }
     for (const key of POSE_KEYS) out[key] /= sum || 1;
+    const mv = this.move;
+    if (mv) {
+      mv.t += dt;
+      if (mv.t >= mv.sec) this.move = null;
+      else {
+        const o = movePose(mv.kind, mv.t, mv.sec), w = moveWeight(mv.kind, mv.t, mv.sec);
+        for (const key of POSE_KEYS) out[key] += (o[key] - out[key]) * w;
+      }
+    }
     this.apply(out);
   }
+
+  /** Plays a one-off move for sec seconds over whatever the legs are doing. A new move replaces the last. */
+  perform(kind: SquirrelMove, sec: number): void { this.move = { kind, t: 0, sec: Math.max(0.05, sec) }; }
+
+  /** Stops a move at once. */
+  cancel(): void { this.move = null; }
+
+  /** The move playing now, if any. */
+  get performing(): SquirrelMove | null { return this.move?.kind ?? null; }
 
   setVisible(on: boolean): void { this.root.setEnabled(on); }
 
@@ -313,6 +338,49 @@ export class SquirrelRig {
     });
     this.tail.forEach((n, i) => n.rotation.set(TAIL_REST[i]! + p[`t${i}` as "t0"], p[`w${i}` as "w0"], 0));
   }
+}
+
+/** How much of a move shows at time t: eased in and out over a fifth of a second, except the quick ones, which are a single swell. */
+function moveWeight(kind: SquirrelMove, t: number, sec: number): number {
+  if (kind === "bite" || kind === "tumble") return kind === "tumble" ? 1 : Math.sin(Math.PI * Math.min(1, t / sec));
+  const e = Math.min(0.2, sec / 3), up = Math.min(1, t / e), down = Math.min(1, (sec - t) / e);
+  const k = Math.min(up, down);
+  return k * k * (3 - 2 * k);
+}
+
+/** The target pose of a move at time t. Angles in radians, as in the gait poses. */
+function movePose(kind: SquirrelMove, t: number, sec: number): Pose {
+  const p = zeroPose(), sit = R.sitAngle, u = t / sec;
+  switch (kind) {
+    case "bite": // a lunge: stretch out, nose down and forward, front paws reaching
+      p.flex = 0.28; p.pitch = -0.2; p.head = -0.35; p.fl = p.fr = 0.9; p.hl = p.hr = -0.5; p.t0 = -0.5; p.t1 = 0.2;
+      break;
+    case "nibble": // sat up, food turning in both paws, chin going
+      p.pitch = sit; p.head = -sit * 0.55 + 0.08 * Math.sin(t * 40); p.fl = 1.25 + 0.12 * Math.sin(t * 15); p.fr = 1.25 + 0.12 * Math.sin(t * 15 + 0.6);
+      p.t0 = -0.35; p.t1 = 0.35; p.t2 = 0.1;
+      break;
+    case "dig": // nose down, front paws flying, tail up
+      p.pitch = -0.3; p.head = -0.25; p.fl = 0.9 * Math.sin(t * 26); p.fr = 0.9 * Math.sin(t * 26 + Math.PI); p.lift = 0.005 * Math.abs(Math.sin(t * 26));
+      p.t0 = 0.35; p.w0 = 0.2 * Math.sin(t * 9); p.w1 = 0.25 * Math.sin(t * 9 - 0.7);
+      break;
+    case "chitter": // half sat, tail snapping, head jabbing
+      p.pitch = sit * 0.6; p.head = -sit * 0.4 + 0.12 * Math.sin(t * 50); p.fl = p.fr = 0.6;
+      for (let i = 0; i < TAIL_N; i++) p[`t${i}` as "t0"] = 0.55 * Math.sin(2 * Math.PI * 13 * t - i * 0.9);
+      break;
+    case "rummage": // head first into a bin, back legs kicking, tail waving
+      p.pitch = -0.95; p.head = -0.3; p.fl = p.fr = 1.1; p.hl = 0.5 * Math.sin(t * 17); p.hr = 0.5 * Math.sin(t * 17 + 2);
+      p.t0 = 0.6; for (let i = 0; i < TAIL_N; i++) p[`w${i}` as "w0"] = 0.35 * Math.sin(t * 7 - i * 0.8);
+      break;
+    case "beg": // sat up tall, paws together, head tilted one way then the other
+      p.pitch = sit * 1.05; p.head = -sit * 0.6; p.look = 0.35 * Math.sin(t * 2.2); p.roll = 0.12 * Math.sin(t * 2.2); p.fl = p.fr = 1.45;
+      p.t0 = -0.35; p.t1 = 0.3;
+      break;
+    case "tumble": // one roll over, legs everywhere
+      p.roll = 2 * Math.PI * Math.min(1, u * 1.15); p.fl = 1.2; p.fr = -0.8; p.hl = -1; p.hr = 0.9; p.lift = 0.06 * Math.sin(Math.PI * Math.min(1, u * 1.15));
+      p.t0 = 0.8 * Math.sin(t * 20);
+      break;
+  }
+  return p;
 }
 
 /** One rigid mesh of a build in its rest pose, vertex colored, no material. For thin instances. */

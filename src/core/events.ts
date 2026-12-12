@@ -2,6 +2,9 @@ import type { LoadTaskId, LoadTaskState } from "./loadTasks";
 import type { Mix } from "./mixer";
 import type { FunSettings } from "./save";
 
+/** Animal and squirrel mode noises, all synthesized in playerAudio.ts. */
+export type CritterSound = "chitter" | "yelp" | "crunch" | "rustle" | "dig" | "pop" | "boot" | "screech" | "hoot" | "alarm" | "flap";
+
 // Typed event bus so systems never import each other. Add events to GameEvents as systems appear.
 export interface GameEvents {
   screenChanged: { screen: string }; // a menu screen opened or closed, "none" means the world
@@ -25,6 +28,7 @@ export interface GameEvents {
   honk: { x: number; z: number }; // a car horn at a place; the player's own, or a traffic car
   crash: { x: number; z: number; force: number }; // the player's car hit something hard; force is 0..1
   toast: { title: string; body: string };
+  critter: { kind: CritterSound; x: number; z: number }; // a squirrel, a bitten person or a bird of prey made a noise here
   pauseChanged: { paused: boolean };
   settingsChanged: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; firstPerson: boolean; renderDistance?: number; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings };
   openScreen: { screen: "settings" | "map" }; // HUD buttons ask the menus to open

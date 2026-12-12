@@ -14,7 +14,8 @@ export interface HintCtx {
   fun: FunSettings;
 }
 
-const SQUIRREL: readonly Hint[] = [["W", "Run, climb a tree"], ["Space", "Hop, leap off"], ["Shift", "Dash"], ["S", "Climb down"], ["V", "First person"], ["K", "Reset if stuck"]];
+const SQUIRREL: readonly Hint[] = [["W", "Run, climb a tree"], ["Space", "Hop, leap off"], ["Shift", "Dash"], ["S", "Climb down"], ["Click", "Bite an ankle"],
+  ["E", "Rummage, grab, eat (hold: bury)"], ["F", "Chitter"], ["V", "First person"], ["K", "Reset if stuck"]];
 const FLY: readonly Hint[] = [["W A S D", "Fly"], ["Space", "Up"], ["C", "Down"], ["Shift", "Fast"]];
 
 /** First match wins: the most specific thing the player is doing. `label` turns a key code into its name. */

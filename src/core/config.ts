@@ -778,6 +778,22 @@ export const CONFIG = {
   junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25,
     dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },
+  // Squirrel mode things to do (src/systems/squirrelLife.ts, src/player/squirrelActs.ts). Distances in meters, times in seconds.
+  // bite: left click at an ankle within reach and inside the cone. The person hops (hop m over hopSec), then runs off for fleeSec or, stompChance of
+  // the time, stomps after the squirrel for stompSec at stompSpeed; one who gets within bootReach punts it (a roll, no harm) and calls it even.
+  // bins: hold still at a bin and press E; rummageSec head first, then a find; a bin stays picked clean for binCooldownSec.
+  // acorns: up to perTree under trees within acornRange of the player, back acornRegrowSec after being taken. eat and bury: how long each takes;
+  // holdSec: hold E this long with food to bury it instead of eating it. beg: sit still within begRange of a seated person for begSec; each person
+  // gives once per begCooldownSec. chitter: F; people within chitterRange turn to look. stashMax: buried snacks remembered in the save.
+  squirrelLife: {
+    bite: { reach: 0.95, coneCos: 0.2, lungeSec: 0.32, lungeSpeed: 2.5, cooldownSec: 0.6, hop: 0.45, hopSec: 0.45, fleeSec: [2.2, 3.4] as const, stompChance: 0.35,
+      stompSec: 2.2, stompSpeed: 2.6, bootReach: 0.55, bootSpeed: 6, bootUp: 4.5, watchRange: 9 },
+    bins: { reach: 1.15, rummageSec: 1.8, hopSec: 0.25, binCooldownSec: 45, top: 0.9, bitSec: 0.9, bits: 6 },
+    acorns: { range: 45, perTree: 3, ringMin: 0.6, ringMax: 2.4, reach: 0.55, regrowSec: 180, size: 0.035 },
+    eatSec: 2.4, digSec: 1.6, holdSec: 0.45, digReach: 0.8, stashMax: 40, stashShowRange: 60,
+    beg: { range: 2.4, sec: 2.2, cooldownSec: 90 },
+    chitter: { sec: 0.8, range: 9, cooldownSec: 1.2 },
+  },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4,
     missile: { speed: 50, lifeSec: 3, reloadSec: 1.2, blastR: 6, puffSec: 0.5, power: 1, length: 2.4, radius: 0.18, launchSpeed: 0.3, speedUp: 0.7, windAmp: 1.6, windFreq: 9, windRamp: 0.35, trailEvery: 0.03, trailSize: 0.35, trailSec: 1.2, smokePuffs: 9, smokeSec: 2.2 } }, // left click fires along the view; it explodes on the ground and bowls over everyone within blastR // range: max meters from the player, inside the streamed radius
   helicopter: { maxSpeed: 40, boost: 1.8, verticalSpeed: 9, accel: 10, range: 1e9, minAltitude: 0.05, maxAltitude: 350, scale: 8, boardRange: 8, exitSide: 3, chaseDistance: 36, padR: 6, skidLift: 0.22, jumpOut: 2.5, lean: 0.25, rotorSpin: 40, soundGain: 0.5, padDu: -0.85, padDw: 0.83 }, // shaped like the sky helicopter, scaled up; padDu/padDw: where it parks on the Zeppos tower roof, meters from the tower center in the building grid
@@ -805,6 +821,7 @@ export const CONFIG = {
     rustle: { range: 16, gain: 0.6, minGapSec: 0.9, maxGapSec: 2.4 }, // meters from a trunk where leaves are heard, and the random pause between rustles
     air: { minSpeed: 8, fullSpeed: 34, gain: 0.6 }, // wind rush ramps in between these speeds while airborne or swinging
     thwip: { gain: 0.7 },
+    critter: { gain: 0.6, range: 35, farRange: 140 }, // squirrel and wildlife noises: heard up to range meters away, birds of prey up to farRange
     honk: { sec: 0.4, hz: [392, 494] as const, gain: 0.35, range: 70 }, // two horn notes; heard up to range meters away
     crash: { sec: 0.55, cutoff: 1400, gain: 1.6, thumpFrom: 140, thumpTo: 35, clangHz: 850, clangGain: 0.9, minDrop: 6, fullDrop: 18 }, // minDrop: m/s lost in one frame that counts as a crash; fullDrop is the loudest
   }, // per-layer gain, multiplied by the Volume setting

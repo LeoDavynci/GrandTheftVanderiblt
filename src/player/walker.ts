@@ -12,7 +12,7 @@ import { capSpeed, chargeJumpHeight, glideVelocity, swingPivot, swingRelease, sw
 import { approach, jumpSpeed, moveDir } from "./math";
 import type { NetWeb } from "../net/protocol";
 import { type RideSpec, rideSpeed, rideTurn, stepSlip, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
-import { SquirrelRig } from "../world/squirrelMesh";
+import { SquirrelRig, type SquirrelMove } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 import { dollyScale, SpeedFov, widenedFov } from "./speedFov";
@@ -40,6 +40,9 @@ export class Walker implements System {
   paved: (x: number, z: number) => number = () => -Infinity; // drawn pavement height, see roadSurface.pavedTop
   private orbit = { yaw: 0, tip: 0, dist: 1, panX: 0, panY: 0 };
   private trunk: { x: number; z: number; ground: number; perch: number } | null = null; // being climbed
+  private squirrelHold = 0; // seconds the squirrel stays put for a move (eating, digging, in a bin)
+  /** Where to draw the squirrel instead of at the body, such as up on a bin rim. The body and camera stay where they are. */
+  squirrelPerch: { x: number; y: number; z: number; yaw: number } | null = null;
   private regrabT = 0;
   steer = 0; // eased steering, -1 left to 1 right
   lean = 0; // radians of roll into the turn, negative leans right
@@ -337,7 +340,9 @@ export class Walker implements System {
       const hs = Math.hypot(this.vx, this.vz);
       if (hs > A.turnMinSpeed && !this.trunk) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
       if (this.trunk) this.avatarYaw = Math.atan2(this.trunk.x - this.body.position.x, this.trunk.z - this.body.position.z) || this.avatarYaw;
-      this.squirrel.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw, this.trunk ? Math.PI / 2 : 0);
+      const perch = this.squirrelPerch;
+      if (perch) this.squirrel.place(perch.x, perch.y, perch.z, perch.yaw, 0);
+      else this.squirrel.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw, this.trunk ? Math.PI / 2 : 0);
       this.squirrel.animate(this.trunk ? +this.input.held("KeyW") * Q.climbSpeed : hs, this.grounded, !!this.trunk, dt);
       return;
     }
@@ -771,6 +776,7 @@ export class Walker implements System {
     this.body.position.set(x, feetY + S.height / 2, z);
     this.vx = this.vy = this.vz = this.rideV = 0;
     this.speedFov.reset(); // a jump in place is not motion
+    this.squirrelHold = 0; this.squirrelPerch = null; // out of any bin
     if (this.mode !== "walk") this.mode = "walk";
   }
 
@@ -892,6 +898,7 @@ export class Walker implements System {
     this.squirrel?.dispose();
     this.squirrel = build === null ? null : new SquirrelRig(this.scene, build);
     this.trunk = null;
+    this.squirrelHold = 0; this.squirrelPerch = null;
     if (this.ride) this.dismount();
     this.endFun();
     this.flying = false;
@@ -907,8 +914,43 @@ export class Walker implements System {
     this.updateAvatar(0);
   }
 
+  /** Squirrel only: plays a move on the rig and keeps the squirrel in place for hold seconds (0 lets it keep running). */
+  squirrelDo(kind: SquirrelMove, sec: number, hold = sec): void {
+    if (!this.squirrel) return;
+    this.squirrel.perform(kind, sec);
+    this.squirrelHold = Math.max(this.squirrelHold, hold);
+  }
+
+  /** Squirrel only: cancels a held move early. */
+  squirrelFree(): void { this.squirrelHold = 0; this.squirrelPerch = null; this.squirrel?.cancel(); }
+
+  /** Squirrel only: thrown off its feet toward yaw, rolling once. Comedic, never hurts. */
+  fling(yaw: number, speed: number, up: number): void {
+    if (!this.squirrel) return;
+    this.trunk = null;
+    this.squirrelFree();
+    this.vx = Math.sin(yaw) * speed; this.vz = Math.cos(yaw) * speed; this.vy = up;
+    this.grounded = false;
+    this.regrabT = M.jumpBufferSec * 3;
+    this.squirrel.perform("tumble", 0.6);
+  }
+
+  /** The squirrel's state for the systems that play with it. Null when not a squirrel. */
+  get squirrelState(): { x: number; y: number; z: number; yaw: number; hs: number; grounded: boolean; climbing: boolean; busy: boolean; paved: boolean } | null {
+    if (!this.squirrel) return null;
+    const p = this.body.position;
+    return { x: p.x, y: this.feetY(), z: p.z, yaw: this.avatarYaw, hs: Math.hypot(this.vx, this.vz), grounded: this.grounded, climbing: !!this.trunk, busy: this.squirrelHold > 0, paved: this.paved(p.x, p.z) !== -Infinity };
+  }
+
   private updateSquirrel(dt: number): void {
     const i = this.input, p = this.body.position;
+    if (this.squirrelHold > 0) { // busy: slow to a stop and stay put, gravity still on
+      this.squirrelHold = tick(this.squirrelHold, dt);
+      const k = Math.exp(-12 * dt);
+      this.vx *= k; this.vz *= k;
+      this.move(dt);
+      return;
+    }
     const forward = +i.held("KeyW") - +i.held("KeyS"), dir = moveDir(this.yaw, forward, +i.held("KeyD") - +i.held("KeyA"));
     const jump = i.pressed("Space");
     this.regrabT = tick(this.regrabT, dt);
