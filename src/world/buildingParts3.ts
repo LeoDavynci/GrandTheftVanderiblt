@@ -42,7 +42,7 @@ export function addEntranceDoor(m: MeshData, plan: GablePlan, family: string | u
   const p = k.proud, e = -0.02; // inner faces sink into the wall so no gap shows
   if (size?.storefront) { // opt-in storefront: metal frame, two glass leaves, center mullion, transom, sidelights, push bars (Featheringill atrium)
     const s = K.storefront, f = s.frame, tr = s.transom, side = s.sidelight;
-    const frameTone = size.storefront === "ivory" ? CONFIG.massing.tones.bensonTrim : s.metal;
+    const frameTone = size.storefront === "ivory" ? CONFIG.massing.tones.bensonTrim : size.storefront === "green" ? K.green : s.metal;
     const totalW = dw + side * 2 + f * 2;
     box(m, e, p * 0.5, o, totalW, y, dh + f, frameTone); // backing frame plate
     for (const sg of [-1, 1]) {
@@ -107,7 +107,7 @@ export function addSitedEntranceDoor(mesh: MeshData, door: BuildingEntrance, fam
   face(door.width + trim * 2, door.height + trim, projection, stone);
   const { fanlight } = door;
   face(door.width, door.height, projection + leafOffset,
-    door.iron ? CONFIG.landmarkParts2.dark : fanlight ? CONFIG.massing.tones.white : door.paint ? CONFIG.entrances[door.paint] : K.wood);
+    door.iron ? CONFIG.landmarkParts2.dark : door.paint ? CONFIG.entrances[door.paint] : fanlight ? CONFIG.massing.tones.white : K.wood);
   const { box } = frame(doorPlan(door), false);
   const { door: detail } = CONFIG.massing.collegiate;
   const depth = projection + leafOffset;

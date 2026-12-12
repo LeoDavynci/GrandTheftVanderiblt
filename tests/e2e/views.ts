@@ -464,8 +464,56 @@ function stevensonViews(): View[] {
   ];
 }
 
+// Historic Old Gym (way/544597264). The entrance faces +u, toward 23rd Avenue.
+function oldGymViews(): View[] {
+  const at = (u: number, w: number, y: number, grid = 62.3): [number, number, number] => {
+    const [x, z] = gridPoint(grid, u, w);
+    return [x, y, z];
+  };
+  const center = at(-134.5, -93.5, 7.5);
+  const photo = toLocal({ lat: 36.148525, lon: -86.804344 });
+  const photoAim = gridPoint(236.81, 30, 0);
+  return [
+    { name: "fit-old-gym-northeast", pos: at(-104.5, -95.0, 2), target: at(-121, -93.5, 8) },
+    { name: "fit-old-gym-northwest", pos: at(-134.5, -128, 2), target: center },
+    { name: "fit-old-gym-southeast", pos: at(-134.5, -66, 2), target: center },
+    { name: "fit-old-gym-southwest", pos: at(-172, -93.5, 2), target: at(-149, -93.5, 7) },
+    { name: "fit-old-gym-top", pos: at(-134, -93.5, 62), target: at(-134.5, -93.5, 0) },
+    { name: "fit-old-gym-front-oblique", pos: at(-97, -123, 31), target: center },
+    { name: "fit-old-gym-lawn-oblique", pos: [-179, 34, -29], target: [-158, 10, 22] },
+    { name: "fit-old-gym-front-photo", pos: [photo.x, 1.6, photo.z], target: [photo.x + photoAim[0], 5.6, photo.z + photoAim[1]] },
+    { name: "fit-old-gym-entry", pos: at(-112, -93.5, 1.7), target: at(-121, -93.5, 2.8) },
+    { name: "fit-old-gym-rear-approach", pos: at(-156, -79, 1.7), target: at(-149, -90, 1.8) },
+    { name: "fit-old-gym-east-ramp", pos: at(-106, -85.5, 2.1, 58.5), target: at(-112.4, -91.6, 2.0, 58.5) },
+    { name: "fit-old-gym-terrace", pos: at(-154.6, -103.9, 5.5, 58.5), target: at(-143, -102.2, 2.0, 58.5) },
+  ];
+}
+
+// Admissions and Financial Aid (way/544413718), between Old Gym and Carmichael College.
+function financialAidSitePoint(u: number, w: number, y: number): [number, number, number] {
+  const [x, z] = gridPoint(58.5, u, w);
+  return [x, y, z];
+}
+
+const FINANCIAL_AID_STREET = toLocal({ lat: 36.1485224, lon: -86.8053689 });
+const FINANCIAL_AID_VIEWS: View[] = [
+  { name: "fit-financial-aid-west-end", pos: [-214.39, 2.5, 18.75], target: [-201.65, 6.5, -3.95] },
+  { name: "fit-financial-aid-west-end-street", pos: [FINANCIAL_AID_STREET.x, 2.2, FINANCIAL_AID_STREET.z], target: [-206.4, 5.1, -0.5] },
+  { name: "fit-financial-aid-lawn", pos: [-185.13, 2.3, -29], target: [-201.65, 6.5, -3.95] },
+  { name: "fit-financial-aid-old-gym-gap", pos: [-176.41, 2.3, 10.35], target: [-196.5, 5, 1.0] },
+  { name: "fit-financial-aid-carmichael-gap", pos: [-231.5, 2.3, -22.23], target: [-201.65, 6.5, -3.95] },
+  { name: "fit-financial-aid-top", pos: [-201.65, 93, -3.45], target: [-201.65, 0, -3.95] },
+  { name: "fit-financial-aid-lawn-oblique", pos: [-203.12, 41, -49.41], target: [-201.65, 6.5, -3.95] },
+  { name: "fit-financial-aid-west-end-oblique", pos: [-207.73, 44, 40.42], target: [-201.65, 6.5, -3.95] },
+  { name: "fit-financial-aid-entry", pos: financialAidSitePoint(-145.85, -101.4, 1.85), target: financialAidSitePoint(-152.72, -102.18, 4.85) },
+  { name: "fit-financial-aid-terrace", pos: financialAidSitePoint(-156.4, -86.75, 3.6), target: financialAidSitePoint(-167.7, -95.3, 1.5) },
+  { name: "fit-financial-aid-plaza", pos: financialAidSitePoint(-145.5, -91.4, 12.7), target: financialAidSitePoint(-151.3, -99.8, 1.15) },
+];
+
 export const VIEWS: View[] = [
   ...OFFCAMPUS_VIEWS,
+  ...oldGymViews(),
+  ...FINANCIAL_AID_VIEWS,
   ...stevensonViews(),
   ...featheringillViews(),
   ...furmanViews(),

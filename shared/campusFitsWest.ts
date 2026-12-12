@@ -1,4 +1,5 @@
 import type { Massing } from "./buildingSpecs";
+import { OLD_GYM_FIT } from "./fitOldGym";
 import { ROTHSCHILD_FITS } from "./rothschildFit";
 
 const EBI_GRID = 58.9;
@@ -281,18 +282,7 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
     ],
   },
   ...ROTHSCHILD_FITS,
-  // Old Gym. The low main ridge and taller entrance turret are distinct in the roof grid.
-  "way/544597264": {
-    grid: 62.3,
-    volumes: [
-      { u: [-147.8, -121], w: [-100.4, -86.4], eave: 10.4, roof: "gable", ridge: 1.8, ridgeAlong: "u", roofColor: "membrane" },
-      { u: [-124.7, -118.4], w: [-91, -84.7], eave: 17.5, roof: "hip", ridge: 4.7, chamfer: 1.35 },
-      { u: [-125.7, -119.6], w: [-103.3, -97.2], eave: 10.7, roof: "hip", ridge: 1.6, chamfer: 1.2 },
-      { u: [-150.1, -144.4], w: [-101.9, -96.3], eave: 10, roof: "hip", ridge: 1.4, chamfer: 1.2 },
-      { u: [-149.3, -143.5], w: [-89.4, -84], eave: 10, roof: "hip", ridge: 1.4, chamfer: 1.2 },
-      { u: [-121.1, -119.5], w: [-96.6, -92.2], eave: 9.5, roof: "flat" },
-    ],
-  },
+  "way/544597264": OLD_GYM_FIT,
   // Cumberland House. The surrounding roof returns are 8 to 11 m; the isolated 66 m return is rejected.
   "way/544662560": {
     grid: 59.2,
