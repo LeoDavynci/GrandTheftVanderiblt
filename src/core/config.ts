@@ -287,6 +287,16 @@ export const CONFIG = {
      arcWallInset: 0.3, arcFillY: 0.7, capH: 0.15, capOver: 0.1, cheekTop: 1, arcHeight: 1.2, // cheek wall height over the top step, curved wall height
      // stone cap on cheek walls and retaining walls: height and overhang per side
     patioTable: { legRadius: 0.045, height: 0.73, radius: 0.42, top: 0.05, chairOffset: 0.76, seatSize: 0.39, seatHeight: 0.45, backHeight: 0.36, backThickness: 0.045 },
+    cafe: {
+      radius: 0.56, top: 0.045, pedestal: 0.076, seatOffset: 0.92, seatWidth: 0.49, seatDepth: 0.43,
+      tube: 0.036, foot: 0.065, backLean: 0.085, backGap: 0.055, slats: 7, openFraction: 0.23,
+      pole: 0.026, edge: 2.16, rise: 0.42, shadeRadius: 1.46, panels: 8, vent: 0.24, ventRise: 0.095,
+      mesh: [0.19, 0.18, 0.18, 1] as const, green: [0.065, 0.41, 0.32, 1] as const,
+      teal: [0.22, 0.57, 0.59, 1] as const,
+      jointed: { size: 2.12, gap: 0.022, base: [0.72, 0.69, 0.63, 1] as const },
+      checkerBands: { size: 0.48, gap: 0.007, base: [0.66, 0.45, 0.39, 1] as const, repeat: 8, band: 2 },
+      jointTint: 0.68, tileVariation: 0.024,
+    },
     umbrella: { poleH: 2.4, poleR: 0.08, capR: 1.2, capH: 0.1, rise: 0.28 }, newel: 0.5, newelH: 1.6, railW: 0.08, railH: 0.1 },
   ground: {
     grassTile: 8, speckleTile: 3, texSize: 256, patchScale: 0.045, // meters per texture tile, noise frequency for big grass patches
@@ -369,13 +379,23 @@ export const CONFIG = {
     // Surveyed and lidar trees are dropped inside these boxes (building grid frame) and replaced by the planted list.
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
-    clearings: [{ grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }, { grid: 6.6, u: [-150, -134], w: [141.5, 161] }, { grid: 9.2, u: [-492, -415], w: [-536, -424] }, { grid: 9.2, u: [-665, -478], w: [-552, -402] }, { grid: 9.2, u: [-575, -528], w: [-385, -358] }, { grid: 60.7, u: [-575, -534], w: [200, 224] }, { grid: 60.7, u: [-506, -497], w: [135, 166] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
+    clearings: [
+      // Featheringill patios and the narrow walk along Jacobs Hall.
+      { grid: 5.9, u: [-414.6, -408], w: [2, 23.5] },
+      { grid: 5.9, u: [-411.65, -408], w: [-18.1, 2] },
+      { grid: 5.9, u: [-348.9, -345.1], w: [30.55, 34] },
+      { grid: 5.9, u: [-360.8, -358.8], w: [4, 21] },
+      { grid: 5.9, u: [-367.3, -359], w: [12, 36.4] },
+      { grid: 5.9, u: [-359, -320], w: [33.8, 36.4] },
+      { grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }, { grid: 6.6, u: [-150, -134], w: [141.5, 161] }, { grid: 9.2, u: [-492, -415], w: [-536, -424] }, { grid: 9.2, u: [-665, -478], w: [-552, -402] }, { grid: 9.2, u: [-575, -528], w: [-385, -358] }, { grid: 60.7, u: [-575, -534], w: [200, 224] }, { grid: 60.7, u: [-506, -497], w: [135, 166] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
     // Hand placed trees and bushes, all on green: grid, u, w, height m, crown radius m.
     planted: [
       // The tall stand in the middle patio bed.
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
       // Small tree in the bed beside the court.
       [5.5, -367, 177.5, 6, 2],
+      // Keep the surveyed shade tree just outside Featheringill's south seating wall.
+      [5.9, -415.25, 16.31, 14.4, 5.1],
       // Small trees on the lower lawn, below the plaza so the patio stays in view.
       [5.5, -359, 176, 3.8, 1.5], [5.5, -343, 175, 3.8, 1.5], [5.5, -341, 164, 3.5, 1.4], [5.5, -359, 163, 3.5, 1.4],
       // Low planting in the two beds facing the underpass.

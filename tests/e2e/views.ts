@@ -364,12 +364,36 @@ function featheringillViews(): View[] {
     const [x, z] = gridPoint(5.9, u, w), [nx, nz] = axis === "w" ? gridPoint(5.9, 0, sign) : gridPoint(5.9, sign, 0);
     return { name: `fit-featheringill-door-${name}`, pos: [x + nx * 7, 1.8, z + nz * 7], target: [x, 2.2, z] };
   };
-  const doors = [doorView("atrium-south", -404.6, 33.2, "u", -1), doorView("atrium-north", -370.3, 32.8, "u", 1), doorView("pavilion", -319.05, 56, "w", 1), doorView("westbay", -427.3, -29.85, "u", -1), doorView("tower-passage", -408, 39.7, "u", -1), doorView("court-ramp", -359.3, 14, "u", 1)];
+  const doors = [
+    doorView("atrium-north", -370.3, 32.8, "u", 1), doorView("jacobs-east", -336.1, 52.8, "w", 1),
+    doorView("jacobs-west", -337.5, 36.4, "w", -1), doorView("westbay", -427.3, -29.85, "u", -1),
+    doorView("tower-passage", -409.7, 39.4, "u", -1), doorView("northwest", -367.3, -17.85, "u", 1),
+    doorView("southwest", -407.1, -16.7, "u", -1), doorView("patio", -408, 6.95, "u", -1),
+    doorView("north-stair", -317.6, 36.4, "w", -1), doorView("court-ramp", -359.3, 14, "u", 1),
+  ];
+  const oblique = (name: string, u: number, w: number, up: number, tu: number, tw: number, ty: number): View => {
+    const [x, z] = gridPoint(5.9, u, w), [tx, tz] = gridPoint(5.9, tu, tw);
+    return { name: `fit-featheringill-${name}`, pos: [x, up, z], target: [tx, ty, tz] };
+  };
   const eye = (["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const).map((angle, i): View => {
     const [dx, dz] = gridPoint(5.9 + i * 45, reach[angle]!, 0);
     return { name: `fit-featheringill-${angle}`, pos: [c.x + dx, 2.5, c.z + dz], target: [c.x, 9, c.z] };
   });
-  return [...eye, ...doors,
+  return [
+    oblique("south-front", -423, -16.5, 2.7, -408, 9, 8.4),
+    oblique("tower-west", -419, 22, 2, -406.7, 38, 12),
+    oblique("bird-south", -467, 10, 70, -379, 9, 6),
+    oblique("tower-top", -388, 62, 37, -406.7, 39.4, 19),
+    oblique("under-tower", -409.3, 39.4, 1.67, -403.7, 39.4, 1.75),
+    oblique("cafe", -360, 33.3, 2.2, -370.3, 30.4, 4.3),
+    oblique("patio-north", -359.6, 34.9, 1.9, -370.3, 31.1, 3.5),
+    oblique("patio-north-overview", -350, 22, 13, -364, 28, 1),
+    oblique("patio-south", -413.2, 20.65, 1.85, -409.9, 14.5, 2.5),
+    oblique("patio-south-overview", -425, 5, 10, -410, 12, 1.5),
+    oblique("walk", -352, 30.7, 1.9, -341, 35.9, 2.3),
+    oblique("dock", -386, -48, 2.1, -397, -39.1, 2.93),
+    oblique("arches", -394, 66, 2, -394, 52.8, 6.5),
+    ...eye, ...doors,
     { name: "fit-featheringill-bird-top", pos: [c.x, 190, c.z + 0.5], target: [c.x, 0, c.z] },
     { name: "fit-featheringill-bird-oblique", pos: [c.x + 70, 75, c.z + 85], target: [c.x, 8, c.z] }];
 }

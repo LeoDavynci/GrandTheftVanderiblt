@@ -10,6 +10,7 @@ import { addCloisterBay, addCoveredVault } from "./buildingVault";
 import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
 import { addBelfryCrown, addBelfryShaft } from "./buildingBelfry";
 import { addGroundPavement, pavementLift } from "./buildingPaving";
+import { addCafeTable, addCourtFinish } from "./buildingCafe";
 import { addSitedWalls, terrainSurfaceAt } from "./buildingFacadeGrade";
 import { doorOpening, openingsOverlap, windowAgainstCorner, windowBeyondWall, type FacadeOpening } from "./buildingFacadeOpenings";
 import type { BuildingEntrance } from "./buildingEntrances";
@@ -760,7 +761,9 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     if (pavement.foundation) {
       const top = baseY + pavement.y;
       const color = pavement.tone === "lawn" ? [...CONFIG.terrain.color, 1] : M.tones[pavement.tone];
-      addFlatRoof(roofs, ring, [], top, color, earcut);
+      const joint = pavement.finish ? color.map((v, i) => i < 3 ? v * M.cafe.jointTint : v) : color;
+      addFlatRoof(roofs, ring, [], top, joint, earcut);
+      if (pavement.finish) addCourtFinish(roofs, mass.grid, pavement, top, earcut);
       addWalls(roofs, ring, baseY - CONFIG.terrain.buildingSkirt, top, F.bayWidth, F.floorHeight, false, { color: M.baseStone });
       continue;
     }
@@ -868,6 +871,10 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   }
   const table = M.patioTable;
   for (const seat of mass.patioTables ?? []) {
+    if (seat.shade) {
+      addCafeTable(roofs, mass.grid, seat, baseY + seat.y);
+      continue;
+    }
     const [x, z] = gridPoint(mass.grid, seat.u, seat.w);
     const y = baseY + seat.y, color = M.tones[seat.tone], yaw = mass.grid * RAD;
     addCylinder(roofs, x, y, z, table.legRadius, table.height, 8, M.tones.iron);

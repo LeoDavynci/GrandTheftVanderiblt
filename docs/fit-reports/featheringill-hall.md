@@ -1,4 +1,68 @@
-# Featheringill / Jacobs Hall fit validation, round 4 (OSM way/178414029)
+# Featheringill / Jacobs Hall exterior
+
+The December 12 refit covers the full footprint of OSM way/178414029. [Fit geometry](../../shared/fitFeatheringill.ts) uses a 5.9° grid, with u pointing toward campus north and w toward campus east. Heights below are in meters above the lowest footprint vertex.
+
+## Evidence and geometry
+
+The [public first-floor plan](https://smartcomp.isis.vanderbilt.edu/assets/SmartComp_FGH_firstfloor.pdf) places the south entrance under the tower, the north entrance in the café recess, and the west stair beside the loading area. The drawing is schematic. The game retains the campus footprint for scale and uses local corners to register the returns.
+
+The [contractor photographs](https://www.hardaway.net/portfolio/vanderbilt-university-featheringill-hall) establish paired upper windows, a louvered monitor, the high stone arch and five rows of three tower lights. The south and north courts both have umbrella tables. The long Jacobs ramp rises south along its west wall. The south end of the link has windows where the prior model put an extra glass entrance.
+
+| Element | Height | Evidence |
+| --- | ---: | --- |
+| Tower parapet and well | 27.0 and 26.1 | Classified LiDAR and surface returns |
+| South monitor ridge | 19.9 | LiDAR, with louver spacing estimated from photos |
+| Jacobs ridge | 18.0 | LiDAR |
+| Lower west ridge | 14.9 | LiDAR |
+| Link deck and transverse ridge | 13.7 and 17.9 | LiDAR |
+| Main door thresholds | 2.05 | Baked grade and landing heights |
+| North Jacobs stair door | 1.44 | Estimated from the approach grade |
+
+Google Maps 3D established the roof layout and the two terraces. Its acquisition date was unavailable. September 2013 Street View helped locate the northwest flight and raised Jacobs walk. Trees hide much of the west wing and east approach. The precise laboratory window counts, dock steps, landscaping, service doors, railing runs and patio edge remain estimates. The private reference index, plan notes and source links are in `data/reference/featheringill/`. No photographs or drawings ship with the model.
+
+## Review
+
+Independent visual reviews used the building-fit rubric. No automated silhouette or edge scorer is present. The eight equally weighted site items were the tower passage and piers, tower wall and plaza, north patio and café, south patio and steps, Jacobs walk and steps, northwest flight, east access and rock bed.
+
+The first review scored 86/100. The second pass moved downspouts onto masonry, removed stray horizontal trim, lightened storefront frames, separated the pavers at the tower, added the raised dock and lateral steps, extended the stone bed, and rounded the south patio.
+
+| Item | Round 1 | Round 2 | Round 2 evidence |
+| --- | ---: | ---: | --- |
+| Plan | 19/20 | 19/20 | Both wings, the dock and the recessed entries align. The service apron is simplified. |
+| Heights | 15/15 | 15/15 | Both ridges, raised monitor and tower match the survey. |
+| Roofs | 9/10 | 9.5/10 | Six vents, north glazing, cross gable and tower well. Seams alias in distant views. |
+| Façades | 11/15 | 13.5/15 | Pipes clear the openings. The upper south sashes still have centered mullions. |
+| Site | 20/25 | 22/25 | The patio edge, raised walk, rock bed and tower paving now meet the adjoining surfaces. |
+| Materials | 8/10 | 9/10 | Ivory frames and dark handles match. The glass is more uniform than in the photos. |
+| No regressions | 4/5 | 5/5 | East window and door clearance improved. |
+| **Total** | **86/100** | **93/100** | All categories judgeable. Previous model scored 77/100. |
+
+Remaining photo refinements, ranked by visual impact, include deepening the hood by about 0.1 m, placing the narrow pane at about 30% of the upper sash width, and varying the rock height by about 0.08 m. A two-pixel bright line above the tower door in round 2 disappeared after fitting a continuous brick panel between the rear piers.
+
+## Exterior walkthrough
+
+The Chromium probe walked 16 routes using the game walker, loaded building meshes and prop colliders. It reached all nine thresholds, crossed under the tower, followed the long Jacobs ramp and the west ramp to the café, walked from the tower through the south patio to the southwest door, and climbed the dock steps. Additional passes checked the south patio stairs in both directions and the reverse crossing under the tower. The first route to the south patio aimed through the western pier. The successful route turns between the piers and continues along the level walk.
+
+All nine door targets resolved to Featheringill / Jacobs Hall. The current access system shows **Interior coming soon** for this building. No interior transition or return landing is available to test.
+
+## Verification
+
+The full review used 29 clean and 29 normal views. The normal views revealed surveyed tree trunks in the Jacobs steps, the court ramp and the south walk. The final pass cleared those spots and repeated the four affected walks with prop collisions enabled. The tower passage remained open. Fog obscured the normal overhead shot, so the plan comparison used the clear overhead view.
+
+The production build passed with the existing bundle size warning. All 694 tests passed, including regression tests for landing levels, ramp continuity, downspout clearance and tree placement. The campus mesh check validated 1,117 buildings with entrances. Only way/178414029 changed in the generated building data. Laptop frame rate remains unmeasured.
+
+## Patio photo follow-up
+
+The [conference guide, page 5](https://isorc.github.io/2023/html/resources/CFP/ConferenceVenue.pdf#page=5) identifies the recessed café entrance. Its north patio has concrete panels and dark green umbrellas. [Anton Grassl's photographs E02 and E17](https://www.bigbendstudio.net/featheringill-jacobs) place the south tables along the glazing and show pale checks in reddish paving. Both courts now have round tables with four attached seats, slim poles and vented canopies. The exact furniture count, tile spacing and north corner dimensions are estimates. The established ramp slopes remain unchanged.
+
+Four matched ground and oblique views cover the two courts. With collisions enabled the walker reached the café via the steps, west ramp and Jacobs walk. It also reached the south and southwest doors from the tower and traversed the south stairs in both directions. The prior 93/100 review predates these changes. The targeted follow-up uses visual comparison and walk checks without a new score.
+
+## Previous fit, archived
+
+<details>
+<summary>Original round 4 review</summary>
+
+### Featheringill / Jacobs Hall fit validation, round 4 (OSM way/178414029)
 
 Method: rubric-only (tools/fit/score.ts does not exist, so no silhouette or edge score). Scale: 100 points, all items judgeable.
 Renders: all 32 fit-featheringill-*.png modified 11:07:50 to 11:11:40, checked at 11:11:53 (fresh). All 16 clean images viewed. References: 5 clear (2 g3d, 3 user); 4 Street View blurry, not scored.
@@ -39,3 +103,5 @@ npm test: PASS (375 tests, 64 files). npm run build: PASS (chunk size warning on
 - Heights in meters: person standing at tower piers and wing eave.
 - Street View blurry and tree-blocked.
 - Score is rubric-only.
+
+</details>
