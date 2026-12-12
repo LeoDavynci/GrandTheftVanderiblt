@@ -23,7 +23,8 @@ export type WallKind = keyof typeof VARIETY | "brick_alumni_lawn_plain" | "brick
   | "brick_divinity" | "brick_divinity_plain" | "brick_divinity_aisle" | "brick_divinity_small" | "brick_benton_pierced"
   | "brick_benson" | "brick_benson_base" | "brick_benson_plain" | "brick_oldcentral"
   | "concrete_olin" | "concrete_olin_ribbon"
-  | "brick_esb" | "brick_esb_north" | "stone_esb_podium" | "concrete_esb_top" | "glass_esb" | "glass_esb_pavilion";
+  | "brick_esb" | "brick_esb_north" | "stone_esb_podium" | "concrete_esb_top" | "glass_esb" | "glass_esb_pavilion"
+  | "stadium_charcoal" | "stadium_charcoal_plain" | "stadium_glass" | "stadium_frosted" | "stadium_tan" | "stadium_white";
 export type TrimKind = "white" | "stone" | "glass" | "cream"; // cream: opt-in (Benson)
 export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
@@ -83,6 +84,10 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "concrete_esb_top") return { wall, trim: "stone", style: "none" };
   if (wall === "glass_esb") return { wall, trim: "glass", style: "curtain" };
   if (wall === "glass_esb_pavilion") return { wall, trim: "white", style: "owenGrid" };
+  if (wall === "stadium_charcoal") return { wall, trim: "glass", style: "ribbon" };
+  if (wall === "stadium_charcoal_plain" || wall === "stadium_frosted" || wall === "stadium_tan") return { wall, trim: "stone", style: "none" };
+  if (wall === "stadium_glass") return { wall, trim: "glass", style: "curtain" };
+  if (wall === "stadium_white") return { wall, trim: "glass", style: "ribbon" };
   if (wall === "brick_kirkland_plain" || wall === "stone_kirkland_plain") return { wall, trim: "white", style: "none" }; // opt-in: Kirkland piers, tower and blank bays, no windows
   if (wall === "brick_calhoun_plain" || wall === "limestone_calhoun") return { wall, trim: "stone", style: "none" }; // opt-in: Calhoun Hall plain brick and warm limestone, fitted windows only
   if (wall === "brick_garland_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Garland Hall addition brick pavilion, plain coursed brick, fitted slot windows only
@@ -315,7 +320,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       ctx.fillRect(ox, oy, c, cell); ctx.fillRect(ox + cell - c, oy, c, cell);
       ctx.fillRect(ox, oy, cell, b); ctx.fillRect(ox, oy + cell - b, cell, b);
     }
-    if (k.style === "ribbon") { // spandrel panel under the glass band
+    if (k.style === "ribbon" && k.wall !== "stadium_charcoal") { // spandrel panel under the glass band
       ctx.fillStyle = css(FS.spandrel);
       ctx.fillRect(ox, oy + wy + wh, cell, cell - wy - wh);
     }
@@ -346,7 +351,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     } else if (k.style === "tri") { ctx.fillStyle = css(FS.triTrim); ctx.fillRect(ox + wx - fr * 0.6, oy + wy - fr * 0.6, ww + fr * 1.2, wh + fr * 1.2); // thin buff frame
     } else { const sr = k.style === "rect" || k.style === "quad" || k.style === "rect3" ? fr * 2 : fr; ctx.fillRect(ox + wx - sr, oy + wy - sr, ww + sr * 2, wh + sr * 2); } // rect: wider cream surround
     const g = ctx.createLinearGradient(0, oy + wy, 0, oy + wy + wh);
-    const gl = k.wall === "brick_benson" || k.wall === "brick_benson_base" ? F.palette.glassBenson : k.wall === "brick_divinity_small" ? F.palette.glassDivinity : k.style === "lawBay" || k.style === "lawGrid" ? F.palette.glassLaw : k.style === "curtain" || k.style === "owenTall" || k.style === "owenGrid" ? F.palette.glassOwen : k.style === "casement" || k.style === "kirkPair" || k.style === "kirkTop" || k.wall === "brick_wilson_windows" || k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" || k.wall === "brick_stevenson" || k.wall === "brick_stevenson_math" || k.wall === "brick_stevenson_chem" || k.wall === "concrete_stevenson_chem" || k.wall === "brick_stevenson_top" || k.wall === "concrete_stevenson_ground" || k.wall === "stone_stevenson_stair" || k.style === "lawTall" || k.style === "lawTower" || k.wall === "brick_divinity" || k.wall === "brick_divinity_aisle" || k.wall === "concrete_olin_ribbon" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
+    const gl = k.wall === "stadium_glass" || k.wall === "stadium_charcoal" ? F.palette.glassStadium : k.wall === "brick_benson" || k.wall === "brick_benson_base" ? F.palette.glassBenson : k.wall === "brick_divinity_small" ? F.palette.glassDivinity : k.style === "lawBay" || k.style === "lawGrid" ? F.palette.glassLaw : k.style === "curtain" || k.style === "owenTall" || k.style === "owenGrid" ? F.palette.glassOwen : k.style === "casement" || k.style === "kirkPair" || k.style === "kirkTop" || k.wall === "brick_wilson_windows" || k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" || k.wall === "brick_stevenson" || k.wall === "brick_stevenson_math" || k.wall === "brick_stevenson_chem" || k.wall === "concrete_stevenson_chem" || k.wall === "brick_stevenson_top" || k.wall === "concrete_stevenson_ground" || k.wall === "stone_stevenson_stair" || k.style === "lawTall" || k.style === "lawTower" || k.wall === "brick_divinity" || k.wall === "brick_divinity_aisle" || k.wall === "concrete_olin_ribbon" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
     g.addColorStop(0, css(gl, F.flat ? 0.9 : 1.1));
     g.addColorStop(1, css(gl, F.flat ? 0.9 : 0.75));
     ctx.fillStyle = g;
@@ -463,6 +468,7 @@ export class FacadeMaterials {
     const tex = new DynamicTexture(`facade_${id}`, size, this.scene, true);
     const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
     const styles = masonry ? [] : bayStyles(id.length * 7919 + id.charCodeAt(0) * 31 + id.charCodeAt(id.length - 1));
+    if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
     if (masonry) drawMasonry(ctx, k.wall);
     else draw(ctx, k, size, styles);
     tex.update(true);

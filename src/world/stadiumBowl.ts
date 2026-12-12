@@ -1,0 +1,502 @@
+// Pure geometry for FirstBank Stadium's curved concrete seating grandstands, South End Zone bowl, steel framing,
+// Natchez Trace brick-and-iron fence, light towers, and Dudley Field markings. Writes into roofs (and roofs.detail).
+import { gridPoint } from "../../shared/grid";
+import { CONFIG } from "../core/config";
+import { tri, vert, type MeshData, type V } from "./buildingGeometry";
+import { face } from "./buildingMasonry";
+import { addBox, addCylinder } from "./buildingParts";
+
+const S = CONFIG.stadium;
+const F = S.field;
+const B = S.bowl;
+const RAD = Math.PI / 180;
+
+function sub(a: V, b: V): V { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function cross(a: V, b: V): V { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function norm(v: V): V { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+
+function quad(m: MeshData, a: V, b: V, c: V, d: V, outward: V, color: readonly number[]): void {
+  const n = norm(outward);
+  const ids = [a, b, c, d].map((p) => vert(m, p, n, [0, 0], color));
+  tri(m, ids[0]!, ids[1]!, ids[2]!, n);
+  tri(m, ids[0]!, ids[2]!, ids[3]!, n);
+}
+
+/** Slender rectangular beam connecting two 3D points (used for exposed steel cross-bracing and rakers). */
+function strut(m: MeshData, a: V, b: V, halfW: number, color: readonly number[]): void {
+  const dir = sub(b, a);
+  if (Math.hypot(dir[0], dir[1], dir[2]) < 0.05) return;
+  const d = norm(dir);
+  const up: V = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const s1 = norm(cross(d, up));
+  const s2 = norm(cross(d, s1));
+  const off = (u: number, v: number, p: V): V => [p[0] + (s1[0] * u + s2[0] * v) * halfW, p[1] + (s1[1] * u + s2[1] * v) * halfW, p[2] + (s1[2] * u + s2[2] * v) * halfW];
+  const ring = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
+  for (let i = 0; i < 4; i++) {
+    const [u0, v0] = ring[i]!, [u1, v1] = ring[(i + 1) % 4]!;
+    const nx = s1[0] * (u0 + u1) / 2 + s2[0] * (v0 + v1) / 2;
+    const ny = s1[1] * (u0 + u1) / 2 + s2[1] * (v0 + v1) / 2;
+    const nz = s1[2] * (u0 + u1) / 2 + s2[2] * (v0 + v1) / 2;
+    quad(m, off(u0, v0, a), off(u1, v1, a), off(u1, v1, b), off(u0, v0, b), [nx, ny, nz], color);
+  }
+}
+
+type Poly2 = readonly (readonly [number, number])[];
+
+function rectPoly(x0: number, y0: number, x1: number, y1: number): Poly2 {
+  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+}
+
+/** Expand a convex 2D polygon outward by `pad` meters along corner normal bisectors. */
+function expandPoly(pts: Poly2, pad: number): Poly2 {
+  const n = pts.length;
+  let area = 0;
+  for (let i = 0; i < n; i++) {
+    const [ax, ay] = pts[i]!, [bx, by] = pts[(i + 1) % n]!;
+    area += ax * by - bx * ay;
+  }
+  const s = area >= 0 ? 1 : -1;
+  const edgeNormal = (i: number): [number, number] => {
+    const [ax, ay] = pts[i]!, [bx, by] = pts[(i + 1) % n]!;
+    const l = Math.hypot(bx - ax, by - ay) || 1;
+    return [(s * (by - ay)) / l, (-s * (bx - ax)) / l];
+  };
+  return pts.map(([px, py], i) => {
+    const [nx0, ny0] = edgeNormal((i - 1 + n) % n);
+    const [nx1, ny1] = edgeNormal(i);
+    const bx = nx0 + nx1, by = ny0 + ny1;
+    const bl = Math.hypot(bx, by) || 1;
+    const ux = bx / bl, uy = by / bl;
+    const step = pad / Math.max(0.45, ux * nx1 + uy * ny1);
+    return [px + ux * step, py + uy * step] as const;
+  });
+}
+
+function addConvexPolys(
+  detail: MeshData,
+  polys: readonly Poly2[],
+  toWorld: (x: number, y: number, elev: number) => V,
+  yFill: number,
+  fillColor: readonly number[],
+  outlinePad: number,
+  yBorder: number,
+  borderColor: readonly number[],
+): void {
+  const up: V = [0, 1, 0];
+  const drawPoly = (poly: Poly2, elev: number, color: readonly number[]) => {
+    const ids = poly.map(([x, y]) => vert(detail, toWorld(x, y, elev), up, [0, 0], color));
+    for (let k = 1; k + 1 < ids.length; k++) tri(detail, ids[0]!, ids[k]!, ids[k + 1]!, up);
+  };
+  for (const poly of polys) {
+    drawPoly(expandPoly(poly, outlinePad), yBorder, borderColor);
+    drawPoly(poly, yFill, fillColor);
+  }
+}
+
+const LETTER_POLYS: Readonly<Record<string, readonly Poly2[]>> = {
+  V: [[[0, 1], [0.27, 1], [0.54, 0], [0.35, 0]], [[0.46, 0], [0.65, 0], [1, 1], [0.73, 1]]],
+  A: [[[0, 0], [0.25, 0], [0.54, 1], [0.35, 1]], [[0.46, 1], [0.65, 1], [1, 0], [0.75, 0]], rectPoly(0.22, 0.28, 0.78, 0.48)],
+  N: [rectPoly(0, 0, 0.25, 1), [[0.06, 1], [0.28, 1], [0.94, 0], [0.72, 0]], rectPoly(0.75, 0, 1, 1)],
+  D: [rectPoly(0, 0, 0.26, 1), rectPoly(0.26, 0.78, 0.80, 1), rectPoly(0.26, 0, 0.80, 0.22), [[0.72, 1], [1, 0.74], [0.74, 0.68], [0.66, 0.86]], rectPoly(0.76, 0.22, 1, 0.78), [[0.74, 0.32], [1, 0.26], [0.72, 0], [0.66, 0.14]]],
+  E: [rectPoly(0, 0, 0.26, 1), rectPoly(0.26, 0.78, 1, 1), rectPoly(0.26, 0.40, 0.84, 0.60), rectPoly(0.26, 0, 1, 0.22)],
+  R: [rectPoly(0, 0, 0.26, 1), rectPoly(0.26, 0.78, 1, 1), rectPoly(0.26, 0.44, 1, 0.64), rectPoly(0.74, 0.44, 1, 1), [[0.48, 0.48], [0.74, 0.48], [1, 0], [0.74, 0]]],
+  B: [rectPoly(0, 0, 0.26, 1), rectPoly(0.26, 0.78, 0.94, 1), rectPoly(0.26, 0.41, 0.96, 0.59), rectPoly(0.26, 0, 1, 0.22), rectPoly(0.74, 0.50, 0.96, 1), rectPoly(0.74, 0, 1, 0.50)],
+  I: [rectPoly(0.12, 0.78, 0.88, 1), rectPoly(0.12, 0, 0.88, 0.22), rectPoly(0.37, 0.20, 0.63, 0.80)],
+  L: [rectPoly(0, 0, 0.26, 1), rectPoly(0.26, 0, 1, 0.22)],
+  T: [rectPoly(0, 0.78, 1, 1), rectPoly(0.37, 0, 0.63, 0.80)],
+};
+
+const DIGIT_STROKES: Readonly<Record<string, readonly (readonly [number, number, number, number])[]>> = {
+  "0": [[0, 0, 0.26, 1], [0.74, 0, 1, 1], [0.26, 0, 0.74, 0.22], [0.26, 0.78, 0.74, 1]],
+  "1": [[0.38, 0, 0.66, 1], [0.18, 0.76, 0.38, 1], [0.18, 0, 0.86, 0.18]],
+  "2": [[0, 0.78, 1, 1], [0.72, 0.44, 1, 0.78], [0, 0.40, 1, 0.60], [0, 0.22, 0.28, 0.40], [0, 0, 1, 0.22]],
+  "3": [[0, 0.78, 1, 1], [0.18, 0.40, 0.74, 0.60], [0, 0, 1, 0.22], [0.74, 0, 1, 1]],
+  "4": [[0, 0.40, 0.28, 1], [0, 0.38, 1, 0.60], [0.72, 0, 1, 1]],
+  "5": [[0, 0.78, 1, 1], [0, 0.44, 0.28, 0.78], [0, 0.40, 1, 0.60], [0.72, 0.22, 1, 0.40], [0, 0, 1, 0.22]],
+};
+
+function addYardNumbers(
+  detail: MeshData,
+  rectOn: (m: MeshData, u0: number, u1: number, w0: number, w1: number, y: number, color: readonly number[]) => void,
+  pt: (u: number, w: number, y: number) => V,
+  y: number,
+): void {
+  const up: V = [0, 1, 0];
+  const triOn = (a: V, b: V, c: V) => {
+    const ids = [a, b, c].map((p) => vert(detail, p, up, [0, 0], F.line));
+    tri(detail, ids[0]!, ids[1]!, ids[2]!, up);
+  };
+  const midU = (F.goalStart + F.goalEnd) / 2;
+  for (let i = 1; i <= 9; i++) {
+    const uLine = F.goalStart + i * F.yard5 * 2;
+    const tens = String(i <= 5 ? i : 10 - i);
+    const goalDir = i === 5 ? 0 : uLine > midU ? 1 : -1;
+    // West sideline reads facing East (+w, left = +u); East sideline reads facing West (-w, left = -u).
+    for (const [wCenter, sU, sW] of [[F.wWest + F.numInset, -1, 1], [F.wEast - F.numInset, 1, -1]] as const) {
+      for (const [digit, xStart] of [[tens, -F.numHalfGap - F.numDigitW], ["0", F.numHalfGap]] as const) {
+        for (const [x0, y0, x1, y1] of DIGIT_STROKES[digit] ?? []) {
+          const ua = uLine + sU * (xStart + x0 * F.numDigitW);
+          const ub = uLine + sU * (xStart + x1 * F.numDigitW);
+          const wa = wCenter + sW * ((y0 - 0.5) * F.numHeight);
+          const wb = wCenter + sW * ((y1 - 0.5) * F.numHeight);
+          rectOn(detail, Math.min(ua, ub), Math.max(ua, ub), Math.min(wa, wb), Math.max(wa, wb), y, F.line);
+        }
+      }
+      if (goalDir !== 0) {
+        const uBase = uLine + goalDir * (F.numHalfGap + F.numDigitW + F.arrowOffset);
+        const uTip = uBase + goalDir * F.arrowLen;
+        triOn(pt(uTip, wCenter, y), pt(uBase, wCenter - F.arrowHalfW, y), pt(uBase, wCenter + F.arrowHalfW, y));
+      }
+    }
+  }
+}
+
+function addFieldDetails(roofs: MeshData, grid: number, baseY: number): void {
+  const detail = roofs.detail ?? (roofs.detail = { positions: [], normals: [], uvs: [], colors: [], indices: [] });
+  const pt = (u: number, w: number, y: number): V => {
+    const [x, z] = gridPoint(grid, u, w);
+    return [x, y, z];
+  };
+  const yField = baseY + F.y0 + F.h;
+  const yMark = yField + F.stripeLift;
+  const up: V = [0, 1, 0];
+  const rectOn = (m: MeshData, u0: number, u1: number, w0: number, w1: number, y: number, color: readonly number[]) => {
+    quad(m, pt(u0, w0, y), pt(u1, w0, y), pt(u1, w1, y), pt(u0, w1, y), up, color);
+  };
+
+  // Collidable abutting field deck bands (endzones in turf green behind bold VANDERBILT gold letters, and 5-yard mowing stripes).
+  rectOn(roofs, F.uStart, F.goalStart, F.wWest, F.wEast, yField, F.turf);
+  rectOn(roofs, F.goalEnd, F.uEnd, F.wWest, F.wEast, yField, F.turf);
+  for (let i = 0; i < 20; i++) {
+    const u0 = F.goalStart + i * F.yard5;
+    rectOn(roofs, u0, Math.min(F.goalEnd, u0 + F.yard5), F.wWest, F.wEast, yField, i % 2 === 0 ? F.turfAlt : F.turf);
+  }
+  // Vertical turf perimeter curb down to the dark field apron.
+  const yBot = yField - 0.14;
+  for (const [a, b, c, d] of [
+    [pt(F.uStart, F.wWest, yBot), pt(F.uEnd, F.wWest, yBot), pt(F.uEnd, F.wWest, yField), pt(F.uStart, F.wWest, yField)],
+    [pt(F.uStart, F.wEast, yBot), pt(F.uEnd, F.wEast, yBot), pt(F.uEnd, F.wEast, yField), pt(F.uStart, F.wEast, yField)],
+    [pt(F.uStart, F.wWest, yBot), pt(F.uStart, F.wEast, yBot), pt(F.uStart, F.wEast, yField), pt(F.uStart, F.wWest, yField)],
+    [pt(F.uEnd, F.wWest, yBot), pt(F.uEnd, F.wEast, yBot), pt(F.uEnd, F.wEast, yField), pt(F.uEnd, F.wWest, yField)],
+  ] as const) {
+    const out = cross(sub(b, a), sub(d, a));
+    quad(roofs, a, b, c, d, out, F.turf);
+  }
+
+  // White sidelines, endlines, 10-yard stripes, and hash marks cleanly above the field plane.
+  const b = F.borderW, l = F.lineW;
+  rectOn(detail, F.uStart, F.uEnd, F.wWest, F.wWest + b, yMark, F.line);
+  rectOn(detail, F.uStart, F.uEnd, F.wEast - b, F.wEast, yMark, F.line);
+  rectOn(detail, F.uStart, F.uStart + b, F.wWest, F.wEast, yMark, F.line);
+  rectOn(detail, F.uEnd - b, F.uEnd, F.wWest, F.wEast, yMark, F.line);
+  for (let i = 0; i <= 10; i++) {
+    const u = F.goalStart + i * F.yard5 * 2;
+    const hw = (i === 5 ? l * 1.4 : l) / 2;
+    rectOn(detail, u - hw, u + hw, F.wWest + b, F.wEast - b, yMark + 0.004, F.line);
+  }
+  const midW = (F.wWest + F.wEast) / 2;
+  for (let i = 1; i < 20; i++) {
+    const u = F.goalStart + i * F.yard5;
+    for (const sign of [-1, 1]) {
+      const w = midW + sign * F.hashOffset;
+      rectOn(detail, u - F.hashW / 2, u + F.hashW / 2, w - F.hashLen / 2, w + F.hashLen / 2, yMark + 0.004, F.line);
+    }
+  }
+  addYardNumbers(detail, rectOn, pt, yMark + 0.004);
+
+  // Midfield Block "V" crest (wide top facing East/+w, apex pointing West/-w) outlined in black.
+  const midU = (F.goalStart + F.goalEnd) / 2;
+  const hu = F.centerLogoHalfU, hw = F.centerLogoHalfW;
+  const blockVPolys: readonly Poly2[] = [
+    [[-1.25, -hw], [1.25, -hw], [0, -hw * 0.36]],
+    [[-1.25, -hw], [0, -hw * 0.36], [-hu * 0.44, hw], [-hu * 0.86, hw]],
+    [[1.25, -hw], [hu * 0.86, hw], [hu * 0.44, hw], [0, -hw * 0.36]],
+    rectPoly(-hu, hw * 0.76, -hu * 0.34, hw),
+    rectPoly(hu * 0.34, hw * 0.76, hu, hw),
+  ];
+  addConvexPolys(detail, blockVPolys, (x, y, elev) => pt(midU - x, midW + y, elev), yMark + 0.035, F.endzone, F.centerLogoOutline, yMark + 0.020, F.markBorder);
+
+  // Bold gold "VANDERBILT" lettering with black borders in both endzones, facing inward toward midfield.
+  const word = "VANDERBILT";
+  const wordSpan = word.length * F.wordCharW + (word.length - 1) * F.wordCharGap;
+  const uNorth = (F.goalEnd + F.uEnd) / 2, uSouth = (F.uStart + F.goalStart) / 2;
+  for (const [uCenter, s] of [[uNorth, 1], [uSouth, -1]] as const) {
+    for (let i = 0; i < word.length; i++) {
+      const ch = word[i]!;
+      const x0 = -wordSpan / 2 + i * (F.wordCharW + F.wordCharGap);
+      const polys = (LETTER_POLYS[ch] ?? []).map((poly) =>
+        poly.map(([lx, ly]): readonly [number, number] => [x0 + lx * F.wordCharW, (ly - 0.5) * F.wordCharH]),
+      );
+      addConvexPolys(detail, polys, (x, y, elev) => pt(uCenter + s * y, midW + s * x, elev), yMark + 0.035, F.endzone, F.wordOutline, yMark + 0.020, F.markBorder);
+    }
+  }
+
+  // Yellow football goalposts behind both endlines.
+  const postYaw = grid * RAD;
+  for (const [uLine, dir] of [[F.uStart, -1], [F.uEnd, 1]] as const) {
+    const [bx, bz] = gridPoint(grid, uLine + dir * F.postBaseOut, midW);
+    const yBase = baseY + F.postY0;
+    addCylinder(roofs, bx, yBase, bz, F.postR, F.crossbarH, 8, F.goalPost);
+    const [gx, gz] = gridPoint(grid, uLine + dir * (F.postBaseOut * 0.5), midW);
+    addBox(roofs, gx, yBase + F.crossbarH * 0.65, gz, F.postR * 2, F.postR * 2, F.postBaseOut, postYaw, F.goalPost);
+    const [cx, cz] = gridPoint(grid, uLine, midW);
+    addBox(roofs, cx, yBase + F.crossbarH, cz, F.crossbarW, F.postR * 2, F.postR * 2, postYaw, F.goalPost);
+    for (const side of [-1, 1]) {
+      const [ux, uz] = gridPoint(grid, uLine, midW + side * (F.crossbarW / 2));
+      addCylinder(roofs, ux, yBase + F.crossbarH, uz, F.postR * 0.85, F.uprightH, 8, F.goalPost);
+    }
+  }
+}
+
+function addGrandstand(roofs: MeshData, grid: number, baseY: number, groundAt: (x: number, z: number) => number, side: "east" | "west"): void {
+  const detail = roofs.detail ?? (roofs.detail = { positions: [], normals: [], uvs: [], colors: [], indices: [] });
+  const isEast = side === "east";
+  const sign = isEast ? 1 : -1;
+  const yaw = grid * RAD;
+  const uInner0 = -600, uInner1 = isEast ? -490 : -488;
+  const uOuter0 = isEast ? -610 : -606, uOuter1 = -482;
+  const wInner = isEast ? -434.5 : -501.0;
+  const topH = isEast ? B.eastTop : B.westTop;
+  const wOuter = (s: number) => isEast
+    ? -396.5 + 12.1 * Math.cos(s * Math.PI / 2)
+    : -537.0 - 11.6 * Math.cos(s * Math.PI / 2);
+  const tierY = (f: number) => B.innerWallH + (topH - B.innerWallH) * (0.85 * f + 0.15 * f * f);
+  const soffitY = (f: number) => B.concourseTop + (topH - 0.55 - B.concourseTop) * ((f - B.concourseFrac) / (1 - B.concourseFrac));
+  const seatAt = (s: number, f: number, y: number): V => {
+    const t = (s + 1) / 2;
+    const uI = uInner0 + (uInner1 - uInner0) * t;
+    const uO = uOuter0 + (uOuter1 - uOuter0) * t;
+    const u = uI + (uO - uI) * f;
+    const w = wInner + (wOuter(s) - wInner) * f;
+    const [x, z] = gridPoint(grid, u, w);
+    return [x, baseY + y, z];
+  };
+  const [fnx, fnz] = gridPoint(grid, 0, -sign);
+  const fieldNormal: V = [fnx, 0, fnz];
+  const up: V = [0, 1, 0];
+  const inSkip = (u: number) =>
+    (u >= B.gateGap[0] && u <= B.gateGap[1]) || B.towerZones.some(([uA, uB]) => u >= uA && u <= uB);
+  const inTower = (u: number) => B.towerZones.some(([uA, uB]) => u >= uA && u <= uB);
+
+  for (let i = 0; i < B.segments; i++) {
+    const s0 = -1 + (2 * i) / B.segments;
+    const s1 = -1 + (2 * (i + 1)) / B.segments;
+    // cross(+u, +y) points -w (west). Field-facing normal is -w for East and +w for West.
+    const iw0 = seatAt(s0, 0, -0.5), iw1 = seatAt(s1, 0, -0.5);
+    const it0 = seatAt(s0, 0, B.innerWallH), it1 = seatAt(s1, 0, B.innerWallH);
+    const nWest = cross(sub(iw1, iw0), up);
+    const fieldSide: V = isEast ? nWest : [-nWest[0], 0, -nWest[2]];
+    const outSide: V = [-fieldSide[0], 0, -fieldSide[2]];
+    quad(roofs, iw0, iw1, it1, it0, fieldSide, B.concrete);
+
+    for (let k = 0; k < B.tiers; k++) {
+      const f0 = k / B.tiers, f1 = (k + 1) / B.tiers;
+      const y0 = k === 0 ? B.innerWallH : tierY(f0);
+      const y1 = tierY(f1);
+      const r0 = seatAt(s0, f0, y0), r1 = seatAt(s1, f0, y0);
+      const r2 = seatAt(s1, f0, y1), r3 = seatAt(s0, f0, y1);
+      quad(roofs, r0, r1, r2, r3, fieldSide, B.soffit);
+      const t2 = seatAt(s1, f1, y1), t3 = seatAt(s0, f1, y1);
+      quad(roofs, r3, r2, t2, t3, up, B.concrete);
+      const fa = f0 + 0.22 * (f1 - f0), fb = f0 + 0.72 * (f1 - f0);
+      quad(detail, seatAt(s0, fa, y1 + 0.025), seatAt(s1, fa, y1 + 0.025), seatAt(s1, fb, y1 + 0.025), seatAt(s0, fb, y1 + 0.025), up, isEast ? B.eastSeatStripe : B.treadStripe);
+    }
+
+    const ob0 = seatAt(s0, 1, topH - 0.55), ob1 = seatAt(s1, 1, topH - 0.55);
+    const ot0 = seatAt(s0, 1, topH + B.topParapetH), ot1 = seatAt(s1, 1, topH + B.topParapetH);
+    quad(roofs, ob0, ob1, ot1, ot0, outSide, B.concrete);
+    const fPar = 1 - B.topParapetThick / 45;
+    const itop0 = seatAt(s0, fPar, topH + B.topParapetH), itop1 = seatAt(s1, fPar, topH + B.topParapetH);
+    const ibase0 = seatAt(s0, fPar, topH), ibase1 = seatAt(s1, fPar, topH);
+    quad(roofs, ot0, ot1, itop1, itop0, up, B.treadStripe);
+    quad(roofs, ibase0, ibase1, itop1, itop0, fieldSide, B.concrete);
+
+    const sf0 = seatAt(s0, B.concourseFrac, B.concourseTop), sf1 = seatAt(s1, B.concourseFrac, B.concourseTop);
+    const soffN = cross(sub(ob1, ob0), sub(sf0, ob0));
+    quad(roofs, ob0, ob1, sf1, sf0, soffN[1] > 0 ? [-soffN[0], -soffN[1], -soffN[2]] : soffN, B.soffit);
+
+    const cw0 = seatAt(s0, B.concourseFrac, -4.5), cw1 = seatAt(s1, B.concourseFrac, -4.5);
+    quad(roofs, cw0, cw1, sf1, sf0, outSide, isEast ? B.concrete : B.stair);
+
+    // West side exposed steel X-bracing & horizontal chords placed directly between vertex columns.
+    const u0 = uOuter0 + (uOuter1 - uOuter0) * ((s0 + 1) / 2);
+    const u1 = uOuter0 + (uOuter1 - uOuter0) * ((s1 + 1) / 2);
+    if (!isEast && !inSkip(u0) && !inSkip(u1)) {
+      const a0 = seatAt(s0, 0.96, 0), a1 = seatAt(s1, 0.96, 0);
+      const y0 = groundAt(a0[0], a0[2]) + 1.0, y1 = groundAt(a1[0], a1[2]) + 1.0;
+      const h0 = baseY + soffitY(0.96) - 0.55, h1 = baseY + soffitY(0.96) - 0.55;
+      const m0 = (y0 + h0) / 2, m1 = (y1 + h1) / 2;
+      strut(roofs, [a0[0], m0, a0[2]], [a1[0], m1, a1[2]], B.braceRadius * 0.9, B.steel);
+      strut(roofs, [a0[0], h0, a0[2]], [a1[0], h1, a1[2]], B.braceRadius * 0.9, B.steel);
+      strut(roofs, [a0[0], y0, a0[2]], [a1[0], m1, a1[2]], B.braceRadius, B.steel);
+      strut(roofs, [a1[0], y1, a1[2]], [a0[0], m0, a0[2]], B.braceRadius, B.steel);
+      strut(roofs, [a0[0], m0, a0[2]], [a1[0], h1, a1[2]], B.braceRadius, B.steel);
+      strut(roofs, [a1[0], m1, a1[2]], [a0[0], h0, a0[2]], B.braceRadius, B.steel);
+    }
+  }
+
+  // Outer perimeter structural columns and raker struts placed at segment vertices so bracing meets joints.
+  for (let i = 0; i <= B.segments; i++) {
+    const s = -1 + (2 * i) / B.segments;
+    const uCol = uOuter0 + (uOuter1 - uOuter0) * ((s + 1) / 2);
+    if (!isEast && (inTower(uCol) || (uCol > -557.5 && uCol < -552.5))) continue;
+    const pBot = seatAt(s, 0.96, 0);
+    const gCol = groundAt(pBot[0], pBot[2]);
+    const yFoot = Math.min(gCol - 0.8, baseY - 0.6);
+    const pTop = seatAt(s, 0.96, soffitY(0.96) - 0.15);
+    const colTone = isEast ? B.concrete : B.steel;
+    strut(roofs, [pBot[0], yFoot, pBot[2]], pTop, B.strutRadius, colTone);
+    const rBot = seatAt(s, B.concourseFrac, 0);
+    strut(roofs, [rBot[0], Math.min(groundAt(rBot[0], rBot[2]) - 0.5, baseY), rBot[2]], pTop, B.strutRadius * 0.85, colTone);
+  }
+
+  // Close the north and south ends of the curved bowl so no hollow underside shows.
+  for (const sEnd of [-1, 1]) {
+    const [nx, nz] = gridPoint(grid, sEnd, 0);
+    const endNormal: V = [nx, 0, nz];
+    for (let k = 0; k < B.tiers; k++) {
+      const f0 = k / B.tiers, f1 = (k + 1) / B.tiers;
+      const yTop = tierY(f1);
+      const yLow = f0 < B.concourseFrac ? -1.5 : soffitY(f0);
+      const yLow1 = f1 < B.concourseFrac ? -1.5 : soffitY(f1);
+      quad(roofs, seatAt(sEnd, f0, yLow), seatAt(sEnd, f1, yLow1), seatAt(sEnd, f1, yTop), seatAt(sEnd, f0, yTop), endNormal, B.soffit);
+    }
+  }
+
+  // Radial stair aisles and mid-bowl vomitory portals.
+  for (let i = 0; i < B.aisleCount; i++) {
+    const sCenter = -0.68 + (1.36 * i) / (B.aisleCount - 1);
+    const ds = B.aisleWidth / 120;
+    for (let k = 0; k < B.tiers; k++) {
+      const f0 = k / B.tiers, f1 = (k + 1) / B.tiers;
+      const y1 = tierY(f1) + 0.045;
+      quad(detail, seatAt(sCenter - ds, f0, y1), seatAt(sCenter + ds, f0, y1), seatAt(sCenter + ds, f1, y1), seatAt(sCenter - ds, f1, y1), up, B.stair);
+    }
+    const dsP = B.portalWidth / 120;
+    const fP = B.portalTier, yP0 = tierY(fP) - 0.05, yP1 = yP0 + B.portalHeight;
+    const pA = seatAt(sCenter - dsP, fP + 0.01, yP0), pB = seatAt(sCenter + dsP, fP + 0.01, yP0);
+    const pC = seatAt(sCenter + dsP, fP + 0.01, yP1), pD = seatAt(sCenter - dsP, fP + 0.01, yP1);
+    face(detail, [pA, pB, pC, pD], fieldNormal, B.portalDark);
+    const pTopB = seatAt(sCenter + dsP, fP + 0.06, yP1), pTopA = seatAt(sCenter - dsP, fP + 0.06, yP1);
+    face(roofs, [pD, pC, pTopB, pTopA], up, B.concrete);
+  }
+
+  // West Natchez Trace perimeter brick piers, low brick kneewall, and black wrought-iron fence (clipped cleanly to towers & Gate G).
+  if (!isEast) {
+    const uToS = (u: number) => Math.max(-1, Math.min(1, (2 * (u - uOuter0)) / (uOuter1 - uOuter0) - 1));
+    const fenceSpans: readonly [number, number][] = [
+      [-604.0, B.towerZones[0]![0]],
+      [B.towerZones[0]![1], B.gateGap[0]],
+      [B.gateGap[1], B.towerZones[1]![0]],
+      [B.towerZones[1]![1], -485.0],
+    ];
+    for (const [uA, uB] of fenceSpans) {
+      const segCount = Math.max(1, Math.round((uB - uA) / B.pierSpacing));
+      for (let i = 0; i < segCount; i++) {
+        const s0 = uToS(uA + ((uB - uA) * i) / segCount);
+        const s1 = uToS(uA + ((uB - uA) * (i + 1)) / segCount);
+        const p0 = seatAt(s0, 1.005, 0), p1 = seatAt(s1, 1.005, 0);
+        const dx = p1[0] - p0[0], dz = p1[2] - p0[2], segLen = Math.hypot(dx, dz);
+        const mx = (p0[0] + p1[0]) / 2, mz = (p0[2] + p1[2]) / 2;
+        const segYaw = Math.atan2(dx, dz);
+        const g = groundAt(mx, mz);
+        addBox(roofs, mx, g - 1.1, mz, 0.45, B.wallH + 1.1, segLen, segYaw, B.brick);
+        addBox(roofs, mx, g + B.wallH, mz, 0.55, 0.14, segLen, segYaw, B.cap);
+        addBox(roofs, mx, g + B.wallH + B.fenceH - 0.08, mz, 0.08, 0.08, segLen, segYaw, B.iron);
+        const pickets = Math.max(2, Math.floor(segLen / B.picketSpacing));
+        for (let j = 1; j < pickets; j++) {
+          const f = j / pickets;
+          addBox(detail, p0[0] + dx * f, g + B.wallH + 0.14, p0[2] + dz * f, 0.04, B.fenceH - 0.22, 0.04, segYaw, B.iron);
+        }
+        for (const p of i === 0 ? [p0, p1] : [p1]) {
+          const gp = groundAt(p[0], p[2]);
+          addBox(roofs, p[0], gp - 1.1, p[2], B.pierSize, B.pierH + 1.1, B.pierSize, segYaw, B.brick);
+          addBox(roofs, p[0], gp + B.pierH, p[2], B.pierSize + 0.14, 0.16, B.pierSize + 0.14, segYaw, B.cap);
+        }
+      }
+    }
+  }
+
+  // Stadium light towers along the outer rim with horizontal LED floodlight banks.
+  const poles = isEast ? B.eastPoles : B.westPoles;
+  const poleTop = isEast ? B.eastPoleTop : B.westPoleTop;
+  for (const uPole of poles) {
+    const s = Math.max(-1, Math.min(1, (2 * (uPole - uOuter0)) / (uOuter1 - uOuter0) - 1));
+    const wPole = wOuter(s) - sign * (isEast ? 1.5 : -2.2);
+    const [px, pz] = gridPoint(grid, uPole, wPole);
+    const yStart = baseY + topH - 1.0;
+    addCylinder(roofs, px, yStart, pz, B.poleRadius, poleTop - (topH - 1.0), 8, B.steel);
+    const [lx, lz] = gridPoint(grid, uPole, wPole - sign * 0.45);
+    addBox(roofs, lx, baseY + poleTop - B.poleBankH / 2, lz, B.poleBankD, B.poleBankH, B.poleBankW, yaw, B.lampHead);
+  }
+}
+
+/** Build the 2025 South End Zone curved concrete and dark-bleacher horseshoe seating bowl (sweeping into SE corner). */
+function addSouthBowl(roofs: MeshData, grid: number, baseY: number): void {
+  const detail = roofs.detail ?? (roofs.detail = { positions: [], normals: [], uvs: [], colors: [], indices: [] });
+  const segs = 12;
+  const up: V = [0, 1, 0];
+  const southDark = [0.33, 0.34, 0.37, 1] as const;
+  const [ux, uz] = gridPoint(grid, 1, 0);
+  const seatAt = (t: number, f: number, y: number): V => {
+    const curve = Math.pow(Math.max(0, t - 0.62) / 0.38, 1.45);
+    const w = (-496.0 + 60.5 * t) + ((-502.0 + 78.0 * t) - (-496.0 + 60.5 * t)) * f;
+    const uI = -608.0 + 7.5 * curve;
+    const uO = -626.8 + 13.5 * curve;
+    const u = uI + (uO - uI) * f;
+    const [x, z] = gridPoint(grid, u, w);
+    return [x, baseY + y, z];
+  };
+  const tierY = (f: number) => 2.2 + (B.southTop - 2.2) * (0.88 * f + 0.12 * f * f);
+
+  for (let i = 0; i < segs; i++) {
+    const t0 = i / segs, t1 = (i + 1) / segs;
+    const iw0 = seatAt(t0, 0, -0.4), iw1 = seatAt(t1, 0, -0.4);
+    const it0 = seatAt(t0, 0, 2.2), it1 = seatAt(t1, 0, 2.2);
+    const inward = cross(sub(it0, iw0), sub(iw1, iw0));
+    const nIn: V = inward[0] * ux + inward[2] * uz > 0
+      ? inward
+      : [-inward[0], -inward[1], -inward[2]];
+    quad(roofs, iw0, iw1, it1, it0, nIn, southDark);
+
+    for (let k = 0; k < B.southTiers; k++) {
+      const f0 = k / B.southTiers, f1 = (k + 1) / B.southTiers;
+      const y0 = k === 0 ? 2.2 : tierY(f0), y1 = tierY(f1);
+      const r0 = seatAt(t0, f0, y0), r1 = seatAt(t1, f0, y0);
+      const r2 = seatAt(t1, f0, y1), r3 = seatAt(t0, f0, y1);
+      quad(roofs, r0, r1, r2, r3, nIn, southDark);
+      const p2 = seatAt(t1, f1, y1), p3 = seatAt(t0, f1, y1);
+      quad(roofs, r3, r2, p2, p3, up, B.concrete);
+      const fa = f0 + 0.2 * (f1 - f0), fb = f0 + 0.72 * (f1 - f0);
+      quad(detail, seatAt(t0, fa, y1 + 0.025), seatAt(t1, fa, y1 + 0.025), seatAt(t1, fb, y1 + 0.025), seatAt(t0, fb, y1 + 0.025), up, B.treadStripe);
+    }
+    // Close back top edge against South End Zone club wall.
+    const bw0 = seatAt(t0, 1, 0), bw1 = seatAt(t1, 1, 0);
+    const bt0 = seatAt(t0, 1, B.southTop), bt1 = seatAt(t1, 1, B.southTop);
+    quad(roofs, bw0, bw1, bt1, bt0, [-nIn[0], 0, -nIn[2]], southDark);
+  }
+
+  for (const tAisle of [0.22, 0.45, 0.68, 0.88]) {
+    const dt = 0.014;
+    for (let k = 0; k < B.southTiers; k++) {
+      const f0 = k / B.southTiers, f1 = (k + 1) / B.southTiers;
+      const y1 = tierY(f1) + 0.045;
+      quad(detail, seatAt(tAisle - dt, f0, y1), seatAt(tAisle + dt, f0, y1), seatAt(tAisle + dt, f1, y1), seatAt(tAisle - dt, f1, y1), up, B.stair);
+    }
+  }
+  for (const tEnd of [0, 1]) {
+    const [wx, wz] = gridPoint(grid, 0, tEnd === 0 ? -1 : 1);
+    for (let k = 0; k < B.southTiers; k++) {
+      const f0 = k / B.southTiers, f1 = (k + 1) / B.southTiers;
+      quad(roofs, seatAt(tEnd, f0, -0.4), seatAt(tEnd, f1, -0.4), seatAt(tEnd, f1, tierY(f1)), seatAt(tEnd, f0, tierY(f1)), [wx, 0, wz], B.soffit);
+    }
+  }
+}
+
+/** Build FirstBank Stadium's curved grandstands, South End Zone seating bowl, Natchez Trace fence, light towers, and Dudley Field markings. */
+export function addStadiumBowl(roofs: MeshData, grid: number, baseY: number, groundAt: (x: number, z: number) => number): void {
+  addFieldDetails(roofs, grid, baseY);
+  addGrandstand(roofs, grid, baseY, groundAt, "east");
+  addGrandstand(roofs, grid, baseY, groundAt, "west");
+  addSouthBowl(roofs, grid, baseY);
+}

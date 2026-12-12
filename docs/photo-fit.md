@@ -127,6 +127,14 @@ One validation round per block, at the user's request. All blocks are below the 
 
 Divinity School (shared/fitDivinity.ts) passed the fit loop at 90/100 in round 3, from Google Earth 3D frames and lidar. It still lacks eye-level photos of the west wing face along the white brick walk, the north entrance and the chapel south door.
 
+## FirstBank Stadium complex (way/187083441, way/544597255, way/840679510)
+
+Three validation rounds on `grid 9.2` (`shared/fitStadium.ts` and `src/world/stadiumBowl.ts`) and `grid 50.7` (`shared/campusFitsAthletics.ts`), rubric-only score **88.0 / 100** (70.1 -> 83.9 -> 88.0), stopped after Round 3 with `needsPhoto: true` pending an optional pass to clear 90. See the [FirstBank Stadium fit report](fit-reports/firstbank-stadium.md).
+
+- Done: curved East/West concrete bowls with steel X-bracing, twin white press-box towers, angled Huber Center (`-30.4 deg`) with wood soffit and un-mirrored north stair/benches/planters, open Gate 1 iron picket fence and bridge, demolished-Parmer `cobble2` NE court with 1-story NE gatehouse pavilion (`way/544597255`), L-shaped brick east annex (`way/840679510`), 2025 South End Zone colonnade with 3 curtain-wall tiers and tapered white fascia canopy, walkable Dudley Field markings in `roofs`/`roofs.detail` (including sideline yard numbers, midfield Block V, and green VANDERBILT endzones added at owner request) with runtime `groundCover` clearing, and bidirectional Gate G <-> West Sideline `KeyE` travel.
+- Still open: ~10 deg South End Zone alignment to Jess Neely Dr, `SW_PAVILION` roof tone (`stadiumWhite` vs slate/tan), South Bowl `t=0.62` corner seam, Huber east `mulch`/`patio` order on Kensington lane plus 4 lane bollards, stepped Jess Neely street curb terrace, Gate 1 bridge top railing angle (`turn: -24.5` vs `50.8 deg`), and unverified eye-level post-2025 South End Zone / East Annex ground doors.
+- Checks: use `fit-stadium` in `tests/e2e/views.ts` for all 13 clean/normal angles; collision walkthrough verified all 6 approaches and Gate G <-> Dudley Field `KeyE` portals (`0.00 m` return offset).
+
 ## Benson Science Hall and Old Central status
 
 Fitted as one connected pair in shared/fitBenson.ts (BENSON, OLD_CENTRAL), with the new mansard roof and dormer part in src/world/buildingMansard.ts. It passed the fit loop at 92/100 in round 4 (rounds scored 67, 80, 89, 92, rubric only), from Google Earth 3D frames and lidar. Heights come from lidar. The spire tip (38.1 m) is a photo estimate above the 32.2 m lidar plateau. Trees hide Old Central's south and west faces, its porch, and the real step and terrace between the two buildings. Leaf-off or ground-level photos would confirm those and the Old Central window grouping. Report: docs/fit-reports/benson.md.

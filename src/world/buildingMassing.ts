@@ -20,6 +20,7 @@ import { addBand, addBox, addClockTower, addCylinder, addDome, addParapet, addPl
 import { addWestEndTower } from "./westEndTower";
 import { addSpiralStair } from "./spiralStair";
 import { addMansardDormer, addMansardRoof } from "./buildingMansard";
+import { addStadiumBowl } from "./stadiumBowl";
 
 const F = CONFIG.facade;
 const K = CONFIG.landmarkParts;
@@ -701,6 +702,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   for (const loggia of mass.loggias ?? []) addLoggia(roofs, mass.grid, loggia, baseY, groundAt, earcut);
   for (const portico of mass.porticos ?? []) addFittedPortico(roofs, mass.grid, portico, baseY);
   if (mass.westEndTower) addWestEndTower(roofs, mass.grid, baseY, earcut);
+  if (mass.stadiumBowl) addStadiumBowl(roofs, mass.grid, baseY, groundAt);
   for (const p of mass.passages ?? []) addCoveredVault(walls, roofs, mass.grid + (p.bearingOffset ?? 0), p, baseY, facade.textureMeters, facade.foundation);
   for (const { u, w, y, top, bays, axis, cover, bearingOffset, trim, stone } of [mass.arcade ?? []].flat()) {
     const grid = mass.grid + (axis === "w" ? 90 : bearingOffset ?? 0);
