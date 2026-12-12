@@ -11,7 +11,7 @@ const C = M.collegiate;
 const S = M.tones;
 const K = M.masonry;
 
-export interface WindowFace { transomFraction?: number; x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; clearGlass?: boolean; round?: boolean; stone?: readonly number[]; glass?: readonly number[] }
+export interface WindowFace { transomFraction?: number; x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; clearGlass?: boolean; round?: boolean; wheel?: true; doubleRing?: true; stone?: readonly number[]; glass?: readonly number[] }
 
 export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const { x, z, y, nx, nz, width, height } = w;
@@ -42,9 +42,25 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
       });
       face(mesh, points, normal, color);
     };
+    const inset = w.doubleRing ? trim * 2 : trim;
+    const glassDepth = depth + k.reveal * (w.doubleRing ? 3 : 1);
     ellipse(0, depth, stone);
-    ellipse(trim, depth + k.reveal, w.glass ?? S.glass);
-    panel(0, y + (height - k.mullion) / 2, width - trim * 2, k.mullion, depth + 2 * k.reveal, stone);
+    if (w.doubleRing) {
+      ellipse(trim * 0.66, depth + k.reveal, S.bensonBrick);
+      ellipse(trim * 1.36, depth + k.reveal * 2, stone);
+    }
+    ellipse(inset, glassDepth, w.glass ?? S.glass);
+    if (w.wheel) {
+      const out = glassDepth + k.reveal;
+      const at = (across: number, up: number): V => [x + nx * out + nz * across, y + height / 2 + up, z + nz * out - nx * across];
+      const spokes = M.archDoor.fanlight.spokes;
+      for (let i = 0; i < spokes / 2; i++) {
+        const angle = 2 * Math.PI * i / spokes;
+        const dx = (width / 2 - inset) * Math.cos(angle), dy = (height / 2 - inset) * Math.sin(angle);
+        const sx = k.mullion / 2 * Math.sin(angle), sy = k.mullion / 2 * Math.cos(angle);
+        face(mesh, [at(-dx + sx, -dy - sy), at(dx + sx, dy - sy), at(dx - sx, dy + sy), at(-dx - sx, -dy + sy)], normal, S.iron);
+      }
+    } else panel(0, y + (height - k.mullion) / 2, width - inset * 2, k.mullion, glassDepth + k.reveal, stone);
     return;
   }
   // The projected body stops at the spring so it keeps the arched silhouette.
@@ -100,7 +116,7 @@ export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number)
   const normalGrid = grid + (w.turn ?? 0);
   const [nx, nz] = w.axis === "w" ? gridPoint(normalGrid, 0, sign) : gridPoint(normalGrid, sign, 0);
   return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, transomFraction: w.transomFraction, lancets: w.lancets, round: w.round, clearGlass: w.clearGlass,
-    stone: w.trimTone ? S[w.trimTone] : undefined, glass: w.glassTone ? S[w.glassTone] : undefined };
+    wheel: w.wheel, doubleRing: w.doubleRing, stone: w.trimTone ? S[w.trimTone] : undefined, glass: w.glassTone ? S[w.glassTone] : undefined };
 }
 export function towerWindows(ring: Pt[], base: number): WindowFace[] {
   const windows: WindowFace[] = [];

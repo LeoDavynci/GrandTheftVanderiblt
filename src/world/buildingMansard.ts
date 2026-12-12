@@ -1,8 +1,8 @@
 // Opt-in Second Empire mansard roofs and mansard dormers (Benson Science Hall). Pure mesh writes, no Babylon.
 import { CONFIG } from "../core/config";
-import type { MansardDormer } from "../../shared/buildingSpecs";
+import type { MansardDormer, TurretRoof } from "../../shared/buildingSpecs";
 import { featureWindowFace } from "./buildingCollegiate";
-import type { GablePlan, MeshData, V } from "./buildingGeometry";
+import type { GablePlan, MeshData, Pt, V } from "./buildingGeometry";
 import { face } from "./buildingMasonry";
 
 const M = CONFIG.massing;
@@ -22,6 +22,25 @@ function normalOf(pts: readonly V[], cx: number, cz: number): V {
 }
 
 export interface MansardStyle { rise: number; run: number; slope: readonly number[]; deck: readonly number[]; ends: boolean; end: readonly number[]; trim: readonly number[] }
+
+/** Piecewise sloped turret cap with the same polygon as the supporting walls. */
+export function addTurretRoof(m: MeshData, ring: readonly Pt[], eaveY: number, tiers: TurretRoof): void {
+  const cx = ring.reduce((sum, [x]) => sum + x, 0) / ring.length;
+  const cz = ring.reduce((sum, [, z]) => sum + z, 0) / ring.length;
+  const section = (y: number, scale: number): V[] => ring.map(([x, z]) =>
+    [cx + (x - cx) * scale, eaveY + y, cz + (z - cz) * scale]);
+  let lower = section(0, 1);
+  for (const [y, scale, tone] of tiers) {
+    const upper = section(y, scale);
+    for (let i = 0; i < ring.length; i++) {
+      const next = (i + 1) % ring.length;
+      const points = [lower[i]!, lower[next]!, upper[next]!];
+      if (scale > 0) points.push(upper[i]!);
+      face(m, points, normalOf(points, cx, cz), M.tones[tone]);
+    }
+    lower = upper;
+  }
+}
 
 /**
  * Mansard over a volume plan: a pale cornice at the eave, steep slate slopes rising `rise` over a plan run of `run`, and a flat
