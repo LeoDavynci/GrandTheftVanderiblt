@@ -15,6 +15,7 @@ import { type RideSpec, rideSpeed, rideTurn, stepSlip, canJump, climbPos, grabba
 import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
+import { dollyScale, SpeedFov, widenedFov } from "./speedFov";
 
 const F = CONFIG.flight;
 const Q = CONFIG.squirrel;
@@ -107,6 +108,10 @@ export class Walker implements System {
   private rope: LinesMesh;
   sensitivityScale = 1; // from the settings menu
   fovDeg: number = C.fovThirdDeg; // third person vertical field of view from the settings menu, first person keeps its offset
+  speedFovOn = true; // settings menu: widen the view with speed
+  private speedFov = new SpeedFov(C.speedFov);
+  private chaseFov = new SpeedFov(C.speedFov); // for the drone and helicopter chase cameras
+  private speedExtra = 0; // eased extra degrees this frame
   enabled = true; // false while another system (the drone) owns input and camera
   indoors = false;
   dolly = 1; // third person distance multiplier for door transitions
@@ -221,7 +226,7 @@ export class Walker implements System {
     const flightTap = CONFIG.features.flight && this.airT * 1000 < F.doubleTapMs && this.jumpsLeft === FM.doubleJump.count;
     const airJump = !this.flying && !this.grounded && !this.indoors && this.toy("doubleJump") && !flightTap;
     const toggleFlight = this.input.doubleSpace(F.doubleTapMs) && !airJump && !this.noFly && CONFIG.features.flight;
-    if (!this.enabled) { this.webBuffer = 0; this.stopSwing(); return; }
+    if (!this.enabled) { this.webBuffer = 0; this.stopSwing(); this.speedFov.reset(true); this.speedExtra = 0; return; }
     if (toggleFlight && !this.indoors && !this.ride && !this.squirrel) {
       this.input.pressed("Space");
       this.flying = !this.flying;
@@ -253,6 +258,8 @@ export class Walker implements System {
     else if (this.ride) this.seatFollow ? this.updateSeat() : this.updateRide(dt);
     else this.updateWalk(dt);
     this.updateAvatar(dt);
+    const p = this.body.position, gain = this.speedFovOn ? (1 - this.spy) * (1 - (1 - C.speedFov.firstPersonGain) * this.blend) : 0;
+    this.speedExtra = this.speedFov.step(p.x, p.y, p.z, dt, gain, this.squirrel ? C.speedFov.squirrelMul : 1);
     this.placeCamera();
     this.updateScan();
   }
@@ -763,6 +770,7 @@ export class Walker implements System {
   rescue(x: number, feetY: number, z: number): void {
     this.body.position.set(x, feetY + S.height / 2, z);
     this.vx = this.vy = this.vz = this.rideV = 0;
+    this.speedFov.reset(); // a jump in place is not motion
     if (this.mode !== "walk") this.mode = "walk";
   }
 
@@ -814,6 +822,7 @@ export class Walker implements System {
     this.rideV = this.vx = this.vz = 0;
     this.body.position.x += Math.cos(yaw) * CONFIG.rides.dismountSide;
     this.body.position.z -= Math.sin(yaw) * CONFIG.rides.dismountSide;
+    this.speedFov.reset(); // the side step is not motion
   }
 
   private updateSeat(): void {
@@ -1068,6 +1077,20 @@ export class Walker implements System {
     }
   }
 
+  /**
+   * For systems that borrow this camera to chase something else (drone, helicopter): ease the speed view for the chased thing at (x, y, z),
+   * set the camera's field of view, and return the distance multiplier the chase camera should use (the dolly half of the zoom).
+   */
+  chaseView(x: number, y: number, z: number, dt: number): number {
+    const base = this.fovDeg, extra = this.chaseFov.step(x, y, z, dt, this.speedFovOn ? 1 : 0);
+    const fov = widenedFov(base, extra, C.speedFov);
+    this.camera.fov = fov * DEG;
+    return dollyScale(base, fov, C.speedFov.dolly);
+  }
+
+  /** Forget the chased thing's last spot (call when a chase camera starts or ends). */
+  resetChaseView(): void { this.chaseFov.reset(true); }
+
   /** Pin the camera to a fixed view (screenshot harness). Pass null to hand control back to the player. */
   setFixedView(view: { pos: [number, number, number]; target: [number, number, number] } | null): void {
     this.fixedView = view && { pos: new Vector3(...view.pos), target: new Vector3(...view.target) };
@@ -1083,14 +1106,16 @@ export class Walker implements System {
     const head = this.body.position.add(new Vector3(0, (this.squirrel ? Q.eyeHeight + Q.camLift : S.eyeHeight) - S.height / 2, 0));
     const cp = Math.cos(this.pitch);
     const look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
-    let dist = blendedDistance((this.squirrel ? C.distance.squirrel : this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) * this.camZoom * this.dolly * (1 - this.spy), this.blend);
+    const baseFov = blendedFov(this.fovDeg, this.fovDeg + C.fovFirstDeg - C.fovThirdDeg, this.blend);
+    const fov = widenedFov(baseFov, this.speedExtra, C.speedFov); // speed widens the view and the camera eases in to match (dolly zoom)
+    let dist = blendedDistance((this.squirrel ? C.distance.squirrel : this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) * this.camZoom * this.dolly * (1 - this.spy) * dollyScale(baseFov, fov, C.speedFov.dolly), this.blend);
     // Pull the camera in front of any wall between the head and where it wants to be.
     if (dist > 0) {
       const hit = this.scene.pickWithRay(new Ray(head, look.scale(-1), dist + 0.3), (m) => m.checkCollisions && m !== this.body && !m.name.includes("roof")); // the camera never needs roofs, so skip them
       if (hit?.hit && Number.isFinite(hit.distance)) dist = Math.min(dist, Math.max(hit.distance - 0.3, 0.3));
     }
     this.camera.position.copyFrom(head.subtract(look.scale(dist)));
-    this.camera.fov = 2 * Math.atan(Math.tan((blendedFov(this.fovDeg, this.fovDeg + C.fovFirstDeg - C.fovThirdDeg, this.blend) * DEG) / 2) / (1 + (this.spyMag - 1) * this.spy));
+    this.camera.fov = 2 * Math.atan(Math.tan((fov * DEG) / 2) / (1 + (this.spyMag - 1) * this.spy));
     // Hide the avatar once the camera is inside it, so it never fills the screen.
     this.avatar.setVisible(!this.squirrel && !this.ride?.seated && dist > S.radius + 0.3);
     this.squirrel?.setVisible(dist > Q.radius + 0.3);

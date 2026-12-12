@@ -91,7 +91,7 @@ export class Drone implements System {
     const cp = Math.cos(this.pitch);
     const look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
     const cam = this.walker.camera; // the walker's own camera, so the post-processing pipeline (exposure, tone map, bloom) keeps applying and the view is not darker
-    cam.position.copyFrom(m.position.subtract(look.scale(C.distance.drone)));
+    cam.position.copyFrom(m.position.subtract(look.scale(C.distance.drone * this.walker.chaseView(m.position.x, m.position.y, m.position.z, dt))));
     cam.position.y = Math.max(cam.position.y, this.heightAt(cam.position.x, cam.position.z) + 0.5); // never under the ground
     cam.setTarget(m.position);
     this.reload -= dt;
@@ -213,6 +213,7 @@ export class Drone implements System {
     this.flightSec = 0;
     this.lostSec = 0;
     (this.hud ??= new DroneHud()).show(true);
+    this.walker.resetChaseView();
     this.walker.enabled = false;
     this.events.emit("modeChanged", { mode: "drone" });
   }
