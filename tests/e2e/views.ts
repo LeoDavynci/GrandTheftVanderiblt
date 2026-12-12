@@ -262,6 +262,48 @@ function earthViews(prefix: string, grid: number, u: number, w: number, headings
   });
 }
 
+// Benson Science Hall and Old Central (shared/fitBenson.ts). Benson grid 64.4, Old Central grid 70.8. The pair centre is the README
+// camera point (36.147076, -86.80221). Eight eye-level headings 45 m out round the pair (named for where the camera stands), two
+// birds-eye, close-ups of the doors and the tower, and matches for every Google Earth frame in data/reference/benson.
+function bensonViews(): View[] {
+  const b = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(64.4, u, w); return [x, y, z]; };
+  const o = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(70.8, u, w); return [x, y, z]; };
+  const pair = toLocal({ lat: 36.147076, lon: -86.80221 }), benson = toLocal({ lat: 36.1471259, lon: -86.8020690 });
+  const central = toLocal({ lat: 36.1470272, lon: -86.8023583 }), link = b(-10.5, 139, 0);
+  const centre: [number, number, number] = [pair.x, 10, pair.z];
+  const ring = (["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"] as const).map((angle, i): View => {
+    const a = (i * 45 * Math.PI) / 180;
+    return { name: `fit-benson-${angle}`, pos: [pair.x + Math.sin(a) * 45, 2.5, pair.z + Math.cos(a) * 45], target: centre };
+  });
+  // Earth frame matches: camera on the opposite bearing at the frame's look-down (90 minus tilt), at the frame's full range (a
+  // halved range as for Divinity framed the pair about 1.8 times larger than these frames do).
+  const earth = (name: string, c: { x: number; z: number }, heading: number, range: number, tilt: number, aimY: number): View => {
+    const r = ((heading + 180) * Math.PI) / 180, down = ((90 - tilt) * Math.PI) / 180, out = range * Math.cos(down);
+    return { name, pos: [c.x + Math.sin(r) * out, range * Math.sin(down) + aimY, c.z + Math.cos(r) * out], target: [c.x, aimY, c.z], hour: 11 };
+  };
+  const h = (n: number): string => String(n).padStart(3, "0");
+  return [
+    ...ring,
+    { name: "fit-benson-bird-south-west", pos: [pair.x - 45, 60, pair.z - 45], target: [pair.x, 6, pair.z] },
+    { name: "fit-benson-bird-overhead", pos: [pair.x, 140, pair.z - 1.5], target: [pair.x, 0, pair.z] },
+    { name: "fit-benson-door-front", pos: b(28.3, 139.5, 1.8), target: b(21.3, 139.5, 3.5), hour: 10 },
+    { name: "fit-benson-door-oldcentral", pos: o(-21.9, 136, 1.8), target: o(-12, 136, 3), hour: 15 },
+    { name: "fit-benson-tower", pos: b(48, 139.5, 22), target: b(16.7, 139.5, 26), hour: 10 },
+    // Close-ups for the parts that read small from the Earth ranges: south mansard dormers, the darker basement band with its water
+    // table on the north-east corner, and the terrace at Old Central's floor height north of the join.
+    { name: "fit-benson-mansard", pos: b(2, 172, 24), target: b(0, 146, 15.5), hour: 13 },
+    { name: "fit-benson-basement", pos: b(34, 116, 2.2), target: b(19, 128, 2), hour: 10 },
+    { name: "fit-benson-terrace", pos: b(4, 112, 4.5), target: b(-10, 127, 2), hour: 10 },
+    ...[0, 45, 90, 135, 180, 225, 270, 315].map((n) => earth(`fit-benson-earth-h${h(n)}`, pair, n, 150, 62, 2)),
+    ...[45, 135, 225, 315].map((n) => earth(`fit-benson-earth-low-h${h(n)}`, pair, n, 95, 76, 6)),
+    ...[60, 240].map((n) => earth(`fit-benson-earth-link-h${h(n)}`, { x: link[0], z: link[2] }, n, 55, 74, 8)),
+    earth("fit-benson-earth-benson-h000", benson, 0, 90, 70, 6),
+    ...[90, 180, 270].map((n) => earth(`fit-benson-earth-benson-h${h(n)}`, benson, n, 120, 68, 6)),
+    // h270 looks west over Benson, so at 110 m the camera sits beside the tower; the retried frame is wider anyway.
+    ...[0, 90, 180, 270].map((n) => earth(`fit-benson-earth-oldcentral-h${h(n)}`, central, n, n === 270 ? 170 : 110, 68, 4)),
+  ];
+}
+
 // Olin Hall (shared/campusFitsAcademic.ts), grid 6.4, centre about (u -603, w -152). The Science and Engineering Building stands
 // against the west face, so the west camera looks along the fins from Garland Ave and the south-west one from Highland.
 function olinViews(): View[] {
@@ -409,6 +451,7 @@ export const VIEWS: View[] = [
   ...buttrickViews(),
   ...garlandViews(),
   ...divinityViews(),
+  ...bensonViews(),
   ...olinViews(),
   ...esbViews(),
   peabodyView("wyatt-mall", 6.4, [-786, 442, 3.5], [-845, 442, 12]),

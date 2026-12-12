@@ -96,7 +96,7 @@ export function planBuildingEntrances(
     for (const door of mass.archDoors ?? []) doors.push(fittedEntrance(b, mass.grid, baseY, { ...door, visual: false }));
     if (mass.portal && mass.stair) {
       const stair = mass.stair;
-      const profile = stairProfile(stair.rise ?? CONFIG.landmarkParts.plinthH, stair.y0 !== undefined);
+      const profile = stairProfile(stair.rise ?? CONFIG.landmarkParts.plinthH, stair.y0 !== undefined, stair.risers);
       const y = stairBase(mass.grid, stair, baseY, groundAt) - baseY + profile.top;
       const portal = CONFIG.landmarkParts2.portal;
       doors.push(fittedEntrance(b, mass.grid, baseY, { ...stair, y, width: portal.openW, height: portal.openApex, visual: false }));

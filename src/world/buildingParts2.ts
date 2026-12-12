@@ -14,18 +14,18 @@ function frame(plan: GablePlan) {
   return { f, at: (d: number, o: number): [number, number] => [f.cx + f.nx * d + tx * o, f.cz + f.nz * d + tz * o] };
 }
 
-/** Fitted flights split the exact rise into equal steps. Default stairs keep the standard riser. */
-export function stairProfile(riseTotal: number, exact: boolean): { n: number; rise: number; top: number } {
+/** Fitted flights split the exact rise into equal steps (risers fixes their count). Default stairs keep the standard riser. */
+export function stairProfile(riseTotal: number, exact: boolean, risers?: number): { n: number; rise: number; top: number } {
   const total = exact ? riseTotal : Math.min(riseTotal, K.stair.maxRise);
-  const n = Math.max(1, Math.round(total / K.stair.rise));
+  const n = exact && risers ? Math.max(1, Math.round(risers)) : Math.max(1, Math.round(total / K.stair.rise));
   const rise = exact ? total / n : K.stair.rise;
   return { n, rise, top: n * rise };
 }
 
 /** Entrance stair (P01): landing, solid steps down to grade, and cheek walls that step down with the flight. Returns the step count. */
-export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, riseTotal: number, stone: Rgba, cheek?: StairCheek, minWidth: number = K.stair.minWidth, tread: number = K.stair.tread, exactRise = false, bare = false): number {
+export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, riseTotal: number, stone: Rgba, cheek?: StairCheek, minWidth: number = K.stair.minWidth, tread: number = K.stair.tread, exactRise = false, bare = false, risers?: number): number {
   const k = { ...K.stair, tread };
-  const { n, rise, top } = stairProfile(riseTotal, exactRise);
+  const { n, rise, top } = stairProfile(riseTotal, exactRise, risers);
   const { f, at } = frame(plan);
   const w = Math.min(k.maxWidth, Math.max(minWidth, f.width * 0.25));
   const cheekW = cheek?.width ?? k.cheekW;

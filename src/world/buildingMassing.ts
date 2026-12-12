@@ -19,6 +19,7 @@ import { addBand, addBox, addClockTower, addCylinder, addDome, addParapet, addPl
 
 import { addWestEndTower } from "./westEndTower";
 import { addSpiralStair } from "./spiralStair";
+import { addMansardDormer, addMansardRoof } from "./buildingMansard";
 import { addStadiumBowl } from "./stadiumBowl";
 
 const F = CONFIG.facade;
@@ -235,7 +236,7 @@ const S = CONFIG.landmarkParts2.stair;
 
 /** Scroll newels and iron rails for a stair, as slabs. Mirrors addEntranceStair: landing then treads, cheek walls every second step. */
 export function stairTrim(st: Stair, riseTotal: number): Slab[] {
-  const { n, rise, top } = stairProfile(riseTotal, st.y0 !== undefined);
+  const { n, rise, top } = stairProfile(riseTotal, st.y0 !== undefined, st.risers);
   const w = Math.min(S.maxWidth, Math.max(S.minWidth, st.width)), sgn = st.flip ? -1 : 1;
   const rect = (d0: number, d1: number, o0: number, o1: number): Pick<Slab, "u" | "w"> => {
     const d: [number, number] = sgn > 0 ? [d0, d1] : [-d1, -d0];
@@ -663,6 +664,11 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
         v.ridgeFlat, v.ridgeColor && M.tones[v.ridgeColor], v.gableGlazing, v.gableTone && M.tones[v.gableTone], v.gableRake && M.tones.door, v.fineSeams); // gableTone: opt-in painted gable end
       if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined, v.ridgeFlat);
     }
+    else if (v.roof === "hip" && v.mansard) { // opt-in mansard (Benson Science Hall)
+      const mr = v.mansard;
+      addMansardRoof(roofs, volumePlan(mass.grid, v), eaveY, { rise: v.ridge ?? 3, run: mr.run, slope: rc, deck: M.tones[mr.deck ?? "verdigris"],
+        ends: mr.ends !== false, end: M.tones[mr.endTone ?? "bensonBrick"], trim: M.tones[mr.trim ?? "bensonTrim"] });
+    }
     else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc, v.glazedHip ? 0 : undefined, v.glazedHip, v.seamedHip ? (v.fineSeams ? { ...M.gable, seam: M.gable.fineSeam, rib: M.gable.fineRib } : M.gable) : undefined);
     else if (!crown && !v.towerLights) {
       addFlatRoof(roofs, ring, [], eaveY, v.roofColor ? rc : M.flatRoof, earcut, slope);
@@ -792,9 +798,9 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const exactRise = st.y0 !== undefined;
     const foot = stairBase(mass.grid, st, baseY, groundAt);
     const color = st.tone ? M.tones[st.tone] : st.light ? M.tones.stone : K.stone;
-    addEntranceStair(roofs, plan, foot, rise, color, cheek, st.minW, st.tread, exactRise, st.bare);
+    addEntranceStair(roofs, plan, foot, rise, color, cheek, st.minW, st.tread, exactRise, st.bare, st.risers);
     if (st.rails) {
-      const profile = stairProfile(rise, exactRise);
+      const profile = stairProfile(rise, exactRise, st.risers);
       const reach = S.landing + (profile.n - 1) * (st.tread ?? S.tread);
       const width = Math.min(S.maxWidth, Math.max(st.minW ?? S.minWidth, st.width));
       const at = (d: number, o: number): Pt => [cx + d * nx + o * ax, cz + d * nz + o * az];
@@ -802,7 +808,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
         addHandrail(roofs, at(S.landing / 2, side), at(reach, side), foot + profile.top, foot + profile.rise, earcut, st.railSpacing);
       }
     }
-    if (st === mass.stair && mass.portal) addPortal(roofs, plan, baseY, stairProfile(rise, exactRise).top, K.stone);
+    if (st === mass.stair && mass.portal) addPortal(roofs, plan, baseY, stairProfile(rise, exactRise, st.risers).top, K.stone);
     if (st.trim && !st.turn) {
       const trim = stairTrim(st, rise);
       const y0 = st.y0;
@@ -817,6 +823,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const [x, z] = gridPoint(mass.grid, spire.u, spire.w);
     addPyramid(roofs, x, baseY + spire.y, z, spire.half, spire.h, mass.grid * RAD, M.tones[spire.tone ?? "verdigris"]);
   }
+  for (const dormer of mass.dormers ?? []) addMansardDormer(roofs, mass.grid, dormer, baseY); // opt-in mansard dormers (Benson)
   for (const door of mass.archDoors ?? []) addArchDoor(roofs, mass.grid, door, baseY);
   for (const hood of mass.hoods ?? []) addArchHood(roofs, mass.grid, hood, baseY);
   for (const g of mass.parapetGables ?? []) { // opt-in masonry parapet gables (Garland Hall)
