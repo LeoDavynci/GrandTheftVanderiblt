@@ -729,8 +729,10 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     addPassage(roofs, mass.grid + 90, w, [-u[1], -u[1] + d], threshold, baseY + top);
     addPassage(roofs, mass.grid, [u[0] + d, u[1] - d], [w[1] - d, w[1]], threshold, baseY + top);
   }
+  const sidewalkRgb = CONFIG.paths.colors["sidewalk"];
   for (const walk of mass.walks ?? []) {
     const points = walk.points.map(([u, w]) => gridPoint(mass.grid, u, w));
+    const walkTone = walk.tone === "sidewalk" && sidewalkRgb ? [...sidewalkRgb, 1] : M.tones.paving; // opt-in: campus sidewalk colour
     // Sample the terrain within long paving runs so they follow dips and crests.
     const sampled = points.flatMap((a, i): [number, number][] => {
       const b = points[i + 1];
@@ -748,7 +750,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       const [lx, lz] = ribbon.left[i]!, [rx, rz] = ribbon.right[i]!;
       for (let j = 0; j <= across; j++) {
         const t = j / across, x = lx + (rx - lx) * t, z = lz + (rz - lz) * t;
-        const v = vert(roofs, [x, groundAt(x, z) + M.masonry.walkLift, z], normal, [0, 0], M.tones.paving);
+        const v = vert(roofs, [x, groundAt(x, z) + M.masonry.walkLift, z], normal, [0, 0], walkTone);
         if (i > 0 && j > 0) {
           tri(roofs, v - row - 1, v - row, v, normal);
           tri(roofs, v - row - 1, v, v - 1, normal);
