@@ -910,7 +910,36 @@ export const VIEWS: View[] = [
   ...CALHOUN_VIEWS,
   ...stadiumViews(),
   ...memorialViews(),
+  ...centralLibraryViews(),
 ];
+
+function centralLibraryViews(): View[] {
+  const at = (u: number, w: number, y: number): [number, number, number] => {
+    const [x, z] = gridPoint(5.6, u, w);
+    return [x, y, z];
+  };
+  return [
+    { name: "fit-central-library-top", pos: at(-251.5, 258, 155), target: at(-251.5, 258.5, 0), hour: 12 },
+    { name: "fit-central-library-bird-ne", pos: at(-200, 345, 78), target: at(-252, 258, 10), hour: 11 },
+    { name: "fit-central-library-bird-se", pos: at(-305, 345, 78), target: at(-252, 258, 10), hour: 14 },
+    { name: "fit-central-library-bird-sw", pos: at(-305, 175, 78), target: at(-252, 258, 10), hour: 15 },
+    { name: "fit-central-library-bird-nw", pos: at(-195, 175, 78), target: at(-252, 258, 10), hour: 10 },
+    { name: "fit-central-library-west-lawn", pos: at(-251.5, 198, 2.2), target: at(-251.5, 232, 12), hour: 14 },
+    { name: "fit-central-library-nw-lawn", pos: at(-214, 204, 2.2), target: at(-240, 232, 11), hour: 10 },
+    { name: "fit-central-library-sw-lawn", pos: at(-288, 204, 2.2), target: at(-264, 232, 11), hour: 15 },
+    { name: "fit-central-library-east-21st", pos: at(-251.5, 326, 2.2), target: at(-251.5, 290, 13), hour: 10 },
+    { name: "fit-central-library-ne-21st", pos: at(-205, 324, 2.2), target: at(-242, 286, 11), hour: 10 },
+    { name: "fit-central-library-se-21st", pos: at(-296, 320, 2.2), target: at(-264, 286, 11), hour: 11 },
+    { name: "fit-central-library-north-drive", pos: at(-202, 275, 2.2), target: at(-238, 270, 9), hour: 11 },
+    { name: "fit-central-library-south-walk", pos: at(-292, 267, 2.2), target: at(-272, 255, 10), hour: 14 },
+    { name: "fit-central-library-west-entry", pos: at(-251.5, 212, 2.0), target: at(-251.5, 229.5, 3.5), hour: 15 },
+    { name: "fit-central-library-north-plaza", pos: at(-214, 288, 2.0), target: at(-234, 268, 4.5), hour: 10 },
+    { name: "fit-central-library-south-plaza", pos: at(-292, 278, 2.0), target: at(-270, 268, 4.5), hour: 14 },
+    { name: "fit-central-library-east-terrace", pos: at(-229, 291, 6.2), target: at(-255, 291, 4.5), hour: 10 },
+    { name: "fit-central-library-sw-patio", pos: at(-273.5, 207.5, 2.2), target: at(-275.5, 221.0, 3.2), hour: 15 },
+    { name: "fit-central-library-north-lobby", pos: at(-235.4, 286.0, 5.2), target: at(-235.4, 271.5, 5.0), hour: 10 },
+  ];
+}
 
 function memorialViews(): View[] {
   return [
