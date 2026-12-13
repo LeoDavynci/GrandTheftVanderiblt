@@ -37,6 +37,7 @@ import { roadTest, pavedTop } from "./props/roadSurface";
 import { findJunctions, lightFor } from "./props/junctions";
 import { Signals } from "./world/signals";
 import { Drone } from "./systems/drone";
+import { SquirrelActions } from "./player/squirrelActions";
 import { loadGoldenSquirrels } from "./systems/goldenSquirrels";
 import { Helicopter } from "./systems/helicopter";
 import { zepposHeliPad } from "./props/heliPad";
@@ -282,6 +283,17 @@ async function prepareWorld(): Promise<void> {
   }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) }));
   colliders.addDynamic(crowd.colliderSource);
   const P = CONFIG.avatar;
+  const actions = new SquirrelActions();
+  game.add({ update(dt) {
+    actions.tick(dt);
+    walker.squirrelBoost = actions.boosted;
+    if (!walker.squirrel || !walker.enabled || walker.indoors || drone?.active) return;
+    const body = input.pressed("Mouse0") || input.pressed("KeyF")
+      ? actions.bite(() => { const { x, y, z } = walker.pose; return crowd.bite(x, y, z); })
+      : input.pressed("KeyX") ? actions.search(walker.pose, props?.bins ?? [])
+      : input.pressed("KeyB") ? actions.eat() : null;
+    if (body) game.events.emit("toast", { title: "Squirrel business", body });
+  } });
   walker.punchTarget = (x, y, z) => net.inReach(x, y, z) ?? crowd.inReach(x, y, z); // other players are fair game too
   walker.onPunch = (x, z, yaw, move) => { if (net.strike(x, walker.pose.y, z, yaw, move, P.punch.reach, P.punch.coneCos) || crowd.punch(x, z, yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
   walker.onRam = (x, z, yaw, speed) => { if (net.strike(x, walker.pose.y, z, yaw, P.ram.launch, P.ram.reach, 0) || crowd.ram(x, z, yaw, speed)) game.events.emit("bop", { slap: false }); };

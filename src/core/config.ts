@@ -327,10 +327,10 @@ export const CONFIG = {
   postProcess: { enabled: true, fxaa: false, toneMap: false, bloom: { threshold: 1.0, weight: 0.12, kernel: 48, scale: 0.5 }, exposure: 1.0, contrast: 1.03, vignette: { weight: 0.25, stretch: 0.4 }, warmGrade: { enabled: true, globalHue: 30, globalDensity: 0, globalSaturation: -20 } }, // storybook look: no filmic tone map, little vignette, muted color
   // Cylinder in a Prism (Virginio Ferrari, 1980, bronze). Centre is the round planting bed in front of Furman Hall.
   sculpture: {
-    x: 88.0, z: -53.5, yaw: 20, clearR: 2.6, collisionR: 1.9,
-    plinthR: 2.0, plinthH: 0.25, prismSide: 2.8, prismWall: 0.14, prismH: 4.0, prismGap: 0.9,
-    cylR: 0.62, cylH: 3.3,
-    bronze: [0.34, 0.22, 0.11] as const, bronzeBright: [0.66, 0.45, 0.2] as const, stone: [0.62, 0.6, 0.56] as const,
+    x: 88.0, z: -53.5, yaw: 57.7, clearR: 2.6, collisionR: 0.94,
+    plinthR: 1.02, plinthH: 0.13, blockWidth: 0.84, blockDepth: 0.72, prismH: 6.75,
+    cylR: 0.33, cylH: 6.72,
+    bronze: [0.32, 0.225, 0.19] as const, bronzeBright: [0.54, 0.33, 0.17] as const, stone: [0.29, 0.205, 0.16] as const,
   },
   streetProps: {
     seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
@@ -516,7 +516,13 @@ export const CONFIG = {
     triTrim: [0.78, 0.7, 0.55] as const, triMullion: 0.4, // Calhoun grouped windows: buff limestone frame, mullion width in meters
     shutter: [0.2, 0.3, 0.24] as const, spandrel: [0.36, 0.4, 0.42] as const, tracery: 0.42, owenTallRows: 3, // tracery is the fraction of window height where the transom sits
   },
+  squirrelActions: {
+    biteReach: 1.45, biteDelay: 0.8, startleSec: 0.46, startleHeight: 0.36,
+    binReach: 1.85, heightTolerance: 0.95, refillSec: 45, capacity: 3, boostSec: 8, boostMul: 1.35,
+  },
   ambient: {
+    rabbitCount: 3, rabbitSpeed: 0.85, rabbitFlee: 6, rabbitBolt: 4, rabbitHopHz: 2.6, rabbitHopHeight: 0.17,
+    huntFirst: 12, huntInterval: 65, huntDuration: 6, huntRange: 40, huntRun: 24, huntHeight: 19, huntLow: 1.4, huntAlarm: 5,
     radius: 60, treeSearch: 25, seed: 1851, // everything lives within radius of the player
     squirrelCount: 12, speed: 1.2, fleeSpeed: 5.5, freezeDist: 6, boltDist: 2.5, trunkReach: 0.4, climbSpeed: 2.5, climbMax: 3.5,
     respawnMin: 3, respawnMax: 8, spawnMin: 20, spawnMax: 55, leash: 70, idleMin: 1, idleMax: 3, forageMin: 1, forageMax: 3, noTreeFleeSec: 2,

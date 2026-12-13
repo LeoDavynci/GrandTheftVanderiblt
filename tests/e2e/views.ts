@@ -521,7 +521,17 @@ const FINANCIAL_AID_VIEWS: View[] = [
   { name: "fit-financial-aid-plaza", pos: financialAidSitePoint(-145.5, -91.4, 12.7), target: financialAidSitePoint(-151.3, -99.8, 1.15) },
 ];
 
+const photoPoint = (u: number, w: number, y: number): View["pos"] => {
+  const [x, z] = gridPoint(64.4, u, w);
+  return [x, y, z];
+};
+
 export const VIEWS: View[] = [
+  { name: "fit-photo-5557", pos: photoPoint(43, 171, 1.65), target: photoPoint(17, 142, 13.8), hour: 10 },
+  { name: "fit-photo-5558", pos: [68, 1.65, -66.8], target: [88, 6.5, -53.5], hour: 14 },
+  { name: "fit-photo-5572", pos: [-12.19, 1.75, -283.19], target: [3.24, 9, -279.7], hour: 15 },
+  { name: "fit-photo-5604", pos: [-52.49, 1.75, 5.71], target: [-59.21, 6.8, 16.84], hour: 11 },
+  { name: "fit-photo-5605", pos: [-22.55, 1.75, 35.45], target: [-32.36, 7.6, 51.72], hour: 11 },
   ...OFFCAMPUS_VIEWS,
   ...oldGymViews(),
   ...FINANCIAL_AID_VIEWS,

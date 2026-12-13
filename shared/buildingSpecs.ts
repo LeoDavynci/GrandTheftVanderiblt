@@ -78,7 +78,7 @@ export interface DoorTravel { u: number; w: number; y: number; turn: number; pro
 export interface FittedDoor { name?: string; turn?: number; paint?: "green"; u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; pointed?: boolean; glazed?: boolean; storefront?: true | "ivory" | "green"; painted?: true; fanlight?: true; iron?: boolean; hood?: boolean; visual?: false; travel?: DoorTravel }
 // Width and height include the masonry surround. Depth projects a bay from the wall. trimTone and glassTone recolour the surround and glass (opt-in).
 export type RothschildWindowProfile = "sash" | "oriel" | "tracery";
-export interface FeatureWindow { transomFraction?: number; u: number; w: number; turn?: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean; clearGlass?: boolean; round?: boolean; trimTone?: SlabTone; glassTone?: SlabTone; wheel?: true; doubleRing?: true }
+export interface FeatureWindow { transomFraction?: number; u: number; w: number; turn?: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean; diamondLights?: true; clearGlass?: boolean; round?: boolean; trimTone?: SlabTone; glassTone?: SlabTone; wheel?: true; doubleRing?: true }
 export interface VaultSection { width: number; spring: number; height: number; round?: true }
 export interface PassageRecess { u: number; side: -1 | 1; depth: number; width: number; height: number; rise: number }
 export interface CoveredPassage {
