@@ -31,7 +31,7 @@ import { Traffic } from "./systems/traffic";
 import { Net } from "./systems/net";
 import { Chat } from "./ui/chat";
 import { OnlineList } from "./ui/online";
-import { npcScale } from "./net/lobby";
+import { fetchStatus, npcScale } from "./net/lobby";
 import { buildRoadNet, type Road } from "./props/roadMath";
 import { roadTest, pavedTop } from "./props/roadSurface";
 import { findJunctions, lightFor } from "./props/junctions";
@@ -150,7 +150,15 @@ game.add(new Menus(game.events, save, canvas, {
     walker.showFront(on);
   },
   look: (l) => { walker.setLook(l); net.setLook(l); },
-  multiplayer: { state: () => net.lobbyState, join: (name) => net.join(CONFIG.net.lobby, query.get("name")?.trim() || name), leave: () => net.leave() },
+  multiplayer: {
+    state: () => net.lobbyState,
+    count: async () => {
+      const status = await fetchStatus(netUrl, CONFIG.net.lobby);
+      return status && status !== "quota" ? status.online : null;
+    },
+    join: (name) => net.join(CONFIG.net.lobby, query.get("name")?.trim() || name),
+    leave: () => net.leave(),
+  },
   orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
   squirrel: (build) => {
     walker.setSquirrel(build);
