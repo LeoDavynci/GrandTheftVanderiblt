@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toLocal } from "../../shared/coords";
 import { courtyard, needsShell, SHELL } from "../../shared/shell";
+import { DEMOLISHED } from "./demolished";
 
 export interface BuildingOut { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
 type Pt = { lat: number; lon: number };
@@ -34,7 +35,7 @@ function heightOf(e: OsmEl, id: string, lidar: Record<string, number>): number {
 export function osmToBuildings(els: OsmEl[], lidar: Record<string, number> = {}): BuildingOut[] {
   const out: BuildingOut[] = [];
   for (const e of els) {
-    if (!e.tags?.building) continue;
+    if (!e.tags?.building || DEMOLISHED.has(`${e.type}/${e.id}`)) continue;
     if (e.type === "way" && e.geometry && e.geometry.length >= 4) {
       const id = `way/${e.id}`;
       out.push({ id, name: e.tags.name, footprint: ccw(toRing(e.geometry)), height: heightOf(e, id, lidar) });

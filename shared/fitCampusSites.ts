@@ -8,7 +8,6 @@ const bishop = site(83.6, -60, 272);
 const curb = site(8, -472, 664);
 const kennedy = site(6.3, -520, 359);
 const werthan = site(6.5, -473, 284);
-const house = site(58.9, -323, 298);
 const school = site(6.4, -359, 428);
 const stage = site(15.8, -100, -709);
 
@@ -71,15 +70,6 @@ export const CAMPUS_SITES: Record<string, Override> = {
       werthan.flat(-33, -28, 1, 9, 31.7), werthan.flat(31, 33, 1, 9, 37.2),
       werthan.plant(-27, -24, -5, 4, 47.8, 50), werthan.plant(23, 29, -15, -10, 47.8, 49.6),
       werthan.plant(13, 22, -1, 2, 47.8, 49.5),
-    ],
-  }),
-  // Historical OSM snapshot. The house was removed for Central Neighborhood in 2025.
-  "way/544597260": exterior("community-partnership", "F7", "var_house_brick", 2, {
-    ...house.entry("west", [0, -11], 0.09, [[0, -19.4]], 1.24, 2.4, 1.35),
-    volumes: [
-      house.roof(-7, 7, -8, 5, 8.4, 2.8, "gable"), house.flat(-7, 0, 5, 12, 8.1),
-      house.roof(-2, 3, -11, -8, 12.4, 1.25), house.roof(3, 7, -11, -8, 8.1, 1.2),
-      house.roof(7, 9, -5, 2, 7.3, 1.1),
     ],
   }),
   "way/544413715": exterior("university-school", "F2", "brick_peabody", 4, {

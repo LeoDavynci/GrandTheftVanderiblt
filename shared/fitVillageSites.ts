@@ -7,7 +7,6 @@ const west = site(5.6, -971, 513);
 const south = site(7.4, -980, 559);
 const east = site(6.1, -954, 583);
 const north = site(6.4, -918, 551);
-const stapleton = site(58.8, -353, 260);
 const staff = site(60.3, -405, -104);
 
 export const VILLAGE_SITES: Record<string, Override> = {
@@ -42,16 +41,6 @@ export const VILLAGE_SITES: Record<string, Override> = {
       north.roof(-8.2, -2, -4.5, 7.9, 7.5, 1.9),
       north.roof(-2, 3.6, -6.6, 4.5, 7.7, 1.4),
       north.roof(3.6, 8.7, -8.2, 2.5, 7.5, 1.4),
-    ],
-  }),
-  // Historic Branscomb outline, not the construction visible in the 2026 aerial.
-  "way/1052134886": exterior("stapleton", "F3", "brick_wilson_windows", 3, {
-    ...stapleton.entry("east", [0, 10], 1.37, [[0, 18]], 2.15, 2.55, 1.8),
-    volumes: [
-      stapleton.flat(-36.4, 35.4, -3.9, 10, 10.1, { floors: 3, parapet: true }),
-      stapleton.flat(-33, -24, -12.8, -3.9, 4.1, { floors: 1 }),
-      stapleton.flat(-23, -9.4, 10, 13.4, 13.3, { floors: 4 }),
-      stapleton.flat(8.4, 21.7, 10, 13.4, 13.3, { floors: 4 }),
     ],
   }),
   // This is the narrow projecting return at Zeppos, not a detached house.
