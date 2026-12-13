@@ -14,8 +14,16 @@ export default {
     const room = (url.searchParams.get("room") ?? "").replace(/[^\w-]/g, "").slice(0, 32);
     if (url.pathname === "/status") { // the title screen asks how full a room is before anyone joins
       if (!room) return new Response("missing room", { status: 400, headers: CORS });
-      const r = await env.ROOM.get(env.ROOM.idFromName(room)).fetch(req);
-      return new Response(r.body, { status: r.status, headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
+      const headers = { ...CORS, "content-type": "application/json", "cache-control": "no-store" };
+      try {
+        const r = await env.ROOM.get(env.ROOM.idFromName(room)).fetch(req);
+        return new Response(r.body, { status: r.status, headers });
+      } catch (error) {
+        // Only an explicit daily quota error permits offline play. Overload and other failures are retried.
+        const quota = error instanceof Error && /\b(?:daily\b.*\b(?:quota|limit)|(?:quota|limit)\b.*\bdaily)\b/i.test(error.message);
+        if (!quota) console.error(error);
+        return Response.json({ error: quota ? "quota" : "unavailable" }, { status: quota ? 429 : 503, headers });
+      }
     }
     if (url.pathname !== "/ws") return new Response("Vanderbilt Simulator multiplayer relay", { status: 200 });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });

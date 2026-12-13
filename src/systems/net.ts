@@ -3,23 +3,24 @@ import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Look } from "../player/character";
 import type { Walker } from "../player/walker";
-import { AloneWatch } from "../net/alone";
+import { fetchStatus, isFull } from "../net/lobby";
 import { hasRoom, seatSpot } from "../net/seat";
 import { aboard, padHeli, type HeliPose, type HeliState } from "../net/heli";
 import { decodeRelayed, encodePose, parseServerMsg, type NetPose, type RideCode } from "../net/protocol";
 import { RemoteKit, RemotePlayer } from "./remotePlayer";
 
 const N = CONFIG.net;
+export type LobbyState = "connecting" | "online" | "full" | "unavailable" | "quota";
 export interface NetOptions { url: string; name: string; look?: Look }
 
-// Multiplayer client: sends our pose about sendHz times a second, draws everyone else in the room. Idle until join() is called.
+// Multiplayer client: sends our pose at a rate based on room occupancy, draws everyone else in the room. Idle until join() is called.
 // Pose only for now: NPCs, cars and hits are still each player's own.
 export class Net implements System {
   runWhenPaused = true; // stay in the room while the menu is open
   /** Called whenever someone joins or leaves, or we connect or drop: the names of the other players here, and whether we are in. */
   onChange: (others: readonly string[], online: boolean) => void = () => {};
-  /** Alone in the room for CONFIG.net.aloneSec, so we left: the game says so and carries on in singleplayer. */
-  onIdle: () => void = () => {};
+  /** The relay explicitly reported that its daily quota was exhausted. */
+  onQuota: () => void = () => {};
   /** Someone landed a punch or a ram on us: where they were facing, and which move. */
   onHit: (yaw: number, move: number) => void = () => {};
   /** Someone in the room said something. */
@@ -28,7 +29,8 @@ export class Net implements System {
   onHeli: (state: HeliState, take: number) => void = () => {};
   heli: HeliState = padHeli();
   private ws: WebSocket | null = null;
-  private alone = new AloneWatch(N.aloneSec * 1000, () => { this.leave(); this.onIdle(); });
+  private connection: LobbyState = "connecting";
+  private quotaUntil = 0;
   private room: string | null = null;
   private remotes = new Map<number, RemotePlayer>();
   private kit: RemoteKit | null = null; // built when the first player appears
@@ -47,13 +49,14 @@ export class Net implements System {
   /** Where another player is drawn now (feet), for the helicopter to follow its pilot. */
   poseOf(id: number): { x: number; y: number; z: number; yaw: number } | null { return this.remotes.get(id)?.shown ?? null; }
   nameOf(id: number): string { return this.remotes.get(id)?.name ?? "someone"; }
-  heliBoard(): void { this.ws?.send(JSON.stringify({ t: "hboard" })); }
-  heliLeave(grounded: boolean, at: HeliPose | null): void { this.ws?.send(JSON.stringify({ t: "hleave", grounded, at })); }
+  heliBoard(): void { if (this.online) this.ws!.send(JSON.stringify({ t: "hboard" })); }
+  heliLeave(grounded: boolean, at: HeliPose | null): void { if (this.online) this.ws!.send(JSON.stringify({ t: "hleave", grounded, at })); }
   private setHeli(state: HeliState, take: number): void {
     this.heli = state;
     for (const [id, r] of this.remotes) r.hidden = aboard(state, id); // they are inside it
     this.onHeli(state, take);
   }
+  get lobbyState(): LobbyState { return this.connection; }
   get online(): boolean { return this.ws?.readyState === WebSocket.OPEN; }
   /** Where each other player is drawn now, for the maps. */
   get positions(): { id: number; name: string; x: number; z: number }[] {
@@ -67,17 +70,22 @@ export class Net implements System {
     this.leave();
     if (name) this.opts = { ...this.opts, name };
     this.room = room;
-    this.connect();
+    if (Date.now() < this.quotaUntil) {
+      this.connection = "quota";
+      this.retry = setTimeout(() => this.connect(), this.quotaUntil - Date.now());
+    } else this.connect();
   }
 
   leave(): void {
     this.room = null;
+    this.connection = "connecting";
     if (this.retry) clearTimeout(this.retry);
     this.retry = null;
     const ws = this.ws;
     this.ws = null;
     ws?.close();
     this.clear();
+    this.changed();
   }
 
   /** Our own ride as another player would see it, or null on foot. */
@@ -185,16 +193,40 @@ export class Net implements System {
   }
 
   private connect(): void {
-    if (this.room === null) return;
-    const ws = (this.ws = new WebSocket(`${this.opts.url}?room=${encodeURIComponent(this.room)}`));
+    const room = this.room;
+    if (room === null) return;
+    this.retry = null;
+    this.connection = "connecting";
+    const ws = (this.ws = new WebSocket(`${this.opts.url}?room=${encodeURIComponent(room)}`));
     ws.binaryType = "arraybuffer";
-    ws.onopen = () => { this.sendT = 0; this.hi(); this.changed(); };
-    ws.onmessage = (e) => this.onMessage(e.data as string | ArrayBuffer);
-    ws.onclose = () => {
+    ws.onopen = () => {
+      if (this.ws !== ws) return;
+      this.connection = "online";
+      this.quotaUntil = 0;
+      this.sendT = 0;
+      this.lastFlags = "";
+      this.hi();
+      this.changed();
+    };
+    ws.onmessage = (e) => { if (this.ws === ws) this.onMessage(e.data as string | ArrayBuffer); };
+    ws.onclose = async () => {
       if (this.ws !== ws) return; // we left on purpose
-      this.ws = null;
+      this.connection = "connecting";
       this.clear();
-      this.retry = setTimeout(() => this.connect(), N.retrySec * 1000);
+      this.changed();
+      const status = await fetchStatus(this.opts.url, room);
+      if (this.ws !== ws) return; // the player may have returned to the title during the request
+      this.ws = null;
+      if (status === "quota") {
+        const reset = new Date();
+        this.quotaUntil = reset.setUTCHours(24, 0, 0, 0);
+        this.connection = "quota";
+        this.retry = setTimeout(() => this.connect(), this.quotaUntil - Date.now());
+        this.onQuota();
+        return;
+      }
+      this.connection = status && isFull(status) ? "full" : "unavailable";
+      this.retry = setTimeout(() => this.connect(), (this.connection === "full" ? N.statusPollSec : N.retrySec) * 1000);
     };
   }
 
@@ -224,9 +256,8 @@ export class Net implements System {
     this.changed();
   }
 
-  /** Someone came or went, or we connected: tell the game, and start or stop the alone clock. */
+  /** Someone came or went, or our connection changed. */
   private changed(): void {
-    this.alone.set(this.online && this.remotes.size === 0);
     this.onChange(this.others, this.online);
   }
 
@@ -236,27 +267,27 @@ export class Net implements System {
   }
 
   private clear(): void {
-    this.alone.set(false);
     this.seats.clear();
     if (this.heli.phase !== "parked" || this.heli.pilot) this.setHeli(padHeli(), 0); // the room is gone: the helicopter is back to its own
     this.walker.leaveSeat();
-    const had = this.remotes.size > 0;
     for (const r of this.remotes.values()) r.dispose();
     this.remotes.clear();
-    if (had || this.room === null) this.onChange([], false);
   }
 
   update(dt: number): void {
     const now = performance.now();
     this.boardWait = Math.max(0, this.boardWait - dt);
-    for (const r of this.remotes.values()) r.update(dt, now);
+    const sendHz = Math.max(N.minSendHz, N.sendHz - Math.floor(this.remotes.size / N.playersPerRateStep));
+    const sendInterval = 1 / sendHz;
+    const delayMs = N.delayMs + (sendInterval - 1 / N.sendHz) * 1000;
+    for (const r of this.remotes.values()) r.update(dt, now, delayMs);
     if (!this.online) return;
     this.sendT += dt;
     const p = this.walker.pose, s = this.walker.netState, pose: NetPose = { x: p.x, y: p.y, z: p.z, ...s };
     const flags = `${+s.down}${+s.punch}${s.ride}${s.web?.mode ?? 0}${s.web?.hand ?? 0}`; // a swing or a fall is shorter than a send interval, so a change goes out at once
-    if (this.sendT < 1 / N.sendHz && flags === this.lastFlags) return;
+    if (this.sendT < sendInterval && flags === this.lastFlags) return;
     this.lastFlags = flags;
-    this.sendT = this.sendT >= 1 / N.sendHz ? this.sendT - 1 / N.sendHz : 0;
+    this.sendT = this.sendT >= sendInterval ? this.sendT - sendInterval : 0;
     this.ws!.send(encodePose(pose));
   }
 

@@ -31,7 +31,7 @@ import { Traffic } from "./systems/traffic";
 import { Net } from "./systems/net";
 import { Chat } from "./ui/chat";
 import { OnlineList } from "./ui/online";
-import { fetchStatus, npcScale } from "./net/lobby";
+import { npcScale } from "./net/lobby";
 import { buildRoadNet, type Road } from "./props/roadMath";
 import { roadTest, pavedTop } from "./props/roadSurface";
 import { findJunctions, lightFor } from "./props/junctions";
@@ -90,7 +90,7 @@ game.add(new DebugOverlay(game, input, {
 if (import.meta.env.DEV) Object.assign(window, { game, walker, streamerStats: (reset = false) => streamer && (reset && (streamer.maxFrameMs = streamer.maxOpMs = 0), { loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs, maxFrameMs: streamer.maxFrameMs, layerMs: streamer.layerMs }) }); // console debugging only
 new LoadingScreen(game.events);
 const save = loadSave();
-// Multiplayer: the title screen's MULTIPLAYER button joins the lobby. ?room=name joins another room straight away (?name=Ann sets your name, ?mp=ws://localhost:8788/ws uses a local server).
+// All players join the shared lobby. ?mp can point the game to a local relay.
 const query = new URLSearchParams(location.search), netUrl = query.get("mp") ?? CONFIG.net.url;
 const online = new OnlineList();
 const net = game.add(new Net(scene, walker, { url: netUrl, name: (query.get("name") ?? save.name ?? "").trim() || `Student${Math.floor(Math.random() * 900 + 100)}`, look: save.look }));
@@ -103,9 +103,10 @@ net.onChange = (others, on) => { // each player who joins takes some of your cro
   if (on) walker.flying = false;
   time.synced = on; // everyone in a room sees the same time of day
   weather.synced = on; // and the same weather
+  if (on) weather.setWeather(null);
 };
 net.onHit = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); }; // another player got us
-net.onIdle = () => game.events.emit("toast", { title: "Singleplayer", body: "No one else was online for a minute, so you were moved to singleplayer." });
+net.onQuota = () => game.events.emit("toast", { title: "Multiplayer quota reached", body: "Solo play is available until the quota resets at midnight UTC." });
 game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "ambience")));
 let drone: Drone | null = null; // built later during loading
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind, zoom: () => walker.spy, hintCtx: () => ({
@@ -149,7 +150,7 @@ game.add(new Menus(game.events, save, canvas, {
     walker.showFront(on);
   },
   look: (l) => { walker.setLook(l); net.setLook(l); },
-  multiplayer: { online: () => net.online, lobby: () => fetchStatus(netUrl, CONFIG.net.lobby), join: (name) => { weather.setWeather(null); net.join(CONFIG.net.lobby, name); }, leave: () => net.leave() },
+  multiplayer: { state: () => net.lobbyState, join: (name) => net.join(CONFIG.net.lobby, query.get("name")?.trim() || name), leave: () => net.leave() },
   orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
   squirrel: (build) => {
     walker.setSquirrel(build);
@@ -181,7 +182,6 @@ if (import.meta.env.DEV) Object.assign(window, { net, time });
 const tier = resolveTier(save.settings.quality);
 const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierSettings(tier).shadowMapMul, tierSettings(tier).cascades, tierSettings(tier).shadows));
 const weather = game.add(new Weather(scene, lighting));
-if (query.get("room")) net.join(query.get("room")!); // after the clock and weather exist: joining updates it
 if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k), snapWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow") => weather.snapWeather(k) });
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
 const post = new PostProcess(scene, walker.camera);
