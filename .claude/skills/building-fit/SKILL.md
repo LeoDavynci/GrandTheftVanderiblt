@@ -55,6 +55,7 @@ It must also list per item MATCH, CLOSE or OFF with a concrete numeric fix (for 
 - Items the validator marks "could not judge" do not count against the score but go in the report.
 
 ## 6. Lock
+- Record the building for the `/buildings` page: add or update `docs/building-status/<slug>.json` (same slug as the fit report, format in `docs/building-status/README.md`) with the final score and branch, and commit it with the work. Do this when the loop is finished, including when it stopped under 90.
 - Keep unit tests passing, set `needsPhoto` false for the building, update the building's status in `docs/photo-fit.md`, add any new asset or reference source to `CREDITS.md` if something shipped.
 - Commit per building: message names the building and final score, no em dashes, mention any new dependency (should be none).
 - Never push unless the user says so.

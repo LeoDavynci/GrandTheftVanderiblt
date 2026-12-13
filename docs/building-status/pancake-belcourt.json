@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-08",
+  "places": [
+    {
+      "name": "Pancake Pantry",
+      "buildings": [
+        "way/544397685"
+      ],
+      "score": 89,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Belcourt Theatre",
+      "buildings": [
+        "way/544397696"
+      ],
+      "score": 91,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    }
+  ]
+}

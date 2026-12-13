@@ -40,6 +40,11 @@ docs/PRD.md.
   no Vanderbilt logos or marks.
 - Do not use em dashes in code comments, docs, or commit messages.
 
+## Building status
+- The /buildings page is built from docs/building-status/*.json. When a building
+  is finished, add or update its file in the same branch (format in
+  docs/building-status/README.md). Do not add it while the work is unfinished.
+
 ## Budgets
 Draw calls under 500. Triangles on screen under 2M. Initial download under
 40 MB. Texture memory under 512 MB. 60 fps on the user's laptop, 30 fps floor.

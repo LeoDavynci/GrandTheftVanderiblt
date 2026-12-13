@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-12",
+  "places": [
+    {
+      "name": "Benson Science Hall, Old Central",
+      "buildings": [
+        "way/544413708",
+        "way/544413709"
+      ],
+      "score": 92,
+      "pushes": [
+        "Dec 11: PR #61 benson",
+        "Dec 12: PR #68 codex/campus-wildlife"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-08",
+  "places": [
+    {
+      "name": "Delta Delta Delta House",
+      "buildings": [
+        "way/544597197"
+      ],
+      "score": 66,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Kappa Alpha Theta House",
+      "buildings": [
+        "way/544597199"
+      ],
+      "score": 57,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Kappa Alpha House",
+      "buildings": [
+        "way/544597231"
+      ],
+      "score": 62,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Kappa Delta House",
+      "buildings": [
+        "way/856050859"
+      ],
+      "score": 56,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    }
+  ]
+}

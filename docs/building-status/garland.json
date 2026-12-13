@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-09",
+  "places": [
+    {
+      "name": "Garland Hall",
+      "buildings": [
+        "way/261715432"
+      ],
+      "score": 92,
+      "pushes": [
+        "Dec 6: PR #13 codex/wilson-hall",
+        "Dec 9: PR #44 fit/garland"
+      ]
+    }
+  ]
+}

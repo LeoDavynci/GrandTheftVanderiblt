@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-12",
+  "places": [
+    {
+      "name": "Historic Old Gym",
+      "buildings": [
+        "way/544597264"
+      ],
+      "score": 89.7,
+      "pushes": [
+        "Dec 12: branch codex/old-gymnasium"
+      ]
+    }
+  ]
+}

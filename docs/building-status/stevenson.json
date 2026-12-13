@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-06",
+  "places": [
+    {
+      "name": "Stevenson Center and Math",
+      "buildings": [
+        "way/544597163",
+        "way/544413713"
+      ],
+      "score": 89,
+      "pushes": [
+        "Dec 6: PR #15 fit-stevenson"
+      ]
+    }
+  ]
+}

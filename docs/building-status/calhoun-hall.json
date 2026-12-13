@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-12",
+  "places": [
+    {
+      "name": "Calhoun Hall",
+      "buildings": [
+        "way/261715433"
+      ],
+      "score": 88.5,
+      "pushes": [
+        "Dec 5: PR #12 fit/main-campus-academic",
+        "Dec 10: PR #59 calhoun",
+        "Dec 12: PR #67"
+      ]
+    }
+  ]
+}
