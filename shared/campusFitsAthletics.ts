@@ -1,4 +1,4 @@
-import type { Massing } from "./buildingSpecs";
+import type { FeatureWindow, Massing, Slab } from "./buildingSpecs";
 import { MEMORIAL_MASSING } from "./fitMemorial";
 
 // OSM supplies the plans and 2022 USGS LiDAR supplies the roof elevations.
@@ -37,6 +37,27 @@ export const CAMPUS_FITS_ATHLETICS: Readonly<Partial<Record<string, Massing>>> =
   // court inside the OSM ring. The 26.7 m returns come from the adjacent performance hall.
   "way/256716167": {
     grid: 7.3,
+    baseH: 0.45,
+    // Children's Way approach, west of the adjoining Ingram performance hall.
+    doors: [{ u: -1084.5, w: -141, y: 0.03, width: 3.1, height: 2.85, glazed: true, storefront: true }],
+    walks: [{ points: [[-1059.9, -139.7], [-1075, -139.7], [-1080.2, -141]], width: 3.4, tone: "sidewalk" }],
+    pavements: [
+      { points: [[-1084.5, -147.8], [-1079.9, -147.8], [-1079.9, -136.95], [-1084.5, -136.95]], tone: "flagstone" },
+    ],
+    slabs: [
+      { u: [-1084.6, -1081.5], w: [-146.9, -137.3], y0: 3.27, h: 0.26, tone: "limestone" },
+      ...[-146.55, -137.65].map((w): Slab => ({
+        u: [-1082.1, -1081.75], w: [w - 0.18, w + 0.18], h: 3.28, tone: "limestone",
+      })),
+    ],
+    featureWindows: [
+      ...[-145.25, -137.73].map((w): FeatureWindow => ({
+        u: -1084.5, w, y: 0.4, width: w < -141 ? 3.28 : 1.36, height: 2.48, columns: 2, clearGlass: true,
+      })),
+      ...[-151.1, -147.1, -143.1, -139.1].map((w): FeatureWindow => ({
+        u: -1084.5, w, y: 4.12, width: 3.46, height: 4.8, columns: 3, clearGlass: true, transomFraction: 0.5,
+      })),
+    ],
     volumes: [
       { u: [-1118.5, -1096.8], w: [-217.5, -202.3], eave: 13.3, roof: "flat" },
       { u: [-1096.8, -1068.6], w: [-222.3, -205.4], chamfer: 3.1, eave: 17.6, roof: "flat" },
@@ -53,7 +74,7 @@ export const CAMPUS_FITS_ATHLETICS: Readonly<Partial<Record<string, Massing>>> =
       { u: [-1101, -1078.3], w: [-174.8, -172.5], eave: 9.2, roof: "flat" },
       { u: [-1094.2, -1078.3], w: [-172.5, -162.2], eave: 9.2, roof: "flat" },
       { u: [-1101, -1083.3], w: [-162.2, -153.5], eave: 9.6, roof: "flat" },
-      { u: [-1118.8, -1084.5], w: [-153.5, -134.9], eave: 10.2, roof: "flat" },
+      { u: [-1118.8, -1084.5], w: [-153.5, -134.9], eave: 10.2, roof: "flat", facade: "brick_wilson", bands: [], roofColor: "gravel" },
       { u: [-1116.2, -1105.4], w: [-153.5, -139.2], y0: 10.2, eave: 13.4, roof: "flat" },
       { u: [-1085.9, -1083.1], w: [-139.2, -134.9], y0: 10.2, eave: 14.2, roof: "flat" },
       { u: [-1118.9, -1101.3], w: [-134.9, -82.7], eave: 9.7, roof: "flat" },

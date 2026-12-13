@@ -7,6 +7,8 @@ import { BUTTRICK } from "./fitButtrick";
 import { FEATHERINGILL } from "./fitFeatheringill";
 import { FINANCIAL_AID } from "./fitFinancialAid";
 import { FURMAN } from "./fitFurman";
+import { NEELY } from "./fitNeely";
+import { WILSON_MUSIC } from "./fitWilsonMusic";
 import { CARMICHAEL } from "./carmichaelFit";
 import { CHAFFIN_FITS } from "./chaffinFit";
 import { HIGHLAND_TOWERS } from "./highlandTowersFit";
@@ -620,7 +622,7 @@ export const LANDMARKS: Record<string, Override> = {
   "Garland Hall": { family: "F1", recipe: "garland", levels: 3, wall: "brick_rect", confidence: "medium", needsPhoto: false, massing: GARLAND },
   "Furman Hall": { family: "F1", recipe: "furman", levels: 4, wall: "limestone_rect", confidence: "low", needsPhoto: false, massing: FURMAN, notes: "Fresh oblique shows the two front turrets and a pale facade." },
   "Wilson Hall": { family: "F1", recipe: "wilson-hall", levels: 5, wall: "brick_wilson_windows", trim: "limestone", roof: "flat", parts: [], confidence: "medium", needsPhoto: true, massing: WILSON },
-  "Neely Auditorium": { family: "F1", recipe: "neely", levels: 2, parts: ["P01", "P11", "P07"], confidence: "low", needsPhoto: true },
+  "Neely Auditorium": { family: "F1", recipe: "neely", levels: 2, wall: "brick_benson_plain", parts: ["P01", "P11", "P07"], confidence: "low", needsPhoto: true, massing: NEELY },
   "Historic Old Gym": { family: "F1", recipe: "old-gym", levels: 2, parts: ["P01", "P04", "P21", "P23"], confidence: "medium", needsPhoto: true, notes: "OSM footprint, HABS elevations, LiDAR roof heights, and current exterior references. See shared/fitOldGym.ts." },
   "Office of Undergraduate Admissions & Financial Aid": { family: "F1", recipe: "financial-aid", levels: 3, roof: "hip", wall: "brick_benson_plain", confidence: "medium", needsPhoto: false, massing: FINANCIAL_AID },
   "Vaughn House": { family: "F1", recipe: "vaughn-house", levels: 2, roof: "gable", parapet: false, parts: ["P03", "P21", "P34", "P31"], confidence: "medium" },
@@ -658,9 +660,9 @@ export const LANDMARKS: Record<string, Override> = {
   "Light Hall": { family: "F3", recipe: "light-hall", levels: 5, confidence: "low", needsPhoto: true },
   "Stevenson Center Complex": { family: "F3", recipe: "stevenson", levels: 8, wall: "brick_stevenson", confidence: "low", needsPhoto: true },
   "Stevenson Center for Mathematics": { family: "F3", recipe: "stevenson", levels: 3, wall: "brick_stevenson_math", confidence: "low", needsPhoto: true },
-  "Blair School of Music": { family: "F1", recipe: "blair", levels: 3, confidence: "low", needsPhoto: true },
+  "Blair School of Music": { family: "F1", recipe: "blair", levels: 3, wall: "brick_wilson_windows", confidence: "low", needsPhoto: true },
   "Martha River Ingram Center for the Performing Arts": { family: "F1", recipe: "ingram-center", levels: 3, confidence: "low", needsPhoto: true },
-  "Wilson Music Building": { family: "F3", recipe: "wilson-music", levels: 3, confidence: "low", needsPhoto: true },
+  "Wilson Music Building": { family: "F3", recipe: "wilson-music", levels: 3, wall: "brick_student_center", confidence: "low", needsPhoto: true, massing: WILSON_MUSIC },
   "Kissam Center": { family: "F3", recipe: "kissam", levels: 2, floorHeight: 5, wall: "brick_ebi", confidence: "medium", needsPhoto: false, massing: KISSAM },
   "Memorial Gymnasium": { family: "F3", recipe: "memorial-gym", levels: 2, wall: "brick_garland_plain", parts: ["P01", "P30", "P33"], confidence: "medium", needsPhoto: true },
   "Vanderbilt Recreation and Wellness Center": { family: "F8", recipe: "rec-center", levels: 3, floorHeight: 5.0, parts: ["P30", "P32", "P33"], confidence: "low", needsPhoto: true },

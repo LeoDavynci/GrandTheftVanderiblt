@@ -526,7 +526,32 @@ const photoPoint = (u: number, w: number, y: number): View["pos"] => {
   return [x, y, z];
 };
 
+function academicApproaches(): View[] {
+  const views: View[] = [];
+  function pair(slug: string, grid: number, u: number, w: number, du: number, dw: number) {
+    const at = (a: number, b: number, y: number): View["pos"] => {
+      const [x, z] = gridPoint(grid, a, b);
+      return [x, y, z];
+    };
+    views.push(
+      { name: `fit-academic-${slug}`, pos: at(u + du, w + dw, 1.8), target: at(u, w, 3.2), hour: 14 },
+      { name: `fit-academic-${slug}-oblique`, pos: at(u + 2 * du - dw, w + 2 * dw + du, 23), target: at(u, w, 4), hour: 14 },
+    );
+  }
+  pair("stevenson", 5.5, -392, 74, -2, -13);
+  pair("math", 5.5, -305, 135, 14, -5);
+  pair("law", 58.6, 202, 114.3, 3, -15);
+  pair("sarratt", 58.8, -142.7, 110.9, 0, -12);
+  pair("wilson", 58.9, 194.1, 44.7, -14, 0);
+  pair("old-gym", 58.5, -137.9, -95.03, 6, 8);
+  pair("neely", 59, -82, 66.5, -16, 0);
+  pair("blair", 7.3, -1084.5, -139.7, 16, 0);
+  pair("wilson-music", 6.1, -1403.1, 854, 0, 14);
+  return views;
+}
+
 export const VIEWS: View[] = [
+  ...academicApproaches(),
   { name: "fit-photo-5557", pos: photoPoint(43, 171, 1.65), target: photoPoint(17, 142, 13.8), hour: 10 },
   { name: "fit-photo-5558", pos: [68, 1.65, -66.8], target: [88, 6.5, -53.5], hour: 14 },
   { name: "fit-photo-5572", pos: [-12.19, 1.75, -283.19], target: [3.24, 9, -279.7], hour: 15 },
