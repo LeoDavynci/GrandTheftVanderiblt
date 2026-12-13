@@ -206,3 +206,26 @@ on on foot or swinging, so it can be swapped earlier if you want it first.
    so far: dive is the charge key (Q) held in the air, since charge only works on the ground. Crouch for M5 is still open (X today).
 5. **Order**: start with M1 to M2 then on foot, or jump to the car first?
 6. **PRD**: these change on foot speeds and controls in the PRD. Update `docs/PRD.md` and `docs/decisions.md` as each task lands?
+
+## 10. Status and handoff
+
+Done on this branch (Opus): M1, M8, M9, M11. Left: M2 to M7, M10, M12 to M14. Each still needs its laptop feel check.
+
+What the remaining tasks can build on:
+
+| Hook | Where | Use it for |
+| --- | --- | --- |
+| `CONFIG.physics` (`hz`, `maxSteps`, `snapDist`) | `src/core/config.ts` | M3 to M6 run inside `Walker.step(h)`, never per frame. Anything that moves the body belongs there |
+| `walker.physicsMs`, `walker.physicsSteps` | `src/player/walker.ts` | Already on F3 as "player physics" |
+| `walker.webRelease` (`age` s, `perfect`) | walker | M10 release FOV kick and the perfect release flash |
+| `walker.diving`, `walker.funState` | walker | M10 dive FOV and camera height |
+| `CONFIG.funMode.swing` (pump, drag, perfect, dive, `auto`) | config | Tuning panel (M2) |
+| `walker.carState` (`vLong`, `vLat`, `yawRate`, `steer`, `gear`, `rpm`, `ax`, `ay`, `slipF`, `slipR`, `skidF`, `skidR`) | `src/vehicles/carPhysics.ts` | M12 body roll (`ay`) and pitch (`ax`), M13 marks and smoke (`skidF`, `skidR` per axle, 0 to 1), M14 squeal and engine pitch (`rpm`) |
+| `CONFIG.carPhysics` | config | Tuning panel (M2) |
+| `walker.steer` | walker | Car front wheel angle, -1 to 1 at full lock |
+
+Notes:
+- Babylon's `moveWithCollisions` reads the cached world matrix. Inside the walker always move through `collide(d)`, which refreshes it.
+- The body is drawn one physics step behind (blended). Tests that measure motion in a single frame must allow for that.
+- The car still collides as one circle (radius 1.1); the two circle collider from section 5.1 is not done.
+- Keys: never Ctrl (Ctrl+W closes the tab). Dive is the charge key held in the air.
