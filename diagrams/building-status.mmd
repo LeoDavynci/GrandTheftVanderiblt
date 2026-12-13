@@ -1,0 +1,19 @@
+graph TD
+  A["Vanderbilt game map<br/>1,117 footprints modeled"] --> B["126 landmark records"]
+  A --> C["991 other records"]
+  B --> D["4 footprint-only models"]
+  B --> E["122 shaped models"]
+  D --> F["3 flagged for photos<br/>Ingram Performing Arts<br/>Langford Auditorium<br/>Scarritt-Bennett Center"]
+  D --> G["1 unflagged<br/>Vaughn Home"]
+  E --> H["41 flagged for photos<br/>Rand, Sarratt, Commons<br/>Old Gym, Stevenson<br/>and 36 more records"]
+  E --> I["81 unflagged<br/>Not a verified pass"]
+  C --> J["211 flagged for photos<br/>Campus and city"]
+  C --> K["780 unflagged"]
+  classDef urgent fill:#ffe1d8,stroke:#b54024,color:#672612
+  classDef review fill:#fff0c4,stroke:#996600,color:#593900
+  classDef normal fill:#e3edf0,stroke:#63828d,color:#1a3741
+  classDef title fill:#153740,stroke:#153740,color:#fff
+  class A title
+  class B,C,E,I,K normal
+  class D,F,G urgent
+  class H,J review
