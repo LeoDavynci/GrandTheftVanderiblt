@@ -33,33 +33,7 @@ export const CAMPUS_FITS_ATHLETICS: Readonly<Partial<Record<string, Massing>>> =
     ],
   },
 
-  // Blair School of Music. The surface raster and lower returns mark an open
-  // court inside the OSM ring. The 26.7 m returns come from the adjacent performance hall.
-  "way/256716167": {
-    grid: 7.3,
-    volumes: [
-      { u: [-1118.5, -1096.8], w: [-217.5, -202.3], eave: 13.3, roof: "flat" },
-      { u: [-1096.8, -1068.6], w: [-222.3, -205.4], chamfer: 3.1, eave: 17.6, roof: "flat" },
-      { u: [-1068.6, -1060], w: [-218.3, -197.1], eave: 13.2, roof: "flat" },
-      { u: [-1096.8, -1068.6], w: [-211, -202.2], eave: 13.2, roof: "flat" },
-      { u: [-1087.8, -1068.6], w: [-202.2, -198.7], eave: 13.2, roof: "flat" },
-      { u: [-1076.8, -1060.3], w: [-198.7, -194.1], eave: 13.1, roof: "flat" },
-      { u: [-1108.1, -1097], w: [-202.3, -187.8], eave: 9.4, roof: "flat" },
-      { u: [-1075.8, -1058.5], w: [-194.1, -184.2], eave: 10.1, roof: "flat" },
-      { u: [-1108, -1063.2], w: [-187.8, -174.8], eave: 9.3, roof: "flat" },
-      { u: [-1115.5, -1108], w: [-182.8, -174.8], eave: 12.7, roof: "flat" },
-      // Low pitched wing and the narrow inset seen in the roof returns.
-      { u: [-1118.6, -1101], w: [-174.8, -153.5], eave: 9, roof: "hip", ridge: 1.7, ridgeAlong: "w" },
-      { u: [-1101, -1078.3], w: [-174.8, -172.5], eave: 9.2, roof: "flat" },
-      { u: [-1094.2, -1078.3], w: [-172.5, -162.2], eave: 9.2, roof: "flat" },
-      { u: [-1101, -1083.3], w: [-162.2, -153.5], eave: 9.6, roof: "flat" },
-      { u: [-1118.8, -1084.5], w: [-153.5, -134.9], eave: 10.2, roof: "flat" },
-      { u: [-1116.2, -1105.4], w: [-153.5, -139.2], y0: 10.2, eave: 13.4, roof: "flat" },
-      { u: [-1085.9, -1083.1], w: [-139.2, -134.9], y0: 10.2, eave: 14.2, roof: "flat" },
-      { u: [-1118.9, -1101.3], w: [-134.9, -82.7], eave: 9.7, roof: "flat" },
-      { u: [-1118.1, -1103.9], w: [-119.8, -99.3], y0: 9.7, eave: 12.9, roof: "flat" },
-    ],
-  },
+  // Blair School of Music (way/256716167) and the Ingram Center (way/256716252) live in shared/fitBlair.ts.
 
   // Vanderbilt Soccer/Lacross Complex. LiDAR shows an open rake and a raised
   // press room. The terraces approximate the rise. Seat rows and entrances are uncertain.

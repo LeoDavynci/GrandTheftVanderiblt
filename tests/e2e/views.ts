@@ -911,6 +911,7 @@ export const VIEWS: View[] = [
   ...stadiumViews(),
   ...memorialViews(),
   ...centralLibraryViews(),
+  ...blairViews(),
 ];
 
 function centralLibraryViews(): View[] {
@@ -976,5 +977,37 @@ function stadiumViews(): View[] {
     { name: "fit-stadium-east-walk", pos: at(-555, -346, 3.0), target: at(-555, -396, 12) },
     { name: "fit-stadium-field-north", pos: at(-585, -467, 2.5), target: at(-470, -467, 14) },
     { name: "fit-stadium-field-south", pos: at(-505, -467, 2.5), target: at(-615, -467, 10) },
+  ];
+}
+
+// Blair School of Music and the Ingram Center. Birds match the Google Earth obliques in data/reference/blair (240 m range at 35 deg
+// field of view; 112 m at the game 70 deg keeps the whole complex in frame; 55 deg tilt; heading = view direction).
+// Street views stand at each panorama.
+function blairViews(): View[] {
+  const center: [number, number] = [-290, -1061];
+  const look = (x: number, z: number, heading: number, range: number): [number, number] => {
+    const h = heading * Math.PI / 180;
+    return [x + Math.sin(h) * range, z + Math.cos(h) * range];
+  };
+  const bird = (name: string, heading: number): View => {
+    const [x, z] = look(center[0], center[1], heading + 180, 112);
+    return { name: `fit-blair-bird-${name}`, pos: [x, 86, z], target: [center[0], 8, center[1]], hour: 13 };
+  };
+  const street = (name: string, x: number, z: number, heading: number): View => {
+    const [tx, tz] = look(x, z, heading, 30);
+    return { name: `fit-blair-${name}`, pos: [x, 2.2, z], target: [tx, 4.8, tz], hour: 13 };
+  };
+  return [
+    // The top view goes after the birds so nearby chunks have streamed in at full detail.
+    bird("s", 0), bird("sw", 45), bird("w", 90), bird("nw", 135), bird("n", 180), bird("ne", 225), bird("e", 270), bird("se", 315),
+    { name: "fit-blair-top", pos: [center[0], 150, center[1] - 0.5], target: [center[0], 0, center[1]], hour: 12 },
+    street("sv-ne-corner", -196.5, -1021.0, 225), street("sv-n-ingram", -244.4, -1013.7, 187),
+    street("sv-n-mid", -295.4, -1017.2, 187), street("sv-n-west", -335.9, -1009.7, 200),
+    street("sv-nw-corner", -379.2, -999.0, 135), street("sv-w-25th", -383.5, -1038.4, 97),
+    street("sv-sw-corner", -380.0, -1099.6, 45), street("sv-s-west", -334.9, -1106.0, 7),
+    street("sv-s-mid", -286.6, -1111.9, 7), street("sv-s-east", -237.2, -1117.8, 7),
+    street("sv-se-corner", -207.2, -1121.4, 315), street("sv-e-24th", -191.1, -1056.1, 277),
+    // Close views of the entrances.
+    street("plaza-door", -286.7, -1037.2, 187.6), street("west-door", -368.4, -1029.4, 97.6), street("ingram-east-door", -208.7, -1057.8, 277.6),
   ];
 }

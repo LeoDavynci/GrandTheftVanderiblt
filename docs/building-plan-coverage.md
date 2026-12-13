@@ -6,10 +6,10 @@ Every one of the 1117 OSM buildings has a spec. Buildings missing a spec: 0.
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 76 |
-| Individually reviewed LiDAR drafts | 60 |
+| Existing landmark massing | 78 |
+| Individually reviewed LiDAR drafts | 59 |
 | Automatic LiDAR fit | 710 |
-| OSM footprint fallback | 271 |
+| OSM footprint fallback | 270 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -34,7 +34,7 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | type | 65 |
 | zone | 724 |
 
-Landmark recipes: 126. Buildings flagged needsPhoto: 255.
+Landmark recipes: 126. Buildings flagged needsPhoto: 254.
 
 ## Largest named footprint fallbacks
 
@@ -76,7 +76,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Belmont Store | way/543960022 | F9 | family default |
 | Ben Schulman Center for Jewish Life | way/544597208 | F11 | family default |
 | Biological Sciences Building/Medical Research Building III | way/544597154 | F6 | family default |
-| Blair School of Music | way/256716167 | F1 | blair |
 | Blakemore House | way/780388689 | F9 | family default |
 | Cathedral of the Incarnation | way/543962489 | F11 | family default |
 | Central Parking Garage | way/370608818 | F6 | family default |
