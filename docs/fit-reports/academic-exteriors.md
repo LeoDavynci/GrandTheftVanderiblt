@@ -6,13 +6,12 @@ Those counts describe the initial academic and landmark passes. See [Campus site
 
 ## Four new models
 
-![Ingram Center and Langford above, Scarritt-Bennett and Vaughn Home below](../images/landmark-meshes.jpg)
+![Langford above, Scarritt-Bennett and Vaughn Home below](../images/landmark-meshes.jpg)
 
 This is a geometry preview, not a game screenshot. It omits terrain, neighboring buildings, facade textures and props, so it shows the below-grade foundations and omits texture-based windows.
 
 | Landmark | Changes and evidence | Still unverified |
 | --- | --- | --- |
-| Martha River Ingram Center for the Performing Arts | Fit three sloping roof sections and a 25.4 m stage tower with plant up to 27.1 m. Use Blair's 7.3 degree grid and the shared approach from Children's Way. The hall datum is 1.01 m lower. | The shell curvature is approximated with planes. The entrance position and glazing need street confirmation. |
 | Langford Auditorium | Separate the north plaza entrance and low rear volumes from the research building above. Keep the LiDAR roof breaks at 54.1, 65.1 and 73.6 m and the ten fan openings visible overhead. | Lobby bay, wall materials, floor count and equipment details. The adjoining Light Hall record is unchanged. |
 | Scarritt-Bennett Center | Rebuild the connected wings around the open lawns, including a 33.4 m tower, stone elevations, paired windows and two raised links over mapped walks. | Bay spacing, link clearances, entrance locations and tower ornament. The links have flat soffits rather than detailed vaults. |
 | Vaughn Home | Add the cross gable, openwork screen, three-window bay, covered porch, rail and approach from the drive. Enable photo review on the previously unflagged fallback. | Trees obscure the rear. The porch and roof finish use a 2023 view predating the 2026 roof work. |
