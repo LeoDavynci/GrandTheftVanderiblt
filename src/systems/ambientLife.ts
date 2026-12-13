@@ -1,10 +1,11 @@
-import type { Mesh, Scene } from "@babylonjs/core";
+import type { Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import {
   birdPose, birdsAbroad, mulberry32, nearbyTrees, nearestTree, newSquirrel, spawnLeaf, stepLeaf, stepSquirrel,
   type Leaf, type Squirrel, type TreeLite,
 } from "../props/ambientMath";
+import { planHunt, swoop, type Hunt } from "../props/hunt";
 import { writeMatrix } from "../props/instanceLod";
 import { makeGroundTest } from "../props/streetProps";
 import { treeHitsBuilding } from "../props/treeClearance";
@@ -25,7 +26,11 @@ export class AmbientLife implements System {
   private near: TreeLite[] = [];
   private nearTimer = 10;
   private t = 0;
-  private meshes: { squirrels: Mesh[]; bird: Mesh; leaf: Mesh };
+  private meshes: ReturnType<typeof buildAmbientMeshes>;
+  private rabbits = Array.from({ length: A.rabbitCount }, () => newSquirrel(this.rng));
+  private rabbitBuffer = new Float32Array(16 * A.rabbitCount);
+  private hunt: Hunt | null = null;
+  private nextHunt: number = A.huntFirst;
   // Squirrel i uses build i % n at slot floor(i / n) of that build's buffer.
   private sBufs = A.squirrelBuilds.map((_, b) => new Float32Array(16 * Math.ceil((A.squirrelCount - b) / A.squirrelBuilds.length)));
   private bBuf = new Float32Array(16 * A.birdCount);
@@ -50,6 +55,7 @@ export class AmbientLife implements System {
     this.meshes = buildAmbientMeshes(scene);
     ([...this.meshes.squirrels.map((m, i) => [m, this.sBufs[i]!] as const), [this.meshes.bird, this.bBuf], [this.meshes.leaf, this.lBuf]] as const)
       .forEach(([m, b]) => m.thinInstanceSetBuffer("matrix", b, 16, false));
+    this.meshes.rabbit.thinInstanceSetBuffer("matrix", this.rabbitBuffer, 16, false);
     this.meshes.leaf.thinInstanceSetBuffer("color", this.cBuf, 4, false);
   }
 
@@ -60,9 +66,42 @@ export class AmbientLife implements System {
     if (!this.started) { this.started = true; this.center = { ...p }; }
     this.nearTimer += dt;
     if (this.nearTimer >= 1) { this.nearTimer = 0; this.near = nearbyTrees(this.trees, p.x, p.z, A.radius); }
+    this.updateHunt(p);
     this.updateSquirrels(dt, p);
+    this.updateRabbits(dt, p);
     this.updateBirds(dt, p);
     this.updateLeaves(dt);
+  }
+
+  private updateRabbits(dt: number, p: { x: number; z: number }): void {
+    const ctx = { px: p.x, pz: p.z, rng: this.rng, blocked: this.blocked, findTree: () => null };
+    const params = { ...A, speed: A.rabbitSpeed, fleeSpeed: A.rabbitFlee, boltDist: A.rabbitBolt };
+    this.rabbits.forEach((old, i) => {
+      const r = this.rabbits[i] = stepSquirrel(old, dt, ctx, params);
+      if (r.state === "gone") { writeMatrix(this.rabbitBuffer, i, 0, FAR, 0, 0, 0, 0, 0); return; }
+      const moving = r.x !== old.x || r.z !== old.z;
+      const bounce = moving ? Math.abs(Math.sin((this.t + i) * Math.PI * A.rabbitHopHz)) : 0;
+      const hop = bounce * A.rabbitHopHeight * (r.state === "flee" ? 1.5 : 1);
+      const nibble = !moving && r.state === "idle" ? -0.15 * (1 + Math.sin(this.t * 5 + i)) : 0;
+      writeMatrix(this.rabbitBuffer, i, r.x, this.heightAt(r.x, r.z) + hop, r.z, r.heading, 1, 1, 1, nibble);
+    });
+    this.meshes.rabbit.thinInstanceBufferUpdated("matrix");
+  }
+
+  private updateHunt(p: { x: number; z: number }): void {
+    if (this.hunt && this.t - this.hunt.start >= A.huntDuration) this.hunt = null;
+    if (!this.hunt && this.t >= this.nextHunt) {
+      const night = !birdsAbroad(skyState(this.hour()).elevationDeg, A);
+      this.hunt = planHunt(this.t, night, p, this.squirrels, this.pathClear.bind(this));
+      this.nextHunt = this.t + (this.hunt ? A.huntInterval : A.huntDuration);
+    }
+    this.meshes.owl.isVisible = this.hunt?.owl === true;
+    this.meshes.falcon.isVisible = this.hunt?.owl === false;
+    if (!this.hunt) return;
+    const m = this.hunt.owl ? this.meshes.owl : this.meshes.falcon;
+    const b = swoop(this.hunt, this.t);
+    m.position.set(b.x, this.heightAt(b.x, b.z) + b.height, b.z);
+    m.rotation.set(-b.pitch, this.hunt.yaw, 0);
   }
 
   private updateSquirrels(dt: number, p: { x: number; z: number }): void {
@@ -72,8 +111,11 @@ export class AmbientLife implements System {
       findTree: (x: number, z: number) => nearestTree(this.near.filter((t) => this.pathClear(x, z, t.x, t.z)), x, z, A.treeSearch),
     };
     const n = this.sBufs.length;
+    const bird = this.hunt && swoop(this.hunt, this.t);
     this.squirrels.forEach((s0, i) => {
-      const s = (this.squirrels[i] = stepSquirrel(s0, dt, ctx, A)), buf = this.sBufs[i % n]!, slot = Math.floor(i / n);
+      const alarm = bird && Math.hypot(s0.x - bird.x, s0.z - bird.z, bird.height) < A.huntAlarm;
+      const danger = alarm ? { ...ctx, px: bird.x, pz: bird.z } : ctx;
+      const s = (this.squirrels[i] = stepSquirrel(s0, dt, danger, alarm ? { ...A, boltDist: A.huntAlarm } : A)), buf = this.sBufs[i % n]!, slot = Math.floor(i / n);
       if (s.state === "gone") { writeMatrix(buf, slot, 0, FAR, 0, 0, 0, 0, 0); return; }
       let hop = s.state === "forage" ? Math.abs(Math.sin(this.t * A.hopHz * Math.PI + i)) * A.hopHeight : 0, pitch = 0;
       if (s.state === "flee") {
@@ -126,7 +168,7 @@ export class AmbientLife implements System {
     this.meshes.leaf.thinInstanceBufferUpdated("color");
   }
 
-  dispose(): void { [...this.meshes.squirrels, this.meshes.bird, this.meshes.leaf].forEach((m) => m.dispose()); }
+  dispose(): void { [...this.meshes.squirrels, this.meshes.rabbit, this.meshes.owl, this.meshes.falcon, this.meshes.bird, this.meshes.leaf].forEach((m) => m.dispose()); }
 }
 
 export async function loadAmbientLife(

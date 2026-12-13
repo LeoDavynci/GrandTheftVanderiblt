@@ -907,6 +907,7 @@ export class Walker implements System {
     this.updateAvatar(0);
   }
 
+  squirrelBoost = false;
   private updateSquirrel(dt: number): void {
     const i = this.input, p = this.body.position;
     const forward = +i.held("KeyW") - +i.held("KeyS"), dir = moveDir(this.yaw, forward, +i.held("KeyD") - +i.held("KeyA"));
@@ -925,7 +926,7 @@ export class Walker implements System {
       }
       return;
     }
-    ({ vx: this.vx, vz: this.vz } = scurry(this.vx, this.vz, dir, this.grounded, i.held("ShiftLeft"), dt));
+    ({ vx: this.vx, vz: this.vz } = scurry(this.vx, this.vz, dir, this.grounded, i.held("ShiftLeft"), dt, this.squirrelBoost));
     if (jump && this.grounded) {
       this.vy = jumpSpeed(Q.jumpHeight, S.gravity);
       this.grounded = false;

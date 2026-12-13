@@ -1,3 +1,4 @@
+import { ebiSouth } from "./ebiPhoto";
 import type { Massing } from "./buildingSpecs";
 import { OLD_GYM_FIT } from "./fitOldGym";
 import { ROTHSCHILD_FITS } from "./rothschildFit";
@@ -63,7 +64,7 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       { u: [10.49, 23.43], w: [-107.4, -95.67], eave: 20.55, roof: "gable", ridge: 6.3, ridgeAlong: "u" },
       { u: [10.49, 22.45], w: [-95.67, -70.55], eave: 20.45, roof: "gable", ridge: 6.55, ridgeAlong: "w", dormers: 3, plainBase: 7.95, bands: [3.9, 7.9, 12.2, 16.35] },
       { u: [10.49, 23.57], w: [-70.55, -61.37], eave: 20.45, roof: "gable", ridge: 6.55, ridgeAlong: "u" },
-      { u: [-17.08, 10.49], w: [-73.35, -61.37], eave: 19.15, roof: "gable", ridge: 4.4, ridgeAlong: "u", dormers: 4 },
+      { u: [-17.08, 10.49], w: [-73.35, -61.37], eave: 19.15, roof: "gable", ridge: 4.4, ridgeAlong: "u" },
       { u: [9.37, 10.49], w: [-87.7, -80.41], eave: 18.0, roof: "flat", roofColor: "slate" },
       { u: [7.8, 10.49], w: [-75.17, -73.35], eave: 18.0, roof: "flat", roofColor: "slate" },
       { u: [10.52, 16.47], w: [-73.35, -61.62], y0: 19.15, eave: 19.35, roof: "gable", ridge: 4.2, ridgeAlong: "u", solidWall: "brick" },
@@ -74,11 +75,7 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       { u: [-50.7, -32.27], w: [-59, -45.46], eave: EBI_PORTAL_TOP, roof: "flat", bands: [8.91] },
       { u: [-60.31, -53.08], w: [-54.1, -44], eave: 18.15, roof: "gable", ridge: 5.9, ridgeAlong: "w", quoins: true },
       { u: [-28.3, -18.01], w: [-52.2, -43.62], eave: 21.0, roof: "gable", ridge: 5.65, ridgeAlong: "w", quoins: true },
-      // Three projecting gablets stand above the paired lancets in the campus elevation.
-      ...[-47.5, -41.9, -36.25].map((u): Massing["volumes"][number] => ({
-        u: [u - 1.56, u + 1.56], w: [-49.07, -45.13], y0: 10.8, eave: 14.66,
-        roof: "gable", ridge: 2.23, ridgeAlong: "w", bands: [10.82, 14.50],
-      })),
+      ...ebiSouth.volumes,
       { u: [-17.08, -13.54], w: [-61.38, -44.94], eave: 19.1, roof: "gable", ridge: 3.4, ridgeAlong: "w" },
       // The low roofs cover the open cloisters on levels 1 and 2.
       { u: [-78.44, -64.72], w: [-84.78, -82.27], y0: 7.16, eave: 7.45, roof: "flat", roofColor: "membrane", solidWall: "brick" },
@@ -123,14 +120,10 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       ...[4.7, 8.7, 12.9].map((y) => ({ u: -53.35, w: -110.78, y, width: 3.3, height: 2.85, axis: "w" as const, flip: true, depth: 0.68, columns: 3 })),
       ...[4.6, 8.7, 12.8].map((y) => ({ u: -33.9, w: -108.14, y, width: 2.65, height: 2.85, axis: "w" as const, flip: true, depth: 0.52, columns: 3 })),
       ...[5.15, 9.25, 13.45].map((y) => ({ u: -21.75, w: -110.98, y, width: 3.6, height: 2.9, axis: "w" as const, flip: true, depth: 0.72, columns: 3 })),
-      // Hastings' campus elevation shows the paired stone lancets from the oriel to the open portal.
-      ...[-49.18, -46.45, -43.72, -40.99, -38.26, -35.53].map((u): NonNullable<Massing["featureWindows"]>[number] => ({
-        u, w: -45.46, y: 5.3, width: 2.42, height: 3.61, axis: "w", arch: 1.0, columns: 2, profile: "tracery", lancets: true,
-      })),
-      ...[-47.5, -41.9, -36.25].map((u): NonNullable<Massing["featureWindows"]>[number] => ({
-        u, w: -45.13, y: 11.06, width: 1.92, height: 2.82, axis: "w", depth: 0.18, columns: 2, profile: "sash",
-      })),
+      ...ebiSouth.windows,
     ],
+    hoods: ebiSouth.hoods,
+    dormers: ebiSouth.dormers,
     doors: [
       // Refs 08/09: camera (32.94, -78.95), bearing ~264 to the timber door on the +u wall.
       { u: 22.45, w: -83.95, y: 3.65, width: 1.85, height: 3.25, arch: 0.78, pointed: true, hood: true, glazed: true },
@@ -178,6 +171,7 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       { u: 22.45, w: -77.55, width: 2.05, minW: 2.05, y0: 2.68, rise: 0.97, tread: 0.28, light: true, brickCheeks: true, slopedCheeks: true, cheekHeight: 0.1, cheekWidth: 0.22, rails: true, railSpacing: 0.23 },
     ],
     slabs: [
+      ...ebiSouth.slabs,
       // The raised stone surround sits outside the clear campus portal throat.
       { u: [-32.64, -32.19], w: [-45.46, -43.94], y0: 5.12, h: 4.22, tone: "stone" },
       { u: [-29.57, -29.12], w: [-44.94, -43.94], y0: 5.12, h: 4.22, tone: "stone" },

@@ -11,7 +11,7 @@ const C = M.collegiate;
 const S = M.tones;
 const K = M.masonry;
 
-export interface WindowFace { transomFraction?: number; x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; clearGlass?: boolean; round?: boolean; wheel?: true; doubleRing?: true; stone?: readonly number[]; glass?: readonly number[] }
+export interface WindowFace { transomFraction?: number; x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; diamondLights?: true; clearGlass?: boolean; round?: boolean; wheel?: true; doubleRing?: true; stone?: readonly number[]; glass?: readonly number[] }
 
 export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const { x, z, y, nx, nz, width, height } = w;
@@ -78,9 +78,22 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
       const pitch = span / cols;
       for (let i = 0; i < cols; i++) {
         const station = 2 * (i + 0.5) / cols - 1;
-        const high = height - 2 * trim - arch * (1 - gothicArch(station));
+        const high = height - 2 * trim - arch * (w.diamondLights ? 0.5 : 1 - gothicArch(station));
         outline(pitch - k.mullion, high, y + trim, depth + 2 * k.reveal, pane, uv, detailOf(mesh),
-          station * span / 2, arch * 0.72);
+          station * span / 2, arch * (w.diamondLights ? 0.46 : 0.72));
+      }
+      // The stone ribs between EBI's three equal lancets frame two diamonds
+      // and a smaller opening immediately below the crown.
+      if (w.diamondLights && cols === 3 && arch > 0) {
+        const d = depth + 2 * k.reveal;
+        const point = (a: number, b: number): V => [x + nx * d + nz * a, y + height - trim - b * arch, z + nz * d - nx * a];
+        for (const side of [-1, 1]) {
+          const mid = side * pitch / 2;
+          face(detailOf(mesh), [point(mid, 0.21), point(mid + pitch * 0.35, 0.43), point(mid, 0.76),
+            point(mid - pitch * 0.35, 0.43)], normal, pane, uv);
+        }
+        face(detailOf(mesh), [point(0, 0.025), point(pitch * 0.35, 0.14), point(0, 0.35),
+          point(-pitch * 0.35, 0.14)], normal, pane, uv);
       }
     } else outline(span, height - trim * 2, y + trim, depth + 2 * k.reveal, pane, uv, detailOf(mesh));
   } else outline(width - trim * 2, height - trim * 2, y + trim, depth + 2 * k.reveal, glass);
@@ -115,7 +128,7 @@ export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number)
   const [x, z] = gridPoint(grid, w.u, w.w), sign = w.flip ? -1 : 1;
   const normalGrid = grid + (w.turn ?? 0);
   const [nx, nz] = w.axis === "w" ? gridPoint(normalGrid, 0, sign) : gridPoint(normalGrid, sign, 0);
-  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, transomFraction: w.transomFraction, lancets: w.lancets, round: w.round, clearGlass: w.clearGlass,
+  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, transomFraction: w.transomFraction, lancets: w.lancets, diamondLights: w.diamondLights, round: w.round, clearGlass: w.clearGlass,
     wheel: w.wheel, doubleRing: w.doubleRing, stone: w.trimTone ? S[w.trimTone] : undefined, glass: w.glassTone ? S[w.glassTone] : undefined };
 }
 export function towerWindows(ring: Pt[], base: number): WindowFace[] {

@@ -5,8 +5,8 @@ import { approach } from "./math";
 const Q = CONFIG.squirrel;
 
 /** Horizontal velocity eases toward the wanted direction: quick on the ground, floatier in the air. Shift dashes. */
-export function scurry(vx: number, vz: number, dir: { x: number; z: number }, grounded: boolean, dash: boolean, dt: number): { vx: number; vz: number } {
-  const speed = Q.run * (dash ? Q.dash : 1), accel = (grounded ? Q.accel : Q.airAccel) * dt;
+export function scurry(vx: number, vz: number, dir: { x: number; z: number }, grounded: boolean, dash: boolean, dt: number, boosted = false): { vx: number; vz: number } {
+  const speed = Q.run * (boosted ? CONFIG.squirrelActions.boostMul : 1) * (dash ? Q.dash : 1), accel = (grounded ? Q.accel : Q.airAccel) * dt;
   if (!grounded && !dir.x && !dir.z) return { vx, vz }; // keep the leap's momentum
   return { vx: approach(vx, dir.x * speed, accel), vz: approach(vz, dir.z * speed, accel) };
 }

@@ -204,6 +204,20 @@ export class Crowd implements System {
     return s ? { x: s.x + s.offX, y: this.floorAt(s.x + s.offX, s.z + s.offZ), z: s.z + s.offZ } : null;
   }
 
+  private startledUntil = new Map<number, number>();
+
+  bite(x: number, y: number, z: number): boolean {
+    const q = CONFIG.squirrelActions;
+    const i = this.nearest(x, z, (dx, dz, d, j) => {
+      const s = this.st[j]!;
+      return d <= q.biteReach && !s.ride && s.fade > 0 && !s.door &&
+        Math.abs(this.floorAt(x + dx, z + dz) - y) <= q.heightTolerance;
+    });
+    if (i < 0) return false;
+    this.startledUntil.set(i, this.time + q.startleSec);
+    return true;
+  }
+
   private calm = new Set<number>(); // students knocked down by a drone missile: they do not chase when they get up
 
   /** A chaser landed their swing, facing yaw. */
@@ -574,6 +588,7 @@ export class Crowd implements System {
     });
 
     this.time += dt;
+    for (const [i, end] of this.startledUntil) if (end <= this.time) this.startledUntil.delete(i);
     this.st.forEach((s, i) => { if (s.live) this.step(s, i, dt, p); this.write(s, i); });
     this.tickGames(dt);
     this.rides.owner.forEach((o, k) => { const q = this.st[o]; if (o >= 0 && !(q?.live && q.ride && q.rideIdx === k)) this.rides.hide(k); });
@@ -918,7 +933,9 @@ export class Crowd implements System {
     let hands: HandsKind | null = null;
     if (s.live) {
       rig.root.scaling.setAll(s.scale * (s.fade > 0 ? 1 : 0.001)); // pop in and out, no growing or shrinking
-      rig.place(x, this.floorAt(x, z) + (s.ko >= 0 ? knockAt(s.move, s.ko, s.rest).y : 0) + s.jumpY, z, s.yaw);
+      const remaining = (this.startledUntil.get(i) ?? this.time) - this.time;
+      const hop = CONFIG.squirrelActions.startleHeight * Math.sin(Math.PI * remaining / CONFIG.squirrelActions.startleSec);
+      rig.place(x, hop + this.floorAt(x, z) + (s.ko >= 0 ? knockAt(s.move, s.ko, s.rest).y : 0) + s.jumpY, z, s.yaw);
       const turn = Math.floor(s.chatT / CONFIG.avatar.chat.turnSec), a = s.act, g = a?.g ?? null;
       const seat = a && a.stage === "on" && (a.kind === "bench" || a.kind === "ground" || a.kind === "chair") ? a.kind : null;
       const sport = a && g && a.stage === "on" && (a.kind === "volley" || a.kind === "throw") ? a.kind : null;
