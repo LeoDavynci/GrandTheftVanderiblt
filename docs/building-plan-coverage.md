@@ -6,10 +6,10 @@ Every one of the 1117 OSM buildings has a spec. Buildings missing a spec: 0.
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 93 |
+| Existing landmark massing | 99 |
 | Individually reviewed LiDAR drafts | 60 |
 | Automatic LiDAR fit | 708 |
-| OSM footprint fallback | 256 |
+| OSM footprint fallback | 250 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -29,12 +29,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 137 |
-| name | 199 |
-| type | 65 |
-| zone | 716 |
+| landmark | 143 |
+| name | 195 |
+| type | 64 |
+| zone | 715 |
 
-Landmark recipes: 137. Buildings flagged needsPhoto: 264.
+Landmark recipes: 143. Buildings flagged needsPhoto: 269.
 
 ## Largest named footprint fallbacks
 
@@ -148,7 +148,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Police Building | way/773568511 | F9 | family default |
 | Potter Hall | way/543960019 | F9 | family default |
 | Preston Cancer Research Building | way/370611114 | F6 | family default |
-| Private Residence/Staff Apartment | way/1389195623 | F10 | family default |
+| Private Residence/Staff Apartment | way/1389195623 | F10 | staff-apartment |
 | Rand Hall | way/1465205768 | F4 | rand |
 | RCA Label Group | way/544662596 | F9 | family default |
 | Rev. William J. Fleming Center | way/544053312 | F11 | family default |
@@ -161,6 +161,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | St. Albert's Hall | way/544053311 | F11 | family default |
 | St. Augustine's Episcopal Chapel | way/544597198 | F11 | family default |
 | Stambaugh House | way/544597173 | F2 | peabody-dorm |
+| Stapleton House | way/1052134886 | F3 | stapleton |
 | Stevenson Center Complex | way/544597163 | F3 | stevenson |
 | Stevenson Center for Mathematics | way/544413713 | F3 | stevenson |
 | Sutherland House | way/544597176 | F2 | peabody-dorm |
@@ -189,6 +190,10 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Vanderbilt University Special Collections and Archives | way/463653434 | F9 | family default |
 | Vaughn Home | way/544597162 | F1 | vaughn-house |
 | Veterans Administration | relation/10268615 | F11 | family default |
+| Village Townhomes | way/544597184 | F7 | townhomes-west |
+| Village Townhomes | way/544597185 | F7 | townhomes-south |
+| Village Townhomes | way/544597188 | F7 | townhomes-east |
+| Village Townhomes | way/544597190 | F7 | townhomes-north |
 | Werthan Building | way/544597155 | F2 | werthan |
 | Wesley Place Retail | way/544597194 | F9 | family default |
 | West Garage | way/544413647 | F6 | family default |

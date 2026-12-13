@@ -28,7 +28,9 @@ export function site(grid: number, u: number, w: number) {
     const reach: Point = flip ? [-canopy, 0] : [0, canopy];
     const cover = alongU ? bounds(at[0] + reach[0], at[0] + reach[1], at[1] - half, at[1] + half)
       : bounds(at[0] - half, at[0] + half, at[1] + reach[0], at[1] + reach[1]);
-    const landing: Point = [at[0] + (alongU ? sign : 0), at[1] + (alongU ? 0 : sign)];
+    const last = path[path.length - 1]!;
+    const run = Math.min(1, Math.hypot(last[0] - at[0], last[1] - at[1]) * 0.75);
+    const landing: Point = [at[0] + (alongU ? sign * run : 0), at[1] + (alongU ? 0 : sign * run)];
     return {
       grid, volumes: [],
       doors: [{ u: x, w: z, axis: alongU ? "u" : "w", flip, width, height, y, glazed: width >= 1.6, storefront: width >= 2 ? true : undefined }],
