@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House, Stapleton House. See [so
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 97 |
+| Existing landmark massing | 105 |
 | Individually reviewed LiDAR drafts | 60 |
 | Automatic LiDAR fit | 708 |
-| OSM footprint fallback | 250 |
+| OSM footprint fallback | 242 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -20,8 +20,8 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F1 | 24 |
 | F10 | 65 |
 | F11 | 13 |
-| F2 | 41 |
-| F3 | 93 |
+| F2 | 40 |
+| F3 | 94 |
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 35 |
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 141 |
-| name | 195 |
+| landmark | 149 |
+| name | 190 |
 | type | 64 |
-| zone | 715 |
+| zone | 712 |
 
-Landmark recipes: 141. Buildings flagged needsPhoto: 267.
+Landmark recipes: 149. Buildings flagged needsPhoto: 270.
 
 ## Largest named footprint fallbacks
 
@@ -46,24 +46,24 @@ These buildings have a playable outline but need stronger exterior evidence for 
 |---|---|---|
 | Centennial Sportsplex | way/544658961 | 13176 |
 | Beaman Student Life Center/Curb Event Center | way/543960033 | 11413 |
-| Loews Vanderbilt Plaza Hotel | way/544658976 | 5781 |
 | Aertson Midtown | way/558056308 | 4054 |
 | Caterpillar Financial Center | way/592153817 | 3974 |
 | The Adelicia | relation/9110352 | 3928 |
 | The Morris Apartments | way/575904277 | 3819 |
-| Vanderbilt - Village Commercial | way/234871502 | 3814 |
-| Terrace Place Garage | way/402074282 | 3389 |
 | Homewood Suites by Hilton Nashville Vanderbilt | way/662260823 | 3057 |
-| Marriott | way/544397720 | 2856 |
 | Jack C. Massey College of Business | way/543948936 | 2821 |
 | The Moore Building | way/1115328363 | 2669 |
 | Kimpton Aertson Hotel | way/558056309 | 2618 |
 | Embassy Suites by Hilton Nashville at Vanderbilt | way/592153795 | 2279 |
-| Power House | way/544662573 | 2220 |
-| Holiday Inn Nashville-Vanderbilt (Downtown) | way/765336722 | 2188 |
 | Moxy Nashville Vanderbilt Area | way/301635501 | 2080 |
 | University Square Condos | way/592153812 | 1942 |
 | Hampton | way/544658959 | 1743 |
+| Hampton Inn & Suites Nashville - Vanderbilt - Elliston Place | way/770804615 | 1653 |
+| FISI Building | way/592153794 | 1503 |
+| Belmont Mansion | way/543948934 | 1235 |
+| Heron Hall | way/543948939 | 876 |
+| Potter Hall | way/543960019 | 798 |
+| Freeman Hall | way/543948937 | 761 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
@@ -112,7 +112,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Historic Old Gym | way/544597264 | F1 | old-gym |
 | Hitch Building | way/543948929 | F9 | family default |
 | Hobbs Laboratory | way/544597182 | F4 | hobbs |
-| Holiday Inn Nashville-Vanderbilt (Downtown) | way/765336722 | F9 | family default |
+| Holiday Inn Nashville-Vanderbilt (Downtown) | way/765336722 | F9 | holiday-inn |
 | Homewood Suites by Hilton Nashville Vanderbilt | way/662260823 | F9 | family default |
 | Jack C. Massey College of Business | way/543948936 | F9 | family default |
 | Kennedy Center | way/544597179 | F2 | kennedy-center |
@@ -123,8 +123,8 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Lewis House | way/544413646 | F6 | lewis-house |
 | Light Hall | way/544597164 | F3 | light-hall |
 | Lila D. Bunch Library | way/543960020 | F9 | family default |
-| Loews Vanderbilt Plaza Hotel | way/544658976 | F9 | family default |
-| Marriott | way/544397720 | F9 | family default |
+| Loews Vanderbilt Plaza Hotel | way/544658976 | F9 | loews-plaza |
+| Marriott | way/544397720 | F9 | marriott |
 | Martha River Ingram Center for the Performing Arts | way/256716252 | F1 | ingram-center |
 | Martin's Bar-B-Que Joint | way/347331057 | F9 | family default |
 | Massey Performing Arts Center | way/543948932 | F9 | family default |
@@ -145,9 +145,11 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Oliver C. Carmichael College | relation/19167610 | F1 | carmichael |
 | Parmer Field House | way/544597255 | F8 | ne-gatehouse-pavilion |
 | Payne Building | way/370608831 | F2 | payne |
+| Peabody Maintenance | way/544597167 | F3 | peabody-maintenance |
 | Pembroke Hall | way/543948931 | F9 | family default |
 | Police Building | way/773568511 | F9 | family default |
 | Potter Hall | way/543960019 | F9 | family default |
+| Power House | way/544662573 | F3 | power-house |
 | Preston Cancer Research Building | way/370611114 | F6 | family default |
 | Private Residence/Staff Apartment | way/1389195623 | F10 | staff-apartment |
 | Rand Hall | way/1465205768 | F4 | rand |
@@ -159,13 +161,14 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Sarratt Student Center | way/1465205624 | F4 | sarratt |
 | Scarritt-Bennett Center | way/558056302 | F5 | scarritt |
 | South Garage | way/370044424 | F6 | family default |
+| Sportsman's Grille | way/544658929 | F3 | sportsmans-grille |
 | St. Albert's Hall | way/544053311 | F11 | family default |
 | St. Augustine's Episcopal Chapel | way/544597198 | F11 | family default |
 | Stambaugh House | way/544597173 | F2 | peabody-dorm |
 | Stevenson Center Complex | way/544597163 | F3 | stevenson |
 | Stevenson Center for Mathematics | way/544413713 | F3 | stevenson |
 | Sutherland House | way/544597176 | F2 | peabody-dorm |
-| Terrace Place Garage | way/402074282 | F6 | family default |
+| Terrace Place Garage | way/402074282 | F6 | terrace-garage |
 | The Grilled Cheeserie | way/544397688 | F9 | family default |
 | The Moore Building | way/1115328363 | F9 | family default |
 | The Upper Room | way/766475989 | F11 | family default |
@@ -177,7 +180,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | University School of Nashville | way/544413715 | F2 | university-school |
 | VA Medical Center | way/544597165 | F6 | va-medical |
 | VA Medical Center Garage | way/499161824 | F6 | family default |
-| Vanderbilt - Village Commercial | way/234871502 | F9 | family default |
+| Vanderbilt - Village Commercial | way/234871502 | F9 | village-commercial |
 | Vanderbilt Eye Institute | way/370044482 | F6 | family default |
 | Vanderbilt Home Care Services | way/734884685 | F9 | family default |
 | Vanderbilt Hospital | relation/14747569 | F6 | family default |

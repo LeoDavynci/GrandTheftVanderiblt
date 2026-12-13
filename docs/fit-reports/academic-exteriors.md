@@ -2,6 +2,8 @@
 
 This branch replaces four footprint-only landmarks and two automatic LiDAR models, and updates seven existing fits. Rand Hall and all interiors are unchanged. All 126 landmark records now have massing, but 45 still need photo review.
 
+Those counts describe the initial academic and landmark passes. See [Campus site updates](campus-sites.md) for the later residence refinements, 23 additional exterior fits, and two confirmed demolitions excluded from the playable map.
+
 ## Four new models
 
 ![Ingram Center and Langford above, Scarritt-Bennett and Vaughn Home below](../images/landmark-meshes.jpg)

@@ -1,4 +1,5 @@
 import type { Override } from "./buildingSpecs";
+import { COMMERCIAL_SITES } from "./fitCommercialSites";
 import { MEDICAL_SITES } from "./fitMedicalSites";
 import { VILLAGE_SITES } from "./fitVillageSites";
 import { exterior, site } from "./siteFit";
@@ -12,6 +13,7 @@ const school = site(6.4, -359, 428);
 const stage = site(15.8, -100, -709);
 
 export const CAMPUS_SITES: Record<string, Override> = {
+  ...COMMERCIAL_SITES,
   ...MEDICAL_SITES,
   ...VILLAGE_SITES,
   // Two skew wings and a cylindrical end. Do not roof over the triangular court.
