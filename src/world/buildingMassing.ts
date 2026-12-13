@@ -280,6 +280,13 @@ function slopePlane([ux, uz]: Pt, start: number, grade: number): RoofSlope {
 
 export function volumeWallSlope(grid: number, v: Volume): RoofSlope | undefined {
   if (v.roof !== "flat") return undefined;
+  if (v.turn && !v.outline && (v.slopeU || v.slopeW)) { // turned box: slope along its own axes, measured from its low edge
+    const alongU = !!v.slopeU, g = grid + v.turn;
+    const dir = alongU ? gridPoint(g, 1, 0) : gridPoint(g, 0, 1);
+    const [cx, cz] = gridPoint(grid, (v.u[0] + v.u[1]) / 2, (v.w[0] + v.w[1]) / 2);
+    const half = alongU ? (v.u[1] - v.u[0]) / 2 : (v.w[1] - v.w[0]) / 2;
+    return slopePlane(dir, cx * dir[0] + cz * dir[1] - half, (alongU ? v.slopeU! : v.slopeW!) / (2 * half));
+  }
   if (v.slopeU) return slopePlane(gridPoint(grid, 1, 0), v.u[0], v.slopeU / (v.u[1] - v.u[0]));
   if (v.slopeW) return slopePlane(gridPoint(grid, 0, 1), v.w[0], v.slopeW / (v.w[1] - v.w[0]));
   return undefined;

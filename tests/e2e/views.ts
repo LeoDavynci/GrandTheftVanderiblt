@@ -1,6 +1,7 @@
 import { gridPoint } from "../../shared/grid";
 import { toLocal } from "../../shared/coords";
 import { OFFCAMPUS_VIEWS } from "./offcampus";
+import { STUDIO_ART_DOORS } from "../../shared/fitStudioArt";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number }
@@ -526,6 +527,38 @@ const photoPoint = (u: number, w: number, y: number): View["pos"] => {
   return [x, y, z];
 };
 
+// E. Bronson Ingram Studio Art Center, centre local (-232.9, -475.5). 8 eye-level headings 45 to 60 m out, the Earth reference cameras
+// (heading and tilt from vertical as in data/reference/e-bronson-ingram-studio-art-center/README.md; ranges shortened so the building fills
+// the narrower game frame), a north-up top view and door close-ups.
+function studioArtViews(): View[] {
+  const c = { x: -232.9, z: -475.5 }, slug = "fit-e-bronson-ingram-studio-art-center";
+  const reach: Record<string, number> = { n: 55, ne: 55, e: 50, se: 55, s: 50, sw: 60, w: 55, nw: 34 }; // nw stops short of the Global Education Office
+  const eye = (["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const).map((angle, i): View => {
+    const [dx, dz] = gridPoint(i * 45, reach[angle]!, 0);
+    return { name: `${slug}-${angle}`, pos: [c.x + dx, 2.5, c.z + dz], target: [c.x, 8, c.z], hour: 14 };
+  });
+  // Earth camera: looks along `heading`, `range` m from the centre, tilted `tilt` degrees from straight down.
+  const earth = (name: string, heading: number, range: number, tilt: number): View => {
+    const t = (tilt * Math.PI) / 180, [dx, dz] = gridPoint(heading + 180, range * Math.sin(t), 0);
+    return { name: `${slug}-${name}`, pos: [c.x + dx, range * Math.cos(t), c.z + dz], target: [c.x, 0, c.z], hour: 14 };
+  };
+  const doors = STUDIO_ART_DOORS.map(({ name, u, w, bearing }): View => {
+    const [x, z] = gridPoint(58.88, u, w), [nx, nz] = gridPoint(bearing, 1, 0);
+    return { name: `${slug}-door-${name}`, pos: [x + nx * 7, 1.8, z + nz * 7], target: [x, 2.2, z], hour: 14 };
+  });
+  return [
+    ...eye,
+    earth("bird-high-sw", 45, 130, 55),
+    earth("bird-low-sw", 45, 85, 75),
+    earth("bird-low-ne", 225, 85, 75),
+    earth("bird-mid-s", 0, 100, 68),
+    earth("bird-mid-n", 180, 100, 68),
+    earth("bird-mid-e", 270, 100, 68),
+    { name: `${slug}-bird-top`, pos: [c.x, 120, c.z - 0.5], target: [c.x, 0, c.z], hour: 12 },
+    ...doors,
+  ];
+}
+
 export const VIEWS: View[] = [
   { name: "fit-photo-5557", pos: photoPoint(43, 171, 1.65), target: photoPoint(17, 142, 13.8), hour: 10 },
   { name: "fit-photo-5558", pos: [68, 1.65, -66.8], target: [88, 6.5, -53.5], hour: 14 },
@@ -537,6 +570,7 @@ export const VIEWS: View[] = [
   ...FINANCIAL_AID_VIEWS,
   ...stevensonViews(),
   ...featheringillViews(),
+  ...studioArtViews(),
   ...furmanViews(),
   ...owenViews(),
   ...lawSchoolViews(),
