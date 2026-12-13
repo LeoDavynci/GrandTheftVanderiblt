@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-05",
+  "places": [
+    {
+      "name": "Carmichael College",
+      "buildings": [
+        "relation/19167610"
+      ],
+      "score": 88.5,
+      "pushes": [
+        "Dec 5: direct commit"
+      ]
+    }
+  ]
+}

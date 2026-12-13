@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-11",
+  "places": [
+    {
+      "name": "Memorial Gymnasium",
+      "buildings": [
+        "way/544597209"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 11: branch fit/memorial-gymnasium"
+      ]
+    }
+  ]
+}

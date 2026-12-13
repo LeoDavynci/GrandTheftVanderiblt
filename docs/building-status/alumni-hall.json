@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-07",
+  "places": [
+    {
+      "name": "Alumni Hall",
+      "buildings": [
+        "way/544397714"
+      ],
+      "score": 91.6,
+      "pushes": [
+        "Dec 3: direct commit",
+        "Dec 7: branch alumni-interior",
+        "Dec 7: level 1 interior, claude/focused-lovelace"
+      ]
+    }
+  ]
+}

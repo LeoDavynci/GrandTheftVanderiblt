@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-08",
+  "places": [
+    {
+      "name": "Pi Beta Phi House",
+      "buildings": [
+        "way/544597215"
+      ],
+      "score": 66,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Sigma Nu House",
+      "buildings": [
+        "way/544597216"
+      ],
+      "score": 63,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Zeta Tau Alpha House",
+      "buildings": [
+        "way/856050857"
+      ],
+      "score": 67,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "NPHC House",
+      "buildings": [
+        "way/856050858"
+      ],
+      "score": 63,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    }
+  ]
+}

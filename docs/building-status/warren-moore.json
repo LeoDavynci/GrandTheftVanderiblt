@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-07",
+  "places": [
+    {
+      "name": "Warren, Moore, Kissam Center",
+      "buildings": [
+        "way/782304968",
+        "way/1050096509",
+        "way/1050096510"
+      ],
+      "score": 90.3,
+      "pushes": [
+        "Dec 5: PR #4 codex/warren-moore",
+        "Dec 7: Kissam interior, PR #20"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-08",
+  "places": [
+    {
+      "name": "Sigma Chi House",
+      "buildings": [
+        "way/544597246"
+      ],
+      "score": 49,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Chi Omega House",
+      "buildings": [
+        "way/544597244"
+      ],
+      "score": 42,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Alpha Chi Omega House",
+      "buildings": [
+        "way/544597243"
+      ],
+      "score": 56,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Alpha Delta Pi House",
+      "buildings": [
+        "way/544597241"
+      ],
+      "score": 51,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    }
+  ]
+}
