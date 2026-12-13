@@ -1,6 +1,6 @@
 # Photo-fit workflow
 
-How a building goes from reference photos to a fitted model. Done so far: Kirkland Hall, Alumni Hall, Featheringill / Jacobs Hall (partial, 77 of 100).
+How a building goes from reference photos to a fitted model. Done so far: Kirkland Hall, Alumni Hall, Featheringill / Jacobs Hall (93 of 100).
 
 1. Collect. Save 6 to 10 shots in `data/reference/<building>/` (gitignored): one oblique aerial, and Street View from each side. Google Maps URL trick for Street View: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=<lat>,<lon>&heading=<deg>&pitch=10&fov=90`, then wait about 15 s for the image to sharpen. Private reference only, never textures or shipped (PRD data licensing).
 2. Fit. Write a `Massing` in `shared/buildingSpecs.ts` and attach it to the landmark: a rotated grid (`grid` bearing, `u`, `w`), boxes with eave height, flat or gable roof, parapet flag, optional tower. Axes come from the OSM footprint: list its edge bearings, then the vertices in (u, w). Heights come from lidar and from photo angles.
@@ -35,7 +35,7 @@ The footprint was then refit to the building floor plans (basement to level 4): 
 
 ## Featheringill / Jacobs Hall status
 
-Four rounds, rubric-only score 77 of 100 (74 to 77 in the last round), below the 90 bar. Facade tiles per zone (triple-window wings, one big arch per bay on the ground storey, small-window tower), a tower on limestone piers with a passage and glass door, stone arch hoods, storefront atrium doors, three storeys, a patio ramp and tables are modelled. Plan, tower height in meters, the atrium entrances and the patio ramp placement could not be judged: they need a Google 3D top-down or 60 degree oblique, a NE oblique of the tower top, ground photos of each entrance, and a person for scale. See the [fit report](fit-reports/featheringill-hall.md).
+The December 12 exterior refit scored 86 and then 93 out of 100 in independent reviews. The public first-floor plan and LiDAR resolve the tower, recessed café, transverse roof and both patios. The game walker reached all nine exterior thresholds. Featheringill has no playable interior. The west laboratory openings and some landscape details remain estimates. See the [fit report](fit-reports/featheringill-hall.md).
 
 ## Off-campus blocks (21st Ave and West End)
 

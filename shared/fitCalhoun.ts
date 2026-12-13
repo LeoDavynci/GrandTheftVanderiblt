@@ -173,10 +173,21 @@ details.push(gableFill(NORTH_WING, [WING_NOTCH_W, WING_E]));
 // the corner and the south arch opening, doorways about 1.4 x 3.0 m (round 2 validator, t60), the east arch's outer edge 8.7 m from
 // the corner. Round 4 (round 3 validator, t60): the solid corner pier on the east face is about 2.1 m, so the doorways sit 2.7 and
 // 4.75 m from the corner (the second just clear of the gable bay).
-const PORTICO_U: [number, number] = [WING_S, -90.2], PORTICO_W: [number, number] = [141.0, WING_E];
+//
+// Passage (2026-12-12, the user knows the building): the hollow is a straight breezeway, not an L. A paved walk runs from the
+// south sidewalk in through the south arch, straight north under the wing and out through an arch in the north face to the
+// north sidewalk; the corner stays hollow and the east arch is a side opening of it with no path, only a small wall and some
+// chairs (the user's words). Evidence: passage/ge-top-south-d60 and passage/ge-south-arch-h5-t40 show a walk about 3.5 to 4.5 m
+// wide between two light edge lines running straight south from the south arch; the north mouth is under the canopy and in the
+// wing's shadow in every Earth frame (passage/ge-north-face-h185-t35 and ge-north-mouth-h150-t45 show only a dark zone at the foot
+// of the north face), so the north arch copies the south one (estimate). The passage keeps the south arch's line and width
+// (PASS_W, 5 cm outside the arch jambs so the jamb soffits do not z-fight the side walls). The ground falls about 0.65 m from
+// the south mouth to the north mouth (terrain: 1.08 and 0.42 over the base), so the floor follows the grade with no steps.
+const PORTICO_U: [number, number] = [WING_S, -90.2]; // the wider corner porch under the east arch; the passage runs on to WING_N
+const PASS_W: [number, number] = [140.95, 146.65];
 const EAST_ARCH_C = -93.3, EAST_ARCH_HALF = 3.6; // hood (outer surround) half width
 const PIER_W = 147.6; // corner pier and east wall from here to the east face
-const SOUTH_ARCH_C = 143.8; // south arch opening w 141.0 to 146.6
+const SOUTH_ARCH_C = 143.8; // south arch opening w 141.0 to 146.6, and the passage axis
 const STONE_FRONT = BAY_FRONT + 0.05; // stone storey face under the gable bay
 const LIME_SLAB = (u: [number, number], w: [number, number]): Slab => ({ u, w, y0: -0.5, h: STONE_TOP + 0.5, facade: LIME });
 details.push(
@@ -195,25 +206,40 @@ details.push(
   onFace(SOUTH_WING, [W_EAST, WING_E + 0.2], STONE_TOP - 0.25, 0.3, 0.2, STONE),
   onFace(NORTH_WING, [WING_NOTCH_W, WING_E + 0.2], STONE_TOP - 0.25, 0.3, 0.2, STONE),
 );
+const PASS_ARCH = { width: 5.6, spring: 3.4, height: 6.1, orders: 2, step: 0.22, depthStep: 0.1, soffit: 1.0, soffitTone: "calhounSoffit" } as const;
+const NORTH_ARCH_Y = 0.2; // the north mouth grade is 0.42 over the base (south 1.08 with the hood foot at 0.8): the foot sits just under it
 const hoods: ArchHood[] = [
-  hoodAt(SOUTH_WING, SOUTH_ARCH_C, { y: 0.8, width: 2 * (PIER_W - SOUTH_ARCH_C), height: STONE_TOP - 0.8, frameTone: STONE,
-    opening: { width: 5.6, spring: 3.4, height: 6.1, orders: 2, step: 0.22, depthStep: 0.1, soffit: 1.0, soffitTone: "calhounSoffit" } }),
+  hoodAt(SOUTH_WING, SOUTH_ARCH_C, { y: 0.8, width: 2 * (PIER_W - SOUTH_ARCH_C), height: STONE_TOP - 0.8, frameTone: STONE, opening: { ...PASS_ARCH } }),
+  // North mouth of the passage: the south arch's twin on the same line (estimate, see Passage above).
+  hoodAt(NORTH_WING, SOUTH_ARCH_C, { y: NORTH_ARCH_Y, width: 2 * (PIER_W - SOUTH_ARCH_C), height: STONE_TOP - NORTH_ARCH_Y, frameTone: STONE, opening: { ...PASS_ARCH } }),
   hoodAt({ ...EAST_BAY, at: STONE_FRONT }, EAST_ARCH_C, { y: 0.3, width: 2 * EAST_ARCH_HALF, height: STONE_TOP - 0.3, frameTone: STONE,
     opening: { width: 5.4, spring: 3.1, height: 5.8, orders: 2, step: 0.2, depthStep: 0.1, soffit: STONE_FRONT - PIER_W, soffitTone: "calhounSoffit" } }),
 ];
-// Plinth step across the foot of the east arch and the stone piers either side (round 3 validator; height an estimate).
-details.push({ onGround: true, u: [EAST_ARCH_C - EAST_ARCH_HALF - 0.1, EAST_ARCH_C + EAST_ARCH_HALF + 0.1], w: [PIER_W + 0.3, STONE_FRONT + 0.25], h: 0.3, tone: STONE });
-// Mural panel on the portico back wall, facing out through the east arch: a stone-edged panel with a segmental top, filled with
+// Plinth step across the foot of the east arch and the stone piers either side (round 3 validator; height an estimate). It starts
+// behind the low wall below.
+const LOW_WALL: [number, number] = [PIER_W, PIER_W + 0.45];
+details.push({ onGround: true, u: [EAST_ARCH_C - EAST_ARCH_HALF - 0.1, EAST_ARCH_C + EAST_ARCH_HALF + 0.1], w: [LOW_WALL[1], STONE_FRONT + 0.25], h: 0.3, tone: STONE });
+// The east arch is a side opening with no path (the user: "just a small wall and some chairs"): a low stone wall across the
+// opening at the inner end of its reveal, about 0.85 m over the porch floor with a stone cap (height an estimate), and two cafe
+// tables with chairs in the porch east of the walk line (patioTables; y is the flagstone floor there: grade 0.55 to 0.62 plus the
+// 0.17 m pavement lift).
+details.push({ onGround: true, u: [EAST_ARCH_C - 2.75, EAST_ARCH_C + 2.75], w: LOW_WALL, h: 0.85, tone: STONE, cap: true, capTone: STONE });
+const chairs = [{ u: -94.7, y: 0.79 }, { u: -91.9, y: 0.72 }].map(({ u, y }) => ({ u, w: 146.2, y, tone: "umbrellaGreen" as SlabTone }));
+// Flat stone ceiling over the porch and the passage, just over the arch crowns (south crown 6.9 m over the base, north 6.3); the
+// brick floors above sit on it. The soffits reach 0.88 m in from each face (0.12 proud plus 1.0 deep), so the ceiling starts
+// 0.85 m in, just behind their inner faces, and runs into the side walls and behind the east arch's inner face (w 147.72).
+details.push({ u: [WING_S + 0.85, WING_N - 0.85], w: [PASS_W[0] - 0.05, PIER_W + 0.15], y0: 7.2, h: 0.3, tone: "calhounSoffit" });
+// Mural panel on the passage west wall, facing out through the east arch: a stone-edged panel with a segmental top, filled with
 // four plain warm colour fields (season blocks). Not a copy of the artwork.
-const MURAL_WALL: Face = { axis: "w", at: PORTICO_W[0], flip: false };
+const MURAL_WALL: Face = { axis: "w", at: PASS_W[0], flip: false };
 hoods.push(hoodAt(MURAL_WALL, EAST_ARCH_C, { y: 1.2, width: 5.2, height: 2.75, rise: 0.5, frame: 0.15, panel: "calhounOchre", frameTone: STONE }));
 (["calhounOlive", "calhounOchre", "calhounRust", "sky"] as const).forEach((tone, i) => {
   const u0 = EAST_ARCH_C - 2.4 + i * 1.2;
   details.push(onFace(MURAL_WALL, [u0 + 0.05, u0 + 1.15], 1.6, 1.75, 0.19, tone, 0.15));
 });
-// Small windows in the limestone storey north of the portico and on its north face (basement and ground floor, estimates).
+// Small windows in the limestone storey north of the portico (basement and ground floor, estimates). The north face's three went
+// with the north arch, whose surround now fills that face from w 140.0 to 147.6.
 for (const u of [-88.8, -85.9, -83.3]) windows.push(windowAt(u > BAY_C + BAY_HALF ? EAST_WING : { ...EAST_BAY, at: STONE_FRONT }, u, 2.3, 0.9, 2.0));
-for (const c of [140.9, 144.2, 147.5]) windows.push(windowAt(NORTH_WING, c, 2.3, 0.9, 2.0));
 windows.push(windowAt(SOUTH_WING, 138.2, 2.8, 0.9, 2.0));
 
 // ---- Main block gables: parapet gables with an arch over three top-floor lights (east, north, south) or a tall pointed window
@@ -309,10 +335,11 @@ export const CALHOUN: Massing = {
     // End pavilions (OSM projections), ridge along the building, gables south and north.
     { u: [SP_U, -110], w: SP_W, eave: EAVE, roof: "gable", roofColor: SLATE, ridge: SP_RISE, ridgeAlong: "u", floors: 6, bands: [], smoothRoof: true, blankFacade: PLAIN },
     { u: [-76, NP_U], w: NP_W, eave: EAVE, roof: "gable", roofColor: SLATE, ridge: NP_RISE, ridgeAlong: "u", floors: 6, bands: [], smoothRoof: true, blankFacade: PLAIN },
-    // East wing limestone storey around the open portico (west part, north part, north end).
-    { u: [WING_S, WING_NOTCH_U], w: [W_EAST, PORTICO_W[0]], y0: -0.5, eave: STONE_TOP, roof: "flat", facade: LIME, blankFacade: LIME, floors: 2, bands: [] },
-    { u: [PORTICO_U[1], WING_NOTCH_U], w: [PORTICO_W[0], WING_E], y0: -0.5, eave: STONE_TOP, roof: "flat", facade: LIME, blankFacade: LIME, floors: 2, bands: [] },
-    { u: [WING_NOTCH_U, WING_N], w: [WING_NOTCH_W, WING_E], y0: -0.5, eave: STONE_TOP, roof: "flat", facade: LIME, blankFacade: LIME, floors: 2, bands: [] },
+    // East wing limestone storey either side of the passage (west part, north end west of the passage, east part from the porch
+    // to the north face). Their inner faces are the passage side walls.
+    { u: [WING_S, WING_NOTCH_U], w: [W_EAST, PASS_W[0]], y0: -0.5, eave: STONE_TOP, roof: "flat", facade: LIME, blankFacade: LIME, floors: 2, bands: [] },
+    { u: [WING_NOTCH_U, WING_N], w: [WING_NOTCH_W, PASS_W[0]], y0: -0.5, eave: STONE_TOP, roof: "flat", facade: LIME, blankFacade: LIME, floors: 2, bands: [] },
+    { u: [PORTICO_U[1], WING_N], w: [PASS_W[1], WING_E], y0: -0.5, eave: STONE_TOP, roof: "flat", facade: LIME, blankFacade: LIME, floors: 2, bands: [] },
     // East wing brick floors over the stone storey: ridge along the wing (lidar), gables south and north. The north end keeps a low
     // gable under its north parapet: lidar fits that end as a 21.5 m hip, but ge-h225-t65 shows the parapet gable with its arch and the
     // wing roof running back from it; the raised parapet (kneelers 21.3 m, apex 23.2 m) is what the lidar sees there.
@@ -335,10 +362,24 @@ export const CALHOUN: Massing = {
   ],
   slabs: details,
   pavements: [
-    // Entry walk west from the stoop (3 m wide, path position estimated) and the portico floor (flagstone, estimate).
+    // Entry walk west from the stoop (3 m wide, path position estimated).
     { points: [[ENTRY_U - 1.5, ENTRY_FACE - 2.3], [ENTRY_U + 1.5, ENTRY_FACE - 2.3], [ENTRY_U + 1.5, 104], [ENTRY_U - 1.5, 104]], tone: "paving" },
-    { points: [[PORTICO_U[0] + 1.1, PORTICO_W[0] + 0.05], [PORTICO_U[1] - 0.05, PORTICO_W[0] + 0.05], [PORTICO_U[1] - 0.05, PIER_W - 0.05], [PORTICO_U[0] + 1.1, PIER_W - 0.05]], tone: "flagstone" },
+    // Flagstone floor the whole length of the passage, face to face through both arch reveals, plus the wider porch under the east
+    // arch (its east edge runs 0.1 m into the porch walls, up to the east arch's inner face). It follows the grade.
+    { points: [[WING_S, PASS_W[0] + 0.01], [WING_N, PASS_W[0] + 0.01], [WING_N, PASS_W[1] - 0.01], [PORTICO_U[1], PASS_W[1] - 0.01],
+      [PORTICO_U[1], PIER_W + 0.1], [WING_S + 0.88, PIER_W + 0.1], [WING_S + 0.88, PASS_W[1] - 0.01], [WING_S, PASS_W[1] - 0.01]], tone: "flagstone" },
   ],
+  // The walk through the passage, in the campus sidewalk tone, from each mouth (0.5 m under the passage floor, which stands 0.09 m
+  // over it) straight out along the passage line to the centre line of the next sidewalk: way/259811256 crosses the line at u
+  // -117.44 (34.8 deg off square, so the square end lies past its near edge and short of its far edge across the whole 3.4 m), and
+  // way/259997610 at u -64.84 (5.3 deg off square). 3.4 m wide: the light edge lines in passage/ge-top-south-d60 and
+  // ge-south-arch-h5-t40 are 3.4 to 4.6 m apart. The walks follow the grade (1.75 m over the base at the south sidewalk, 1.08 at
+  // the south mouth, 0.42 at the north mouth, -0.65 at the north sidewalk), so no steps.
+  walks: [
+    { points: [[WING_S + 0.5, SOUTH_ARCH_C], [-117.44, SOUTH_ARCH_C]], width: 3.4, tone: "sidewalk" },
+    { points: [[WING_N - 0.5, SOUTH_ARCH_C], [-64.84, SOUTH_ARCH_C]], width: 3.4, tone: "sidewalk" },
+  ],
+  patioTables: chairs,
   stairs: [
     { u: ENTRY_U, w: ENTRY_FACE, width: 4, axis: "w", flip: true, y0: 1.9, rise: 0.9 },
     { u: SP_U - 0.25, w: SP_C, width: 3, flip: true, y0: 2.35, rise: 0.3 },

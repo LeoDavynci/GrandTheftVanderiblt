@@ -26,7 +26,7 @@ export interface BuildingEntrance {
   pointed?: boolean;
   paint?: "green";
   glazed?: boolean;
-  storefront?: true;
+  storefront?: true | "ivory" | "green";
   painted?: true;
   fanlight?: true;
   iron?: boolean;
@@ -53,7 +53,8 @@ interface EntranceBuilding {
 function fittedEntrance(b: EntranceBuilding, grid: number, baseY: number, door: FittedDoor): BuildingEntrance {
   const [x, z] = gridPoint(grid, door.u, door.w);
   const sign = door.flip ? -1 : 1;
-  const [nx, nz] = door.axis === "w" ? gridPoint(grid, 0, sign) : gridPoint(grid, sign, 0);
+  const bearing = grid + (door.turn ?? 0);
+  const [nx, nz] = door.axis === "w" ? gridPoint(bearing, 0, sign) : gridPoint(bearing, sign, 0);
   const t = door.travel;
   const destination = t ? gridPoint(grid, t.u, t.w) : undefined;
   return { building: b.id, name: door.name ?? b.name, x, z, y: baseY + door.y, nx, nz, width: door.width, height: door.height,

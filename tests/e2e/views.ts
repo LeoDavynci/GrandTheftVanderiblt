@@ -168,7 +168,18 @@ const CALHOUN_VIEWS: View[] = (() => {
     // over the base, aimed at the arch centre (about 19.2 m over the base). Ground there is 0.8 m under the base and 0.37 m over it
     // at the bay (terrain bins), so y is 15.8 at the camera and 18.8 at the target.
     { name: "fit-calhoun-gable-arch", pos: [...gridPoint(5.2, -93.5, 170.5)].flatMap((v, j) => j ? [15.8, v] : [v]) as [number, number, number], target: [...gridPoint(5.2, -93.5, 150.5)].flatMap((v, j) => j ? [18.8, v] : [v]) as [number, number, number], hour: 12 }, // midday: the face is lit with no cast shadows across it (the references are evenly lit; 8 and 10 throw shadows)
-    (() => { const t = toLocal({ lat: 36.147134, lon: -86.801257 }); const run = 45 * Math.sin(72 * Math.PI / 180), d = run / Math.SQRT2, fall = run * Math.tan(18 * Math.PI / 180); return { name: "fit-calhoun-ge-se", pos: [t.x + d, 20, t.z - d], target: [t.x, 20 - fall, t.z] } as View; })()];
+    (() => { const t = toLocal({ lat: 36.147134, lon: -86.801257 }); const run = 45 * Math.sin(72 * Math.PI / 180), d = run / Math.SQRT2, fall = run * Math.tan(18 * Math.PI / 180); return { name: "fit-calhoun-ge-se", pos: [t.x + d, 20, t.z - d], target: [t.x, 20 - fall, t.z] } as View; })(),
+    // The breezeway on grid line w 143.8 (south arch at u -104.8, north arch at u -81.2). Ground over the building base: 1.7 at the
+    // south sidewalk (u -117.4), 1.1 and 0.4 at the mouths, -0.8 at u -60, 2.0 at u -125, so targets are set for a near level gaze.
+    ...(() => {
+      const at = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(5.2, u, w); return [x, y, z]; };
+      return [
+        { name: "fit-calhoun-passage-s", pos: at(-116.8, 143.8, 1.7), target: at(-60, 143.8, 3.0), hour: 12 }, // 12 m south of the south arch, on the walk
+        { name: "fit-calhoun-passage-n", pos: at(-69.2, 143.8, 1.7), target: at(-125, 143.8, 0.3), hour: 12 }, // 12 m north of the north arch
+        { name: "fit-calhoun-passage-in", pos: at(-101.5, 143.2, 1.7), target: at(-80, 144.5, 2.2), hour: 12 }, // in the porch looking north: mural left, east arch right
+        { name: "fit-calhoun-passage-top", pos: at(-91, 185, 42), target: at(-91, 143.8, 0), hour: 12 }, // from the east, 45 deg down: both walks reach their sidewalks
+      ] satisfies View[];
+    })()];
 })();
 
 // Garland Hall: 8 eye-level headings on an ellipse around the center in grid 6.6, plus two birds-eye views.
@@ -364,12 +375,36 @@ function featheringillViews(): View[] {
     const [x, z] = gridPoint(5.9, u, w), [nx, nz] = axis === "w" ? gridPoint(5.9, 0, sign) : gridPoint(5.9, sign, 0);
     return { name: `fit-featheringill-door-${name}`, pos: [x + nx * 7, 1.8, z + nz * 7], target: [x, 2.2, z] };
   };
-  const doors = [doorView("atrium-south", -404.6, 33.2, "u", -1), doorView("atrium-north", -370.3, 32.8, "u", 1), doorView("pavilion", -319.05, 56, "w", 1), doorView("westbay", -427.3, -29.85, "u", -1), doorView("tower-passage", -408, 39.7, "u", -1), doorView("court-ramp", -359.3, 14, "u", 1)];
+  const doors = [
+    doorView("atrium-north", -370.3, 32.8, "u", 1), doorView("jacobs-east", -336.1, 52.8, "w", 1),
+    doorView("jacobs-west", -337.5, 36.4, "w", -1), doorView("westbay", -427.3, -29.85, "u", -1),
+    doorView("tower-passage", -409.7, 39.4, "u", -1), doorView("northwest", -367.3, -17.85, "u", 1),
+    doorView("southwest", -407.1, -16.7, "u", -1), doorView("patio", -408, 6.95, "u", -1),
+    doorView("north-stair", -317.6, 36.4, "w", -1), doorView("court-ramp", -359.3, 14, "u", 1),
+  ];
+  const oblique = (name: string, u: number, w: number, up: number, tu: number, tw: number, ty: number): View => {
+    const [x, z] = gridPoint(5.9, u, w), [tx, tz] = gridPoint(5.9, tu, tw);
+    return { name: `fit-featheringill-${name}`, pos: [x, up, z], target: [tx, ty, tz] };
+  };
   const eye = (["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const).map((angle, i): View => {
     const [dx, dz] = gridPoint(5.9 + i * 45, reach[angle]!, 0);
     return { name: `fit-featheringill-${angle}`, pos: [c.x + dx, 2.5, c.z + dz], target: [c.x, 9, c.z] };
   });
-  return [...eye, ...doors,
+  return [
+    oblique("south-front", -423, -16.5, 2.7, -408, 9, 8.4),
+    oblique("tower-west", -419, 22, 2, -406.7, 38, 12),
+    oblique("bird-south", -467, 10, 70, -379, 9, 6),
+    oblique("tower-top", -388, 62, 37, -406.7, 39.4, 19),
+    oblique("under-tower", -409.3, 39.4, 1.67, -403.7, 39.4, 1.75),
+    oblique("cafe", -360, 33.3, 2.2, -370.3, 30.4, 4.3),
+    oblique("patio-north", -359.6, 34.9, 1.9, -370.3, 31.1, 3.5),
+    oblique("patio-north-overview", -350, 22, 13, -364, 28, 1),
+    oblique("patio-south", -413.2, 20.65, 1.85, -409.9, 14.5, 2.5),
+    oblique("patio-south-overview", -425, 5, 10, -410, 12, 1.5),
+    oblique("walk", -352, 30.7, 1.9, -341, 35.9, 2.3),
+    oblique("dock", -386, -48, 2.1, -397, -39.1, 2.93),
+    oblique("arches", -394, 66, 2, -394, 52.8, 6.5),
+    ...eye, ...doors,
     { name: "fit-featheringill-bird-top", pos: [c.x, 190, c.z + 0.5], target: [c.x, 0, c.z] },
     { name: "fit-featheringill-bird-oblique", pos: [c.x + 70, 75, c.z + 85], target: [c.x, 8, c.z] }];
 }
@@ -440,8 +475,56 @@ function stevensonViews(): View[] {
   ];
 }
 
+// Historic Old Gym (way/544597264). The entrance faces +u, toward 23rd Avenue.
+function oldGymViews(): View[] {
+  const at = (u: number, w: number, y: number, grid = 62.3): [number, number, number] => {
+    const [x, z] = gridPoint(grid, u, w);
+    return [x, y, z];
+  };
+  const center = at(-134.5, -93.5, 7.5);
+  const photo = toLocal({ lat: 36.148525, lon: -86.804344 });
+  const photoAim = gridPoint(236.81, 30, 0);
+  return [
+    { name: "fit-old-gym-northeast", pos: at(-104.5, -95.0, 2), target: at(-121, -93.5, 8) },
+    { name: "fit-old-gym-northwest", pos: at(-134.5, -128, 2), target: center },
+    { name: "fit-old-gym-southeast", pos: at(-134.5, -66, 2), target: center },
+    { name: "fit-old-gym-southwest", pos: at(-172, -93.5, 2), target: at(-149, -93.5, 7) },
+    { name: "fit-old-gym-top", pos: at(-134, -93.5, 62), target: at(-134.5, -93.5, 0) },
+    { name: "fit-old-gym-front-oblique", pos: at(-97, -123, 31), target: center },
+    { name: "fit-old-gym-lawn-oblique", pos: [-179, 34, -29], target: [-158, 10, 22] },
+    { name: "fit-old-gym-front-photo", pos: [photo.x, 1.6, photo.z], target: [photo.x + photoAim[0], 5.6, photo.z + photoAim[1]] },
+    { name: "fit-old-gym-entry", pos: at(-112, -93.5, 1.7), target: at(-121, -93.5, 2.8) },
+    { name: "fit-old-gym-rear-approach", pos: at(-156, -79, 1.7), target: at(-149, -90, 1.8) },
+    { name: "fit-old-gym-east-ramp", pos: at(-106, -85.5, 2.1, 58.5), target: at(-112.4, -91.6, 2.0, 58.5) },
+    { name: "fit-old-gym-terrace", pos: at(-154.6, -103.9, 5.5, 58.5), target: at(-143, -102.2, 2.0, 58.5) },
+  ];
+}
+
+// Admissions and Financial Aid (way/544413718), between Old Gym and Carmichael College.
+function financialAidSitePoint(u: number, w: number, y: number): [number, number, number] {
+  const [x, z] = gridPoint(58.5, u, w);
+  return [x, y, z];
+}
+
+const FINANCIAL_AID_STREET = toLocal({ lat: 36.1485224, lon: -86.8053689 });
+const FINANCIAL_AID_VIEWS: View[] = [
+  { name: "fit-financial-aid-west-end", pos: [-214.39, 2.5, 18.75], target: [-201.65, 6.5, -3.95] },
+  { name: "fit-financial-aid-west-end-street", pos: [FINANCIAL_AID_STREET.x, 2.2, FINANCIAL_AID_STREET.z], target: [-206.4, 5.1, -0.5] },
+  { name: "fit-financial-aid-lawn", pos: [-185.13, 2.3, -29], target: [-201.65, 6.5, -3.95] },
+  { name: "fit-financial-aid-old-gym-gap", pos: [-176.41, 2.3, 10.35], target: [-196.5, 5, 1.0] },
+  { name: "fit-financial-aid-carmichael-gap", pos: [-231.5, 2.3, -22.23], target: [-201.65, 6.5, -3.95] },
+  { name: "fit-financial-aid-top", pos: [-201.65, 93, -3.45], target: [-201.65, 0, -3.95] },
+  { name: "fit-financial-aid-lawn-oblique", pos: [-203.12, 41, -49.41], target: [-201.65, 6.5, -3.95] },
+  { name: "fit-financial-aid-west-end-oblique", pos: [-207.73, 44, 40.42], target: [-201.65, 6.5, -3.95] },
+  { name: "fit-financial-aid-entry", pos: financialAidSitePoint(-145.85, -101.4, 1.85), target: financialAidSitePoint(-152.72, -102.18, 4.85) },
+  { name: "fit-financial-aid-terrace", pos: financialAidSitePoint(-156.4, -86.75, 3.6), target: financialAidSitePoint(-167.7, -95.3, 1.5) },
+  { name: "fit-financial-aid-plaza", pos: financialAidSitePoint(-145.5, -91.4, 12.7), target: financialAidSitePoint(-151.3, -99.8, 1.15) },
+];
+
 export const VIEWS: View[] = [
   ...OFFCAMPUS_VIEWS,
+  ...oldGymViews(),
+  ...FINANCIAL_AID_VIEWS,
   ...stevensonViews(),
   ...featheringillViews(),
   ...furmanViews(),

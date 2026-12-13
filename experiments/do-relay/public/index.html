@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>DO relay test</title>
+<style>body{font:14px ui-monospace,monospace;margin:20px;background:#111;color:#ddd}b{color:#8f8}</style>
+<h3>Durable Object relay test</h3>
+<p>Open this page in two tabs (same room). Each sends a fake pose at 10 Hz and pings once a second.</p>
+<pre id="out">connecting...</pre>
+<script>
+const room = new URLSearchParams(location.search).get("room") ?? "main";
+const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?room=${room}`);
+ws.binaryType = "arraybuffer";
+const s = { id: 0, rtt: 0, rttMax: 0, poses: 0, npcs: 0, stats: null, others: new Set(), t0: performance.now() };
+ws.onmessage = (e) => {
+  if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "hello") s.id = m.id; else s.stats = m; return; }
+  const v = new DataView(e.data), k = v.getUint8(0);
+  if (k === 1) { s.poses++; s.others.add(v.getUint8(1)); }
+  else if (k === 2) s.npcs++;
+  else if (k === 4) { s.rtt = performance.now() - v.getFloat64(1); s.rttMax = Math.max(s.rttMax, s.rtt); }
+};
+ws.onopen = () => {
+  setInterval(() => { const b = new DataView(new ArrayBuffer(21)); b.setUint8(0, 1); b.setFloat32(1, Math.random() * 100); b.setFloat32(5, 0); b.setFloat32(9, Math.random() * 100); b.setFloat32(13, 0); b.setUint32(17, performance.now() | 0); ws.send(b.buffer); }, 100);
+  setInterval(() => { const b = new DataView(new ArrayBuffer(9)); b.setUint8(0, 3); b.setFloat64(1, performance.now()); ws.send(b.buffer); }, 1000);
+};
+setInterval(() => {
+  const sec = (performance.now() - s.t0) / 1000;
+  out.textContent = `room ${room}   my id: ${s.id}   others seen: [${[...s.others]}]\nrtt ${s.rtt.toFixed(0)} ms (max ${s.rttMax.toFixed(0)})\npose msgs/s ${(s.poses / sec).toFixed(1)}   npc snapshots/s ${(s.npcs / sec).toFixed(1)}\nserver: ${JSON.stringify(s.stats)}`;
+}, 500);
+</script><script>const out = document.getElementById("out");</script>

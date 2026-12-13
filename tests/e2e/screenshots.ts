@@ -10,7 +10,7 @@ const OUT = resolve("tests/e2e/out");
 const PORT = Number(process.env.FIT_PORT ?? 5199);
 mkdirSync(OUT, { recursive: true });
 
-const server = await createServer({ server: { port: PORT, strictPort: true }, logLevel: "warn" });
+const server = await createServer({ server: { port: PORT, strictPort: true, hmr: false }, logLevel: "warn" });
 await server.listen();
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 let failed = false;
