@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-13",
+  "places": [
+    {
+      "name": "Langford Auditorium",
+      "buildings": [
+        "way/370611111"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Neely Auditorium",
+      "buildings": [
+        "way/261715435"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Scarritt-Bennett Center",
+      "buildings": [
+        "way/558056302"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Vaughn Home",
+      "buildings": [
+        "way/544597162"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Wilson Music Building",
+      "buildings": [
+        "way/543948933"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    }
+  ]
+}

@@ -92,8 +92,13 @@ export const TOLMAN: Massing = {
     { u: [-175.71, -175.52], w: [31.5, 31.86], y0: 1.86, h: 3.27, tone: "limestone" },
     { u: [-175.71, -175.52], w: [33.78, 34.14], y0: 1.86, h: 3.27, tone: "limestone" },
     { u: [-175.71, -175.48], w: [31.36, 34.28], y0: 5.13, h: 0.28, tone: "limestone" },
-    { u: [-170.83, -166.35], w: [27.35, 27.73], h: 0.44, tone: "alumniBrick", cap: true },
-    { u: [-170.83, -166.35], w: [41.45, 41.83], h: 0.44, tone: "alumniBrick", cap: true },
+    // Low brick returns flank the open center of the court, rather than crossing the walk.
+    ...[27.54, 41.64].map((w): Slab => ({
+      u: [-170.83, -166.35], w: [w - 0.19, w + 0.19], onGround: true, h: 0.44, tone: "alumniBrick", cap: true,
+    })),
+    ...[[27.73, 31.08], [37.32, 41.45]].map(([a, b]): Slab => ({
+      u: [-166.73, -166.35], w: [a!, b!], onGround: true, h: 0.44, tone: "alumniBrick", cap: true,
+    })),
   ],
   pavements: [
     { points: [[-173, 31.2], [-173, 34.4], [-171.1, 34.4], [-171.1, 41.6],

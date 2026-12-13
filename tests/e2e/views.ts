@@ -1,5 +1,6 @@
 import { gridPoint } from "../../shared/grid";
 import { toLocal } from "../../shared/coords";
+import { CAMPUS_SITES } from "../../shared/fitCampusSites";
 import { OFFCAMPUS_VIEWS } from "./offcampus";
 import { STUDIO_ART_DOORS } from "../../shared/fitStudioArt";
 
@@ -559,7 +560,70 @@ function studioArtViews(): View[] {
   ];
 }
 
+function academicApproaches(): View[] {
+  const views: View[] = [];
+  function pair(slug: string, grid: number, u: number, w: number, du: number, dw: number) {
+    const at = (a: number, b: number, y: number): View["pos"] => {
+      const [x, z] = gridPoint(grid, a, b);
+      return [x, y, z];
+    };
+    views.push(
+      { name: `fit-academic-${slug}`, pos: at(u + du, w + dw, 1.8), target: at(u, w, 3.2), hour: 14 },
+      { name: `fit-academic-${slug}-oblique`, pos: at(u + 2 * du - dw, w + 2 * dw + du, 23), target: at(u, w, 4), hour: 14 },
+    );
+  }
+  pair("stevenson", 5.5, -392, 74, -2, -13);
+  pair("math", 5.5, -305, 135, 14, -5);
+  pair("law", 58.6, 202, 114.3, 3, -15);
+  pair("sarratt", 58.8, -142.7, 110.9, 0, -12);
+  pair("wilson", 58.9, 194.1, 44.7, -14, 0);
+  pair("old-gym", 58.5, -137.9, -95.03, 6, 8);
+  pair("neely", 59, -82, 66.5, -16, 0);
+  pair("blair", 7.3, -1084.5, -139.7, 16, 0);
+  pair("wilson-music", 6.1, -1403.1, 854, 0, 14);
+  return views;
+}
+
+function landmarkViews(slug: string, grid: number, u: number, w: number, span: number, height: number,
+  [doorU, doorW, du, dw]: [number, number, number, number]): View[] {
+  const at = (a: number, b: number, y: number): View["pos"] => {
+    const [x, z] = gridPoint(grid, a, b);
+    return [x, y, z];
+  };
+  const target = at(u, w, height * 0.4);
+  const view = (angle: string, pos: View["pos"], aim = target): View =>
+    ({ name: `fit-${slug}-${angle}`, pos, target: aim, hour: 14 });
+  return [
+    view("entry", at(doorU + du, doorW + dw, 1.75), at(doorU, doorW, 2.6)),
+    view("grade", at(doorU + du / 2 + dw / 4, doorW + dw / 2 - du / 4, 1.25), at(doorU, doorW, 0.5)),
+    view("top", at(u + 0.1, w, span * 1.65 + height)),
+    view("front", at(u + span, w, height / 3)),
+    view("back", at(u - span, w, height / 3)),
+    view("left", at(u, w - span, height / 3)),
+    view("right", at(u, w + span, height / 3)),
+    view("oblique-a", at(u + span, w - span, height + span / 2)),
+    view("oblique-b", at(u - span, w + span, height + span / 2)),
+  ];
+}
+
+const siteViews = Object.values(CAMPUS_SITES).flatMap(({ recipe, massing }) => {
+  if (!massing?.doors?.length) return [];
+  const { grid, volumes, doors } = massing;
+  const u = volumes.flatMap(v => v.u), w = volumes.flatMap(v => v.w);
+  const height = Math.max(...volumes.map(v => v.eave + (v.ridge ?? 0)));
+  const span = Math.max(Math.max(...u) - Math.min(...u), Math.max(...w) - Math.min(...w), height);
+  const d = doors[0]!, distance = d.flip ? -9 : 9;
+  return landmarkViews(recipe, grid, (Math.min(...u) + Math.max(...u)) / 2, (Math.min(...w) + Math.max(...w)) / 2,
+    span, height, [d.u, d.w, d.axis === "w" ? 0 : distance, d.axis === "w" ? distance : 0]);
+});
+
 export const VIEWS: View[] = [
+  ...siteViews,
+  ...landmarkViews("ingram-center", 7.3, -1082, -110, 50, 27, [-1071, -136, 1, -9]),
+  ...landmarkViews("langford", 6, -605, 94, 78, 74, [-576.4, 104, 7, 1]),
+  ...landmarkViews("scarritt", 8.4, -124, 593, 128, 34, [-153.9, 575.7, 0, -13]),
+  ...landmarkViews("vaughn", 82.3, -65, 307, 24, 13, [-55.4, 307.9, 13, 0]),
+  ...academicApproaches(),
   { name: "fit-photo-5557", pos: photoPoint(43, 171, 1.65), target: photoPoint(17, 142, 13.8), hour: 10 },
   { name: "fit-photo-5558", pos: [68, 1.65, -66.8], target: [88, 6.5, -53.5], hour: 14 },
   { name: "fit-photo-5572", pos: [-12.19, 1.75, -283.19], target: [3.24, 9, -279.7], hour: 15 },
@@ -945,6 +1009,7 @@ export const VIEWS: View[] = [
   ...stadiumViews(),
   ...memorialViews(),
   ...centralLibraryViews(),
+  ...blairViews(),
 ];
 
 function centralLibraryViews(): View[] {
@@ -1010,5 +1075,37 @@ function stadiumViews(): View[] {
     { name: "fit-stadium-east-walk", pos: at(-555, -346, 3.0), target: at(-555, -396, 12) },
     { name: "fit-stadium-field-north", pos: at(-585, -467, 2.5), target: at(-470, -467, 14) },
     { name: "fit-stadium-field-south", pos: at(-505, -467, 2.5), target: at(-615, -467, 10) },
+  ];
+}
+
+// Blair School of Music and the Ingram Center. Birds match the Google Earth obliques in data/reference/blair (240 m range at 35 deg
+// field of view; 112 m at the game 70 deg keeps the whole complex in frame; 55 deg tilt; heading = view direction).
+// Street views stand at each panorama.
+function blairViews(): View[] {
+  const center: [number, number] = [-290, -1061];
+  const look = (x: number, z: number, heading: number, range: number): [number, number] => {
+    const h = heading * Math.PI / 180;
+    return [x + Math.sin(h) * range, z + Math.cos(h) * range];
+  };
+  const bird = (name: string, heading: number): View => {
+    const [x, z] = look(center[0], center[1], heading + 180, 112);
+    return { name: `fit-blair-bird-${name}`, pos: [x, 86, z], target: [center[0], 8, center[1]], hour: 13 };
+  };
+  const street = (name: string, x: number, z: number, heading: number): View => {
+    const [tx, tz] = look(x, z, heading, 30);
+    return { name: `fit-blair-${name}`, pos: [x, 2.2, z], target: [tx, 4.8, tz], hour: 13 };
+  };
+  return [
+    // The top view goes after the birds so nearby chunks have streamed in at full detail.
+    bird("s", 0), bird("sw", 45), bird("w", 90), bird("nw", 135), bird("n", 180), bird("ne", 225), bird("e", 270), bird("se", 315),
+    { name: "fit-blair-top", pos: [center[0], 150, center[1] - 0.5], target: [center[0], 0, center[1]], hour: 12 },
+    street("sv-ne-corner", -196.5, -1021.0, 225), street("sv-n-ingram", -244.4, -1013.7, 187),
+    street("sv-n-mid", -295.4, -1017.2, 187), street("sv-n-west", -335.9, -1009.7, 200),
+    street("sv-nw-corner", -379.2, -999.0, 135), street("sv-w-25th", -383.5, -1038.4, 97),
+    street("sv-sw-corner", -380.0, -1099.6, 45), street("sv-s-west", -334.9, -1106.0, 7),
+    street("sv-s-mid", -286.6, -1111.9, 7), street("sv-s-east", -237.2, -1117.8, 7),
+    street("sv-se-corner", -207.2, -1121.4, 315), street("sv-e-24th", -191.1, -1056.1, 277),
+    // Close views of the entrances.
+    street("plaza-door", -286.7, -1037.2, 187.6), street("west-door", -368.4, -1029.4, 97.6), street("ingram-east-door", -208.7, -1057.8, 277.6),
   ];
 }
