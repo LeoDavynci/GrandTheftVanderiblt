@@ -7,7 +7,11 @@ import { BUTTRICK } from "./fitButtrick";
 import { FEATHERINGILL } from "./fitFeatheringill";
 import { FINANCIAL_AID } from "./fitFinancialAid";
 import { FURMAN } from "./fitFurman";
+import { INGRAM_CENTER } from "./fitIngramCenter";
+import { LANGFORD } from "./fitLangford";
 import { NEELY } from "./fitNeely";
+import { SCARRITT } from "./fitScarritt";
+import { VAUGHN } from "./fitVaughn";
 import { WILSON_MUSIC } from "./fitWilsonMusic";
 import { CARMICHAEL } from "./carmichaelFit";
 import { CHAFFIN_FITS } from "./chaffinFit";
@@ -626,7 +630,7 @@ export const LANDMARKS: Record<string, Override> = {
   "Historic Old Gym": { family: "F1", recipe: "old-gym", levels: 2, parts: ["P01", "P04", "P21", "P23"], confidence: "medium", needsPhoto: true, notes: "OSM footprint, HABS elevations, LiDAR roof heights, and current exterior references. See shared/fitOldGym.ts." },
   "Office of Undergraduate Admissions & Financial Aid": { family: "F1", recipe: "financial-aid", levels: 3, roof: "hip", wall: "brick_benson_plain", confidence: "medium", needsPhoto: false, massing: FINANCIAL_AID },
   "Vaughn House": { family: "F1", recipe: "vaughn-house", levels: 2, roof: "gable", parapet: false, parts: ["P03", "P21", "P34", "P31"], confidence: "medium" },
-  "Vaughn Home": { family: "F1", recipe: "vaughn-house", levels: 2, roof: "gable", parapet: false, parts: ["P03", "P21", "P34", "P31"], confidence: "medium" },
+  "Vaughn Home": { family: "F1", recipe: "vaughn-house", levels: 2, roof: "gable", wall: "brick_benson_plain", parapet: false, parts: ["P03", "P21", "P34", "P31"], confidence: "medium", needsPhoto: true, massing: VAUGHN },
   "Wyatt Center": { family: "F2", recipe: "wyatt", levels: 3, wall: "brick_peabody_plain", confidence: "high", needsPhoto: false },
   "Peabody Library": { family: "F2", wall: "brick_peabody", recipe: "peabody-library", levels: 2, parts: ["P01", "P07", "P10", "P11"], confidence: "high" },
   "Home Economics Building": { family: "F2", recipe: "home-economics", levels: 3, wall: "brick_peabody", parts: ["P01", "P07", "P10", "P12", "P31"], confidence: "medium" },
@@ -656,12 +660,12 @@ export const LANDMARKS: Record<string, Override> = {
   "Owen Graduate School of Management": { family: "F4", recipe: "owen", levels: 3, parts: ["P01", "P14", "P30", "P32"], confidence: "medium" },
   "Jean & Alexander Heard Library": { family: "F3", recipe: "central-library", levels: 4, wall: "brick_library_plain", parapet: true, confidence: "medium", needsPhoto: false, notes: "1941 Collegiate Gothic brick west block + 1969 Brutalist concrete Flowers Wing (shared/fitCentralLibrary.ts).", massing: CENTRAL_LIBRARY },
   "Eskind Biomedical Library": { family: "F3", recipe: "eskind", confidence: "low", needsPhoto: true },
-  "Langford Auditorium": { family: "F3", recipe: "langford", levels: 2, confidence: "low", needsPhoto: true },
+  "Langford Auditorium": { family: "F3", recipe: "langford", levels: 2, wall: "brick_wilson_windows", confidence: "low", needsPhoto: true, massing: LANGFORD },
   "Light Hall": { family: "F3", recipe: "light-hall", levels: 5, confidence: "low", needsPhoto: true },
   "Stevenson Center Complex": { family: "F3", recipe: "stevenson", levels: 8, wall: "brick_stevenson", confidence: "low", needsPhoto: true },
   "Stevenson Center for Mathematics": { family: "F3", recipe: "stevenson", levels: 3, wall: "brick_stevenson_math", confidence: "low", needsPhoto: true },
   "Blair School of Music": { family: "F1", recipe: "blair", levels: 3, wall: "brick_wilson_windows", confidence: "low", needsPhoto: true },
-  "Martha River Ingram Center for the Performing Arts": { family: "F1", recipe: "ingram-center", levels: 3, confidence: "low", needsPhoto: true },
+  "Martha River Ingram Center for the Performing Arts": { family: "F1", recipe: "ingram-center", levels: 3, wall: "brick_wilson", confidence: "low", needsPhoto: true, massing: INGRAM_CENTER },
   "Wilson Music Building": { family: "F3", recipe: "wilson-music", levels: 3, wall: "brick_student_center", confidence: "low", needsPhoto: true, massing: WILSON_MUSIC },
   "Kissam Center": { family: "F3", recipe: "kissam", levels: 2, floorHeight: 5, wall: "brick_ebi", confidence: "medium", needsPhoto: false, massing: KISSAM },
   "Memorial Gymnasium": { family: "F3", recipe: "memorial-gym", levels: 2, wall: "brick_garland_plain", parts: ["P01", "P30", "P33"], confidence: "medium", needsPhoto: true },
@@ -673,7 +677,7 @@ export const LANDMARKS: Record<string, Override> = {
   "Warren College": { family: "F5", recipe: "warren-moore", levels: 5, floorHeight: 4.25, wall: "brick_ebi", confidence: "medium", needsPhoto: false, massing: WARREN },
   "Divinity School": { family: "F3", recipe: "benton-divinity", levels: 4, parts: ["P01", "P22", "P30", "P31"], confidence: "medium", needsPhoto: false, wall: "brick_divinity", notes: "Photo-fit from Google Earth 3D frames and lidar (shared/fitDivinity.ts). No eye-level photos of the west wing face.", massing: DIVINITY },
   "Vanderbilt Law School": { family: "F3", recipe: "law-school", levels: 4, confidence: "low", needsPhoto: true },
-  "Scarritt-Bennett Center": { family: "F5", recipe: "scarritt", levels: 3, confidence: "low", needsPhoto: true, notes: "Stone Gothic per general knowledge. Not seen in a photo." },
+  "Scarritt-Bennett Center": { family: "F5", recipe: "scarritt", levels: 3, wall: "stone_owen_plain", confidence: "low", needsPhoto: true, massing: SCARRITT },
 };
 
 const has = (s: string | undefined, re: RegExp): boolean => !!s && re.test(s);

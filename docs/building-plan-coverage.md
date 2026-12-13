@@ -6,10 +6,10 @@ Every one of the 1117 OSM buildings has a spec. Buildings missing a spec: 0.
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 78 |
+| Existing landmark massing | 82 |
 | Individually reviewed LiDAR drafts | 60 |
 | Automatic LiDAR fit | 708 |
-| OSM footprint fallback | 271 |
+| OSM footprint fallback | 267 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -34,7 +34,7 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | type | 65 |
 | zone | 724 |
 
-Landmark recipes: 126. Buildings flagged needsPhoto: 255.
+Landmark recipes: 126. Buildings flagged needsPhoto: 256.
 
 ## Largest named footprint fallbacks
 
@@ -55,13 +55,13 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Vanderbilt - Village Commercial | way/234871502 | 3814 |
 | Curb Center/John Seigenthaler Center | way/544597169 | 3615 |
 | Terrace Place Garage | way/402074282 | 3389 |
-| Langford Auditorium | way/370611111 | 3101 |
 | Homewood Suites by Hilton Nashville Vanderbilt | way/662260823 | 3057 |
-| Scarritt-Bennett Center | way/558056302 | 2891 |
 | Marriott | way/544397720 | 2856 |
 | Jack C. Massey College of Business | way/543948936 | 2821 |
 | The Moore Building | way/1115328363 | 2669 |
 | Kimpton Aertson Hotel | way/558056309 | 2618 |
+| Embassy Suites by Hilton Nashville at Vanderbilt | way/592153795 | 2279 |
+| Power House | way/544662573 | 2220 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
@@ -180,6 +180,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Vanderbilt University Chancellor Emeritus | way/544662581 | F9 | family default |
 | Vanderbilt University Psychological & Counseling Center | way/544658967 | F9 | family default |
 | Vanderbilt University Special Collections and Archives | way/463653434 | F9 | family default |
+| Vaughn Home | way/544597162 | F1 | vaughn-house |
 | Veterans Administration | relation/10268615 | F11 | family default |
 | Wesley Place Retail | way/544597194 | F9 | family default |
 | West Garage | way/544413647 | F6 | family default |

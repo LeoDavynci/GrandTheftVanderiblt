@@ -550,7 +550,33 @@ function academicApproaches(): View[] {
   return views;
 }
 
+function landmarkViews(slug: string, grid: number, u: number, w: number, span: number, height: number,
+  [doorU, doorW, du, dw]: [number, number, number, number]): View[] {
+  const at = (a: number, b: number, y: number): View["pos"] => {
+    const [x, z] = gridPoint(grid, a, b);
+    return [x, y, z];
+  };
+  const target = at(u, w, height * 0.4);
+  const view = (angle: string, pos: View["pos"], aim = target): View =>
+    ({ name: `fit-${slug}-${angle}`, pos, target: aim, hour: 14 });
+  return [
+    view("entry", at(doorU + du, doorW + dw, 1.75), at(doorU, doorW, 2.6)),
+    view("grade", at(doorU + du / 2 + dw / 4, doorW + dw / 2 - du / 4, 1.25), at(doorU, doorW, 0.5)),
+    view("top", at(u + 0.1, w, span * 1.65 + height)),
+    view("front", at(u + span, w, height / 3)),
+    view("back", at(u - span, w, height / 3)),
+    view("left", at(u, w - span, height / 3)),
+    view("right", at(u, w + span, height / 3)),
+    view("oblique-a", at(u + span, w - span, height + span / 2)),
+    view("oblique-b", at(u - span, w + span, height + span / 2)),
+  ];
+}
+
 export const VIEWS: View[] = [
+  ...landmarkViews("ingram-center", 7.3, -1082, -110, 50, 27, [-1071, -136, 1, -9]),
+  ...landmarkViews("langford", 6, -605, 94, 78, 74, [-576.4, 104, 7, 1]),
+  ...landmarkViews("scarritt", 8.4, -124, 593, 128, 34, [-153.9, 575.7, 0, -13]),
+  ...landmarkViews("vaughn", 82.3, -65, 307, 24, 13, [-55.4, 307.9, 13, 0]),
   ...academicApproaches(),
   { name: "fit-photo-5557", pos: photoPoint(43, 171, 1.65), target: photoPoint(17, 142, 13.8), hour: 10 },
   { name: "fit-photo-5558", pos: [68, 1.65, -66.8], target: [88, 6.5, -53.5], hour: 14 },
