@@ -3,6 +3,7 @@ import { toLocal } from "../../shared/coords";
 import { CAMPUS_SITES } from "../../shared/fitCampusSites";
 import { OFFCAMPUS_VIEWS } from "./offcampus";
 import { STUDIO_ART_DOORS } from "../../shared/fitStudioArt";
+import { REC_CENTER_DOORS, REC_CENTER_GRID } from "../../shared/fitRecCenter";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number }
@@ -560,6 +561,67 @@ function studioArtViews(): View[] {
   ];
 }
 
+// Recreation and Wellness Center. Earth views copy the reference table (data/reference/recreation-wellness-center/README.md): target
+// lat/lon, range d at 35 deg fov scaled by 0.47 for the game fov, heading = look direction, tilt from straight down. Shots marked
+// "camera moved" in the README are placed by eye. Street views stand at each panorama camera.
+function recCenterViews(): View[] {
+  const slug = "fit-recreation-wellness-center", c = toLocal({ lat: 36.14021, lon: -86.80851 });
+  const at = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(REC_CENTER_GRID, u, w); return [x, y, z]; };
+  const eye = (["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const).map((angle, i): View => {
+    const [dx, dz] = gridPoint(i * 45, 125, 0);
+    return { name: `${slug}-${angle}`, pos: [c.x + dx, 2.5, c.z + dz], target: [c.x, 9, c.z], hour: 14 };
+  });
+  const earth = (name: string, lat: number, lon: number, d: number, heading: number, tilt: number): View => {
+    const p = toLocal({ lat, lon }), range = d * 0.47, t = (tilt * Math.PI) / 180;
+    const [dx, dz] = gridPoint(heading + 180, range * Math.sin(t), 0);
+    return { name: `${slug}-${name}`, pos: [p.x + dx, range * Math.cos(t), p.z + dz + (tilt === 0 ? -0.5 : 0)], target: [p.x, 0, p.z], hour: 13 };
+  };
+  const street = (name: string, lat: number, lon: number, heading: number, lift = 5): View => {
+    const p = toLocal({ lat, lon }), [dx, dz] = gridPoint(heading, 30, 0);
+    return { name: `${slug}-${name}`, pos: [p.x, 2.5, p.z], target: [p.x + dx, 2.5 + lift, p.z + dz], hour: 13 };
+  };
+  const doors = REC_CENTER_DOORS.map(({ name, u, w, bearing }): View => {
+    const [x, z] = gridPoint(REC_CENTER_GRID, u, w), [nx, nz] = gridPoint(bearing, 1, 0);
+    return { name: `${slug}-door-${name}`, pos: [x + nx * 7, 1.8, z + nz * 7], target: [x, 2.2, z], hour: 14 };
+  });
+  return [
+    ...eye,
+    { name: `${slug}-bird-sw`, pos: at(-1090, -560, 70), target: at(-940, -420, 5), hour: 13 },
+    { name: `${slug}-bird-ne`, pos: at(-790, -280, 70), target: at(-940, -420, 5), hour: 13 },
+    earth("ge-top", 36.14021, -86.80851, 520, 0, 0),
+    earth("ge-obl-sw", 36.14021, -86.80851, 400, 45, 62),
+    earth("ge-obl-nw", 36.14021, -86.80851, 400, 135, 62),
+    earth("ge-obl-ne", 36.14021, -86.80851, 400, 225, 62),
+    earth("ge-obl-se", 36.14021, -86.80851, 400, 315, 62),
+    { name: `${slug}-ge-atrium-s`, pos: at(-1080, -447, 30), target: at(-1000, -447, 4), hour: 13 }, // camera moved: by eye
+    { name: `${slug}-ge-atrium-se`, pos: at(-1048, -392, 36), target: at(-1002, -440, 5), hour: 13 }, // camera moved: by eye
+    { name: `${slug}-ge-gable-s`, pos: at(-1105, -372, 32), target: at(-1005, -372, 10), hour: 13 }, // camera moved: by eye
+    earth("ge-patio-sw", 36.13975, -86.80915, 140, 45, 55),
+    earth("ge-east-walk", 36.14035, -86.80765, 100, 300, 58),
+    earth("ge-westwing", 36.14025, -86.80935, 180, 90, 68),
+    street("sv-south-atrium-h0", 36.13944, -86.80896, 0, 6),
+    street("sv-sw-corner-h35", 36.13949, -86.80942, 35, 6),
+    street("sv-south-gable-door-h350", 36.13935, -86.80806, 350, 8),
+    street("sv-se-east-side-h320", 36.13930, -86.80747, 320, 4),
+    ...doors,
+    // Close-ups of the custom wall textures.
+    { name: `${slug}-door-fieldhouse-bay`, pos: at(-940, -310, 2.0), target: at(-940, -332, 7), hour: 11 },
+    { name: `${slug}-door-westwing-group`, pos: at(-905, -520, 2.0), target: at(-905, -498.3, 5), hour: 15 },
+    { name: `${slug}-door-south-ribbon`, pos: at(-1014, -485, 1.8), target: at(-997.4, -485, 8), hour: 13 },
+    { name: `${slug}-door-curtain-gable`, pos: at(-1040, -372, 2.0), target: at(-1009, -372, 13), hour: 13 },
+    // Fields round the building (shared/fitRecFields.ts): one view from the air and one from the ground per field.
+    { name: `${slug}-field-track-air`, pos: at(-1050, -547, 60), target: at(-920, -547, 0), hour: 13 },
+    { name: `${slug}-field-track-ground`, pos: at(-925, -503, 4), target: at(-935, -560, 1), hour: 13 },
+    { name: `${slug}-field-soccer-air`, pos: at(-885, -405, 55), target: at(-791, -405, 0), hour: 13 },
+    { name: `${slug}-field-soccer-ground`, pos: at(-800, -362, 3), target: at(-790, -420, 2), hour: 13 },
+    { name: `${slug}-field-practice-turf-air`, pos: at(-760, -420, 60), target: at(-760, -530, 0), hour: 13 },
+    { name: `${slug}-field-turf-ground`, pos: at(-832, -549, 3), target: at(-754, -549, 1), hour: 13 },
+    { name: `${slug}-field-south-air`, pos: at(-1005, -440, 55), target: at(-1082, -440, 0), hour: 13 },
+    { name: `${slug}-field-south-ground`, pos: at(-1043, -500, 3), target: at(-1080, -525, 1), hour: 13 },
+    { name: `${slug}-field-east-lawn`, pos: at(-1005, -265, 15), target: at(-930, -325, 1), hour: 13 },
+  ];
+}
+
 function neelyViews(): View[] {
   const at = (u: number, w: number, y: number): View["pos"] => {
     const [x, z] = gridPoint(59, u, w);
@@ -664,6 +726,7 @@ export const VIEWS: View[] = [
   ...divinityViews(),
   ...bensonViews(),
   ...neelyViews(),
+  ...recCenterViews(),
   ...olinViews(),
   ...esbViews(),
   peabodyView("wyatt-mall", 6.4, [-786, 442, 3.5], [-845, 442, 12]),

@@ -22,6 +22,7 @@ import { addWestEndTower } from "./westEndTower";
 import { addSpiralStair } from "./spiralStair";
 import { addMansardDormer, addMansardRoof, addTurretRoof } from "./buildingMansard";
 import { addStadiumBowl } from "./stadiumBowl";
+import { addCurtainGable, addRoofStrips } from "./recCenterParts";
 
 const F = CONFIG.facade;
 const K = CONFIG.landmarkParts;
@@ -671,7 +672,8 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const rc = M.tones[v.roofColor ?? "slate"];
     if (v.roof === "gable") {
       const plan = volumePlan(mass.grid, v), ridge = v.ridge ?? 4;
-      addSeamGableRoof(roofs, plan, eaveY, ridge, rc, !v.smoothRoof, mass.closedEaves, !!facade.textureMeters,
+      addSeamGableRoof(roofs, plan, eaveY, ridge, rc, !v.smoothRoof && !v.plainRoof, mass.closedEaves, !!facade.textureMeters && !v.plainRoof, // plainRoof: opt-in, no slate tiles on very large roofs
+
         v.ridgeFlat, v.ridgeColor && M.tones[v.ridgeColor], v.gableGlazing, v.gableTone && M.tones[v.gableTone], v.gableRake && M.tones.door, v.fineSeams, v.gableTrim, v.roofSoffit);
       if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined, v.ridgeFlat);
     }
@@ -793,6 +795,10 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     }
     else addGroundPavement(roofs, ring, lift, M.tones[pavement.tone], surface);
   }
+  for (const paint of mass.groundPaint ?? []) { // opt-in field paint (Recreation Center), draped on the terrain in layers
+    const ring = paint.points.map(([u, w]) => gridPoint(mass.grid, u, w));
+    addGroundPavement(roofs, ring, M.groundPaint.lift + paint.layer * M.groundPaint.step, M.tones[paint.tone], groundAt);
+  }
   for (const ramp of mass.ramps ?? []) addRamp(roofs, mass.grid, ramp, baseY, earcut);
   const railGround = (p: Pt) => terrainSurfaceAt(groundAt, ...p) + M.plazaLift - M.checkerH;
   for (const line of mass.groundRails ?? []) {
@@ -843,6 +849,8 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   for (const dormer of mass.dormers ?? []) addMansardDormer(roofs, mass.grid, dormer, baseY); // opt-in mansard dormers (Benson)
   for (const door of mass.archDoors ?? []) addArchDoor(roofs, mass.grid, door, baseY);
   for (const hood of mass.hoods ?? []) addArchHood(roofs, mass.grid, hood, baseY);
+  for (const g of mass.curtainGables ?? []) addCurtainGable(roofs, mass.grid, g, baseY); // opt-in glazed gable ends (Recreation Center)
+  if (mass.roofStrips) addRoofStrips(roofs, mass.grid, mass.roofStrips, baseY); // opt-in roof slots (Recreation Center)
   for (const g of mass.parapetGables ?? []) { // opt-in masonry parapet gables (Garland Hall)
     const p = featureWindowFace(mass.grid, { u: g.u, w: g.w, axis: g.axis, flip: g.flip, y: g.eave, width: g.width, height: 0 }, baseY);
     addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[g.tone ?? "garlandGableBrick"], M.tones.limestone);
@@ -872,7 +880,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       addBox(roofs, cx, baseY + bottom, cz, sx, sl.y0 + sl.h - bottom, sz, yaw, color, sl.faceW);
       continue;
     }
-    const { bottom, top } = sl.onGround ? { bottom: groundAt(cx, cz) - 0.3, top: groundAt(cx, cz) + sl.h } : slabSpan(baseY, groundAt(cx, cz), sl.h);
+    const { bottom, top } = sl.onGround ? (sl.rise === undefined ? { bottom: groundAt(cx, cz) - 0.3, top: groundAt(cx, cz) + sl.h } : { bottom: groundAt(cx, cz) + sl.rise, top: groundAt(cx, cz) + sl.rise + sl.h }) : slabSpan(baseY, groundAt(cx, cz), sl.h);
     addBox(roofs, cx, bottom, cz, sx, top - bottom, sz, yaw, color);
     if (sl.ashlar) {
       const u = sz / 2, w = sx / 2;

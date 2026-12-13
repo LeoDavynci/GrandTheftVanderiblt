@@ -8,9 +8,9 @@ Excluded after demolition: Community Partnership House, Stapleton House. See [so
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 106 |
+| Existing landmark massing | 107 |
 | Individually reviewed LiDAR drafts | 59 |
-| Automatic LiDAR fit | 708 |
+| Automatic LiDAR fit | 707 |
 | OSM footprint fallback | 242 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
@@ -36,7 +36,7 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | type | 64 |
 | zone | 712 |
 
-Landmark recipes: 149. Buildings flagged needsPhoto: 268.
+Landmark recipes: 149. Buildings flagged needsPhoto: 267.
 
 ## Largest named footprint fallbacks
 
@@ -184,7 +184,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Vanderbilt Hospital | relation/14747569 | F6 | family default |
 | Vanderbilt Law School | relation/7779786 | F3 | law-school |
 | Vanderbilt Psychiatric Hospital | way/544658951 | F6 | psychiatric-hospital |
-| Vanderbilt Recreation and Wellness Center | way/544597213 | F8 | rec-center |
 | Vanderbilt Stallworth Rehabilitation Hospital | way/544658950 | F6 | stallworth |
 | Vanderbilt University Chancellor Emeritus | way/544662581 | F9 | family default |
 | Vanderbilt University Psychological & Counseling Center | way/544658967 | F9 | family default |

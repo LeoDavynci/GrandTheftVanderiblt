@@ -113,6 +113,16 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
       // Morgan's fitted ramp supplies the last section of this sidewalk.
       return path.kind === "sidewalk" && path.points.length === 5
         ? [{ ...path, points: [...path.points.slice(0, 3), gridPoint(7.34, -851.45, -223.28)] }] : [path];
+    // The Recreation Center's fitted fields (shared/fitRecFields.ts) replace these pitches' plaza fill: track infield, practice
+    // fields, soccer field, the two fields south of the street, and the old Purdy Field (now the east lawn and plant yard).
+    case "way/647890100":
+    case "way/544597211":
+    case "way/544658955":
+    case "way/544658954":
+    case "way/544658952":
+    case "way/544658953":
+    case "way/544597214":
+      return [];
     // FirstBank Stadium's fitted turf deck replaces the overlapping Dudley Field plaza and lawn layers.
     case "way/185562957":
     case "way/1119505699":
