@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-05",
+  "places": [
+    {
+      "name": "Zeppos College",
+      "buildings": [
+        "relation/14026186"
+      ],
+      "score": 90.8,
+      "pushes": [
+        "Dec 5: PR #3 codex/zeppos"
+      ]
+    }
+  ]
+}

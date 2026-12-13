@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-06",
+  "places": [
+    {
+      "name": "Wilson Hall",
+      "buildings": [
+        "way/544413702"
+      ],
+      "score": 72,
+      "pushes": [
+        "Dec 6: PR #13 codex/wilson-hall"
+      ],
+      "outOf": 85
+    }
+  ]
+}

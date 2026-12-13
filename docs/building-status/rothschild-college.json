@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-04",
+  "places": [
+    {
+      "name": "Rothschild College",
+      "buildings": [
+        "relation/14057334#0",
+        "relation/14057334#1"
+      ],
+      "score": 87.3,
+      "pushes": [
+        "Dec 4: PR #1 codex/rothschild-college"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-08",
+  "places": [
+    {
+      "name": "Beta Theta Pi House",
+      "buildings": [
+        "way/544597201"
+      ],
+      "score": 56,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Lambda Chi Alpha House",
+      "buildings": [
+        "way/1052259460"
+      ],
+      "score": 51,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Alpha Epsilon Pi House",
+      "buildings": [
+        "way/544597235"
+      ],
+      "score": 51,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Kappa Sigma House",
+      "buildings": [
+        "way/1052134889"
+      ],
+      "score": 64,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    }
+  ]
+}

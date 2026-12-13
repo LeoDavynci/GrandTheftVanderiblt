@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-10",
+  "places": [
+    {
+      "name": "Olin Hall",
+      "buildings": [
+        "way/461630341"
+      ],
+      "score": 63,
+      "pushes": [
+        "Dec 10: PR #52 fit-olin-wondry"
+      ]
+    }
+  ]
+}

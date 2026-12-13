@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-11",
+  "places": [
+    {
+      "name": "FirstBank Stadium, Parmer, east annex",
+      "buildings": [
+        "way/187083441",
+        "way/544597255",
+        "way/840679510"
+      ],
+      "score": 88,
+      "pushes": [
+        "Dec 11: branch stadium_building_fit"
+      ]
+    }
+  ]
+}

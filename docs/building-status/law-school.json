@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-09",
+  "places": [
+    {
+      "name": "Law School",
+      "buildings": [
+        "relation/7779786"
+      ],
+      "score": 83.5,
+      "pushes": [
+        "Dec 9: PR #39 owen-school",
+        "Dec 9: PR #40 law-entrances"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-06",
+  "places": [
+    {
+      "name": "Rand Hall",
+      "buildings": [
+        "way/1465205768"
+      ],
+      "score": 85.8,
+      "pushes": [
+        "Dec 4: direct commit",
+        "Dec 6: PR #13 codex/wilson-hall"
+      ]
+    }
+  ]
+}

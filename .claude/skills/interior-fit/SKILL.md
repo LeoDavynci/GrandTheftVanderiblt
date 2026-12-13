@@ -54,4 +54,6 @@ Then `npm test`, `npm run build`, and look in game on every floor, at each stair
 
 then use `dbg.buildingAccess.enter(door, pos)` and `dbg.walker.placeAt(x, y, z, yaw)`. Remove the line afterwards and check `git diff src/main.ts`.
 
+When the interior is finished, add a push line for it in `docs/building-status/` (format in the README there), in the same branch. That keeps the building green on the `/buildings` page.
+
 Report what is guessed, what was not looked at, and ask the user to walk it and send marked screenshots. Frame rate is the user's laptop check. Add the reference sources to `CREDITS.md`.

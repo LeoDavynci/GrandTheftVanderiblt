@@ -1316,5 +1316,7 @@ export const CONFIG = {
       oven: [1.0, 0.5, 0.2] as const,
     },
   },
+  // The /buildings status page (src/ui/buildingsPage.ts). Meters unless the name says pixels.
+  buildingsPage: { fitPadM: 40, focusPadM: 70, zoomStep: 1.4, wheelStep: 1.2, tagRadiusPx: 9, tagFontPx: 10, tagMaxMPerPx: 1, tipOffsetPx: 12 },
   props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [100, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
 } as const;

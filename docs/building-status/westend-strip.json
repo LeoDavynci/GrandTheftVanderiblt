@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-08",
+  "places": [
+    {
+      "name": "Velvet Taco",
+      "buildings": [
+        "way/683936772"
+      ],
+      "score": 83,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Winners",
+      "buildings": [
+        "way/683962459"
+      ],
+      "score": 80,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Chuy's",
+      "buildings": [
+        "way/575898137"
+      ],
+      "score": 79,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "The Stillery Midtown",
+      "buildings": [
+        "way/665475241"
+      ],
+      "score": 76,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "Losers",
+      "buildings": [
+        "way/683962460",
+        "way/820346890"
+      ],
+      "score": 76,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    },
+    {
+      "name": "The Baked Bear",
+      "buildings": [
+        "way/683936783"
+      ],
+      "score": 68,
+      "pushes": [
+        "Dec 8: PR #28 greek-row"
+      ]
+    }
+  ]
+}
