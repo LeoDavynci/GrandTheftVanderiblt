@@ -150,3 +150,11 @@ Fitted in shared/fitStudioArt.ts with opt-in `brick_sac*` wall kinds in src/worl
 ## Neely Auditorium (way/261715435)
 
 Fitted in `shared/fitNeely.ts` (`NEELY`, `grid: 59`, `brick_blair_plain` + `blairBrick`) with chunk-batched signage in `src/world/buildingSigns.ts` from 2026 overhead imagery, 9 leaf-off Mar 2026 Street View shots, 0.5 m USGS LiDAR CHM heights, and Vanderbilt Ready floors SL0 to 3. Passed independent validation at 100/100 in the Final Run (rubric-only, judgeable 100/100; prior rounds 85.1, 90, 90), including the `"NEELY AUDITORIUM"` bronze portal nameplate, hanging two-sided `"THEATRE"` banners on outer tower buttresses, arched show posters, portal lanterns, utility/bulletin boxes, NW plaza receptacle, east stagehouse step-out/gable proportions, and clear north walk. See `docs/fit-reports/neely-auditorium.md`.
+
+## Recreation and Wellness Center and fields (way/544597213)
+
+Fitted in one pass with no validator, so there is no score and likeness is unchecked. Building in `shared/fitRecCenter.ts` and `src/world/recCenterParts.ts`; the track, soccer, practice and recreation fields and the east lawn in `shared/fitRecFields.ts`. Sources: Google Earth 3D (imagery 2025-10-12) and January 2025 Street View, private reference only.
+
+Open items: the north face is hidden by trees, so the main entrance there is inferred; no floor plans were read; patio, lamp, step, light tower, fence and bleacher positions are estimates; the south-east Outdoor Recreation Center pavilion is a separate map building and was not modelled.
+
+Ground note: the building base is the lowest ground under the footprint (the track side), so doors, storefronts and the pool glazing on the higher sides are lifted by `LIFT` and `LIFT_SE` in `shared/fitRecCenter.ts`. The separate Outdoor Recreation Center (the teal storefront at 2600 Children's Way) still renders from its automatic model and hides the south-east gable base.
