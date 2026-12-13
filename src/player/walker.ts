@@ -14,7 +14,8 @@ import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, chargeJumpHeight, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy, webKind, zipVelocity } from "./funMoves";
 import { approach, jumpSpeed, moveDir } from "./math";
 import type { NetWeb } from "../net/protocol";
-import { type RideSpec, rideSpeed, rideTurn, stepSlip, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
+import { carAfterHit, carAt, carStep, type CarState } from "../vehicles/carPhysics";
+import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
@@ -42,7 +43,9 @@ export class Walker implements System {
   readonly camera: UniversalCamera;
   private yaw = 0; // where the camera looks
   private heading = 0; // where the ride points
-  private slip = 0; // radians the car's nose leads its direction of travel while drifting
+  private carS: CarState | null = null; // the car's physics state while driving it
+  /** 0 to 1: how much snow lies on the ground, for car grip. Set by main from the weather. */
+  snowCover: () => number = () => 0;
   squirrel: SquirrelRig | null = null; // set while playing as a squirrel
   paved: (x: number, z: number) => number = () => -Infinity; // drawn pavement height, see roadSurface.pavedTop
   private orbit = { yaw: 0, tip: 0, dist: 1, panX: 0, panY: 0 };
@@ -1071,11 +1074,11 @@ export class Walker implements System {
     this.stand();
     this.ride = spec;
     this.heading = this.yaw;
-    this.slip = 0;
     // shortcut: a car collides as one circle narrower than it is long, so the nose can clip walls. Use two circles if it shows.
     this.body.ellipsoid.x = this.body.ellipsoid.z = spec.radius ?? S.radius;
     this.endFun();
     this.rideV = Math.hypot(this.vx, this.vz) > 0 ? Math.min(Math.hypot(this.vx, this.vz), spec.maxSpeed) : 0;
+    this.carS = spec === CONFIG.car ? carAt(this.heading, this.rideV) : null;
     this.slideT = 0;
     this.lastX = this.body.position.x;
     this.lastZ = this.body.position.z;
@@ -1083,12 +1086,18 @@ export class Walker implements System {
 
   dismount(): void {
     this.mountedAction = undefined;
+    const car = this.carS;
     this.ride = null;
+    this.carS = null;
     this.steer = this.lean = 0;
     this.body.ellipsoid.x = this.body.ellipsoid.z = S.radius;
+    if (car) return; // vx and vz already hold the car's real motion, sideways slide included
     this.vx = Math.sin(this.heading) * this.rideV;
     this.vz = Math.cos(this.heading) * this.rideV;
   }
+
+  /** The car's physics state while driving (speeds, slip, skid amounts per axle, gear and rpm), for marks, sound and the camera. */
+  get carState(): Readonly<CarState> | null { return this.carS; }
 
   /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, and a counter that ticks each time a web is fired. */
   get motion(): { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number } {
@@ -1182,29 +1191,54 @@ export class Walker implements System {
     return true;
   }
 
+  /** The car: tire model step, then move with collisions, and a wall takes away only the motion into it. */
+  private updateCar(dt: number): void {
+    const i = this.input, steerIn = +i.held("KeyD") - +i.held("KeyA");
+    if (!this.carS) this.carS = carAt(this.heading, this.rideV);
+    const before = this.carS.heading, p = this.body.position;
+    const res = carStep(this.carS, { throttle: +i.held("KeyW"), brake: +i.held("KeyS"), steer: steerIn, handbrake: i.held("Space"), grip: this.surfaceGrip(p.x, p.z) }, dt);
+    this.carS = res.s;
+    this.heading = res.s.heading;
+    if (this.firstPerson) this.yaw += res.s.heading - before; // seen from the seat the view turns with the car
+    this.rideV = res.s.vLong;
+    this.steer = res.s.steer / CONFIG.carPhysics.maxSteer; // for the wheel and the HUD, -1 to 1 at full lock
+    this.lean = 0;
+    this.vx = res.vx; this.vz = res.vz;
+    const speed = Math.hypot(res.vx, res.vz);
+    if (speed > CONFIG.avatar.ram.minSpeed) this.onRam(p.x, p.z, Math.atan2(res.vx, res.vz), speed); // before moving, so the car does not stop against them
+    const x0 = p.x, z0 = p.z;
+    this.move(dt);
+    // Only at speed: creeping away from a stop, a prop circle pushing back every frame must not pin the car.
+    const gx = (p.x - x0) / dt, gz = (p.z - z0) / dt, lost = Math.hypot(gx - res.vx, gz - res.vz);
+    if (speed > (CONFIG.car.stallMin ?? 0) && lost > Math.max(0.5, speed * 0.1)) this.carS = carAfterHit(this.carS, gx, gz);
+  }
+
+  /** Road or grass grip under (x, z), lowered by snow on the ground. */
+  private surfaceGrip(x: number, z: number): number {
+    const G = CONFIG.carPhysics.surface, base = this.paved(x, z) === -Infinity ? G.grass : G.road;
+    return base * (1 - (1 - G.snow) * Math.min(1, Math.max(0, this.snowCover())));
+  }
+
   private updateRide(dt: number): void {
     const i = this.input, r = this.ride;
     if (!r) return;
+    if (r === CONFIG.car) return this.updateCar(dt);
     this.coyote = this.grounded ? M.coyoteSec : tick(this.coyote, dt);
     this.buffer = i.held("Space") ? M.jumpBufferSec : tick(this.buffer, dt); // hold Space to keep hopping
     this.steer += (+i.held("KeyD") - +i.held("KeyA") - this.steer) * (1 - Math.exp(-CONFIG.rides.steerRate * dt));
     this.lean = r.seated ? 0 : -this.steer * CONFIG.rides.leanAngle * Math.max(0, Math.min(this.rideV / 3, 1)); // upright when standing still
-    const drifting = r === CONFIG.car && i.held("Space") && this.rideV > CONFIG.drift.minSpeed;
-    const turned = rideTurn(this.rideV, +i.held("KeyD") - +i.held("KeyA"), r, dt) * (drifting ? CONFIG.drift.turnBoost : 1);
-    this.slip = stepSlip(this.slip, turned, drifting, dt);
+    const turned = rideTurn(this.rideV, +i.held("KeyD") - +i.held("KeyA"), r, dt);
     this.heading += turned;
     if (this.firstPerson) this.yaw += turned; // seen from the seat the view turns with the ride; in third person only the mouse moves it
     this.rideV = rideSpeed(this.rideV, +i.held("KeyW") - +i.held("KeyS"), r, dt);
-    this.vx = Math.sin(this.heading - this.slip) * this.rideV;
-    this.vz = Math.cos(this.heading - this.slip) * this.rideV;
+    this.vx = Math.sin(this.heading) * this.rideV;
+    this.vz = Math.cos(this.heading) * this.rideV;
     if (r.hopHeight > 0 && canJump(this.buffer, this.coyote)) {
       this.vy = jumpSpeed(r.hopHeight, S.gravity);
       this.buffer = 0;
       this.coyote = 0;
       this.grounded = false;
     }
-    if (r === CONFIG.car && Math.abs(this.rideV) > CONFIG.avatar.ram.minSpeed) // before moving, so the car does not stop against them
-      this.onRam(this.body.position.x, this.body.position.z, this.rideV > 0 ? this.heading - this.slip : this.heading + Math.PI, Math.abs(this.rideV));
     this.move(dt);
     // Hitting something head on stops the ride.
     const wanted = Math.abs(this.rideV * dt);

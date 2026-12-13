@@ -805,9 +805,31 @@ export const CONFIG = {
     { kind: "scooter", dx: 6, dz: 0 }, { kind: "scooter", dx: 7.2, dz: 0 }, { kind: "scooter", dx: 8.4, dz: 0 },
     { kind: "bike", dx: -6, dz: 0 }, { kind: "bike", dx: -7.2, dz: 0 }, { kind: "bike", dx: -8.4, dz: 0 },
   ] as ReadonlyArray<{ kind: "scooter" | "bike"; dx: number; dz: number }> },
-  // Holding Space in the car above minSpeed: it turns turnBoost times harder and slides. grip and recover are how fast (1/s) the travel
-  // direction catches up with the nose while drifting and after letting go; maxSlip is the widest slide angle, radians.
-  drift: { minSpeed: 5, turnBoost: 1.7, grip: 1.6, recover: 5, maxSlip: 1.1 },
+  // The player's car physics (src/vehicles/carPhysics.ts). Mass kg, inertia kg m^2, lengths m, forces N, rpm, angles rad.
+  carPhysics: {
+    mass: 1300, inertia: 2200, cgToFront: 1.2, cgToRear: 1.5, cgHeight: 0.55, substeps: 4,
+    // Tires: grip mu (times the surface), force peaks at peakSlip and falls toward slide times peak as the tire slides.
+    mu: 1.1, peakSlip: 0.14, slide: 0.72, slideDecay: 1.5,
+    surface: { road: 1, grass: 0.75, snow: 0.5 }, // grip multipliers; snow blends in with the weather's snow amount
+    // Engine and gearbox. torqueCurve is [rpm, N m] points. Shift up above shiftUpRpm, down below shiftDownRpm (Loaded: on throttle).
+    torqueCurve: [[1000, 190], [2500, 250], [4000, 280], [5500, 265], [6500, 230]] as ReadonlyArray<readonly [number, number]>,
+    idleRpm: 900, shiftUpRpm: 6000, shiftDownRpm: 2000, shiftDownRpmLoaded: 3000,
+    ratios: [3.3, 2.1, 1.5, 1.15, 0.92] as readonly number[], reverseRatio: 3.2, finalDrive: 3.7, wheelRadius: 0.33, efficiency: 0.85,
+    maxSpeed: 40.23, reverseSpeed: 5, limiterBand: 2, reverseBelow: 0.5, // top speed 90 mph, eased off over limiterBand m/s
+    tractionControl: 0.92, // drive force never over this share of the rear grip, so a launch does not just spin the wheels
+    // Brakes split brakeFront to the front. The handbrake drags the rear and cuts its sideways grip to handbrakeGrip.
+    brakeForce: 14000, brakeFront: 0.65, handbrakeForce: 3500, handbrakeGrip: 0.45, engineBrake: 1200,
+    rolling: 0.015, aero: 0.42, // rolling resistance share of weight, air drag N per (m/s)^2
+    // Steering: maxSteer at a standstill, divided by 1 + speed / steerFalloff; turns at steerRate rad/s; countersteer leans the wheels
+    // into a slide by this share of the slide angle, so drifts can be caught on a keyboard.
+    maxSteer: 0.6, steerFalloff: 8, steerRate: 2.5, countersteer: 0.5,
+    // At speed full lock is also held to limitSteer times the angle the grip can just hold (so a held key turns as tight as the
+    // road allows, washing a little wide rather than spinning), and the rear tires grip rearGrip times harder than the front.
+    limitSteer: 1.1, rearGrip: 1.2,
+    lowSpeed: 1.5, accelFilter: 8, // below lowSpeed m/s the car rolls without slip; accelFilter 1/s smooths the load shift
+    scrapeLoss: 0.15, hitYawKeep: 0.3, // a wall hit keeps the motion along the wall less this share, and this share of the spin
+    skidFrom: 0.8, skidMinSpeed: 3, // marks start at skidFrom times peakSlip, full strength by skidMinSpeed m/s
+  },
   // The player's car (top speed 90 mph). radius is the collision radius, reverse the top backing speed, seated hides the rider.
   car: { maxSpeed: 40.23, accel: 3.5, brake: 14, turnRate: 1.3, hopHeight: 0, stallMin: 2, drag: 2, reverse: 5, radius: 1.1, camDistance: 7.5, seated: true },
   // Cars cruising roads at least minRoadWidth wide. Distances are meters from the player unless noted.
