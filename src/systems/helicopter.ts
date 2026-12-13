@@ -215,7 +215,7 @@ export class Helicopter implements System {
     if (!this.pad || !this.heli) return;
     const h = this.heli, m = this.model;
     if (!this.online && m.phase === "wreck" && (this.wreckSec += dt) >= HELI_RESPAWN_SEC) this.apply(respawn(m), 0); // offline, the relay is us
-    const text = this.offer(), aboard = this.role !== "none";
+    const text = this.walker.sitting ? "" : this.offer(), aboard = this.role !== "none";
     if (text !== this.prompted) { this.prompted = text; this.events.emit(aboard ? "aboardTip" : "ridePrompt", { text }); if (aboard) this.events.emit("ridePrompt", { text: "" }); else this.events.emit("aboardTip", { text: "" }); } // boarding offers sit mid screen, the way out is a corner tip
     if (text && this.input.pressed("KeyE")) { if (this.role === "none") this.requestBoard(); else this.getOut(); }
     if (this.role === "pilot") this.fly(dt);

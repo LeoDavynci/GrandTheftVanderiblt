@@ -1,3 +1,4 @@
+import { benchSeats, gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import {
   KISSAM_INTERIOR_PLAN,
   type KissamInteriorPlan,
@@ -147,6 +148,7 @@ export function tierHeight(plan: KissamInteriorPlan, r: number): number {
 }
 
 class Builder {
+  readonly seats: FurnitureSeat[] = [];
   readonly L: [Meshes, Meshes] = [
     { solid: emptyMesh(), detail: emptyMesh(), glass: emptyMesh(), glow: emptyMesh() },
     { solid: emptyMesh(), detail: emptyMesh(), glass: emptyMesh(), glow: emptyMesh() },
@@ -739,6 +741,7 @@ function buildRails(b: Builder): void {
 /** Wood chair with a perforated back, facing angle a (radians in u, w), seat at y. */
 function chair(b: Builder, m: MeshData, u: number, w: number, a: number, y: number, c: readonly number[] = tone("chair")): void {
   const du = Math.cos(a), dw = Math.sin(a);
+  b.seats.push(gridSeat(b.g, u, w, y, du, dw, CONFIG.furniture.chairHeight));
   b.prism(m, turned(u, w, a, 0.44, 0.42), y + 0.43, y + 0.47, c);
   for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
     const lu = u + du * t * 0.17 - dw * s * 0.18, lw = w + dw * t * 0.17 + du * s * 0.18;
@@ -819,6 +822,10 @@ function sofa(b: Builder, lv: Level, u: number, w: number, length: number, face:
     else b.at(detail, u, w + s * (length / 2 - 0.08), 0.9, 0.16, y + 0.44, 0.18, c);
   }
   const cushions = Math.max(1, Math.round(length / 0.75));
+  for (let i = 0; i < cushions; i++) {
+    const at = length * ((i + 0.5) / cushions - 0.5);
+    b.seats.push(gridSeat(b.g, alongU ? u + at : u, alongU ? w : w + at, y, ...face, CONFIG.furniture.loungeHeight));
+  }
   for (let i = 1; i < cushions; i++) {
     const t = -length / 2 + (length * i) / cushions;
     if (alongU) b.at(detail, u + t, w + face[1] * 0.05, 0.02, 0.75, y + 0.44, 0.01, tone("iron", 2));
@@ -1294,6 +1301,8 @@ function buildLounges(b: Builder): void {
   for (const w of [cor.w[0] + 6, cor.w[0] + 11]) {
     const r: KissamRect = { u: [cor.u[1] - 0.95, cor.u[1] - 0.45], w: [w - 1.0, w + 1.0] };
     if (!b.free(0, r, 0.8)) continue;
+    const center = gridSeat(b.g, mid(r.u), w, 0, -1, 0, CONFIG.furniture.kissamBenchHeight, "bench");
+    b.seats.push(...benchSeats(center, center.height));
     b.box(b.L[0].solid, r.u, r.w, 0.4, 0.06, tone("maple"));
     for (const e of r.w) b.box(b.L[0].detail, r.u, [e - 0.06, e + 0.06], 0, 0.4, tone("iron"));
   }
@@ -1352,5 +1361,5 @@ export function buildKissamInterior(plan: KissamInteriorPlan = KISSAM_INTERIOR_P
     return { x, y: K.elevation, z, yaw: (g + best.spawnTurn) * RAD };
   };
 
-  return { ...b.L[0], lights: lightsOf(0), exits, spawn, storeys: [{ id: "2", ...b.L[1], lights: lightsOf(1) }], isolateLights: true };
+  return { ...b.L[0], seats: b.seats, lights: lightsOf(0), exits, spawn, storeys: [{ id: "2", ...b.L[1], lights: lightsOf(1) }], isolateLights: true };
 }

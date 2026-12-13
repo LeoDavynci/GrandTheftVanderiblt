@@ -1,3 +1,5 @@
+import { strikeIsKick, strikeSide, type MountedAction } from "./mountedStrike";
+import type { PlayingEmote } from "./emotes";
 import { reach, ridePose } from "./rideFit";
 import { CONFIG } from "../core/config";
 
@@ -40,6 +42,9 @@ export interface AvatarState {
   seed?: number; // per-person offset for fidget timing
   punchP?: number | null; // 0..1 through a right-handed attack
   punchMove?: number; // index into CONFIG.avatar.punch.moves
+  emote?: PlayingEmote;
+  mountedStrike?: MountedAction;
+  seatHeight?: number; // hip height above the floor when sitting on furniture
   seat?: SeatKind | null; // sitting on a bench, a lawn chair or the grass
   play?: { kind: "volley" | "throw"; k: number } | null; // 0..1 pulse while hitting, throwing or catching in a game
   hands?: HandsKind | null; // a phone, a call, a wave or a hand held over the head against rain
@@ -110,7 +115,7 @@ export const wheelSpin = (angle: number, dist: number, radius: number): number =
 /** Pure: which branch of avatarPose a state takes. The walker blends poses only for a moment after this changes: blending the gait
  * itself would lag the feet behind the body and make them skate. */
 export const poseKind = (s: AvatarState): string =>
-  s.tumbleP != null ? "tumble" : s.glide ? "glide" : s.web ? s.web : s.mode !== "walk" ? s.mode : s.ride ? "ride" : s.slide ? "slide" : s.grounded ? "ground" : "air";
+  s.tumbleP != null ? "tumble" : s.glide ? "glide" : s.web ? s.web : s.mode !== "walk" ? s.mode : s.seat ? "seat" : s.ride ? "ride" : s.slide ? "slide" : s.grounded ? "ground" : "air";
 
 /** An ankle relative to the hip (z forward) and the ground (y up), local meters, with the foot's pitch (toes up positive). */
 export interface Ankle { z: number; y: number; pitch: number }
@@ -160,7 +165,7 @@ const envelope = (t: number, len: number, edge: number): number => (t < 0 || t >
 
 /** Pure: sitting. Hips drop to the seat, thighs reach forward, feet as far ahead as the seat allows (on the grass the legs stretch out and the arms prop behind). */
 function seatPose(p: AvatarPose, s: AvatarState): AvatarPose {
-  const kind = s.seat!, grass = kind === "ground", hipY = grass ? 0.12 : kind === "chair" ? 0.4 : 0.46;
+  const kind = s.seat!, grass = kind === "ground", hipY = s.seatHeight === undefined ? (grass ? 0.12 : kind === "chair" ? 0.4 : 0.46) : s.seatHeight / (s.scale ?? 1);
   const leg = reach(grass ? 0.72 : 0.4, hipY - (grass ? 0.04 : 0) - B.ankle, B.thigh, B.shin, false);
   const seed = s.seed ?? 0, sway = Math.sin(s.time * 0.5 + seed) * 0.25;
   return { ...p, drop: hipY - B.hipY, legL: leg.angle, legR: leg.angle, kneeL: leg.bend, kneeR: leg.bend, flat: 1,
@@ -187,9 +192,57 @@ function handsPose(p: AvatarPose, s: AvatarState): AvatarPose {
   }
 }
 
+function emotePose(p: AvatarPose, action: PlayingEmote): AvatarPose {
+  const E = CONFIG.emotes;
+  const k = envelope(action.elapsed, E.duration[action.kind], E.easeSec);
+  if (!k) return p;
+  switch (action.kind) {
+    case "wave": {
+      const w = E.wave;
+      return { ...p, armR: lerp(p.armR, w.arm, k), elbowR: lerp(p.elbowR, w.elbow + Math.sin(action.elapsed * w.rate) * w.swing, k), outR: lerp(p.outR, w.out, k) };
+    }
+    case "clap": {
+      const c = E.clap, hands = lerp(c.close, c.open, (1 + Math.cos(action.elapsed * c.rate)) / 2);
+      return { ...p, armL: lerp(p.armL, c.arm, k), armR: lerp(p.armR, c.arm, k), elbowL: lerp(p.elbowL, c.elbow, k), elbowR: lerp(p.elbowR, c.elbow, k), armOut: lerp(p.armOut, hands, k) };
+    }
+    case "cheer": {
+      const c = E.cheer, pump = Math.sin(action.elapsed * c.rate) * c.swing;
+      return { ...p, armL: lerp(p.armL, c.arm + pump, k), armR: lerp(p.armR, c.arm - pump, k), elbowL: lerp(p.elbowL, c.elbow, k), elbowR: lerp(p.elbowR, c.elbow, k), armOut: lerp(p.armOut, c.out, k) };
+    }
+    case "dance": {
+      const d = E.dance, sway = Math.sin(action.elapsed * d.rate);
+      return { ...p, armL: lerp(p.armL, d.arm + sway * d.swing, k), armR: lerp(p.armR, d.arm - sway * d.swing, k), elbowL: lerp(p.elbowL, d.elbow, k), elbowR: lerp(p.elbowR, d.elbow, k), armOut: lerp(p.armOut, d.out, k), twist: p.twist + d.twist * sway * k, hipX: p.hipX + d.hip * sway * k, drop: p.drop - d.drop * Math.abs(sway) * k, kneeL: p.kneeL + d.knee * Math.max(sway, 0) * k, kneeR: p.kneeR + d.knee * Math.max(-sway, 0) * k };
+    }
+  }
+}
+
+function mountedStrikePose(p: AvatarPose, action: MountedAction): AvatarPose {
+  const config = A.mountedStrike;
+  if (action.elapsed >= config.duration) return p;
+  const side = strikeSide(action.kind);
+  const progress = action.elapsed < config.contactSec
+    ? action.elapsed / config.contactSec
+    : (config.duration - action.elapsed) / (config.duration - config.contactSec);
+  const k = smoothstep01(progress);
+  if (strikeIsKick(action.kind)) {
+    const { leg, knee, out, lean } = config.kick;
+    // Combine sway and leg separation so only the kicking leg moves out from the frame.
+    const motion = { sway: p.sway + side * out * k / 2, legIn: p.legIn - out * k / 2, tilt: p.tilt - side * lean * k };
+    return side === 1
+      ? { ...p, ...motion, legR: lerp(p.legR, leg, k), kneeR: lerp(p.kneeR, knee, k) }
+      : { ...p, ...motion, legL: lerp(p.legL, leg, k), kneeL: lerp(p.kneeL, knee, k) };
+  }
+  const { arm, elbow, out, twist } = config.slap;
+  return side === 1
+    ? { ...p, armR: lerp(p.armR, arm, k), elbowR: lerp(p.elbowR, elbow, k), outR: p.outR + out * k, twist: p.twist + twist * k }
+    : { ...p, armL: lerp(p.armL, arm, k), elbowL: lerp(p.elbowL, elbow, k), armOut: p.armOut + out * k, outR: p.outR - out * k, twist: p.twist - twist * k };
+}
+
 export function avatarPose(s: AvatarState): AvatarPose {
   let p = basePose(s);
   if (s.hands) p = handsPose(p, s);
+  if (s.emote) p = emotePose(p, s.emote);
+  if (s.mountedStrike && s.ride) p = mountedStrikePose(p, s.mountedStrike);
   if (s.play) p = playPose(p, s);
   if (s.cup && !s.ride) p = { ...p, armL: 0.15, elbowL: Math.PI / 2, armOut: 0.03 };
   if (s.sip) p = { ...p, armL: lerp(p.armL, 1.9, s.sip), elbowL: lerp(p.elbowL, 2.3, s.sip), nod: p.nod - 0.1 * s.sip };

@@ -1,3 +1,6 @@
+import { groundSnowAt, isGroundSnowMaterial } from "./world/snowPlugin";
+import { isMountedHit, isSlapHit } from "./player/mountedStrike";
+import { EmoteWheel } from "./ui/emoteWheel";
 import { Color3, Color4, MeshBuilder, StandardMaterial } from "@babylonjs/core";
 import { chunkOf } from "../shared/coords";
 import { chunkKey } from "./world/chunkStreamer";
@@ -12,6 +15,7 @@ import { SafeGround } from "./systems/safeGround";
 import { BuildingAccess } from "./systems/buildingAccess";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
+import { Snowballs } from "./systems/snowballs";
 import { Lighting } from "./systems/lighting";
 import { Colliders } from "./props/colliders";
 import { PostProcess } from "./systems/postProcess";
@@ -52,6 +56,8 @@ import { ChunkManager } from "./world/chunkManager";
 import { loadTrees } from "./world/trees";
 import { loadGrass } from "./world/grass";
 import { loadAmbientLife } from "./systems/ambientLife";
+import { Furniture } from "./systems/furniture";
+import { sameSeat } from "./props/furnitureSeats";
 import { Crowd } from "./systems/crowd";
 import { funSettings, loadSave } from "./core/save";
 import { Hud } from "./ui/hud";
@@ -94,6 +100,9 @@ const save = loadSave();
 const query = new URLSearchParams(location.search), netUrl = query.get("mp") ?? CONFIG.net.url;
 const online = new OnlineList();
 const net = game.add(new Net(scene, walker, { url: netUrl, name: (query.get("name") ?? save.name ?? "").trim() || `Student${Math.floor(Math.random() * 900 + 100)}`, look: save.look }));
+let snowballs: Snowballs | undefined;
+const snowOnGround = (): boolean => weather.groundSnowCover >= CONFIG.snow.pickupSnowMin;
+walker.snowPickupLook = () => net.online && snowOnGround() && !walker.indoors && !walker.riding && !walker.squirrel;
 let crowdScale = 1, setCrowdScale: ((scale: number) => void) | null = null;
 net.onChange = (others, on) => { // each player who joins takes some of your crowd away
   online.set(net.name, on ? others : null);
@@ -104,18 +113,27 @@ net.onChange = (others, on) => { // each player who joins takes some of your cro
   time.synced = on; // everyone in a room sees the same time of day
   weather.synced = on; // and the same weather
   if (on) weather.setWeather(null);
+  else snowballs?.clear();
 };
-net.onHit = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); }; // another player got us
+let dismountOnHit: (() => void) | undefined;
+net.onHit = (yaw, move) => {
+  if (isMountedHit(move) && walker.enabled && walker.ridingTwoWheeler) dismountOnHit?.();
+  if (walker.hit(yaw, move)) game.events.emit("bop", { slap: isSlapHit(move) });
+};
 net.onQuota = () => game.events.emit("toast", { title: "Multiplayer quota reached", body: "Solo play is available until the quota resets at midnight UTC." });
 game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "ambience")));
 let drone: Drone | null = null; // built later during loading
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind, zoom: () => walker.spy, hintCtx: () => ({
-  squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter.seat, drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save),
+  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter.seat, drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save),
 }) }));
 hud.minimap.others = () => net.positions;
 const chat = new Chat({ send: (t) => net.say(t), setGameInput: (on) => input.setEnabled(on), name: () => net.name, menuOpen: () => document.querySelector<HTMLElement>(".u-screen")?.hidden === false });
 net.onChat = (name, text) => chat.push(name, text);
 game.events.on("screenChanged", ({ screen }) => { if (screen !== "none") chat.close(); }); // a menu and the chat box are never open together
+game.add(new EmoteWheel(
+  () => input.active && walker.canSit && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
+  (emote) => walker.playEmote(emote),
+));
 new TouchControls(input);
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
@@ -268,6 +286,17 @@ async function prepareWorld(): Promise<void> {
     if (map) { mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }
   }
   if (CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
+  snowballs = game.add(new Snowballs(scene, input, game.events, walker, groundAt, {
+    connected: () => net.online,
+    canThrow: () => input.active && walker.enabled && !walker.down && !walker.indoors && !walker.riding
+      && !walker.flying && !walker.squirrel
+      && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
+    snowAt: (material, x, z, up) => isGroundSnowMaterial(material) ? groundSnowAt(weather.groundSnowCover, x, z, up) : 0,
+    broadcast: (shot) => net.throwSnowball(shot),
+    contact: (from, to, limit, thrower) => net.snowballContact(from, to, limit, thrower),
+    hit: (id, yaw) => net.snowballHit(id, yaw),
+  }));
+  net.onSnowThrow = (shot) => snowballs?.receive(shot);
   drone = game.add(new Drone(scene, game.events, input, walker, groundAt));
   task("crowd", "start");
   await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
@@ -304,6 +333,12 @@ async function prepareWorld(): Promise<void> {
   } });
   walker.punchTarget = (x, y, z) => net.inReach(x, y, z) ?? crowd.inReach(x, y, z); // other players are fair game too
   walker.onPunch = (x, z, yaw, move) => { if (net.strike(x, walker.pose.y, z, yaw, move, P.punch.reach, P.punch.coneCos) || crowd.punch(x, z, yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
+  walker.onMountedHit = (x, y, z, yaw, move) => {
+    const M = P.mountedStrike;
+    if (net.strike(x, y, z, yaw, move, M.reach, M.coneCos) || crowd.mountedHit(x, y, z, yaw, move)) {
+      game.events.emit("bop", { slap: isSlapHit(move) });
+    }
+  };
   walker.onRam = (x, z, yaw, speed) => { if (net.strike(x, walker.pose.y, z, yaw, P.ram.launch, P.ram.reach, 0) || crowd.ram(x, z, yaw, speed)) game.events.emit("bop", { slap: false }); };
   drone.blast = (x, z, r) => crowd.blast(x, z, r);
   crowd.rain = () => weather.rainAmount;
@@ -321,6 +356,14 @@ async function prepareWorld(): Promise<void> {
   colliders.addDynamic(traffic.colliderSource);
   game.add({ update: () => { traffic.speedMul = 1 - CONFIG.weather.snow.carSlow * weather.snowAmount; } });
   traffic.onHonk = (x, z) => game.events.emit("honk", { x, z });
+  crowd.playerUsesChair = (x, y, z) => {
+    const seat = walker.sitting;
+    return (seat?.kind === "chair" && sameSeat(seat, { x, y, z })) || net.furnitureOccupied(x, y, z);
+  };
+  game.add(new Furniture(scene, input, game.events, walker,
+    () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...crowd.furnitureSeats],
+    (x, y, z) => net.furnitureOccupied(x, y, z) || (!walker.indoors && crowd.chairReserved(x, y, z)),
+  ));
   const rides = game.add(new Rides(scene, input, walker, SPAWN, (x, z) => terrainSurfaceAt(groundAt, x, z), props?.racks, traffic, (x, z, y) => {
     const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);
     return q.x === x && q.z === z;
@@ -328,6 +371,7 @@ async function prepareWorld(): Promise<void> {
   traffic.onEject = (x, z, car) => crowd.recruit(x, z, { door: () => traffic.door(car), enter: () => traffic.resume(car) });
   crowd.playerInCar = () => rides.driving;
   rides.seats = { offer: () => net.seatOffer(), action: () => net.seatAction() };
+  dismountOnHit = () => rides.pullOut(walker.pose.x, walker.pose.z);
   rides.riders = { near: (x, z, range) => crowd.riderNear(x, z, range), unseat: (i) => crowd.unseat(i) };
   crowd.carSpeed = () => walker.motion.hs;
   crowd.pullOut = (x, z) => rides.pullOut(x, z);

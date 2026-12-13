@@ -1,3 +1,4 @@
+import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Road } from "../props/roadMath";
 import { roadTest } from "../props/roadSurface";
 import { distanceToPeabodyBridge } from "./peabodyBridgeLayout";
@@ -464,7 +465,7 @@ export function treeLodDistances(lodMul: number): [number, number, number] {
   return [detail * lodMul, singleCrown * lodMul, limit * lodMul];
 }
 
-export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, colliders?: Colliders, shadowsOn = true): Promise<System | null> {
+export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, colliders?: Colliders, shadowsOn = true): Promise<(System & { seats: FurnitureSeat[] }) | null> {
   let data: TreesJson;
   try {
     const res = await fetch("/world/trees.json");
@@ -520,5 +521,6 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     data.benches.forEach((b, i) => writeMatrix(m, i, b.x, benchGround(b), b.z, b.yaw, 1, 1, 1));
     sets.push(new InstanceSet(scene, benchLevels(scene, benchMat), m, c, { farDist: p.benchLodFar.map((d) => d * lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec }));
   }
-  return { update: (dt) => { clock += dt; setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => sets.forEach((s) => s.dispose()) };
+  const seats = data.benches.flatMap((b) => benchSeats({ ...b, y: benchGround(b) }, CONFIG.furniture.streetBenchHeight));
+  return { seats, update: (dt) => { clock += dt; setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => sets.forEach((s) => s.dispose()) };
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cleanLook, cleanName, tidyName, decodePose, decodeRelayed, encodePose, LOOK_MAX_CHARS, NAME_MAX, parseHi, parseServerMsg, POSE_BYTES, RELAYED_BYTES, RELAYED_WEB_BYTES, WEB_BYTES, relayPose, type NetPose } from "../../src/net/protocol";
+import { cleanLook, cleanName, tidyName, decodePose, decodeRelayed, encodePose, LOOK_MAX_CHARS, NAME_MAX, parseHi, parseServerMsg, parseSnowThrow, POSE_BYTES, RELAYED_BYTES, RELAYED_WEB_BYTES, WEB_BYTES, relayPose, type NetPose } from "../../src/net/protocol";
 import { lerpYaw, push, sample, type Snap } from "../../src/net/interp";
 
 const pose: NetPose = { x: 12.5, y: 3.25, z: -40.75, yaw: 1.5, speed: 5.5, vy: -2.5, grounded: true, slide: false, glide: true, squirrel: false, ride: 2, down: false, punch: false };
@@ -32,6 +32,34 @@ describe("net protocol", () => {
     const wrongKind = new Uint8Array(encodePose(pose)); wrongKind[0] = 9;
     expect(relayPose(wrongKind.buffer, 1)).toBeNull();
     expect(decodeRelayed(new ArrayBuffer(3))).toBeNull();
+  });
+
+  it("relays a furniture sitting pose at its seat height", () => {
+    const sitting = { ...pose, seatHeight: 0.48 };
+    expect(decodeRelayed(relayPose(encodePose(sitting), 7)!)).toEqual({ id: 7, pose: sitting });
+  });
+
+  it("relays emotes with or without a seat and ignores unknown emote codes", () => {
+    const emoting = { ...pose, emote: "wave" as const };
+    const sitting = { ...emoting, seatHeight: 0.47 };
+    expect(decodeRelayed(relayPose(encodePose(emoting), 7)!)).toEqual({ id: 7, pose: emoting });
+    expect(decodeRelayed(relayPose(encodePose(sitting), 7)!)).toEqual({ id: 7, pose: sitting });
+    const invalid = new Uint8Array(encodePose(sitting));
+    invalid[invalid.length - 1] = 255;
+    expect(decodePose(invalid.buffer)).toEqual({ ...pose, seatHeight: sitting.seatHeight });
+  });
+
+  it("relays the mounted attack and side only on two-wheeler poses", () => {
+    const attacking = { ...pose, mountedStrike: "kickLeft" as const };
+    expect(decodeRelayed(relayPose(encodePose(attacking), 7)!)).toEqual({ id: 7, pose: attacking });
+    expect(decodePose(encodePose({ ...attacking, ride: 3 }))?.mountedStrike).toBeUndefined();
+  });
+
+  it("accepts a snowball direction and strips client-provided sender IDs", () => {
+    const shot = { t: "snow", origin: { x: 1, y: 2, z: 3 }, direction: { x: 0, y: 0, z: 1 } };
+    expect(parseSnowThrow(JSON.stringify({ ...shot, id: 999 }))).toEqual(shot);
+    expect(parseServerMsg(JSON.stringify({ ...shot, id: 2 }))).toEqual({ ...shot, id: 2 });
+    expect(parseSnowThrow(JSON.stringify({ ...shot, direction: { x: 0, y: 0, z: 10 } }))).toBeNull();
   });
 
   it("rejects a pose with a non-finite position", () => {

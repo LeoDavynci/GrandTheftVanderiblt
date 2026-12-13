@@ -3,9 +3,9 @@ const base = process.env.URL ?? "ws://localhost:8788/ws";
 const room = "t" + Date.now();
 const open = (name, r = room) => new Promise((resolve) => {
   const ws = new WebSocket(`${base}?room=${r}`); ws.binaryType = "arraybuffer";
-  const c = { ws, name, id: 0, joins: [], leaves: [], poses: [], hits: [], seats: [] };
+  const c = { ws, name, id: 0, joins: [], leaves: [], poses: [], hits: [], seats: [], snow: [] };
   ws.onmessage = (e) => {
-    if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "hello") c.id = m.id; else if (m.t === "hit") c.hits.push(m); else if (m.t === "seat") c.seats.push(m); else if (m.t === "join") c.joins.push(m); else if (m.t === "leave") c.leaves.push(m.id); }
+    if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "hello") c.id = m.id; else if (m.t === "hit") c.hits.push(m); else if (m.t === "seat") c.seats.push(m); else if (m.t === "snow") c.snow.push(m); else if (m.t === "join") c.joins.push(m); else if (m.t === "leave") c.leaves.push(m.id); }
     else c.poses.push(new Uint8Array(e.data));
   };
   ws.onopen = () => resolve(c);
@@ -34,9 +34,22 @@ check(got && got.length === 21 && got[0] === 1 && got[1] === a.id && late.poses.
 check(a.poses.length === 0, "A does not get its own pose back");
 a.ws.send(new Uint8Array(30).buffer); a.ws.send("garbage"); await wait(150);
 check(b.poses.length === 1, "malformed packets are not relayed");
+const snow = JSON.stringify({ t: "snow", id: b.id, origin: { x: 1, y: 2, z: 3 }, direction: { x: 0, y: 0, z: 1 } });
+a.ws.send(snow);
+a.ws.send(snow);
+await wait(200);
+check(b.snow.length === 1 && b.snow[0].id === a.id && a.snow.length === 0, "snow throws use the real sender ID, exclude the thrower, and are rate limited");
 a.ws.close(); await wait(300);
 check(b.leaves.includes(a.id) && late.leaves.includes(a.id), "others are told when A leaves");
-late.ws.send(JSON.stringify({ t: "hi", name: "Cy", look: null })); const c2 = await open("D"); c2.ws.send(JSON.stringify({ t: "hi", name: "Di", look: null })); await wait(300);
+late.ws.send(JSON.stringify({ t: "hi", name: "Cy", look: null, social: true })); const c2 = await open("D"); c2.ws.send(JSON.stringify({ t: "hi", name: "Di", look: null })); await wait(300);
+const socialPose = new Uint8Array(22);
+socialPose.set(new Uint8Array(pose(5)));
+socialPose[20] = 47;
+socialPose[21] = 1;
+b.ws.send(socialPose);
+await wait(200);
+check(late.poses.at(-1)?.length === 23 && late.poses.at(-1)[21] === 47 && late.poses.at(-1)[22] === 1, "new clients receive furniture and emote data");
+check(c2.poses.at(-1)?.length === 21, "older clients still receive the base pose");
 late.ws.send(JSON.stringify({ t: "hit", to: b.id, yaw: 1.5, move: 2 })); await wait(300);
 check(b.hits.length === 1 && b.hits[0].from === late.id && b.hits[0].yaw === 1.5 && b.hits[0].move === 2, "a hit reaches only its victim, naming the attacker");
 check(late.hits.length === 0 && c2.hits.length === 0, "nobody else hears about it");
@@ -47,6 +60,12 @@ const board = (c, to) => c.ws.send(JSON.stringify({ t: "board", to }));
 board(late, b.id); await wait(300);
 check(late.seats.length === 0, "nobody can board a driver who is on foot");
 b.ws.send(ridePose(1)); await wait(200); // B rides a scooter
+c2.ws.send(JSON.stringify({ t: "hit", to: late.id, yaw: 1.5, move: 5 }));
+await wait(200);
+check(late.hits.length === 0, "a mounted kick cannot be sent on foot");
+b.ws.send(JSON.stringify({ t: "hit", to: late.id, yaw: 1.5, move: 5 }));
+await wait(200);
+check(late.hits.at(-1)?.move === 5, "a scooter rider can kick another player");
 board(late, b.id); await wait(300);
 check([b, late, c2].every((c) => c.seats.some((m) => m.id === late.id && m.on === b.id)), "boarding a scooter is told to everyone");
 board(c2, b.id); await wait(300);

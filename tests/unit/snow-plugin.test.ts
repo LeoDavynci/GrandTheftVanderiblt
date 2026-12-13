@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { GROUND_SNOW, LEAF_SNOW, ROOF_SNOW, snowAmount } from "../../src/world/snowPlugin";
+import { groundSnowAt, isGroundSnowMaterial, GROUND_SNOW, LEAF_SNOW, ROOF_SNOW, snowAmount } from "../../src/world/snowPlugin";
 
 describe("snowAmount", () => {
+  it("finds snow on the actual ground surface", () => {
+    expect(groundSnowAt(0, 42, 5, 1)).toBe(0);
+    expect(groundSnowAt(1, 42, 5, 1)).toBeCloseTo(1);
+    expect(groundSnowAt(1, 42, 5, 0)).toBe(0);
+    expect(isGroundSnowMaterial("terrainMat")).toBe(true);
+    expect(isGroundSnowMaterial("roofs")).toBe(false);
+  });
+
   it("is zero with no cover and full on flat ground under heavy cover", () => {
     expect(snowAmount(0, 1, 0.5, GROUND_SNOW)).toBe(0);
     expect(snowAmount(1, 1, 0.2, GROUND_SNOW)).toBeCloseTo(1);

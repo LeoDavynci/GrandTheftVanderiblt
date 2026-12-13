@@ -1,3 +1,5 @@
+import type { MountedAction } from "../player/mountedStrike";
+import type { PlayingEmote } from "../player/emotes";
 import { Color3, DynamicTexture, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { Avatar, vertexColorMaterial } from "../player/avatar";
@@ -29,6 +31,8 @@ export class RemoteKit {
 
 // Another player: their avatar, the bike or car under them, and a name above. Drawn from snapshots about delayMs in the past.
 export class RemotePlayer {
+  private emote: PlayingEmote | undefined;
+  private mountedAction: MountedAction | undefined;
   private avatar: Avatar;
   private buf: Snap[] = [];
   private koT = -1; private punchT = -1; // seconds into a knockdown / a swing, -1 when not
@@ -93,7 +97,7 @@ export class RemotePlayer {
   hidden = false;
 
   /** Where this player is drawn right now, and whether they are down (nothing to hit then). Null before their first update. */
-  shown: { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode; down: boolean } | null = null;
+  shown: { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode; down: boolean; squirrel: boolean; seatHeight?: number } | null = null;
   /** Set while this player rides along with a driver: the driver's pose, which this player then sits on. */
   anchor: (() => { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode } | null) | null = null;
 
@@ -103,12 +107,23 @@ export class RemotePlayer {
     const a = this.anchor?.() ?? null; // riding along: take the driver's pose, sit behind them
     if (a) s = { ...s, ...seatSpot(a.x, a.z, a.yaw, a.ride), y: a.y, yaw: a.yaw, speed: a.speed, ride: a.ride, grounded: true, slide: false, glide: false, squirrel: false };
     this.time += dt;
-    this.shown = { x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, ride: s.ride, down: s.down };
+    this.shown = { x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, ride: s.ride, down: s.down, squirrel: s.squirrel, seatHeight: s.seatHeight };
     const onRide = s.ride !== 0, kind = s.ride === 0 || s.ride === 3 ? null : RIDES[s.ride];
     this.setRide(s.squirrel || a || this.hidden ? 0 : s.ride); // the driver's screen-mate draws the ride; a passenger only sits on it
     if (onRide) this.crank = (this.crank + (s.speed * dt) / CONFIG.rideModel.bike.metersPerCrank * TAU) % TAU;
     else this.phase = advancePhase(this.phase, s.speed, dt, strideLen(s.speed));
+    const emote = !onRide && !a && !s.squirrel && !s.down ? s.emote : undefined;
+    if (!emote) this.emote = undefined;
+    else if (this.emote?.kind !== emote) this.emote = { kind: emote, elapsed: 0 };
+    else this.emote.elapsed += dt;
+    const mounted = kind && !a && !s.down ? s.mountedStrike : undefined;
+    if (!mounted) this.mountedAction = undefined;
+    else if (this.mountedAction?.kind !== mounted) this.mountedAction = { kind: mounted, elapsed: 0 };
+    else this.mountedAction.elapsed += dt;
     const state: AvatarState = {
+      mountedStrike: this.mountedAction,
+      emote: this.emote,
+      seat: s.seatHeight ? "chair" : undefined, seatHeight: s.seatHeight,
       mode: "walk", speed: s.speed, grounded: s.grounded, vy: s.vy, slide: s.slide, ride: kind,
       phase: onRide ? this.crank : this.phase, time: this.time, climbT: 0, glide: s.glide,
       stride: strideLen(s.speed), scale: this.avatar.root.scaling.y,
@@ -136,7 +151,7 @@ export class RemotePlayer {
       this.ride.root.rotation.y = s.yaw;
       if (kind) { this.spin = wheelSpin(this.spin, s.speed * dt, CONFIG.rideModel[kind].wheelR); for (const w of this.ride.wheels) w.rotation.x = this.spin; }
     }
-    this.tag.position.set(s.x, s.y + CONFIG.student.height * this.avatar.root.scaling.y + N.tagHeight, s.z);
+    this.tag.position.set(s.x, s.y + (s.seatHeight ?? CONFIG.student.height) * this.avatar.root.scaling.y + (s.seatHeight ? CONFIG.furniture.seatedTagLift : 0) + N.tagHeight, s.z);
     const cam = this.scene.activeCamera, d = cam ? Vector3.Distance(cam.globalPosition, this.tag.position) : 0;
     const fade = Math.min(1, Math.max(0, (N.tagFadeEnd - d) / (N.tagFadeEnd - N.tagFadeStart))); // full up close, gone by tagFadeEnd
     if (this.tag.material) this.tag.material.alpha = fade;
