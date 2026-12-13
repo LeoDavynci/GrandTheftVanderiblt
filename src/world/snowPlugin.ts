@@ -14,8 +14,28 @@ export const LEAF_SNOW: SnowLook = { flatFrom: 0.45, flatTo: 0.95, patch: 0.7, s
 /** Pure: how much of a surface is snow, 0..1. Mirrors the GLSL below. up is the normal's y, noise a 0..1 hash of where it is. */
 export function snowAmount(cover: number, up: number, noise: number, look: SnowLook): number {
   const t = Math.min(1, Math.max(0, (up - look.flatFrom) / (look.flatTo - look.flatFrom))), flat = t * t * (3 - 2 * t);
-  const edge = Math.min(1, Math.max(0, (cover * 1.25 - noise * look.patch) / (1 - look.patch + 1e-4))); // patches fill in as cover grows
+  const e = Math.min(1, Math.max(0, (cover * 1.4 - noise * look.patch) / (1 - look.patch + 1e-4)));
+  const edge = e * e * (3 - 2 * e); // patches fill in as cover grows
   return Math.min(1, flat * edge * look.strength * Math.min(1, cover * 1.5));
+}
+
+export const isGroundSnowMaterial = (name: string): boolean => /^(terrainMat|paths\d+|brickPaths|grass\w*Mat)$/.test(name);
+
+/** Sample the shader's ground patch noise at a pick point. */
+export function groundSnowAt(cover: number, x: number, z: number, up: number): number {
+  const hash = (a: number, b: number): number => {
+    const n = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+    return n - Math.floor(n);
+  };
+  const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
+  const noise = (a: number, b: number): number => {
+    const i = Math.floor(a), j = Math.floor(b), dx = a - i, dz = b - j;
+    const u = dx * dx * (3 - 2 * dx), v = dz * dz * (3 - 2 * dz);
+    return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v);
+  };
+  const a = x * 0.35, b = z * 0.35;
+  const patch = 0.6 * noise(a, b) + 0.3 * noise(a * 2.3 + 7.1, b * 2.3 + 7.1) + 0.1 * noise(a * 5.1 + 3.7, b * 5.1 + 3.7);
+  return snowAmount(cover, up, patch, GROUND_SNOW);
 }
 
 /** Whitens upward-facing surfaces by the shared cover, lit by the shared brightness, before fog so it still fades into the haze. */

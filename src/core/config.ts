@@ -577,10 +577,16 @@ export const CONFIG = {
       { back: { arm: -0.35, elbow: 1.3, outR: 0.15, twist: 0.35, lean: 0.35 }, hit: { arm: 1.9, elbow: 0.9, outR: -0.1, twist: -0.35, lean: -0.2 } }, // uppercut
       { back: { arm: 0.2, elbow: 0.5, outR: 1.5, twist: 0.7, lean: 0 }, hit: { arm: 1.4, elbow: 0.15, outR: -0.5, twist: -0.8, lean: 0.1 } }, // slap
     ] },
+    mountedStrike: {
+      duration: 0.42, contactSec: 0.14, reach: 1.65, coneCos: 0.48, floorTolerance: 0.75,
+      slap: { arm: 1.45, elbow: 0.22, out: 0.9, twist: 0.36 },
+      kick: { leg: 0.75, knee: 0.17, out: 0.95, lean: 0.16 },
+    },
     // Knockdown. launch per punch move (jab back, uppercut up, slap to the attacker's left): speeds in m/s, flips in the air. Then 0 to groundMaxSec
     // on the ground by pace: the fastest walker pops straight up, the slowest takes the longest; rise is the share of it spent getting up, settle how fast the floppiness dies. drop puts the hips on the ground.
     knock: { launch: [{ fwd: 7, left: 0, up: 3.5, flips: 0 }, { fwd: 1, left: 0, up: 11, flips: 1 }, { fwd: 0.5, left: 7, up: 3.5, flips: 0 },
-      { fwd: 16, left: 0, up: 6, flips: 1 }], // the last is a car bumper
+      { fwd: 16, left: 0, up: 6, flips: 1 }, // car bumper
+      { fwd: 3.8, left: 0, up: 2.8, flips: 0 }, { fwd: 4.5, left: 0, up: 3.2, flips: 0 }], // mounted slap and kick
       groundMaxSec: 0.7, rise: 0.45, settle: 7, drop: 0.7, arm: 2.6, leg: 0.5 },
     // Cars: anyone within reach of the car's center on its leading side flies; slower cars (between minSpeed and fullSpeed) throw less far.
     ram: { launch: 3, minSpeed: 3, fullSpeed: 12, minPower: 0.4, reach: 2.6 },
@@ -762,7 +768,7 @@ export const CONFIG = {
     dryColors: [[0.66, 0.62, 0.37], [0.61, 0.58, 0.35], [0.70, 0.65, 0.41]] as const },
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
-  snow: { durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
+  snow: { throwKey: "KeyF", pickupPitchDeg: 80, lookDownPitchDeg: -89, pickupReach: 2, pickupFloorTolerance: 0.3, pickupSnowMin: 0.15, projectileGravity: 9.81, projectileStepSec: 1 / 60, playerHitRadius: 0.37, seatedHitScale: 0.65, playerHitCenters: [0.37, 0.86, 1.35] as const, projectileSegments: 6, durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
   scooter: { maxSpeed: 8, accel: 3.5, stallMin: 1.5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
   bike: { maxSpeed: 10, accel: 3.5, stallMin: 1.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
   // Parked rides, meters east and north of the spawn point. Press E nearby to mount, E again to hop off.
@@ -785,6 +791,15 @@ export const CONFIG = {
   },
   // Junctions of roads at least minWidth wide. Both crossing roads at signalWidth or more get lights, others stop signs.
   // Multiplayer: the game joins the shared lobby. npcBase: share of the normal crowd kept in a room, and npcStep: each other player takes this much more off, down to npcMin. dayMinutes: a game day in a room lasts this many real minutes (solo it is time.dayLengthMinutes). url is the relay server; ?mp=ws://localhost:8788/ws points the game at a local one.
+  emotes: {
+    key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.18,
+    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4 },
+    wave: { arm: 2.5, elbow: 0.6, swing: 0.35, out: 0.25, rate: 14 },
+    clap: { arm: 1.25, elbow: 1.15, open: 0.45, close: -0.18, rate: 16 },
+    cheer: { arm: 2.7, swing: 0.35, elbow: 0.45, out: 0.3, rate: 10 },
+    dance: { arm: 1.25, swing: 0.85, elbow: 1.15, out: 0.35, twist: 0.35, hip: 0.12, drop: 0.07, knee: 0.28, rate: 9 },
+  },
+  furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, sightHeight: 1.05 },
   net: { url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2, tagHeight: 0.35, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
   junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25,

@@ -1,3 +1,4 @@
+import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import { ALUMNI_FLOORS, type AlumniUpperId } from "../../shared/alumniFloorsPlan";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
@@ -187,13 +188,14 @@ export function floorWalls(level: AlumniUpperId): UwRect[] {
 }
 
 /** Tiered seat rows of lecture room 201, curved around the podium. */
-function lectureRows(detail: MeshData, y: number): void {
+function lectureRows(detail: MeshData, y: number, seats: FurnitureSeat[]): void {
   const { u, w, radii, sweep, pitch } = A.lecture;
   for (const r of radii) {
     const n = Math.floor((r * 2 * sweep) / pitch);
     for (let i = 0; i <= n; i++) {
       const a = -sweep + (2 * sweep * i) / n;
       const su = u + Math.sin(a) * r, sw = w - Math.cos(a) * r;
+      seats.push(gridSeat(A.grid, su, sw, y, 0, 1, CONFIG.furniture.streetBenchHeight));
       uwBox(detail, A.grid, su - 0.25, su + 0.25, sw - 0.25, sw + 0.25, y + 0.4, 0.08, color("officeChair"));
       uwBox(detail, A.grid, su - 0.25, su + 0.25, sw - 0.3, sw - 0.22, y + 0.48, 0.4, color("officeChair"));
     }
@@ -272,8 +274,9 @@ export function buildStoreys(): InteriorStorey[] {
       box(solid, r, level + from, top - from, color("plaster"));
     }
 
+    const seats: FurnitureSeat[] = [];
     if (id === "2") {
-      lectureRows(detail, level);
+      lectureRows(detail, level, seats);
       secondFloorFittings(solid, detail, glow, level, height);
     }
     const points = lights.map(([u, w]) => {
@@ -281,7 +284,7 @@ export function buildStoreys(): InteriorStorey[] {
       box(glow, { u: [u! - 0.3, u! + 0.3], w: [w! - 0.3, w! + 0.3] }, level + height - 0.03, 0.02, [...A.glow.panel, 1]);
       return { x, y: A.elevation + level + height - 0.5, z, range: A.storeyLight.range, intensity: A.storeyLight.intensity };
     });
-    return { id, solid, detail, glow, glass, lights: points };
+    return { id, solid, detail, glow, glass, lights: points, seats };
   });
 }
 

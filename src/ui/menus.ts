@@ -41,6 +41,8 @@ export interface MenuHost {
 // Fixed bindings shown on the Controls tab. Fun mode keys are rebindable on their own tab.
 const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
   ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Sprint", "L Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
+  ["Bike and scooter", [["Slap toward the camera side", "Left click"], ["Kick toward the camera side", "Right click"]]],
+  ["Social", [["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
   ["Get around", [["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["Missile (in drone)", "Left click"], ["First person", "V"]]],
   ["World", [["Open map", "M"], ["Landmark log", "L"]]],
 ];

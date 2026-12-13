@@ -1,3 +1,6 @@
+import { MOUNTED_KICK, MOUNTED_SLAP, mountedStrike, strikeIsKick, strikeSide, type MountedAction, type MountedStrike } from "./mountedStrike";
+import type { Emote, PlayingEmote } from "./emotes";
+import type { FurnitureSeat } from "../props/furnitureSeats";
 import type { Colliders } from "../props/colliders";
 import { knockAt, launch, ragdollPose, restFor } from "./knock";
 import { Color3, type LinesMesh, Matrix, Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
@@ -61,6 +64,8 @@ export class Walker implements System {
   private regrab = 0;
   private slideT = 0;
   private ride: RideSpec | null = null;
+  private emote: PlayingEmote | undefined;
+  private furniture: { seat: FurnitureSeat; returnTo: Walker["pose"] } | null = null;
   private seatFollow: (() => { x: number; y: number; z: number; yaw: number; speed: number } | null) | null = null; // riding along: where the driver's seat spot is
   private rideV = 0;
   private mode: "walk" | "hang" | "climb" = "walk";
@@ -112,6 +117,7 @@ export class Walker implements System {
   private speedFov = new SpeedFov(C.speedFov);
   private chaseFov = new SpeedFov(C.speedFov); // for the drone and helicopter chase cameras
   private speedExtra = 0; // eased extra degrees this frame
+  snowPickupLook: () => boolean = () => false;
   enabled = true; // false while another system (the drone) owns input and camera
   indoors = false;
   dolly = 1; // third person distance multiplier for door transitions
@@ -226,8 +232,8 @@ export class Walker implements System {
     const flightTap = CONFIG.features.flight && this.airT * 1000 < F.doubleTapMs && this.jumpsLeft === FM.doubleJump.count;
     const airJump = !this.flying && !this.grounded && !this.indoors && this.toy("doubleJump") && !flightTap;
     const toggleFlight = this.input.doubleSpace(F.doubleTapMs) && !airJump && !this.noFly && CONFIG.features.flight;
-    if (!this.enabled) { this.webBuffer = 0; this.stopSwing(); this.speedFov.reset(true); this.speedExtra = 0; return; }
-    if (toggleFlight && !this.indoors && !this.ride && !this.squirrel) {
+    if (!this.enabled) { this.mountedAction = undefined; this.emote = undefined; this.webBuffer = 0; this.stopSwing(); this.speedFov.reset(true); this.speedExtra = 0; return; }
+    if (toggleFlight && !this.indoors && !this.ride && !this.furniture && !this.squirrel) {
       this.input.pressed("Space");
       this.flying = !this.flying;
       this.mode = "walk";
@@ -247,7 +253,8 @@ export class Walker implements System {
     this.camZoom += (this.zoomTarget - this.camZoom) * (1 - Math.exp(-C.zoom.smooth * dt)); // and it eases there
     const aim = C.sensitivity * this.sensitivityScale / (1 + (this.spyMag - 1) * this.spy); // slower look while magnified
     this.yaw += dx * aim;
-    this.pitch = Math.min(Math.max(this.pitch - dy * aim, C.pitchMinDeg * DEG), C.pitchMaxDeg * DEG);
+    const minPitch = this.snowPickupLook() ? CONFIG.snow.lookDownPitchDeg : C.pitchMinDeg;
+    this.pitch = Math.min(Math.max(this.pitch - dy * aim, minPitch * DEG), C.pitchMaxDeg * DEG);
 
     this.near = this.punchTarget(this.body.position.x, this.shownFeetY(), this.body.position.z);
     if (this.ko >= 0) this.updateKnocked(dt);
@@ -256,7 +263,14 @@ export class Walker implements System {
     else if (this.mode === "climb") this.updateClimb(dt);
     else if (this.squirrel) this.updateSquirrel(dt);
     else if (this.ride) this.seatFollow ? this.updateSeat() : this.updateRide(dt);
+    else if (this.furniture) this.input.pressed("Mouse0");
     else this.updateWalk(dt);
+    this.updateMountedStrike(dt);
+    if (this.emote) {
+      this.emote.elapsed += dt;
+      if (!this.canSit || this.punchT > 0 || Math.hypot(this.vx, this.vz) > A.idleBelow
+        || this.emote.elapsed >= CONFIG.emotes.duration[this.emote.kind]) this.emote = undefined;
+    }
     this.updateAvatar(dt);
     const p = this.body.position, gain = this.speedFovOn ? (1 - this.spy) * (1 - (1 - C.speedFov.firstPersonGain) * this.blend) : 0;
     this.speedExtra = this.speedFov.step(p.x, p.y, p.z, dt, gain, this.squirrel ? C.speedFov.squirrelMul : 1);
@@ -275,6 +289,8 @@ export class Walker implements System {
   /** Called when a punch lands its swing: where the player stands and faces. */
   onPunch: (x: number, z: number, yaw: number, move: number) => void = () => {};
   private punchT = 0;
+  private mountedAction: MountedAction | undefined;
+  onMountedHit: (x: number, y: number, z: number, yaw: number, move: number) => void = () => {};
   private mousePrev = false;
   /** A standing person within punching reach, if any. */
   punchTarget: (x: number, y: number, z: number) => { x: number; y: number; z: number } | null = () => null;
@@ -294,6 +310,7 @@ export class Walker implements System {
   /** Someone gets even: knock the player down. False when that makes no sense (riding, flying, climbing, already down). */
   hit(yaw: number, move: number): boolean {
     if (!this.enabled || this.squirrel || this.ride || this.flying || this.mode !== "walk" || this.ko >= 0) return false;
+    this.stand();
     this.ko = 0; this.koRest = restFor((S.walk - CONFIG.crowd.speedMin) / (CONFIG.crowd.speedMax - CONFIG.crowd.speedMin)); this.koMove = move; this.koV = launch(move, yaw); // get-up: the same rule as everyone, from our walking speed
     this.avatarYaw = yaw + Math.PI;
     this.punchT = this.slideT = this.vx = this.vy = this.vz = 0;
@@ -309,6 +326,30 @@ export class Walker implements System {
     // The arc rises with the launch; once down, a steady pull keeps the capsule on the ground.
     this.body.moveWithCollisions(new Vector3(this.koV.x * dt * fly, fly ? now.y - before.y : -CONFIG.student.gravity * dt * 0.5, this.koV.z * dt * fly));
     if (now.done) { this.ko = -1; this.grounded = false; }
+  }
+
+  get ridingTwoWheeler(): boolean {
+    return !this.seatFollow && (this.ride === CONFIG.bike || this.ride === CONFIG.scooter);
+  }
+
+  private updateMountedStrike(dt: number): void {
+    const kick = this.input.pressed("Mouse2");
+    if (!this.ridingTwoWheeler || this.mouseSwingBlocked) { this.mountedAction = undefined; return; }
+    const slap = this.input.pressed("Mouse0");
+    const config = A.mountedStrike;
+    const action = this.mountedAction;
+    if (!action) {
+      if (slap || kick) this.mountedAction = { kind: mountedStrike(kick ? "kick" : "slap", this.heading, this.yaw), elapsed: 0 };
+      return;
+    }
+    const before = action.elapsed;
+    action.elapsed += dt;
+    if (before < config.contactSec && action.elapsed >= config.contactSec) {
+      const { x, y, z } = this.pose;
+      const sideYaw = this.heading + strikeSide(action.kind) * Math.PI / 2;
+      this.onMountedHit(x, y, z, sideYaw, strikeIsKick(action.kind) ? MOUNTED_KICK : MOUNTED_SLAP);
+    }
+    if (action.elapsed >= config.duration) this.mountedAction = undefined;
   }
 
   private updatePunch(dt: number): void {
@@ -369,6 +410,7 @@ export class Walker implements System {
       if (Math.abs(side) > 1) this.webTilt = side > 0 ? -1 : 1;
     }
     const state: AvatarState = {
+      mountedStrike: this.mountedAction, emote: this.emote, seat: this.furniture?.seat.kind, seatHeight: this.furniture?.seat.height,
       mode: this.mode, speed: hs, grounded: this.grounded || this.wallRunning, vy: this.vy, slide: this.slideT > 0 || this.chargeT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined, // crouch while charging
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,
@@ -768,6 +810,8 @@ export class Walker implements System {
 
   /** Put the player on solid ground at (x, feetY, z) with no momentum. */
   rescue(x: number, feetY: number, z: number): void {
+    this.furniture = null;
+    this.emote = undefined;
     this.body.position.set(x, feetY + S.height / 2, z);
     this.vx = this.vy = this.vz = this.rideV = 0;
     this.speedFov.reset(); // a jump in place is not motion
@@ -801,6 +845,32 @@ export class Walker implements System {
       origin: this.body.position.add(new Vector3(0, S.eyeHeight - S.height / 2, 0)),
       dir: new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp),
     };
+  }
+
+  get sitting(): FurnitureSeat | null { return this.furniture?.seat ?? null; }
+
+  get canSit(): boolean {
+    return this.enabled && this.grounded && !this.squirrel && !this.ride && !this.flying && !this.down && this.mode === "walk" && !this.swinging;
+  }
+
+  playEmote(kind: Emote): void {
+    if (!this.canSit || this.punchT > 0 || this.emote?.kind === kind || (kind === "dance" && this.sitting)) return;
+    this.emote = { kind, elapsed: 0 };
+  }
+
+  sit(seat: FurnitureSeat): void {
+    if (!this.canSit || this.furniture) return;
+    const returnTo = this.pose;
+    this.placeAt(seat.x, seat.y, seat.z, seat.yaw);
+    this.furniture = { seat, returnTo };
+    this.grounded = true;
+    this.endFun();
+    this.updateAvatar(0);
+  }
+
+  stand(): void {
+    const p = this.furniture?.returnTo;
+    if (p) this.placeAt(p.x, p.y, p.z, this.yaw);
   }
 
   /** Riding along with another player on their ride: no steering, the body follows `follow` until leaveSeat(). */
@@ -844,6 +914,7 @@ export class Walker implements System {
   }
 
   mount(spec: RideSpec): void {
+    this.stand();
     this.ride = spec;
     this.heading = this.yaw;
     this.slip = 0;
@@ -857,6 +928,7 @@ export class Walker implements System {
   }
 
   dismount(): void {
+    this.mountedAction = undefined;
     this.ride = null;
     this.steer = this.lean = 0;
     this.body.ellipsoid.x = this.body.ellipsoid.z = S.radius;
@@ -870,12 +942,13 @@ export class Walker implements System {
   }
 
   /** What other players need to draw us: facing, speeds and the flags the pose depends on. ride: 0 on foot, 1 scooter, 2 bike, 3 car. */
-  get netState(): { yaw: number; speed: number; vy: number; grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; ride: 0 | 1 | 2 | 3; down: boolean; punch: boolean; web: NetWeb | null } {
+  get netState(): { yaw: number; speed: number; vy: number; grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; ride: 0 | 1 | 2 | 3; down: boolean; punch: boolean; web: NetWeb | null; seatHeight?: number; emote?: Emote; mountedStrike?: MountedStrike } {
     const r = this.ride;
     return {
       yaw: this.heliYaw ?? this.avatarYaw, speed: this.mode === "walk" ? (r ? this.rideV : Math.hypot(this.vx, this.vz)) : 0, vy: this.vy,
       grounded: this.grounded || this.wallRunning, slide: this.slideT > 0 || this.chargeT > 0, glide: this.gliding && !this.swinging, squirrel: !!this.squirrel,
       ride: r === null || this.seatFollow ? 0 : r === CONFIG.bike ? 2 : r === CONFIG.car ? 3 : 1, // a passenger is drawn by the others on the driver's ride, not on a ride of their own
+      seatHeight: this.furniture?.seat.height, emote: this.emote?.kind, mountedStrike: this.mountedAction?.kind,
       down: this.ko >= 0, punch: this.punchT > 0,
       web: this.webMode ? { mode: this.webMode, hand: this.webHand, tilt: this.webTilt, ax: this.swingHit.x, ay: this.swingHit.y, az: this.swingHit.z } : null,
     };
@@ -889,6 +962,7 @@ export class Walker implements System {
   /** Turn into a squirrel of the given build, or back into the student with null. */
   setSquirrel(build: number | null): void {
     if (build === null && !this.squirrel) return; // already a student: leave a ride or flight alone
+    this.stand();
     this.squirrel?.dispose();
     this.squirrel = build === null ? null : new SquirrelRig(this.scene, build);
     this.trunk = null;
@@ -1104,7 +1178,9 @@ export class Walker implements System {
       this.avatar.setVisible(true);
       return;
     }
-    const head = this.body.position.add(new Vector3(0, (this.squirrel ? Q.eyeHeight + Q.camLift : S.eyeHeight) - S.height / 2, 0));
+    const seat = this.furniture?.seat;
+    const eye = seat ? seat.height + CONFIG.furniture.seatedEyeLift : this.squirrel ? Q.eyeHeight + Q.camLift : S.eyeHeight;
+    const head = this.body.position.add(new Vector3(0, eye - S.height / 2, 0));
     const cp = Math.cos(this.pitch);
     const look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
     const baseFov = blendedFov(this.fovDeg, this.fovDeg + C.fovFirstDeg - C.fovThirdDeg, this.blend);

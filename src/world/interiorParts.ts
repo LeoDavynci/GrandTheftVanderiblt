@@ -1,3 +1,4 @@
+import type { FurnitureSeat } from "../props/furnitureSeats";
 import { gridPoint } from "../../shared/grid";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { tri, vert, type MeshData, type V } from "./buildingGeometry";
@@ -15,6 +16,7 @@ export interface InteriorLayer {
   glass: MeshData;
   glow: MeshData;
   lights: InteriorLight[];
+  seats?: FurnitureSeat[];
 }
 
 /** Meshes, lights and doors of one generated interior, in world x/z at floor height 0. */

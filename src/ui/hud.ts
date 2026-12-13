@@ -62,10 +62,10 @@ export class Hud implements System {
     const promptKey = el("kbd", "", "E", this.prompt);
     this.prompt.appendChild(promptText);
     this.root.appendChild(this.prompt);
-    let door = "", ride = "", info = false;
+    let door = "", ride = "", seat = "", info = false;
     const showPrompt = (): void => {
-      const text = info ? ride || door : door || ride; // a door in reach wins E, unless it has nothing to press
-      promptKey.hidden = info && !ride;
+      const text = info ? seat || ride || door : door || seat || ride; // a door in reach wins E, unless it has nothing to press
+      promptKey.hidden = info && !seat && !ride;
       if (text) promptText.textContent = text;
       this.prompt.classList.toggle("out", !text);
     };
@@ -100,6 +100,7 @@ export class Hud implements System {
       events.on("modeStatus", ({ text }) => { this.status.textContent = text; this.status.hidden = text === ""; }),
       events.on("doorPrompt", ({ text, info: only }) => { door = text; info = only === true; showPrompt(); }),
       events.on("aboardTip", ({ text }) => { this.tip.replaceChildren(); this.tip.hidden = !text; if (text) { el("kbd", "", "E", this.tip); el("span", "", text, this.tip); } }),
+      events.on("furniturePrompt", ({ text }) => { seat = text; showPrompt(); }),
       events.on("ridePrompt", ({ text }) => { ride = text; showPrompt(); }),
       events.on("elevatorMenu", ({ floors }) => {
         if (floors.length) {

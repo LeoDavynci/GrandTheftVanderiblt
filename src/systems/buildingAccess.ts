@@ -1,3 +1,4 @@
+import type { FurnitureSeat } from "../props/furnitureSeats";
 import { Color3, Mesh, PointLight, type Scene, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
@@ -36,6 +37,7 @@ for (const id of CONFIG.mayfieldInterior.blocks) {
 type Position = Pick<BuildingEntrance, "x" | "y" | "z">;
 
 interface Lobby {
+  seats: FurnitureSeat[];
   meshes: Mesh[];
   lights: PointLight[];
   outside: BuildingEntrance;
@@ -118,6 +120,8 @@ export class BuildingAccess implements System {
   }
 
   /** Every exterior door in the loaded chunks. */
+  get furnitureSeats(): readonly FurnitureSeat[] { return this.room?.seats ?? []; }
+
   get doors(): readonly BuildingEntrance[] { return this.entrances; }
 
   setChunk(key: string, entrances: BuildingEntrance[]): void {
@@ -136,8 +140,8 @@ export class BuildingAccess implements System {
       this.through.update(dt);
       return;
     }
-    if (this.room?.elevators.length && this.elevator(this.room, pose, dt)) return;
-    const target = this.walker.enabled && !this.walker.riding && !this.walker.flying && !this.walker.squirrel
+    if (!this.walker.sitting && this.room?.elevators.length && this.elevator(this.room, pose, dt)) return;
+    const target = this.walker.enabled && !this.walker.riding && !this.walker.sitting && !this.walker.flying && !this.walker.squirrel
       ? walkingDoor(this.room ? this.room.exits : this.entrances, pose) : undefined;
     if (target && !this.room && !target.travel && !INTERIORS[target.building]) {
       this.setPrompt("Interior coming soon", true);
@@ -281,7 +285,8 @@ export class BuildingAccess implements System {
     }));
     const arrival = built.spawn(door);
     const outsideDoors = this.entrances.filter((e) => e.building === door.building);
-    this.room = { meshes, lights, doors, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
+    const seats = parts.flatMap((part) => (part.seats ?? []).map((seat) => ({ ...seat, y: seat.y + y })));
+    this.room = { seats, meshes, lights, doors, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
     this.walker.setIndoors(true);
     this.events.emit("indoorsChanged", { indoors: true });
     this.walker.placeAt(arrival.x, arrival.y, arrival.z, arrival.yaw);

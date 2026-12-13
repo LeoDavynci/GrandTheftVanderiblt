@@ -1,3 +1,4 @@
+import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import {
   EBI_INTERIOR_PLAN,
   type EbiInteriorPlan,
@@ -154,7 +155,7 @@ function addChandelier(detail: MeshData, glow: MeshData, grid: number, u: number
   }
 }
 
-function addDiningSet(solid: MeshData, detail: MeshData, grid: number, u: number, w: number, lengthU: number): void {
+function addDiningSet(seats: FurnitureSeat[], solid: MeshData, detail: MeshData, grid: number, u: number, w: number, lengthU: number): void {
   const wood = rgba("walnut");
   const top = rgba("oakTable");
   uwBox(solid, grid, u - lengthU * 0.5, u + lengthU * 0.5, w - 0.55, w + 0.55, 0.72, 0.06, top);
@@ -166,6 +167,7 @@ function addDiningSet(solid: MeshData, detail: MeshData, grid: number, u: number
     const cu = u - lengthU * 0.5 + ((i + 0.5) / chairs) * lengthU;
     for (const side of [-1, 1] as const) {
       const cw = w + side * 0.8;
+      seats.push(gridSeat(grid, cu, cw, 0, 0, -side, CONFIG.furniture.ebiDiningHeight));
       uwBox(detail, grid, cu - 0.2, cu + 0.2, cw - 0.2, cw + 0.2, 0.44, 0.05, wood);
       uwBox(detail, grid, cu - 0.18, cu + 0.18, cw + side * 0.16, cw + side * 0.22, 0.44, 0.46, wood);
       uwBox(detail, grid, cu - 0.16, cu + 0.16, cw - 0.16, cw + 0.16, 0, 0.44, wood);
@@ -173,7 +175,8 @@ function addDiningSet(solid: MeshData, detail: MeshData, grid: number, u: number
   }
 }
 
-function addArmchair(solid: MeshData, detail: MeshData, grid: number, u: number, w: number, faceW: 1 | -1, tone: InteriorTone = "leather"): void {
+function addArmchair(seats: FurnitureSeat[], solid: MeshData, detail: MeshData, grid: number, u: number, w: number, faceW: 1 | -1, tone: InteriorTone = "leather"): void {
+  seats.push(gridSeat(grid, u, w, 0, 0, faceW, CONFIG.furniture.ebiLoungeHeight));
   const leather = rgba(tone);
   const wood = rgba("mahogany");
   uwBox(solid, grid, u - 0.42, u + 0.42, w - 0.42, w + 0.42, 0.12, 0.34, leather);
@@ -196,14 +199,14 @@ function addBookshelf(solid: MeshData, detail: MeshData, grid: number, u0: numbe
   }
 }
 
-function buildEbiFurniture(plan: EbiInteriorPlan, solid: MeshData, detail: MeshData, glow: MeshData): void {
+function buildEbiFurniture(seats: FurnitureSeat[], plan: EbiInteriorPlan, solid: MeshData, detail: MeshData, glow: MeshData): void {
   const g = plan.grid;
   const dining = plan.rooms.find((r) => r.id === "dining");
   if (dining) {
     const uMid = (dining.u[0] + dining.u[1]) * 0.5;
     const wMid = (dining.w[0] + dining.w[1]) * 0.5;
     for (const du of [-7.5, 0.5, 8.2]) {
-      for (const dw of [-3.0, 3.0]) addDiningSet(solid, detail, g, uMid + du, wMid + dw, 5.2);
+      for (const dw of [-3.0, 3.0]) addDiningSet(seats, solid, detail, g, uMid + du, wMid + dw, 5.2);
     }
     for (const du of [-8.0, -2.5, 3.0, 8.5]) {
       for (const dw of [-2.8, 2.8]) addChandelier(detail, glow, g, uMid + du, wMid + dw, 6.6, 4.35, 0.78);
@@ -243,8 +246,8 @@ function buildEbiFurniture(plan: EbiInteriorPlan, solid: MeshData, detail: MeshD
     uwBox(detail, g, lu - 2.6, lu + 2.6, lw - 2.2, lw + 2.2, 0, 0.015, rgba("carpet"));
     uwBox(solid, g, lu - 1.8, lu + 1.4, lobby.w[0] + 0.55, lobby.w[0] + 1.35, 0, 1.05, rgba("mahogany"));
     uwBox(solid, g, lu - 1.85, lu + 1.45, lobby.w[0] + 0.5, lobby.w[0] + 1.4, 1.05, 0.06, rgba("granite"));
-    addArmchair(solid, detail, g, lu - 1.6, lw - 0.7, 1, "leather");
-    addArmchair(solid, detail, g, lu + 1.6, lw - 0.7, 1, "burgundyLeather");
+    addArmchair(seats, solid, detail, g, lu - 1.6, lw - 0.7, 1, "leather");
+    addArmchair(seats, solid, detail, g, lu + 1.6, lw - 0.7, 1, "burgundyLeather");
     uwBox(solid, g, lu - 0.7, lu + 0.7, lw + 0.2, lw + 1.0, 0, 0.45, rgba("limestone"));
     addChandelier(detail, glow, g, lu - 0.4, lw, lobby.ceilingHeight, 3.15, 0.72);
   }
@@ -280,10 +283,10 @@ function buildEbiFurniture(plan: EbiInteriorPlan, solid: MeshData, detail: MeshD
     uwBox(solid, g, gu - 1.5, gu + 1.5, great.w[0] + 3.4, great.w[0] + 4.6, 0.72, 0.06, rgba("oakTable"));
     uwBox(solid, g, gu - 1.35, gu - 1.2, great.w[0] + 3.5, great.w[0] + 4.5, 0, 0.72, rgba("walnut"));
     uwBox(solid, g, gu + 1.2, gu + 1.35, great.w[0] + 3.5, great.w[0] + 4.5, 0, 0.72, rgba("walnut"));
-    addArmchair(solid, detail, g, gu - 1.6, fpWMid - 1.8, 1, "leather");
-    addArmchair(solid, detail, g, gu + 1.2, fpWMid - 1.8, 1, "burgundyLeather");
-    addArmchair(solid, detail, g, gu - 1.6, fpWMid + 1.8, -1, "burgundyLeather");
-    addArmchair(solid, detail, g, gu + 1.2, fpWMid + 1.8, -1, "leather");
+    addArmchair(seats, solid, detail, g, gu - 1.6, fpWMid - 1.8, 1, "leather");
+    addArmchair(seats, solid, detail, g, gu + 1.2, fpWMid - 1.8, 1, "burgundyLeather");
+    addArmchair(seats, solid, detail, g, gu - 1.6, fpWMid + 1.8, -1, "burgundyLeather");
+    addArmchair(seats, solid, detail, g, gu + 1.2, fpWMid + 1.8, -1, "leather");
     uwBox(solid, g, gu - 0.9, gu + 0.5, fpWMid - 0.4, fpWMid + 0.4, 0, 0.44, rgba("limestone"));
     for (const dw of [-5.2, 0.4, 5.8]) {
       addChandelier(detail, glow, g, gu, gwMid + dw, great.ceilingHeight, 4.1, 0.8);
@@ -398,7 +401,8 @@ export function buildEbiInterior(plan: EbiInteriorPlan = EBI_INTERIOR_PLAN): Int
   }
 
   // 5. Furniture and architectural fixtures
-  buildEbiFurniture(plan, solid, detail, glow);
+  const seats: FurnitureSeat[] = [];
+  buildEbiFurniture(seats, plan, solid, detail, glow);
 
   // 6. Interactive exit portals and spawn points
   const exits: BuildingEntrance[] = plan.portals.map((p) => {
@@ -431,5 +435,5 @@ export function buildEbiInterior(plan: EbiInteriorPlan = EBI_INTERIOR_PLAN): Int
     return { x, y: I.elevation, z, yaw: (g + portal.spawnTurn) * RAD };
   };
 
-  return { solid, detail, glass, glow, exits, lights, spawn };
+  return { solid, detail, glass, glow, exits, lights, spawn, seats };
 }

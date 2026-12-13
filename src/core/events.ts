@@ -14,6 +14,7 @@ export interface GameEvents {
   loadProgress: { done: number; total: number };
   loadTask: { id: LoadTaskId; state: LoadTaskState }; // one startup job began or finished, for the loading screen checklist
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it
+  furniturePrompt: { text: string };
   doorPrompt: { text: string; info?: boolean }; // info: nothing to press
   ridePrompt: { text: string }; // what E does to a nearby ride or car, empty hides it
   aboardTip: { text: string }; // a corner tip such as "Jump out" while aboard the helicopter, "" hides it

@@ -231,3 +231,42 @@ body.is-touch .u-toast.out { transform: translateX(-50%) translateY(-8px); }
 .u-scope { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 38%, rgba(0, 0, 0, .55) 62%, #000 78%); }
 .u-logcard { display: flex; flex-direction: column; max-height: 88vh; } .u-loglist { flex: 1 1 auto; min-height: 0; }
 .u-warn { margin-left: 10px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #f2c14e; vertical-align: middle; }
+
+.u-emote-wheel {
+  position: absolute;
+  z-index: 10;
+  left: 50%;
+  top: 50%;
+  width: min(18rem, 86vw);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .25);
+  background: rgba(29, 25, 46, .94);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .35);
+  color: #f9f3eb;
+  pointer-events: none;
+}
+.u-emote-choice {
+  position: absolute;
+  min-width: 4.6rem;
+  padding: .45rem .6rem;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 2rem;
+  text-align: center;
+  text-transform: capitalize;
+}
+.u-emote-choice:nth-child(1) { left: 50%; top: 10%; transform: translateX(-50%); }
+.u-emote-choice:nth-child(2) { right: 6%; top: 50%; transform: translateY(-50%); }
+.u-emote-choice:nth-child(3) { left: 50%; bottom: 10%; transform: translateX(-50%); }
+.u-emote-choice:nth-child(4) { left: 6%; top: 50%; transform: translateY(-50%); }
+.u-emote-choice.selected { color: #241830; background: #f1d9ff; border-color: #f1d9ff; }
+.u-emote-help {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5rem;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-size: .75rem;
+}

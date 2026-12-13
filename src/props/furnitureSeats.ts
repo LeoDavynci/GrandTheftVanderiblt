@@ -1,0 +1,34 @@
+import { gridPoint } from "../../shared/grid";
+import { CONFIG } from "../core/config";
+
+export interface FurnitureSeat {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  height: number;
+  kind: "bench" | "chair";
+}
+
+/** Register the seat alongside the geometry, at the same floor elevation and facing. */
+export function gridSeat(grid: number, u: number, w: number, y: number, du: number, dw: number, height: number, kind: FurnitureSeat["kind"] = "chair"): FurnitureSeat {
+  const [x, z] = gridPoint(grid, u, w);
+  const [dx, dz] = gridPoint(grid, du, dw);
+  return { x, y, z, yaw: Math.atan2(dx, dz), height, kind };
+}
+
+export function benchSeats(base: Omit<FurnitureSeat, "kind" | "height">, height: number): FurnitureSeat[] {
+  const offset = CONFIG.furniture.benchSlot;
+  const dx = Math.cos(base.yaw) * offset, dz = -Math.sin(base.yaw) * offset;
+  return [
+    { ...base, x: base.x - dx, z: base.z - dz, height, kind: "bench" },
+    { ...base, x: base.x + dx, z: base.z + dz, height, kind: "bench" },
+  ];
+}
+
+type Position = Pick<FurnitureSeat, "x" | "y" | "z">;
+
+export function sameSeat(a: Position, b: Position): boolean {
+  return Math.abs(a.y - b.y) < CONFIG.furniture.floorTolerance
+    && Math.hypot(a.x - b.x, a.z - b.z) < CONFIG.furniture.occupiedRadius;
+}
