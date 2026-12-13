@@ -3,6 +3,7 @@ import earcut from "earcut";
 import { chunkOf } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import { buildingBase, type HeightAt } from "./buildingBase";
+import { buildChunkSignsMesh, type PlacedSign } from "./buildingSigns";
 import { groupByChunk } from "./buildingChunks";
 import { addFlatRoof, addGableRoof, emptyMesh, planGable, signedArea, type MeshData } from "./buildingGeometry";
 import { addChimney, addClockTower, addColonnade, addDomeOnDrum, addMechanical, addParapet, addPlinthAndBands } from "./buildingParts";
@@ -237,8 +238,13 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       const walls = new Map<string, { key: FacadeKey; data: MeshData }>();
       const roofs = emptyMesh();
       const entrances: BuildingEntrance[] = [];
+      const signs: PlacedSign[] = [];
       for (const b of list) {
         const spec = specs.get(b.id);
+        if (spec?.massing?.signs?.length) {
+          const baseY = buildingBase(b.footprint, heightAt).baseY;
+          for (const sign of spec.massing.signs) signs.push({ grid: spec.massing.grid, baseY, sign });
+        }
         const key = facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family);
         const id = facadeId(key);
         let w = walls.get(id);
@@ -287,6 +293,8 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         accent.isPickable = false;
         made.push(accent);
       }
+      const signsMesh = buildChunkSignsMesh(scene, `buildings_${cx}_${cz}_signs`, signs);
+      if (signsMesh) made.push(signsMesh);
       const casters = mergeShadowData([...[...walls.values()].map((w) => w.data), roofs, ...(roofs.accent ? [roofs.accent] : [])]);
       if (casters.indices.length) {
         const proxy = new Mesh(`buildingShadow_${cx}_${cz}`, scene);

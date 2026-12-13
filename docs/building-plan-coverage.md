@@ -36,7 +36,7 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | type | 64 |
 | zone | 712 |
 
-Landmark recipes: 149. Buildings flagged needsPhoto: 269.
+Landmark recipes: 149. Buildings flagged needsPhoto: 268.
 
 ## Largest named footprint fallbacks
 
@@ -138,7 +138,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Memorial House | way/422239142 | F2 | peabody-dorm |
 | Moxy Nashville Vanderbilt Area | way/301635501 | F9 | family default |
 | Murray House | way/544597174 | F2 | peabody-dorm |
-| Neely Auditorium | way/261715435 | F1 | neely |
 | North House | way/307017789 | F2 | peabody-dorm |
 | Office of the University Chaplain and Religious Life | way/544597159 | F11 | family default |
 | Oliver C. Carmichael College | relation/19167610 | F1 | carmichael |
