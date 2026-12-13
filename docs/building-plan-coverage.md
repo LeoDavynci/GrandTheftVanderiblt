@@ -6,10 +6,10 @@ Every one of the 1117 OSM buildings has a spec. Buildings missing a spec: 0.
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 90 |
+| Existing landmark massing | 93 |
 | Individually reviewed LiDAR drafts | 60 |
 | Automatic LiDAR fit | 708 |
-| OSM footprint fallback | 259 |
+| OSM footprint fallback | 256 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -29,12 +29,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 134 |
-| name | 202 |
+| landmark | 137 |
+| name | 199 |
 | type | 65 |
 | zone | 716 |
 
-Landmark recipes: 134. Buildings flagged needsPhoto: 264.
+Landmark recipes: 137. Buildings flagged needsPhoto: 264.
 
 ## Largest named footprint fallbacks
 
@@ -44,9 +44,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 |---|---|---|
 | Centennial Sportsplex | way/544658961 | 13176 |
 | Beaman Student Life Center/Curb Event Center | way/543960033 | 11413 |
-| Vanderbilt Stallworth Rehabilitation Hospital | way/544658950 | 5988 |
 | Loews Vanderbilt Plaza Hotel | way/544658976 | 5781 |
-| Vanderbilt Psychiatric Hospital | way/544658951 | 4694 |
 | Aertson Midtown | way/558056308 | 4054 |
 | Caterpillar Financial Center | way/592153817 | 3974 |
 | The Adelicia | relation/9110352 | 3928 |
@@ -62,6 +60,8 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Power House | way/544662573 | 2220 |
 | Holiday Inn Nashville-Vanderbilt (Downtown) | way/765336722 | 2188 |
 | Moxy Nashville Vanderbilt Area | way/301635501 | 2080 |
+| University Square Condos | way/592153812 | 1942 |
+| Hampton | way/544658959 | 1743 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
@@ -129,7 +129,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Massey Performing Arts Center | way/543948932 | F9 | family default |
 | Mayborn Building | way/370608830 | F2 | mayborn |
 | McGill Hall | way/207111363 | F1 | mcgill-hall |
-| Medical Arts | way/370611108 | F6 | family default |
+| Medical Arts | way/370611108 | F6 | medical-arts |
 | Medical Center East North Tower | way/370608822 | F6 | med-center-tower |
 | Medical Center East South Tower | way/370608823 | F6 | med-center-tower |
 | Medical Center North | relation/10973063 | F6 | family default |
@@ -181,9 +181,9 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Vanderbilt Home Care Services | way/734884685 | F9 | family default |
 | Vanderbilt Hospital | relation/14747569 | F6 | family default |
 | Vanderbilt Law School | relation/7779786 | F3 | law-school |
-| Vanderbilt Psychiatric Hospital | way/544658951 | F6 | family default |
+| Vanderbilt Psychiatric Hospital | way/544658951 | F6 | psychiatric-hospital |
 | Vanderbilt Recreation and Wellness Center | way/544597213 | F8 | rec-center |
-| Vanderbilt Stallworth Rehabilitation Hospital | way/544658950 | F6 | family default |
+| Vanderbilt Stallworth Rehabilitation Hospital | way/544658950 | F6 | stallworth |
 | Vanderbilt University Chancellor Emeritus | way/544662581 | F9 | family default |
 | Vanderbilt University Psychological & Counseling Center | way/544658967 | F9 | family default |
 | Vanderbilt University Special Collections and Archives | way/463653434 | F9 | family default |
