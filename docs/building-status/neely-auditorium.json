@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-13",
+  "places": [
+    {
+      "name": "Neely Auditorium",
+      "buildings": [
+        "way/261715435"
+      ],
+      "score": 100,
+      "pushes": [
+        "Dec 13: fit/neely-auditorium"
+      ]
+    }
+  ]
+}

@@ -560,6 +560,26 @@ function studioArtViews(): View[] {
   ];
 }
 
+function neelyViews(): View[] {
+  const at = (u: number, w: number, y: number): View["pos"] => {
+    const [x, z] = gridPoint(59, u, w);
+    return [x, y, z];
+  };
+  return [
+    { name: "fit-neely-w", pos: at(-102, 65.85, 2.2), target: at(-81.8, 65.85, 6.2), hour: 14 },
+    { name: "fit-neely-w-portal", pos: at(-91.5, 72.5, 1.8), target: at(-81.8, 65.85, 4.0), hour: 14 },
+    { name: "fit-neely-nw", pos: at(-92, 50, 2.0), target: at(-75, 58, 5.5), hour: 14 },
+    { name: "fit-neely-n", pos: at(-62, 34, 2.2), target: at(-62, 55.4, 5.5), hour: 11 },
+    { name: "fit-neely-ne", pos: at(-35, 44, 2.0), target: at(-45, 57, 5.5), hour: 11 },
+    { name: "fit-neely-e", pos: at(-25, 69, 2.0), target: at(-39.3, 66.85, 5.0), hour: 11 },
+    { name: "fit-neely-se", pos: at(-36, 95, 2.2), target: at(-61, 76.3, 5.5), hour: 14 },
+    { name: "fit-neely-s", pos: at(-60, 96, 2.2), target: at(-62, 76.3, 5.0), hour: 14 },
+    { name: "fit-neely-bird-sw", pos: at(-104, 102, 26), target: at(-62, 66, 4), hour: 14 },
+    { name: "fit-neely-bird-ne", pos: at(-20, 28, 26), target: at(-60, 66, 4), hour: 11 },
+    { name: "fit-neely-bird-top", pos: at(-61, 66, 72), target: at(-61, 65.85, 0), hour: 12 },
+  ];
+}
+
 function academicApproaches(): View[] {
   const views: View[] = [];
   function pair(slug: string, grid: number, u: number, w: number, du: number, dw: number) {
@@ -643,6 +663,7 @@ export const VIEWS: View[] = [
   ...garlandViews(),
   ...divinityViews(),
   ...bensonViews(),
+  ...neelyViews(),
   ...olinViews(),
   ...esbViews(),
   peabodyView("wyatt-mall", 6.4, [-786, 442, 3.5], [-845, 442, 12]),

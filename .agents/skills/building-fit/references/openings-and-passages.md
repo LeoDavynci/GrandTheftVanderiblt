@@ -6,6 +6,13 @@
 - Give doors and portal mouths priority over windows and bands. Check the full opening and its surround, including the sill, projecting frame, arch, or hood. When two otherwise viable windows overlap on the same face, keep the larger one and leave the smaller bay as blank masonry. Reject any window whose width or projection crosses a corner, column, or perpendicular return.
 - Keep horizontal bands behind windows and doors by interrupting the run at the frame. At a passage mouth stop the exterior band at the jambs, then return it onto the inside walls where the reference shows it. Check exterior corners, courtyard corners, projecting bays, and lower levels at an oblique angle.
 
+## Words, banners, and small details
+
+- Add prominent entrance lettering (cast metal friezes, carved lintels, stone plaques, storefront fascias) and hanging vertical banners using `Massing.signs` so signage reads cleanly from pedestrian eye height without fighting brick or stone bands.
+- Mount hanging banners perpendicular to corner buttresses or piers with `twoSided: true` and `layout: "stacked"` when the photo shows vertical stacked letters; pair each banner with explicit top/bottom iron bracket arms in `slabs`.
+- Keep all campus signage compliant with project rules: omit Vanderbilt University logos, crests, and wordmarks. Render building names, department/venue labels (such as `"THEATRE"`), or generic comedic display posters inside glazed display arches and bulletin cases instead.
+- Include small exterior craft visible in street-level photos: warm amber/cream lantern panes inside iron frames flanking portals, small utility meter/conduit boxes on side returns, attic/gable vent slits, multi-tier corbels, pinnacles, stone keystones, curb guardrails, bollards, and plaza trash receptacles.
+
 ## Covered routes
 
 - Fit the two mouths, passage interior, floor grade, and overhead geometry from their respective views. Where the reference shows a tighter throat leading to a roomier vault, model both profiles independently and connect them with solid reveals. Add the underside of raised wings, with continuous ceiling coverage and any visible ribs. Compare clear width and headroom from the finished, sloping floor.
