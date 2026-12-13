@@ -231,9 +231,12 @@ const lewisGround: Massing = {
     ...lobbyGlass([-889.95, -885.85], LEWIS_PICTURE_WALL, LEWIS_THRESHOLD + 0.66, 1.53, 3),
     ...lobbyGlass([-884.55, LEWIS_DOOR_U - LEWIS_DOOR_W / 2 - 0.1], LEWIS_COURT_WALL, LEWIS_THRESHOLD + 0.12, 2.4, 2, 1.91),
     ...lobbyGlass([LEWIS_DOOR_U + LEWIS_DOOR_W / 2 + 0.1, -877.7], LEWIS_COURT_WALL, LEWIS_THRESHOLD + 0.12, 2.4, 2, 1.91),
-    { u: [-865.26, -860.3], w: [-181.25, -177.0], y0: LEWIS_THRESHOLD - 0.12, h: 0.12, tone: "patio", facadeGrade: true },
+    // Continue the apron around the end pier to the stair core. Keep the slot open to the west.
+    { u: [-865.26, -860.3], w: [LEWIS_COURT_WALL, -176.95], y0: LEWIS_THRESHOLD - 0.12, h: 0.12, tone: "patio", facadeGrade: true },
+    { u: [-865.26, -860.3], w: [-184.58, -184.12], y0: LEWIS_THRESHOLD - 0.12, h: 0.12, tone: "patio", facadeGrade: true },
+    { u: [-865.26, -860.3], w: [-184.58, -184.43], y0: 0, h: LEWIS_THRESHOLD - 0.12, foundation: true, tone: "towerConcrete" },
   ],
-  ramps: [{ u: [-882.64, -879.96], w: [-187.08, -184.12], y: [3.89, LEWIS_THRESHOLD], axis: "w", tone: "patio" }],
+  ramps: [{ u: [-882.64, -879.96], w: [-187.08, -184.12], y: [3.89, LEWIS_THRESHOLD], axis: "w", tone: "patio", foundation: true }],
   stairs: [{
     u: -860.3, w: -182.55, width: 2.71, rise: LEWIS_THRESHOLD - 1.54, y0: 1.54, tread: 0.24,
     tone: "patio", rails: true,

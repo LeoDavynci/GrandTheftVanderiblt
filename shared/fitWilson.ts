@@ -7,6 +7,7 @@ const north = -14.4, south = 67.1;
 const field = 189.55, lobby = 194.1;
 const landing = 3.84, beam = 8.4, balcony = 13.0, cornice = 17.9;
 const piers = [11.7, 19.0, 26.3, 33.6, 40.9, 48.2];
+const vestibules = [15.2, 44.7];
 
 function block(u: Volume["u"], w: Volume["w"], eave: number, options: Partial<Volume> = {}): Volume {
   return { u, w, eave, roof: "flat", roofColor: "bronze", bands: [], ...options };
@@ -126,6 +127,11 @@ export const WILSON: Massing = {
   slabs: [
     ...fanDetails,
     ...stonework,
+    ...vestibules.flatMap(w => [
+      slab([lobby - 0.24, lobby + 0.02], [w - 2.12, w + 2.12], landing + 2.78, 0.17, "limestone"),
+      ...[-2.01, 2.01].map(offset =>
+        slab([lobby - 0.16, lobby + 0.02], [w + offset - 0.08, w + offset + 0.08], landing, 2.78, "limestone")),
+    ]),
     slab([188.1, 191.0], [north - 0.25, south + 0.25], cornice - 0.3, 0.55, "limestone"),
     slab([field - 0.18, 191], [north, south], balcony - 0.18, 0.25, "limestone"),
     slab([189, 194.2], [10.7, 49.2], beam - 0.48, 0.55, "limestone"),
@@ -151,5 +157,5 @@ export const WILSON: Massing = {
     { tone: "deck", points: [[223.1, 66], [238.4, 66], [238.4, 69.45], [231.3, 73.2], [225.7, 73.2], [223.1, 70.6]] },
     { points: [[186.1, 10.8], [lobby, 10.8], [lobby, 49.1], [186.1, 49.1]], y: landing, tone: "paving", foundation: true },
   ],
-  doors: [15.2, 44.7].map(w => ({ u: lobby, w, y: landing, width: 2.05, height: 2.58, flip: true, glazed: true })),
+  doors: vestibules.map(w => ({ u: lobby, w, y: landing, width: 2.05, height: 2.68, flip: true, glazed: true, storefront: true })),
 };

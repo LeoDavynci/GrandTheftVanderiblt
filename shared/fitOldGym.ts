@@ -44,6 +44,8 @@ const eastChamfer = 1.53;
 const eastDoorOffset = eastHalf - eastChamfer / 2;
 const eastDoorU = eastU + eastDoorOffset;
 const eastDoorW = eastW + eastDoorOffset;
+// The lawn stair is on the adjacent facet, not under the gable's tall sash.
+const lawnDoor = { u: -139.70 + towerHalf / Math.SQRT2, w: -96.83 + towerHalf / Math.SQRT2, turn: 45 };
 
 const squareVolume = ({ u, w }: typeof squareTowers[number]): Volume => ({
   u: [u - towerHalf, u + towerHalf], w: [w - towerHalf, w + towerHalf], turn: 45,
@@ -128,8 +130,11 @@ export const OLD_GYM_FIT: Massing = {
     { u: ENTRY_U, w: ENTRY_W, y: THRESHOLD, width: 1.82, height: 3.38, arch: 0.17, paint: "green", fanlight: true },
     { u: SOUTHWEST, w: ENTRY_W, y: THRESHOLD, width: 1.82, height: 3.1, arch: 0.12, flip: true, glazed: true, paint: "green" },
     { u: eastDoorU, w: eastDoorW, turn: 45, y: THRESHOLD, width: 0.91, height: 2.56, arch: 0.12, paint: "green" },
+    { ...lawnDoor, y: THRESHOLD, width: 1.02, height: 2.45, arch: 0.12, paint: "green" },
   ],
   stairs: [
+    { ...lawnDoor, width: 1.68, minW: 1.68, y0: 1.14, rise: THRESHOLD - 1.14, risers: 4, tread: 0.30,
+      tone: "limestone", bare: true, rails: true },
     { u: ENTRY_U, w: ENTRY_W, width: 2.36, minW: 2.36, y0: 0.80, rise: THRESHOLD - 0.80, tread: 0.30, risers: 6, light: true, bare: true, rails: true },
     { u: -143.63, w: -105.82, axis: "w", flip: true, width: 3.3, y0: 0.27, rise: THRESHOLD - 0.27, tread: 0.28, risers: 9,
       tone: "limestone", bare: true, rails: true },
@@ -169,6 +174,7 @@ export const OLD_GYM_FIT: Massing = {
     })),
   ],
   walks: [
+    { points: [[-136.68, -93.81], [-135.55, -92.68], [-135.55, -86.87]], width: 1.68, tone: "sidewalk" },
     { points: [[-109.56, ENTRY_W], [-107.72, ENTRY_W], [-105.6, -95.7], [-104.3, -87.2]], width: 1.9 },
     { points: [[-109.56, ENTRY_W], [-106.15, -106.6], [-100.1, -108.3]], width: 1.8 },
     { points: [[-111.65, -88.36], [-111.65, -87.18]], width: 1.48 },
