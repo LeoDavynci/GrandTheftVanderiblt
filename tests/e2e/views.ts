@@ -1,5 +1,6 @@
 import { gridPoint } from "../../shared/grid";
 import { toLocal } from "../../shared/coords";
+import { CAMPUS_SITES } from "../../shared/fitCampusSites";
 import { OFFCAMPUS_VIEWS } from "./offcampus";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
@@ -572,7 +573,19 @@ function landmarkViews(slug: string, grid: number, u: number, w: number, span: n
   ];
 }
 
+const siteViews = Object.values(CAMPUS_SITES).flatMap(({ recipe, massing }) => {
+  if (!massing?.doors?.length) return [];
+  const { grid, volumes, doors } = massing;
+  const u = volumes.flatMap(v => v.u), w = volumes.flatMap(v => v.w);
+  const height = Math.max(...volumes.map(v => v.eave + (v.ridge ?? 0)));
+  const span = Math.max(Math.max(...u) - Math.min(...u), Math.max(...w) - Math.min(...w), height);
+  const d = doors[0]!, distance = d.flip ? -9 : 9;
+  return landmarkViews(recipe, grid, (Math.min(...u) + Math.max(...u)) / 2, (Math.min(...w) + Math.max(...w)) / 2,
+    span, height, [d.u, d.w, d.axis === "w" ? 0 : distance, d.axis === "w" ? distance : 0]);
+});
+
 export const VIEWS: View[] = [
+  ...siteViews,
   ...landmarkViews("ingram-center", 7.3, -1082, -110, 50, 27, [-1071, -136, 1, -9]),
   ...landmarkViews("langford", 6, -605, 94, 78, 74, [-576.4, 104, 7, 1]),
   ...landmarkViews("scarritt", 8.4, -124, 593, 128, 34, [-153.9, 575.7, 0, -13]),

@@ -6,10 +6,10 @@ Every one of the 1117 OSM buildings has a spec. Buildings missing a spec: 0.
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 82 |
+| Existing landmark massing | 90 |
 | Individually reviewed LiDAR drafts | 60 |
 | Automatic LiDAR fit | 708 |
-| OSM footprint fallback | 267 |
+| OSM footprint fallback | 259 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -23,18 +23,18 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 35 |
-| F7 | 700 |
-| F8 | 11 |
+| F7 | 699 |
+| F8 | 12 |
 | F9 | 126 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 126 |
+| landmark | 134 |
 | name | 202 |
 | type | 65 |
-| zone | 724 |
+| zone | 716 |
 
-Landmark recipes: 126. Buildings flagged needsPhoto: 256.
+Landmark recipes: 134. Buildings flagged needsPhoto: 264.
 
 ## Largest named footprint fallbacks
 
@@ -46,14 +46,12 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Beaman Student Life Center/Curb Event Center | way/543960033 | 11413 |
 | Vanderbilt Stallworth Rehabilitation Hospital | way/544658950 | 5988 |
 | Loews Vanderbilt Plaza Hotel | way/544658976 | 5781 |
-| University School of Nashville | way/544413715 | 5304 |
 | Vanderbilt Psychiatric Hospital | way/544658951 | 4694 |
 | Aertson Midtown | way/558056308 | 4054 |
 | Caterpillar Financial Center | way/592153817 | 3974 |
 | The Adelicia | relation/9110352 | 3928 |
 | The Morris Apartments | way/575904277 | 3819 |
 | Vanderbilt - Village Commercial | way/234871502 | 3814 |
-| Curb Center/John Seigenthaler Center | way/544597169 | 3615 |
 | Terrace Place Garage | way/402074282 | 3389 |
 | Homewood Suites by Hilton Nashville Vanderbilt | way/662260823 | 3057 |
 | Marriott | way/544397720 | 2856 |
@@ -62,6 +60,8 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Kimpton Aertson Hotel | way/558056309 | 2618 |
 | Embassy Suites by Hilton Nashville at Vanderbilt | way/592153795 | 2279 |
 | Power House | way/544662573 | 2220 |
+| Holiday Inn Nashville-Vanderbilt (Downtown) | way/765336722 | 2188 |
+| Moxy Nashville Vanderbilt Area | way/301635501 | 2080 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
@@ -69,6 +69,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 |---|---|---|---|
 | 17th & Grand | way/1153297098 | F9 | family default |
 | American Economic Association | way/544658975 | F9 | family default |
+| Ampitheatre | way/469868216 | F8 | amphitheatre |
 | Baptist Collegiate Ministries | way/544597238 | F11 | family default |
 | Beaman Student Life Center/Curb Event Center | way/543960033 | F9 | family default |
 | Belmont Bell Tower | way/543948928 | F10 | family default |
@@ -76,6 +77,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Belmont Store | way/543960022 | F9 | family default |
 | Ben Schulman Center for Jewish Life | way/544597208 | F11 | family default |
 | Biological Sciences Building/Medical Research Building III | way/544597154 | F6 | family default |
+| Bishop Joseph Johnson Center | way/544597161 | F3 | bishop-johnson |
 | Blair School of Music | way/256716167 | F1 | blair |
 | Blakemore House | way/780388689 | F9 | family default |
 | Cathedral of the Incarnation | way/543962489 | F11 | family default |
@@ -84,9 +86,12 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Children's Hospital Outpatient Clinics | way/370044425 | F6 | family default |
 | Cole Hall | way/207111375 | F1 | cole-hall |
 | Commons Center | way/370608816 | F2 | commons-center |
+| Community Partnership House | way/544597260 | F7 | community-partnership |
 | Cornerstone Financial Credit Union | way/544397702 | F9 | family default |
 | Crawford House | way/544597175 | F2 | peabody-dorm |
+| Curb Center/John Seigenthaler Center | way/544597169 | F2 | curb-center |
 | Dean's Residence | way/544597170 | F2 | commons-dean |
+| E. Bronson Ingram Studio Art Center | relation/10033309 | F3 | studio-art |
 | East Garage | way/370611106 | F6 | family default |
 | East House | way/370613542 | F2 | peabody-dorm |
 | Embassy Suites by Hilton Nashville at Vanderbilt | way/592153795 | F9 | family default |
@@ -109,6 +114,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Holiday Inn Nashville-Vanderbilt (Downtown) | way/765336722 | F9 | family default |
 | Homewood Suites by Hilton Nashville Vanderbilt | way/662260823 | F9 | family default |
 | Jack C. Massey College of Business | way/543948936 | F9 | family default |
+| Kennedy Center | way/544597179 | F2 | kennedy-center |
 | Kensington Garage | way/544397719 | F6 | family default |
 | Kimpton Aertson Hotel | way/558056309 | F9 | family default |
 | Langford Auditorium | way/370611111 | F3 | langford |
@@ -167,6 +173,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | United States Post Office | way/544397693 | F9 | family default |
 | Universal Music Publishing Group Nashville | way/450607590 | F9 | family default |
 | University Catholic | way/543962488 | F11 | family default |
+| University School of Nashville | way/544413715 | F2 | university-school |
 | VA Medical Center | way/544597165 | F6 | va-medical |
 | VA Medical Center Garage | way/499161824 | F6 | family default |
 | Vanderbilt - Village Commercial | way/234871502 | F9 | family default |
@@ -182,6 +189,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Vanderbilt University Special Collections and Archives | way/463653434 | F9 | family default |
 | Vaughn Home | way/544597162 | F1 | vaughn-house |
 | Veterans Administration | relation/10268615 | F11 | family default |
+| Werthan Building | way/544597155 | F2 | werthan |
 | Wesley Place Retail | way/544597194 | F9 | family default |
 | West Garage | way/544413647 | F6 | family default |
 | Whiteman Chapel | way/558056306 | F11 | family default |

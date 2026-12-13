@@ -1,4 +1,5 @@
 import { OFFCAMPUS } from "./offcampus";
+import { CAMPUS_SITES } from "./fitCampusSites";
 // Reconstruction plan for every building. Pure functions, no I/O.
 // Companion to docs/building-reconstruction-guide.md (family and part IDs are defined there).
 // Every OSM building gets a spec: a landmark recipe, else a name rule, else a type rule, else a zone rule.
@@ -764,7 +765,7 @@ const STADIUM_IDS: Record<string, Override> = {
 
 export function specFor(b: BuildingInput): BuildingSpec {
   const zone = zoneOf(b.lat, b.lon);
-  const lm = STADIUM_IDS[b.id] ?? OFFCAMPUS[b.id] ?? HIGHLAND_TOWERS[b.id] ?? highlandLodge(b.id) ?? (b.name ? LANDMARKS[b.name] : undefined);
+  const lm = STADIUM_IDS[b.id] ?? CAMPUS_SITES[b.id] ?? OFFCAMPUS[b.id] ?? HIGHLAND_TOWERS[b.id] ?? highlandLodge(b.id) ?? (b.name ? LANDMARKS[b.name] : undefined);
   if (lm) return build(b, lm.family, "landmark", zone, lm);
   if (b.area < SMALL_AREA) return build(b, "F10", "type", zone, {});
   const rule = NAME_RULES.find((r) => r.test(b));
