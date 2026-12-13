@@ -8,8 +8,8 @@ Excluded after demolition: Community Partnership House, Stapleton House. See [so
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 105 |
-| Individually reviewed LiDAR drafts | 60 |
+| Existing landmark massing | 106 |
+| Individually reviewed LiDAR drafts | 59 |
 | Automatic LiDAR fit | 708 |
 | OSM footprint fallback | 242 |
 
@@ -36,7 +36,7 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | type | 64 |
 | zone | 712 |
 
-Landmark recipes: 149. Buildings flagged needsPhoto: 270.
+Landmark recipes: 149. Buildings flagged needsPhoto: 269.
 
 ## Largest named footprint fallbacks
 
@@ -80,7 +80,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Ben Schulman Center for Jewish Life | way/544597208 | F11 | family default |
 | Biological Sciences Building/Medical Research Building III | way/544597154 | F6 | family default |
 | Bishop Joseph Johnson Center | way/544597161 | F3 | bishop-johnson |
-| Blair School of Music | way/256716167 | F1 | blair |
 | Blakemore House | way/780388689 | F9 | family default |
 | Cathedral of the Incarnation | way/543962489 | F11 | family default |
 | Central Parking Garage | way/370608818 | F6 | family default |

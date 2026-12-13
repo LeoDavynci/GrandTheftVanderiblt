@@ -133,8 +133,13 @@ export const CONFIG = {
       // opt-in: Jean & Alexander Heard (Central) Library: 1941 deep red-brown brick and 1969 warm precast concrete
       brick_library_plain: { base: [0.58, 0.30, 0.23], line: [0.72, 0.67, 0.60] },
       concrete_library_plain: { base: [0.80, 0.77, 0.70], line: [0.68, 0.65, 0.58] },
+      // opt-in: Blair School of Music orange-red brick and Ingram Center buff brick, plain walls with fitted windows only
+      brick_blair_plain: { base: [0.68, 0.37, 0.27], line: [0.74, 0.63, 0.54] },
+      brick_ingram_buff: { base: [0.81, 0.77, 0.70], line: [0.73, 0.69, 0.62] },
+      glass_ingram: { base: [0.78, 0.80, 0.80], line: [0.66, 0.68, 0.68] }, // opt-in: Ingram lobby curtain wall, pale mullions
+      glass_ingram_plain: { base: [0.50, 0.60, 0.65], line: [0.44, 0.53, 0.58] }, // opt-in: Ingram lobby glass beside fitted doors, no mullion grid
       trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.22, 0.24, 0.27], cream: [0.9, 0.85, 0.75] }, // cream: opt-in Benson window surrounds
-      glassDay: [0.35, 0.48, 0.6], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], glassStadium: [0.22, 0.31, 0.39], glassBenson: [0.3, 0.12, 0.1], // glassBenson = opt-in Benson Science Hall, dark maroon (blinds behind the glass in every Earth frame); pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025), glassDivinity = Divinity north range, about 10% darker than glassCollege (opt-in)
+      glassDay: [0.35, 0.48, 0.6], glassIngram: [0.7, 0.8, 0.84], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], glassStadium: [0.22, 0.31, 0.39], glassBenson: [0.3, 0.12, 0.1], // glassBenson = opt-in Benson Science Hall, dark maroon (blinds behind the glass in every Earth frame); pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025), glassDivinity = Divinity north range, about 10% darker than glassCollege (opt-in)
     },
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
@@ -235,7 +240,12 @@ export const CONFIG = {
       // colours for the portico mural panel (simple blocks, not a copy of the artwork)
       calhounBrick: [0.7, 0.41, 0.3, 1] as const, calhounSlate: [0.64, 0.66, 0.68, 1] as const, calhounJamb: [0.2, 0.15, 0.15, 1] as const, calhounStone: [0.94, 0.91, 0.85, 1] as const, calhounOchre: [0.78, 0.6, 0.3, 1] as const, calhounOlive: [0.47, 0.52, 0.3, 1] as const, calhounRust: [0.66, 0.36, 0.22, 1] as const, calhounRing: [1.3, 1.28, 1.2, 1] as const, calhounSoffit: [0.62, 0.58, 0.52, 1] as const, calhounSill: [1.25, 1.24, 1.18, 1] as const, calhounLine: [0.28, 0.17, 0.12, 1] as const, // calhounRing: the near-white gable arch rings (over 1 so the shaded east face still reads white as in the photos); calhounSill: bright window sill blocks; calhounLine: warm brown shadow lines round the rings; calhounSoffit: shaded portico arch soffits
       // opt-in Central Library: 1941 deep brick, 1969 precast concrete, exposed-aggregate podium, dark glazing
-      libraryBrick: [0.58, 0.30, 0.23, 1] as const, libraryConcrete: [0.80, 0.77, 0.70, 1] as const, libraryAggregate: [0.54, 0.43, 0.34, 1] as const, libraryDarkGlass: [0.14, 0.17, 0.20, 1] as const },
+      libraryBrick: [0.58, 0.30, 0.23, 1] as const, libraryConcrete: [0.80, 0.77, 0.70, 1] as const, libraryAggregate: [0.54, 0.43, 0.34, 1] as const, libraryDarkGlass: [0.14, 0.17, 0.20, 1] as const,
+      // opt-in Blair School of Music and Ingram Center: orange-red brick, pale precast strips, dark slot glass, buff brick,
+      // the blue-grey lobby curtain wall and the silver standing-seam hall roof
+      blairBrick: [0.68, 0.37, 0.27, 1] as const, blairStone: [0.86, 0.83, 0.76, 1] as const, blairGlass: [0.12, 0.14, 0.17, 1] as const,
+      blairBuff: [0.84, 0.78, 0.66, 1] as const, blairDark: [0.24, 0.21, 0.19, 1] as const,
+      ingramGlass: [0.42, 0.52, 0.56, 1] as const, ingramMetal: [0.74, 0.77, 0.80, 1] as const },
     roofGlass: { pane: 1.35, frame: 0.10, lift: 0.04, glazing: [0.43, 0.49, 0.53, 1] as const, frameColor: [0.59, 0.62, 0.62, 1] as const },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18, hipLift: 0.03, fineSeam: 0.45, fineRib: 0.06 }, // fineSeam, fineRib: opt-in tighter, thinner standing seams (Volume.fineSeams, Divinity School copper). // hipLift: opt-in standing seams on hip roofs (Volume.seamedHip) float this far above the slope. pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
     masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
