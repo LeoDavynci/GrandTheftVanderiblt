@@ -45,7 +45,7 @@ describe("Alumni Hall floors, stairs and elevators", () => {
       const at = toGrid(A.grid, e.arrive.x, e.arrive.z) as P;
       expect(reach([...walls, ...guards], at)(at), `${e.car} floor ${e.floor} lands in a wall`).toBe(true);
     }
-  });
+  }, 20_000); // under 2 s alone, but over the 5 s default when the whole suite runs in parallel
 
   it("connects each elevator to the stairs on every floor", () => {
     const bad: string[] = [];

@@ -19,6 +19,7 @@ import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 import { dollyScale, SpeedFov, widenedFov } from "./speedFov";
+import { FixedStep, lerpAngle } from "./fixedStep";
 
 const F = CONFIG.flight;
 const Q = CONFIG.squirrel;
@@ -132,6 +133,16 @@ export class Walker implements System {
   private gait = { speed: 0, accel: 0, yawRate: 0, idleT: 0, landT: Infinity, landVy: 0, airVy: 0, kind: "", blendT: 0 }; // smoothed inputs for the pose, and its last branch
   crank = 0; // pedal angle on a bike
   private time = 0;
+  /** Time spent in physics steps last frame, and how many ran, for the F3 overlay. */
+  physicsMs = 0;
+  physicsSteps = 0;
+  private clock = new FixedStep(CONFIG.physics.hz, CONFIG.physics.maxSteps);
+  private simPos = Vector3.Zero(); // body center after the last physics step
+  private prevPos = Vector3.Zero(); // and after the one before
+  private shownPos = Vector3.Zero(); // where the body was left for drawing this frame
+  private prevHeading = 0;
+  private lastHeading = 0;
+  private shownHeading = 0; // ride heading blended like the position, for drawing
 
   constructor(private scene: Scene, private input: Input, spawn: { x: number; y: number; z: number }) {
     // The capsule is an invisible collider (ellipsoid), center is half the height above the feet. The avatar is the visual.
@@ -143,6 +154,7 @@ export class Walker implements System {
     this.body.isPickable = false;
     this.body.onCollideObservable.add(() => { this.collided = true; });
     this.body.position.set(spawn.x, spawn.y + S.height / 2, spawn.z);
+    this.simPos.copyFrom(this.body.position); this.prevPos.copyFrom(this.body.position); this.shownPos.copyFrom(this.body.position);
     this.rope = MeshBuilder.CreateLines("swingRope", { points: [Vector3.Zero(), Vector3.Up()], updatable: true }, scene);
     this.rope.color = new Color3(0.95, 0.95, 0.95);
     this.rope.isPickable = false;
@@ -257,14 +269,22 @@ export class Walker implements System {
     this.pitch = Math.min(Math.max(this.pitch - dy * aim, minPitch * DEG), C.pitchMaxDeg * DEG);
 
     this.near = this.punchTarget(this.body.position.x, this.shownFeetY(), this.body.position.z);
-    if (this.ko >= 0) this.updateKnocked(dt);
-    else if (this.flying) this.updateFlight(dt);
-    else if (this.mode === "hang") this.updateHang(dt);
-    else if (this.mode === "climb") this.updateClimb(dt);
-    else if (this.squirrel) this.updateSquirrel(dt);
-    else if (this.ride) this.seatFollow ? this.updateSeat() : this.updateRide(dt);
-    else if (this.furniture) this.input.pressed("Mouse0");
-    else this.updateWalk(dt);
+    this.restoreSim();
+    const steps = this.clock.advance(dt), t0 = performance.now();
+    for (let s = 0; s < steps; s++) {
+      this.prevPos.copyFrom(this.body.position);
+      this.prevHeading = this.heading;
+      this.step(this.clock.h);
+    }
+    this.physicsMs = performance.now() - t0;
+    this.physicsSteps = steps;
+    this.showBlended();
+    if (this.seatFollow && this.ride && this.ko < 0 && !this.flying && !this.squirrel && this.mode === "walk") { // the driver is already smoothed: sit exactly there
+      this.updateSeat();
+      this.simPos.copyFrom(this.body.position); this.prevPos.copyFrom(this.body.position); this.shownPos.copyFrom(this.body.position);
+      this.prevHeading = this.lastHeading = this.shownHeading = this.heading;
+    }
+    if (this.furniture && this.ko < 0 && !this.flying && !this.ride && !this.squirrel && this.mode === "walk") this.input.pressed("Mouse0"); // seated clicks never queue up a punch
     this.updateMountedStrike(dt);
     if (this.emote) {
       this.emote.elapsed += dt;
@@ -272,10 +292,50 @@ export class Walker implements System {
         || this.emote.elapsed >= CONFIG.emotes.duration[this.emote.kind]) this.emote = undefined;
     }
     this.updateAvatar(dt);
+    this.drawRope();
     const p = this.body.position, gain = this.speedFovOn ? (1 - this.spy) * (1 - (1 - C.speedFov.firstPersonGain) * this.blend) : 0;
     this.speedExtra = this.speedFov.step(p.x, p.y, p.z, dt, gain, this.squirrel ? C.speedFov.squirrelMul : 1);
     this.placeCamera();
     this.updateScan();
+  }
+
+  /** Ride heading to draw: blended between steps, or the new heading at once when it was set from outside since the last frame. */
+  private get drawnHeading(): number { return this.heading === this.lastHeading ? this.shownHeading : this.heading; }
+
+  /** One fixed physics step for whatever the player is doing. */
+  private step(h: number): void {
+    if (this.ko >= 0) this.updateKnocked(h);
+    else if (this.flying) this.updateFlight(h);
+    else if (this.mode === "hang") this.updateHang(h);
+    else if (this.mode === "climb") this.updateClimb(h);
+    else if (this.squirrel) this.updateSquirrel(h);
+    else if (this.ride) { if (!this.seatFollow) this.updateRide(h); } // a passenger follows the driver once a frame, in update
+    else if (!this.furniture) this.updateWalk(h);
+  }
+
+  /**
+   * Put the body back at its last physics step before stepping. During the frame it sits at the blended spot; if anything else moved
+   * it since (a door, a rescue, a seat), keep that move: a small one shifts the blend, a large one is a teleport and snaps.
+   */
+  private restoreSim(): void {
+    const p = this.body.position, shown = this.shownPos;
+    if (this.heading !== this.lastHeading) this.prevHeading = this.heading; // turned from outside (mount, door): no swing across
+    if (!p.equalsWithEpsilon(shown, 1e-7)) {
+      const d = p.subtract(shown);
+      if (d.length() > CONFIG.physics.snapDist) { this.simPos.copyFrom(p); this.prevPos.copyFrom(p); }
+      else { this.simPos.addInPlace(d); this.prevPos.addInPlace(d); }
+    }
+    p.copyFrom(this.simPos);
+  }
+
+  /** Remember the stepped state, then draw the body between the last two steps. Everything after this in the frame sees the blend. */
+  private showBlended(): void {
+    const p = this.body.position, k = this.clock.alpha;
+    this.simPos.copyFrom(p);
+    this.lastHeading = this.heading;
+    Vector3.LerpToRef(this.prevPos, this.simPos, k, p);
+    this.shownHeading = lerpAngle(this.prevHeading, this.heading, k);
+    this.shownPos.copyFrom(p);
   }
 
   private updateFlight(dt: number): void {
@@ -283,7 +343,7 @@ export class Walker implements System {
     i.pressed("Space");
     const dir = moveDir(this.yaw, +i.held("KeyW") - +i.held("KeyS"), +i.held("KeyD") - +i.held("KeyA"));
     const up = +i.held("Space") - +i.held("KeyC");
-    this.body.moveWithCollisions(new Vector3(dir.x * F.speed * dt, up * F.verticalSpeed * dt, dir.z * F.speed * dt));
+    this.collide(new Vector3(dir.x * F.speed * dt, up * F.verticalSpeed * dt, dir.z * F.speed * dt));
   }
 
   /** Called when a punch lands its swing: where the player stands and faces. */
@@ -324,7 +384,7 @@ export class Walker implements System {
     this.ko += dt;
     const now = knockAt(this.koMove, this.ko, this.koRest), fly = before.q < 1 ? 1 : 0;
     // The arc rises with the launch; once down, a steady pull keeps the capsule on the ground.
-    this.body.moveWithCollisions(new Vector3(this.koV.x * dt * fly, fly ? now.y - before.y : -CONFIG.student.gravity * dt * 0.5, this.koV.z * dt * fly));
+    this.collide(new Vector3(this.koV.x * dt * fly, fly ? now.y - before.y : -CONFIG.student.gravity * dt * 0.5, this.koV.z * dt * fly));
     if (now.done) { this.ko = -1; this.grounded = false; }
   }
 
@@ -356,7 +416,7 @@ export class Walker implements System {
     const P = A.punch, before = this.punchT;
     this.punchT = tick(this.punchT, dt);
     // Left click throws snowballs during a round (mouseSwingBlocked), so leave it to that.
-    if (!this.mouseSwingBlocked && this.input.pressed("Mouse0") && this.near && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
+    if (!this.mouseSwingBlocked && this.input.pressed("Mouse0") && this.near && this.ko < 0 && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
       this.punchT = P.sec;
       this.avatarYaw = Math.atan2(this.near.x - this.body.position.x, this.near.z - this.body.position.z);
       this.punchMove = Math.floor(Math.random() * P.moves.length);
@@ -367,7 +427,7 @@ export class Walker implements System {
       const dx = n.x - p.x, dz = n.z - p.z, d = Math.hypot(dx, dz);
       this.avatarYaw = Math.atan2(dx, dz);
       const step = Math.max(0, d - P.contact) * Math.min(1, dt / (before - windupEnd));
-      if (step > 0) this.body.moveWithCollisions(new Vector3((dx / d) * step, 0, (dz / d) * step));
+      if (step > 0) this.collide(new Vector3((dx / d) * step, 0, (dz / d) * step));
     }
     const hitAt = P.sec * (1 - P.windup - P.strike); // lands as the strike finishes
     if (before > hitAt && this.punchT <= hitAt) this.onPunch(this.body.position.x, this.body.position.z, this.avatarYaw, this.punchMove);
@@ -401,7 +461,7 @@ export class Walker implements System {
     this.wasGrounded = this.grounded;
     this.rollT = tick(this.rollT, dt);
     // Face the heading while riding, hanging and climbing; otherwise face where we are moving.
-    if (this.ride) this.avatarYaw = this.heading; // locked to the frame so hands stay on the grips
+    if (this.ride) this.avatarYaw = this.drawnHeading; // locked to the frame so hands stay on the grips
     else if (this.mode !== "walk") this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
     else if (hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
     if (dt > 0) g.yawRate += (Math.atan2(Math.sin(this.avatarYaw - yaw0), Math.cos(this.avatarYaw - yaw0)) / dt - g.yawRate) * k;
@@ -580,11 +640,8 @@ export class Walker implements System {
       this.stopSwing();
       return false;
     }
-    if (this.webFlash > 0 && !this.swinging) { // a zip web shoots out to the hit, then disappears while we fly
-      const T = FM.swing.shootSec * 1.5;
+    if (this.webFlash > 0 && !this.swinging) { // a zip web shoots out to the hit, then disappears while we fly (drawn in drawRope)
       this.webFlash = tick(this.webFlash, dt);
-      const q = this.avatar.handPos(this.webHand) ?? this.body.position.add(new Vector3(0, S.eyeHeight - S.height / 2 - 0.4, 0));
-      MeshBuilder.CreateLines("swingRope", { points: [q, Vector3.Lerp(q, this.swingHit, Math.min(1, (T - this.webFlash) / (T * 0.5)))], instance: this.rope });
       if (this.webFlash === 0) this.rope.setEnabled(false);
     }
     if (this.swinging && this.swingTrack) { // the anchor moves (a helicopter): follow it, and let go when it is gone
@@ -597,11 +654,8 @@ export class Walker implements System {
     }
     if (!this.swinging) return false;
     const p = this.body.position;
-    const chest = this.avatar.handPos(this.webHand) ?? p.add(new Vector3(0, S.eyeHeight - S.height / 2 - 0.4, 0)); // webs leave the hand; the chest only when the avatar is hidden
     if (this.swingShoot > 0) { // web still flying out: normal air physics until it lands
       this.swingShoot = tick(this.swingShoot, dt);
-      const end = Vector3.Lerp(this.swingHit, chest, this.swingShoot / FM.swing.shootSec);
-      MeshBuilder.CreateLines("swingRope", { points: [chest, end], instance: this.rope });
       if (this.swingShoot > 0) return false;
       const a = this.swingPivot;
       this.swingLen = Math.min(Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z), FM.swing.range);
@@ -618,8 +672,20 @@ export class Walker implements System {
       this.stopSwing();
       return true;
     }
-    MeshBuilder.CreateLines("swingRope", { points: [chest.add(p.subtract(before)), this.swingHit], instance: this.rope });
     return true;
+  }
+
+  /** Draw the web from the hand, once a frame after the avatar is placed: a swing rope (still shooting out, or taut), or a zip web flash. */
+  private drawRope(): void {
+    if (!this.rope.isEnabled() || (!this.swinging && this.webFlash === 0)) return;
+    const q = this.avatar.handPos(this.webHand) ?? this.body.position.add(new Vector3(0, S.eyeHeight - S.height / 2 - 0.4, 0)); // webs leave the hand; the chest only when the avatar is hidden
+    let end: Vector3;
+    if (this.swinging) end = this.swingShoot > 0 ? Vector3.Lerp(this.swingHit, q, this.swingShoot / FM.swing.shootSec) : this.swingHit;
+    else {
+      const T = FM.swing.shootSec * 1.5;
+      end = Vector3.Lerp(q, this.swingHit, Math.min(1, (T - this.webFlash) / (T * 0.5)));
+    }
+    MeshBuilder.CreateLines("swingRope", { points: [q, end], instance: this.rope });
   }
 
   /** Swing toy usable right now: Fun Mode on, on foot, outside, in control. */
@@ -786,6 +852,12 @@ export class Walker implements System {
     return true;
   }
 
+  /** Move the body by d with collisions. Babylon starts from the cached world matrix, refreshed once a frame, so refresh it: several steps run per frame. */
+  private collide(d: Vector3): void {
+    this.body.computeWorldMatrix(true);
+    this.body.moveWithCollisions(d);
+  }
+
   /** Gravity, then move by d (default velocity times dt) with collisions and ground detection. */
   private move(dt: number, fall = true, disp?: Vector3): void {
     if (fall) this.vy -= S.gravity * dt;
@@ -793,7 +865,7 @@ export class Walker implements System {
 
     const before = this.body.position.y;
     this.collided = false;
-    this.body.moveWithCollisions(d);
+    this.collide(d);
     const moved = this.body.position.y - before;
     if (this.colliders) { // thin-instanced props and the crowd are not meshes, so push out of their circles by hand
       const r = this.colliders.resolve(this.body.position.x, this.body.position.z, this.squirrel ? Q.radius : this.ride?.radius ?? S.radius, this.feetY());
@@ -956,7 +1028,7 @@ export class Walker implements System {
 
   /** Feet position and heading, for the ride mesh to follow. */
   get pose(): { x: number; y: number; z: number; yaw: number } {
-    return { x: this.body.position.x, y: this.feetY(), z: this.body.position.z, yaw: this.ride ? this.heading : this.yaw };
+    return { x: this.body.position.x, y: this.feetY(), z: this.body.position.z, yaw: this.ride ? this.drawnHeading : this.yaw };
   }
 
   /** Turn into a squirrel of the given build, or back into the student with null. */
