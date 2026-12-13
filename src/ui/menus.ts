@@ -77,6 +77,7 @@ export class Menus implements System {
   private stopCapture: (() => void) | null = null;
   private look: Look;
   private displayedConnection: LobbyState | null = null;
+  private joiningFromTitle = false;
 
   constructor(private readonly events: EventBus, private readonly save: SaveData, private readonly canvas: HTMLCanvasElement, private readonly host: MenuHost) {
     this.found = new Set(save.discovered);
@@ -125,6 +126,10 @@ export class Menus implements System {
   get paused(): boolean { return this.screen !== "none" && this.screen !== "settings" && !this.inTitle; }
 
   private show(next: Screen): void {
+    if (this.joiningFromTitle && next !== "connecting") {
+      this.joiningFromTitle = false;
+      this.host.multiplayer.leave();
+    }
     const was = this.paused;
     this.stopCapture?.();
     const sub = (x: Screen) => x === "map" || x === "character" || x === "log" || x === "credits";
@@ -150,6 +155,10 @@ export class Menus implements System {
       const name = tidyName(this.save.name);
       if (!name) { this.show("name"); return; }
       this.host.multiplayer.join(name);
+      if (this.host.multiplayer.state() === "connecting") {
+        this.joiningFromTitle = true;
+        return;
+      }
     }
     if (!this.canPlay) { this.show("connecting"); return; }
     this.enterWorld();
@@ -157,6 +166,7 @@ export class Menus implements System {
   }
 
   private enterWorld(): void {
+    this.joiningFromTitle = false;
     this.inTitle = false;
     this.host.backdrop(false);
     this.show("none");
@@ -261,6 +271,7 @@ export class Menus implements System {
   }
 
   private returnToTitle(): void {
+    this.joiningFromTitle = false;
     this.host.multiplayer.leave();
     this.inTitle = true;
     this.host.backdrop(true);
@@ -498,10 +509,11 @@ export class Menus implements System {
   }
 
   update(): void {
-    if (this.screen === "connecting") {
+    if (this.joiningFromTitle || this.screen === "connecting") {
       // After an asynchronous connection, the next click on the canvas can capture the mouse.
+      const state = this.host.multiplayer.state();
       if (this.canPlay) this.enterWorld();
-      else if (this.displayedConnection !== this.host.multiplayer.state()) this.show("connecting");
+      else if (state !== "connecting" && (this.screen !== "connecting" || this.displayedConnection !== state)) this.show("connecting");
     } else if (!this.inTitle && !this.canPlay) this.show("connecting");
   }
 }
