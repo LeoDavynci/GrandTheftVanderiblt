@@ -51,7 +51,7 @@ export class Chat {
 
   private say(text: string): void {
     if (this.o.send(text)) this.line(this.o.name(), text, "#fff");
-    else this.line("", "Chat works in multiplayer. Join a room from the title screen.", undefined, true);
+    else this.line("", "Chat is available when connected to the lobby.", undefined, true);
   }
 
   private show(on: boolean): void {

@@ -1,6 +1,6 @@
 # Multiplayer relay
 
-A Cloudflare Durable Object, one room per name. It tells players who is in the room and passes poses between them (10 per second each). Rooms hold up to 16 players. `GET /status?room=lobby` returns `{ online, max }` for the title screen.
+A Cloudflare Durable Object, one room per name. It tells players who is in the room and passes poses between them (5 Hz per player for up to 10 players, 4 Hz for 11–20, and a 3 Hz floor at 21 or more). Rooms hold up to 16 players. `GET /status?room=lobby` returns `{ online, max }` so the client can distinguish a full lobby from other connection failures.
 
 The wire format is in `src/net/protocol.ts`, shared with the game.
 
@@ -11,4 +11,4 @@ node test.mjs        # checks against it (URL=wss://... to test a deployed one)
 npm run deploy       # needs `npx wrangler login` once
 ```
 
-To point the game at a local server: `http://localhost:5173/?mp=ws://localhost:8788/ws`. `?room=name&name=Ann` joins a room without the title screen.
+To point the game at a local server: `http://localhost:5173/?mp=ws://localhost:8788/ws`. `?name=Ann` sets the name used when joining the shared lobby.

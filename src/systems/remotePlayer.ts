@@ -97,8 +97,8 @@ export class RemotePlayer {
   /** Set while this player rides along with a driver: the driver's pose, which this player then sits on. */
   anchor: (() => { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode } | null) | null = null;
 
-  update(dt: number, now: number): void {
-    let s = sample(this.buf, now - N.delayMs, N.teleportM);
+  update(dt: number, now: number, delayMs: number): void {
+    let s = sample(this.buf, now - delayMs, N.teleportM);
     if (!s) return;
     const a = this.anchor?.() ?? null; // riding along: take the driver's pose, sit behind them
     if (a) s = { ...s, ...seatSpot(a.x, a.z, a.yaw, a.ride), y: a.y, yaw: a.yaw, speed: a.speed, ride: a.ride, grounded: true, slide: false, glide: false, squirrel: false };

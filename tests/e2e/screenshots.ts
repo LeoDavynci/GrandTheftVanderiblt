@@ -20,7 +20,12 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript("window.__name = (f) => f;"); // tsx wraps named functions, the page has no such helper
   await page.addInitScript(() => { HTMLCanvasElement.prototype.requestPointerLock = async () => {}; });
-  await page.goto(`http://localhost:${PORT}/`);
+  // Exercise the quota fallback to capture a deterministic local world without contacting the live lobby.
+  await page.routeWebSocket("**/ws?room=lobby", (ws) => ws.close());
+  await page.route("**/status?room=lobby", (route) => route.fulfill({
+    status: 429, json: { error: "quota" }, headers: { "access-control-allow-origin": "*" },
+  }));
+  await page.goto(`http://localhost:${PORT}/?mp=ws://localhost:${PORT}/ws`);
   // The page exposes game and walker in dev builds. Wait until buildings.json has produced the big merged mesh.
   await page.waitForFunction(() => {
     const g = (window as unknown as { game?: { scene: { meshes: { getTotalVertices(): number }[] } } }).game;
@@ -32,7 +37,8 @@ try {
     const g = (window as unknown as { game: { scene: { meshes: { name: string }[] } } }).game;
     return g.scene.meshes.some((m) => m.name.startsWith("treeL0")) && g.scene.meshes.some((m) => m.name.startsWith("paths_"));
   }, undefined, { timeout: 30_000 }).catch(() => console.warn("paths or trees did not load, shooting anyway"));
-  await page.getByRole("button", { name: "SINGLEPLAYER", exact: true }).click({ timeout: 480_000 }); // the title menu renamed PLAY; it shows once the start area has streamed
+  await page.getByRole("button", { name: "PLAY", exact: true }).click({ timeout: 480_000 });
+  await page.getByRole("button", { name: "CONTINUE", exact: true }).click();
 
   const args = process.argv.slice(2);
   const only = args.find((a) => !a.startsWith("--")); // optional name prefix, e.g. fit-kirkland
