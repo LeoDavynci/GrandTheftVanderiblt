@@ -74,6 +74,15 @@ for (const w of [-42.96, -30.8]) {
   lawnTrim.push({ u: [-174.62, -174.57], w: [w - 0.055, w + 0.055],
     y0: 12.23, h: 0.43, tone: "iron" });
 }
+// The green double door sits inside a pale rectangular surround on the lawn facade.
+for (const w of [-37.54, -35.06]) {
+  lawnTrim.push({ u: [-175, -174.78], w: [w - 0.12, w + 0.12], y0: 2.12, h: 2.87, tone: "limestone" });
+}
+lawnTrim.push(
+  { u: [-175, -174.74], w: [-37.7, -34.9], y0: 4.99, h: 0.28, tone: "limestone" },
+  { u: [-175, -174.67], w: [-37.83, -34.77], y0: 5.27, h: 0.11, tone: "stone" },
+);
+
 export const MCGILL: Massing = {
   grid: 58.1, baseH: 0.35, closedEaves: true, volumes, slabs: [...stacks, ...lawnTrim], featureWindows: windows,
   bayWidth: 3.75,

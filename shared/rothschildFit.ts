@@ -51,9 +51,9 @@ const patio = (x: Span, y: Span, top: number): Slab =>
   ({ ...bounds(x, y), y0: top - 0.14, h: 0.14, tone: "patio", facadeGrade: true });
 const paved = (...points: SheetPoint[]): Pavement => ({ points: points.map(point), tone: "patio" });
 const ramp = (x: Span, y: Span, grades: Span, axis: "u" | "w"): Ramp =>
-  ({ ...bounds(x, y), y: grades, axis });
+  ({ ...bounds(x, y), y: grades, axis, foundation: true });
 const coping = (x: Span, y: Span, height: number): Slab =>
-  ({ ...bounds(x, y), h: height, cap: true, capTone: "stone", tone: "brick" });
+  ({ ...bounds(x, y), h: height, onGround: true, cap: true, capTone: "stone", tone: "brick" });
 
 const westWing: Massing = {
   grid, closedEaves: true, baseH: 0.45, baseTone: "stone",
@@ -71,7 +71,7 @@ const westWing: Massing = {
     feature(268, 486, 16.5, 3.06, 2.55, { axis: "w", arch: 0.45, profile: "sash", columns: 3 }),
   ],
   doors: [door(406, 451, 0.6, { axis: "w" })],
-  slabs: [patio([390, 422], [451, 474], 0.6)],
+  slabs: [{ ...patio([390, 422], [451, 472], 0.6), foundation: true }],
   pavements: [paved([388, 471], [424, 471], [424, 538], [443, 552], [430, 571], [389, 549])],
   ramps: [ramp([390, 422], [472, 499], [0.6, 0.56], "w")],
 };
@@ -162,9 +162,9 @@ const mainWing: Massing = {
     ...sash("w", true, 324, [662, 696, 728, 761, 798], [9.62, 13.05, 15.45], [696, 761]),
     ...sash("w", false, 434, [639, 668, 698, 725, 751, 778, 811, 835], [8.63, 12.6, 15.3], [698, 778]),
     ...[652, 717, 781].map((x) => feature(x, 434, 2.85 + (x - 652) * 0.009, 4.1, 5.65,
-      { axis: "w", columns: 3, arch: 1.35, profile: "tracery" })),
+      { axis: "w", columns: 3, arch: 1.35, depth: 0.26, profile: "tracery" })),
     ...[687, 743].map((x) => feature(x, 594, 2.66 + (x - 631) * 0.006, 4.2, 6.25,
-      { axis: "w", flip: true, columns: 3, arch: 1.45, profile: "tracery" })),
+      { axis: "w", flip: true, columns: 3, arch: 1.45, depth: 0.26, profile: "tracery" })),
     feature(631, 594, 5.77, 3.6, 3.14, { axis: "w", flip: true, columns: 3, arch: 1.1, profile: "sash" }),
     feature(800, 594, 6.98, 3.6, 2.94, { axis: "w", flip: true, columns: 3, arch: 1.1, profile: "sash" }),
     ...sash("w", false, 701, [628, 660, 695, 729, 769, 810, 862, 892], [4.12, 8.35, 10.3], [660, 729, 810, 892]),
