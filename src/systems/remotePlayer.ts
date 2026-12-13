@@ -132,7 +132,7 @@ export class RemotePlayer {
     if (wk !== this.webKind) { this.webKind = wk; this.webT = 0; } else this.webT += dt;
     const rm = web && web.mode < 3 ? web.mode : 0;
     if (rm !== this.ropeMode) { this.ropeMode = rm; this.ropeT = 0; } else this.ropeT += dt;
-    if (web) Object.assign(state, { web: wk === 1 ? "swing" : "squirrel", webHand: web.hand, webTilt: web.tilt, webSpeed: Math.min(1, Math.hypot(s.speed, s.vy) / CONFIG.funMode.swing.maxSpeed), zipT: this.webT });
+    if (web) Object.assign(state, { web: wk === 1 ? "swing" : "squirrel", webHand: web.hand, webTilt: web.tilt, webSpeed: Math.min(1, Math.hypot(s.speed, s.vy) / CONFIG.funMode.swing.poseFullSpeed), zipT: this.webT });
     this.koT = s.down ? Math.max(0, this.koT) + dt : -1; // the victim reports being down; we play the fall from when we first see it
     this.punchT = s.punch ? Math.max(0, this.punchT) + dt : -1;
     if (this.punchT >= 0) { state.punchP = Math.min(1, this.punchT / A.punch.sec); state.punchMove = 0; }

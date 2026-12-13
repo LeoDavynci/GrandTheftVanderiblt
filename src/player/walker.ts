@@ -11,7 +11,7 @@ import { Avatar } from "./avatar";
 import type { Look } from "./character";
 import { advancePhase, avatarPose, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
-import { capSpeed, chargeJumpHeight, glideVelocity, swingPivot, swingRelease, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy, webKind, zipVelocity } from "./funMoves";
+import { capSpeed, chargeJumpHeight, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy, webKind, zipVelocity } from "./funMoves";
 import { approach, jumpSpeed, moveDir } from "./math";
 import type { NetWeb } from "../net/protocol";
 import { type RideSpec, rideSpeed, rideTurn, stepSlip, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
@@ -20,6 +20,7 @@ import { climbHeight, leap, scurry } from "./squirrelMoves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 import { dollyScale, SpeedFov, widenedFov } from "./speedFov";
 import { FixedStep, lerpAngle } from "./fixedStep";
+import { type AnchorCand, fanRay, fanSize, pickAnchor, swingHeading } from "./swingAnchor";
 
 const F = CONFIG.flight;
 const Q = CONFIG.squirrel;
@@ -28,6 +29,8 @@ const M = CONFIG.moves;
 const C = CONFIG.camera;
 const A = CONFIG.avatar;
 const FM = CONFIG.funMode;
+const AU = FM.swing.auto;
+const AU_SLOTS = 32; // remembered anchor hits
 const DEG = Math.PI / 180;
 
 // On-foot player: WASD, shift sprint, space jump, mouse look, third-person camera that does not clip walls.
@@ -110,6 +113,19 @@ export class Walker implements System {
   private webFlash = 0; // seconds left drawing a zip web
   private swingFly = false; // keep release momentum: no air drag until we land or start another move
   private rPrev = false;
+  private webAuto = false; // the last fresh web press was the swing key (automatic anchor), not a click
+  private needFresh = false; // jumped off a web with the swing key still held: no new web until it is pressed again
+  private anchors: AnchorCand[] = []; // remembered anchor fan hits
+  private anchorSlot = 0;
+  private fanIdx = 0;
+  private anchorSide = 0; // side of the last swing anchor, +1 right, -1 left, so swings alternate
+  private simT = 0; // seconds of physics run so far
+  private releaseAt = -Infinity; // simT of the last web release
+  private releasePerfect = false;
+  private slamWallT = 0; // after slamming into a wall mid swing, wall run without the key for this long
+  private diveLatch = false; // the dive key was held into a landing: no charge jump until it is let go
+  /** Diving: falling fast on purpose (charge key held in the air). */
+  diving = false;
   mouseSwingBlocked = false; // set by the snowball fight, which owns left click while a round runs
   private rope: LinesMesh;
   sensitivityScale = 1; // from the settings menu
@@ -234,6 +250,11 @@ export class Walker implements System {
     return k !== null && (held ? this.input.held(k) : this.input.pressed(k));
   }
 
+  /** Seconds since the last web release (Infinity if none) and whether it was a perfect one, for the camera and HUD. */
+  get webRelease(): { age: number; perfect: boolean } {
+    return { age: this.simT - this.releaseAt, perfect: this.releasePerfect };
+  }
+
   get funState(): "none" | "swing" | "glide" | "wallRun" | "charge" {
     return this.swinging ? "swing" : this.wallRunning ? "wallRun" : this.gliding ? "glide" : this.chargeT > 0 ? "charge" : "none";
   }
@@ -297,6 +318,7 @@ export class Walker implements System {
     this.speedExtra = this.speedFov.step(p.x, p.y, p.z, dt, gain, this.squirrel ? C.speedFov.squirrelMul : 1);
     this.placeCamera();
     this.updateScan();
+    this.updateAnchorScan();
   }
 
   /** Ride heading to draw: blended between steps, or the new heading at once when it was set from outside since the last frame. */
@@ -304,6 +326,7 @@ export class Walker implements System {
 
   /** One fixed physics step for whatever the player is doing. */
   private step(h: number): void {
+    this.simT += h;
     if (this.ko >= 0) this.updateKnocked(h);
     else if (this.flying) this.updateFlight(h);
     else if (this.mode === "hang") this.updateHang(h);
@@ -475,7 +498,7 @@ export class Walker implements System {
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,
       glide: this.gliding && !this.swinging,
-      web: this.swinging ? "swing" : this.zipPoseT > 0 ? "squirrel" : null, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.maxSpeed), zipT: A.squirrel.maxSec - this.zipPoseT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
+      web: this.swinging ? "swing" : this.zipPoseT > 0 ? "squirrel" : null, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.poseFullSpeed), zipT: A.squirrel.maxSec - this.zipPoseT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
       stride, scale, accel: g.accel, yawRate: g.yawRate, idleT: g.idleT, landT: g.landT, landVy: g.landVy,
       punchP: this.punchT > 0 ? 1 - this.punchT / A.punch.sec : null, punchMove: this.punchMove,
     };
@@ -501,9 +524,14 @@ export class Walker implements System {
     const fun = this.fun.enabled && !this.indoors;
     if (!fun || this.grounded) this.gliding = false;
     if (this.grounded) { this.jumpsLeft = FM.doubleJump.count; this.wallT = 0; this.swingFly = false; }
+    this.diving = false; // set again below unless a swing takes this step
     if (this.updateSwing(dt, fun, dir)) return;
     this.wallCool = tick(this.wallCool, dt);
-    const charging = fun && this.toy("charge") && this.grounded && this.funKey("charge", true);
+    const chargeHeld = this.funKey("charge", true);
+    if (!chargeHeld) this.diveLatch = false;
+    this.diving = fun && !this.grounded && !this.wallRunning && !this.gliding && chargeHeld && this.mode === "walk";
+    if (this.diving) this.diveLatch = true;
+    const charging = fun && this.toy("charge") && this.grounded && chargeHeld && !this.diveLatch;
     const sprint = (i.held("ShiftLeft") || i.held("ShiftRight")) && !charging;
     const speed = sprint ? S.sprint : S.walk;
     const hs = Math.hypot(this.vx, this.vz);
@@ -544,7 +572,9 @@ export class Walker implements System {
       const c = capSpeed(this.vx, this.vz, FM.maxSpeed);
       this.vx = c.vx; this.vz = c.vz;
     }
-    this.move(dt, !this.wallRunning && !this.gliding);
+    if (this.diving) this.vy = diveVy(this.vy, dt);
+    this.move(dt, !this.wallRunning && !this.gliding && !this.diving);
+    if (this.grounded) this.diving = false;
 
     if (!this.grounded && this.regrab === 0 && this.toy("ledgeGrab") && (i.held("Space") || i.held("KeyW"))) this.tryGrab();
   }
@@ -562,9 +592,14 @@ export class Walker implements System {
       }
       this.chargeT = 0;
     }
+    this.slamWallT = this.grounded ? 0 : tick(this.slamWallT, dt);
+    if (this.slamWallT > 0 && dir.x === 0 && dir.z === 0) { // no keys after a slam: run the way we were going
+      const hs = Math.hypot(this.vx, this.vz);
+      if (hs > 1e-3) dir = { x: this.vx / hs, z: this.vz / hs };
+    }
     if (this.grounded || !this.toy("wallRun") || this.wallT >= FM.wallRun.maxSec) this.wallRunning = false;
     else {
-      const wall = this.funKey("wallRun", true) && this.wallCool === 0 && (dir.x !== 0 || dir.z !== 0) ? this.probeWall() : null;
+      const wall = (this.funKey("wallRun", true) || this.slamWallT > 0) && this.wallCool === 0 && (dir.x !== 0 || dir.z !== 0) ? this.probeWall() : null;
       if (!wall) this.wallRunning = false;
       else {
         this.wallRunning = true;
@@ -619,24 +654,35 @@ export class Walker implements System {
     this.rope.setEnabled(false);
   }
 
-  /** Web swing: a click or swing key press fires a web at the crosshair, holding keeps it, letting go releases. True when it moved the player. */
+  /**
+   * Web swing. The swing key picks an anchor by itself (and keeps trying while held in the air); a click fires at the crosshair.
+   * Holding keeps the web, letting go releases, Space releases with a jump. True when it moved the player.
+   */
   private updateSwing(dt: number, fun: boolean, dir: { x: number; z: number }): boolean {
     const r = this.funKey("swing", true), click = this.input.held(FM.keys.swingMouse);
     const m = click && !this.mouseSwingBlocked && !this.near && this.punchT === 0; // next to someone the click punches instead
-    const fire = (r && !this.rPrev) || (m && !this.mousePrev);
+    const freshR = r && !this.rPrev, freshM = m && !this.mousePrev;
     this.rPrev = r; this.mousePrev = click; // the raw button, so a held punch click cannot turn into a web later
+    if (freshR) this.webAuto = true;
+    else if (freshM) this.webAuto = false;
+    if (!r) this.needFresh = false;
     const want = fun && this.toy("swing") && (r || m);
     this.webCool = tick(this.webCool, dt);
-    if (want && fire) this.webBuffer = FM.swing.inputGrace;
+    if (want && (freshR || freshM)) this.webBuffer = FM.swing.inputGrace;
     else this.webBuffer = want ? tick(this.webBuffer, dt) : 0;
-    if (this.webBuffer > 0 && this.webCool === 0 && this.fireWeb()) this.webBuffer = 0;
-    if (this.swinging && !want) { // let go: keep the momentum, boosted, and the air jumps come back
+    const auto = this.webAuto && r, autoHold = want && auto && !this.swinging && !this.grounded && !this.needFresh; // held in the air: catch the next anchor that shows up
+    if ((this.webBuffer > 0 || autoHold) && this.webCool === 0 && this.fireWeb(auto)) this.webBuffer = 0;
+    const jumpOff = this.swinging && this.swingShoot === 0 && this.buffer > 0;
+    if (this.swinging && (!want || jumpOff)) { // let go: keep the momentum, boosted on a good release, and the air jumps come back
       if (this.swingShoot === 0) {
-        const v = swingRelease({ x: this.vx, y: this.vy, z: this.vz });
-        this.vx = v.x; this.vy = v.y; this.vz = v.z;
+        const rel = releaseVelocity({ x: this.vx, y: this.vy, z: this.vz }, jumpOff);
+        this.vx = rel.v.x; this.vy = rel.v.y; this.vz = rel.v.z;
         this.jumpsLeft = FM.doubleJump.count;
         this.swingFly = true;
+        this.releaseAt = this.simT;
+        this.releasePerfect = rel.perfect;
       }
+      if (jumpOff) { this.buffer = 0; this.needFresh = r; } // still holding the swing key: wait for a new press before the next web
       this.stopSwing();
       return false;
     }
@@ -660,6 +706,10 @@ export class Walker implements System {
       const a = this.swingPivot;
       this.swingLen = Math.min(Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z), FM.swing.range);
       this.swingTarget = swingRopeLen(a.y, p.y, this.swingLen);
+      if (Math.hypot(this.vx, this.vy, this.vz) < FM.swing.attachBoostBelow) { // the web catches: a kick along the heading gets a slow swing going
+        const h = swingHeading(dir, { x: this.vx, y: this.vy, z: this.vz }, this.yaw);
+        this.vx += h.x * FM.swing.attachBoost; this.vz += h.z * FM.swing.attachBoost;
+      }
     }
     const pv = this.pivotV; // swing in the anchor's frame, so a moving anchor tows us instead of snapping us
     const st = swingStep({ x: p.x, y: p.y, z: p.z }, { x: this.vx - pv.x, y: this.vy - pv.y, z: this.vz - pv.z }, this.swingPivot, this.swingLen, this.swingTarget, dir, dt);
@@ -670,6 +720,7 @@ export class Walker implements System {
     const moved = p.subtract(before).length();
     if (this.grounded || (this.collided && moved < d.length() * FM.swing.blockFrac)) { // landed or slammed into something
       this.stopSwing();
+      if (!this.grounded && this.toy("wallRun") && this.probeWall()) this.slamWallT = FM.swing.slamWallSec; // into a wall: run along it
       return true;
     }
     return true;
@@ -810,9 +861,39 @@ export class Walker implements System {
     return this.targetMemo;
   }
 
+  /** Heading for the anchor fan and scoring: the keys, else the motion, else the camera. */
+  private anchorHeading(): { x: number; z: number } {
+    const i = this.input, keys = moveDir(this.yaw, +i.held("KeyW") - +i.held("KeyS"), +i.held("KeyD") - +i.held("KeyA"));
+    return swingHeading(keys, { x: this.vx, y: this.vy, z: this.vz }, this.yaw);
+  }
+
+  /** Cast the next n rays of the anchor fan from the chest and remember swingable hits. */
+  private castFan(n: number): void {
+    const p = this.body.position, o = new Vector3(p.x, p.y + S.eyeHeight - S.height / 2 - 0.4, p.z), dir = this.anchorHeading(), size = fanSize();
+    for (let k = 0; k < n; k++) {
+      const r = fanRay(this.fanIdx++ % size, dir), w = this.castWeb(o, new Vector3(r.x, r.y, r.z));
+      if (!w || w.floor || this.kindOf(w) !== "swing") continue;
+      this.anchors[this.anchorSlot++ % AU_SLOTS] = { x: w.pt.x, y: w.pt.y, z: w.pt.z, nx: w.nx, nz: w.nz, at: this.simT, track: w.track };
+    }
+  }
+
+  /** Keep the anchor fan fresh, a ray or so a frame, while a swing could start soon: swing key held, or in the air. */
+  private updateAnchorScan(): void {
+    if (!this.webReady || (this.grounded && !this.funKey("swing", true))) return;
+    this.castFan(AU.raysPerFrame);
+  }
+
+  /** The best remembered anchor for a swing right now, casting a quick burst first if none is fresh. */
+  private autoAnchor(): WebHit | null {
+    const pick = () => pickAnchor(this.anchors, this.simT, this.body.position, this.feetY(), this.anchorHeading(), Math.hypot(this.vx, this.vy, this.vz), this.anchorSide);
+    let c = pick();
+    if (!c) { this.castFan(AU.burst); c = pick(); }
+    return c ? { pt: new Vector3(c.x, c.y, c.z), nx: c.nx, nz: c.nz, floor: false, track: c.track } : null;
+  }
+
   /** Fire a web at the crosshair. Level or low: zip, boosting toward it. Taller than us: swing from a pivot out from the wall, with a hop for clearance. */
-  private fireWeb(): boolean {
-    const w = this.webTarget(true)?.w ?? null;
+  private fireWeb(auto = false): boolean {
+    const w = (auto ? this.autoAnchor() : null) ?? this.webTarget(true)?.w ?? null;
     const kind = w && this.kindOf(w);
     if (!w || !kind) return false;
     const p = this.body.position;
@@ -835,6 +916,7 @@ export class Walker implements System {
       this.rope.setEnabled(true);
       return true;
     }
+    if (Math.abs(side) > AU.sideDeadZone) this.anchorSide = side > 0 ? 1 : -1;
     this.swingPivot = w.track ? { x: w.pt.x, y: w.pt.y, z: w.pt.z } : swingPivot(w.pt, w.nx, w.nz, p); // a helicopter is hooked right at its cabin
     this.swingTrack = w.track ?? null;
     this.pivotV = { x: 0, y: 0, z: 0 };

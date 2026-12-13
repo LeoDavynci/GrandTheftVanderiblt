@@ -894,8 +894,10 @@ export const CONFIG = {
     ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; paved?: true }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
      buildingSkirt: 4 },
   funMode: {
+    // The swing key picks anchors by itself, the mouse swings or zips at the crosshair. dive is the charge key held in the air (charge only
+    // works on the ground). Never Ctrl: Ctrl+W closes the browser tab.
     keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyZ", ledgeGrab: "KeyY", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air
-    maxSpeed: 40, // global speed cap, m/s
+    maxSpeed: 55, // global speed cap, m/s
     swing: {
       // A held press can catch a target or the end of the cooldown for this many seconds.
       inputGrace: 0.25, cooldownSec: 0.28, shootSec: 0.1,
@@ -904,7 +906,27 @@ export const CONFIG = {
       aimAssist: 1.2, minPropHeight: 2.5, floorNy: 0.9, minAnchorHeightAboveFeet: 1.8,
       // Rope lengths and clearances in meters, speeds in m/s and accelerations in m/s².
       minRope: 3, lowClear: 1.3, standoff: 4, reelSpeed: 16, bounce: 0.25,
-      maxSpeed: 40, gravity: 20, steerAccel: 26, flySteer: 10, releaseBoost: 1.1, releaseMaxDescent: 7,
+      maxSpeed: 55, gravity: 20, steerAccel: 26, flySteer: 10, releaseBoost: 1.05, releaseMaxDescent: 7,
+      // Pendulum feel. Gravity is pumpDown times stronger while falling, so each swing gains speed. Above dragStart m/s, a drag of
+      // drag * (speed - dragStart)^2 m/s^2 holds the top speed near 45 instead of a hard wall. attachBoost m/s is added along the
+      // heading when a web catches, below attachBoostBelow m/s, so a swing from a standstill gets going.
+      poseFullSpeed: 40, // m/s at which the swing pose is fully stretched
+      pumpDown: 1.35, dragStart: 30, drag: 0.09, attachBoost: 5, attachBoostBelow: 22,
+      // Letting go while rising between perfectMinDeg and perfectMaxDeg above level, at perfectMinSpeed or more, multiplies the speed
+      // by perfectBoost and adds perfectLift m/s up. Space while swinging lets go with jumpUp m/s up and jumpForward m/s along the travel.
+      perfectMinSpeed: 12, perfectMinDeg: 8, perfectMaxDeg: 50, perfectBoost: 1.2, perfectLift: 3, jumpUp: 7, jumpForward: 3,
+      // Dive: hold the dive key in the air to fall gravityMul times harder, up to maxFall m/s, with the swing's light steering.
+      dive: { gravityMul: 1.9, maxFall: 50 },
+      slamWallSec: 0.6, // after hitting a wall mid swing, wall run along it this long without the wall run key
+      // Automatic anchors for the swing key. Rays fan out at each elevation and azimuth (both sides) around the heading, raysPerFrame
+      // at a time while the swing key is held or the player is in the air, and hits are kept keepSec. Scoring prefers anchors
+      // aheadBase + aheadPerSpeed * speed meters ahead, idealHeight above the feet, within sideMax to the side, and the other side
+      // from the last one. velocityHeadingMin m/s: below this the camera, not the motion, sets the heading.
+      auto: {
+        elevationDeg: [42, 58, 74], azimuthDeg: [18, 42], raysPerFrame: 1, burst: 4, keepSec: 0.6, // burst: rays cast at once on a press with nothing fresh
+        minHeight: 5, maxBehind: 2, aheadBase: 7, aheadPerSpeed: 0.35, idealHeight: 15, sideMax: 12, sideDeadZone: 1.5,
+        wAhead: 0.6, wHeight: 0.5, wSide: 0.4, alternateBonus: 0.25, velocityHeadingMin: 4,
+      },
       blockFrac: 0.3, groundPop: 6, hopSpeed: 7.5, hopBelow: 12,
       zipMaxClimb: 1.2, zipMaxDive: 0.3, zipMaxAboveFeet: 1.5, zipSpeed: 32, zipLift: 7,
     },

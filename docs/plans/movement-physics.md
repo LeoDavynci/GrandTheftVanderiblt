@@ -72,7 +72,7 @@ with a variable `dt` straight from the frame.
 - **Hold to swing** (R or right mouse): the game picks the anchor. Release lets go. Mouse look steers the arc.
 - **Aimed web** (left click with the crosshair on a target) stays as the zip and point launch, as today.
 - **Space while swinging**: let go with a jump boost (up and along the swing).
-- **Dive** (C in the air): tuck and fall faster, building speed to convert into the next swing.
+- **Dive** (Q, the charge key, held in the air): tuck and fall faster, building speed to convert into the next swing.
 - **Web zip** (E or middle mouse, optional): pull to the closest perch ahead.
 
 ### 4.2 Automatic anchor choice
@@ -202,7 +202,7 @@ on on foot or swinging, so it can be swapped earlier if you want it first.
 1. **Default pace**: run by default with a walk toggle (recommended), or keep walk by default?
 2. **Swing controls**: hold for automatic anchors with aimed webs kept for zips (recommended), or keep aiming every web?
 3. **Car realism**: light sim as described (recommended), or stay arcade and only add the drift feel and skid marks?
-4. **Key changes**: crouch on C conflicts with hold C binocular zoom and fly down. Proposal: crouch and dive on Left Ctrl, keep C
-   for zoom.
+4. **Key changes**: crouch on C conflicts with hold C binocular zoom and fly down. Ctrl is out: Ctrl+W closes the browser tab. Built
+   so far: dive is the charge key (Q) held in the air, since charge only works on the ground. Crouch for M5 is still open (X today).
 5. **Order**: start with M1 to M2 then on foot, or jump to the car first?
 6. **PRD**: these change on foot speeds and controls in the PRD. Update `docs/PRD.md` and `docs/decisions.md` as each task lands?
