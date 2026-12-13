@@ -14,11 +14,11 @@ import { TIERS, type Tier } from "../systems/qualityMath";
 import { el, uiRoot } from "./dom";
 import { allLandmarks } from "./landmarks";
 import type { LobbyState } from "../systems/net";
-import { tidyName } from "../net/protocol";
+import { NAME_MAX, tidyName } from "../net/protocol";
 import type { OtherPlayer } from "./mapMath";
 import { buildWorldMap, type MapData, type MapPick, type MapPose } from "./mapView";
 
-type Screen = "none" | "title" | "connecting" | "settings" | "map" | "character" | "log" | "credits";
+type Screen = "none" | "title" | "name" | "connecting" | "settings" | "map" | "character" | "log" | "credits";
 type Tab = "controls" | "fun" | "graphics" | "sound" | "world";
 const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["fun", "FUN MODE"], ["graphics", "GRAPHICS"], ["sound", "SOUND"], ["world", "WORLD"]];
 
@@ -29,7 +29,7 @@ export interface MenuHost {
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
   look(l: Look): void;
-  multiplayer: { state(): LobbyState; join(name: string): void; leave(): void };
+  multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(name: string): void; leave(): void };
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
   pose(): MapPose;
@@ -112,7 +112,7 @@ export class Menus implements System {
     window.addEventListener("keydown", (e) => {
       if (e.repeat || this.screen === "title" || this.screen === "connecting" || (this.inTitle && this.screen === "none")) return;
       if (e.code === "Escape" && performance.now() - this.lockOpenedAt < 100) return; // same Esc press already handled
-      if (e.code === "Escape") this.show(this.screen === "none" ? "settings" : this.screen === "settings" ? "none" : this.back);
+      if (e.code === "Escape") this.show(this.screen === "name" ? "title" : this.screen === "none" ? "settings" : this.screen === "settings" ? "none" : this.back);
       else if (this.inTitle) return; // L and M only work in the world
       else if (e.code === "KeyL") this.show(this.screen === "log" ? "none" : "log");
       else if (e.code === "KeyM") this.show(this.screen === "map" ? "none" : "map");
@@ -143,14 +143,21 @@ export class Menus implements System {
     void this.canvas.requestPointerLock();
   }
 
-  // Leaves the title for the world. Called from a click, which is the gesture pointer lock needs.
   private play(): void {
-    if (this.inTitle) this.host.multiplayer.join(tidyName(this.save.name));
+    if (this.inTitle) {
+      const name = tidyName(this.save.name);
+      if (!name) { this.show("name"); return; }
+      this.host.multiplayer.join(name);
+    }
     if (!this.canPlay) { this.show("connecting"); return; }
+    this.enterWorld();
+    void this.canvas.requestPointerLock();
+  }
+
+  private enterWorld(): void {
     this.inTitle = false;
     this.host.backdrop(false);
     this.show("none");
-    void this.canvas.requestPointerLock();
   }
 
   private get canPlay(): boolean {
@@ -167,6 +174,7 @@ export class Menus implements System {
   private build(s: Exclude<Screen, "none">): HTMLElement {
     if (s === "title") return this.titleScreen();
     if (s === "connecting") return this.connectionScreen();
+    if (s === "name") return this.nameScreen();
     if (s === "settings") return this.settingsPanel();
     if (s === "map") return this.mapScreen();
     if (s === "character") return this.characterScreen();
@@ -197,11 +205,42 @@ export class Menus implements System {
     const mid = el("div", "u-title-mid", "", box);
     el("h1", "u-title", "Vanderbilt Simulator", mid);
     const menu = el("div", "u-menu", "", mid);
-    this.btn(menu, "PLAY", () => { this.host.squirrel(null); this.play(); }, "primary");
+    const play = this.btn(menu, "PLAY", () => { this.host.squirrel(null); this.play(); }, "primary");
+    const refreshCount = async (): Promise<void> => {
+      const count = await this.host.multiplayer.count();
+      if (!play.isConnected) return;
+      play.textContent = count === null ? "PLAY" : `PLAY · ${count} ONLINE`;
+      setTimeout(() => { if (play.isConnected) void refreshCount(); }, CONFIG.net.statusPollSec * 1000);
+    };
+    void refreshCount();
     this.btn(menu, "PLAY AS SQUIRREL", () => { this.host.squirrel(Math.floor(Math.random() * SQUIRREL_BUILDS.length)); this.play(); });
     this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
+  }
+
+  private nameScreen(): HTMLElement {
+    const card = el("div", "u-panel u-card");
+    const form = el("form", "", "", card);
+    el("label", "u-lbl", "CHOOSE A NAME", form).htmlFor = "player-name";
+    const name = el("input", "u-name", "", form);
+    name.id = "player-name";
+    name.maxLength = NAME_MAX;
+    name.setAttribute("autocomplete", "nickname");
+    const play = el("button", "u-btn primary", "PLAY", form);
+    play.disabled = true;
+    name.oninput = () => { play.disabled = !tidyName(name.value); };
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      const value = tidyName(name.value);
+      if (!value) return;
+      this.save.name = value;
+      writeSave(this.save);
+      this.play();
+    };
+    this.btn(card, "BACK", () => this.show("title"));
+    queueMicrotask(() => { if (name.isConnected) name.focus(); });
+    return card;
   }
 
   private connectionScreen(): HTMLElement {
@@ -215,7 +254,6 @@ export class Menus implements System {
       quota: "The multiplayer quota has been reached. You can play solo until it resets.",
     };
     el("div", "u-lbl", labels[state], card);
-    if (this.canPlay) this.btn(card, "CONTINUE", () => this.play(), "primary");
     this.btn(card, "MAIN MENU", () => this.returnToTitle());
     return card;
   }
@@ -459,7 +497,9 @@ export class Menus implements System {
 
   update(): void {
     if (this.screen === "connecting") {
-      if (this.displayedConnection !== this.host.multiplayer.state()) this.show("connecting");
+      // After an asynchronous connection, the next click on the canvas can capture the mouse.
+      if (this.canPlay) this.enterWorld();
+      else if (this.displayedConnection !== this.host.multiplayer.state()) this.show("connecting");
     } else if (!this.inTitle && !this.canPlay) this.show("connecting");
   }
 }
