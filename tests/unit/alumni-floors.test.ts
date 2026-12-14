@@ -62,7 +62,7 @@ describe("Alumni Hall floors, stairs and elevators", () => {
       }
     }
     expect(bad).toEqual([]);
-  });
+  }, 20_000); // under 2 s alone, but over the 5 s default when the whole suite runs in parallel
 
   it("keeps every flight shallow enough to walk", () => {
     for (const s of A.stairs) {

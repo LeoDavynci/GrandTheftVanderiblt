@@ -1,9 +1,11 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
 export const CONFIG = {
   flight: { doubleTapMs: 275, speed: 65, verticalSpeed: 20 }, // double tap Space to toggle, m/s
-  // Player and ride physics run in fixed steps of 1 / hz s whatever the frame rate. maxSteps per frame caps catch up after a stall.
+  // Player and ride physics run in fixed steps of 1 / hz s whatever the frame rate. maxSteps per frame caps catch up after a stall
+  // (below hz / maxSteps fps the game runs slower rather than spending more frames on physics). Each step is a collision move against
+  // the campus, so 60 keeps the cost of the old one move a frame; the car does its tire math in 4 substeps of its own.
   // A body moved from outside by more than snapDist meters (doors, rescue) is placed there at once instead of blended.
-  physics: { hz: 120, maxSteps: 6, snapDist: 0.5 },
+  physics: { hz: 60, maxSteps: 4, snapDist: 0.5 },
   student: { walk: 2.0, sprint: 8.25, jumpHeight: 0.9, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20, accel: 40 },
   // Parkour and air feel, values borrowed from the reference game's tuning (meters, seconds).
   moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4 },
