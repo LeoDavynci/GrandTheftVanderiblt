@@ -67,4 +67,13 @@ describe("TrafficSim", () => {
     sim.take(sim.cars.find((c) => c.active && c.spot)!);
     expect(ejected).toBe(1);
   });
+
+  it("ignores cars that are far above or below the player when y is checked", () => {
+    const sim = make(3), p = { x: 0, z: 1000 };
+    run(sim, [p], 20);
+    const car = sim.cars.find((c) => c.active)!;
+    expect(sim.nearest(car.x, car.z, 3, car.y)).toBe(car);
+    expect(sim.nearest(car.x, car.z, 3, car.y + 15)).toBeNull();
+    expect(sim.nearest(car.x, car.z, 3, car.y - 10)).toBeNull();
+  });
 });

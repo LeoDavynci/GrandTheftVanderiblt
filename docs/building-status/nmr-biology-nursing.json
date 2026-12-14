@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-14",
+  "places": [
+    {
+      "name": "Nuclear Magnetic Resonance Facility",
+      "buildings": [
+        "way/180245281"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 14: feat/movement-physics"
+      ]
+    },
+    {
+      "name": "Molecular Biology",
+      "buildings": [
+        "way/544597263"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 14: feat/movement-physics"
+      ]
+    },
+    {
+      "name": "Frist Hall",
+      "buildings": [
+        "way/544413712"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 14: feat/movement-physics"
+      ]
+    },
+    {
+      "name": "Godchaux Nursing Annex",
+      "buildings": [
+        "way/544413711"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 14: feat/movement-physics"
+      ]
+    }
+  ]
+}

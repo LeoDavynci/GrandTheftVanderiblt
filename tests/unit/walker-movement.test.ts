@@ -1,0 +1,90 @@
+// The real Walker on a flat NullEngine floor, driven by key events.
+import { MeshBuilder, NullEngine, Scene, StandardMaterial } from "@babylonjs/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CONFIG } from "../../src/core/config";
+import { Input } from "../../src/core/input";
+import { Colliders } from "../../src/props/colliders";
+import { Walker } from "../../src/player/walker";
+
+const S = CONFIG.student, DT = 1 / CONFIG.physics.hz;
+
+function world() {
+  const keyboard = new EventTarget();
+  vi.stubGlobal("window", keyboard);
+  const engine = new NullEngine(), scene = new Scene(engine);
+  const ground = MeshBuilder.CreateGround("ground", { width: 400, height: 400 }, scene);
+  ground.material = new StandardMaterial("surface", scene);
+  ground.checkCollisions = true;
+  ground.computeWorldMatrix(true);
+  const input = new Input(new EventTarget() as HTMLCanvasElement);
+  const walker = new Walker(scene, input, { x: 0, y: 0.1, z: 0 });
+  const key = (type: "keydown" | "keyup", code: string): void => { keyboard.dispatchEvent(Object.assign(new Event(type), { code, preventDefault: () => {} })); };
+  const run = (sec: number, each?: () => void): void => { for (let i = 0; i < Math.round(sec / DT); i++) { scene.incrementRenderId(); walker.update(DT); each?.(); } };
+  run(0.5);
+  return { walker, key, run, end: () => { scene.dispose(); engine.dispose(); } };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+/** Peak height of the feet over a second after pressing Space for holdSec. */
+function jump(holdSec: number): number {
+  const w = world();
+  try {
+    const floor = w.walker.pose.y;
+    let top = 0, t = 0;
+    w.key("keydown", "Space");
+    w.run(1, () => { t += DT; if (t >= holdSec) w.key("keyup", "Space"); top = Math.max(top, w.walker.pose.y - floor); });
+    return top;
+  } finally { w.end(); }
+}
+
+describe("walker on foot", () => {
+  it("runs by default, strolls after the walk key, and sprints on Shift", () => {
+    const w = world();
+    try {
+      w.key("keydown", "KeyW"); w.run(1);
+      expect(w.walker.motion.hs).toBeCloseTo(S.run, 1);
+      w.key("keydown", CONFIG.locomotion.walkKey); w.run(1);
+      expect(w.walker.motion.hs).toBeCloseTo(S.walk, 1);
+      w.key("keydown", "ShiftLeft"); w.run(1);
+      expect(w.walker.motion.hs).toBeCloseTo(S.sprint, 1);
+    } finally { w.end(); }
+  });
+  it("jumps low on a tap and high on a held press", () => {
+    const tap = jump(0.02), hold = jump(1);
+    expect(tap).toBeLessThan(0.8);
+    expect(hold).toBeGreaterThan(1.1);
+    expect(hold - tap).toBeGreaterThan(0.4);
+  });
+  it("counts a landing for the dust and dip", () => {
+    const w = world();
+    try {
+      const n = w.walker.landing.n;
+      w.key("keydown", "Space"); w.run(1.2);
+      expect(w.walker.landing.n).toBe(n + 1);
+      expect(w.walker.landing.speed).toBeGreaterThan(4);
+    } finally { w.end(); }
+  });
+  it("slide-hops keeping speed above run pace", () => {
+    const w = world();
+    try {
+      w.key("keydown", "KeyW"); w.run(0.5);
+      w.key("keydown", "KeyX"); w.run(0.05);
+      expect(w.walker.motion.hs).toBeGreaterThan(S.run + 2);
+      w.key("keyup", "KeyX"); w.key("keydown", "Space"); w.run(0.15);
+      expect(w.walker.motion.grounded).toBe(false);
+      expect(w.walker.motion.hs).toBeGreaterThan(S.run + 1);
+    } finally { w.end(); }
+  });
+  it("vaults a bench in stride without stopping", () => {
+    const w = world();
+    try {
+      const col = new Colliders();
+      col.add({ x: 0, z: 4, r: 0.55, y0: 0, h: 0.5 });
+      w.walker.colliders = col;
+      w.key("keydown", "KeyW"); w.run(1.4);
+      expect(w.walker.pose.z).toBeGreaterThan(4.5);
+      expect(w.walker.motion.hs).toBeGreaterThan(S.run * 0.8);
+    } finally { w.end(); }
+  });
+});

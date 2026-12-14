@@ -1,9 +1,27 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
 export const CONFIG = {
   flight: { doubleTapMs: 275, speed: 65, verticalSpeed: 20 }, // double tap Space to toggle, m/s
-  student: { walk: 2.0, sprint: 8.25, jumpHeight: 0.9, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20, accel: 40 },
+  // Player and ride physics run in fixed steps of 1 / hz s whatever the frame rate. maxSteps per frame caps catch up after a stall
+  // (below hz / maxSteps fps the game runs slower rather than spending more frames on physics). Each step is a collision move against
+  // the campus, so 60 keeps the cost of the old one move a frame; the car does its tire math in 4 substeps of its own.
+  // A body moved from outside by more than snapDist meters (doors, rescue) is placed there at once instead of blended.
+  physics: { hz: 60, maxSteps: 4, snapDist: 0.5 },
+  student: { walk: 2.0, run: 5.5, sprint: 8.25, jumpHeight: 1.25, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20 },
+  // On the ground (src/player/locomotion.ts), m/s^2: speeding up, stopping (or easing off a sprint) and turning around.
+  // walkKey flips between a run and a walk; Shift always sprints. It is a menu key in some browsers, so its default is blocked.
+  locomotion: { groundAccel: 55, groundDecel: 70, turnAccel: 110, walkKey: "AltLeft" },
+  // Jump shape (src/player/jumpPhysics.ts). student.jumpHeight is a held jump before the apex float adds a little (about 1.3 m in
+  // all). Releasing Space while rising (after cutMinSec) multiplies the climb by cutMul, for a tap of about 0.6 m. Gravity is
+  // apexMul times student.gravity within apexSpeed m/s of the top of a jump and fallMul times it on the way down, never past
+  // terminal m/s. Speed above a run bleeds off at airBleed m/s^2. Landing faster than hardLandSpeed rolls. The camera dips
+  // perSpeed m for each m/s over minSpeed (at most max), peaking at sec. Dust: puffs at fullSpeed, none under minSpeed.
+  jump: { cutMul: 0.5, cutMinSec: 0.06, apexSpeed: 1.5, apexMul: 0.55, fallMul: 1.6, terminal: 30, airBleed: 2, hardLandSpeed: 14,
+    dip: { minSpeed: 5, perSpeed: 0.02, max: 0.3, sec: 0.1 },
+    dust: { minSpeed: 7, fullSpeed: 20, puffs: 26, lifeSec: 0.7, size: [0.25, 1.1] as const, spread: 2.2, alpha: 0.35, color: [0.78, 0.72, 0.62] as const } },
   // Parkour and air feel, values borrowed from the reference game's tuning (meters, seconds).
-  moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4 },
+  moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.5, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7,
+    mantleMin: 0.45, mantleMax: 2.1, mantleSec: 0.35, vaultMax: 1.25, vaultMaxThickness: 1.5, vaultMinSpeed: 4.0, vaultSec: 0.28, vaultClear: 0.25,
+    slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4, slideFlatDecel: 7.5, slideSlopeAccel: 28, slideMaxSpeed: 18, slideStopSpeed: 2.2, slideSteerRate: 2.0, slideCooldownSec: 0.9, slideDownhillMinSin: 0.06 },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius
   peabodyBridge: {
     sign: { widthFraction: 0.62, bandHeight: 0.56, radius: 0.73 },
@@ -611,6 +629,19 @@ export const CONFIG = {
     web: { swing: { reach: 2.7, other: -0.6, lean: 0.3, leg: -0.12, knee: 0.05, out: 0.25, tiltBase: 0.12, tiltSpeed: 0.5 } },
     squirrel: { lean: 1.35, reach: 3.0, trail: -0.2, trailOut: 0.35, armOut: 0.1, leg: -1.2, knee: 0.25, elbow: 0.05, shootSec: 0.25, maxSec: 3 },
     tumble: { sec: 0.55, drop: -0.4, arm: 1.3, elbow: 1.5, leg: 1.4, knee: 1.8, lean: 0.8 },
+    // Zip poses. catch: hanging on the web before the fling, body pitched toward the hit, both hands up the rope, knees tucked.
+    // fling: crouched until crouchTo of the flight, then superman (the web arm ahead, the other spread wide, the web-hand leg tucked,
+    // body flat along the flight), held until we touch down. pitch tips the whole body forward about the hips (radians).
+    // A flip is a forward somersault, knees tucked, between crouchTo and flipTo of the flight.
+    zip: {
+      catch: { pitch: 0.75, elbow: 0.45, out: 0.1, lean: 0.1, leg: 0.55, knee: 0.9, nod: -0.3 }, // the arms point along the web at the hit
+      crouchTo: 0.22, flipTo: 0.78,
+      crouch: { pitch: 0.9, arm: 0.5, elbow: 1.7, out: 0.3, lean: 0.35, leg: 1.2, knee: 1.8 },
+      fly: { pitch: 1.3, lead: 2.9, leadOut: 0.15, leadElbow: 0.1, free: 0.5, freeOut: 1.3, freeElbow: 0.3, lean: 0.1, tuck: 1.35, tuckKnee: 1.8, trail: -0.15, trailKnee: 0.15, nod: -0.6 }, // lead: the web-hand arm stretched ahead, free: the other spread wide
+      flipTuck: { arm: 1.3, elbow: 1.5, leg: 1.4, knee: 1.9 },
+    },
+    // Flips when letting go of a swing: kinds are front, back, side left, side right. A side flip rolls the whole body sideways.
+    releaseFlip: { sec: 0.65, drop: -0.25 },
     slideDrop: 0.7, slideLean: -0.7, // slideDrop 0.7 puts the hips 0.15 m above the ground (hip height 0.85): sitting, legs out front, hands braced behind
     slideLeg: 1.5, slideArm: -0.9, slideIn: 0.15, slideOut: 0.75, slideTilt: 0.2, // slide: fraction of the slide spent dropping in, fraction where the rise starts, sideways bank (rad)
     slideTuck: 0.55, slideTuckKnee: 1.3, slideNod: -0.2, // the second leg folds under (share of slideLeg, knee rad), chin up
@@ -724,8 +755,7 @@ export const CONFIG = {
   // Shadows: cascades false falls back to the single follow-player map.
   shadowFx: {
     cascades: true, cascadeCount: 2, cascadeMapSize: 1024, cascadeDistance: 200, cascadeLambda: 0.6,
-    cascadeBias: 0.0045, cascadeNormalBias: 0.03, cacheSec: 5, cacheMotionEpsilon: 0.001, cacheLightAngleDeg: 3,
-   
+    cascadeBias: 0.0045, cascadeNormalBias: 0.03, cacheSec: 5, minRefreshSec: 1 / 30, cacheMotionEpsilon: 0.001, cacheLightAngleDeg: 3,
   },
   crowd: {
     count: 80, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // meters from the player
@@ -779,6 +809,10 @@ export const CONFIG = {
     snow: { flakes: 3600, boxXZ: 24, boxY: 14, fall: 2.2, drift: 0.8, size: 0.07, alpha: 0.9, wander: 0.5, carSlow: 0.35, nearFade: [0.8, 3] as const },
     rain: { streaks: 1500, boxXZ: 24, boxY: 18, fall: 22, slant: 4, length: 0.9, width: 0.012, alpha: 0.35 },
   },
+  // Frame loop (core/frameTime.ts). capFps: default frame cap, 0 uncapped (players pick 30, 60 or uncapped in settings). maxDt: longest
+  // step in seconds. smoothRate: share of the way the step moves toward each frame's measured time. jumpFrac: a change bigger than
+  // this share of the step is taken at once. paceSlackMs: a frame this early still counts as on time.
+  frame: { capFps: 0, capChoices: [30, 60, 0] as const, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
   quality: {
     tiers: {
       mobile: { shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, crowdMul: 0.4, scaling: 1.5 }, // phones: no shadow pass, no post-process
@@ -786,7 +820,11 @@ export const CONFIG = {
       medium: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 0.85, post: true, crowdMul: 0.8, scaling: 1.15 },
       high: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 1, post: true, crowdMul: 1, scaling: 1 },
     },
-    adapt: { slowFps: 40, fastFps: 56, slowSec: 2, fastSec: 6, step: 0.25, maxLevel: 3 }, // adaptive resolution (mobile tier): below slowFps for slowSec coarsens a step, above fastFps for fastSec refines one
+    // Auto resolution. The target is the frame cap (60 when uncapped). Below slowFrac of it for slowSec coarsens a step, above fastFrac
+    // for fastSec refines one, never finer than the chosen resolution or coarser than maxLevel. Coarsening again within holdSec of
+    // a refine means the machine cannot hold the finer level: stop refining until the settings change. If a coarser step did not
+    // raise the frame rate by minGain (the machine is slow on the CPU, not on pixels), it is undone and no more are tried.
+    adapt: { slowFrac: 0.85, fastFrac: 0.95, slowSec: 1, fastSec: 4, holdSec: 6, step: 0.25, maxLevel: 3, uncappedFps: 60, minGain: 0.05 },
     lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
   },
   night: {
@@ -829,14 +867,70 @@ export const CONFIG = {
   scooter: { maxSpeed: 8, accel: 3.5, stallMin: 1.5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
   bike: { maxSpeed: 10, accel: 3.5, stallMin: 1.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
   // Parked rides, meters east and north of the spawn point. Press E nearby to mount, E again to hop off.
-  rides: { mountRange: 2, callDistance: 1.6, dismountSide: 1.2, rackOffset: 0.8, steerAngle: 0.45, leanAngle: 0.2, steerRate: 8, clearR: 0.3, kissamEvery: 3, racks: [
+  rides: { mountRange: 2, verticalReach: 2.2, callDistance: 1.6, dismountSide: 1.2, rackOffset: 0.8, steerAngle: 0.45, leanAngle: 0.2, steerRate: 8, clearR: 0.3, kissamEvery: 3, cullDist: 80, cullEverySec: 0.25, racks: [
     { kind: "scooter", dx: 6, dz: 0 }, { kind: "scooter", dx: 7.2, dz: 0 }, { kind: "scooter", dx: 8.4, dz: 0 },
     { kind: "bike", dx: -6, dz: 0 }, { kind: "bike", dx: -7.2, dz: 0 }, { kind: "bike", dx: -8.4, dz: 0 },
   ] as ReadonlyArray<{ kind: "scooter" | "bike"; dx: number; dz: number }> },
-  // Holding Space in the car above minSpeed: it turns turnBoost times harder and slides. grip and recover are how fast (1/s) the travel
-  // direction catches up with the nose while drifting and after letting go; maxSlip is the widest slide angle, radians.
-  drift: { minSpeed: 5, turnBoost: 1.7, grip: 1.6, recover: 5, maxSlip: 1.1 },
+  // The player's car physics (src/vehicles/carPhysics.ts). Mass kg, inertia kg m^2, lengths m, forces N, rpm, angles rad.
+  carPhysics: {
+    mass: 1300, inertia: 2000, cgToFront: 1.2, cgToRear: 1.5, cgHeight: 0.55, substeps: 4,
+    // Tires: grip mu (times the surface), force peaks at peakSlip and falls toward slide times peak as the tire slides.
+    mu: 1.7, peakSlip: 0.14, slide: 0.85, slideDecay: 1.5,
+    surface: { road: 1, grass: 0.75, snow: 0.5 }, // grip multipliers; snow blends in with the weather's snow amount
+    // Engine and gearbox. torqueCurve is [rpm, N m] points. Shift up above shiftUpRpm, down below shiftDownRpm (Loaded: on throttle).
+    torqueCurve: [[1000, 240], [2500, 310], [4000, 350], [5500, 330], [6500, 290]] as ReadonlyArray<readonly [number, number]>,
+    idleRpm: 900, shiftUpRpm: 6000, shiftDownRpm: 2000, shiftDownRpmLoaded: 3000,
+    ratios: [3.3, 2.1, 1.5, 1.15, 0.92] as readonly number[], reverseRatio: 3.2, finalDrive: 3.7, wheelRadius: 0.33, efficiency: 0.85,
+    maxSpeed: 40.23, reverseSpeed: 5, limiterBand: 2, reverseBelow: 0.5, // top speed 90 mph, eased off over limiterBand m/s
+    tractionControl: 0.95, // drive force never over this share of the rear grip, so a launch does not just spin the wheels
+    // Brakes split brakeFront to the front. The handbrake drags the rear and cuts its sideways grip to handbrakeGrip.
+    brakeForce: 16000, brakeFront: 0.65, handbrakeForce: 3500, handbrakeGrip: 0.28, engineBrake: 1200,
+    // Loose rear (only while the handbrake is held): traction control is off and the car slides down to looseCrawl m/s before it
+    // rolls like a toy. Rear sideways grip: handbrakeGrip coasting on the handbrake, and with throttle donutGrip at a standstill
+    // rising to powerSlideGrip by powerSlideSpeed m/s; spinning tires keep at least spinLateral of it. The handbrake only drags
+    // the rear when off the throttle.
+    // Held donut and drift (Space, W and a steer key; see carStep): speed is kept, building to donutSpeed m/s at donutAccel m/s2
+    // from slower; the path turns at donutYaw rad/s or as fast as a slide of driftLatG g allows at that speed, whichever is less;
+    // the body swings out to donutSlip rad sideways at donutSettle 1/s. stability 1/s eases a car more than stabilityFrom rad
+    // sideways back into line when the handbrake is let go.
+    donutYaw: 3.2, donutSpeed: 8, donutAccel: 6, donutSlip: 0.8, donutSettle: 4,
+    donutRevs: 2.2, donutRevsBelow: 300, // in a held slide the revs read as if the wheels turned donutRevs times faster, short of the shift
+    driftLatG: 2.5, stability: 4, stabilityFrom: 0.1,
+    donutGrip: 0.12, powerSlideGrip: 0.68, powerSlideSpeed: 15, spinLateral: 0.35, looseCrawl: 0.6,
+    rolling: 0.015, aero: 0.42, // rolling resistance share of weight, air drag N per (m/s)^2
+    // Steering: maxSteer at a standstill, divided by 1 + speed / steerFalloff; turns at steerRate rad/s; countersteer leans the wheels
+    // into a slide by this share of the slide angle, so drifts can be caught on a keyboard.
+    maxSteer: 0.7, steerFalloff: 16, steerRate: 5, countersteer: 0.35,
+    // At speed full lock is also held to limitSteer times the angle the grip can just hold (so a held key turns as tight as the
+    // road allows, washing a little wide rather than spinning). frontGrip and rearGrip scale each axle's grip.
+    limitSteer: 1.7, rearGrip: 1.4, frontGrip: 1.15,
+    lowSpeed: 1.5, accelFilter: 8, // below lowSpeed m/s the car rolls without slip; accelFilter 1/s smooths the load shift
+    scrapeLoss: 0.15, hitYawKeep: 0.3, // a wall hit keeps the motion along the wall less this share, and this share of the spin
+    skidFrom: 0.8, skidMinSpeed: 3, // marks start at skidFrom times peakSlip, full strength by skidMinSpeed m/s
+    bodyRollPerAcc: 0.0045, maxBodyRoll: 0.07, bodyPitchPerAcc: 0.003, maxBodyPitch: 0.05, // rad per m/s^2 of smoothed acceleration, capped
+    chaseDriftShare: 0.55, chaseTurnAhead: 0.14, chaseShakeFrom: 30, chaseShakeAmp: 0.035, chaseShakePerSpeed: 0.003, // car chase camera v2
+    driftScore: { minSpeed: 5, minAngleRad: 0.22, minSkid: 0.3, pointsPerSec: 45, graceSec: 0.6, minShowScore: 50, fadeSec: 1.6 },
+  },
   // The player's car (top speed 90 mph). radius is the collision radius, reverse the top backing speed, seated hides the rider.
+  // Tire marks behind the player's car (src/vehicles/skidMarks.ts). A wheel marks while its skid amount is at least from;
+  // strips are width m wide, a quad every minStep m, lift m above the ground. Up to maxQuads in a ring (one draw call), each dark
+  // for lifeSec less fadeSec, then fading out. track is the wheel's distance from the middle. A jump over maxGap starts a new
+  // strip; a wheel more than maxStep off the terrain marks at the car's own height. fadeHz: how often the fade is redrawn.
+  skid: {
+    from: 0.3, width: 0.24, minStep: 0.3, maxGap: 3, lift: 0.06, maxStep: 0.5, maxQuads: 2000, lifeSec: 4, fadeSec: 3,
+    track: 0.79, alpha: 0.8, color: [0.03, 0.03, 0.035] as const, fadeHz: 15,
+  },
+  // Tire smoke off the rear wheels while they slide (src/vehicles/tireSmoke.ts). Starts at a rear skid of from and minSpeed m/s,
+  // rate puffs a second per wheel by fullSpeed m/s. Each puff lives lifeSec (min, max) seconds, grows from size[0] to size[1] m,
+  // drifts out at spread m/s and up at rise m/s2, height m above the ground. At most maxPuffs at once, in one draw call.
+  tireSmoke: {
+    from: 0.5, minSpeed: 2, fullSpeed: 10, rate: 18, maxPuffs: 300, lifeSec: [1, 1.8] as const, size: [0.5, 2.6] as const,
+    spread: 0.8, rise: 0.6, height: 0.3, alpha: 0.45, color: [0.88, 0.88, 0.88] as const,
+  },
+  // Round speedometer while driving a car (src/ui/speedometer.ts). mph per m/s. The needle reads 0 to maxMph, ticks every minorMph
+  // and numbers every labelMph; the outer rpm ring runs to maxRpm, red past carPhysics.shiftUpRpm. The scale starts at startDeg
+  // (SVG degrees, clockwise from +x) and sweeps sweepDeg; ringR and tickR are radii in a 200 unit dial.
+  speedo: { mph: 2.23694, maxMph: 100, minorMph: 5, labelMph: 20, maxRpm: 7000, startDeg: 150, sweepDeg: 240, ringR: 88, tickR: 78 },
   car: { maxSpeed: 40.23, accel: 3.5, brake: 14, turnRate: 1.3, hopHeight: 0, stallMin: 2, drag: 2, reverse: 5, radius: 1.1, camDistance: 7.5, seated: true },
   // Cars cruising roads at least minRoadWidth wide. Distances are meters from the player unless noted.
   traffic: {
@@ -864,10 +958,26 @@ export const CONFIG = {
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4,
     missile: { speed: 50, lifeSec: 3, reloadSec: 1.2, blastR: 6, puffSec: 0.5, power: 1, length: 2.4, radius: 0.18, launchSpeed: 0.3, speedUp: 0.7, windAmp: 1.6, windFreq: 9, windRamp: 0.35, trailEvery: 0.03, trailSize: 0.35, trailSec: 1.2, smokePuffs: 9, smokeSec: 2.2 } }, // left click fires along the view; it explodes on the ground and bowls over everyone within blastR // range: max meters from the player, inside the streamed radius
   helicopter: { maxSpeed: 40, boost: 1.8, verticalSpeed: 9, accel: 10, range: 1e9, minAltitude: 0.05, maxAltitude: 350, scale: 8, boardRange: 8, exitSide: 3, chaseDistance: 36, padR: 6, skidLift: 0.22, jumpOut: 2.5, lean: 0.25, rotorSpin: 40, soundGain: 0.5, padDu: -0.85, padDw: 0.83 }, // shaped like the sky helicopter, scaled up; padDu/padDw: where it parks on the Zeppos tower roof, meters from the tower center in the building grid
-  camera: { spy: { mag: 4, min: 2, max: 12, sec: 0.18, wheel: 0.0015 }, zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 3.0, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 70, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 ,
+  camera: {
+    // Third person feel (src/player/cameraRig.ts). The point the camera orbits trails the head: a steady mover is speed / rate m
+    // behind, rateAcross 1/s sideways and rateUp 1/s up and down (lower, so a swing visibly drops and rises on screen), never more
+    // than maxLag m. A jump over cutMin + cutSpeed * dt m is a cut and snaps. shoulder m to the right (shoulderAim while zoomed in),
+    // full from shoulderFullDist m of camera distance, eased at shoulderRate 1/s. Walls pull the camera straight in and it eases back
+    // out at wallOutRate 1/s.
+    rig: { rateAcross: 14, rateUp: 8, maxLag: 2.5, cutMin: 4, cutSpeed: 150, shoulder: 0.55, shoulderAim: 0.75, shoulderFullDist: 4, shoulderRate: 8, wallOutRate: 4,
+      shoulderKey: "KeyU", recenterDelay: 0.65, recenterMinSpeed: 1.5, recenterRate: 2.8 },
+    spy: { mag: 4, min: 2, max: 12, sec: 0.18, wheel: 0.0015 }, zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 3.8, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 62, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 ,
     // Speed field of view: wider with speed, the camera easing in a little as it widens (a gentle dolly zoom). See src/player/speedFov.ts.
     // Sprint (8.25 m/s) adds about 7 degrees, a bike about 10, a car at full speed about 22. squirrelMul: a squirrel's run counts this many times over.
-    speedFov: { startSpeed: 3, scale: 14, maxDeg: 24, maxTotalDeg: 100, dolly: 0.4, sampleTau: 0.12, riseSec: 0.45, fallSec: 0.8, teleportSpeed: 150, verticalShare: 0.5, squirrelMul: 1.5, firstPersonGain: 0.6 } },
+    speedFov: { startSpeed: 3, scale: 14, maxDeg: 24, maxTotalDeg: 100, dolly: 0.4, sampleTau: 0.12, riseSec: 0.45, fallSec: 0.8, teleportSpeed: 150, verticalShare: 0.5, squirrelMul: 1.5, firstPersonGain: 0.6 },
+    // Swing and dive camera (src/player/speedFov.ts): extra FOV by state, release kick, subtle roll toward the anchor, pull back, look-ahead and speed lines.
+    swingCam: {
+      swingMaxDeg: 18, swingStartSpeed: 10, swingFullSpeed: 40,
+      diveMaxDeg: 22, diveStartSpeed: 12, diveFullSpeed: 45,
+      releaseKickDeg: 6, perfectKickDeg: 10, releaseSec: 0.4,
+      rollMaxDeg: 4, rollRate: 8, pullBackM: 1.4, lookAheadM: 0.7, lookAheadRate: 6, diveLiftM: 0.45,
+      speedLinesStart: 28, speedLinesFull: 45, speedLinesAlpha: 0.35,
+    } },
   time: { dayLengthMinutes: 24, startHour: 10.5 },
   // Budgets from CLAUDE.md, drawn as bars on the F3 overlay.
   budgets: { drawCalls: 500, triangles: 2_000_000, textureMB: 512, fps: 60, floorFps: 30 },
@@ -890,8 +1000,11 @@ export const CONFIG = {
     thwip: { gain: 0.7 },
     honk: { sec: 0.4, hz: [392, 494] as const, gain: 0.35, range: 70 }, // two horn notes; heard up to range meters away
     crash: { sec: 0.55, cutoff: 1400, gain: 1.6, thumpFrom: 140, thumpTo: 35, clangHz: 850, clangGain: 0.9, minDrop: 6, fullDrop: 18 }, // minDrop: m/s lost in one frame that counts as a crash; fullDrop is the loudest
+    tire: { minSkid: 0.25, fullSkid: 0.9, minSpeed: 2, fullSpeed: 12, gain: 0.22, baseHz: 680, spanHz: 380, q: 3.5 },
+    engine: { gain: 0.09, baseHz: 28, spanHz: 75, cutoff: 320 },
+    scrape: { sec: 0.16, gain: 0.55, hz: 1900, q: 2.5, cooldownSec: 0.14 },
   }, // per-layer gain, multiplied by the Volume setting
-  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.5,
+  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, mapZoomMax: 12, mapLabelZoom: 1.4, mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
     menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view
     settingsPanelPx: 520,
@@ -905,6 +1018,7 @@ export const CONFIG = {
     // Heights above the base ground, meters. Ordered so layers never z-fight.
     heights: { lawn: 0.01, plaza: 0.014, road: 0.02, sidewalk: 0.03, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
     zOffsetUnits: 12, // polygon offset that keeps the thin pavement layers over the terrain
+    tierLift: 0.008, // vertical lift (m) per path tier so merged layers stack without z-fighting
     maxSegment: 2, // path segments are split to this length (m) so the ribbon follows the terrain grid
     curbWidth: 0.25,
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled
@@ -922,19 +1036,47 @@ export const CONFIG = {
     ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; paved?: true }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
      buildingSkirt: 4 },
   funMode: {
+    // The swing key picks anchors by itself, the mouse swings or zips at the crosshair. dive is the charge key held in the air (charge only
+    // works on the ground). Never Ctrl: Ctrl+W closes the browser tab.
     keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyZ", ledgeGrab: "KeyY", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air
-    maxSpeed: 40, // global speed cap, m/s
+    maxSpeed: 55, // global speed cap, m/s
     swing: {
       // A held press can catch a target or the end of the cooldown for this many seconds.
       inputGrace: 0.25, cooldownSec: 0.28, shootSec: 0.1,
       range: 48, webRange: 100,
-      scan: { winW: 0.38, winH: 0.36, cols: 7, rows: 4, raysPerFrame: 1, everyFrames: 3, minSep: 0.045 },
+      scan: { winW: 0.38, winH: 0.36, cols: 7, rows: 4, raysPerFrame: 1, everyFrames: 5, minSep: 0.045 },
       aimAssist: 1.2, minPropHeight: 2.5, floorNy: 0.9, minAnchorHeightAboveFeet: 1.8,
       // Rope lengths and clearances in meters, speeds in m/s and accelerations in m/s².
       minRope: 3, lowClear: 1.3, standoff: 4, reelSpeed: 16, bounce: 0.25,
-      maxSpeed: 40, gravity: 20, steerAccel: 26, flySteer: 10, releaseBoost: 1.1, releaseMaxDescent: 7,
+      maxSpeed: 55, gravity: 20, steerAccel: 26, flySteer: 10, releaseBoost: 1.05, releaseMaxDescent: 7,
+      // Pendulum feel. Gravity is pumpDown times stronger while falling, so each swing gains speed. Above dragStart m/s, a drag of
+      // drag * (speed - dragStart)^2 m/s^2 holds the top speed near 45 instead of a hard wall. attachBoost m/s is added along the
+      // heading when a web catches, below attachBoostBelow m/s, so a swing from a standstill gets going.
+      poseFullSpeed: 40, // m/s at which the swing pose is fully stretched
+      pumpDown: 1.35, dragStart: 30, drag: 0.09, attachBoost: 5, attachBoostBelow: 22,
+      // Letting go while rising between perfectMinDeg and perfectMaxDeg above level, at perfectMinSpeed or more, multiplies the speed
+      // by perfectBoost and adds perfectLift m/s up. Space while swinging lets go with jumpUp m/s up and jumpForward m/s along the travel.
+      perfectMinSpeed: 12, perfectMinDeg: 8, perfectMaxDeg: 50, perfectBoost: 1.2, perfectLift: 3, jumpUp: 7, jumpForward: 3,
+      // Dive: hold the dive key in the air to fall gravityMul times harder, up to maxFall m/s, with the swing's light steering.
+      dive: { gravityMul: 1.9, maxFall: 50 },
+      slamWallSec: 0.6, // after hitting a wall mid swing, wall run along it this long without the wall run key
+      // Automatic anchors for the swing key. Rays fan out at each elevation and azimuth (both sides) around the heading, raysPerFrame
+      // at a time while the swing key is held or the player is in the air, and hits are kept keepSec. Scoring prefers anchors
+      // aheadBase + aheadPerSpeed * speed meters ahead, idealHeight above the feet, within sideMax to the side, and the other side
+      // from the last one. velocityHeadingMin m/s: below this the camera, not the motion, sets the heading.
+      auto: {
+        elevationDeg: [42, 58, 74], azimuthDeg: [18, 42], raysPerFrame: 1, burst: 4, keepSec: 0.6, // burst: rays cast at once on a press with nothing fresh
+        minHeight: 5, maxBehind: 2, aheadBase: 7, aheadPerSpeed: 0.35, idealHeight: 15, sideMax: 12, sideDeadZone: 1.5,
+        wAhead: 0.6, wHeight: 0.5, wSide: 0.4, alternateBonus: 0.25, velocityHeadingMin: 4,
+      },
       blockFrac: 0.3, groundPop: 6, hopSpeed: 7.5, hopBelow: 12,
-      zipMaxClimb: 1.2, zipMaxDive: 0.3, zipMaxAboveFeet: 1.5, zipSpeed: 32, zipLift: 7,
+      // Aiming up above the character's horizontal plane swings; aiming level or below zips (dashes).
+      // Zip: the web catches and we hang there catchSec with gravity off while our speed bleeds away (catchDecel 1/s), turning to
+      // the hit. Then a throw lands us aimUp m above the hit: flight time is the distance at speed m/s, between minSec and maxSec.
+      // cooldownSec: no new zip for this long after one fires (swings are not held back). flipChance: odds the fling does a somersault.
+      // releaseFlipChance: odds of a random flip (avatar.releaseFlip) when letting go of a swing.
+      zip: { catchSec: 0.16, catchDecel: 8, speed: 40, minSec: 0.22, maxSec: 1.6, aimUp: 0.3, cooldownSec: 1, flipChance: 0.15 },
+      releaseFlipChance: 0.2,
     },
     wallRun: { maxSec: 2, gravityScale: 0.15, speed: 7, kickSpeed: 8, kickUp: 9, probeDist: 0.8 }, // max run time s, gravity multiplier, run speed m/s, wall kick out m/s, kick up m/s, wall probe m
     doubleJump: { height: 1.5, count: 1, rollSec: 0.6 }, // second jump height m, extra jumps allowed
@@ -1375,5 +1517,5 @@ export const CONFIG = {
   },
   // The /buildings status page (src/ui/buildingsPage.ts). Meters unless the name says pixels.
   buildingsPage: { fitPadM: 40, focusPadM: 70, zoomStep: 1.4, wheelStep: 1.2, tagRadiusPx: 9, tagFontPx: 10, tagMaxMPerPx: 1, tipOffsetPx: 12 },
-  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [100, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
+  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [45, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
 } as const;

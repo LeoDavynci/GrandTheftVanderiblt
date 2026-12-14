@@ -25,9 +25,10 @@ export interface GameEvents {
   bop: { slap: boolean }; // a punch or slap connected
   honk: { x: number; z: number }; // a car horn at a place; the player's own, or a traffic car
   crash: { x: number; z: number; force: number }; // the player's car hit something hard; force is 0..1
+  scrape: { x: number; z: number; force: number }; // the player's car scraped a wall; force is 0..1
   toast: { title: string; body: string };
   pauseChanged: { paused: boolean };
-  settingsChanged: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; firstPerson: boolean; renderDistance?: number; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings };
+  settingsChanged: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; renderDistance?: number; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings };
   openScreen: { screen: "settings" | "map" }; // HUD buttons ask the menus to open
 }
 

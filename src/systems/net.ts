@@ -45,6 +45,7 @@ export class Net implements System {
   private seats = new Map<number, number>(); // passenger id to driver id, for everyone in the room
   private boardWait = 0; // seconds until another board request may go out
   private retry: ReturnType<typeof setTimeout> | null = null;
+  heightAt: (x: number, z: number) => number = () => 0;
 
   constructor(private scene: Scene, private walker: Walker, private opts: NetOptions) {}
 
@@ -73,6 +74,14 @@ export class Net implements System {
       if (p?.seatHeight && sameSeat(p, { x, y, z })) return true;
     }
     return false;
+  }
+
+  /** Other players driving cars, as drawn now, with which axles slide: for their skid marks and tire smoke on our screen. */
+  get cars(): { id: number; x: number; y: number; z: number; yaw: number; speed: number; front: number; rear: number }[] {
+    return [...this.remotes].flatMap(([id, r]) => {
+      const p = r.shown;
+      return p && p.ride === 3 && !r.hidden ? [{ id, x: p.x, y: p.y, z: p.z, yaw: p.yaw, speed: p.speed, front: +!!p.skid?.front, rear: +!!p.skid?.rear }] : [];
+    });
   }
 
   get others(): string[] { return [...this.remotes.values()].map((r) => r.name); }
@@ -310,7 +319,7 @@ export class Net implements System {
     if (m.id === this.selfId) return;
     this.remove(m.id); // a join for someone we know is a new look
     this.kit ??= new RemoteKit(this.scene);
-    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look);
+    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z) => this.heightAt(x, z));
     rp.hidden = aboard(this.heli, m.id);
     const d = this.seats.get(m.id);
     if (d) rp.anchor = () => this.rideOf(d); // they were already riding along when we arrived
@@ -353,7 +362,7 @@ export class Net implements System {
       pose.emote = undefined;
       pose.mountedStrike = undefined;
     }
-    const flags = `${+s.down}${+s.punch}${s.ride}:${pose.seatHeight ?? 0}:${pose.emote ?? ""}:${pose.mountedStrike ?? ""}:${s.web?.mode ?? 0}${s.web?.hand ?? 0}`; // a swing or a fall is shorter than a send interval, so a change goes out at once
+    const flags = `${+s.down}${+s.punch}${s.ride}:${pose.seatHeight ?? 0}:${pose.emote ?? ""}:${pose.mountedStrike ?? ""}:${s.web?.mode ?? 0}${s.web?.hand ?? 0}${s.web?.zip ?? ""}:${s.roll ?? ""}`; // a swing or a fall is shorter than a send interval, so a change goes out at once
     if (this.sendT < sendInterval && flags === this.lastFlags) return;
     this.lastFlags = flags;
     this.sendT = this.sendT >= sendInterval ? this.sendT - sendInterval : 0;

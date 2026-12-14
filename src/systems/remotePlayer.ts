@@ -2,12 +2,15 @@ import type { MountedAction } from "../player/mountedStrike";
 import type { PlayingEmote } from "../player/emotes";
 import { Color3, DynamicTexture, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { BODY_BACK } from "../vehicles/carPhysics";
 import { Avatar, vertexColorMaterial } from "../player/avatar";
 import { ragdollPose, restFor } from "../player/knock";
 import { advancePhase, avatarPose, poseKind, strideLen, wheelSpin, type AvatarState } from "../player/avatarAnim";
 import type { Look } from "../player/character";
 import { push, sample, type Snap } from "../net/interp";
-import type { NetPose, RideCode } from "../net/protocol";
+import { newWebTrack, remoteWebState } from "../player/remoteWebPose";
+import { hillPitch } from "../player/rideFit";
+import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
 import { buildCarMesh, buildRideMeshes } from "../world/vehicleMeshes";
 
@@ -41,9 +44,9 @@ export class RemotePlayer {
   private ride: { code: RideCode; root: TransformNode; wheels: TransformNode[] } | null = null;
   private readonly tag: Mesh;
   private rope: LinesMesh | null = null; // the web line, made the first time they web
-  private webKind = 0; private webT = 0; private ropeMode = 0; private ropeT = 0; // pose kind (0 none, 1 swing, 2 squirrel) and seconds in it; rope mode and seconds in it
+  private webTrack = newWebTrack(); private ropeMode = 0; private ropeT = 0; // web poses and flips; rope mode and seconds in it
 
-  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null) {
+  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0) {
     this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined);
     this.avatar.setVisible(false); // until the first snapshot says where
     this.tag = this.makeTag();
@@ -78,7 +81,9 @@ export class RemotePlayer {
     if (code === 0) return;
     const root = new TransformNode("remoteRide", this.scene), wheels: TransformNode[] = [];
     if (code === 3) {
-      (this.kit.car.createInstance("remoteCar") as InstancedMesh).parent = root;
+      const car = this.kit.car.createInstance("remoteCar") as InstancedMesh;
+      car.parent = root;
+      car.position.z = -BODY_BACK; // the pose is the center of mass; the model's middle sits behind it
     } else {
       const kind = RIDES[code], src = this.kit.rides[kind], M = CONFIG.rideModel[kind];
       src.frame.createInstance(kind).parent = root;
@@ -97,7 +102,7 @@ export class RemotePlayer {
   hidden = false;
 
   /** Where this player is drawn right now, and whether they are down (nothing to hit then). Null before their first update. */
-  shown: { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode; down: boolean; squirrel: boolean; seatHeight?: number } | null = null;
+  shown: { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode; down: boolean; squirrel: boolean; seatHeight?: number; skid?: NetSkid } | null = null;
   /** Set while this player rides along with a driver: the driver's pose, which this player then sits on. */
   anchor: (() => { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode } | null) | null = null;
 
@@ -107,7 +112,7 @@ export class RemotePlayer {
     const a = this.anchor?.() ?? null; // riding along: take the driver's pose, sit behind them
     if (a) s = { ...s, ...seatSpot(a.x, a.z, a.yaw, a.ride), y: a.y, yaw: a.yaw, speed: a.speed, ride: a.ride, grounded: true, slide: false, glide: false, squirrel: false };
     this.time += dt;
-    this.shown = { x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, ride: s.ride, down: s.down, squirrel: s.squirrel, seatHeight: s.seatHeight };
+    this.shown = { x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, ride: s.ride, down: s.down, squirrel: s.squirrel, seatHeight: s.seatHeight, ...(s.skid && !a ? { skid: s.skid } : {}) };
     const onRide = s.ride !== 0, kind = s.ride === 0 || s.ride === 3 ? null : RIDES[s.ride];
     this.setRide(s.squirrel || a || this.hidden ? 0 : s.ride); // the driver's screen-mate draws the ride; a passenger only sits on it
     if (onRide) this.crank = (this.crank + (s.speed * dt) / CONFIG.rideModel.bike.metersPerCrank * TAU) % TAU;
@@ -128,11 +133,10 @@ export class RemotePlayer {
       phase: onRide ? this.crank : this.phase, time: this.time, climbT: 0, glide: s.glide,
       stride: strideLen(s.speed), scale: this.avatar.root.scaling.y,
     };
-    const web = s.web ?? null, wk = web ? (web.mode === 1 ? 1 : 2) : 0;
-    if (wk !== this.webKind) { this.webKind = wk; this.webT = 0; } else this.webT += dt;
+    const web = s.web ?? null;
     const rm = web && web.mode < 3 ? web.mode : 0;
     if (rm !== this.ropeMode) { this.ropeMode = rm; this.ropeT = 0; } else this.ropeT += dt;
-    if (web) Object.assign(state, { web: wk === 1 ? "swing" : "squirrel", webHand: web.hand, webTilt: web.tilt, webSpeed: Math.min(1, Math.hypot(s.speed, s.vy) / CONFIG.funMode.swing.maxSpeed), zipT: this.webT });
+    Object.assign(state, remoteWebState(this.webTrack, web, s.roll, s.x, s.y, s.z, s.speed, s.vy, dt));
     this.koT = s.down ? Math.max(0, this.koT) + dt : -1; // the victim reports being down; we play the fall from when we first see it
     this.punchT = s.punch ? Math.max(0, this.punchT) + dt : -1;
     if (this.punchT >= 0) { state.punchP = Math.min(1, this.punchT / A.punch.sec); state.punchMove = 0; }
@@ -147,9 +151,16 @@ export class RemotePlayer {
     this.avatar.setVisible(!s.squirrel && s.ride !== 3 && !this.hidden); // a driver is hidden inside the car
     this.drawRope(web, rm);
     if (this.ride) {
+      const pitch = kind
+        ? hillPitch(s.x, s.z, s.yaw, CONFIG.rideModel[kind].frontZ, CONFIG.rideModel[kind].rearZ, this.heightAt)
+        : hillPitch(s.x, s.z, s.yaw, CONFIG.traffic.axle, -CONFIG.traffic.axle, this.heightAt);
       this.ride.root.position.set(s.x, s.y, s.z);
+      this.ride.root.rotation.x = pitch;
       this.ride.root.rotation.y = s.yaw;
+      this.avatar.root.rotation.x = kind ? pitch : 0;
       if (kind) { this.spin = wheelSpin(this.spin, s.speed * dt, CONFIG.rideModel[kind].wheelR); for (const w of this.ride.wheels) w.rotation.x = this.spin; }
+    } else {
+      this.avatar.root.rotation.x = 0;
     }
     this.tag.position.set(s.x, s.y + (s.seatHeight ?? CONFIG.student.height) * this.avatar.root.scaling.y + (s.seatHeight ? CONFIG.furniture.seatedTagLift : 0) + N.tagHeight, s.z);
     const cam = this.scene.activeCamera, d = cam ? Vector3.Distance(cam.globalPosition, this.tag.position) : 0;
@@ -161,7 +172,7 @@ export class RemotePlayer {
   /** The web line from their hand to the anchor, shooting out the way it does for the player. */
   private drawRope(web: NetPose["web"], mode: number): void {
     const S = CONFIG.funMode.swing;
-    if (!web || !mode || (mode === 2 && this.ropeT >= S.shootSec * 1.5)) { this.rope?.setEnabled(false); return; }
+    if (!web || !mode) { this.rope?.setEnabled(false); return; } // mode 2 is the zip catch: the web stays up through it
     const hand = this.avatar.handPos(web.hand);
     if (!hand) { this.rope?.setEnabled(false); return; }
     const anchor = new Vector3(web.ax, web.ay, web.az);

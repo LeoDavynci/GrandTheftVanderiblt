@@ -16,6 +16,15 @@ export function pedalAt(crank: number, side: 1 | -1): { x: number; y: number; z:
   return { x: side * BIKE.pedalX, y: BIKE.bbY + side * BIKE.crankR * Math.cos(crank), z: BIKE.bbZ + side * BIKE.crankR * Math.sin(crank) };
 }
 
+/** Pitch angle (radians, negative nose up) so a vehicle's axles follow the ground slope under (x, z) along yaw. */
+export function hillPitch(x: number, z: number, yaw: number, frontZ: number, rearZ: number, heightAt: (x: number, z: number) => number): number {
+  const span = frontZ - rearZ;
+  if (span <= 0) return 0;
+  const sx = Math.sin(yaw), cz = Math.cos(yaw);
+  const rise = heightAt(x + sx * frontZ, z + cz * frontZ) - heightAt(x + sx * rearZ, z + cz * rearZ);
+  return -Math.atan2(rise, span);
+}
+
 export function ridePose(kind: "bike" | "scooter", crank: number) {
   const M = kind === "bike" ? BIKE : SCOOTER, hipY = M.hipY, hipZ = M.hipZ, lean = M.lean;
   const sole = (z: number, y: number) => reach(z - B.footAhead - hipZ, hipY - (y + B.ankle), B.thigh, B.shin, false);

@@ -9,6 +9,7 @@ export interface DebugSources {
   position: () => { x: number; y: number; z: number };
   npcs?: () => number; // supplied by the crowd system later
   chunks?: () => number; // supplied by chunk streaming later
+  physics?: () => { ms: number; steps: number }; // the player's fixed physics steps last frame
 }
 
 const REFRESH_SEC = 0.25; // redraw a few times a second so the overlay itself stays cheap
@@ -25,6 +26,7 @@ export class DebugOverlay implements System {
   private frames = 0;
   private history: number[] = [];
   private scene = { find: 0, shadows: 0, draw: 0 };
+  private phys = { ms: 0, steps: 0 };
   private detail: DebugDetail;
 
   constructor(private game: Game, private input: Input, private src: DebugSources) {
@@ -47,13 +49,15 @@ export class DebugOverlay implements System {
     if (this.input.pressed("F3")) this.toggle();
     if (!this.visible) return;
     // Real time between frames, not the clamped game dt, so long hitches show at full size.
-    const ms = this.game.engine.getDeltaTime();
+    const ms = this.game.frameMs;
     this.history.push(ms);
     if (this.history.length > SAMPLES) this.history.shift();
     // Counters hold the previous frame's scene.render().
     this.scene.find += this.inst.activeMeshesEvaluationTimeCounter.current;
     this.scene.shadows += this.inst.renderTargetsRenderTimeCounter.current;
     this.scene.draw += this.inst.renderTimeCounter.current;
+    const ph = this.src.physics?.();
+    if (ph) { this.phys.ms += ph.ms; this.phys.steps += ph.steps; }
     this.frames++;
     this.since += ms / 1000;
     if (this.since < REFRESH_SEC) return;
@@ -79,6 +83,7 @@ export class DebugOverlay implements System {
   private reset(): void {
     this.since = this.frames = 0;
     this.scene = { find: 0, shadows: 0, draw: 0 };
+    this.phys = { ms: 0, steps: 0 };
     if (this.visible) this.game.profile = {};
   }
 
@@ -127,6 +132,7 @@ export class DebugOverlay implements System {
       ["draw meshes", this.scene.draw / frames],
       ["shadows/targets", this.scene.shadows / frames],
       ["find visible", this.scene.find / frames],
+      ...(this.src.physics ? [[`player physics x${(this.phys.steps / frames).toFixed(1)}`, this.phys.ms / frames] as [string, number]] : []),
       ...topCosts(this.game.profile ?? {}, frames, 6),
     ];
     for (const [name, ms] of rows) this.bar(name, `${ms.toFixed(2)}`, ms / target, ms > target / 2 ? BAD : ms > target / 5 ? WARN : GOOD, (y += 15));
@@ -134,7 +140,7 @@ export class DebugOverlay implements System {
     this.text("Budgets", 8, (y += 24), DIM);
     const textureBytes = estimateTextureBytes(this.game.scene.textures.map((t) => t.getSize()));
     const stats = {
-      fps: this.game.engine.getFps(),
+      fps: avg > 0 ? 1000 / avg : 0,
       frameMs: avg,
       drawCalls: this.inst.drawCallsCounter.current,
       triangles: this.game.scene.getActiveIndices() / 3,

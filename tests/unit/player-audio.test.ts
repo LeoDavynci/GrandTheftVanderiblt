@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Colliders } from "../../src/props/colliders";
-import { airGain, rustleGain, stepInterval, SurfaceMap } from "../../src/systems/playerAudioMath";
+import { airGain, engineTone, rustleGain, stepInterval, SurfaceMap, tireSqueal } from "../../src/systems/playerAudioMath";
 
 describe("player audio math", () => {
   it("steps faster when running and not at all when standing", () => {
@@ -38,5 +38,16 @@ describe("SurfaceMap", () => {
     expect(map.at(25, 25)).toBe("hard");
     expect(map.at(5, 5)).toBe("grass");
     expect(map.at(40, 40)).toBe("grass");
+  });
+
+  it("computes tire squeal and engine tone from skid, speed and rpm", () => {
+    expect(tireSqueal(0, 20, 0.25, 0.9, 2, 12, 680, 380).gain).toBe(0);
+    const sq = tireSqueal(0.85, 14, 0.25, 0.9, 2, 12, 680, 380);
+    expect(sq.gain).toBeGreaterThan(0.9);
+    expect(sq.hz).toBeGreaterThan(950);
+    const idle = engineTone(900, 900, 7000, 28, 75, 0);
+    const high = engineTone(6000, 900, 7000, 28, 75, 25);
+    expect(high.hz).toBeGreaterThan(idle.hz + 50);
+    expect(high.gain).toBeGreaterThan(idle.gain);
   });
 });

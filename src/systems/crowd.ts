@@ -141,6 +141,8 @@ export class Crowd implements System {
   private seatOwner: number[];
   private lawns: LawnRT[];
   private propTimer = 0;
+  private writeTick = 0;
+  private cleared = new Uint8Array(K.count);
   /** How hard it rains, 0..1: the crowd thins, walkers hurry and many cover their heads. */
   rain: () => number = () => 0;
   /** How hard it snows, 0..1: lawn groups pelt each other with snowballs and build snowmen instead of playing volleyball or picnicking. */
@@ -316,11 +318,13 @@ export class Crowd implements System {
   }
 
   /** The nearest NPC on a bike or scooter within range of (x, z), for hijacking. */
-  riderNear(x: number, z: number, range: number): { i: number; kind: RideKind; x: number; z: number; yaw: number } | null {
+  riderNear(x: number, z: number, range: number, y?: number): { i: number; kind: RideKind; x: number; z: number; yaw: number } | null {
     let best: { i: number; kind: RideKind; x: number; z: number; yaw: number } | null = null, near = range;
     this.st.forEach((s, i) => {
       const sx = s.x + s.offX, sz = s.z + s.offZ, d = Math.hypot(sx - x, sz - z);
-      if (s.live && s.ride && s.ko < 0 && d < near) { near = d; best = { i, kind: s.ride, x: sx, z: sz, yaw: s.yaw }; }
+      if (!s.live || !s.ride || s.ko >= 0 || d >= near) return;
+      if (y !== undefined && Math.abs(this.floorAt(sx, sz) - y) > CONFIG.rides.verticalReach) return;
+      near = d; best = { i, kind: s.ride, x: sx, z: sz, yaw: s.yaw };
     });
     return best;
   }
@@ -614,8 +618,21 @@ export class Crowd implements System {
     });
 
     this.time += dt;
+    this.writeTick++;
     for (const [i, end] of this.startledUntil) if (end <= this.time) this.startledUntil.delete(i);
-    this.st.forEach((s, i) => { if (s.live) this.step(s, i, dt, p); this.write(s, i); });
+    this.st.forEach((s, i) => {
+      if (!s.live) {
+        if (!this.cleared[i]) { this.write(s, i); this.cleared[i] = 1; }
+        return;
+      }
+      this.step(s, i, dt, p);
+      // Full-rate poses near the player; beyond 40 m refresh matrices every third frame.
+      const d2 = (s.x + s.offX - p.x) ** 2 + (s.z + s.offZ - p.z) ** 2;
+      if (d2 <= 1600 || this.cleared[i] || (i + this.writeTick) % 3 === 0) {
+        this.write(s, i);
+        this.cleared[i] = 0;
+      }
+    });
     this.tickGames(dt);
     this.rides.owner.forEach((o, k) => { const q = this.st[o]; if (o >= 0 && !(q?.live && q.ride && q.rideIdx === k)) this.rides.hide(k); });
     for (const part of this.parts) part.mesh.thinInstanceBufferUpdated("matrix");

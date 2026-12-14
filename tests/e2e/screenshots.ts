@@ -1,9 +1,9 @@
 // Starts Vite, opens the game in headless Chrome, and saves a PNG per preset view into tests/e2e/out.
-// Headless Chrome uses software rendering, so these check layout and appearance, never speed.
+// Runs on the GPU (see browser.ts), but headless frame rates still say nothing about the laptop: these check layout and appearance.
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { chromium } from "playwright-core";
 import { createServer } from "vite";
+import { checkRenderer, launchBrowser } from "./browser";
 import { VIEWS } from "./views";
 
 const OUT = resolve("tests/e2e/out");
@@ -12,10 +12,11 @@ mkdirSync(OUT, { recursive: true });
 
 const server = await createServer({ server: { port: PORT, strictPort: true, hmr: false }, logLevel: "warn" });
 await server.listen();
-const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await launchBrowser();
 let failed = false;
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  await checkRenderer(page);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript("window.__name = (f) => f;"); // tsx wraps named functions, the page has no such helper

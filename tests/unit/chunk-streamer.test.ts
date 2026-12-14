@@ -1,5 +1,7 @@
+import { Mesh, NullEngine, Scene } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { chunkKey, planStreaming } from "../../src/world/chunkStreamer";
+import { updateChunkCollisions, updateChunkDetails } from "../../src/world/chunkManager";
 
 const opts = { loadRadius: 3, unloadRadius: 4, maxLoads: 2 };
 const set = (...ids: [number, number][]) => new Set(ids.map(([x, z]) => chunkKey(x, z)));
@@ -45,5 +47,27 @@ describe("planStreaming", () => {
     run(0); run(1);
     const back = run(0), fwd = run(1);
     expect(back.load.length + back.unload.length + fwd.load.length + fwd.unload.length).toBe(0);
+  });
+  it("enables collisions only on chunks within radius of the player", () => {
+    const engine = new NullEngine(), scene = new Scene(engine);
+    try {
+      const near = new Mesh("near", scene), far = new Mesh("far", scene);
+      near.metadata = { collidableChunk: { cx: 1, cz: -1 } };
+      far.metadata = { collidableChunk: { cx: 3, cz: 0 } };
+      updateChunkCollisions(scene, 0, 0, 1);
+      expect(near.checkCollisions).toBe(true);
+      expect(far.checkCollisions).toBe(false);
+    } finally { scene.dispose(); engine.dispose(); }
+  });
+  it("enables building detail meshes only within radius of the player", () => {
+    const engine = new NullEngine(), scene = new Scene(engine);
+    try {
+      const near = new Mesh("nearDetail", scene), far = new Mesh("farDetail", scene);
+      near.metadata = { detailChunk: { cx: 1, cz: 0 } };
+      far.metadata = { detailChunk: { cx: 2, cz: -2 } };
+      updateChunkDetails(scene, 0, 0, 1);
+      expect(near.isEnabled()).toBe(true);
+      expect(far.isEnabled()).toBe(false);
+    } finally { scene.dispose(); engine.dispose(); }
   });
 });

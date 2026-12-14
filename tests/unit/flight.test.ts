@@ -30,9 +30,10 @@ it("toggles fast player flight with two distinct Space taps and resumes gravity 
     key("keyup", "Space", 75);
     key("keydown", "Space", 100);
     key("keydown", "KeyW", 100);
-    const before = walker.pose;
     walker.update(dt);
     expect(walker.flying).toBe(true);
+    const before = walker.pose; // the drawn body runs one physics step behind, so measure a full frame of flight
+    walker.update(dt);
     expect(walker.pose.z - before.z).toBeCloseTo(CONFIG.flight.speed * dt);
     expect(walker.pose.y - before.y).toBeCloseTo(CONFIG.flight.verticalSpeed * dt);
 
@@ -40,9 +41,11 @@ it("toggles fast player flight with two distinct Space taps and resumes gravity 
     key("keydown", "Space", 500);
     key("keyup", "Space", 520);
     key("keydown", "Space", 600);
-    const altitude = walker.pose.y;
     walker.update(dt);
     expect(walker.flying).toBe(false);
+    const altitude = walker.pose.y; // the drawn body is a step behind, so start from the first frame out of flight
+    walker.update(dt);
+    walker.update(dt);
     expect(walker.pose.y).toBeLessThan(altitude);
   } finally {
     scene.dispose();
@@ -61,8 +64,9 @@ function funRig(run: (walker: Walker, key: (type: string, code: string, t: numbe
     const floor = MeshBuilder.CreateBox("floor", { width: 20, height: 1, depth: 20 }, scene);
     floor.position.y = -0.5;
     floor.checkCollisions = true;
+    floor.computeWorldMatrix(true); // no render runs here, so place the box by hand or collisions see it at the origin
     const walker = new Walker(scene, input, { x: 0, y: 0.01, z: 0 });
-    walker.setFun(defaultFun());
+    walker.setFun({ ...defaultFun(), enabled: true }); // Fun Mode is off by default
     const key = (type: string, code: string, timeStamp: number) => {
       const event = Object.assign(new Event(type), { code, repeat: false });
       Object.defineProperty(event, "timeStamp", { value: timeStamp });

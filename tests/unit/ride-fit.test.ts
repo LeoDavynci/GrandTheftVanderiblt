@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { pedalAt, ridePose } from "../../src/player/rideFit";
+import { hillPitch, pedalAt, ridePose } from "../../src/player/rideFit";
 
 const B = CONFIG.riderBody;
 
@@ -24,4 +24,11 @@ describe("rider fit", () => {
       }
     });
   }
+
+  it("tilts up on an uphill slope and down on a downhill slope", () => {
+    const slopeZ = (_x: number, z: number) => 0.2 * z; // rises toward +z (north)
+    expect(hillPitch(0, 0, 0, 0.7, -0.55, slopeZ)).toBeLessThan(-0.15); // facing north uphill: negative x pitches nose up
+    expect(hillPitch(0, 0, Math.PI, 0.7, -0.55, slopeZ)).toBeGreaterThan(0.15); // facing south downhill: positive x pitches nose down
+    expect(hillPitch(0, 0, Math.PI / 2, 0.7, -0.55, slopeZ)).toBeCloseTo(0, 6); // across the slope: level
+  });
 });

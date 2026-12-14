@@ -19,7 +19,7 @@ export class Lighting implements System {
   private cascaded = false;
   private shadowCache = {
     camera: null as Camera | null, view: Matrix.Zero(), projection: Matrix.Zero(), focus: Vector3.Zero(), light: Vector3.Zero(),
-    dirty: true, refreshAt: 0, settleAt: 0, gameTime: -1,
+    dirty: true, refreshAt: 0, moveRefreshAt: 0, settleAt: 0, gameTime: -1,
   };
   private dome: SkyDome;
   private elapsed = 0;
@@ -101,7 +101,10 @@ export class Lighting implements System {
     if (moved) cache.settleAt = this.elapsed + CONFIG.props.refillSec;
     const settling = this.elapsed < cache.settleAt && this.elapsed !== cache.gameTime;
     const lightMoved = Vector3.Dot(this.sun.direction, cache.light) < CACHE_LIGHT_DOT;
-    if (!cache.dirty && !moved && !settling && !lightMoved && now < cache.refreshAt) return;
+    if (!cache.dirty && !lightMoved) {
+      if ((moved || settling) && now < cache.moveRefreshAt) return;
+      if (!moved && !settling && now < cache.refreshAt) return;
+    }
 
     cache.camera = camera;
     cache.view.copyFrom(view);
@@ -110,6 +113,7 @@ export class Lighting implements System {
     cache.light.copyFrom(this.sun.direction);
     cache.gameTime = this.elapsed;
     cache.refreshAt = now + F.cacheSec;
+    cache.moveRefreshAt = now + F.minRefreshSec;
     cache.dirty = false;
     map.resetRefreshCounter();
   }

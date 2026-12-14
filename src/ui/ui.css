@@ -270,3 +270,27 @@ body.is-touch .u-toast.out { transform: translateX(-50%) translateY(-8px); }
   text-align: center;
   font-size: .75rem;
 }
+/* Round speedometer while driving a car: bottom middle. Outer ring is the revs (red zone from the shift point), inside the mph
+   ticks and needle, with the gear above the hub and the digital speed below it. */
+.u-speedo { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(12, 10, 11, .72) 0%, rgba(12, 10, 11, .62) 68%, rgba(12, 10, 11, 0) 71%); }
+.u-speedo[hidden] { display: none; }
+.u-speedo svg { width: 100%; height: 100%; overflow: visible; }
+.u-speedo .rpm-track { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: 7; }
+.u-speedo .rpm-red { fill: none; stroke: rgba(229, 72, 77, .55); stroke-width: 7; }
+.u-speedo .rpm-fill { fill: none; stroke: #f5c542; stroke-width: 7; transition: stroke-dasharray .08s linear; }
+.u-speedo.red .rpm-fill { stroke: #e5484d; }
+.u-speedo .rpm-tick { stroke: rgba(255, 255, 255, .55); stroke-width: 1.5; }
+.u-speedo .tick { stroke: rgba(255, 255, 255, .55); stroke-width: 1.2; }
+.u-speedo .tick.major { stroke: var(--fg); stroke-width: 2.2; }
+.u-speedo text { fill: var(--fg); text-anchor: middle; dominant-baseline: central; font-family: var(--font); }
+.u-speedo .num { font-size: 11px; fill: var(--fg-2); }
+.u-speedo .gear { font-size: 17px; font-weight: 700; }
+.u-speedo .mph { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.u-speedo .unit { font-size: 8px; letter-spacing: .2em; fill: var(--fg-2); }
+.u-speedo .needle line { stroke: #e5484d; stroke-width: 3; stroke-linecap: round; }
+.u-speedo .hub { fill: #ddd; stroke: rgba(0, 0, 0, .5); stroke-width: 1.5; }
+body.is-title .u-speedo, body.is-drone .u-speedo { display: none; }
+.u-perfect { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .16em; color: #fff6d1; background: rgba(245, 197, 66, .24); border: 1px solid rgba(245, 197, 66, .65); text-shadow: 0 1px 4px rgba(0, 0, 0, .6); pointer-events: none; }
+.u-drift { position: absolute; left: 50%; bottom: 200px; transform: translateX(-50%); padding: 5px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; letter-spacing: .12em; color: #ffe885; background: rgba(12, 10, 11, .72); border: 1px solid rgba(245, 197, 66, .55); text-shadow: 0 1px 4px rgba(0, 0, 0, .75); pointer-events: none; white-space: nowrap; }
+.u-drift.settled { color: #ffffff; border-color: rgba(255, 255, 255, .45); }
+body.is-title .u-drift, body.is-drone .u-drift { display: none; }

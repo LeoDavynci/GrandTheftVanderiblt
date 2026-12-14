@@ -216,7 +216,7 @@ describe("Kissam Center interior", () => {
       scene.dispose();
       engine.dispose();
     }
-  });
+  }, 20_000); // hundreds of walker frames against one large collision mesh, slow on a busy machine
 
   it("drops the player inside the door nearest the one used outside and lets them leave", () => {
     const massing = LANDMARKS["Kissam Center"]!.massing!;

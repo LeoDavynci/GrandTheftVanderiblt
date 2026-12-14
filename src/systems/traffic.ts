@@ -1,21 +1,36 @@
-import { type InstancedMesh, type Scene } from "@babylonjs/core";
+import { TransformNode, type InstancedMesh, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { vertexColorMaterial } from "../player/avatar";
+import { hillPitch } from "../player/rideFit";
 import type { System } from "../core/game";
-import { buildCarMesh } from "../world/vehicleMeshes";
+import { buildCarBodyMesh, buildCarWheelMesh } from "../world/vehicleMeshes";
 import type { Junction } from "../props/junctions";
 import type { Circle } from "../props/colliders";
 import type { Road } from "../props/roadMath";
 import { type Pt, type SimCar, TrafficSim } from "../sim/trafficSim";
 
 const T = CONFIG.traffic;
+const WHEEL_R = 0.34;
+const WHEEL_X = 0.79;
 type HeightAt = (x: number, z: number) => number;
 type Visit = (source: (c: Circle) => void) => void;
 export type Car = SimCar;
+export interface CarDriveFx { steer?: number; pitch?: number; roll?: number; vLong?: number; dt?: number }
 
-// Cars cruising the wider roads near the player: the cars are simulated by TrafficSim, this draws them. Rides hijacks them. One draw call per paint color.
+interface CarVis {
+  root: TransformNode;
+  body: InstancedMesh;
+  wheels: Array<{ hub: TransformNode; spinMesh: InstancedMesh; front: boolean; side: -1 | 1 }>;
+  spin: number;
+  steer: number;
+  pitch: number;
+  roll: number;
+}
+
+// Cars cruising the wider roads near the player: the cars are simulated by TrafficSim, this draws them. Rides hijacks them. One draw call per paint color plus one shared wheel mesh.
 export class Traffic implements System {
   private sim: TrafficSim;
-  private meshes = new Map<SimCar, InstancedMesh>();
+  private vis = new Map<SimCar, CarVis>();
   readonly cars: Car[];
   /** A stopped car leans on its horn. */
   /** Cruising speed multiplier, 1 on dry roads. */
@@ -31,12 +46,27 @@ export class Traffic implements System {
   ) {
     this.sim = new TrafficSim(roads, heightAt, loaded, junctions, clock);
     this.cars = this.sim.cars;
-    const sources = T.colors.map((c) => buildCarMesh(scene, c));
+    const mat = vertexColorMaterial(scene, "car");
+    const sources = T.colors.map((c) => buildCarBodyMesh(scene, c, mat));
+    const wheelSrc = buildCarWheelMesh(scene, mat);
     this.cars.forEach((car, i) => {
-      const mesh = sources[i % sources.length]!.createInstance("trafficCar");
-      mesh.isPickable = false;
-      mesh.setEnabled(false);
-      this.meshes.set(car, mesh);
+      const root = new TransformNode("trafficCar", scene);
+      const body = sources[i % sources.length]!.createInstance("carBody");
+      body.parent = root;
+      body.isPickable = false;
+      const wheels: CarVis["wheels"] = [];
+      for (const side of [-1, 1] as const) for (const z of [T.axle, -T.axle]) {
+        const hub = new TransformNode("wheelHub", scene);
+        hub.parent = root;
+        hub.position.set(side * WHEEL_X, WHEEL_R, z);
+        if (side < 0) hub.rotation.y = Math.PI;
+        const spinMesh = wheelSrc.createInstance("carWheel");
+        spinMesh.parent = hub;
+        spinMesh.isPickable = false;
+        wheels.push({ hub, spinMesh, front: z > 0, side });
+      }
+      root.setEnabled(false);
+      this.vis.set(car, { root, body, wheels, spin: 0, steer: 0, pitch: 0, roll: 0 });
     });
   }
 
@@ -48,7 +78,7 @@ export class Traffic implements System {
     }
   };
 
-  nearest(x: number, z: number, range: number): Car | null { return this.sim.nearest(x, z, range); }
+  nearest(x: number, z: number, range: number, y?: number): Car | null { return this.sim.nearest(x, z, range, y); }
 
   /** A driver was dragged out onto the road at (x, z). */
   get onEject(): TrafficSim["onEject"] { return this.sim.onEject; }
@@ -59,9 +89,16 @@ export class Traffic implements System {
   take(car: Car): void { this.sim.take(car); }
   leave(car: Car): void { this.sim.leave(car); }
 
-  /** The player's car follows them. */
-  drive(car: Car, p: { x: number; y: number; z: number; yaw: number }): void {
+  /** The player's car follows them, with front wheel steer, wheel spin, and chassis pitch/roll. */
+  drive(car: Car, p: { x: number; y: number; z: number; yaw: number }, fx?: CarDriveFx): void {
     this.sim.drive(car, p);
+    const v = this.vis.get(car);
+    if (v && fx) {
+      v.steer = fx.steer ?? 0;
+      v.pitch = fx.pitch ?? 0;
+      v.roll = fx.roll ?? 0;
+      if (fx.dt) v.spin += ((fx.vLong ?? 0) * fx.dt) / WHEEL_R;
+    }
     this.place(car);
   }
 
@@ -69,7 +106,14 @@ export class Traffic implements System {
     const obstacles: Pt[] = [];
     this.people((c) => obstacles.push({ x: c.x, z: c.z }));
     this.sim.update(dt, [this.player()], obstacles);
-    for (const car of this.cars) this.place(car);
+    for (const car of this.cars) {
+      if (!car.driven && car.active) {
+        const v = this.vis.get(car)!;
+        v.spin += (car.speed * dt) / WHEEL_R;
+        v.steer = v.pitch = v.roll = 0;
+      }
+      this.place(car);
+    }
     this.clock += dt;
     const me = this.player(), H = T.honk;
     for (const car of this.cars) {
@@ -80,12 +124,15 @@ export class Traffic implements System {
   }
 
   private place(c: Car): void {
-    const mesh = this.meshes.get(c)!;
-    if (mesh.isEnabled() !== c.active) mesh.setEnabled(c.active);
+    const v = this.vis.get(c)!;
+    if (v.root.isEnabled() !== c.active) v.root.setEnabled(c.active);
     if (!c.active) return;
-    const dx = Math.sin(c.yaw) * T.axle, dz = Math.cos(c.yaw) * T.axle;
-    const rise = this.heightAt(c.x + dx, c.z + dz) - this.heightAt(c.x - dx, c.z - dz);
-    mesh.position.set(c.x, c.y, c.z);
-    mesh.rotation.set(-Math.atan2(rise, 2 * T.axle), c.yaw, 0);
+    v.root.position.set(c.x, c.y, c.z);
+    v.root.rotation.set(hillPitch(c.x, c.z, c.yaw, T.axle, -T.axle, this.heightAt), c.yaw, 0);
+    v.body.rotation.set(v.pitch, 0, v.roll);
+    for (const w of v.wheels) {
+      w.hub.rotation.y = (w.side < 0 ? Math.PI : 0) + (w.front ? v.steer : 0);
+      w.spinMesh.rotation.x = w.side * v.spin;
+    }
   }
 }

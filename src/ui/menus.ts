@@ -43,7 +43,7 @@ const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])
   ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Sprint", "L Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
   ["Bike and scooter", [["Slap toward the camera side", "Left click"], ["Kick toward the camera side", "Right click"]]],
   ["Social", [["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
-  ["Get around", [["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["Missile (in drone)", "Left click"], ["First person", "V"]]],
+  ["Get around", [["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["Missile (in drone)", "Left click"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
   ["World", [["Open map", "M"], ["Landmark log", "L"]]],
 ];
 
@@ -110,7 +110,8 @@ export class Menus implements System {
     });
     // Browsers swallow Esc while pointer-locked and just release the lock, so open settings on release.
     document.addEventListener("pointerlockchange", () => {
-      if (!document.pointerLockElement && this.screen === "none") { this.lockOpenedAt = performance.now(); this.show("settings"); }
+      // The dev tuning panel frees the mouse on purpose, so it does not open settings.
+      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel")) { this.lockOpenedAt = performance.now(); this.show("settings"); }
     });
     window.addEventListener("keydown", (e) => {
       if (e.repeat || this.screen === "title" || this.screen === "connecting" || (this.inTitle && this.screen === "none")) return;
@@ -311,6 +312,8 @@ export class Menus implements System {
     this.slider(body, "Field of view", this.save.settings.fov ?? CONFIG.camera.fovThirdDeg, CONFIG.ui.fovRange, 1, (v) => { this.save.settings.fov = v; });
     const sf = el("div", "u-krow", "", body); el("span", "", "Widen view with speed", sf);
     this.pill(sf, "Widen view with speed", this.save.settings.speedFov !== false, (v) => { this.save.settings.speedFov = v; this.commit(); });
+    const rm = el("div", "u-krow", "", body); el("span", "", "Reduce camera motion", rm);
+    this.pill(rm, "Reduce camera motion", this.save.settings.reduceMotion === true, (v) => { this.save.settings.reduceMotion = v; this.commit(); });
     for (const [title, rows] of KEYS) {
       el("div", "u-lbl u-sect", title, body);
       for (const [name, key] of rows) { const r = el("div", "u-krow", "", body); el("span", "", name, r); el("span", "u-kbd", key, r); }
@@ -338,7 +341,9 @@ export class Menus implements System {
     sel("Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(this.save.settings.quality), (v) => { this.save.settings.quality = v as Tier; });
     sel("Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(this.save.settings.renderDistance ?? CONFIG.streaming.loadRadiusChunks), (v) => { this.save.settings.renderDistance = Number(v); });
     this.slider(body, "Resolution", this.save.settings.resolution ?? CONFIG.ui.resolutionDefault, CONFIG.ui.resolutionRange, 0.05, (v) => { this.save.settings.resolution = v; });
-    el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
+    sel("Auto resolution", [["on", "On"], ["off", "Off"]], this.save.settings.autoResolution === false ? "off" : "on", (v) => { this.save.settings.autoResolution = v === "on"; });
+    sel("Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(this.save.settings.fpsCap ?? CONFIG.frame.capFps), (v) => { this.save.settings.fpsCap = Number(v); });
+    el("div", "u-sub", "Quality: shadows and crowd apply on reload. Auto resolution lowers the resolution when the frame rate drops below the cap.", body);
   }
 
   private worldTab(body: HTMLElement): void {
