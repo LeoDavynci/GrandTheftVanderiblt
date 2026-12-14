@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-14",
+  "places": [
+    {
+      "name": "Vaughn House",
+      "buildings": [
+        "way/544597204"
+      ],
+      "score": 98,
+      "pushes": [
+        "Dec 14: feat/branscomb-quad-fit"
+      ]
+    }
+  ]
+}
