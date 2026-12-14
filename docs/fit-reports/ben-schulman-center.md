@@ -1,5 +1,7 @@
 # Ben Schulman Center for Jewish Life: fit report
 
+2026-12-14 refine: the box shrubs are now the game's leaf-clump bushes, and the lot's asphalt runs up to the Student Life Center garage (user report).
+
 2026-12-14: round 1 scored 64. Round 2 applied most fixes (see Still open); not re-scored.
 
 
@@ -51,3 +53,4 @@ Round 2 applied fixes 1, 2, 4, 5, 6, 7, 8, 10, 11 and 12 (not re-scored). Skippe
 - **Fix 9, entrance sign posts and bike rack (skipped).** They appear only in the January 2023 Street View, before the 2024 renovation; no 2025 view of the entrance shows them.
 - **Fix 13, tower top (skipped).** The tower already carries a coping rim; an open U-shaped parapet needs a curved parapet part that is not in the parts list. Small from every view but the top.
 - **Not checked from the ground:** the grass patch in front of the vestibule between the plaza and the lot was there before this round and is still visible in the NE view.
+- The edge lines of the mapped service drive (way/665704239) still run through the lot and stop about 12 m short of the garage.

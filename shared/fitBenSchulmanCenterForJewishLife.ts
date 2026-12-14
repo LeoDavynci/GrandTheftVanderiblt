@@ -185,9 +185,6 @@ const slabs: Slab[] = [
   { u: [-485.8, -485.35], w: [143.4, 146.6], h: WALL_H, tone: "stone", ashlar: true, cap: true, capTone: "limestone" },
   // Stone planter wall in front of the vestibule (Street View NE 2023), estimate.
   { u: [-460.2, -459.75], w: [146.4, 152], h: 0.65, tone: "limestone", cap: true },
-  // Evergreen shrubs in the beds behind the north wall and along the west front (Street View N, W).
-  ...[-484.3, -482.0, -479.4, -476.6, -473.8].map((u): Slab => ({ u: [u - 1.1, u + 1.1], w: [144.2, 146.4], h: 1.0, tone: "ivy", onGround: true })),
-  ...[149.6, 153.6].map((w): Slab => ({ u: [-486.0, -484.0], w: [w - 1.2, w + 1.2], h: 0.9, tone: "ivy", onGround: true })),
   // Name sign on two posts at the north-west corner (Street View N, web photo).
   { u: [-486.95, -486.85], w: [144.7, 144.8], h: 1.25, tone: "iron", onGround: true },
   { u: [-485.15, -485.05], w: [144.7, 144.8], h: 1.25, tone: "iron", onGround: true },
@@ -199,6 +196,17 @@ const slabs: Slab[] = [
     { u: [u + 0.7, u + 1.1], w: [192.0, 192.4], h: 0.45, tone: "terracotta", onGround: true },
   ]),
   { u: [-459.6, -459.1], w: [186.5, 194.5], h: 0.8, tone: "brick", cap: true },
+];
+
+// Evergreen shrubs in the beds behind the north wall and along the west front (Street View N, W): two staggered rows of
+// leaf-clump bushes, drawn with the game's shrub bundles.
+const shrubRow = (from: [number, number], to: [number, number], n: number): NonNullable<Massing["shrubs"]> =>
+  Array.from({ length: n }, (_, i) => ({ u: from[0] + ((to[0] - from[0]) * i) / (n - 1), w: from[1] + ((to[1] - from[1]) * i) / (n - 1), size: (i % 3 === 1 ? [1.5, 1.35, 1.5] : [1.3, 1.1, 1.3]) as [number, number, number] }));
+const shrubs = [
+  ...shrubRow([-484.2, 145.9], [-473.6, 145.9], 10),
+  ...shrubRow([-483.6, 144.8], [-474.2, 144.8], 9),
+  ...shrubRow([-485.3, 148.8], [-485.3, 154.4], 6),
+  ...shrubRow([-484.4, 149.4], [-484.4, 153.8], 5),
 ];
 
 const signs: FittedSign[] = [
@@ -214,14 +222,15 @@ const pavements: Pavement[] = [
   { tone: "patio", points: [[-480.5, SOUTH], [-459.6, SOUTH], [-459.6, 195.0], [-480.5, 195.0]] },
 ];
 
-// Parking lot on the east side (Earth top, NE, SE 2025): asphalt from the plaza to the Student Life Center garage drive, one
+// Parking lot on the east side (Earth top, NE, SE 2025): asphalt from the plaza up to the Student Life Center garage, one
 // row of nose-in stalls along the building with the accessible stall at the north end. Draped on the terrain.
-const LOT_E = -444, LOT_S = 194.5; // east edge (the stepped wall) and south end, short of the Student Life Center wing
+const LOT_E = -444, LOT_S = 194.5; // east edge (the stepped wall) and south end of the stall side, short of the planting
+const GARAGE_S = 195.6, GARAGE_WEST = -453.6; // the drive runs on to the Student Life Center garage mouth
 const STALL_U: [number, number] = [-459, -454], STALL = 2.7, STALL_N = 148.3, STALLS = 14;
 const LINE = 0.12;
 const rect = (u: [number, number], w: [number, number]): [number, number][] => [[u[0], w[0]], [u[1], w[0]], [u[1], w[1]], [u[0], w[1]]];
 const groundPaint: GroundPaint[] = [
-  { tone: "slate", layer: 0, points: [[-459.4, 145.6], [LOT_E, 145.6], [LOT_E, LOT_S], [-459.1, LOT_S], [-459.1, 184.9], [EAST + 0.1, 184.9], [EAST + 0.1, VEST_S], [-459.4, VEST_S]] },
+  { tone: "slate", layer: 0, points: [[-459.4, 145.6], [LOT_E, 145.6], [LOT_E, GARAGE_S], [GARAGE_WEST, GARAGE_S], [GARAGE_WEST, LOT_S], [-459.1, LOT_S], [-459.1, 184.9], [EAST + 0.1, 184.9], [EAST + 0.1, VEST_S], [-459.4, VEST_S]] },
   // Accessible stall (the first, blue) and its hatched access aisle.
   { tone: "signBlue", layer: 1, points: rect([STALL_U[0] + 0.3, STALL_U[1] - 0.3], [STALL_N + 0.3, STALL_N + STALL - 0.3]) },
   ...Array.from({ length: STALLS + 1 }, (_, i): GroundPaint => ({ tone: "recLine", layer: 1, points: rect(STALL_U, [STALL_N + i * STALL - LINE / 2, STALL_N + i * STALL + LINE / 2]) })),
@@ -240,6 +249,6 @@ const stairs: Stair[] = [
 ];
 
 export const BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE: Massing = {
-  grid: GRID, baseH: 0, closedEaves: true, volumes, featureWindows, doors, slabs, signs, pavements, stairs, groundPaint, walks,
+  grid: GRID, baseH: 0, closedEaves: true, volumes, featureWindows, doors, slabs, signs, pavements, stairs, groundPaint, walks, shrubs,
   patioTables: [[-466.5, 188.6], [-463.5, 188.6], [-466.5, 191.8], [-463.5, 191.8], [-461.0, 190.2]].map(([u, w]) => ({ u: u!, w: w!, y: PATIO - 0.05, tone: "white" as const })),
 };
