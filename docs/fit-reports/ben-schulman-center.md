@@ -1,5 +1,7 @@
 # Ben Schulman Center for Jewish Life: fit report
 
+2026-12-14 refine: the grass between the drive and the Quad Market is now the other side of the parking lot, with a second row of stalls (2023 Street View N; the 2025 Earth view shows no marks there), and grass tufts no longer grow through the asphalt (user report).
+
 2026-12-14 refine: the box shrubs are now the game's leaf-clump bushes, and the lot's asphalt runs up to the Student Life Center garage (user report).
 
 2026-12-14: round 1 scored 64. Round 2 applied most fixes (see Still open); not re-scored.

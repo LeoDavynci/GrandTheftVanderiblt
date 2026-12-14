@@ -27,4 +27,11 @@ describe("massingKeepOuts", () => {
     expect(r).toHaveLength(1);
     expect(r[0]?.points).toEqual([[0, 0], [0, 2], [1, 2], [1, 0]]);
   });
+
+  it("keeps grass off paved ground paint but not other paint", () => {
+    const points: [number, number][] = [[0, 0], [4, 0], [4, 4], [0, 4]];
+    const r = massingKeepOuts({ grid: 0, volumes: [], groundPaint: [{ tone: "slate", layer: 0, points, paved: true }, { tone: "recLine", layer: 1, points }] });
+    expect(r).toHaveLength(1);
+    expect(r[0]?.area).toBe(true);
+  });
 });

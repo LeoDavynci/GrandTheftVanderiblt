@@ -222,18 +222,20 @@ const pavements: Pavement[] = [
   { tone: "patio", points: [[-480.5, SOUTH], [-459.6, SOUTH], [-459.6, 195.0], [-480.5, 195.0]] },
 ];
 
-// Parking lot on the east side (Earth top, NE, SE 2025): asphalt from the plaza up to the Student Life Center garage, one
-// row of nose-in stalls along the building with the accessible stall at the north end. Draped on the terrain.
-const LOT_E = -444, LOT_S = 194.5; // east edge (the stepped wall) and south end of the stall side, short of the planting
-const GARAGE_S = 195.6, GARAGE_WEST = -453.6; // the drive runs on to the Student Life Center garage mouth
-const STALL_U: [number, number] = [-459, -454], STALL = 2.7, STALL_N = 148.3, STALLS = 14;
+// Parking lot on the east side (Earth top, NE, SE 2025): asphalt from the plaza up to the Student Life Center garage and
+// across to the Quad Market, with a row of nose-in stalls on each side of the drive (east row from the 2023 Street View N)
+// and the accessible stall at the north end of the west row. Draped on the terrain.
+const LOT_E = -431.6, LOT_S = 194.5; // east edge at the Quad Market wall and south end of the west stalls, short of the planting
+const GARAGE_S = 195.6, GARAGE_WEST = -453.6, GARAGE_EAST = -443.6; // the drive runs on to the Student Life Center garage mouth
+const PORCH_N = 189.2; // north face of the porch east of the garage (OSM), where the east side of the lot ends
+const STALL_U: [number, number] = [-459, -454], EAST_STALL_U: [number, number] = [-438, -433], STALL = 2.7, STALL_N = 148.3, STALLS = 14;
 const LINE = 0.12;
 const rect = (u: [number, number], w: [number, number]): [number, number][] => [[u[0], w[0]], [u[1], w[0]], [u[1], w[1]], [u[0], w[1]]];
 const groundPaint: GroundPaint[] = [
-  { tone: "slate", layer: 0, points: [[-459.4, 145.6], [LOT_E, 145.6], [LOT_E, GARAGE_S], [GARAGE_WEST, GARAGE_S], [GARAGE_WEST, LOT_S], [-459.1, LOT_S], [-459.1, 184.9], [EAST + 0.1, 184.9], [EAST + 0.1, VEST_S], [-459.4, VEST_S]] },
+  { tone: "slate", layer: 0, paved: true, points: [[-459.4, 145.6], [LOT_E, 145.6], [LOT_E, PORCH_N], [GARAGE_EAST, PORCH_N], [GARAGE_EAST, GARAGE_S], [GARAGE_WEST, GARAGE_S], [GARAGE_WEST, LOT_S], [-459.1, LOT_S], [-459.1, 184.9], [EAST + 0.1, 184.9], [EAST + 0.1, VEST_S], [-459.4, VEST_S]] },
   // Accessible stall (the first, blue) and its hatched access aisle.
   { tone: "signBlue", layer: 1, points: rect([STALL_U[0] + 0.3, STALL_U[1] - 0.3], [STALL_N + 0.3, STALL_N + STALL - 0.3]) },
-  ...Array.from({ length: STALLS + 1 }, (_, i): GroundPaint => ({ tone: "recLine", layer: 1, points: rect(STALL_U, [STALL_N + i * STALL - LINE / 2, STALL_N + i * STALL + LINE / 2]) })),
+  ...[STALL_U, EAST_STALL_U].flatMap((side) => Array.from({ length: STALLS + 1 }, (_, i): GroundPaint => ({ tone: "recLine", layer: 1, points: rect(side, [STALL_N + i * STALL - LINE / 2, STALL_N + i * STALL + LINE / 2]) }))),
 ];
 
 // Concrete path from the 25th Ave sidewalk along the patio's south edge to the Student Life Center side door, with a spur onto
