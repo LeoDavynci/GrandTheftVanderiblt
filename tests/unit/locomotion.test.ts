@@ -30,9 +30,8 @@ describe("ground movement", () => {
     const v = approachVel({ x: 0, z: 0 }, 3, 4, 1);
     expect(v.x / v.z).toBeCloseTo(0.75);
   });
-  it("runs by default, walks on the toggle, and Shift sprints either way", () => {
-    expect(paceSpeed(false, false)).toBe(S.run);
-    expect(paceSpeed(false, true)).toBe(S.walk);
-    expect(paceSpeed(true, true)).toBe(S.sprint);
+  it("walks on WASD and runs only while Shift is held", () => {
+    expect(paceSpeed(false)).toBe(S.walk);
+    expect(paceSpeed(true)).toBe(S.sprint);
   });
 });

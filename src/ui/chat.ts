@@ -2,7 +2,8 @@ import { CHAT_MAX } from "../net/protocol";
 import { el, uiRoot } from "./dom";
 import { playerColor } from "./mapMath";
 
-const KEEP = 40, SHOWN_MS = 12000;
+const SHOWN_MS = 12000; // every line since the page loaded is kept for scrolling back; a reload starts empty
+const IDLE_TEXT = "Press ENTER to chat", OPEN_TEXT = "Say something. Enter sends, Esc cancels";
 
 export interface ChatOptions {
   /** Send a line to the room. False when we are not in one. */
@@ -14,7 +15,7 @@ export interface ChatOptions {
   menuOpen: () => boolean;
 }
 
-// Chat, bottom left. Enter opens the box, Enter sends (empty Enter closes), Esc cancels. Lines fade after a few seconds unless the box is open.
+// Chat, bottom left. The box always shows, faded with a hint until Enter opens it. Enter sends (empty Enter closes), Esc cancels. Lines fade after a few seconds unless the box is open.
 export class Chat {
   private readonly root = el("div", "u-chat", "", uiRoot());
   private readonly log = el("div", "u-chat-log", "", this.root);
@@ -23,9 +24,10 @@ export class Chat {
 
   constructor(private o: ChatOptions) {
     this.box.maxLength = CHAT_MAX;
-    this.box.placeholder = "Say something. Enter sends, Esc cancels";
+    this.box.placeholder = IDLE_TEXT;
+    this.box.readOnly = true; // the closed box is a faded hint; Enter opens it for typing
+    this.box.tabIndex = -1;
     this.box.setAttribute("aria-label", "Chat message");
-    el("div", "u-chat-hint", "ENTER  Chat", this.root);
     window.addEventListener("keydown", (e) => {
       if (e.code !== "Enter" || this.open || e.repeat || o.menuOpen() || e.target instanceof HTMLInputElement) return;
       e.preventDefault();
@@ -34,6 +36,7 @@ export class Chat {
     this.box.addEventListener("keydown", (e) => {
       e.stopPropagation(); // typing must not reach the game's key handlers (M, L, WASD...)
       if (e.code === "Escape") { this.show(false); return; }
+      if (e.code === "PageUp" || e.code === "PageDown") { e.preventDefault(); this.log.scrollTop += (e.code === "PageUp" ? -0.8 : 0.8) * this.log.clientHeight; return; }
       if (e.code !== "Enter") return;
       e.preventDefault();
       const text = this.box.value.trim();
@@ -41,6 +44,12 @@ export class Chat {
       this.show(false);
     });
     this.box.addEventListener("keyup", (e) => e.stopPropagation());
+    // While the box is open the wheel scrolls back through the log. The mouse stays locked to the game, so the wheel is read here, not by hovering.
+    window.addEventListener("wheel", (e) => {
+      if (!this.open) return;
+      e.preventDefault();
+      this.log.scrollTop += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.log.clientHeight : 1);
+    }, { passive: false });
   }
 
   /** Close the box, and give game keys back. Safe to call when it is already closed. */
@@ -58,14 +67,20 @@ export class Chat {
     this.open = on;
     this.root.classList.toggle("open", on);
     this.o.setGameInput(!on);
+    this.box.readOnly = !on;
+    this.box.placeholder = on ? OPEN_TEXT : IDLE_TEXT;
     if (on) this.box.focus(); else { this.box.value = ""; this.box.blur(); }
+    this.toBottom();
   }
 
+  private toBottom(): void { this.log.scrollTop = this.log.scrollHeight; }
+
   private line(name: string, text: string, color?: string, sys = false): void {
+    const atEnd = this.log.scrollHeight - this.log.scrollTop - this.log.clientHeight < 8; // reading back keeps its place
     const row = el("div", sys ? "u-chat-line sys" : "u-chat-line", "", this.log);
     if (name) { const b = el("b", "", name, row); b.style.color = color ?? playerColor(hash(name)); }
     row.append(document.createTextNode(text)); // text node, never innerHTML: other players write this
-    while (this.log.childElementCount > KEEP) this.log.firstElementChild!.remove();
+    if (atEnd || !this.open) this.toBottom();
     setTimeout(() => row.classList.add("old"), SHOWN_MS);
   }
 }

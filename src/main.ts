@@ -29,7 +29,6 @@ import { SkidMarks, skidCarOf, type SkidCar } from "./vehicles/skidMarks";
 import { LandingDust } from "./player/landingDust";
 import { TireSmoke } from "./vehicles/tireSmoke";
 import { Speedometer } from "./ui/speedometer";
-import { DriftPopup } from "./ui/driftPopup";
 import { SkyTraffic } from "./systems/skyTraffic";
 import { Weather } from "./systems/weather";
 import type { WeatherKind } from "./world/weatherMath";
@@ -41,13 +40,13 @@ import { Rides } from "./systems/rides";
 import { Traffic } from "./systems/traffic";
 import { Net } from "./systems/net";
 import { Chat } from "./ui/chat";
-import { OnlineList } from "./ui/online";
 import { fetchStatus, npcScale } from "./net/lobby";
 import { buildRoadNet, type Road } from "./props/roadMath";
 import { roadTest, pavedTop } from "./props/roadSurface";
 import { findJunctions, lightFor } from "./props/junctions";
 import { Signals } from "./world/signals";
 import { Drone } from "./systems/drone";
+import { BITE_HIT } from "./net/protocol";
 import { SquirrelActions } from "./player/squirrelActions";
 import { loadGoldenSquirrels } from "./systems/goldenSquirrels";
 import { Helicopter } from "./systems/helicopter";
@@ -107,14 +106,12 @@ new LoadingScreen(game.events);
 const save = loadSave();
 // All players join the shared lobby. ?mp can point the game to a local relay.
 const query = new URLSearchParams(location.search), netUrl = query.get("mp") ?? CONFIG.net.url;
-const online = new OnlineList();
 const net = game.add(new Net(scene, walker, { url: netUrl, name: (query.get("name") ?? save.name ?? "").trim() || `Student${Math.floor(Math.random() * 900 + 100)}`, look: save.look }));
 let snowballs: Snowballs | undefined;
 const snowOnGround = (): boolean => weather.groundSnowCover >= CONFIG.snow.pickupSnowMin;
 walker.snowPickupLook = () => net.online && snowOnGround() && !walker.indoors && !walker.riding && !walker.squirrel;
 let crowdScale = 1, setCrowdScale: ((scale: number) => void) | null = null;
 net.onChange = (others, on) => { // each player who joins takes some of your crowd away
-  online.set(net.name, on ? others : null);
   crowdScale = on ? npcScale(others.length, CONFIG.net.npcBase, CONFIG.net.npcStep, CONFIG.net.npcMin) : 1;
   setCrowdScale?.(crowdScale);
   walker.noFly = on;
@@ -125,14 +122,20 @@ net.onChange = (others, on) => { // each player who joins takes some of your cro
   else snowballs?.clear();
 };
 let dismountOnHit: (() => void) | undefined;
-net.onHit = (yaw, move) => {
+net.onHit = (yaw, move, from) => {
+  if (move === BITE_HIT) { // a squirrel got our ankle: a startled hop, no knockdown
+    walker.startle();
+    game.events.emit("bop", { slap: true });
+    game.events.emit("toast", { title: "Ouch!", body: `${from} bit your ankle.` });
+    return;
+  }
   if (isMountedHit(move) && walker.enabled && walker.ridingTwoWheeler) dismountOnHit?.();
   if (walker.hit(yaw, move)) game.events.emit("bop", { slap: isSlapHit(move) });
 };
 net.onQuota = () => game.events.emit("toast", { title: "Multiplayer quota reached", body: "Solo play is available until the quota resets at midnight UTC." });
 // AmbientAudio is registered after `time` below so it can swap daytime birds for night owls.
 let drone: Drone | null = null; // built later during loading
-const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind, zoom: () => walker.spy, webRelease: () => walker.webRelease, hintCtx: () => ({
+const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind, zoom: () => walker.spy, hintCtx: () => ({
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter.seat, drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save),
 }) }));
 hud.minimap.others = () => net.positions;
@@ -194,6 +197,7 @@ game.add(new Menus(game.events, save, canvas, {
   map: () => mapInfo,
   pose: () => walker.pose,
   others: () => net.positions,
+  me: () => (net.online ? net.name : null),
   weather: { get: () => weather.forcedKind, set: (k) => weather.setWeather(k as WeatherKind | null) },
   time: { hour: () => time.hour, set: (h) => time.set(h), frozen: () => time.frozen, setFrozen: (on) => { time.frozen = on; } },
   teleport: (x, z) => {
@@ -237,7 +241,6 @@ game.add(new SkidMarks(scene, slidingCars, (x, z) => terrainSurfaceAt(groundAt, 
 game.add(new TireSmoke(scene, slidingCars));
 game.add(new LandingDust(scene, () => walker.landing));
 game.add(new Speedometer(() => walker.carState));
-game.add(new DriftPopup(() => walker.carState));
 if (import.meta.env.DEV) void import("./dev/tuningPanel").then(({ TuningPanel }) => game.add(new TuningPanel(input))); // F2, never in the production build
 const quality = game.add(new Quality(game.engine, post));
 const applyFrame = (): void => {
@@ -361,7 +364,7 @@ async function prepareWorld(): Promise<void> {
     walker.squirrelBoost = actions.boosted;
     if (!walker.squirrel || !walker.enabled || walker.indoors || drone?.active) return;
     const body = input.pressed("Mouse0") || input.pressed("KeyF")
-      ? actions.bite(() => { const { x, y, z } = walker.pose; return crowd.bite(x, y, z); })
+      ? actions.bite(() => { const { x, y, z, yaw } = walker.pose; return net.bite(x, y, z, yaw) || crowd.bite(x, y, z); })
       : input.pressed("KeyX") ? actions.search(walker.pose, props?.bins ?? [])
       : input.pressed("KeyB") ? actions.eat() : null;
     if (body) game.events.emit("toast", { title: "Squirrel business", body });

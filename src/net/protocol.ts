@@ -11,6 +11,9 @@ export const RELAYED_BYTES = 21; // server to clients: kind, id, then the same 1
 export const WEB_BYTES = 33; // a pose while webbing: the 20 above, then a web byte and the anchor (x, y, z f32)
 export const RELAYED_WEB_BYTES = 34;
 const ACTION_BYTES = 2; // seat height in centimeters, then an animation code (zero means none)
+// Animation codes after the emotes and mounted strikes carry a squirrel's build and whether it is climbing: build * 2 + climb.
+// The relay never reads this byte, and older clients ignore codes they do not know.
+const SQUIRREL_ACTION = EMOTES.length + MOUNTED_STRIKES.length, SQUIRREL_CODES = 64;
 const poseSize = (bytes: number): boolean =>
   bytes === POSE_BYTES || bytes === WEB_BYTES || bytes === POSE_BYTES + ACTION_BYTES || bytes === WEB_BYTES + ACTION_BYTES;
 
@@ -27,6 +30,8 @@ export interface NetPose {
   web?: NetWeb | null; // webbing right now
   roll?: NetRoll; // flipping right now
   skid?: NetSkid; // in a car: which axles are sliding, for skid marks and smoke
+  squirrelBuild?: number; // playing as a squirrel: which build (SQUIRREL_BUILDS index)
+  climb?: boolean; // a squirrel clinging to a trunk or wall
 }
 
 /** In a car the on-foot slide and glide bits are free, so they carry the rear and front skid. No new bytes: the server is unchanged. */
@@ -48,9 +53,11 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 
 export function encodePose(p: NetPose): ArrayBuffer {
   const roll = p.roll ?? null, base = p.web || roll !== null ? WEB_BYTES : POSE_BYTES;
-  const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike ? ACTION_BYTES : 0)));
+  const squirrel = p.squirrel && p.squirrelBuild !== undefined ? clamp(Math.round(p.squirrelBuild), 0, SQUIRREL_CODES / 2 - 1) * 2 + +!!p.climb : -1;
+  const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike || squirrel >= 0 ? ACTION_BYTES : 0)));
   if (p.seatHeight) b.setUint8(base, Math.round(clamp(p.seatHeight * 100, 1, 255)));
-  if (p.mountedStrike) b.setUint8(base + 1, EMOTES.length + MOUNTED_STRIKES.indexOf(p.mountedStrike) + 1);
+  if (squirrel >= 0) b.setUint8(base + 1, SQUIRREL_ACTION + squirrel + 1);
+  else if (p.mountedStrike) b.setUint8(base + 1, EMOTES.length + MOUNTED_STRIKES.indexOf(p.mountedStrike) + 1);
   else if (p.emote) b.setUint8(base + 1, EMOTES.indexOf(p.emote) + 1);
   if (base === WEB_BYTES) {
     const w = p.web, extra = roll !== null ? roll | 4 : w?.zip ? ZIP_BITS[w.zip] : 0;
@@ -86,6 +93,8 @@ function readPose(b: DataView, at: number): NetPose | null {
     if (emote) p.emote = emote;
     const mounted = MOUNTED_STRIKES[action - EMOTES.length];
     if (mounted && (p.ride === 1 || p.ride === 2)) p.mountedStrike = mounted;
+    const sq = action - SQUIRREL_ACTION;
+    if (p.squirrel && sq >= 0 && sq < SQUIRREL_CODES) { p.squirrelBuild = sq >> 1; p.climb = !!(sq & 1); }
   }
   if (base === WEB_BYTES) {
     const w = b.getUint8(at + 20), mode = w & 3, rolling = !!(w & 64), low = (w >> 4) & 3;
@@ -151,7 +160,9 @@ export function parseSeatOut(text: string): SeatOut | null {
     return m.t === "board" && Number.isInteger(m.to) ? { t: "board", to: m.to as number } : null;
   } catch { return null; }
 }
-export const HIT_MOVES = MOUNTED_KICK + 1; // 0 jab, 1 uppercut, 2 slap, 3 car, then mounted slap and kick
+/** A squirrel's ankle bite: the bitten player hops, nobody falls over. Only a player who is a squirrel may send it. */
+export const BITE_HIT = MOUNTED_KICK + 1;
+export const HIT_MOVES = BITE_HIT + 1; // 0 jab, 1 uppercut, 2 slap, 3 car, then mounted slap and kick, then a squirrel bite
 
 export function parseHitOut(text: string): HitOut | null {
   try {

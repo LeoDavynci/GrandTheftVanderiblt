@@ -5,7 +5,7 @@ import { Avatar } from "../../src/player/avatar";
 import { advancePhase, avatarPose, blendPose, smoothYaw, wheelSpin, type AvatarState } from "../../src/player/avatarAnim";
 
 const base: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
-const S = CONFIG.student;
+const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef }; // walk here means a typical walking gait, not the player's slow walk
 
 describe("avatar animation", () => {
   it("phase advances by distance and wraps", () => {

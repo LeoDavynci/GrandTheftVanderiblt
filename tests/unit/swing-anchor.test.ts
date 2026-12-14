@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { Input } from "../../src/core/input";
 import { defaultFun } from "../../src/core/save";
-import { diveVy, perfectRelease, releaseVelocity, swingStep, type V3 } from "../../src/player/funMoves";
+import { diveVy, releaseVelocity, swingStep, type V3 } from "../../src/player/funMoves";
 import { type AnchorCand, fanRay, fanSize, pickAnchor, scoreAnchor, sideOf, swingHeading } from "../../src/player/swingAnchor";
 import { Walker } from "../../src/player/walker";
 
@@ -106,22 +106,17 @@ describe("pendulum", () => {
 });
 
 describe("release and dive", () => {
-  it("rewards letting go on the rise", () => {
-    const rising = { x: 0, y: 8, z: 20 }, falling = { x: 0, y: -8, z: 20 }, slow = { x: 0, y: 2, z: 5 };
-    expect(perfectRelease(rising)).toBe(true);
-    expect(perfectRelease(falling)).toBe(false);
-    expect(perfectRelease(slow)).toBe(false);
-    const good = releaseVelocity(rising, false), meh = releaseVelocity(falling, false);
-    expect(good.perfect).toBe(true);
-    expect(good.v.z).toBeCloseTo(20 * SW.perfectBoost, 9);
-    expect(good.v.y).toBeGreaterThan(8);
-    expect(meh.v.z).toBeCloseTo(20 * SW.releaseBoost, 9);
+  it("keeps the momentum the same whether letting go on the rise or the fall", () => {
+    const up = releaseVelocity({ x: 0, y: 8, z: 20 }, false), down = releaseVelocity({ x: 0, y: -8, z: 20 }, false);
+    expect(up.z).toBeCloseTo(20 * SW.releaseBoost, 9);
+    expect(down.z).toBeCloseTo(20 * SW.releaseBoost, 9);
+    expect(up.y).toBeCloseTo(8 * SW.releaseBoost, 9);
   });
 
   it("jumps off the web up and forward", () => {
     const j = releaseVelocity({ x: 0, y: -10, z: 20 }, true);
-    expect(j.v.y).toBeCloseTo(SW.jumpUp, 9);
-    expect(j.v.z).toBeGreaterThan(20);
+    expect(j.y).toBeCloseTo(SW.jumpUp, 9);
+    expect(j.z).toBeGreaterThan(20);
   });
 
   it("dives faster than a fall, up to a limit", () => {

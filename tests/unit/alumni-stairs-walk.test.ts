@@ -7,7 +7,7 @@ import { buildAlumniInterior } from "../../src/world/alumniInterior";
 import type { MeshData } from "../../src/world/buildingGeometry";
 
 const A = CONFIG.alumniInterior;
-const S = CONFIG.student;
+const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef }; // walk the routes at a typical pace
 
 const scene = new Scene(new NullEngine());
 function collider(name: string, data: MeshData): void {

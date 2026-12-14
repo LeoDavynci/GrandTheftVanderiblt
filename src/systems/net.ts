@@ -9,7 +9,7 @@ import type { Walker } from "../player/walker";
 import { fetchStatus, isFull } from "../net/lobby";
 import { hasRoom, seatSpot } from "../net/seat";
 import { aboardAny, HELI_COUNT, padHeli, type HeliPose, type HeliState } from "../net/heli";
-import { decodeRelayed, encodePose, parseServerMsg, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
+import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
 import { RemoteKit, RemotePlayer } from "./remotePlayer";
 
 const N = CONFIG.net;
@@ -25,7 +25,7 @@ export class Net implements System {
   /** The relay explicitly reported that its daily quota was exhausted. */
   onQuota: () => void = () => {};
   /** Someone landed a punch or a ram on us: where they were facing, and which move. */
-  onHit: (yaw: number, move: number) => void = () => {};
+  onHit: (yaw: number, move: number, from: string) => void = () => {};
   /** Someone in the room said something. */
   onChat: (name: string, text: string) => void = () => {};
   onSnowThrow: (shot: SnowThrown) => void = () => {};
@@ -205,6 +205,14 @@ export class Net implements System {
     return true;
   }
 
+  /** A squirrel at feet (x, y, z) facing yaw bites the nearest player within biteReach. True when it got someone. */
+  bite(x: number, y: number, z: number, yaw: number): boolean {
+    const t = this.online ? this.target(x, y, z, CONFIG.squirrelActions.biteReach, null, 0) : null;
+    if (!t) return false;
+    this.sendHit(t.id, yaw, BITE_HIT);
+    return true;
+  }
+
   throwSnowball(shot: SnowThrow): void {
     if (this.online) this.ws!.send(JSON.stringify(shot));
   }
@@ -317,7 +325,7 @@ export class Net implements System {
     if (m.t === "heli") { if (m.h !== undefined) this.sharedHelis = HELI_COUNT; this.setHeli(m.h ?? 0, m.state, m.take); return; }
     if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
     if (m.t === "say") { if (m.id !== this.selfId) this.onChat(m.name, m.text); return; }
-    if (m.t === "hit") { this.onHit(m.yaw, m.move); return; }
+    if (m.t === "hit") { this.onHit(m.yaw, m.move, this.nameOf(m.from)); return; }
     if (m.t === "hello") { this.selfId = m.id; this.social = m.social === true; return; }
     if (m.t === "leave") { this.remove(m.id); this.seats.delete(m.id); this.changed(); return; }
     if (m.id === this.selfId) return;

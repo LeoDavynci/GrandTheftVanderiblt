@@ -39,15 +39,15 @@ function jump(holdSec: number): number {
 }
 
 describe("walker on foot", () => {
-  it("runs by default, strolls after the walk key, and sprints on Shift", () => {
+  it("walks on W and runs only while Shift is held", () => {
     const w = world();
     try {
       w.key("keydown", "KeyW"); w.run(1);
-      expect(w.walker.motion.hs).toBeCloseTo(S.run, 1);
-      w.key("keydown", CONFIG.locomotion.walkKey); w.run(1);
       expect(w.walker.motion.hs).toBeCloseTo(S.walk, 1);
       w.key("keydown", "ShiftLeft"); w.run(1);
       expect(w.walker.motion.hs).toBeCloseTo(S.sprint, 1);
+      w.key("keyup", "ShiftLeft"); w.run(1);
+      expect(w.walker.motion.hs).toBeCloseTo(S.walk, 1);
     } finally { w.end(); }
   });
   it("jumps low on a tap and high on a held press", () => {
@@ -68,7 +68,7 @@ describe("walker on foot", () => {
   it("slide-hops keeping speed above run pace", () => {
     const w = world();
     try {
-      w.key("keydown", "KeyW"); w.run(0.5);
+      w.key("keydown", "KeyW"); w.key("keydown", "ShiftLeft"); w.run(0.5);
       w.key("keydown", "KeyX"); w.run(0.05);
       expect(w.walker.motion.hs).toBeGreaterThan(S.run + 2);
       w.key("keyup", "KeyX"); w.key("keydown", "Space"); w.run(0.15);
@@ -82,9 +82,9 @@ describe("walker on foot", () => {
       const col = new Colliders();
       col.add({ x: 0, z: 4, r: 0.55, y0: 0, h: 0.5 });
       w.walker.colliders = col;
-      w.key("keydown", "KeyW"); w.run(1.4);
+      w.key("keydown", "KeyW"); w.key("keydown", "ShiftLeft"); w.run(1.4); // vaults need a run
       expect(w.walker.pose.z).toBeGreaterThan(4.5);
-      expect(w.walker.motion.hs).toBeGreaterThan(S.run * 0.8);
+      expect(w.walker.motion.hs).toBeGreaterThan(S.sprint * 0.8);
     } finally { w.end(); }
   });
   it("steps smoothly over a curb under stepHeight without getting stuck", () => {
@@ -95,7 +95,7 @@ describe("walker on foot", () => {
       slab.position.set(0, 0.125, 7);
       slab.checkCollisions = true;
       slab.computeWorldMatrix(true);
-      w.key("keydown", "KeyW"); w.run(1.4);
+      w.key("keydown", "KeyW"); w.key("keydown", "ShiftLeft"); w.run(1.4);
       expect(w.walker.pose.z).toBeGreaterThan(4);
       expect(w.walker.pose.y).toBeGreaterThan(0.2);
     } finally { w.end(); }

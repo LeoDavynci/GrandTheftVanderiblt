@@ -1,24 +1,22 @@
 import "./ui.css";
-import { el, uiRoot } from "./dom";
+import { el } from "./dom";
+import { playerColor, type OtherPlayer } from "./mapMath";
 
-// Who is in the room, top right under the settings button. Hidden when playing alone.
-export class OnlineList {
-  private readonly root = el("div", "u-hud u-online-wrap", "", uiRoot());
-  private readonly box = el("div", "u-online", "", this.root);
-  private key = "";
+/** Who is in the room, shown beside the full map: you first, then the others with their map dot colour. */
+export function buildRoster(you: string, others: readonly OtherPlayer[]): HTMLElement {
+  const box = el("div", "u-online");
+  fillRoster(box, you, others);
+  return box;
+}
 
-  constructor() { this.box.hidden = true; }
-
-  /** names: the other players. null hides the list (singleplayer or not connected). */
-  set(you: string, names: readonly string[] | null): void {
-    const key = names ? `${you}|${names.join("|")}` : "";
-    if (key === this.key) return;
-    this.key = key;
-    this.box.hidden = !names;
-    this.box.replaceChildren();
-    if (!names) return;
-    el("div", "u-online-head", `ONLINE · ${names.length + 1}`, this.box);
-    el("div", "u-online-row you", `${you} (you)`, this.box);
-    for (const n of names) el("div", "u-online-row", n, this.box);
+/** Refill a roster box in place, so the open map can keep it current as players join and leave. */
+export function fillRoster(box: HTMLElement, you: string, others: readonly OtherPlayer[]): void {
+  box.replaceChildren();
+  el("div", "u-online-head", `ONLINE · ${others.length + 1}`, box);
+  el("div", "u-online-row you", `${you} (you)`, box);
+  for (const o of others) {
+    const row = el("div", "u-online-row", "", box);
+    el("i", "", "", row).style.background = playerColor(o.id);
+    row.append(document.createTextNode(o.name));
   }
 }

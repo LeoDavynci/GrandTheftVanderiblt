@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cleanLook, cleanName, tidyName, decodePose, decodeRelayed, encodePose, LOOK_MAX_CHARS, NAME_MAX, parseHi, parseServerMsg, parseSnowThrow, POSE_BYTES, RELAYED_BYTES, RELAYED_WEB_BYTES, WEB_BYTES, relayPose, type NetPose } from "../../src/net/protocol";
+import { BITE_HIT, cleanLook, cleanName, tidyName, decodePose, decodeRelayed, encodePose, LOOK_MAX_CHARS, NAME_MAX, parseHi, parseHitOut, parseServerMsg, parseSnowThrow, POSE_BYTES, RELAYED_BYTES, RELAYED_WEB_BYTES, WEB_BYTES, relayPose, type NetPose } from "../../src/net/protocol";
 import { lerpYaw, push, sample, type Snap } from "../../src/net/interp";
 
 const pose: NetPose = { x: 12.5, y: 3.25, z: -40.75, yaw: 1.5, speed: 5.5, vy: -2.5, grounded: true, slide: false, glide: true, squirrel: false, ride: 2, down: false, punch: false };
@@ -22,6 +22,22 @@ describe("net protocol", () => {
     expect(p.speed).toBeCloseTo(31.875);
     expect(p.vy).toBe(-31);
     expect(p).toMatchObject({ grounded: false, slide: true, glide: true, squirrel: true, ride: 1 });
+  });
+
+  it("sends a squirrel's build and climbing in the action byte, through the relay, leaving the ride bits alone", () => {
+    const sq: NetPose = { ...pose, ride: 0, glide: false, squirrel: true, squirrelBuild: 5, climb: true };
+    const buf = encodePose(sq);
+    expect(buf.byteLength).toBe(POSE_BYTES + 2);
+    expect(new Uint8Array(buf)[19]! >> 4 & 3).toBe(0); // the relay reads the ride from here
+    expect(decodePose(buf)).toMatchObject({ squirrel: true, squirrelBuild: 5, climb: true, ride: 0 });
+    const relayed = decodeRelayed(relayPose(encodePose({ ...sq, squirrelBuild: 0, climb: false }), 9)!)!;
+    expect(relayed.pose).toMatchObject({ squirrel: true, squirrelBuild: 0, climb: false });
+    expect(decodePose(encodePose({ ...pose, squirrel: false, squirrelBuild: 3 }))!.squirrelBuild).toBeUndefined(); // only a squirrel carries one
+  });
+
+  it("accepts a squirrel bite as a hit move", () => {
+    expect(parseHitOut(`{"t":"hit","to":3,"yaw":0,"move":${BITE_HIT}}`)).toMatchObject({ move: BITE_HIT });
+    expect(parseServerMsg(`{"t":"hit","from":3,"yaw":0,"move":${BITE_HIT}}`)).toMatchObject({ move: BITE_HIT });
   });
 
   it("sends a car's skids in the slide and glide bits, with no new bytes, so the server needs no change", () => {
