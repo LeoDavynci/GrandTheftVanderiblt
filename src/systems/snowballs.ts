@@ -66,7 +66,7 @@ export class Snowballs implements System {
 
   update(dt: number): void {
     this.cooldown = Math.max(0, this.cooldown - dt);
-    if (!this.walker.mouseSwingBlocked && this.input.pressed(C.throwKey) && this.cooldown === 0
+    if (!this.walker.mouseSwingBlocked && !this.walker.squirrel && this.input.pressed(C.throwKey) // a squirrel's F is its bite && this.cooldown === 0
       && this.host.connected() && this.host.canThrow()) {
       if (this.held) this.throwBall();
       else this.held = this.pickUp();

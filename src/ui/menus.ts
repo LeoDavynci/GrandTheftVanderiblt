@@ -17,6 +17,7 @@ import type { LobbyState } from "../systems/net";
 import { NAME_MAX, tidyName } from "../net/protocol";
 import type { OtherPlayer } from "./mapMath";
 import { buildWorldMap, type MapData, type MapPick, type MapPose } from "./mapView";
+import { buildRoster, fillRoster } from "./online";
 
 type Screen = "none" | "title" | "name" | "connecting" | "settings" | "map" | "character" | "log" | "credits";
 type Tab = "controls" | "fun" | "graphics" | "sound" | "world";
@@ -34,13 +35,14 @@ export interface MenuHost {
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
   pose(): MapPose;
   others(): readonly OtherPlayer[]; // other players in the room, for the map
+  me(): string | null; // your name while online, null when playing alone
   weather: { get(): string | null; set(k: string | null): void }; // null is the automatic schedule
   time: { hour(): number; set(h: number): void; frozen(): boolean; setFrozen(on: boolean): void };
 }
 
 // Fixed bindings shown on the Controls tab. Fun mode keys are rebindable on their own tab.
 const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
-  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Sprint", "L Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
+  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Run", "L Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
   ["Bike and scooter", [["Slap toward the camera side", "Left click"], ["Kick toward the camera side", "Right click"]]],
   ["Social", [["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
   ["Get around", [["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["Missile (in drone)", "Left click"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
@@ -377,7 +379,15 @@ export class Menus implements System {
       pick = p; go.disabled = !p;
       caption.textContent = p ? (p.label ?? "Marker dropped") : (why ?? "Tap the map to drop a marker");
     }, info.available, () => this.host.others());
-    card.insertBefore(view, caption);
+    const body = el("div", "u-mapbody");
+    body.append(view);
+    const you = this.host.me();
+    if (you) { // who is online sits beside the map, kept current while it is open
+      const roster = buildRoster(you, this.host.others());
+      body.append(roster);
+      const live = setInterval(() => { const me = this.host.me(); if (roster.isConnected && me) fillRoster(roster, me, this.host.others()); else clearInterval(live); }, 1000);
+    }
+    card.insertBefore(body, caption);
     const row = el("div", "u-foot", "", card);
     row.append(go);
     this.btn(row, "CLOSE", () => this.show(this.back));

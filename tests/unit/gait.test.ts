@@ -4,7 +4,7 @@ import { CONFIG } from "../../src/core/config";
 import { Avatar } from "../../src/player/avatar";
 import { advancePhase, ankleAt, avatarPose, gaitStyle, hipLimit, poseKind, rockFoot, strideLen, type AvatarState } from "../../src/player/avatarAnim";
 
-const S = CONFIG.student, G = CONFIG.avatar.gait, B = CONFIG.riderBody;
+const G = CONFIG.avatar.gait, S = { ...CONFIG.student, walk: G.walkRef }, B = CONFIG.riderBody; // walk: a typical walking gait
 const base: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
 const HEEL = new Vector3(0, -B.ankle, -G.heelBack), BALL = new Vector3(0, -B.ankle, G.ballFront);
 

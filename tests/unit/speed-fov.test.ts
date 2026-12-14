@@ -102,15 +102,15 @@ describe("speed field of view", () => {
   });
 
   it("widens FOV for swing speed, dive speed, and release kick, respecting reduceMotion", () => {
-    const low = stateFovExtra({ swinging: true, diving: false, speed: 5, fallSpeed: 0, releaseAge: Infinity, releasePerfect: false, reduceMotion: false });
-    const fast = stateFovExtra({ swinging: true, diving: false, speed: 35, fallSpeed: 0, releaseAge: Infinity, releasePerfect: false, reduceMotion: false });
-    const dive = stateFovExtra({ swinging: false, diving: true, speed: 40, fallSpeed: 40, releaseAge: Infinity, releasePerfect: false, reduceMotion: false });
-    const kick = stateFovExtra({ swinging: false, diving: false, speed: 20, fallSpeed: 0, releaseAge: 0.05, releasePerfect: true, reduceMotion: false });
-    const calm = stateFovExtra({ swinging: false, diving: false, speed: 20, fallSpeed: 0, releaseAge: 0.05, releasePerfect: true, reduceMotion: true });
+    const low = stateFovExtra({ swinging: true, diving: false, speed: 5, fallSpeed: 0, releaseAge: Infinity, reduceMotion: false });
+    const fast = stateFovExtra({ swinging: true, diving: false, speed: 35, fallSpeed: 0, releaseAge: Infinity, reduceMotion: false });
+    const dive = stateFovExtra({ swinging: false, diving: true, speed: 40, fallSpeed: 40, releaseAge: Infinity, reduceMotion: false });
+    const kick = stateFovExtra({ swinging: false, diving: false, speed: 20, fallSpeed: 0, releaseAge: 0.05, reduceMotion: false });
+    const calm = stateFovExtra({ swinging: false, diving: false, speed: 20, fallSpeed: 0, releaseAge: 0.05, reduceMotion: true });
     expect(low).toBe(0);
     expect(fast).toBeGreaterThan(10);
     expect(dive).toBeGreaterThan(15);
-    expect(kick).toBeGreaterThan(6);
+    expect(kick).toBeGreaterThan(4);
     expect(calm).toBe(0);
   });
 

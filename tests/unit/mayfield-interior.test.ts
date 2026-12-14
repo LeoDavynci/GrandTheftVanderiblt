@@ -9,7 +9,7 @@ import type { MeshData } from "../../src/world/buildingGeometry";
 import { buildMayfieldInterior, buildMayfieldLodge, type Blocker } from "../../src/world/mayfieldInterior";
 
 const M = CONFIG.mayfieldInterior;
-const S = CONFIG.student;
+const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef }; // walk the routes at a typical pace
 
 describe("Mayfield lodge list", () => {
   it("has 20 lodges in 5 blocks, numbered 1 to 20", () => {

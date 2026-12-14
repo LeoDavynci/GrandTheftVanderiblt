@@ -6,10 +6,10 @@ export const CONFIG = {
   // the campus, so 60 keeps the cost of the old one move a frame; the car does its tire math in 4 substeps of its own.
   // A body moved from outside by more than snapDist meters (doors, rescue) is placed there at once instead of blended.
   physics: { hz: 60, maxSteps: 4, snapDist: 0.5 },
-  student: { walk: 2.0, run: 5.5, sprint: 8.25, jumpHeight: 1.25, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20 },
+  student: { walk: 1.4, run: 5.5, sprint: 8.25, jumpHeight: 1.25, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20 },
   // On the ground (src/player/locomotion.ts), m/s^2: speeding up, stopping (or easing off a sprint) and turning around.
-  // walkKey flips between a run and a walk; Shift always sprints. It is a menu key in some browsers, so its default is blocked.
-  locomotion: { groundAccel: 55, groundDecel: 70, turnAccel: 110, walkKey: "AltLeft" },
+  // WASD walks at student.walk and holding Shift runs at student.sprint. student.run is a jog pace where the running view starts to widen.
+  locomotion: { groundAccel: 55, groundDecel: 70, turnAccel: 110 },
   // Jump shape (src/player/jumpPhysics.ts). student.jumpHeight is a held jump before the apex float adds a little (about 1.3 m in
   // all). Releasing Space while rising (after cutMinSec) multiplies the climb by cutMul, for a tap of about 0.6 m. Gravity is
   // apexMul times student.gravity within apexSpeed m/s of the top of a jump and fallMul times it on the way down, never past
@@ -644,6 +644,8 @@ export const CONFIG = {
   squirrelActions: {
     biteReach: 1.45, biteDelay: 0.8, startleSec: 0.46, startleHeight: 0.36,
     binReach: 1.85, heightTolerance: 0.95, refillSec: 45, capacity: 3, boostSec: 8, boostMul: 1.35,
+    // A player who is a squirrel and gets hit is flung: the punch's knockdown launch times launchMul, with no steering for stunSec.
+    hitLaunchMul: 1.4, hitStunSec: 0.9,
   },
   ambient: {
     rabbitCount: 3, rabbitSpeed: 0.85, rabbitFlee: 6, rabbitBolt: 4, rabbitHopHz: 2.6, rabbitHopHeight: 0.17,
@@ -667,7 +669,8 @@ export const CONFIG = {
   },
   // Procedural student avatar and ride models. Angles in radians, swing is positive forward.
   avatar: {
-    strideM: 1.5, armRestOut: 0.09, walkSwing: 0.6, runSwing: 1.0, armScale: 0.8, leanRun: 0.2, breathHz: 0.3, breathAmp: 0, // no vertical breathing: it reads as bobbing
+    strideM: 1.5, armRestOut: 0.09, walkSwing: 0.35, walkSwingBack: 0.15, runSwing: 1.0, // walkSwingBack: radians the walking arm swing is moved behind the body, fading out into a run
+    armScale: 0.8, leanRun: 0.2, breathHz: 0.3, breathAmp: 0, // no vertical breathing: it reads as bobbing
     yawRate: 14, turnMinSpeed: 0.3, vyRef: 6, airArm: 1.0, airArmRise: 1.2, airArmOut: 0.5, airLeg: 0.5,
     // Web poses (radians, positive forward). Swing: the arm on the anchor side reaches for the web, the other trails, legs straight together, body banks away from the anchor (tilt) more with speed.
     // Superman (after a zip, until landing): torso flat, the firing arm shoots first (shootSec) then both arms stretch ahead, legs trailing. Tumble: the landing roll, a tucked forward somersault of tumbleSec seconds.
@@ -727,6 +730,8 @@ export const CONFIG = {
     chase: { sec: 5, speedMin: 5, speedMax: 10.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run; the player sprints at 8.25
     // At the player's car (center within carReach) they need carGraceSec with it slower than carShakeSpeed to pull the driver out, then pause grabSec, and keep at least afterPullSec of chase to land the hit.
     gait: {
+      walkRef: 2.0, // m/s: the pace strideWalk belongs to, where the walk starts turning into a run (independent of student.walk)
+      fullWalkAt: 0.9, // m/s: arm swing, foot lift and hip sway reach full walking size by this pace, so a slow stroll still reads as a walk
       strideWalk: 1.15, strideSprint: 3.2, strideExp: 0.35, dutyWalk: 0.55, dutyRun: 0.26, runBack: 0.1, liftWalk: 0.1, liftRun: 0.42,
       runBlend: [2.2, 4.5] as const, // m/s where the walk shape (heel strike, long contact) turns into the run shape (ball strike, flight)
       heelUp: 0.3, toeOff: 0.55, runStrike: -0.15, heelPhase: 0.15, toePhase: 0.6, crouchWalk: 0.015, crouchRun: 0.06, reach: 0.995,
@@ -909,8 +914,8 @@ export const CONFIG = {
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   snow: { throwKey: "KeyF", pickupPitchDeg: 80, lookDownPitchDeg: -89, pickupReach: 2, pickupFloorTolerance: 0.3, pickupSnowMin: 0.15, projectileGravity: 9.81, projectileStepSec: 1 / 60, playerHitRadius: 0.37, seatedHitScale: 0.65, playerHitCenters: [0.37, 0.86, 1.35] as const, projectileSegments: 6, durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
-  scooter: { maxSpeed: 8, accel: 3.5, stallMin: 1.5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
-  bike: { maxSpeed: 10, accel: 3.5, stallMin: 1.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
+  scooter: { maxSpeed: 8, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
+  bike: { maxSpeed: 10, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
   // Parked rides, meters east and north of the spawn point. Press E nearby to mount, E again to hop off.
   rides: { mountRange: 2, verticalReach: 2.2, callDistance: 1.6, dismountSide: 1.2, rackOffset: 0.8, steerAngle: 0.45, leanAngle: 0.2, steerRate: 8, clearR: 0.3, kissamEvery: 3, cullDist: 80, cullEverySec: 0.25, racks: [
     { kind: "scooter", dx: 6, dz: 0 }, { kind: "scooter", dx: 7.2, dz: 0 }, { kind: "scooter", dx: 8.4, dz: 0 },
@@ -954,7 +959,6 @@ export const CONFIG = {
     skidFrom: 0.8, skidMinSpeed: 3, // marks start at skidFrom times peakSlip, full strength by skidMinSpeed m/s
     bodyRollPerAcc: 0.0045, maxBodyRoll: 0.07, bodyPitchPerAcc: 0.003, maxBodyPitch: 0.05, // rad per m/s^2 of smoothed acceleration, capped
     chaseDriftShare: 0.55, chaseTurnAhead: 0.14, chaseShakeFrom: 30, chaseShakeAmp: 0.035, chaseShakePerSpeed: 0.003, // car chase camera v2
-    driftScore: { minSpeed: 5, minAngleRad: 0.22, minSkid: 0.3, pointsPerSec: 45, graceSec: 0.6, minShowScore: 50, fadeSec: 1.6 },
   },
   // The player's car (top speed 90 mph). radius is the collision radius, reverse the top backing speed, seated hides the rider.
   // Tire marks behind the player's car (src/vehicles/skidMarks.ts). A wheel marks while its skid amount is at least from;
@@ -1017,7 +1021,7 @@ export const CONFIG = {
     dance: { arm: 1.25, swing: 0.85, elbow: 1.15, out: 0.35, twist: 0.35, hip: 0.12, drop: 0.07, knee: 0.28, rate: 9 },
   },
   furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, sightHeight: 1.05 },
-  net: { url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2, tagHeight: 0.35, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
+  net: { url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2, tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
   junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25,
     dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },
@@ -1053,8 +1057,9 @@ export const CONFIG = {
     // Swing and dive camera (src/player/speedFov.ts): extra FOV by state, release kick, subtle roll toward the anchor, pull back, look-ahead and speed lines.
     swingCam: {
       swingMaxDeg: 18, swingStartSpeed: 10, swingFullSpeed: 40,
+      sprintMaxDeg: 14, // on foot with Shift held: the view widens to this many extra degrees as speed climbs from a run to a full sprint
       diveMaxDeg: 22, diveStartSpeed: 12, diveFullSpeed: 45,
-      releaseKickDeg: 6, perfectKickDeg: 10, releaseSec: 0.4,
+      releaseKickDeg: 6, releaseSec: 0.4,
       rollMaxDeg: 4, rollRate: 8, pullBackM: 1.4, lookAheadM: 0.7, lookAheadRate: 6, diveLiftM: 0.45,
       speedLinesStart: 28, speedLinesFull: 45, speedLinesAlpha: 0.35,
     } },
@@ -1086,7 +1091,9 @@ export const CONFIG = {
     engine: { gain: 0.09, baseHz: 28, spanHz: 75, cutoff: 320 },
     scrape: { sec: 0.16, gain: 0.55, hz: 1900, q: 2.5, cooldownSec: 0.14 },
   }, // per-layer gain, multiplied by the Volume setting
-  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
+  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4,
+    discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
+    sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, mapZoomMax: 12, mapLabelZoom: 1.4, mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
     menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view
     settingsPanelPx: 520,
@@ -1136,9 +1143,8 @@ export const CONFIG = {
       // heading when a web catches, below attachBoostBelow m/s, so a swing from a standstill gets going.
       poseFullSpeed: 40, // m/s at which the swing pose is fully stretched
       pumpDown: 1.35, dragStart: 30, drag: 0.09, attachBoost: 5, attachBoostBelow: 22,
-      // Letting go while rising between perfectMinDeg and perfectMaxDeg above level, at perfectMinSpeed or more, multiplies the speed
-      // by perfectBoost and adds perfectLift m/s up. Space while swinging lets go with jumpUp m/s up and jumpForward m/s along the travel.
-      perfectMinSpeed: 12, perfectMinDeg: 8, perfectMaxDeg: 50, perfectBoost: 1.2, perfectLift: 3, jumpUp: 7, jumpForward: 3,
+      // Space while swinging lets go with jumpUp m/s up and jumpForward m/s along the travel.
+      jumpUp: 7, jumpForward: 3,
       // Dive: hold the dive key in the air to fall gravityMul times harder, up to maxFall m/s, with the swing's light steering.
       dive: { gravityMul: 1.9, maxFall: 50 },
       slamWallSec: 0.6, // after hitting a wall mid swing, wall run along it this long without the wall run key

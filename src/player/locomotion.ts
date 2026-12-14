@@ -21,7 +21,7 @@ export function groundStep(v: Vel, dir: Vel, speed: number, dt: number): Vel {
   return approachVel(v, tx, tz, rate * dt);
 }
 
-/** The pace for the keys held: sprint beats the walk toggle, and charging a jump is a walk. */
-export function paceSpeed(sprint: boolean, walking: boolean): number {
-  return sprint ? CONFIG.student.sprint : walking ? CONFIG.student.walk : CONFIG.student.run;
+/** The pace for the keys held: WASD walks, holding Shift runs. */
+export function paceSpeed(sprint: boolean): number {
+  return sprint ? CONFIG.student.sprint : CONFIG.student.walk;
 }

@@ -39,6 +39,7 @@ export interface AvatarState {
   accel?: number; // forward acceleration, m/s2 (smoothed): lean into a start, back into a stop
   yawRate?: number; // rad/s, positive turning right: bank into the turn
   idleT?: number; // seconds standing still, drives fidgets, looks and the stretch
+  noStretch?: boolean; // skip the big arms-up stretch (the player: it read as random hands in the air)
   landT?: number; landVy?: number; // seconds since touching down and the vertical speed at impact (negative)
   style?: GaitStyle;
   wait?: boolean; // waiting at a crosswalk
@@ -80,7 +81,7 @@ export function gaitStyle(seed: number): GaitStyle {
 /** Pure: world meters per gait cycle (two steps) at a speed. Slow steps are short, running strides grow with speed. */
 export function strideLen(speed: number, mul = 1): number {
   const v = Math.max(0, speed);
-  const s = v <= S.walk ? G.strideWalk * (v / S.walk) ** G.strideExp : G.strideWalk + (G.strideSprint - G.strideWalk) * (v - S.walk) / (S.sprint - S.walk);
+  const s = v <= G.walkRef ? G.strideWalk * (v / G.walkRef) ** G.strideExp : G.strideWalk + (G.strideSprint - G.strideWalk) * (v - G.walkRef) / (S.sprint - G.walkRef);
   return s * mul;
 }
 
@@ -358,7 +359,7 @@ function basePose(s: AvatarState): AvatarPose {
 /** Standing, walking and running: planted-foot IK legs, then idle, waiting, chatting and landing on top. */
 function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
   const st = s.style ?? NEUTRAL_STYLE, v = s.speed, t = s.time, seed = s.seed ?? 0;
-  const move = clamp01(v / S.walk), runT = clamp01((v - S.walk) / (S.sprint - S.walk));
+  const move = clamp01(v / G.fullWalkAt), runT = clamp01((v - G.walkRef) / (S.sprint - G.walkRef));
   const gaitT = clamp01((v - G.runBlend[0]) / (G.runBlend[1] - G.runBlend[0])), still = 1 - clamp01(v / A.idle.stillSpeed);
   const stride = (s.stride ?? strideLen(v)) / (s.scale ?? 1), duty = lerp(G.dutyWalk, G.dutyRun, gaitT), e = duty * stride / 2;
   const roll = move, lift = lerp(G.liftWalk, G.liftRun, gaitT) * move * st.lift;
@@ -369,7 +370,7 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
   let pitchL = -I.relaxHeel * Math.max(0, shift), pitchR = -I.relaxHeel * Math.max(0, -shift);
   if (s.wait) pitchR = W.tap * still * Math.max(0, Math.sin(TAU * W.tapHz * t)); // toe tap, heel down
   // Stretch: a long idle ends in a big reach overhead, up on the toes.
-  const sc = idleT - I.stretchAfter, stretch = s.wait || s.chat || sc < 0 ? 0 : still * envelope(sc % I.stretchEvery, I.stretchSec, ST.edge);
+  const sc = idleT - I.stretchAfter, stretch = s.noStretch || s.wait || s.chat || sc < 0 ? 0 : still * envelope(sc % I.stretchEvery, I.stretchSec, ST.edge);
   pitchL -= ST.toes * stretch; pitchR -= ST.toes * stretch;
   // The listener laughs as the turn passes: a short shake of the hips (before the IK, so the feet stay down).
   const laugh = s.chat && !s.chat.talk ? still * clamp01(1 - s.chat.t / C.laughSec) : 0;
@@ -390,7 +391,8 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
 
   const amp = lerp(A.walkSwing, A.runSwing, runT) * move * st.arms, sw = Math.sin(s.phase) * amp;
   const elbow = (arm: number): number => A.elbowRest + st.elbow + move * lerp(A.elbowWalk, A.elbowRun, runT) + A.elbowSwing * Math.max(0, arm) * move;
-  let armL = -sw * A.armScale + G.armFwd * move, armR = sw * A.armScale + G.armFwd * move;
+  const armMid = (G.armFwd - A.walkSwingBack * (1 - runT)) * move; // a walk swings further back than forward
+  let armL = -sw * A.armScale + armMid, armR = sw * A.armScale + armMid;
   let elbowL = elbow(armL), elbowR = elbow(armR), armOut = A.armRestOut + st.out + I.breathOut * still * breathe;
   const hipX = -A.hipShift * st.sway * move * Math.cos(s.phase - midL) + I.shiftHip * shift;
   const accelLean = Math.min(Math.max((s.accel ?? 0) * G.accelLean, -G.accelLeanMax), G.accelLeanMax);

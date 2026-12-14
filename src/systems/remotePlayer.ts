@@ -13,6 +13,7 @@ import { hillPitch } from "../player/rideFit";
 import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
 import { buildCarMesh, buildRideMeshes } from "../world/vehicleMeshes";
+import { SquirrelRig } from "../world/squirrelMesh";
 
 const A = CONFIG.avatar;
 const N = CONFIG.net;
@@ -44,6 +45,7 @@ export class RemotePlayer {
   private ride: { code: RideCode; root: TransformNode; wheels: TransformNode[] } | null = null;
   private readonly tag: Mesh;
   private rope: LinesMesh | null = null; // the web line, made the first time they web
+  private squirrel: { rig: SquirrelRig; build: number; y: number } | null = null; // their squirrel, while they play as one
   private webTrack = newWebTrack(); private ropeMode = 0; private ropeT = 0; // web poses and flips; rope mode and seconds in it
 
   constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0) {
@@ -150,6 +152,7 @@ export class RemotePlayer {
     this.avatar.place(s.x, s.y, s.z, s.yaw);
     this.avatar.setVisible(!s.squirrel && s.ride !== 3 && !this.hidden); // a driver is hidden inside the car
     this.drawRope(web, rm);
+    this.drawSquirrel(s.squirrel && !a && !this.hidden ? s : null, dt);
     if (this.ride) {
       const pitch = kind
         ? hillPitch(s.x, s.z, s.yaw, CONFIG.rideModel[kind].frontZ, CONFIG.rideModel[kind].rearZ, this.heightAt)
@@ -162,11 +165,29 @@ export class RemotePlayer {
     } else {
       this.avatar.root.rotation.x = 0;
     }
-    this.tag.position.set(s.x, s.y + (s.seatHeight ?? CONFIG.student.height) * this.avatar.root.scaling.y + (s.seatHeight ? CONFIG.furniture.seatedTagLift : 0) + N.tagHeight, s.z);
+    const head = s.squirrel && !a ? CONFIG.squirrel.eyeHeight * N.squirrelTagLift // a squirrel's tag floats just over it
+      : (s.seatHeight ?? CONFIG.student.height) * this.avatar.root.scaling.y + (s.seatHeight ? CONFIG.furniture.seatedTagLift : 0);
+    this.tag.position.set(s.x, s.y + head + N.tagHeight, s.z);
     const cam = this.scene.activeCamera, d = cam ? Vector3.Distance(cam.globalPosition, this.tag.position) : 0;
     const fade = Math.min(1, Math.max(0, (N.tagFadeEnd - d) / (N.tagFadeEnd - N.tagFadeStart))); // full up close, gone by tagFadeEnd
     if (this.tag.material) this.tag.material.alpha = fade;
-    this.tag.setEnabled(!s.squirrel && fade > 0 && !this.hidden);
+    this.tag.setEnabled(fade > 0 && !this.hidden);
+  }
+
+  /** Their squirrel, built for their build on first sight and rebuilt if it changes. Climbing speed comes from how fast they rise. */
+  private drawSquirrel(s: NetPose | null, dt: number): void {
+    if (!s) { this.squirrel?.rig.dispose(); this.squirrel = null; return; }
+    const build = s.squirrelBuild ?? 0;
+    if (this.squirrel?.build !== build) {
+      this.squirrel?.rig.dispose();
+      const rig = new SquirrelRig(this.scene, build);
+      for (const m of rig.meshes) m.layerMask = CONFIG.render.sharedLayerMask;
+      this.squirrel = { rig, build, y: s.y };
+    }
+    const q = this.squirrel, climbSpeed = dt > 0 ? Math.abs(s.y - q.y) / dt : 0;
+    q.y = s.y;
+    q.rig.place(s.x, s.y, s.z, s.yaw, s.climb ? Math.PI / 2 : 0);
+    q.rig.animate(s.climb ? climbSpeed : s.speed, s.grounded, !!s.climb, dt);
   }
 
   /** The web line from their hand to the anchor, shooting out the way it does for the player. */
@@ -190,6 +211,7 @@ export class RemotePlayer {
 
   dispose(): void {
     this.rope?.dispose();
+    this.squirrel?.rig.dispose();
     this.avatar.dispose();
     this.ride?.root.dispose(false, true);
     this.tag.material?.dispose(true, true);

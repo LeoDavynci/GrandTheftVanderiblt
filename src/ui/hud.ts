@@ -9,7 +9,7 @@ import { keyLabel } from "../core/input";
 import { hintId, hintsFor, type Hint, type HintCtx } from "./hintMath";
 import { Minimap, type MapPose } from "./mapView";
 
-export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number; webRelease?: () => { age: number; perfect: boolean }; hintCtx?: () => HintCtx }
+export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number; hintCtx?: () => HintCtx }
 
 // Bottom right key hints follow the situation (on foot, indoors, riding, flying, fun mode): see hintMath.ts. Shown unless turned off in settings.
 
@@ -24,13 +24,14 @@ export class Hud implements System {
   private readonly status = el("div", "u-pill-note");
   private readonly ring = el("div", "u-ring");
   private readonly toast = el("div", "u-panel u-abs u-toast out");
+  private readonly discover = el("div", "u-discover"); // a newly found place's name, top center
+  private discoverAnim: Animation | null = null;
   private readonly fps = el("div", "u-fps");
   private readonly prompt = el("div", "u-prompt out");
   private readonly br = el("div", "u-br"); // bottom right column: a tip on top, the key hints below
   private readonly tip = el("div", "u-keyrow u-tip");
   private readonly keys = el("div", "u-keys");
   private readonly scope = el("div", "u-scope"); // binocular vignette, faded in by the hold-C zoom
-  private readonly releaseFlash = el("div", "u-perfect", "PERFECT RELEASE");
   private toastLeft = 0;
   private fpsAvg = 60;
   private lastFrameAt = performance.now();
@@ -42,8 +43,6 @@ export class Hud implements System {
 
   constructor(events: EventBus, private opts: HudOptions) {
     this.root.prepend(this.scope);
-    this.releaseFlash.hidden = true;
-    this.root.appendChild(this.releaseFlash);
     this.minimap = new Minimap(this.root, opts.pose, () => opts.settings.northUp ?? false);
     const top = el("div", "u-top", "", this.root);
     top.append(this.clock, this.weather);
@@ -93,13 +92,15 @@ export class Hud implements System {
     ringBox.hidden = true;
     this.toast.style.cssText = "top:64px;right:16px;max-width:300px";
     this.root.appendChild(this.toast);
+    this.discover.hidden = true;
+    this.root.appendChild(this.discover);
 
     this.clock.textContent = formatClock(CONFIG.time.startHour);
     this.fps.hidden = opts.settings.showFps === false;
     this.offs.push(
       events.on("timeChanged", ({ hour }) => { this.clock.textContent = formatClock(hour); }),
       events.on("hijackProgress", ({ t }) => { ringBox.hidden = !(t > 0); this.ring.style.setProperty("--t", String(Math.min(1, t))); }),
-      events.on("landmarkFound", ({ name }) => this.showToast("New landmark", name, "Open the log with L.")),
+      events.on("landmarkFound", ({ name }) => this.showDiscovery(name)),
       events.on("toast", ({ title, body }) => this.showToast(title, body, "")),
       events.on("modeStatus", ({ text }) => { this.status.textContent = text; this.status.hidden = text === ""; }),
       events.on("doorPrompt", ({ text, info: only }) => { door = text; info = only === true; showPrompt(); }),
@@ -126,6 +127,22 @@ export class Hud implements System {
     if (hintId(list) !== this.hintShown) this.showHints(list);
   }
 
+  /** Fade the place name in at the top center, hold it, and fade it out. A new find restarts it. */
+  private showDiscovery(name: string): void {
+    const b = CONFIG.ui.discoverBanner, d = this.discover;
+    d.replaceChildren(el("div", "u-discover-lbl", "Discovered"), el("div", "u-discover-name", name));
+    const total = b.inSec + b.holdSec + b.outSec;
+    this.discoverAnim?.cancel();
+    d.hidden = false;
+    this.discoverAnim = d.animate([
+      { opacity: 0, transform: "translateX(-50%) translateY(-8px)", offset: 0 },
+      { opacity: 1, transform: "translateX(-50%) translateY(0)", offset: b.inSec / total },
+      { opacity: 1, transform: "translateX(-50%) translateY(0)", offset: (b.inSec + b.holdSec) / total },
+      { opacity: 0, transform: "translateX(-50%) translateY(0)", offset: 1 },
+    ], { duration: total * 1000, easing: "ease-in-out", fill: "forwards" });
+    this.discoverAnim.onfinish = () => { d.hidden = true; };
+  }
+
   private showToast(title: string, body: string, hint: string): void {
     this.toast.replaceChildren(el("div", "u-lbl", title), el("div", "u-val", body), el("div", "u-sub", hint));
     this.toast.classList.remove("out");
@@ -135,10 +152,6 @@ export class Hud implements System {
   update(dt: number): void {
     this.minimap.update();
     this.scope.style.opacity = String(this.opts.zoom?.() ?? 0);
-    const rel = this.opts.webRelease?.();
-    const showRel = !!rel && rel.perfect && rel.age >= 0 && rel.age < 0.45 && !this.opts.settings.reduceMotion;
-    this.releaseFlash.hidden = !showRel;
-    if (showRel) this.releaseFlash.style.opacity = String(1 - rel.age / 0.45);
     const now = performance.now(), ms = now - this.lastFrameAt; // real time between drawn frames: the game's dt is smoothed
     this.lastFrameAt = now;
     if (ms > 0 && ms < 1000) { this.fpsAvg += (1000 / ms - this.fpsAvg) * 0.05; if (!this.fps.hidden) this.fps.textContent = `${Math.round(this.fpsAvg)} fps · ${ms.toFixed(1)} ms`; }

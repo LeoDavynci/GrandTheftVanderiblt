@@ -54,6 +54,8 @@ export class Walker implements System {
   /** 0 to 1: how much snow lies on the ground, for car grip. Set by main from the weather. */
   snowCover: () => number = () => 0;
   squirrel: SquirrelRig | null = null; // set while playing as a squirrel
+  private squirrelBuild = 0; // which SQUIRREL_BUILDS entry, sent to the other players
+  private squirrelStunT = 0; // seconds left tumbling after being hit as a squirrel: no steering
   paved: (x: number, z: number) => number = () => -Infinity; // drawn pavement height, see roadSurface.pavedTop
   rideHeightAt: (x: number, z: number) => number = () => 0; // ground surface height under vehicles, for hill pitch
   private orbit = { yaw: 0, tip: 0, dist: 1, panX: 0, panY: 0 };
@@ -77,7 +79,6 @@ export class Walker implements System {
   private groundT = 0; // time since the last real ground hit
   private coyote = 0;
   private buffer = 0;
-  private walking = false; // the walk toggle: stroll instead of run
   private jumped = false; // this air time began with a jump: the apex floats
   private jumpCuttable = false; // still rising from a jump that letting go of Space can cut short
   private jumpT = 0; // seconds since that jump
@@ -95,6 +96,7 @@ export class Walker implements System {
   private furniture: { seat: FurnitureSeat; returnTo: Walker["pose"] } | null = null;
   private seatFollow: (() => { x: number; y: number; z: number; yaw: number; speed: number } | null) | null = null; // riding along: where the driver's seat spot is
   private rideV = 0;
+  private sprinting = false; // Shift held on foot on the ground, for the sprint field of view
   private mode: "walk" | "hang" | "climb" = "walk";
   private ledge = { top: 0, nx: 0, nz: 0, px: 0, pz: 0 }; // wall contact point and outward normal
   private lastX = 0;
@@ -153,7 +155,6 @@ export class Walker implements System {
   private anchorSide = 0; // side of the last swing anchor, +1 right, -1 left, so swings alternate
   private simT = 0; // seconds of physics run so far
   private releaseAt = -Infinity; // simT of the last web release
-  private releasePerfect = false;
   private slamWallT = 0; // after slamming into a wall mid swing, wall run without the key for this long
   private diveLatch = false; // the dive key was held into a landing: no charge jump until it is let go
   /** Diving: falling fast on purpose (charge key held in the air). */
@@ -292,8 +293,8 @@ export class Walker implements System {
   }
 
   /** Seconds since the last web release (Infinity if none) and whether it was a perfect one, for the camera and HUD. */
-  get webRelease(): { age: number; perfect: boolean } {
-    return { age: this.simT - this.releaseAt, perfect: this.releasePerfect };
+  get webReleaseAge(): number {
+    return this.simT - this.releaseAt;
   }
 
   get funState(): "none" | "swing" | "glide" | "wallRun" | "charge" {
@@ -362,10 +363,10 @@ export class Walker implements System {
     this.updateAvatar(dt);
     this.drawRope();
     const p = this.body.position, gain = this.speedFovOn ? (1 - this.spy) * (1 - (1 - C.speedFov.firstPersonGain) * this.blend) : 0;
-    const rel = this.webRelease;
+    const rel = this.webReleaseAge;
     const stateDeg = stateFovExtra({
       swinging: this.swinging, diving: this.diving, speed: Math.hypot(this.vx, this.vy, this.vz),
-      fallSpeed: Math.max(0, -this.vy), releaseAge: rel.age, releasePerfect: rel.perfect, reduceMotion: this.reduceMotion,
+      fallSpeed: Math.max(0, -this.vy), releaseAge: rel, reduceMotion: this.reduceMotion, sprinting: this.sprinting && this.mode === "walk",
     });
     this.speedExtra = this.speedFov.step(p.x, p.y, p.z, dt, gain, this.squirrel ? C.speedFov.squirrelMul : 1, stateDeg);
     this.camDt = dt;
@@ -446,13 +447,33 @@ export class Walker implements System {
 
   /** Someone gets even: knock the player down. False when that makes no sense (riding, flying, climbing, already down). */
   hit(yaw: number, move: number): boolean {
-    if (!this.enabled || this.squirrel || this.ride || this.flying || this.mode !== "walk" || this.ko >= 0) return false;
+    if (this.squirrel) return this.squirrelHit(yaw, move);
+    if (!this.enabled || this.ride || this.flying || this.mode !== "walk" || this.ko >= 0) return false;
     this.stand();
     this.ko = 0; this.koRest = restFor((S.walk - CONFIG.crowd.speedMin) / (CONFIG.crowd.speedMax - CONFIG.crowd.speedMin)); this.koMove = move; this.koV = launch(move, yaw); // get-up: the same rule as everyone, from our walking speed
     this.avatarYaw = yaw + Math.PI;
     this.punchT = this.slideT = this.vx = this.vy = this.vz = 0;
     this.vaultKeep = null;
     this.endFun();
+    return true;
+  }
+
+  /** Hit while a squirrel: flung along the punch, off any trunk, tumbling without steering for a moment. */
+  private squirrelHit(yaw: number, move: number): boolean {
+    if (!this.enabled) return false;
+    const QA = CONFIG.squirrelActions, m = move < CONFIG.avatar.knock.launch.length ? move : 0, v = launch(m, yaw);
+    this.trunk = null;
+    this.vx = v.x * QA.hitLaunchMul; this.vz = v.z * QA.hitLaunchMul; this.vy = CONFIG.avatar.knock.launch[m]!.up * QA.hitLaunchMul;
+    this.grounded = false;
+    this.squirrelStunT = QA.hitStunSec;
+    return true;
+  }
+
+  /** A squirrel bit our ankle: a startled hop, when standing on the ground. */
+  startle(): boolean {
+    if (!this.enabled || this.ride || this.flying || this.mode !== "walk" || this.ko >= 0 || !this.grounded || this.furniture) return false;
+    this.vy = jumpSpeed(CONFIG.squirrelActions.startleHeight, S.gravity);
+    this.grounded = false;
     return true;
   }
 
@@ -521,7 +542,7 @@ export class Walker implements System {
       return;
     }
     this.updatePunch(dt);
-    const hs = this.mode === "walk" ? (this.ride ? this.rideV : Math.hypot(this.vx, this.vz)) : 0;
+    const hs = this.mode === "walk" ? (this.ride ? Math.abs(this.rideV) : Math.hypot(this.vx, this.vz)) : 0; // backing up a ride still walks the gait forward
     const scale = this.avatar.root.scaling.y, stride = strideLen(hs);
     this.phase = advancePhase(this.phase, hs, dt, stride);
     const g = this.gait, yaw0 = this.avatarYaw, k = 1 - Math.exp(-A.inputRate * dt);
@@ -556,7 +577,7 @@ export class Walker implements System {
       phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,
       glide: this.gliding && !this.swinging,
       web: this.swinging ? "swing" : this.zipCatch > 0 ? "zip" : this.zipPoseT > 0 ? "squirrel" : null, zipSec: this.zipSec, zipFlip: this.zipFlip, zipAim: this.zipAim(), flip: this.flipKind, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.poseFullSpeed), zipT: this.zipFlyT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
-      stride, scale, accel: g.accel, yawRate: g.yawRate, idleT: g.idleT, landT: g.landT, landVy: g.landVy,
+      stride, scale, accel: g.accel, yawRate: g.yawRate, idleT: g.idleT, noStretch: true, landT: g.landT, landVy: g.landVy,
       punchP: this.punchT > 0 ? 1 - this.punchT / A.punch.sec : null, punchMove: this.punchMove,
     };
     const kind = poseKind(state);
@@ -602,8 +623,8 @@ export class Walker implements System {
     if (this.diving) this.diveLatch = true;
     const charging = fun && this.toy("charge") && this.grounded && chargeHeld && !this.diveLatch;
     const sprint = (i.held("ShiftLeft") || i.held("ShiftRight")) && !charging;
-    if (i.pressed(CONFIG.locomotion.walkKey)) this.walking = !this.walking;
-    const speed = paceSpeed(sprint, this.walking || charging);
+    this.sprinting = sprint && this.grounded && !this.ride;
+    const speed = paceSpeed(sprint); // charging a jump never sprints, so it walks
     const hs = Math.hypot(this.vx, this.vz);
     if (canStartSlide(this.grounded, this.slideT, this.slideCool, hs) && i.pressed("KeyX")) {
       const k = Math.min(M.slideMaxSpeed, slideSpeed(hs)) / hs;
@@ -763,14 +784,13 @@ export class Walker implements System {
     const auto = this.webAuto && r, autoHold = want && auto && !this.swinging && !this.grounded && !this.needFresh; // held in the air: catch the next anchor that shows up
     if ((this.webBuffer > 0 || autoHold) && this.webCool === 0 && this.fireWeb(auto)) this.webBuffer = 0;
     const jumpOff = this.swinging && this.swingShoot === 0 && this.buffer > 0;
-    if (this.swinging && (!want || jumpOff)) { // let go: keep the momentum, boosted on a good release, and the air jumps come back
+    if (this.swinging && (!want || jumpOff)) { // let go: keep the momentum, and the air jumps come back
       if (this.swingShoot === 0) {
         const rel = releaseVelocity({ x: this.vx, y: this.vy, z: this.vz }, jumpOff);
-        this.vx = rel.v.x; this.vy = rel.v.y; this.vz = rel.v.z;
+        this.vx = rel.x; this.vy = rel.y; this.vz = rel.z;
         this.jumpsLeft = FM.doubleJump.count;
         this.swingFly = true;
         this.releaseAt = this.simT;
-        this.releasePerfect = rel.perfect;
         if (Math.random() < FM.swing.releaseFlipChance) { // a random flip on the way off the web
           this.rollT = this.rollDur = A.releaseFlip.sec;
           this.flipKind = Math.floor(Math.random() * 4) as FlipKind;
@@ -1289,11 +1309,12 @@ export class Walker implements System {
   }
 
   /** What other players need to draw us: facing, speeds and the flags the pose depends on. ride: 0 on foot, 1 scooter, 2 bike, 3 car. */
-  get netState(): { yaw: number; speed: number; vy: number; grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; ride: 0 | 1 | 2 | 3; down: boolean; punch: boolean; web: NetWeb | null; roll?: NetRoll; seatHeight?: number; emote?: Emote; mountedStrike?: MountedStrike; skid?: NetSkid } {
+  get netState(): { yaw: number; speed: number; vy: number; grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; squirrelBuild?: number; climb?: boolean; ride: 0 | 1 | 2 | 3; down: boolean; punch: boolean; web: NetWeb | null; roll?: NetRoll; seatHeight?: number; emote?: Emote; mountedStrike?: MountedStrike; skid?: NetSkid } {
     const r = this.ride, car = this.seatFollow ? null : this.carS;
     return {
       yaw: this.heliYaw ?? this.avatarYaw, speed: this.mode === "walk" ? (r ? this.rideV : Math.hypot(this.vx, this.vz)) : 0, vy: this.vy,
       grounded: this.grounded || this.wallRunning, slide: this.slideT > 0 || this.chargeT > 0, glide: this.gliding && !this.swinging, squirrel: !!this.squirrel,
+      ...(this.squirrel ? { squirrelBuild: this.squirrelBuild, climb: !!this.trunk } : {}),
       ride: r === null || this.seatFollow ? 0 : r === CONFIG.bike ? 2 : r === CONFIG.car ? 3 : 1, // a passenger is drawn by the others on the driver's ride, not on a ride of their own
       seatHeight: this.furniture?.seat.height, emote: this.emote?.kind, mountedStrike: this.mountedAction?.kind,
       down: this.ko >= 0, punch: this.punchT > 0,
@@ -1315,6 +1336,8 @@ export class Walker implements System {
     this.stand();
     this.squirrel?.dispose();
     this.squirrel = build === null ? null : new SquirrelRig(this.scene, build);
+    this.squirrelBuild = build ?? 0;
+    this.squirrelStunT = 0;
     this.trunk = null;
     if (this.ride) this.dismount();
     this.endFun();
@@ -1334,8 +1357,10 @@ export class Walker implements System {
   squirrelBoost = false;
   private updateSquirrel(dt: number): void {
     const i = this.input, p = this.body.position;
-    const forward = +i.held("KeyW") - +i.held("KeyS"), dir = moveDir(this.yaw, forward, +i.held("KeyD") - +i.held("KeyA"));
-    const jump = i.pressed("Space");
+    this.squirrelStunT = tick(this.squirrelStunT, dt);
+    const stunned = this.squirrelStunT > 0; // flung by a hit: ride it out
+    const forward = stunned ? 0 : +i.held("KeyW") - +i.held("KeyS"), dir = moveDir(this.yaw, forward, stunned ? 0 : +i.held("KeyD") - +i.held("KeyA"));
+    const jump = i.pressed("Space") && !stunned;
     this.regrabT = tick(this.regrabT, dt);
     if (this.trunk) {
       const t = this.trunk;

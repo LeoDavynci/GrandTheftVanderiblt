@@ -3,11 +3,11 @@ import { isMountedHit, isSlapHit } from "../../src/player/mountedStrike";
 // Poses are relayed as they arrive (about 5 a second per player), so a room with nobody in it does no work.
 import { hasRoom } from "../../src/net/seat";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
-import { cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, legacyRelayedPose, type Heli, type Say, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown } from "../../src/net/protocol";
+import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, legacyRelayedPose, type Heli, type Say, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown } from "../../src/net/protocol";
 
 export interface Env { ROOM: DurableObjectNamespace }
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
-interface Player { id: number; name: string; look: object | null; hi: boolean; social: boolean; ride: 0 | 1 | 2 | 3; seat: number; sayAt: number; snowAt: number } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
+interface Player { id: number; name: string; look: object | null; hi: boolean; social: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -45,7 +45,7 @@ export class Room implements DurableObject {
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
     server.binaryType = "arraybuffer"; // newer compatibility dates default to Blob
-    const player: Player = { id: this.freeId(), name: "Student", look: null, hi: false, social: false, ride: 0, seat: 0, sayAt: 0, snowAt: 0 };
+    const player: Player = { id: this.freeId(), name: "Student", look: null, hi: false, social: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0 };
     this.players.set(server, player);
     this.ids.add(player.id);
     server.send(JSON.stringify({ t: "hello", id: player.id, social: true } satisfies Hello));
@@ -69,7 +69,7 @@ export class Room implements DurableObject {
       const hit = parseHitOut(data);
       if (hit) { // a punch lands on one player: only they hear about it
         const mounted = isMountedHit(hit.move);
-        if (!me.hi || hit.to === me.id || (mounted && me.ride !== 1 && me.ride !== 2)) return;
+        if (!me.hi || hit.to === me.id || (mounted && me.ride !== 1 && me.ride !== 2) || (hit.move === BITE_HIT && !me.squirrel)) return;
         for (const [s, p] of this.players) {
           if (p.id !== hit.to || !p.hi) continue;
           const move = mounted && !p.social ? (isSlapHit(hit.move) ? 2 : 0) : hit.move;
@@ -108,7 +108,8 @@ export class Room implements DurableObject {
       return;
     }
     if (!me.hi) return; // poses count only from players who have introduced themselves
-    const ride = (new Uint8Array(data)[19]! >> 4) & 3;
+    const flags = new Uint8Array(data)[19]!, ride = (flags >> 4) & 3;
+    if (data.byteLength >= 20) me.squirrel = !!(flags & 8); // only a squirrel may bite
     if (data.byteLength >= 20 && ride !== me.ride) { me.ride = ride as Player["ride"]; if (!ride) this.clearSeats(me.id); } // a driver who gets off takes the seats with them
     const out = relayPose(data, me.id);
     if (out) this.broadcast(out, from, legacyRelayedPose(out));

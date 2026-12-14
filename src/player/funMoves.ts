@@ -128,14 +128,6 @@ export function swingStep(p: V3, v: V3, a: V3, len: number, target: number, stee
   return { ...constrained, len: nlen };
 }
 
-/** A release is perfect when fast enough and rising between perfectMinDeg and perfectMaxDeg above level: the top of the swing's front arc. */
-export function perfectRelease(v: V3): boolean {
-  const s = FM.swing, sp = Math.hypot(v.x, v.y, v.z);
-  if (sp < s.perfectMinSpeed) return false;
-  const deg = Math.atan2(v.y, Math.hypot(v.x, v.z)) * 180 / Math.PI;
-  return deg >= s.perfectMinDeg && deg <= s.perfectMaxDeg;
-}
-
 /** Carry the swing into flight. Ease a steep descent if the player lets go late. */
 export const swingRelease = (v: V3): V3 => ({
   x: v.x * FM.swing.releaseBoost,
@@ -143,16 +135,15 @@ export const swingRelease = (v: V3): V3 => ({
   z: v.z * FM.swing.releaseBoost,
 });
 
-/** Letting go of a swing: a perfect release boosts and lifts, a jump release (Space) adds a hop up and along the travel. */
-export function releaseVelocity(v: V3, jump: boolean): { v: V3; perfect: boolean } {
-  const s = FM.swing, perfect = perfectRelease(v);
-  const k = perfect ? s.perfectBoost : s.releaseBoost;
-  let out: V3 = { x: v.x * k, y: Math.max(v.y * k, -s.releaseMaxDescent) + (perfect ? s.perfectLift : 0), z: v.z * k };
+/** Letting go of a swing: keep the momentum, and a jump release (Space) adds a hop up and along the travel. */
+export function releaseVelocity(v: V3, jump: boolean): V3 {
+  const s = FM.swing, k = s.releaseBoost;
+  let out: V3 = { x: v.x * k, y: Math.max(v.y * k, -s.releaseMaxDescent), z: v.z * k };
   if (jump) {
     const hs = Math.hypot(out.x, out.z), f = hs > 1e-6 ? s.jumpForward / hs : 0;
     out = { x: out.x * (1 + f), y: Math.max(out.y, 0) + s.jumpUp, z: out.z * (1 + f) };
   }
-  return { v: out, perfect };
+  return out;
 }
 
 /** One step of a dive: gravity gravityMul times stronger, falling no faster than maxFall. */

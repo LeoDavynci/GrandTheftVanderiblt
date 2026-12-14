@@ -96,14 +96,15 @@ export class SpeedFov {
 
 const smooth01 = (x: number): number => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 
-/** Extra FOV degrees driven by movement state: swinging speed, dive fall speed, and a fading release kick. */
-export function stateFovExtra(o: { swinging: boolean; diving: boolean; speed: number; fallSpeed: number; releaseAge: number; releasePerfect: boolean; reduceMotion: boolean }): number {
-  const S = CONFIG.camera.swingCam;
+/** Extra FOV degrees driven by movement state: sprinting, swinging speed, dive fall speed, and a fading release kick. */
+export function stateFovExtra(o: { swinging: boolean; diving: boolean; speed: number; fallSpeed: number; releaseAge: number; reduceMotion: boolean; sprinting?: boolean }): number {
+  const S = CONFIG.camera.swingCam, P = CONFIG.student;
   let deg = 0;
+  if (o.sprinting) deg = S.sprintMaxDeg * smooth01((o.speed - P.run) / (P.sprint - P.run));
   if (o.swinging) deg = Math.max(deg, S.swingMaxDeg * smooth01((o.speed - S.swingStartSpeed) / (S.swingFullSpeed - S.swingStartSpeed)));
   if (o.diving) deg = Math.max(deg, S.diveMaxDeg * smooth01((o.fallSpeed - S.diveStartSpeed) / (S.diveFullSpeed - S.diveStartSpeed)));
   if (!o.reduceMotion && o.releaseAge >= 0 && o.releaseAge < S.releaseSec) {
-    deg += (o.releasePerfect ? S.perfectKickDeg : S.releaseKickDeg) * (1 - o.releaseAge / S.releaseSec);
+    deg += S.releaseKickDeg * (1 - o.releaseAge / S.releaseSec);
   }
   return deg;
 }

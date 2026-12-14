@@ -17,7 +17,7 @@ import { decodeChunk, TerrainHeights } from "../../src/world/terrainMath";
 
 const ID = "way/261715435";
 const NAME = "Neely Auditorium";
-const S = CONFIG.student;
+const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef }; // walk the routes at a typical pace
 
 function loadNeelyContext() {
   const heights = new TerrainHeights();
