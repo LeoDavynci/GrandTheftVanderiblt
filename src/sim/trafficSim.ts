@@ -15,6 +15,8 @@ export interface SimCar {
   x: number; y: number; z: number; yaw: number;
   spot: Spot | null; // null: parked or driven by a player
   driven: boolean; waited: number; passed: Junction | null; speed: number; stopped: number; offX: number; offZ: number;
+  pinned?: boolean; // a parked special: never recycled or sent into traffic, stays where it was last left
+  label?: string; // what E says beside it, instead of the usual car prompt
 }
 
 export class TrafficSim {
@@ -59,7 +61,7 @@ export class TrafficSim {
 
   /** A driver is back at the wheel: rejoin the closest lane heading roughly the way the car points, easing over from where it stands. */
   resume(car: SimCar): void {
-    if (car.driven || car.spot) return;
+    if (car.driven || car.spot || car.pinned) return;
     let best: Spot | null = null, bestScore = Infinity;
     this.net.lines.forEach((l, road) => {
       for (let s = 0; s <= l.length; s += 3) for (const dir of [1, -1] as const) {
@@ -86,6 +88,13 @@ export class TrafficSim {
 
   leave(car: SimCar): void { car.driven = false; }
 
+  /** Add a parked car that stays put until a player drives it somewhere else. */
+  park(x: number, z: number, yaw: number, label?: string): SimCar {
+    const car: SimCar = { active: true, x, y: this.heightAt(x, z), z, yaw, spot: null, driven: false, waited: 0, passed: null, speed: 0, stopped: 0, offX: 0, offZ: 0, pinned: true, label };
+    this.cars.push(car);
+    return car;
+  }
+
   /** players anchor the world (cars spawn near any of them and flag down for them); people are extra things a car must not hit. */
   update(dt: number, players: readonly Pt[], people: readonly Pt[] = []): void {
     dt = Math.min(dt, 0.1);
@@ -93,7 +102,8 @@ export class TrafficSim {
     this.time += dt;
     const obstacles = [...players, ...people];
     for (const car of this.cars) {
-      if (car.driven) continue;
+      if (car.pinned && !car.driven) car.y = this.heightAt(car.x, car.z); // the ground under it may stream in after it was parked
+      if (car.driven || car.pinned) continue;
       if (!car.active || this.distToNearest(car, players) > T.recycleRange) this.spawn(car, players);
       else if (car.spot) this.cruise(car, players, obstacles, dt);
     }

@@ -1,6 +1,8 @@
 import { isTabAudioActive, watchTabAudio } from "../core/audioFocus";
 import { mixLevel } from "../core/mixer";
-import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import { type Scene, TransformNode, Vector3 } from "@babylonjs/core";
+import { vertexColorMaterial } from "../player/avatar";
+import { buildHeliMeshes, HELI_ROTOR_AT, HELI_TAIL_AT } from "../world/heliMesh";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
@@ -15,23 +17,15 @@ const H = CONFIG.helicopter, C = CONFIG.camera, DEG = Math.PI / 180;
 const SH = CONFIG.student.height;
 const PAD_R = H.padR; // meters from the pad where the deck counts as the ground
 
-/** The sky helicopter's shape, nose toward +z about one unit long, scaled up. */
+/** The helicopter model (src/world/heliMesh.ts), nose toward +z about one unit long, scaled up. */
 function build(scene: Scene): { root: TransformNode; rotor: TransformNode; tail: TransformNode } {
-  const flat = (name: string, c: [number, number, number]): StandardMaterial => { const m = new StandardMaterial(name, scene); m.diffuseColor = new Color3(...c); m.specularColor = Color3.Black(); return m; };
-  const hull = flat("playerHeliHull", [0.75, 0.12, 0.12]), dark = flat("playerHeliDark", [0.16, 0.18, 0.22]), blade = flat("playerHeliBlade", [0.3, 0.3, 0.33]);
   const root = new TransformNode("playerHeli", scene), shell = new TransformNode("heliShell", scene); // the shell is lifted so the skids rest on the floor
   shell.parent = root; shell.position.y = H.skidLift;
-  const part = (m: Mesh, mat: StandardMaterial, parent: TransformNode, x = 0, y = 0, z = 0): Mesh => { m.material = mat; m.parent = parent; m.position.set(x, y, z); m.isPickable = false; return m; };
-  const body = part(MeshBuilder.CreateSphere("heliBody", { diameter: 1, segments: 8 }, scene), hull, shell); body.scaling.set(0.3, 0.3, 0.5);
-  part(MeshBuilder.CreateBox("heliWindow", { width: 0.2, height: 0.12, depth: 0.2 }, scene), dark, shell, 0, 0.04, 0.2);
-  part(MeshBuilder.CreateBox("heliBoom", { width: 0.06, height: 0.07, depth: 0.55 }, scene), hull, shell, 0, 0.04, -0.5);
-  part(MeshBuilder.CreateBox("heliFin", { width: 0.02, height: 0.18, depth: 0.1 }, scene), hull, shell, 0, 0.12, -0.74);
-  for (const x of [-0.12, 0.12]) part(MeshBuilder.CreateBox("heliSkid", { width: 0.02, height: 0.02, depth: 0.5 }, scene), dark, shell, x, -0.2, 0.02);
-  for (const x of [-0.12, 0.12]) for (const z of [-0.12, 0.14]) part(MeshBuilder.CreateBox("heliStrut", { width: 0.015, height: 0.12, depth: 0.015 }, scene), dark, shell, x, -0.14, z);
-  const rotor = new TransformNode("heliRotor", scene); rotor.parent = shell; rotor.position.y = 0.2;
-  for (const r of [0, Math.PI / 2]) { const b = part(MeshBuilder.CreateBox("heliBlade", { width: 1.5, height: 0.01, depth: 0.05 }, scene), blade, rotor); b.rotation.y = r; }
-  const tail = new TransformNode("heliTail", scene); tail.parent = shell; tail.position.set(0.05, 0.14, -0.76);
-  part(MeshBuilder.CreateBox("heliTailBlade", { width: 0.01, height: 0.22, depth: 0.03 }, scene), blade, tail);
+  const m = buildHeliMeshes(scene, vertexColorMaterial(scene, "playerHeli"), H.paint, "playerHeli");
+  const rotor = new TransformNode("heliRotor", scene), tail = new TransformNode("heliTail", scene);
+  rotor.parent = tail.parent = shell;
+  rotor.position.set(...HELI_ROTOR_AT); tail.position.set(...HELI_TAIL_AT);
+  m.body.parent = shell; m.rotor.parent = rotor; m.tail.parent = tail;
   root.scaling.setAll(H.scale);
   return { root, rotor, tail };
 }

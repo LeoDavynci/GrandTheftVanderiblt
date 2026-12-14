@@ -938,7 +938,25 @@ export const CONFIG = {
     speed: 7, accel: 3, brake: 12, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6,
     enterRange: 3, exitSide: 2.1, axle: 1.35, colliderR: 1, colliderH: 1.5,
     honk: { afterSec: 4, gapSec: 7, range: 45 }, // a car stopped this long honks, then again after the gap, when within range of you
-    colors: [[0.72, 0.1, 0.1], [0.12, 0.25, 0.6], [0.88, 0.88, 0.86], [0.1, 0.1, 0.12], [0.9, 0.68, 0.1]] as const,
+    colors: [[0.72, 0.1, 0.1], [0.12, 0.25, 0.6], [0.88, 0.88, 0.86], [0.1, 0.1, 0.12], [0.9, 0.68, 0.1], [0.45, 0.47, 0.5], [0.16, 0.36, 0.22]] as const,
+    // Body types and where their wheels sit: axleF and axleR m along the car from its middle, wheelX m out from the centerline, wheelR the tire radius.
+    // Car i gets kinds[i % kinds.length], so the mix on the road follows this list (sedans and hatches most common).
+    models: {
+      sedan: { axleF: 1.35, axleR: -1.35, wheelX: 0.79, wheelR: 0.34 },
+      hatch: { axleF: 1.3, axleR: -1.2, wheelX: 0.76, wheelR: 0.32 },
+      suv: { axleF: 1.45, axleR: -1.45, wheelX: 0.84, wheelR: 0.38 },
+      pickup: { axleF: 1.7, axleR: -1.6, wheelX: 0.86, wheelR: 0.39 },
+      van: { axleF: 1.6, axleR: -1.55, wheelX: 0.86, wheelR: 0.36 },
+    },
+    kinds: ["sedan", "hatch", "suv", "sedan", "pickup", "hatch", "van", "suv"] as const,
+  },
+  // A drivable Formula SAE style car parked outside Featheringill's south atrium doors (src/world/fsaeMesh.ts). Wheelbase 1.55 m and track
+  // 1.24 m like a typical student car; wings sized inside the rulebook box (front within the tires, rear inside the rear tires, under 1.2 m).
+  // park: building grid frame (grid bearing, u, w) and yawDeg off the +w direction; colliderR covers each axle. Uses the normal car physics.
+  fsae: {
+    axleF: 0.775, axleR: -0.775, wheelX: 0.62, wheelR: 0.26, frontWingSpan: 1.38, rearWingSpan: 1.0, rearWingY: 0.85, colliderR: 0.75, colliderH: 1.1,
+    body: [0.06, 0.06, 0.07] as const, accent: [0.81, 0.66, 0.38] as const, suit: [0.12, 0.12, 0.14] as const,
+    park: { grid: 5.9, u: -421, w: 0, yawDeg: 0 }, label: "Drive FSAE car",
   },
   // Junctions of roads at least minWidth wide. Both crossing roads at signalWidth or more get lights, others stop signs.
   // Multiplayer: the game joins the shared lobby. npcBase: share of the normal crowd kept in a room, and npcStep: each other player takes this much more off, down to npcMin. dayMinutes: a game day in a room lasts this many real minutes (solo it is time.dayLengthMinutes). url is the relay server; ?mp=ws://localhost:8788/ws points the game at a local one.
@@ -957,7 +975,7 @@ export const CONFIG = {
     dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4,
     missile: { speed: 50, lifeSec: 3, reloadSec: 1.2, blastR: 6, puffSec: 0.5, power: 1, length: 2.4, radius: 0.18, launchSpeed: 0.3, speedUp: 0.7, windAmp: 1.6, windFreq: 9, windRamp: 0.35, trailEvery: 0.03, trailSize: 0.35, trailSec: 1.2, smokePuffs: 9, smokeSec: 2.2 } }, // left click fires along the view; it explodes on the ground and bowls over everyone within blastR // range: max meters from the player, inside the streamed radius
-  helicopter: { maxSpeed: 40, boost: 1.8, verticalSpeed: 9, accel: 10, range: 1e9, minAltitude: 0.05, maxAltitude: 350, scale: 8, boardRange: 8, exitSide: 3, chaseDistance: 36, padR: 6, skidLift: 0.22, jumpOut: 2.5, lean: 0.25, rotorSpin: 40, soundGain: 0.5, padDu: -0.85, padDw: 0.83 }, // shaped like the sky helicopter, scaled up; padDu/padDw: where it parks on the Zeppos tower roof, meters from the tower center in the building grid
+  helicopter: { maxSpeed: 40, boost: 1.8, verticalSpeed: 9, accel: 10, range: 1e9, minAltitude: 0.05, maxAltitude: 350, scale: 8, boardRange: 8, exitSide: 3, chaseDistance: 36, padR: 6, skidLift: 0.22, jumpOut: 2.5, lean: 0.25, rotorSpin: 40, soundGain: 0.5, padDu: -0.85, padDw: 0.83, paint: { hull: [0.75, 0.12, 0.12], stripe: [0.92, 0.92, 0.9], belly: [0.16, 0.18, 0.22] } as const }, // shaped like the sky helicopter, scaled up; padDu/padDw: where it parks on the Zeppos tower roof, meters from the tower center in the building grid
   camera: {
     // Third person feel (src/player/cameraRig.ts). The point the camera orbits trails the head: a steady mover is speed / rate m
     // behind, rateAcross 1/s sideways and rateUp 1/s up and down (lower, so a swing visibly drops and rises on screen), never more
@@ -985,7 +1003,7 @@ export const CONFIG = {
   // Things crossing the sky now and then. Times are random seconds between passes, altitudes meters above the player, radius is how far out a pass starts.
   skyTraffic: {
     birds: { everySec: [30, 70], firstSec: [8, 20], count: [5, 9], alt: [150, 240], speed: 9, radius: 450, size: 3.5, flapHz: 2.4, spread: 14 },
-    heli: { everySec: [150, 300], firstSec: [40, 90], alt: [130, 220], speed: 32, radius: 1000, scale: 12, rotorSpin: 45, soundGain: 0.3, audibleM: [150, 1100] as const },
+    heli: { everySec: [150, 300], firstSec: [40, 90], alt: [130, 220], speed: 32, radius: 1000, scale: 12, rotorSpin: 45, soundGain: 0.3, audibleM: [150, 1100] as const, paint: { hull: [0.14, 0.2, 0.32], stripe: [0.88, 0.88, 0.86], belly: [0.1, 0.1, 0.12] } as const },
     plane: { everySec: [50, 110], firstSec: [20, 45], alt: [800, 1100], speed: 190, radius: 2400, scale: 70, trail: 900 },
     minElevDeg: -6, // helicopters and planes fly while the sun is above this, birds from ambient.minElevDeg
   },

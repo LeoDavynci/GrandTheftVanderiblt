@@ -699,7 +699,12 @@ const siteViews = Object.values(CAMPUS_SITES).flatMap(({ recipe, massing }) => {
     span, height, [d.u, d.w, d.axis === "w" ? 0 : distance, d.axis === "w" ? distance : 0]);
 });
 
+// The FSAE car parked outside Featheringill's south doors (CONFIG.fsae.park): a close three quarter view and a wide one with the facade.
+const fsaeAt = (du: number, dw: number, y: number): [number, number, number] => { const [x, z] = gridPoint(5.9, -421 + du, 0 + dw); return [x, y, z]; };
+
 export const VIEWS: View[] = [
+  { name: "vehicle-fsae", pos: fsaeAt(-4, 4, 2.2), target: fsaeAt(0, 0, 0.4), hour: 13 },
+  { name: "vehicle-fsae-wide", pos: fsaeAt(-14, -4, 4), target: fsaeAt(6, 3, 2), hour: 13 },
   ...siteViews,
   ...landmarkViews("ingram-center", 7.3, -1082, -110, 50, 27, [-1071, -136, 1, -9]),
   ...landmarkViews("langford", 6, -605, 94, 78, 74, [-576.4, 104, 7, 1]),

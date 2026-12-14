@@ -189,7 +189,7 @@ export class Rides implements System {
     const rider = this.riders?.near(p.x, p.z, R.mountRange, p.y);
     if (rider) return `Hijack ${rider.kind}`;
     const car = this.traffic?.nearest(p.x, p.z, T.enterRange, p.y);
-    return car ? (car.spot ? "Hijack car" : "Drive car") : this.seats?.offer() ?? "";
+    return car ? (car.label ?? (car.spot ? "Hijack car" : "Drive car")) : this.seats?.offer() ?? "";
   }
 
   private nearestRide(p: { x: number; y: number; z: number }): Ride | null {

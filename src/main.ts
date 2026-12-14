@@ -51,6 +51,7 @@ import { SquirrelActions } from "./player/squirrelActions";
 import { loadGoldenSquirrels } from "./systems/goldenSquirrels";
 import { Helicopter } from "./systems/helicopter";
 import { zepposHeliPad } from "./props/heliPad";
+import { fsaeParkSpot } from "./props/fsaePark";
 import { DebugOverlay } from "./ui/debugOverlay";
 import { loadBuildingChunks } from "./world/buildings";
 import { terrainSurfaceAt } from "./world/buildingFacadeGrade";
@@ -386,6 +387,8 @@ async function prepareWorld(): Promise<void> {
     return !terrain || terrain.available.has(chunkKey(cx, cz));
   }, junctions, () => signals.time));
   colliders.addDynamic(traffic.colliderSource);
+  const fsae = fsaeParkSpot();
+  traffic.parkFsae(fsae.x, fsae.z, fsae.yaw);
   game.add({ update: () => { traffic.speedMul = 1 - CONFIG.weather.snow.carSlow * weather.snowAmount; } });
   traffic.onHonk = (x, z) => game.events.emit("honk", { x, z });
   crowd.playerUsesChair = (x, y, z) => {

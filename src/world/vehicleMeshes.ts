@@ -1,106 +1,13 @@
-import { Mesh, type Scene, type StandardMaterial, VertexData } from "@babylonjs/core";
+import { type Mesh, type Scene, type StandardMaterial } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { vertexColorMaterial } from "../player/avatar";
+import { add, deg, Geo, mix, type RGB, shift, type V } from "./meshGeo";
 
 const T = CONFIG.traffic;
-type RGB = readonly [number, number, number];
-type V = readonly [number, number, number];
-type Paint = RGB | ((i: number, j: number) => RGB);
 const COLORS: Record<"scooter" | "bike", RGB> = { scooter: [0.1, 0.7, 0.45], bike: [0.85, 0.3, 0.15] };
 const TIRE: RGB = [0.08, 0.08, 0.09], RIM: RGB = [0.75, 0.75, 0.78], METAL: RGB = [0.3, 0.3, 0.33], DARK: RGB = [0.1, 0.1, 0.12];
 const LAMP: RGB = [1, 0.96, 0.75], TAIL: RGB = [0.8, 0.08, 0.06];
 
-const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const unit = (a: V): V => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const mix = (a: V, b: V, t: number): V => add(a, sub(b, a), t);
-const shift = (p: V, dx: number): V => [p[0] + dx, p[1], p[2]];
-const center = (r: readonly V[]): V => { let s: V = [0, 0, 0]; for (const p of r) s = add(s, p); return [s[0] / r.length, s[1] / r.length, s[2] / r.length]; };
-// Newell normal: which way a closed ring winds.
-const winding = (r: readonly V[]): V => { let n: V = [0, 0, 0]; r.forEach((p, i) => { n = add(n, cross(p, r[(i + 1) % r.length]!)); }); return n; };
-const deg = Math.PI / 180;
-
-/** Flat-shaded vertex-colored triangles built straight into one mesh, so each vehicle part is one draw call. */
-class Geo {
-  private pos: number[] = [];
-  private nrm: number[] = [];
-  private col: number[] = [];
-
-  get triangles(): number { return this.pos.length / 9; }
-
-  /** Babylon's front face has normal (a - b) x (c - b). Zero-area slivers from collapsed rings are dropped. */
-  tri(a: V, b: V, c: V, rgb: RGB): void {
-    const n = cross(sub(a, b), sub(c, b)), l = Math.hypot(n[0], n[1], n[2]);
-    if (l < 1e-10) return;
-    for (const p of [a, b, c]) { this.pos.push(p[0], p[1], p[2]); this.nrm.push(n[0] / l, n[1] / l, n[2] / l); this.col.push(rgb[0], rgb[1], rgb[2], 1); }
-  }
-
-  /** Skins closed cross-section rings in order; strip j of segment i gets paint(i, j), caps get paint(-1, -1). */
-  loft(rings: readonly (readonly V[])[], paint: Paint, o: { loop?: boolean; caps?: boolean } = {}): void {
-    const pick = typeof paint === "function" ? paint : () => paint;
-    const n = rings.length, m = rings[0]!.length, cs = rings.map(center);
-    for (let i = 0; i < (o.loop ? n : n - 1); i++) {
-      const A = rings[i]!, B = rings[(i + 1) % n]!;
-      const flip = dot(winding(A), sub(cs[(i + 1) % n]!, cs[i]!)) > 0; // a ring wound counterclockwise about the path would face inward
-      for (let j = 0; j < m; j++) {
-        const a = A[j]!, b = A[(j + 1) % m]!, c = B[(j + 1) % m]!, d = B[j]!, rgb = pick(i, j);
-        if (flip) { this.tri(a, c, b, rgb); this.tri(a, d, c, rgb); } else { this.tri(a, b, c, rgb); this.tri(a, c, d, rgb); }
-      }
-    }
-    if (o.caps) { this.cap(rings[0]!, sub(cs[0]!, cs[1]!), pick(-1, -1)); this.cap(rings[n - 1]!, sub(cs[n - 1]!, cs[n - 2]!), pick(-1, -1)); }
-  }
-
-  /** Fan over a convex ring, facing along out. */
-  private cap(r: readonly V[], out: V, rgb: RGB): void {
-    for (let k = 1; k < r.length - 1; k++) {
-      const a = r[0]!, b = r[k]!, c = r[k + 1]!;
-      if (dot(cross(sub(a, b), sub(c, b)), out) < 0) this.tri(a, c, b, rgb); else this.tri(a, b, c, rgb);
-    }
-  }
-
-  /** Solid of revolution about the x axis through at; profile is a closed loop of (radius, x offset). */
-  lathe(at: V, profile: readonly (readonly [number, number])[], segs: number, paint: RGB | ((j: number) => RGB)): void {
-    const rings = Array.from({ length: segs }, (_, i) => {
-      const a = (i / segs) * Math.PI * 2;
-      return profile.map(([r, x]): V => [at[0] + x, at[1] + r * Math.cos(a), at[2] + r * Math.sin(a)]);
-    });
-    this.loft(rings, typeof paint === "function" ? (_i, j) => paint(j) : paint, { loop: true });
-  }
-
-  rod(a: V, b: V, r: number, rgb: RGB, sides = 6, caps = false): void {
-    const d = unit(sub(b, a)), u = unit(cross(d, Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), v = cross(d, u);
-    const ring = (c: V) => Array.from({ length: sides }, (_, k) => add(add(c, u, r * Math.cos((k / sides) * Math.PI * 2)), v, r * Math.sin((k / sides) * Math.PI * 2)));
-    this.loft([ring(a), ring(b)], rgb, { caps });
-  }
-
-  box(c: V, w: number, h: number, d: number, rgb: RGB): void {
-    const ring = (z: number): V[] => [[c[0] - w / 2, c[1] - h / 2, z], [c[0] + w / 2, c[1] - h / 2, z], [c[0] + w / 2, c[1] + h / 2, z], [c[0] - w / 2, c[1] + h / 2, z]];
-    this.loft([ring(c[2] - d / 2), ring(c[2] + d / 2)], rgb, { caps: true });
-  }
-
-  /** Curved strip (fender) around a hub on the x axis; angle 0 is straight up, positive leans toward +z. */
-  arc(hub: V, r: number, from: number, to: number, segs: number, halfW: number, thick: number, rgb: RGB): void {
-    const rings = Array.from({ length: segs + 1 }, (_, k) => {
-      const a = (from + ((to - from) * k) / segs) * deg, e: V = [0, Math.cos(a), Math.sin(a)], p = add(hub, e, r);
-      return [add(shift(p, -halfW), e, -thick / 2), add(shift(p, halfW), e, -thick / 2), add(shift(p, halfW), e, thick / 2), add(shift(p, -halfW), e, thick / 2)];
-    });
-    this.loft(rings, rgb, { caps: true });
-  }
-
-  toMesh(name: string, scene: Scene, mat: StandardMaterial): Mesh {
-    const m = new Mesh(name, scene), data = new VertexData();
-    data.positions = this.pos; data.normals = this.nrm; data.colors = this.col;
-    data.indices = Array.from({ length: this.pos.length / 3 }, (_, i) => i);
-    data.applyToMesh(m);
-    m.material = mat;
-    m.isPickable = false;
-    m.checkCollisions = false;
-    m.isVisible = false; // only the instances draw
-    return m;
-  }
-}
 
 /** Outer half of a round tire as (radius, x) points; the 6 edges between them are rubber, callers close the loop with the rim. */
 const RUBBER_EDGES = 6;
@@ -192,36 +99,109 @@ function scooter(f: Geo, w: Geo, col: RGB): void {
   // Wheel: fat rubber tire around a solid hub disc.
   w.lathe([0, 0, 0], [...tireArc(R, 0.022), [R - 0.05, 0.014], [0, 0.014], [0, -0.014], [R - 0.05, -0.014]], 14, tirePaint);
 }
+export type CarKind = keyof typeof T.models;
+type Keys = readonly (readonly [number, number])[];
+const GLASS: RGB = [0.12, 0.17, 0.22], TRIM: RGB = [0.16, 0.16, 0.18], UNDER: RGB = [0.06, 0.06, 0.07], CHROME: RGB = [0.72, 0.72, 0.76], LINER: RGB = [0.13, 0.13, 0.14];
 
-function buildCarGeo(g: Geo, color: RGB, withWheels: boolean): void {
-  const A = T.axle, R = 0.34;
-  const GLASS: RGB = [0.12, 0.17, 0.22], TRIM: RGB = [0.16, 0.16, 0.18], UNDER: RGB = [0.06, 0.06, 0.07], CHROME: RGB = [0.72, 0.72, 0.76];
-  type Keys = readonly (readonly [number, number])[];
-  const at = (k: Keys, z: number): number => {
-    if (z >= k[0]![0]) return k[0]![1];
-    for (let i = 1; i < k.length; i++) if (z >= k[i]![0]) { const [z0, v0] = k[i - 1]!, [z1, v1] = k[i]!; return v1 + ((v0 - v1) * (z - z1)) / (z0 - z1); }
-    return k[k.length - 1]![1];
-  };
-  // Side profile, front (+z) to back: low nose, sloped hood, raked windshield, roof, fastback rear window, short trunk.
-  const BASE: Keys = [[2.15, 0.4], [2.0, 0.27], [-2.0, 0.27], [-2.15, 0.42]];
-  const BELT: Keys = [[2.15, 0.6], [2.05, 0.78], [-2.05, 0.82], [-2.15, 0.68]];
-  const SHOULDER: Keys = [[2.15, 0.74], [2.05, 0.84], [0.75, 0.98], [-1.6, 1.0], [-2.05, 1.0], [-2.15, 0.92]];
-  const ROOF: Keys = [[2.15, 0.74], [2.05, 0.84], [0.75, 0.98], [-0.05, 1.46], [-1.0, 1.44], [-1.6, 1.0], [-2.05, 1.0], [-2.15, 0.92]];
-  const HW: Keys = [[2.15, 0.84], [2.0, 0.925], [-2.0, 0.925], [-2.15, 0.86]];
-  const HWS: Keys = [[2.15, 0.74], [2.0, 0.86], [-2.0, 0.86], [-2.15, 0.78]];
-  const HWR: Keys = [[2.15, 0.74], [2.0, 0.86], [0.75, 0.86], [-0.05, 0.68], [-1.0, 0.68], [-1.6, 0.86], [-2.0, 0.86], [-2.15, 0.78]];
-  const ARCH = 0.44, archH = 0.48, pillar = [-0.55, -0.42] as const;
-  const zs = new Set<number>([...ROOF, ...HW, ...BASE, ...BELT].map(([z]) => z));
-  for (const c of [A, -A]) for (let k = 0; k <= 6; k++) zs.add(+(c + ARCH * Math.cos((k * Math.PI) / 6)).toFixed(4));
-  pillar.forEach((z) => zs.add(z));
+/** A body as side profiles, front (+z) to back, sampled along z: y of the floor line, belt line, shoulder and roof, and the half widths there. */
+interface Body {
+  base: Keys; belt: Keys; shoulder: Keys; roof: Keys; hw: Keys; hws: Keys; hwr: Keys;
+  /** Strip j (3 and 5 side windows, 4 the top) at z is glass. */
+  glass: (j: number, z: number) => boolean;
+  /** Strip j at z is bed liner (pickups). */
+  liner?: (j: number, z: number) => boolean;
+  lampY: number; tailY: number; mirror: V;
+}
+const inZ = (z: number, a: number, b: number) => z > a && z < b;
+
+// Side profiles per kind. The sedan is the original traffic car; the others share its wheel layout scheme from CONFIG.traffic.models.
+const BODIES: Record<CarKind, Body> = {
+  sedan: {
+    base: [[2.15, 0.4], [2.0, 0.27], [-2.0, 0.27], [-2.15, 0.42]],
+    belt: [[2.15, 0.6], [2.05, 0.78], [-2.05, 0.82], [-2.15, 0.68]],
+    shoulder: [[2.15, 0.74], [2.05, 0.84], [0.75, 0.98], [-1.6, 1.0], [-2.05, 1.0], [-2.15, 0.92]],
+    roof: [[2.15, 0.74], [2.05, 0.84], [0.75, 0.98], [-0.05, 1.46], [-1.0, 1.44], [-1.6, 1.0], [-2.05, 1.0], [-2.15, 0.92]],
+    hw: [[2.15, 0.84], [2.0, 0.925], [-2.0, 0.925], [-2.15, 0.86]],
+    hws: [[2.15, 0.74], [2.0, 0.86], [-2.0, 0.86], [-2.15, 0.78]],
+    hwr: [[2.15, 0.74], [2.0, 0.86], [0.75, 0.86], [-0.05, 0.68], [-1.0, 0.68], [-1.6, 0.86], [-2.0, 0.86], [-2.15, 0.78]],
+    glass: (j, z) => j === 4 ? inZ(z, -0.05, 0.75) || inZ(z, -1.6, -1.0) : inZ(z, -1.0, 0.75) && !inZ(z, -0.55, -0.42),
+    lampY: 0.67, tailY: 0.84, mirror: [0.9, 1.01, 0.6],
+  },
+  // Short two-box hatchback with a near upright tailgate.
+  hatch: {
+    base: [[1.95, 0.4], [1.8, 0.27], [-1.75, 0.27], [-1.85, 0.42]],
+    belt: [[1.95, 0.6], [1.85, 0.78], [-1.8, 0.84], [-1.85, 0.72]],
+    shoulder: [[1.95, 0.74], [1.85, 0.86], [0.85, 0.98], [-1.55, 1.02], [-1.85, 0.98]],
+    roof: [[1.95, 0.74], [1.85, 0.86], [0.85, 0.98], [0.05, 1.5], [-1.5, 1.48], [-1.85, 1.0]],
+    hw: [[1.95, 0.8], [1.8, 0.875], [-1.75, 0.875], [-1.85, 0.83]],
+    hws: [[1.95, 0.72], [1.8, 0.82], [-1.75, 0.82], [-1.85, 0.77]],
+    hwr: [[1.95, 0.72], [1.8, 0.82], [0.85, 0.82], [0.05, 0.66], [-1.5, 0.66], [-1.85, 0.77]],
+    glass: (j, z) => j === 4 ? inZ(z, 0.05, 0.85) || z < -1.5 : inZ(z, -1.35, 0.85) && !inZ(z, -0.42, -0.3),
+    lampY: 0.7, tailY: 0.95, mirror: [0.85, 1.02, 0.7],
+  },
+  // Tall wagon-backed SUV with roof rails.
+  suv: {
+    base: [[2.3, 0.5], [2.15, 0.36], [-2.15, 0.36], [-2.3, 0.5]],
+    belt: [[2.3, 0.72], [2.2, 0.95], [-2.25, 0.98], [-2.3, 0.85]],
+    shoulder: [[2.3, 0.9], [2.2, 1.06], [1.15, 1.15], [-2.2, 1.2], [-2.3, 1.14]],
+    roof: [[2.3, 0.9], [2.2, 1.06], [1.15, 1.15], [0.4, 1.78], [-2.05, 1.78], [-2.3, 1.2]],
+    hw: [[2.3, 0.9], [2.15, 0.97], [-2.15, 0.97], [-2.3, 0.93]],
+    hws: [[2.3, 0.84], [2.15, 0.93], [-2.15, 0.93], [-2.3, 0.88]],
+    hwr: [[2.3, 0.84], [2.15, 0.93], [1.15, 0.93], [0.4, 0.8], [-2.05, 0.8], [-2.3, 0.88]],
+    glass: (j, z) => j === 4 ? inZ(z, 0.4, 1.15) || z < -2.05 : inZ(z, -1.95, 1.15) && !inZ(z, -0.4, -0.28) && !inZ(z, -1.45, -1.3),
+    lampY: 0.9, tailY: 1.12, mirror: [0.98, 1.22, 0.95],
+  },
+  // Crew cab pickup: the cab drops to the bed rail behind -0.75, the bed is open on top.
+  pickup: {
+    base: [[2.6, 0.5], [2.45, 0.38], [-2.6, 0.38], [-2.7, 0.5]],
+    belt: [[2.6, 0.75], [2.5, 0.95], [-2.65, 0.95], [-2.7, 0.85]],
+    shoulder: [[2.6, 0.95], [2.5, 1.08], [1.15, 1.15], [-0.7, 1.18], [-0.78, 0.98], [-2.7, 0.98]],
+    roof: [[2.6, 0.95], [2.5, 1.08], [1.15, 1.15], [0.4, 1.85], [-0.68, 1.85], [-0.78, 0.98], [-2.7, 0.98]],
+    hw: [[2.6, 0.92], [2.45, 0.98], [-2.6, 0.98], [-2.7, 0.96]],
+    hws: [[2.6, 0.88], [2.45, 0.95], [-0.7, 0.95], [-0.78, 0.95], [-2.7, 0.95]],
+    hwr: [[2.6, 0.84], [2.45, 0.9], [1.15, 0.9], [0.4, 0.8], [-0.68, 0.8], [-0.78, 0.95], [-2.7, 0.95]],
+    glass: (j, z) => j === 4 ? inZ(z, 0.4, 1.15) || inZ(z, -0.78, -0.68) : inZ(z, -0.62, 1.15) && !inZ(z, 0.18, 0.3),
+    liner: (j, z) => j === 4 && z < -0.78,
+    lampY: 0.95, tailY: 0.9, mirror: [1.02, 1.28, 1.0],
+  },
+  // Boxy delivery van: windows only around the cab, a tall cargo box behind.
+  van: {
+    base: [[2.5, 0.48], [2.35, 0.34], [-2.4, 0.34], [-2.5, 0.45]],
+    belt: [[2.5, 0.72], [2.4, 0.95], [-2.45, 0.98], [-2.5, 0.85]],
+    shoulder: [[2.5, 0.92], [2.4, 1.05], [1.85, 1.12], [-2.45, 1.15], [-2.5, 1.12]],
+    roof: [[2.5, 0.92], [2.4, 1.05], [1.85, 1.12], [1.2, 2.1], [-2.45, 2.12], [-2.5, 2.0]],
+    hw: [[2.5, 0.92], [2.35, 0.98], [-2.4, 0.98], [-2.5, 0.95]],
+    hws: [[2.5, 0.88], [2.35, 0.96], [-2.4, 0.96], [-2.5, 0.92]],
+    hwr: [[2.5, 0.8], [1.85, 0.9], [1.2, 0.86], [-2.45, 0.88], [-2.5, 0.84]],
+    glass: (j, z) => j === 4 ? inZ(z, 1.2, 1.85) : inZ(z, 0.6, 1.85),
+    lampY: 0.88, tailY: 1.3, mirror: [1.02, 1.12, 1.75],
+  },
+};
+
+const at = (k: Keys, z: number): number => {
+  if (z >= k[0]![0]) return k[0]![1];
+  for (let i = 1; i < k.length; i++) if (z >= k[i]![0]) { const [z0, v0] = k[i - 1]!, [z1, v1] = k[i]!; return v1 + ((v0 - v1) * (z - z1)) / (z0 - z1); }
+  return k[k.length - 1]![1];
+};
+
+/** Tire as a closed (radius, x) loop scaled from the original 0.34 m car tire. */
+const carTire = (r: number): [number, number][] => ([[0.2, -0.12], [0.29, -0.125], [0.34, -0.08], [0.34, 0.08], [0.29, 0.125], [0.2, 0.12]] as const).map(([a, x]): [number, number] => [(a * r) / 0.34, x * Math.min(1.15, r / 0.34)]);
+
+function buildCarGeo(g: Geo, kind: CarKind, color: RGB, withWheels: boolean): void {
+  const M = T.models[kind], B = BODIES[kind], R = M.wheelR;
+  const front = B.base[0]![0], back = B.base[B.base.length - 1]![0];
+  const arch = R + 0.1, archTop = 2 * R + 0.08, axles = [M.axleF, M.axleR];
+  const zs = new Set<number>([...B.roof, ...B.shoulder, ...B.hw, ...B.hwr, ...B.base, ...B.belt].map(([z]) => z));
+  for (const c of axles) for (let k = 0; k <= 6; k++) zs.add(+(c + arch * Math.cos((k * Math.PI) / 6)).toFixed(4));
+  for (let z = back; z < front; z += 0.12) zs.add(+z.toFixed(4)); // dense enough that window edges land close to their z
   const zl = [...zs].sort((a, b) => b - a);
   const bottom = (z: number) => {
-    let y = at(BASE, z);
-    for (const c of [A, -A]) { const d = Math.abs(z - c) / ARCH; if (d < 1) y = Math.max(y, at(BASE, z) + archH * Math.sqrt(1 - d * d)); }
+    let y = at(B.base, z);
+    for (const c of axles) { const d = Math.abs(z - c) / arch; if (d < 1) y = Math.max(y, at(B.base, z) + (archTop - at(B.base, z)) * Math.sqrt(1 - d * d)); }
     return y;
   };
   const rings = zl.map((z): V[] => {
-    const yb = bottom(z), hb = at(HW, z) - 0.07, hw = at(HW, z), belt = at(BELT, z), ys = at(SHOULDER, z), yr = at(ROOF, z), hs = at(HWS, z), hr = at(HWR, z);
+    const yb = bottom(z), hw = at(B.hw, z), hb = hw - 0.07, belt = at(B.belt, z), ys = at(B.shoulder, z), yr = at(B.roof, z), hs = at(B.hws, z), hr = at(B.hwr, z);
     return [[-hb, yb, z], [hb, yb, z], [hw, belt, z], [hs, ys, z], [hr, yr, z], [-hr, yr, z], [-hs, ys, z], [-hw, belt, z]];
   });
   // Strips: 0 underside, 1 and 7 lower sides, 2 and 6 shoulders, 3 and 5 side windows, 4 hood, roof and trunk.
@@ -229,48 +209,60 @@ function buildCarGeo(g: Geo, color: RGB, withWheels: boolean): void {
     if (i < 0) return color;
     const z = (zl[i]! + zl[i + 1]!) / 2;
     if (j === 0) return UNDER;
-    if (j === 3 || j === 5) return z < 0.75 && z > -1.0 && !(z > pillar[0] && z < pillar[1]) ? GLASS : color;
-    if (j === 4) return (z < 0.75 && z > -0.05) || (z < -1.0 && z > -1.6) ? GLASS : color;
+    if (B.liner?.(j, z)) return LINER;
+    if ((j === 3 || j === 5 || j === 4) && B.glass(j, z)) return GLASS;
     return color;
   }, { caps: true });
   // Bumpers, grille, lights, a blank plate and mirrors.
-  g.box([0, 0.36, 2.1], 1.76, 0.14, 0.16, TRIM);
-  g.box([0, 0.42, -2.1], 1.76, 0.16, 0.16, TRIM);
-  g.box([0, 0.52, 2.13], 0.8, 0.12, 0.06, UNDER);
-  g.box([0, 0.62, -2.14], 0.34, 0.12, 0.04, CHROME);
+  const fw = 2 * (at(B.hw, front - 0.15) - 0.04), fy = at(B.base, front) - 0.02, by = at(B.base, back);
+  g.box([0, fy, front - 0.05], fw, 0.16, 0.16, TRIM);
+  g.box([0, by, back + 0.05], fw, 0.18, 0.16, kind === "pickup" ? CHROME : TRIM);
+  g.box([0, (fy + B.lampY) / 2 + 0.03, front - 0.02], fw * 0.45, B.lampY - fy - 0.02, 0.06, UNDER);
+  g.box([0, by + 0.22, back - 0.04], 0.34, 0.12, 0.04, CHROME);
   for (const s of [-1, 1]) {
-    g.box([s * 0.58, 0.67, 2.13], 0.36, 0.09, 0.06, LAMP);
-    g.box([s * 0.6, 0.84, -2.13], 0.38, 0.1, 0.06, TAIL);
-    g.box([s * 0.87, 1.0, 0.62], 0.06, 0.04, 0.06, TRIM);
-    g.box([s * 0.93, 1.02, 0.6], 0.08, 0.1, 0.16, color);
+    g.box([s * fw * 0.33, B.lampY, front - 0.02], fw * 0.2, 0.09, 0.06, LAMP);
+    g.box([s * fw * 0.36, B.tailY, back - 0.03], kind === "van" || kind === "suv" ? 0.12 : fw * 0.2, kind === "van" || kind === "suv" ? 0.4 : 0.1, 0.06, TAIL);
+    g.box([s * (B.mirror[0] - 0.05), B.mirror[1] - 0.01, B.mirror[2] + 0.02], 0.06, 0.04, 0.06, TRIM);
+    g.box([s * B.mirror[0], B.mirror[1], B.mirror[2]], 0.08, 0.1, 0.16, color);
+  }
+  if (kind === "suv") for (const s of [-1, 1]) {
+    g.rod([s * 0.66, 1.84, 0.25], [s * 0.66, 1.84, -1.95], 0.025, TRIM, 5, true); // roof rails
+    for (const z of [0.25, -1.95]) g.box([s * 0.66, 1.81, z], 0.05, 0.06, 0.1, TRIM);
+  }
+  if (kind === "pickup") { // bed walls and tailgate on the rail, a rear bumper step
+    for (const s of [-1, 1]) g.box([s * 0.92, 1.13, -1.74], 0.08, 0.3, 1.92, color);
+    g.box([0, 1.13, -2.66], 1.92, 0.3, 0.08, color);
+    g.box([0, 1.13, -0.79], 1.76, 0.3, 0.06, color);
+  }
+  if (kind === "van") { // a contrast stripe along the cargo box and a roof marker strip
+    for (const s of [-1, 1]) g.box([s * 0.985, 1.45, -0.6], 0.02, 0.14, 3.4, DARK);
   }
   if (!withWheels) return;
-  const tire: [number, number][] = [[0.2, -0.12], [0.29, -0.125], [R, -0.08], [R, 0.08], [0.29, 0.125], [0.2, 0.12]];
-  for (const s of [-1, 1]) for (const z of [-A, A]) {
-    g.lathe([s * 0.79, R, z], tire, 14, TIRE);
-    g.rod([s * 0.86, R, z], [s * 0.92, R, z], 0.19, CHROME, 10, true);
+  for (const s of [-1, 1]) for (const z of axles) {
+    g.lathe([s * M.wheelX, R, z], carTire(R), 14, TIRE);
+    g.rod([s * (M.wheelX + 0.07), R, z], [s * (M.wheelX + 0.13), R, z], R * 0.56, CHROME, 10, true);
   }
 }
 
 /** Local +z is forward, origin on the road under the middle of the car. */
-export function buildCarMesh(scene: Scene, color: RGB): Mesh {
+export function buildCarMesh(scene: Scene, color: RGB, kind: CarKind = "sedan"): Mesh {
   const g = new Geo();
-  buildCarGeo(g, color, true);
+  buildCarGeo(g, kind, color, true);
   return g.toMesh("carMesh", scene, vertexColorMaterial(scene, "car"));
 }
 
 /** Car chassis without wheels so wheels can steer and spin independently while the body pitches and rolls. */
-export function buildCarBodyMesh(scene: Scene, color: RGB, mat: StandardMaterial): Mesh {
+export function buildCarBodyMesh(scene: Scene, color: RGB, mat: StandardMaterial, kind: CarKind = "sedan"): Mesh {
   const g = new Geo();
-  buildCarGeo(g, color, false);
-  return g.toMesh("carBody", scene, mat);
+  buildCarGeo(g, kind, color, false);
+  return g.toMesh(kind + "Body", scene, mat);
 }
 
-/** Single car wheel centered on its axle with the hubcap facing +x (left wheels turn PI around y). */
-export function buildCarWheelMesh(scene: Scene, mat: StandardMaterial): Mesh {
-  const g = new Geo(), R = 0.34, CHROME: RGB = [0.72, 0.72, 0.76];
-  const tire: [number, number][] = [[0.2, -0.12], [0.29, -0.125], [R, -0.08], [R, 0.08], [0.29, 0.125], [0.2, 0.12]];
-  g.lathe([0, 0, 0], tire, 14, TIRE);
-  g.rod([0.07, 0, 0], [0.13, 0, 0], 0.19, CHROME, 10, true);
+/** Single car wheel of radius r centered on its axle with the hubcap facing +x (left wheels turn PI around y). */
+export function buildCarWheelMesh(scene: Scene, mat: StandardMaterial, r = 0.34): Mesh {
+  const g = new Geo();
+  g.lathe([0, 0, 0], carTire(r), 14, TIRE);
+  g.rod([0.07, 0, 0], [0.13, 0, 0], r * 0.56, CHROME, 10, true);
   return g.toMesh("carWheel", scene, mat);
 }
+
