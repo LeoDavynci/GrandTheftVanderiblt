@@ -829,8 +829,8 @@ export const CONFIG = {
     // from slower; the path turns at donutYaw rad/s or as fast as a slide of driftLatG g allows at that speed, whichever is less;
     // the body swings out to donutSlip rad sideways at donutSettle 1/s. stability 1/s eases a car more than stabilityFrom rad
     // sideways back into line when the handbrake is let go.
-    donutYaw: 2.8, donutSpeed: 5, donutAccel: 4, donutSlip: 0.8, donutSettle: 4,
-    driftLatG: 1.2, stability: 4, stabilityFrom: 0.1,
+    donutYaw: 3.2, donutSpeed: 8, donutAccel: 6, donutSlip: 0.8, donutSettle: 4,
+    driftLatG: 2.5, stability: 4, stabilityFrom: 0.1,
     donutGrip: 0.12, powerSlideGrip: 0.68, powerSlideSpeed: 15, spinLateral: 0.35, looseCrawl: 0.6,
     rolling: 0.015, aero: 0.42, // rolling resistance share of weight, air drag N per (m/s)^2
     // Steering: maxSteer at a standstill, divided by 1 + speed / steerFalloff; turns at steerRate rad/s; countersteer leans the wheels
