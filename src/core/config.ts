@@ -821,14 +821,17 @@ export const CONFIG = {
     tractionControl: 0.95, // drive force never over this share of the rear grip, so a launch does not just spin the wheels
     // Brakes split brakeFront to the front. The handbrake drags the rear and cuts its sideways grip to handbrakeGrip.
     brakeForce: 16000, brakeFront: 0.65, handbrakeForce: 3500, handbrakeGrip: 0.35, engineBrake: 1200,
-    // Loose rear (handbrake held, or throttle once the rear slips past looseFrom times peakSlip): traction control is off and the car
-    // slides down to looseCrawl m/s before it rolls like a toy. Rear sideways grip: handbrakeGrip coasting on the handbrake,
-    // burnoutGrip on the handbrake with throttle, and on throttle alone donutGrip at a standstill rising to powerSlideGrip by
-    // powerSlideSpeed m/s; spinning tires keep at least spinLateral of it. The handbrake only drags the rear when off the throttle.
+    // Loose rear (only while the handbrake is held): traction control is off and the car slides down to looseCrawl m/s before it
+    // rolls like a toy. Rear sideways grip: handbrakeGrip coasting on the handbrake, and with throttle donutGrip at a standstill
+    // rising to powerSlideGrip by powerSlideSpeed m/s; spinning tires keep at least spinLateral of it. The handbrake only drags
+    // the rear when off the throttle. With throttle, the drive fades out by donutSpeed m/s (over donutSpeedBand) so a donut holds
+    // its circle, and comes back above donutSpeed plus donutKeep so a drift at speed holds its pace.
     // Keyboard assists (see carStep). donutYaw rad/s is the spin a full lock holds in a donut, capped at speed by a slide of
-    // driftLatG g; donutAssist 1/s is how firmly. stability 1/s eases a car more than stabilityFrom rad sideways back into line.
-    donutYaw: 2.8, donutAssist: 6, driftLatG: 1.1, stability: 4, stabilityFrom: 0.1,
-    looseFrom: 1.3, burnoutGrip: 0.06, donutGrip: 0.12, powerSlideGrip: 0.85, powerSlideSpeed: 15, spinLateral: 0.35, looseCrawl: 0.6,
+    // driftLatG g and by donutSpinFrom plus speed over donutRadius m, so the car circles instead of pivoting; donutAssist 1/s
+    // is how firmly. stability 1/s eases a car more than stabilityFrom rad sideways back into line.
+    donutYaw: 2.8, donutAssist: 6, donutRadius: 10, donutSpinFrom: 0.7, donutSpeed: 8, donutSpeedBand: 2, donutKeep: 4,
+    driftLatG: 1.1, stability: 4, stabilityFrom: 0.1,
+    donutGrip: 0.12, powerSlideGrip: 0.85, powerSlideSpeed: 15, spinLateral: 0.35, looseCrawl: 0.6,
     rolling: 0.015, aero: 0.42, // rolling resistance share of weight, air drag N per (m/s)^2
     // Steering: maxSteer at a standstill, divided by 1 + speed / steerFalloff; turns at steerRate rad/s; countersteer leans the wheels
     // into a slide by this share of the slide angle, so drifts can be caught on a keyboard.

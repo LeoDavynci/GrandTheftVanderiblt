@@ -97,9 +97,9 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
     // In reverse the S key is the throttle and W the brake.
     const thr = s.gear === 0 ? input.brake : input.throttle, brk = s.gear === 0 ? input.throttle : input.brake;
 
-    // Loose rear: the handbrake, or throttle while the rear is already sliding (power oversteer). Then the rear lets go, traction
-    // control is off, and the car may slide right down to a crawl, which is what drifts and donuts need.
-    const loose = input.handbrake || (thr > 0 && Math.abs(s.slipR) > CP.peakSlip * CP.looseFrom);
+    // Loose rear: only while the handbrake is held. Then the rear lets go, traction control is off, and the car may slide right
+    // down to a crawl, which is what drifts and donuts need. Letting go of it puts the grip straight back.
+    const loose = input.handbrake;
 
     // Steering eases toward the target, which narrows with speed; while sliding on grip it leans into the slide (countersteer
     // assist). With a loose rear the player is steering the slide, so full lock is allowed and the assist stays out of it.
@@ -123,7 +123,14 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
     }
     if (thr === 0 && Math.abs(s.vLong) > CP.lowSpeed) fxR -= dirSign * CP.engineBrake; // lifting off slows the car
     if (brk > 0 && Math.abs(s.vLong) > 0.05) { fxF -= dirSign * CP.brakeForce * CP.brakeFront * brk; fxR -= dirSign * CP.brakeForce * (1 - CP.brakeFront) * brk; }
-    if (input.handbrake && thr === 0 && Math.abs(s.vLong) > 0.05) fxR -= dirSign * CP.handbrakeForce; // on the throttle it only frees the rear
+    if (input.handbrake && thr === 0 && Math.abs(s.vLong) > 0.05) fxR -= dirSign * CP.handbrakeForce;
+    // On the throttle at donut pace the handbrake turns the drive into wheelspin past donutSpeed, so a held Space, W and a
+    // steer key settle into a steady circle instead of a lap of the quad. Above donutSpeed plus donutKeep it is a drift and the
+    // drive comes back in over donutSpeedBand to hold it.
+    if (input.handbrake && thr > 0) {
+      const band = CP.donutSpeedBand, lo = (CP.donutSpeed - speed) / band, hi = (speed - CP.donutSpeed - CP.donutKeep) / band;
+      fxR *= Math.max(0, Math.min(1, Math.max(lo, hi)));
+    }
     // Each axle can only push as hard as its grip allows; the rest is wheelspin or a locked wheel.
     const capF = mu * fzF, capR = mu * CP.rearGrip * fzR;
     const spinR = Math.max(0, Math.abs(fxR) - capR) / Math.max(capR, 1), lockF = Math.max(0, Math.abs(fxF) - capF) / Math.max(capF, 1);
@@ -137,10 +144,10 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
     s.slipR = Math.atan2(s.vLat - CP.cgToRear * s.yawRate, vl);
     const leftF = Math.sqrt(Math.max(0, 1 - (fxF / Math.max(capF, 1)) ** 2));
     const leftR = Math.max(loose ? CP.spinLateral : 0, Math.sqrt(Math.max(0, 1 - (fxR / Math.max(capR, 1)) ** 2))); // spinning tires still hold a little
-    // Rear sideways grip: the handbrake frees it, and on the throttle the spinning tires hold almost nothing (a burnout); a power
-    // slide holds more as speed rises, so a donut keeps going while a drift at speed can still be caught.
+    // Rear sideways grip: coasting on the handbrake it drops to handbrakeGrip; on the throttle too it holds donutGrip at a
+    // standstill rising to powerSlideGrip at speed, so a donut keeps going while a drift at speed can still be steered.
     const powerGrip = CP.donutGrip + (CP.powerSlideGrip - CP.donutGrip) * Math.min(1, speed / CP.powerSlideSpeed);
-    const rearGrip = input.handbrake ? (thr > 0 ? CP.burnoutGrip : CP.handbrakeGrip) : loose ? powerGrip : 1;
+    const rearGrip = !loose ? 1 : thr > 0 ? powerGrip : CP.handbrakeGrip;
     const fyF = -capF * leftF * tireCurve(s.slipF), fyR = -capR * leftR * rearGrip * tireCurve(s.slipR);
 
     // Integrate in the turning frame of the car.
@@ -154,7 +161,8 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
     // ask for, so letting go of the handbrake straightens it instead of spinning it. Normal cornering never gets that far sideways.
     const slideAngle = Math.abs(Math.atan2(s.vLat, Math.max(Math.abs(s.vLong), 0.1)));
     if (loose && thr > 0) {
-      const rMax = Math.min(CP.donutYaw, CP.driftLatG * g / Math.max(speed, 0.1));
+      // The spin also waits for the car to move, so a donut circles donutRadius m instead of pivoting on the spot.
+      const rMax = Math.min(CP.donutYaw, CP.driftLatG * g / Math.max(speed, 0.1), CP.donutSpinFrom + speed / CP.donutRadius);
       yawAcc += CP.donutAssist * (input.steer * rMax - s.yawRate);
     } else if (!input.handbrake && speed > CP.lowSpeed && slideAngle > CP.stabilityFrom) {
       const rGrip = mu * g / speed, rKin = Math.max(-rGrip, Math.min(rGrip, s.vLong * Math.tan(s.steer) / L));

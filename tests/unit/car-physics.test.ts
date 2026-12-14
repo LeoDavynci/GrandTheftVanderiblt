@@ -116,32 +116,41 @@ describe("cornering", () => {
     expect(s.vLong).toBeGreaterThan(5);
   });
 
-  it("does donuts: Space, W and a full lock from a stop spin the car in place, and W with the lock keeps it going", () => {
-    let x = 0, z = 0, minX = 0, maxX = 0, minZ = 0, maxZ = 0, turned = 0, s = carAt(0);
-    const step = (input: Partial<CarInput>, sec: number) => {
-      for (let t = 0; t < sec; t += DT) {
+  it("does donuts only with Space, W and a steer key held, on a circle a few car lengths wide", () => {
+    const donut = (input: Partial<CarInput>, start: number) => {
+      let x = 0, z = 0, minX = 0, maxX = 0, minZ = 0, maxZ = 0, turned = 0, s = carAt(0, start);
+      for (let t = 0; t < 6; t += DT) {
         const h0 = s.heading, r = carStep(s, { ...none, ...input }, DT);
-        s = r.s; x += r.vx * DT; z += r.vz * DT; turned += s.heading - h0;
+        s = r.s; x += r.vx * DT; z += r.vz * DT;
+        if (t < 3) { minX = maxX = x; minZ = maxZ = z; continue; } // measure the settled circle
+        turned += s.heading - h0;
         minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
       }
+      return { s, turns: turned / (2 * Math.PI), span: Math.max(maxX - minX, maxZ - minZ) };
     };
-    step({ throttle: 1, steer: 1, handbrake: true }, 1.5);
-    turned = 0; minX = maxX = x; minZ = maxZ = z;
-    step({ throttle: 1, steer: 1 }, 4);
-    expect(turned / (2 * Math.PI)).toBeGreaterThan(1.2); // more than a turn every 3.3 s
-    expect(Math.max(maxX - minX, maxZ - minZ)).toBeLessThan(8); // in place, not a lap of the quad
-    expect(s.skidR).toBeGreaterThan(0.8);
+    for (const start of [0, 8]) {
+      const d = donut({ throttle: 1, steer: 1, handbrake: true }, start);
+      expect(d.turns).toBeGreaterThan(0.6); // more than a turn every 5 s
+      expect(d.span).toBeGreaterThan(5); // a circle you drive round, not a pivot
+      expect(d.span).toBeLessThan(14); // but not a lap of the quad
+      expect(Math.abs(Math.atan2(d.s.vLat, d.s.vLong))).toBeGreaterThan(0.25); // and sideways
+      expect(d.s.skidR).toBeGreaterThan(0.6);
+    }
+    // W and a steer key alone just turn: no slide, no smoke.
+    const turn = donut({ throttle: 1, steer: 1 }, 0);
+    expect(turn.s.skidR).toBe(0);
+    expect(turn.span).toBeGreaterThan(30);
   });
 
-  it("holds a drift on the throttle with the lock, and the other way catches it", () => {
+  it("holds a drift with Space, W and the lock, and letting go of Space catches it", () => {
     const flick = drive(carAt(0, 18), { steer: 1, handbrake: true }, 0.5).s;
-    const held = drive(flick, { throttle: 1, steer: 1 }, 3).s;
+    const held = drive(flick, { throttle: 1, steer: 1, handbrake: true }, 3).s;
     const angle = (s: CarState) => Math.abs(Math.atan2(s.vLat, s.vLong));
     expect(angle(held)).toBeGreaterThan(0.35); // still sideways after 3 s
     expect(Math.hypot(held.vLong, held.vLat)).toBeGreaterThan(10); // and still moving
-    const caught = drive(flick, { throttle: 1, steer: -1 }, 1.5).s;
+    const caught = drive(held, { throttle: 1 }, 1.5).s;
     expect(angle(caught)).toBeLessThan(0.1);
-    expect(caught.vLong).toBeGreaterThan(15);
+    expect(caught.vLong).toBeGreaterThan(12);
   });
 
   it("straightens out instead of spinning when you let go of everything after a handbrake flick", () => {
