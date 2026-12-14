@@ -227,6 +227,7 @@ const slidingCars = (): SkidCar[] => { const s = walker.carState, mine = s ? [sk
 game.add(new SkidMarks(scene, slidingCars, (x, z) => terrainSurfaceAt(groundAt, x, z)));
 game.add(new TireSmoke(scene, slidingCars));
 game.add(new Speedometer(() => walker.carState));
+if (import.meta.env.DEV) void import("./dev/tuningPanel").then(({ TuningPanel }) => game.add(new TuningPanel(input))); // F2, never in the production build
 const quality = game.add(new Quality(game.engine, post));
 const applyFrame = (): void => {
   const cap = save.settings.fpsCap ?? CONFIG.frame.capFps;

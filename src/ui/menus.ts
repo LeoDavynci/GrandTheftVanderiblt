@@ -110,7 +110,8 @@ export class Menus implements System {
     });
     // Browsers swallow Esc while pointer-locked and just release the lock, so open settings on release.
     document.addEventListener("pointerlockchange", () => {
-      if (!document.pointerLockElement && this.screen === "none") { this.lockOpenedAt = performance.now(); this.show("settings"); }
+      // The dev tuning panel frees the mouse on purpose, so it does not open settings.
+      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel")) { this.lockOpenedAt = performance.now(); this.show("settings"); }
     });
     window.addEventListener("keydown", (e) => {
       if (e.repeat || this.screen === "title" || this.screen === "connecting" || (this.inTitle && this.screen === "none")) return;
