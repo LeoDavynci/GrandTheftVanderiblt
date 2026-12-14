@@ -1,5 +1,6 @@
 import { Mesh, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { BODY_BACK, bodyMiddle } from "../vehicles/carPhysics";
 import type { System } from "../core/game";
 import type { EventBus } from "../core/events";
 import type { Input } from "../core/input";
@@ -114,7 +115,7 @@ export class Rides implements System {
     const w = this.walker;
     this.car = car;
     this.traffic!.take(car);
-    w.placeAt(car.x, car.y, car.z, car.yaw);
+    w.placeAt(car.x + Math.sin(car.yaw) * BODY_BACK, car.y, car.z + Math.cos(car.yaw) * BODY_BACK, car.yaw); // the center of mass, ahead of the model's middle
     w.mount(CONFIG.car);
   }
 
@@ -189,11 +190,11 @@ export class Rides implements System {
     const w = this.walker, text = this.offer();
     if (text !== this.prompted) this.events?.emit("ridePrompt", { text: (this.prompted = text) });
     if (this.car) {
-      this.traffic!.drive(this.car, w.pose);
       const p = w.pose, speed = Math.abs(w.motion.hs), A = CONFIG.audio.crash, drop = this.carSpeed - speed;
       if (this.input.pressed("KeyN")) this.events?.emit("honk", { x: p.x, z: p.z });
       if (drop > A.minDrop) this.events?.emit("crash", { x: p.x, z: p.z, force: Math.min(1, drop / A.fullDrop) });
       this.carSpeed = speed;
+      this.traffic!.drive(this.car, { ...p, ...bodyMiddle(p.x, p.z, p.yaw) }); // the model's wheels on the physics axles
     } else this.carSpeed = 0;
     if (this.current) {
       const p = w.pose, c = this.current;

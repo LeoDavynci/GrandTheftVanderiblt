@@ -1,6 +1,6 @@
 import { Color3, Mesh, StandardMaterial, VertexBuffer, VertexData, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
-import type { CarState } from "./carPhysics";
+import { bodyMiddle, type CarState } from "./carPhysics";
 
 const K = CONFIG.skid;
 
@@ -101,7 +101,8 @@ export class SkidMarks {
     const strength = wheelStrength(c);
     let trails = this.trails.get(c.id);
     if (!trails) this.trails.set(c.id, (trails = [null, null, null, null]));
-    wheelPoints(c.x, c.z, c.yaw, CONFIG.traffic.axle, K.track).forEach((w, i) => {
+    const mid = bodyMiddle(c.x, c.z, c.yaw);
+    wheelPoints(mid.x, mid.z, c.yaw, CONFIG.traffic.axle, K.track).forEach((w, i) => {
       const s = strength[i]!;
       if (s <= 0) { trails[i] = null; return; }
       const cur: Trail = { x: w.x, y: markHeight(this.heightAt(w.x, w.z), c.y), z: w.z };

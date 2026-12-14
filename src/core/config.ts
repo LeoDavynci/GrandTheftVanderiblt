@@ -836,10 +836,10 @@ export const CONFIG = {
     rolling: 0.015, aero: 0.42, // rolling resistance share of weight, air drag N per (m/s)^2
     // Steering: maxSteer at a standstill, divided by 1 + speed / steerFalloff; turns at steerRate rad/s; countersteer leans the wheels
     // into a slide by this share of the slide angle, so drifts can be caught on a keyboard.
-    maxSteer: 0.7, steerFalloff: 14, steerRate: 4, countersteer: 0.35,
+    maxSteer: 0.7, steerFalloff: 16, steerRate: 5, countersteer: 0.35,
     // At speed full lock is also held to limitSteer times the angle the grip can just hold (so a held key turns as tight as the
-    // road allows, washing a little wide rather than spinning), and the rear tires grip rearGrip times harder than the front.
-    limitSteer: 1.4, rearGrip: 1.2,
+    // road allows, washing a little wide rather than spinning). frontGrip and rearGrip scale each axle's grip.
+    limitSteer: 1.7, rearGrip: 1.4, frontGrip: 1.15,
     lowSpeed: 1.5, accelFilter: 8, // below lowSpeed m/s the car rolls without slip; accelFilter 1/s smooths the load shift
     scrapeLoss: 0.15, hitYawKeep: 0.3, // a wall hit keeps the motion along the wall less this share, and this share of the spin
     skidFrom: 0.8, skidMinSpeed: 3, // marks start at skidFrom times peakSlip, full strength by skidMinSpeed m/s

@@ -1,5 +1,6 @@
 import { Color4, DynamicTexture, ParticleSystem, Vector3, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { bodyMiddle } from "./carPhysics";
 import { wheelPoints, type SkidCar } from "./skidMarks";
 
 const S = CONFIG.tireSmoke;
@@ -67,7 +68,8 @@ export class TireSmoke {
       const rate = smokeRate(c);
       if (rate <= 0) { this.carry.delete(c.id); continue; }
       let owed = (this.carry.get(c.id) ?? 0) + rate * dt;
-      const wheels = wheelPoints(c.x, c.z, c.yaw, CONFIG.traffic.axle, CONFIG.skid.track).slice(2); // the rear pair
+      const mid = bodyMiddle(c.x, c.z, c.yaw);
+      const wheels = wheelPoints(mid.x, mid.z, c.yaw, CONFIG.traffic.axle, CONFIG.skid.track).slice(2); // the rear pair
       while (owed >= 1) {
         for (const w of wheels) this.queue.push(new Vector3(w.x + (Math.random() - 0.5) * 0.3, c.y + S.height, w.z + (Math.random() - 0.5) * 0.3));
         owed -= 1;

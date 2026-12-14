@@ -167,13 +167,24 @@ describe("cornering", () => {
     const flick = drive(carAt(0, 18), { steer: 1, handbrake: true }, 0.5).s;
     const after = drive(flick, {}, 1);
     expect(Math.abs(Math.atan2(after.s.vLat, after.s.vLong))).toBeLessThan(0.1);
-    expect(after.s.vLong).toBeGreaterThan(8);
+    expect(after.s.vLong).toBeGreaterThan(6.5); // the tires scrub some speed as it straightens
   });
 
   it("leaves no skid when Space is pressed going straight, only once the car really slides", () => {
     expect(drive(carAt(0, 15), { handbrake: true }, 0.3).s.skidR).toBe(0); // locked up in a straight line: no sideways slide
     expect(drive(carAt(0, 15), { throttle: 1, handbrake: true }, 0.1).s.skidR).toBe(0); // pressed, not yet sliding
     expect(drive(carAt(0, 15), { throttle: 1, steer: 1, handbrake: true }, 1).s.skidR).toBeGreaterThan(0.5); // swung out
+  });
+
+  it("turns on the front wheels at low speed: the rear axle rolls straight and the nose swings round it", () => {
+    const s = drive(carAt(0, 2), { throttle: 0.2, steer: 1 }, 2).s;
+    expect(s.yawRate).toBeGreaterThan(0.3); // turning right
+    const rearAxle = s.vLat - CP.cgToRear * s.yawRate, frontAxle = s.vLat + CP.cgToFront * s.yawRate;
+    expect(Math.abs(rearAxle)).toBeLessThan(frontAxle / 10); // the back follows, barely moving sideways
+    expect(frontAxle).toBeGreaterThan(0.5); // the front leads into the turn
+    const back = drive(carAt(0), { brake: 1, steer: 1 }, 3).s; // backing up too, at full reverse speed
+    expect(Math.abs(back.vLat - CP.cgToRear * back.yawRate)).toBeLessThan(0.15);
+    expect(back.vLong).toBeLessThan(-CP.reverseSpeed * 0.8);
   });
 
   it("slides more on grass and snow", () => {

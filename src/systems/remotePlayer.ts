@@ -2,6 +2,7 @@ import type { MountedAction } from "../player/mountedStrike";
 import type { PlayingEmote } from "../player/emotes";
 import { Color3, DynamicTexture, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { BODY_BACK } from "../vehicles/carPhysics";
 import { Avatar, vertexColorMaterial } from "../player/avatar";
 import { ragdollPose, restFor } from "../player/knock";
 import { advancePhase, avatarPose, poseKind, strideLen, wheelSpin, type AvatarState } from "../player/avatarAnim";
@@ -78,7 +79,9 @@ export class RemotePlayer {
     if (code === 0) return;
     const root = new TransformNode("remoteRide", this.scene), wheels: TransformNode[] = [];
     if (code === 3) {
-      (this.kit.car.createInstance("remoteCar") as InstancedMesh).parent = root;
+      const car = this.kit.car.createInstance("remoteCar") as InstancedMesh;
+      car.parent = root;
+      car.position.z = -BODY_BACK; // the pose is the center of mass; the model's middle sits behind it
     } else {
       const kind = RIDES[code], src = this.kit.rides[kind], M = CONFIG.rideModel[kind];
       src.frame.createInstance(kind).parent = root;

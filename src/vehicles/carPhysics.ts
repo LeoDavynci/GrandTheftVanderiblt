@@ -67,8 +67,24 @@ export function shift(gear: number, speed: number, throttle: number, reversing: 
 export function maxSteerAt(speed: number, grip = 1): number {
   const v = Math.abs(speed), byFalloff = CP.maxSteer / (1 + v / CP.steerFalloff);
   if (v < 1) return byFalloff;
-  const byGrip = Math.atan((CP.cgToFront + CP.cgToRear) * CP.mu * grip * 9.81 * CP.limitSteer / (v * v));
+  const byGrip = Math.atan((CP.cgToFront + CP.cgToRear) * CP.mu * CP.frontGrip * grip * 9.81 * CP.limitSteer / (v * v));
   return Math.min(byFalloff, byGrip);
+}
+
+/** How far behind the center of mass the middle of the car model sits (m). The model's axles are evenly spaced about its middle,
+ * so drawing it here puts its wheels on the physics axles and the car visibly turns about its rear wheels. */
+export const BODY_BACK = (CP.cgToRear - CP.cgToFront) / 2;
+
+/** The middle of the car model for a center of mass at (x, z) facing yaw. */
+export function bodyMiddle(x: number, z: number, yaw: number): { x: number; z: number } {
+  return { x: x - Math.sin(yaw) * BODY_BACK, z: z - Math.cos(yaw) * BODY_BACK };
+}
+
+/** How much of the motion is tire physics (1) rather than rolling where the wheels point (0): none at a crawl, all by twice
+ * lowSpeed. Backing up straight always rolls; with a loose rear the slide starts almost at once, or a donut could never start. */
+function crawlBlend(speed: number, vLat: number, gear: number, loose: boolean): number {
+  if (gear === 0 && Math.abs(vLat) < CP.lowSpeed) return 0;
+  return loose ? Math.min(1, speed / CP.looseCrawl) : Math.min(1, Math.max(0, (speed - CP.lowSpeed) / CP.lowSpeed));
 }
 
 /** Drive force at the rear wheels (N) for throttle in a gear, including the limiter near top speed. */
@@ -125,7 +141,7 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
     if (brk > 0 && Math.abs(s.vLong) > 0.05) { fxF -= dirSign * CP.brakeForce * CP.brakeFront * brk; fxR -= dirSign * CP.brakeForce * (1 - CP.brakeFront) * brk; }
     if (input.handbrake && thr === 0 && Math.abs(s.vLong) > 0.05) fxR -= dirSign * CP.handbrakeForce;
     // Each axle can only push as hard as its grip allows; the rest is wheelspin or a locked wheel.
-    const capF = mu * fzF, capR = mu * CP.rearGrip * fzR;
+    const capF = mu * CP.frontGrip * fzF, capR = mu * CP.rearGrip * fzR;
     const spinR = Math.max(0, Math.abs(fxR) - capR) / Math.max(capR, 1), lockF = Math.max(0, Math.abs(fxF) - capF) / Math.max(capF, 1);
     fxF = Math.max(-capF, Math.min(capF, fxF));
     fxR = Math.max(-capR, Math.min(capR, fxR));
@@ -141,7 +157,10 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
     // standstill rising to powerSlideGrip at speed, so a donut keeps going while a drift at speed can still be steered.
     const powerGrip = CP.donutGrip + (CP.powerSlideGrip - CP.donutGrip) * Math.min(1, speed / CP.powerSlideSpeed);
     const rearGrip = !loose ? 1 : thr > 0 ? powerGrip : CP.handbrakeGrip;
-    const fyF = -capF * leftF * tireCurve(s.slipF), fyR = -capR * leftR * rearGrip * tireCurve(s.slipR);
+    // Below crawl speed the turn follows the wheels (see below), so the side forces fade out with it: the slip angles there are
+    // measured against a floor speed and would only drag the car.
+    const k0 = crawlBlend(Math.hypot(s.vLong, s.vLat), s.vLat, s.gear, loose);
+    const fyF = -capF * leftF * tireCurve(s.slipF) * k0, fyR = -capR * leftR * rearGrip * tireCurve(s.slipR) * k0;
 
     // Integrate in the turning frame of the car.
     const cs = Math.cos(s.steer), sn = Math.sin(s.steer);
@@ -177,12 +196,11 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
 
     // At a crawl, roll like a toy: no sideways slip, the turn follows the wheels. Not with a loose rear, or a donut could never start.
     // Total speed, not forward speed: a car spinning through sideways has no forward speed for a moment but is far from a crawl.
-    const sp = Math.hypot(vLong, vLat);
-    const k = s.gear === 0 && Math.abs(vLat) < CP.lowSpeed ? 0 : loose ? Math.min(1, sp / CP.looseCrawl) : Math.min(1, Math.max(0, (sp - CP.lowSpeed) / CP.lowSpeed));
+    const k = crawlBlend(Math.hypot(vLong, vLat), vLat, s.gear, loose);
     if (k < 1 && !held) {
       const kin = vLong * Math.tan(s.steer) / L;
       yawRate = k * yawRate + (1 - k) * kin;
-      vLat *= k;
+      vLat = k * vLat + (1 - k) * kin * CP.cgToRear; // the rear axle rolls straight and the nose swings round it
     }
     s.ax += (ax - s.ax) * Math.min(1, h * CP.accelFilter);
     s.ay += (ay - s.ay) * Math.min(1, h * CP.accelFilter);
