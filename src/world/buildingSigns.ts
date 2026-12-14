@@ -137,6 +137,24 @@ function drawTheatreMasksMotif(
   ctx.restore();
 }
 
+// Serif V as fractions of the sign face, x from the left and y from the top.
+const VEE: readonly (readonly [number, number])[] = [
+  [0.02, 0.03], [0.42, 0.03], [0.42, 0.17], [0.34, 0.17], [0.5, 0.67], [0.66, 0.17], [0.58, 0.17], [0.58, 0.03],
+  [0.98, 0.03], [0.98, 0.17], [0.9, 0.17], [0.62, 0.97], [0.38, 0.97], [0.1, 0.17], [0.02, 0.17],
+];
+
+/** Fill the V and its outline; the rest of the slot stays transparent. */
+function drawVeeMotif(ctx: CanvasRenderingContext2D, w: number, h: number, fill: string, outline: string): void {
+  ctx.beginPath();
+  for (const [x, y] of VEE) ctx.lineTo(x * w, y * h);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = Math.min(w, h) * 0.045;
+  ctx.stroke();
+}
+
 function paintSignSlot(ctx: CanvasRenderingContext2D, sign: FittedSign, rect: SignUvRect): void {
   const aspect = Math.max(0.1, sign.width / Math.max(0.05, sign.height));
   const drawH = aspect >= 1 ? 220 : 760;
@@ -148,6 +166,12 @@ function paintSignSlot(ctx: CanvasRenderingContext2D, sign: FittedSign, rect: Si
   ctx.clip();
   ctx.translate(rect.slotX, rect.slotY);
   ctx.scale(rect.cellW / drawW, rect.cellH / drawH);
+
+  if (sign.motif === "vee") {
+    drawVeeMotif(ctx, drawW, drawH, sign.fg, sign.border ?? sign.fg);
+    ctx.restore();
+    return;
+  }
 
   ctx.fillStyle = sign.bg;
   ctx.fillRect(0, 0, drawW, drawH);
@@ -212,6 +236,8 @@ export function buildChunkSignsMesh(scene: Scene, name: string, placed: readonly
 
   const mat = new StandardMaterial(`${name}_mat`, scene);
   mat.diffuseTexture = tex;
+  // Only the V leaves parts of its slot empty. Leave transparencyMode unset: setting it stops the diffuse alpha from being tested.
+  if (placed.some((p) => p.sign.motif === "vee")) tex.hasAlpha = true;
   mat.specularColor = Color3.Black();
   mat.backFaceCulling = true;
 

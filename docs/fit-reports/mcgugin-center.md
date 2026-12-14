@@ -3,6 +3,7 @@
 Score: **67 / 100** (rubric-only: no silhouette or edge scores). Pass bar 90: not met.
 
 2026-12-14: round 2 applied the ranked fixes (see Still open for what was skipped). The score above is from round 1 and was not re-scored.
+2026-12-14: at the user's request, added the V above the entrance and the white V on the south roof panel. This departs from the no logos rule in CLAUDE.md and the PRD. Not re-scored.
 Round 1 scale. Renders are `tests/e2e/out/fit-mcgugin-center-*-clean.png` (16:07, same time as `shared/fitMcGuginCenter.ts`). Google Earth 10/12/2025 wins over older Street Views on current state. Logos, V marks and wordmarks are left out on purpose and are not penalised. Tests, build and renders were not run by the checker.
 
 ## Per item

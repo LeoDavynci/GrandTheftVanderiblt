@@ -8,7 +8,8 @@ import type { Fence, FeatureWindow, FittedDoor, FittedSign, Massing, Pavement, R
 // 8.6, entrance bay 8.9, east annexes 5.6 to 6.5. Values marked "estimate" are read from the photos.
 // The building base is the lowest footprint ground (the north-east corner); the floors and the north walk sit about 0.8 m
 // above it, the street on the north side about 2 m below it, and the practice fields on the south-west about 2.4 m above it.
-// No logos or wordmarks: the V panels, the painted roof Vs and the fascia lettering on the south strip are left out.
+// The V above the entrance and the V on the south roof panel are modelled at the user's request. Banner marks and the
+// fascia lettering on the south strip are left out.
 const GRID = 6.1;
 const FLOOR = 0.8; // ground floor above the building base (terrain inside the footprint)
 const WALK = 0.6; // north walk along the facade
@@ -163,6 +164,12 @@ const slabs: Slab[] = [
   { u: [-651.68, -651.32], w: [-453.68, -453.32], onGround: true, rise: 0, h: 2.7, tone: "signBlue" },
   { u: [-660.8, -660.2], w: [-443.3, -442.7], y0: WALK, h: 1.1, tone: "recPole" },
   { u: [-660.8, -660.2], w: [-436.3, -435.7], y0: WALK, h: 1.1, tone: "helipad" },
+  // White V painted on the dark roof panel by the practice field, reading upright from the south (Earth top, SW):
+  // two splayed arms with a serif across the top of each.
+  ...([-1, 1] as const).flatMap((side): Slab[] => [
+    { u: [-693.5, -690.1], w: [-540 + side * 0.85, -539 + side * 0.85], y0: 5.0, h: 0.06, turn: side * 22, tone: "white" },
+    { u: [-690.4, -689.9], w: [-540.3 + side * 1.5, -538.7 + side * 1.5], y0: 5.0, h: 0.07, tone: "white" },
+  ]),
   // Black screen fence along Natchez Trace with one gate gap (Street View W, Feb 2025), in short runs that follow the ground.
   ...([[-697, -673.5], [-670.5, -655]] as const).flatMap(([a, b]) => {
     const n = Math.ceil((b - a) / 6);
@@ -173,7 +180,7 @@ const slabs: Slab[] = [
 // Glazing the wall tiles cannot draw.
 const north = { axis: "u" as const, trimTone: "iron" as const, glassTone: "stadiumGlass" as const };
 const featureWindows: FeatureWindow[] = [
-  // V block glass ground storey either side of the doors, and the narrow lights flanking the (omitted) V (Street View NE).
+  // V block glass ground storey either side of the doors, and the narrow lights flanking the V (Street View NE).
   { ...north, u: VBLOCK_N, w: -450.2, y: FLOOR, width: 4.4, height: 3.3, columns: 3 },
   { ...north, u: VBLOCK_N, w: -442.6, y: FLOOR, width: 3.6, height: 3.3, columns: 2 },
   { ...north, u: VBLOCK_N, w: -451.3, y: 5.3, width: 0.9, height: 2.2 },
@@ -201,6 +208,8 @@ const doors: FittedDoor[] = [
 ];
 
 const signs: FittedSign[] = [
+  // Cream V with a navy outline between the two narrow lights, above the name band (Street View NE).
+  { u: VBLOCK_N + 0.08, w: -446.5, y0: 5.35, width: 2.9, height: 2.1, text: "", motif: "vee", bg: "transparent", fg: "#dccb93", border: "#1d2433" },
   { u: VBLOCK_N + 0.32, w: (EAST_W0 + SPLIT_W) / 2, y0: FLOOR + 3.5, width: 9.4, height: 0.62, text: "McGUGIN CENTER", bg: "#d9d1bf", fg: "#1d2433" },
   // Vertical banners on the hall's lower storey, counted from the east: pairs in bays 4 and 5, one in bay 6, none in 2 and 3
   // (Street View N). Generic text, no marks.
