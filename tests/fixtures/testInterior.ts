@@ -1,0 +1,61 @@
+// A made-up 20 x 16 m house that uses every feature of the plan format. It is never registered in the game.
+// 10 pixels per meter, top of the plan faces grid north.
+import type { InteriorPlan, PlanRect, PlanWall } from "../../shared/interiorPlan";
+
+const slabs: PlanRect[] = [[0, 200, 0, 160]];
+
+const outline = (bottom: PlanWall["openings"], left: PlanWall["openings"]): PlanWall[] => [
+  { dir: "x", at: 0, from: 0, to: 200, t: 3, openings: [{ kind: "window", a: 20, b: 50 }] },
+  { dir: "x", at: 160, from: 0, to: 200, t: 3, openings: bottom },
+  { dir: "y", at: 0, from: 0, to: 160, t: 3, openings: left },
+  { dir: "y", at: 200, from: 0, to: 160, t: 3 },
+];
+
+/** Two top rooms and a stair hall, all opening onto the hall below. */
+const upper: PlanWall[] = [
+  { dir: "x", at: 90, from: 0, to: 200, t: 3, openings: [{ kind: "door", a: 30, b: 42 }, { kind: "door", a: 90, b: 102 }, { kind: "door", a: 150, b: 190, head: 3 }] },
+  { dir: "y", at: 80, from: 0, to: 90, t: 2 },
+  { dir: "y", at: 120, from: 0, to: 90, t: 2 },
+];
+
+export const TEST_PLAN: InteriorPlan = {
+  slug: "testHouse",
+  buildingId: "test/house",
+  grid: 0,
+  elevation: 1500,
+  storey: 4.2,
+  frame: { px: [0, 160], uw: [0, 0], pxPerM: 10, top: "+u" },
+  floors: [
+    {
+      id: "B", y: -4.2, slabs,
+      walls: [
+        ...outline([], []), ...upper,
+        { dir: "y", at: 70, from: 90, to: 125, t: 2, height: 2.2 }, // a divider with a wide way round it
+      ],
+      rooms: [{ name: "basement store", at: [40, 40] }, { name: "basement hall", at: [100, 140] }],
+    },
+    {
+      id: "1", y: 0, slabs,
+      walls: [
+        ...outline([{ kind: "exit", a: 90, b: 106, name: "Front doors" }], [{ kind: "exit", a: 100, b: 112, name: "Side door" }]),
+        ...upper,
+        { dir: "y", at: 70, from: 90, to: 160, t: 1, style: "glass", openings: [{ kind: "door", a: 110, b: 122 }] },
+        { dir: "x", at: 130, from: 140, to: 200, t: 1, style: "half" },
+      ],
+      rooms: [{ name: "parlor", at: [40, 40] }, { name: "lift lobby", at: [100, 50] }, { name: "study", at: [35, 130] }, { name: "hall", at: [100, 110] }],
+    },
+    {
+      id: "2", y: 4.2, slabs,
+      walls: [...outline([{ kind: "window", a: 80, b: 120 }], []), ...upper],
+      rooms: [{ name: "bedroom", at: [40, 40] }, { name: "upper lobby", at: [100, 50] }, { name: "landing", at: [100, 120] }],
+    },
+  ],
+  stairs: [
+    { from: "B", to: "1", rect: [130, 190, 104, 126], up: "right", shape: "straight" },
+    { from: "1", to: "2", rect: [150, 190, 10, 70], up: "top", shape: "switchback" },
+  ],
+  elevators: [{ car: "T1", at: [120, 40], faces: "left", floors: ["B", "1", "2"] }],
+};
+
+/** Where its outside doors would be, one meter beyond each inside exit, as grid points. */
+export const TEST_OUTSIDE: [number, number][] = [[-1, 9.8], [5.4, -1]];

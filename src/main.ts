@@ -155,6 +155,7 @@ game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
 helicopter.attach(net);
 const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events));
+if (import.meta.env.DEV) Object.assign(window, { buildingAccess }); // interior screenshots enter through it
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
 let mapInfo: ReturnType<MenuHost["map"]> = null;
 const backdrop = game.add(new Backdrop(walker, PLAYER_SPAWN, (x, z) => groundAt(x, z)));

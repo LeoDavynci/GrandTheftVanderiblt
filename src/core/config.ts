@@ -1277,6 +1277,21 @@ export const CONFIG = {
     stairColor: [0.62, 0.6, 0.56, 1],
     lampColor: [1, 0.95, 0.82, 1],
   },
+  // Interiors written as plan data (shared/interiors), drawn by src/world/planInterior.ts. Sizes in meters.
+  planInterior: {
+    snapPx: 6, slab: 0.15, doorHeight: 2.3, windowSill: 0.9, windowHead: 2.4, halfWall: 1.1, rail: 1.05, railThickness: 0.08,
+    landing: 1.5, riser: 0.18, elevatorWidth: 1.1,
+    spawnStep: 1.2, // how far inside a door you appear
+    groundMargin: 40, groundDrop: 0.5, // an unseen floor under everything, so a fall lands on something
+    lightDrop: 0.8, lightRange: 14, lightIntensity: 0.55, lampSize: 0.5,
+    lightColor: [1.0, 0.93, 0.8] as const,
+    colors: {
+      floor: [0.55, 0.46, 0.36, 1] as const, ceiling: [0.93, 0.92, 0.89, 1] as const, wall: [0.86, 0.83, 0.76, 1] as const,
+      door: [0.34, 0.22, 0.14, 1] as const, stair: [0.62, 0.6, 0.56, 1] as const, rail: [0.25, 0.18, 0.12, 1] as const,
+      glass: [0.7, 0.8, 0.86, 1] as const, lamp: [1, 0.95, 0.82, 1] as const,
+    },
+    check: { cell: 0.1, stepHeight: 0.3, maxSlopeDeg: 40, minStorey: 2.6, maxDoorGap: 12 },
+  },
   // Mayfield lodge interiors. Plan and room list: shared/mayfieldInteriorPlan.ts (traced from the Mayfield C level 1 and 2 plans).
   // Furniture tuples are [x0, x1, y0, y1, base, height, color, solid]; bedroom ones are room-local meters (x from the door wall, y from the door side wall).
   mayfieldInterior: {

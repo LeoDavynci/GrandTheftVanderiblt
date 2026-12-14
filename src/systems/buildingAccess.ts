@@ -14,6 +14,9 @@ import { buildKirklandInterior } from "../world/kirklandInterior";
 import type { InteriorBuild, InteriorElevator, InteriorStorey } from "../world/interiorParts";
 import { buildKissamInterior } from "../world/kissamInterior";
 import { buildMayfieldInterior } from "../world/mayfieldInterior";
+import { buildPlanInterior } from "../world/planInterior";
+import { INTERIOR_PLANS } from "../../shared/interiors";
+import type { InteriorPlan } from "../../shared/interiorPlan";
 
 const E = CONFIG.entrances;
 const I = CONFIG.ebiInterior;
@@ -34,6 +37,11 @@ INTERIORS[CONFIG.kirklandInterior.buildingId] = { name: "kirklandInterior", elev
 for (const id of CONFIG.mayfieldInterior.blocks) {
   INTERIORS[id] = { name: "mayfieldInterior", elevation: CONFIG.mayfieldInterior.elevation, build: buildMayfieldInterior, lightColor: CONFIG.mayfieldInterior.lightColor };
 }
+/** Interiors written as data (shared/interiors) need no code of their own. */
+const planSource = (plan: InteriorPlan): InteriorSource => ({
+  name: `${plan.slug}Interior`, elevation: plan.elevation, build: () => buildPlanInterior(plan), lightColor: plan.lightColor ?? CONFIG.planInterior.lightColor,
+});
+for (const plan of INTERIOR_PLANS) INTERIORS[plan.buildingId] = planSource(plan);
 type Position = Pick<BuildingEntrance, "x" | "y" | "z">;
 
 interface Lobby {
@@ -290,6 +298,19 @@ export class BuildingAccess implements System {
     this.walker.setIndoors(true);
     this.events.emit("indoorsChanged", { indoors: true });
     this.walker.placeAt(arrival.x, arrival.y, arrival.z, arrival.yaw);
+  }
+
+  /** Screenshot scripts (dev builds only): step straight into an interior, from no door in particular. */
+  visit(buildingId: string, plan?: InteriorPlan): { exits: BuildingEntrance[]; elevators: InteriorElevator[]; floors: number[]; spawn: Position } | null {
+    if (plan) INTERIORS[buildingId] = planSource(plan);
+    const source = INTERIORS[buildingId];
+    if (!source) return null;
+    if (this.room) this.leave();
+    const { x, y, z } = this.walker.pose; // leaving brings you back here
+    const door: BuildingEntrance = { building: buildingId, x, y, z, nx: 0, nz: 1, width: 1, height: 2 };
+    this.enterFitted(source, door, door);
+    const room = this.room as Lobby | undefined;
+    return room ? { exits: room.exits, elevators: room.elevators, floors: room.floorLights.map((f) => f.y), spawn: room.arrival } : null;
   }
 
   /** K while stuck indoors: back to the inside of the entrance used. False when not indoors or mid transition. */

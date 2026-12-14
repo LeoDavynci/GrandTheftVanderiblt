@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { mergeStatus, parseStatusFile, scoreText, type StatusFile } from "../../shared/buildingStatus";
 import { specFor } from "../../shared/buildingSpecs";
+import { INTERIOR_PLANS } from "../../shared/interiors";
 import { CONFIG } from "../../src/core/config";
 import { osmToInputs } from "../../tools/build/specs";
 
@@ -55,7 +56,7 @@ describe("building status", () => {
     const ids = Object.entries(CONFIG).filter(([key]) => key.endsWith("Interior")).flatMap(([, v]) => {
       const c = v as { buildingId?: string; blocks?: readonly string[] };
       return c.buildingId ? [c.buildingId] : [...(c.blocks ?? [])];
-    });
+    }).concat(INTERIOR_PLANS.map((p) => p.buildingId));
     expect(ids.length).toBeGreaterThan(0);
     expect(ids.filter((id) => !recorded.has(id)), HOW).toEqual([]);
   });
