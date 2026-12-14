@@ -209,8 +209,9 @@ on on foot or swinging, so it can be swapped earlier if you want it first.
 
 ## 10. Status and handoff
 
-Done on this branch (Opus): M1 (at 60 Hz, see below), M8, M9, M11, and the skid marks half of M13 (`src/vehicles/skidMarks.ts`,
-`CONFIG.skid`) plus a speedometer (`src/ui/speedometer.ts`). Left: M2 to M7, M10, M12, tire smoke in M13, M14. Each still needs its laptop feel check.
+Done on this branch (Opus): M1 (at 60 Hz, see below), M8, M9, M11, M13 (skid marks in `src/vehicles/skidMarks.ts`, tire smoke in
+`src/vehicles/tireSmoke.ts`), the net slip part of M14 (a car's front and rear skid ride in the pose's slide and glide bits, so the
+server is unchanged), and a round speedometer (`src/ui/speedometer.ts`). Left: M2 to M7, M10, M12, the audio and drift score of M14. Each still needs its laptop feel check.
 
 What the remaining tasks can build on:
 

@@ -270,14 +270,23 @@ body.is-touch .u-toast.out { transform: translateX(-50%) translateY(-8px); }
   text-align: center;
   font-size: .75rem;
 }
-/* Speedometer while driving a car: bottom middle, big mph, gear, and an rpm bar that goes red at the shift point. */
-.u-speedo { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); min-width: 150px; padding: 8px 16px 10px; border-radius: 14px; background: rgba(12, 10, 11, .55); text-shadow: 0 1px 6px rgba(0, 0, 0, .6); }
+/* Round speedometer while driving a car: bottom middle. Outer ring is the revs (red zone from the shift point), inside the mph
+   ticks and needle, with the gear above the hub and the digital speed below it. */
+.u-speedo { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(12, 10, 11, .72) 0%, rgba(12, 10, 11, .62) 68%, rgba(12, 10, 11, 0) 71%); }
 .u-speedo[hidden] { display: none; }
-.u-speedo-row { display: flex; align-items: baseline; gap: 6px; }
-.u-speedo-num { font-size: 34px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 2.2ch; text-align: right; }
-.u-speedo-unit { font-size: 11px; letter-spacing: .2em; color: var(--fg-2); }
-.u-speedo-gear { margin-left: auto; font-size: 16px; font-weight: 700; padding: 1px 8px; border-radius: 6px; background: var(--surface); }
-.u-speedo-rpm { margin-top: 6px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .15); overflow: hidden; }
-.u-speedo-rpm i { display: block; height: 100%; width: 0; background: var(--fg); transition: width .08s linear; }
-.u-speedo.red .u-speedo-rpm i { background: #e5484d; }
+.u-speedo svg { width: 100%; height: 100%; overflow: visible; }
+.u-speedo .rpm-track { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: 7; }
+.u-speedo .rpm-red { fill: none; stroke: rgba(229, 72, 77, .55); stroke-width: 7; }
+.u-speedo .rpm-fill { fill: none; stroke: #f5c542; stroke-width: 7; transition: stroke-dasharray .08s linear; }
+.u-speedo.red .rpm-fill { stroke: #e5484d; }
+.u-speedo .rpm-tick { stroke: rgba(255, 255, 255, .55); stroke-width: 1.5; }
+.u-speedo .tick { stroke: rgba(255, 255, 255, .55); stroke-width: 1.2; }
+.u-speedo .tick.major { stroke: var(--fg); stroke-width: 2.2; }
+.u-speedo text { fill: var(--fg); text-anchor: middle; dominant-baseline: central; font-family: var(--font); }
+.u-speedo .num { font-size: 11px; fill: var(--fg-2); }
+.u-speedo .gear { font-size: 17px; font-weight: 700; }
+.u-speedo .mph { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.u-speedo .unit { font-size: 8px; letter-spacing: .2em; fill: var(--fg-2); }
+.u-speedo .needle line { stroke: #e5484d; stroke-width: 3; stroke-linecap: round; }
+.u-speedo .hub { fill: #ddd; stroke: rgba(0, 0, 0, .5); stroke-width: 1.5; }
 body.is-title .u-speedo, body.is-drone .u-speedo { display: none; }

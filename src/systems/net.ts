@@ -75,6 +75,14 @@ export class Net implements System {
     return false;
   }
 
+  /** Other players driving cars, as drawn now, with which axles slide: for their skid marks and tire smoke on our screen. */
+  get cars(): { id: number; x: number; y: number; z: number; yaw: number; speed: number; front: number; rear: number }[] {
+    return [...this.remotes].flatMap(([id, r]) => {
+      const p = r.shown;
+      return p && p.ride === 3 && !r.hidden ? [{ id, x: p.x, y: p.y, z: p.z, yaw: p.yaw, speed: p.speed, front: +!!p.skid?.front, rear: +!!p.skid?.rear }] : [];
+    });
+  }
+
   get others(): string[] { return [...this.remotes.values()].map((r) => r.name); }
 
   /** Enter a room, under `name` if given. Reconnects by itself if the connection drops, until leave(). */

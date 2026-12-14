@@ -830,6 +830,7 @@ export const CONFIG = {
     // the body swings out to donutSlip rad sideways at donutSettle 1/s. stability 1/s eases a car more than stabilityFrom rad
     // sideways back into line when the handbrake is let go.
     donutYaw: 3.2, donutSpeed: 8, donutAccel: 6, donutSlip: 0.8, donutSettle: 4,
+    donutRevs: 2.2, donutRevsBelow: 300, // in a held slide the revs read as if the wheels turned donutRevs times faster, short of the shift
     driftLatG: 2.5, stability: 4, stabilityFrom: 0.1,
     donutGrip: 0.12, powerSlideGrip: 0.68, powerSlideSpeed: 15, spinLateral: 0.35, looseCrawl: 0.6,
     rolling: 0.015, aero: 0.42, // rolling resistance share of weight, air drag N per (m/s)^2
@@ -849,11 +850,20 @@ export const CONFIG = {
   // for lifeSec less fadeSec, then fading out. track is the wheel's distance from the middle. A jump over maxGap starts a new
   // strip; a wheel more than maxStep off the terrain marks at the car's own height. fadeHz: how often the fade is redrawn.
   skid: {
-    from: 0.3, width: 0.24, minStep: 0.3, maxGap: 3, lift: 0.06, maxStep: 0.5, maxQuads: 2000, lifeSec: 8, fadeSec: 3,
+    from: 0.3, width: 0.24, minStep: 0.3, maxGap: 3, lift: 0.06, maxStep: 0.5, maxQuads: 2000, lifeSec: 4, fadeSec: 3,
     track: 0.79, alpha: 0.8, color: [0.03, 0.03, 0.035] as const, fadeHz: 15,
   },
-  // Speedometer while driving a car (src/ui/speedometer.ts): mph per m/s, and the rpm bar runs to maxRpm, red past shiftUpRpm.
-  speedo: { mph: 2.23694, maxRpm: 6500 },
+  // Tire smoke off the rear wheels while they slide (src/vehicles/tireSmoke.ts). Starts at a rear skid of from and minSpeed m/s,
+  // rate puffs a second per wheel by fullSpeed m/s. Each puff lives lifeSec (min, max) seconds, grows from size[0] to size[1] m,
+  // drifts out at spread m/s and up at rise m/s2, height m above the ground. At most maxPuffs at once, in one draw call.
+  tireSmoke: {
+    from: 0.5, minSpeed: 2, fullSpeed: 10, rate: 18, maxPuffs: 300, lifeSec: [1, 1.8] as const, size: [0.5, 2.6] as const,
+    spread: 0.8, rise: 0.6, height: 0.3, alpha: 0.45, color: [0.88, 0.88, 0.88] as const,
+  },
+  // Round speedometer while driving a car (src/ui/speedometer.ts). mph per m/s. The needle reads 0 to maxMph, ticks every minorMph
+  // and numbers every labelMph; the outer rpm ring runs to maxRpm, red past carPhysics.shiftUpRpm. The scale starts at startDeg
+  // (SVG degrees, clockwise from +x) and sweeps sweepDeg; ringR and tickR are radii in a 200 unit dial.
+  speedo: { mph: 2.23694, maxMph: 100, minorMph: 5, labelMph: 20, maxRpm: 7000, startDeg: 150, sweepDeg: 240, ringR: 88, tickR: 78 },
   car: { maxSpeed: 40.23, accel: 3.5, brake: 14, turnRate: 1.3, hopHeight: 0, stallMin: 2, drag: 2, reverse: 5, radius: 1.1, camDistance: 7.5, seated: true },
   // Cars cruising roads at least minRoadWidth wide. Distances are meters from the player unless noted.
   traffic: {

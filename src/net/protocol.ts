@@ -25,7 +25,11 @@ export interface NetPose {
   mountedStrike?: MountedStrike;
   seatHeight?: number; // sitting on furniture, measured from the floor
   web?: NetWeb | null; // webbing right now
+  skid?: NetSkid; // in a car: which axles are sliding, for skid marks and smoke
 }
+
+/** In a car the on-foot slide and glide bits are free, so they carry the rear and front skid. No new bytes: the server is unchanged. */
+export interface NetSkid { front: boolean; rear: boolean }
 
 /** mode 1: swinging on a rope to the anchor. 2: a zip web has just fired to the anchor. 3: still in the zip pose, no rope. hand: the hand the web leaves. tilt: lean direction. */
 export interface NetWeb { mode: 1 | 2 | 3; hand: 0 | 1; tilt: 1 | -1; ax: number; ay: number; az: number }
@@ -44,7 +48,8 @@ export function encodePose(p: NetPose): ArrayBuffer {
   b.setFloat32(1, p.x); b.setFloat32(5, p.y); b.setFloat32(9, p.z); b.setFloat32(13, p.yaw);
   b.setUint8(17, Math.round(clamp(p.speed, 0, 31.9) * SPEED_SCALE));
   b.setInt8(18, Math.round(clamp(p.vy, -31, 31) * VY_SCALE));
-  b.setUint8(19, +p.grounded | (+p.slide << 1) | (+p.glide << 2) | (+p.squirrel << 3) | (p.ride << 4) | (+p.down << 6) | (+p.punch << 7));
+  const car = p.ride === 3, slide = car ? !!p.skid?.rear : p.slide, glide = car ? !!p.skid?.front : p.glide;
+  b.setUint8(19, +p.grounded | (+slide << 1) | (+glide << 2) | (+p.squirrel << 3) | (p.ride << 4) | (+p.down << 6) | (+p.punch << 7));
   return b.buffer;
 }
 
@@ -57,6 +62,7 @@ function readPose(b: DataView, at: number): NetPose | null {
     speed: b.getUint8(at + 17) / SPEED_SCALE, vy: b.getInt8(at + 18) / VY_SCALE,
     grounded: !!(f & 1), slide: !!(f & 2), glide: !!(f & 4), squirrel: !!(f & 8), ride: ((f >> 4) & 3) as RideCode, down: !!(f & 64), punch: !!(f & 128),
   };
+  if (p.ride === 3) { p.skid = { front: p.glide, rear: p.slide }; p.slide = p.glide = false; }
   const bytes = b.byteLength - at;
   const base = bytes >= WEB_BYTES ? WEB_BYTES : POSE_BYTES;
   if (bytes === base + ACTION_BYTES) {

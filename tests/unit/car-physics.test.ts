@@ -136,6 +136,8 @@ describe("cornering", () => {
       expect(d.span).toBeLessThan(7); // but tight
       expect(Math.abs(Math.atan2(d.s.vLat, d.s.vLong))).toBeGreaterThan(0.25); // and sideways
       expect(d.s.skidR).toBeGreaterThan(0.6);
+      expect(d.s.rpm).toBeGreaterThan(CP.shiftUpRpm / 2); // the wheels are spinning, so the revs are up
+      expect(d.s.gear).toBe(1);
     }
     // Coming in faster it keeps that speed the whole time, on a wider circle.
     for (const start of [8, 15]) {
@@ -166,6 +168,12 @@ describe("cornering", () => {
     const after = drive(flick, {}, 1);
     expect(Math.abs(Math.atan2(after.s.vLat, after.s.vLong))).toBeLessThan(0.1);
     expect(after.s.vLong).toBeGreaterThan(8);
+  });
+
+  it("leaves no skid when Space is pressed going straight, only once the car really slides", () => {
+    expect(drive(carAt(0, 15), { handbrake: true }, 0.3).s.skidR).toBe(0); // locked up in a straight line: no sideways slide
+    expect(drive(carAt(0, 15), { throttle: 1, handbrake: true }, 0.1).s.skidR).toBe(0); // pressed, not yet sliding
+    expect(drive(carAt(0, 15), { throttle: 1, steer: 1, handbrake: true }, 1).s.skidR).toBeGreaterThan(0.5); // swung out
   });
 
   it("slides more on grass and snow", () => {

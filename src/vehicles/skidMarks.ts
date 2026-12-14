@@ -19,17 +19,30 @@ export function markAlpha(age: number, strength: number): number {
   return K.alpha * Math.min(1, strength) * fade;
 }
 
-/** Pure: how hard each wheel is marking (0 when below the threshold): the front pair from skidF, the rear pair from skidR. */
-export function wheelStrength(s: Pick<CarState, "skidF" | "skidR">): number[] {
-  const f = s.skidF >= K.from ? s.skidF : 0, r = s.skidR >= K.from ? s.skidR : 0;
+/** A car that may be sliding: ours or another player's. front and rear are 0..1 skid amounts per axle; speed in m/s. */
+export interface SkidCar { id: number; x: number; y: number; z: number; yaw: number; speed: number; front: number; rear: number }
+
+/** Pure: our own car as a SkidCar (id 0), from its pose and physics state. */
+export function skidCarOf(p: { x: number; y: number; z: number; yaw: number }, s: Pick<CarState, "skidF" | "skidR" | "vLong" | "vLat">): SkidCar {
+  return { id: 0, x: p.x, y: p.y, z: p.z, yaw: p.yaw, speed: Math.hypot(s.vLong, s.vLat), front: s.skidF, rear: s.skidR };
+}
+
+/** Pure: how hard each wheel is marking (0 when below the threshold), front left, front right, rear left, rear right. */
+export function wheelStrength(c: Pick<SkidCar, "front" | "rear">): number[] {
+  const f = c.front >= K.from ? c.front : 0, r = c.rear >= K.from ? c.rear : 0;
   return [f, f, r, r];
+}
+
+/** Pure: a wheel's ground height. The terrain, unless the car is on a deck or a bridge well off it; then the car's own height. */
+export function markHeight(terrain: number, carY: number): number {
+  return (Math.abs(terrain - carY) < K.maxStep ? terrain : carY) + K.lift;
 }
 
 interface Trail { x: number; y: number; z: number }
 
 /**
- * Temporary tire marks behind the player's car while it slides: each wheel lays a strip of quads at the contact patch, joined
- * end to end while it keeps sliding. One mesh with a ring buffer of maxQuads, so one draw call; the oldest marks are overwritten
+ * Temporary tire marks behind every sliding car on screen (ours and other players'): each wheel lays a strip of quads at the
+ * contact patch, joined end to end while it keeps sliding. One mesh with a ring buffer of maxQuads, so one draw call; the oldest marks are overwritten
  * and every mark fades out lifeSec after it was laid.
  */
 export class SkidMarks {
@@ -38,7 +51,7 @@ export class SkidMarks {
   private readonly col: Float32Array;
   private readonly born: Float32Array;
   private readonly strength: Float32Array;
-  private readonly trails: (Trail | null)[] = [null, null, null, null];
+  private readonly trails = new Map<number, (Trail | null)[]>(); // per car id, per wheel
   private next = 0;
   private used = 0;
   private t = 0;
@@ -47,7 +60,7 @@ export class SkidMarks {
 
   constructor(
     scene: Scene,
-    private readonly car: () => { pose: { x: number; y: number; z: number; yaw: number }; state: Readonly<CarState> } | null,
+    private readonly cars: () => readonly SkidCar[],
     private readonly heightAt: (x: number, z: number) => number,
   ) {
     const n = K.maxQuads;
@@ -76,29 +89,29 @@ export class SkidMarks {
 
   update(dt: number): void {
     this.t += dt;
-    const c = this.car();
-    if (c) this.lay(c.pose, wheelStrength(c.state));
-    else this.trails.fill(null);
+    const cars = this.cars();
+    for (const id of this.trails.keys()) if (!cars.some((c) => c.id === id)) this.trails.delete(id); // got out, or left
+    for (const c of cars) this.lay(c);
     if (this.used === 0) return;
     this.fadeT += dt;
     if (this.posDirty || this.fadeT >= 1 / K.fadeHz) { this.fadeT = 0; this.refresh(); }
   }
 
-  private lay(p: { x: number; y: number; z: number; yaw: number }, strength: number[]): void {
-    const wheels = wheelPoints(p.x, p.z, p.yaw, CONFIG.traffic.axle, K.track);
-    wheels.forEach((w, i) => {
+  private lay(c: SkidCar): void {
+    const strength = wheelStrength(c);
+    let trails = this.trails.get(c.id);
+    if (!trails) this.trails.set(c.id, (trails = [null, null, null, null]));
+    wheelPoints(c.x, c.z, c.yaw, CONFIG.traffic.axle, K.track).forEach((w, i) => {
       const s = strength[i]!;
-      if (s <= 0) { this.trails[i] = null; return; }
-      const g = this.heightAt(w.x, w.z);
-      const y = (Math.abs(g - p.y) < K.maxStep ? g : p.y) + K.lift; // the terrain, unless the car is on a deck or a bridge
-      const cur: Trail = { x: w.x, y, z: w.z };
-      const prev = this.trails[i];
-      if (!prev) { this.trails[i] = cur; return; }
+      if (s <= 0) { trails[i] = null; return; }
+      const cur: Trail = { x: w.x, y: markHeight(this.heightAt(w.x, w.z), c.y), z: w.z };
+      const prev = trails[i];
+      if (!prev) { trails[i] = cur; return; }
       const d = Math.hypot(cur.x - prev.x, cur.z - prev.z);
       if (d < K.minStep) return;
-      if (d > K.maxGap) { this.trails[i] = cur; return; } // a teleport or a hit: start a new strip
+      if (d > K.maxGap) { trails[i] = cur; return; } // a teleport or a hit: start a new strip
       this.quad(prev, cur, d, s);
-      this.trails[i] = cur;
+      trails[i] = cur;
     });
   }
 

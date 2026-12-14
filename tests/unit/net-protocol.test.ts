@@ -18,10 +18,21 @@ describe("net protocol", () => {
   });
 
   it("clamps speeds that do not fit and keeps flags apart", () => {
-    const p = decodePose(encodePose({ ...pose, speed: 99, vy: -99, grounded: false, slide: true, squirrel: true, ride: 3 }))!;
+    const p = decodePose(encodePose({ ...pose, speed: 99, vy: -99, grounded: false, slide: true, squirrel: true, ride: 1 }))!;
     expect(p.speed).toBeCloseTo(31.875);
     expect(p.vy).toBe(-31);
-    expect(p).toMatchObject({ grounded: false, slide: true, glide: true, squirrel: true, ride: 3 });
+    expect(p).toMatchObject({ grounded: false, slide: true, glide: true, squirrel: true, ride: 1 });
+  });
+
+  it("sends a car's skids in the slide and glide bits, with no new bytes, so the server needs no change", () => {
+    const car: NetPose = { ...pose, ride: 3, slide: false, glide: false, skid: { front: false, rear: true } };
+    const buf = encodePose(car);
+    expect(buf.byteLength).toBe(POSE_BYTES);
+    expect(decodePose(buf)).toEqual(car);
+    expect(decodeRelayed(relayPose(encodePose({ ...car, skid: { front: true, rear: false } }), 4)!)!.pose.skid).toEqual({ front: true, rear: false });
+    // On foot the bits keep their meaning and there is no skid.
+    expect(decodePose(encodePose({ ...pose, ride: 0, slide: true }))).toMatchObject({ slide: true });
+    expect(decodePose(encodePose({ ...pose, ride: 0, slide: true }))!.skid).toBeUndefined();
   });
 
   it("relays with the sender's id and rejects anything the wrong size or kind", () => {

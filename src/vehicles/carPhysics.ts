@@ -169,6 +169,7 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
       const betaNext = beta + (-input.steer * CP.donutSlip - beta) * Math.min(1, h * CP.donutSettle);
       vLong = keep * Math.cos(betaNext); vLat = keep * Math.sin(betaNext);
       yawRate = pathRate - (betaNext - beta) / h; // path direction is heading plus slip angle
+      s.rpm = Math.max(s.rpm, Math.min(CP.shiftUpRpm - CP.donutRevsBelow, rpmFor(keep * CP.donutRevs, s.gear))); // the rear wheels spin faster than the car moves
     }
     if (brk > 0 && Math.sign(vLong) !== Math.sign(s.vLong) && s.vLong !== 0) vLong = 0; // brakes stop the car, they do not back it up
     if (input.handbrake && thr === 0 && Math.sign(vLong) !== Math.sign(s.vLong) && s.vLong !== 0) vLong = 0;
@@ -190,7 +191,7 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
     const slide = (a: number) => Math.min(1, Math.max(0, (Math.abs(a) - CP.peakSlip * CP.skidFrom) / CP.peakSlip));
     const moving = Math.min(1, Math.hypot(vLong, vLat) / CP.skidMinSpeed);
     s.skidF = Math.min(1, Math.max(slide(s.slipF), lockF)) * moving;
-    s.skidR = Math.min(1, Math.max(slide(s.slipR), spinR, input.handbrake ? 1 : 0)) * moving;
+    s.skidR = Math.min(1, Math.max(slide(s.slipR), spinR)) * moving; // a real slide or wheelspin, not just the handbrake key
   }
   const f = { x: Math.sin(s.heading), z: Math.cos(s.heading) }, r = { x: Math.cos(s.heading), z: -Math.sin(s.heading) };
   return { s, vx: f.x * s.vLong + r.x * s.vLat, vz: f.z * s.vLong + r.z * s.vLat };
