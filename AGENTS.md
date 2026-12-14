@@ -36,8 +36,7 @@ docs/PRD.md.
 - Frame rate cannot be judged in headless Chrome. Ask the user to run the
   perf check on the real laptop and report the numbers.
 - If data is missing or a decision is not in the PRD, stop and ask.
-- Tone is comedic. NPCs are generic. No weapons, no injuries, no real people,
-  no Vanderbilt logos or marks.
+- Tone is comedic. NPCs are generic. No weapons, no injuries, no real people.
 - Do not use em dashes in code comments, docs, or commit messages.
 
 ## Building status

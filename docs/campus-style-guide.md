@@ -85,7 +85,7 @@ Per project rules, use thin instances for these: trees, benches, lamps, bollards
 - Zone lookup: a small lookup table of zone polygons in local meters. Hand-drawn once, committed to the repo.
 - Landmarks: one glTF each, hand-placed by ID. Every model needs a CREDITS.md entry. Models you build yourself still need an entry.
 - Budget check: 490 buildings of simple extruded geometry is well within 2M triangles and 500 draw calls if you merge by material or use instancing per zone. Landmarks add a few hundred thousand triangles at most.
-- Constraint: no Vanderbilt logos or marks. Building shapes are fine. Avoid signage and seals on facades.
+- Vanderbilt logos and lettering are allowed where the real facade has them (the V: `shared/veeMark.ts`). Avoid seals.
 
 ## 6. Research basis and limits (read this)
 

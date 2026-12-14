@@ -170,8 +170,8 @@ export interface Spire { u: number; w: number; y: number; half: number; h: numbe
 // Readable architectural sign, hanging banner, plaque, or display poster placed in the building grid.
 // (u, w) is the horizontal center on the sign face and y0 is its bottom elevation above the baked building base.
 // axis/flip set the outward normal (+u/-u or +w/-w). layout "stacked" draws upright vertical letters down narrow banners.
-// motif "masks" adds a graphic header. motif "vee" draws only a serif V in fg with a border outline on a see-through face
-// (McGugin Center, added at the user's request; text and bg are unused).
+// motif "masks" adds a graphic header. motif "vee" draws only the Vanderbilt V on a see-through face: build it with
+// veeSign from ./veeMark (text and bg are unused).
 export interface FittedSign {
   u: number;
   w: number;

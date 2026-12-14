@@ -1,6 +1,7 @@
 import { Color3, DynamicTexture, Mesh, StandardMaterial, VertexData, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { FittedSign } from "../../shared/buildingSpecs";
+import { VEE_OUTLINE } from "../../shared/veeMark";
 import { gridPoint } from "../../shared/grid";
 import type { MeshData, V } from "./buildingGeometry";
 import { face } from "./buildingMasonry";
@@ -127,7 +128,7 @@ function drawTheatreMasksMotif(
   ctx.beginPath();
   ctx.arc(cx + r * 0.45, cy + r * 0.14, r * 0.65, 0, Math.PI * 2);
   ctx.stroke();
-  // Smile and frown arcs for comedy/tragedy silhouette without text or university marks.
+  // Smile and frown arcs for comedy/tragedy silhouette without any text.
   ctx.beginPath();
   ctx.arc(cx - r * 0.45, cy + r * 0.08, r * 0.3, 0.2, Math.PI - 0.2);
   ctx.stroke();
@@ -137,16 +138,10 @@ function drawTheatreMasksMotif(
   ctx.restore();
 }
 
-// Serif V as fractions of the sign face, x from the left and y from the top.
-const VEE: readonly (readonly [number, number])[] = [
-  [0.02, 0.03], [0.42, 0.03], [0.42, 0.17], [0.34, 0.17], [0.5, 0.67], [0.66, 0.17], [0.58, 0.17], [0.58, 0.03],
-  [0.98, 0.03], [0.98, 0.17], [0.9, 0.17], [0.62, 0.97], [0.38, 0.97], [0.1, 0.17], [0.02, 0.17],
-];
-
 /** Fill the V and its outline; the rest of the slot stays transparent. */
 function drawVeeMotif(ctx: CanvasRenderingContext2D, w: number, h: number, fill: string, outline: string): void {
   ctx.beginPath();
-  for (const [x, y] of VEE) ctx.lineTo(x * w, y * h);
+  for (const [x, y] of VEE_OUTLINE) ctx.lineTo(x * w, y * h);
   ctx.closePath();
   ctx.fillStyle = fill;
   ctx.fill();

@@ -20,7 +20,7 @@ Already has an interior? Go to **Refine**. Kissam, Alumni, Ebi, Mayfield and Kir
   - Save them in `data/reference/<slug>/interior/photos/` with a README line each (source, what it shows, date). Private reference only: never put them or textures made from them in the game.
   - Take wall, floor and door colors (`finish`) and header and divider heights from them. Anything with no photo counts as guessed.
 - Matterport or another tour, if one exists: floor plan view plus ruler for room sizes, inside view plus ruler for ceiling, sill and window heights. Measure before guessing a height.
-- Never reproduce logos, marks or real people seen in references.
+- Never reproduce real people or third party brands seen in references. The Vanderbilt V is allowed (`shared/veeMark.ts`).
 
 ## 2. Ask before building
 Ask the user to mark these on the plan image, in one message:

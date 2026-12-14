@@ -46,6 +46,9 @@ can be hidden with a box in `CONFIG.ground.cover.removed`.
 
 `SlabTone` and `RoofTone` are long color lists in `shared/buildingSpecs.ts`; grep the line for the name you want.
 
+The Vanderbilt V is allowed: where the photos show one on a wall, add `veeSign({ u, w, y0, height })` from
+`shared/veeMark.ts` to `signs`. For a V on the ground or a roof, take the shape from `VEE_OUTLINE` there.
+
 ## Volume extras
 `floors` sets the storey count (overrides eave divided by floor height). `bayWidth` sets window spacing.
 `facade` gives the volume its own wall kind, `groundFacade` only its lowest storey. `solidWall` draws no windows.

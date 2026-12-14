@@ -246,7 +246,7 @@ Footprint dimensions are from OSM, as oriented bounding box long x short in mete
 
 **Rand Hall** (OSM way 1465205768, 80 x 42 m) and **Sarratt Student Center** (OSM way 1465205624, 83 x 69 m).
 - Photos: RandHall.JPG (public domain), SarratCenter.JPG (public domain).
-- Style [P]: late-modern. Red-brown brick walls, plain and flat, with a deep entry recess and a steel-and-glass entry wall with metal letters (the building name in simple lettering is fine as a sign; do not add the university logo). Sarratt has a glass curtain-wall bay over the entrance with a dark steel grid.
+- Style [P]: late-modern. Red-brown brick walls, plain and flat, with a deep entry recess and a steel-and-glass entry wall with metal letters (the building name in simple lettering is fine as a sign). Sarratt has a glass curtain-wall bay over the entrance with a dark steel grid.
 - Parts: P32, P30, a bulletin-board kiosk on the Rand wall [P].
 
 **Featheringill / Jacobs Hall** (OSM way 178414029, 117 x 95 m).
@@ -317,7 +317,7 @@ Footprint dimensions are from OSM, as oriented bounding box long x short in mete
 **FirstBank Stadium (Vanderbilt Stadium)** (Commons: Vanderbilt_Stadium_in_Nashville,_TN.jpg, CC BY 4.0, and a 1920s aerial Dudley22.jpg, public domain).
 - Style [P]: an oval or horseshoe bowl, field running roughly east-west. West side has the tall grandstand with a roof canopy and suites. East side is a lower bowl with a gray metal roof canopy seen from above. Open end zone to one side.
 - Build: a field slab, two tiers of seating as stepped quads (about 30 degree slope), a roof over the west grandstand, concrete frame columns every 8 m, an entrance ring of ramps and stairs. Seat blocks use a repeated stripe texture, not seat meshes.
-- Do not add the field logo or lettering.
+- The field logo and lettering are allowed.
 
 **Hawkins Field** (Hawkins_Field.JPG, public domain).
 - Style [P]: a small baseball park with a brick backdrop building behind the outfield wall, a low roof over the grandstand behind home plate, and the green outfield wall. Diamond geometry is a regular baseball field, scale to the footprint.
@@ -334,7 +334,7 @@ These are not part of any footprint. Place them as instanced props or small stat
 
 | Part | Where | Recipe |
 |---|---|---|
-| Pedestrian bridge over a main road [P] | Vanderbilt and Peabody footbridges, over 21st Ave and West End Ave | Steel truss, 3 m wide, about 5.5 m clear height, enclosed with mesh. Arched sign lettering on the side: omit the sign and the V logo [project rule]. Photos: Vanderbiltbridge.jpg, Peabodybridge.jpg, VandyBridge.jpg. |
+| Pedestrian bridge over a main road [P] | Vanderbilt and Peabody footbridges, over 21st Ave and West End Ave | Steel truss, 3 m wide, about 5.5 m clear height, enclosed with mesh. Arched sign lettering on the side: the sign and the V logo are allowed (`shared/veeMark.ts`). Photos: Vanderbiltbridge.jpg, Peabodybridge.jpg, VandyBridge.jpg. |
 | Skywalk / colonnade link [P] | Peabody lawn, Wyatt arcs | Open colonnade 3 m wide with a flat roof on the same Ionic columns (ColumnsSkyWalk.JPG) |
 | Black iron lamp standard [P] | Commons, Kirkland stair, Rothschild | 3 m post, globe or lantern head. Instance 300 or more along paths |
 | Brick retaining wall with steps [P] | Commons Center terraces | 0.5 m thick, 0.8 to 1.2 m high, brick_red, stone coping |

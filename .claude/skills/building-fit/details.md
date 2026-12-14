@@ -16,7 +16,7 @@
 
 - Add prominent entrance lettering (cast metal friezes, carved lintels, stone plaques, storefront fascias) and hanging vertical banners using `Massing.signs` so signage reads cleanly from pedestrian eye height without fighting brick or stone bands.
 - Mount hanging banners perpendicular to corner buttresses or piers with `twoSided: true` and `layout: "stacked"` when the photo shows vertical stacked letters; pair each banner with explicit top/bottom iron bracket arms in `slabs`.
-- Keep all campus signage compliant with project rules: omit Vanderbilt University logos, crests, and wordmarks. Render building names, department/venue labels (such as `"THEATRE"`), or generic comedic display posters inside glazed display arches and bulletin cases instead.
+- Vanderbilt logos and wordmarks are allowed where the photos show them (the V: `veeSign` in `shared/veeMark.ts`); leave out seals and crests. Render building names, department/venue labels (such as `"THEATRE"`), or generic comedic display posters inside glazed display arches and bulletin cases instead.
 - Include small exterior craft visible in street-level photos: warm amber/cream lantern panes inside iron frames flanking portals, small utility meter/conduit boxes on side returns, attic/gable vent slits, multi-tier corbels, pinnacles, stone keystones, curb guardrails, bollards, and plaza trash receptacles.
 
 ## Covered routes

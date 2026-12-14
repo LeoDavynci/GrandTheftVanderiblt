@@ -1,4 +1,5 @@
 import type { Fence, FeatureWindow, FittedDoor, FittedSign, Massing, Pavement, Ramp, Slab, Stair, Volume } from "./buildingSpecs";
+import { veeSign } from "./veeMark";
 
 // McGugin Center, OSM way/544597210. References: data/reference/mcgugin-center (Google Earth 3D 10/2025 wins on the current
 // state, Street View 2022 to 2025, a 2013 photo of the north ramp). Grid 6.1 degrees like the lidar draft: u runs north (a
@@ -8,8 +9,8 @@ import type { Fence, FeatureWindow, FittedDoor, FittedSign, Massing, Pavement, R
 // 8.6, entrance bay 8.9, east annexes 5.6 to 6.5. Values marked "estimate" are read from the photos.
 // The building base is the lowest footprint ground (the north-east corner); the floors and the north walk sit about 0.8 m
 // above it, the street on the north side about 2 m below it, and the practice fields on the south-west about 2.4 m above it.
-// The V above the entrance and the V on the south roof panel are modelled at the user's request. Banner marks and the
-// fascia lettering on the south strip are left out.
+// The V above the entrance and the V on the south roof panel are modelled. Banner marks and the fascia lettering on the
+// south strip are not modelled yet.
 const GRID = 6.1;
 const FLOOR = 0.8; // ground floor above the building base (terrain inside the footprint)
 const WALK = 0.6; // north walk along the facade
@@ -208,8 +209,8 @@ const doors: FittedDoor[] = [
 ];
 
 const signs: FittedSign[] = [
-  // Cream V with a navy outline between the two narrow lights, above the name band (Street View NE).
-  { u: VBLOCK_N + 0.08, w: -446.5, y0: 5.35, width: 2.9, height: 2.1, text: "", motif: "vee", bg: "transparent", fg: "#dccb93", border: "#1d2433" },
+  // The V between the two narrow lights, above the name band (Street View NE).
+  veeSign({ u: VBLOCK_N + 0.08, w: -446.5, y0: 5.35, height: 2.1 }),
   { u: VBLOCK_N + 0.32, w: (EAST_W0 + SPLIT_W) / 2, y0: FLOOR + 3.5, width: 9.4, height: 0.62, text: "McGUGIN CENTER", bg: "#d9d1bf", fg: "#1d2433" },
   // Vertical banners on the hall's lower storey, counted from the east: pairs in bays 4 and 5, one in bay 6, none in 2 and 3
   // (Street View N). Generic text, no marks.
