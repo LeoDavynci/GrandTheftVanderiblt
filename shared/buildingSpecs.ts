@@ -486,6 +486,7 @@ const KIRKLAND: Massing = {
 
 import { alumniPhotoDetails } from "./alumniPhoto";
 import { MCGUGIN_CENTER } from "./fitMcGuginCenter";
+import { STUDENT_LIFE_CENTER } from "./fitStudentLifeCenter";
 
 // Alumni Hall in the OSM-aligned grid, +u toward Kirkland and +w toward the south wing.
 // Class 6 CHM datum 167.33 m, baked building datum 167.35 m. Wing profiles peak near
@@ -764,6 +765,7 @@ export const LANDMARKS: Record<string, Override> = {
   "Vanderbilt Law School": { family: "F3", recipe: "law-school", levels: 4, confidence: "low", needsPhoto: true },
   "Scarritt-Bennett Center": { family: "F5", recipe: "scarritt", levels: 3, wall: "stone_owen_plain", confidence: "low", needsPhoto: true, massing: SCARRITT },
   "McGugin Center": { family: "F3", recipe: "mcgugin-center", levels: 2, floorHeight: 4.3, roof: "flat", wall: "brick_mcgugin", parapet: false, parts: ["P30"], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View and lidar (shared/fitMcGuginCenter.ts). No ground photo of the south or east faces.", massing: MCGUGIN_CENTER },
+  "Student Life Center": { family: "F3", recipe: "student-life-center", levels: 3, floorHeight: 4.2, roof: "flat", wall: "limestone_calhoun", parapet: false, parts: [], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View 2023 and 2025, 2005 architect photos and lidar (shared/fitStudentLifeCenter.ts). South approach from the 2005 photos; the south side was a construction site in 2025. East gallery side inferred.", massing: STUDENT_LIFE_CENTER },
 };
 
 const has = (s: string | undefined, re: RegExp): boolean => !!s && re.test(s);

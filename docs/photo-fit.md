@@ -171,3 +171,8 @@ Fitted in `shared/fitMcGuginCenter.ts` with opt-in `brick_mcgugin*` and `glass_m
 
 Round 1 scored 67 (rubric only). Round 2 applied the fixes and was not re-scored. Open items are in `docs/fit-reports/mcgugin-center.md`: no ground photo of the south or east faces, the entrance glass reads slate grey, and several site positions are estimates.
 
+## Student Life Center (way/544597207)
+
+Fitted in `shared/fitStudentLifeCenter.ts`. Sources: Google Earth 3D (imagery 2025-10-12), Street View (2023 to 2025) and three 2005 web photos, private reference only. No floor plans were read.
+
+Round 1 scored 75 (rubric only). Round 2 applied the fixes and was not re-scored. The south approach follows the 2005 photos because the site was under construction in 2025. Open items are in `docs/fit-reports/student-life-center.md`.
