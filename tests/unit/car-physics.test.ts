@@ -128,13 +128,21 @@ describe("cornering", () => {
       }
       return { s, turns: turned / (2 * Math.PI), span: Math.max(maxX - minX, maxZ - minZ) };
     };
-    for (const start of [0, 8]) {
+    for (const start of [0, 3]) {
       const d = donut({ throttle: 1, steer: 1, handbrake: true }, start);
+      expect(Math.hypot(d.s.vLong, d.s.vLat)).toBeCloseTo(CP.donutSpeed, 3); // builds to donut speed and stays there
       expect(d.turns).toBeGreaterThan(0.6); // more than a turn every 5 s
       expect(d.span).toBeGreaterThan(3); // a circle you drive round, not a pivot
       expect(d.span).toBeLessThan(7); // but tight
       expect(Math.abs(Math.atan2(d.s.vLat, d.s.vLong))).toBeGreaterThan(0.25); // and sideways
       expect(d.s.skidR).toBeGreaterThan(0.6);
+    }
+    // Coming in faster it keeps that speed the whole time, on a wider circle.
+    for (const start of [8, 15]) {
+      const d = donut({ throttle: 1, steer: 1, handbrake: true }, start);
+      expect(Math.hypot(d.s.vLong, d.s.vLat)).toBeCloseTo(start, 3);
+      expect(Math.abs(Math.atan2(d.s.vLat, d.s.vLong))).toBeGreaterThan(0.6);
+      expect(d.turns).toBeGreaterThan(0.3);
     }
     // W and a steer key alone just turn: no slide, no smoke.
     const turn = donut({ throttle: 1, steer: 1 }, 0);

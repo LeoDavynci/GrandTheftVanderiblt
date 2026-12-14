@@ -124,13 +124,6 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
     if (thr === 0 && Math.abs(s.vLong) > CP.lowSpeed) fxR -= dirSign * CP.engineBrake; // lifting off slows the car
     if (brk > 0 && Math.abs(s.vLong) > 0.05) { fxF -= dirSign * CP.brakeForce * CP.brakeFront * brk; fxR -= dirSign * CP.brakeForce * (1 - CP.brakeFront) * brk; }
     if (input.handbrake && thr === 0 && Math.abs(s.vLong) > 0.05) fxR -= dirSign * CP.handbrakeForce;
-    // On the throttle at donut pace the handbrake turns the drive into wheelspin past donutSpeed, so a held Space, W and a
-    // steer key settle into a steady circle instead of a lap of the quad. Above donutSpeed plus donutKeep it is a drift and the
-    // drive comes back in over donutSpeedBand to hold it.
-    if (input.handbrake && thr > 0) {
-      const band = CP.donutSpeedBand, lo = (CP.donutSpeed - speed) / band, hi = (speed - CP.donutSpeed - CP.donutKeep) / band;
-      fxR *= Math.max(0, Math.min(1, Math.max(lo, hi)));
-    }
     // Each axle can only push as hard as its grip allows; the rest is wheelspin or a locked wheel.
     const capF = mu * fzF, capR = mu * CP.rearGrip * fzR;
     const spinR = Math.max(0, Math.abs(fxR) - capR) / Math.max(capR, 1), lockF = Math.max(0, Math.abs(fxF) - capF) / Math.max(capF, 1);
@@ -154,23 +147,29 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
     const cs = Math.cos(s.steer), sn = Math.sin(s.steer);
     const ax = (fxF * cs - fyF * sn + fxR + resist) / m, ay = (fxF * sn + fyF * cs + fyR) / m;
     let yawAcc = (CP.cgToFront * (fxF * sn + fyF * cs) - CP.cgToRear * fyR) / CP.inertia;
-    // Keyboard assists, the way arcade drivers do it.
-    // Drift and donut: on the throttle with a loose rear, the steering sets the spin rate (up to donutYaw, and no faster than a slide
-    // at driftLatG could hold at this speed), so a held key makes a steady donut or drift and the other key catches it.
-    // Stability: off the throttle or back on grip, a car more than stabilityFrom sideways is eased back toward the turn its wheels
+    // Keyboard assist, the way arcade drivers do it (the held donut and drift is below). Stability: off the throttle or back on grip, a car more than stabilityFrom sideways is eased back toward the turn its wheels
     // ask for, so letting go of the handbrake straightens it instead of spinning it. Normal cornering never gets that far sideways.
     const slideAngle = Math.abs(Math.atan2(s.vLat, Math.max(Math.abs(s.vLong), 0.1)));
-    if (loose && thr > 0) {
-      // The spin also waits for the car to move, so a donut circles donutRadius m instead of pivoting on the spot.
-      const rMax = Math.min(CP.donutYaw, CP.driftLatG * g / Math.max(speed, 0.1), CP.donutSpinFrom + speed / CP.donutRadius);
-      yawAcc += CP.donutAssist * (input.steer * rMax - s.yawRate);
-    } else if (!input.handbrake && speed > CP.lowSpeed && slideAngle > CP.stabilityFrom) {
+    if (!input.handbrake && speed > CP.lowSpeed && slideAngle > CP.stabilityFrom) {
       const rGrip = mu * g / speed, rKin = Math.max(-rGrip, Math.min(rGrip, s.vLong * Math.tan(s.steer) / L));
       yawAcc += CP.stability * (rKin - s.yawRate);
     }
     let vLong = s.vLong + (ax + s.yawRate * s.vLat) * h;
     let vLat = s.vLat + (ay - s.yawRate * s.vLong) * h;
     let yawRate = s.yawRate + yawAcc * h;
+    // Donut and drift hold, an arcade cheat that replaces the tires while Space and W are held: the car keeps the speed it came
+    // in with (building up to donutSpeed from slower), its path turns at the donut rate the steer key asks for, and the body
+    // swings out to donutSlip sideways. So a held donut or drift goes round and round at the same speed forever.
+    const held = loose && thr > 0 && s.gear !== 0;
+    if (held) {
+      const before = Math.hypot(s.vLong, s.vLat);
+      const keep = before >= CP.donutSpeed ? before : Math.min(CP.donutSpeed, before + CP.donutAccel * h);
+      const pathRate = input.steer * Math.min(CP.donutYaw, CP.driftLatG * g / Math.max(keep, 0.1));
+      const beta = before > 0.1 ? Math.atan2(s.vLat, s.vLong) : 0; // a right turn swings the tail left: velocity left of the nose
+      const betaNext = beta + (-input.steer * CP.donutSlip - beta) * Math.min(1, h * CP.donutSettle);
+      vLong = keep * Math.cos(betaNext); vLat = keep * Math.sin(betaNext);
+      yawRate = pathRate - (betaNext - beta) / h; // path direction is heading plus slip angle
+    }
     if (brk > 0 && Math.sign(vLong) !== Math.sign(s.vLong) && s.vLong !== 0) vLong = 0; // brakes stop the car, they do not back it up
     if (input.handbrake && thr === 0 && Math.sign(vLong) !== Math.sign(s.vLong) && s.vLong !== 0) vLong = 0;
     if (thr === 0 && brk === 0 && Math.hypot(vLong, vLat) < 0.05) vLong = 0; // rolling resistance settles a crawl to a stop
@@ -179,7 +178,7 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
     // Total speed, not forward speed: a car spinning through sideways has no forward speed for a moment but is far from a crawl.
     const sp = Math.hypot(vLong, vLat);
     const k = s.gear === 0 && Math.abs(vLat) < CP.lowSpeed ? 0 : loose ? Math.min(1, sp / CP.looseCrawl) : Math.min(1, Math.max(0, (sp - CP.lowSpeed) / CP.lowSpeed));
-    if (k < 1) {
+    if (k < 1 && !held) {
       const kin = vLong * Math.tan(s.steer) / L;
       yawRate = k * yawRate + (1 - k) * kin;
       vLat *= k;

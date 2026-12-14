@@ -824,12 +824,12 @@ export const CONFIG = {
     // Loose rear (only while the handbrake is held): traction control is off and the car slides down to looseCrawl m/s before it
     // rolls like a toy. Rear sideways grip: handbrakeGrip coasting on the handbrake, and with throttle donutGrip at a standstill
     // rising to powerSlideGrip by powerSlideSpeed m/s; spinning tires keep at least spinLateral of it. The handbrake only drags
-    // the rear when off the throttle. With throttle, the drive fades out by donutSpeed m/s (over donutSpeedBand) so a donut holds
-    // its circle, and comes back above donutSpeed plus donutKeep so a drift at speed holds its pace.
-    // Keyboard assists (see carStep). donutYaw rad/s is the spin a full lock holds in a donut, capped at speed by a slide of
-    // driftLatG g and by donutSpinFrom plus speed over donutRadius m, so the car circles instead of pivoting; donutAssist 1/s
-    // is how firmly. stability 1/s eases a car more than stabilityFrom rad sideways back into line.
-    donutYaw: 2.8, donutAssist: 12, donutRadius: 6.5, donutSpinFrom: 1.2, donutSpeed: 8, donutSpeedBand: 2, donutKeep: 1,
+    // the rear when off the throttle.
+    // Held donut and drift (Space, W and a steer key; see carStep): speed is kept, building to donutSpeed m/s at donutAccel m/s2
+    // from slower; the path turns at donutYaw rad/s or as fast as a slide of driftLatG g allows at that speed, whichever is less;
+    // the body swings out to donutSlip rad sideways at donutSettle 1/s. stability 1/s eases a car more than stabilityFrom rad
+    // sideways back into line when the handbrake is let go.
+    donutYaw: 2.8, donutSpeed: 5, donutAccel: 4, donutSlip: 0.8, donutSettle: 4,
     driftLatG: 1.2, stability: 4, stabilityFrom: 0.1,
     donutGrip: 0.12, powerSlideGrip: 0.68, powerSlideSpeed: 15, spinLateral: 0.35, looseCrawl: 0.6,
     rolling: 0.015, aero: 0.42, // rolling resistance share of weight, air drag N per (m/s)^2
