@@ -12,6 +12,11 @@ import { LANGFORD } from "./fitLangford";
 import { NEELY } from "./fitNeely";
 import { SCARRITT } from "./fitScarritt";
 import { VAUGHN } from "./fitVaughn";
+import { BRANSCOMB_LUPTON } from "./fitBranscombLupton";
+import { BRANSCOMB_MARKET } from "./fitBranscombMarket";
+import { BRANSCOMB_VAUGHN } from "./fitBranscombVaughn";
+import { BRANSCOMB_SCALES } from "./fitBranscombScales";
+import { BRANSCOMB_STAPLETON } from "./fitBranscombStapleton";
 import { WILSON_MUSIC } from "./fitWilsonMusic";
 import { CARMICHAEL } from "./carmichaelFit";
 import { CHAFFIN_FITS } from "./chaffinFit";
@@ -109,6 +114,10 @@ export interface CoveredPassage {
 }
 // The portico rests against the wall at (u, w) and projects along its outward axis.
 export interface Portico { u: number; w: number; axis?: "u" | "w"; flip?: boolean; width: number; depth: number; base: number; eave: number; ridge: number; columns: number; roofColor?: RoofTone; cornice?: true; capital?: "corinthian"; oculus?: "round" | "fan"; gableTone?: "white" } // gableTone: opt-in painted pediment (greek-vandy)
+// Picket fence or rail along a polyline. y: height above the massing base for a level run (roof railing, balustrade), or one height per
+// point for a sloped stair rail; omit to follow the terrain.
+// pitch: picket spacing in meters; ornament: spacing of small solid panels set between the rails (white roof railings).
+export interface Fence { points: [number, number][]; height: number; pitch: number; y?: number | number[]; tone?: SlabTone; ornament?: number }
 export interface Loggia { points: [number, number][]; width: number; roofY: number; rails?: true }
 export interface Dome { u: number; w: number; base: number; radius: number; drum: number; rise: number }
 // The cover extends from the arch face to the backing wall on the perpendicular axis.
@@ -183,7 +192,7 @@ export interface FittedSign {
 }
 // walks[].tone "sidewalk" (opt-in, Calhoun Hall passage): the walk ribbon takes the campus sidewalk colour (CONFIG.paths.colors)
 // instead of the paving tone, so a fitted walk reads as part of the OSM sidewalk it joins.
-export interface Massing { groundPaint?: GroundPaint[]; curtainGables?: CurtainGable[]; roofStrips?: RoofStrip[]; stadiumBowl?: true; dormers?: MansardDormer[]; spires?: Spire[]; tufts?: Tuft[]; boulders?: Boulder[]; parapetGables?: ParapetGable[]; hoods?: ArchHood[]; dome?: Dome; porticos?: Portico[]; loggias?: Loggia[]; grid: number; volumes: Volume[]; westEndTower?: true; shellHeight?: number; walks?: { points: [number, number][]; width: number; tone?: "sidewalk" }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number; floor?: number }; arcade?: Arcade | Arcade[]; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; groundRails?: [number, number][][]; slabs?: Slab[]; signs?: FittedSign[]; spirals?: SpiralStair[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; umbrellaTone?: "teal" | "umbrellaGreen" | "stadiumCharcoal"; patioTables?: { u: number; w: number; y: number; tone: SlabTone; shade?: "umbrellaGreen" | "teal" }[]; baseH?: number; baseTone?: "stone"; baseWarm?: true; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
+export interface Massing { fences?: Fence[]; groundPaint?: GroundPaint[]; curtainGables?: CurtainGable[]; roofStrips?: RoofStrip[]; stadiumBowl?: true; dormers?: MansardDormer[]; spires?: Spire[]; tufts?: Tuft[]; boulders?: Boulder[]; parapetGables?: ParapetGable[]; hoods?: ArchHood[]; dome?: Dome; porticos?: Portico[]; loggias?: Loggia[]; grid: number; volumes: Volume[]; westEndTower?: true; shellHeight?: number; walks?: { points: [number, number][]; width: number; tone?: "sidewalk" }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number; floor?: number }; arcade?: Arcade | Arcade[]; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; groundRails?: [number, number][][]; slabs?: Slab[]; signs?: FittedSign[]; spirals?: SpiralStair[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; umbrellaTone?: "teal" | "umbrellaGreen" | "stadiumCharcoal"; patioTables?: { u: number; w: number; y: number; tone: SlabTone; shade?: "umbrellaGreen" | "teal" }[]; baseH?: number; baseTone?: "stone"; baseWarm?: true; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
 
 export interface BuildingSpec {
   id: string;
@@ -698,7 +707,11 @@ export const LANDMARKS: Record<string, Override> = {
   "Neely Auditorium": { family: "F1", recipe: "neely", levels: 2, wall: "brick_blair_plain", parts: ["P01", "P11", "P07"], confidence: "high", needsPhoto: false, massing: NEELY },
   "Historic Old Gym": { family: "F1", recipe: "old-gym", levels: 2, parts: ["P01", "P04", "P21", "P23"], confidence: "medium", needsPhoto: true, notes: "OSM footprint, HABS elevations, LiDAR roof heights, and current exterior references. See shared/fitOldGym.ts." },
   "Office of Undergraduate Admissions & Financial Aid": { family: "F1", recipe: "financial-aid", levels: 3, roof: "hip", wall: "brick_benson_plain", confidence: "medium", needsPhoto: false, massing: FINANCIAL_AID },
-  "Vaughn House": { family: "F1", recipe: "vaughn-house", levels: 2, roof: "gable", parapet: false, parts: ["P03", "P21", "P34", "P31"], confidence: "medium" },
+  "Vaughn House": { family: "F3", recipe: "branscomb-vaughn", levels: 3, roof: "flat", wall: "brick_branscomb", parapet: false, parts: [], confidence: "medium", needsPhoto: false, massing: BRANSCOMB_VAUGHN, notes: "Branscomb Quad (way/544597204) before its 2025 demolition: lidar massing, plans and the sister houses' Jan 2025 Street View. Not the historic Vaughn Home." },
+  "Scales House": { family: "F3", recipe: "branscomb-scales", levels: 3, roof: "flat", wall: "brick_branscomb", parapet: false, parts: [], confidence: "medium", needsPhoto: false, massing: BRANSCOMB_SCALES, notes: "Branscomb Quad before its 2025 demolition: lidar massing, plans and Jan 2025 Street View." },
+  "Stapleton House": { family: "F3", recipe: "branscomb-stapleton", levels: 3, roof: "flat", wall: "brick_branscomb", parapet: false, parts: [], confidence: "medium", needsPhoto: false, massing: BRANSCOMB_STAPLETON, notes: "Branscomb Quad before its 2025 demolition: lidar massing, plans and Jan 2025 Street View." },
+  "Lupton House": { family: "F3", recipe: "branscomb-lupton", levels: 7, roof: "flat", wall: "brick_branscomb", parapet: false, parts: [], confidence: "medium", needsPhoto: false, massing: BRANSCOMB_LUPTON, notes: "Branscomb Quad before its 2025 demolition: lidar massing, plans and Jan 2025 Street View." },
+  "Branscomb Quad Market": { family: "F3", recipe: "branscomb-market", levels: 2, roof: "flat", wall: "brick_branscomb_plain", parapet: false, parts: [], confidence: "medium", needsPhoto: false, massing: BRANSCOMB_MARKET, notes: "Branscomb Quad before its 2025 demolition: lidar massing, plans and Jan 2025 Street View." },
   "Vaughn Home": { family: "F1", recipe: "vaughn-house", levels: 2, roof: "gable", wall: "brick_benson_plain", parapet: false, parts: ["P03", "P21", "P34", "P31"], confidence: "medium", needsPhoto: true, massing: VAUGHN },
   "Wyatt Center": { family: "F2", recipe: "wyatt", levels: 3, wall: "brick_peabody_plain", confidence: "high", needsPhoto: false },
   "Peabody Library": { family: "F2", wall: "brick_peabody", recipe: "peabody-library", levels: 2, parts: ["P01", "P07", "P10", "P11"], confidence: "high" },
