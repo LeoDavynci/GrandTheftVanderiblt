@@ -42,7 +42,7 @@ const DEG = Math.PI / 180;
 
 // On-foot player: WASD, shift sprint, space jump, mouse look, third-person camera that does not clip walls.
 /** A web target: where it lands, the wall normal facing us, and whether the surface is a floor. */
-interface WebHit { pt: Vector3; nx: number; nz: number; floor: boolean; wall?: boolean; aimPoint?: Vector3; track?: () => V3 | null } // wall: pt is still the raw spot, not yet moved up to the roofline
+interface WebHit { pt: Vector3; nx: number; nz: number; floor: boolean; wall?: boolean; aimPoint?: Vector3; top?: Vector3; track?: () => V3 | null } // wall: top still needs lazy roofline lookup
 
 export class Walker implements System {
   readonly body: Mesh;
@@ -799,7 +799,7 @@ export class Walker implements System {
       this.swingShoot = tick(this.swingShoot, dt);
       if (this.swingShoot > 0) return false;
       const a = this.swingPivot;
-      this.swingLen = Math.min(Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z), FM.swing.range);
+      this.swingLen = Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z);
       this.swingTarget = swingRopeLen(a.y, p.y, this.swingLen);
       if (Math.hypot(this.vx, this.vy, this.vz) < FM.swing.attachBoostBelow) { // the web catches: a kick along the heading gets a slow swing going
         const h = swingHeading(dir, { x: this.vx, y: this.vy, z: this.vz }, this.yaw);
@@ -845,11 +845,11 @@ export class Walker implements System {
   }
 
   /**
-   * Cast a web ray. Hits buildings and terrain by mesh, and trees, lamp posts and other tall props by their circle colliders.
-   * Level, low, or far hits are zips and may be anything; taller hits within swing range are swings and must be a wall, not a floor or the ground.
+   * Cast a web ray. Hits buildings by mesh, and trees, lamp posts and other tall props by their circle colliders.
+   * Terrain/ground is ignored. Hits behind the player's head (between camera and player) or beyond webRange are ignored.
    */
   private castWeb(o: Vector3, look: Vector3): WebHit | null {
-    const p = this.body.position, reach = FM.swing.webRange + Vector3.Distance(o, p);
+    const p = this.body.position, headY = p.y + S.eyeHeight - S.height / 2, reach = FM.swing.webRange + Vector3.Distance(o, p);
     const hit = this.scene.pickWithRay(new Ray(o.clone(), look, reach), this.solid);
     const n = hit?.hit ? hit.getNormal(true) : null, pt = hit?.pickedPoint, name = hit?.pickedMesh?.name ?? "";
     let cand: WebHit | null = null, t = Infinity;
@@ -859,19 +859,20 @@ export class Walker implements System {
       cand = { pt, nx: n.x * s / h, nz: n.z * s / h, floor };
       t = hit!.distance;
       if (ground) cand = null; // the ground is never a target
-      else if (!floor) cand.wall = true; // the roofline snap is done lazily, only for the target that gets picked
+      else if (!floor) cand.wall = true; // the roofline snap is done lazily, only when picking a swing target
     }
     const prop = this.colliders?.rayHit(o, look, reach, FM.swing.aimAssist, FM.swing.minPropHeight);
-    if (prop && prop.t < t) cand = { pt: new Vector3(prop.top.x, prop.top.y, prop.top.z), nx: prop.nx, nz: prop.nz, floor: false }; // trees and poles: the very top
+    if (prop && prop.t < t) cand = {
+      pt: new Vector3(prop.x, prop.y, prop.z),
+      top: new Vector3(prop.top.x, prop.top.y, prop.top.z),
+      nx: prop.nx, nz: prop.nz, floor: false,
+    };
     const hook = this.hooks?.(o, look, reach);
     if (hook && hook.t < Math.min(t, prop ? prop.t : Infinity)) cand = { pt: hook.pt, nx: 0, nz: 0, floor: false, track: hook.track }; // a helicopter in the way of the ray
-    return cand && Vector3.Distance(cand.pt, p) <= FM.swing.webRange && this.kindOf(cand) ? cand : null;
-  }
-
-  /** Zip or swing for a hit as things stand now, or null when a floor cannot hold a swing. */
-  private kindOf(w: WebHit): "zip" | "swing" | null {
-    const kind = webKind(w.pt.y, this.feetY(), Vector3.Distance(w.pt, this.body.position));
-    return kind === "swing" && w.floor ? null : kind;
+    if (!cand) return null;
+    const raw = cand.aimPoint ?? cand.pt;
+    const inFront = (raw.x - p.x) * look.x + (raw.y - headY) * look.y + (raw.z - p.z) * look.z > 0;
+    return inFront && Vector3.Distance(raw, p) <= FM.swing.webRange ? cand : null;
   }
 
   private centerLook(): Vector3 {
@@ -880,20 +881,28 @@ export class Walker implements System {
   }
 
   private rayFrame = -1;
+  private lastAimUp = false;
   private rayMemo: WebHit | null = null;
   private webRay(fresh = false): WebHit | null { // the HUD reuses the last cast for a few frames, the fire key always casts fresh
-    const f = this.scene.getFrameId();
+    const f = this.scene.getFrameId(), up = this.pitch > 0;
+    if (up !== this.lastAimUp) { this.lastAimUp = up; this.rayFrame = -1; }
     if (f - this.rayFrame >= (fresh ? 1 : FM.swing.scan.everyFrames)) { this.rayFrame = f; this.rayMemo = this.castWeb(this.camera.position, this.centerLook()); }
     return this.rayMemo;
   }
 
-  /** A wall hit becomes the roofline above it: aim at the top of the thing, not the spot. One downward ray, so only done for the picked target. */
-  private settle(w: WebHit): void {
-    if (!w.wall) return;
-    w.wall = false;
-    w.aimPoint = w.pt;
-    const IN = 0.6, top = this.scene.pickWithRay(new Ray(new Vector3(w.pt.x - w.nx * IN, w.pt.y + 200, w.pt.z - w.nz * IN), new Vector3(0, -1, 0), 400), this.solid);
-    if (top?.hit && top.pickedPoint && top.pickedPoint.y > w.pt.y) w.pt = new Vector3(w.pt.x, top.pickedPoint.y, w.pt.z);
+  /** Top/roofline anchor for a swing target (lazily computed for walls, precomputed for props), preserving aimPoint for scans and dashes. */
+  private topOf(w: WebHit): Vector3 {
+    if (w.top) return w.top;
+    const raw = w.aimPoint ?? w.pt;
+    w.aimPoint = raw;
+    if (w.wall) {
+      w.wall = false;
+      const IN = 0.6, top = this.scene.pickWithRay(new Ray(new Vector3(raw.x - w.nx * IN, raw.y + 200, raw.z - w.nz * IN), new Vector3(0, -1, 0), 400), this.solid);
+      w.top = top?.hit && top.pickedPoint && top.pickedPoint.y > raw.y ? new Vector3(raw.x, top.pickedPoint.y, raw.z) : raw;
+    } else {
+      w.top = raw;
+    }
+    return w.top;
   }
 
   /** Spread the grid search across frames to bound the cost of aim assistance. */
@@ -946,11 +955,19 @@ export class Walker implements System {
     }
     if (c) list.unshift({ w: c, d: 0 }); // what the center points at wins
     list.sort((a, b) => a.d - b.d);
-    for (const { w } of list) { // the ray picks the object, the marker sits at that object's top
-      this.settle(w);
-      const kind = this.kindOf(w), sp = kind ? this.project(w.pt) : null;
-      if (!kind || !sp || Vector3.Distance(w.pt, this.body.position) > FM.swing.webRange) continue;
-      this.targetMemo = { w, kind, sp: { x: Math.min(0.96, Math.max(0.04, sp.x)), y: Math.min(0.96, Math.max(0.04, sp.y)) } }; // kept on screen
+    const feet = this.feetY(), lookUp = this.pitch > 0;
+    for (const { w } of list) { // the ray picks the object; looking up above horizontal swings from its top, at/below dashes to the spot
+      const pt = lookUp ? this.topOf(w) : (w.aimPoint ?? w.pt);
+      if (Vector3.Distance(pt, this.body.position) > FM.swing.webRange) continue;
+      const kind = webKind(pt.y, feet, this.pitch);
+      if (lookUp && kind !== "swing") continue; // looking up never falls back to a low dash circle
+      const sp = this.project(pt);
+      if (!sp) continue;
+      this.targetMemo = {
+        w: pt === w.pt ? w : { ...w, pt },
+        kind,
+        sp: { x: Math.min(0.96, Math.max(0.04, sp.x)), y: Math.min(0.96, Math.max(0.04, sp.y)) }, // kept on screen
+      };
       break;
     }
     return this.targetMemo;
@@ -965,10 +982,13 @@ export class Walker implements System {
   /** Cast the next n rays of the anchor fan from the chest and remember swingable hits. */
   private castFan(n: number): void {
     const p = this.body.position, o = new Vector3(p.x, p.y + S.eyeHeight - S.height / 2 - 0.4, p.z), dir = this.anchorHeading(), size = fanSize();
+    const minY = this.feetY() + S.height;
     for (let k = 0; k < n; k++) {
       const r = fanRay(this.fanIdx++ % size, dir), w = this.castWeb(o, new Vector3(r.x, r.y, r.z));
-      if (!w || w.floor || this.kindOf(w) !== "swing") continue;
-      this.anchors[this.anchorSlot++ % AU_SLOTS] = { x: w.pt.x, y: w.pt.y, z: w.pt.z, nx: w.nx, nz: w.nz, at: this.simT, track: w.track };
+      if (!w || w.floor) continue;
+      const pt = w.top ?? w.pt;
+      if (pt.y <= minY || Vector3.Distance(pt, p) > FM.swing.range) continue;
+      this.anchors[this.anchorSlot++ % AU_SLOTS] = { x: pt.x, y: pt.y, z: pt.z, nx: w.nx, nz: w.nz, at: this.simT, track: w.track };
     }
   }
 
@@ -1005,10 +1025,12 @@ export class Walker implements System {
     return Math.atan2(this.swingHit.y - (p.y + 0.4), Math.max(d, 0.1));
   }
 
-  /** Fire a web at the crosshair. Level or low: zip, boosting toward it. Taller than us: swing from a pivot out from the wall, with a hop for clearance. */
+  /** Fire a web at the crosshair (or auto-anchor on KeyR). Looking up swings from the top; level or below dashes (zips) to the spot. */
   private fireWeb(auto = false): boolean {
-    const w = (auto ? this.autoAnchor() : null) ?? this.webTarget(true)?.w ?? null;
-    const kind = w && this.kindOf(w);
+    const a = auto ? this.autoAnchor() : null;
+    const t = a ? null : this.webTarget(true);
+    const w = a ?? t?.w ?? null;
+    const kind: "zip" | "swing" | null = a ? "swing" : t?.kind ?? null;
     if (!w || !kind || (kind === "zip" && this.zipCool > 0)) return false;
     const p = this.body.position;
     this.rollT = 0; // a new web cuts any flip short

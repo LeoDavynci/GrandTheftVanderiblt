@@ -1039,7 +1039,7 @@ export const CONFIG = {
         wAhead: 0.6, wHeight: 0.5, wSide: 0.4, alternateBonus: 0.25, velocityHeadingMin: 4,
       },
       blockFrac: 0.3, groundPop: 6, hopSpeed: 7.5, hopBelow: 12,
-      zipMaxAboveFeet: 1.5,
+      // Aiming up above the character's horizontal plane swings; aiming level or below zips (dashes).
       // Zip: the web catches and we hang there catchSec with gravity off while our speed bleeds away (catchDecel 1/s), turning to
       // the hit. Then a throw lands us aimUp m above the hit: flight time is the distance at speed m/s, between minSec and maxSec.
       // cooldownSec: no new zip for this long after one fires (swings are not held back). flipChance: odds the fling does a somersault.

@@ -6,12 +6,14 @@ import { Colliders } from "../../src/props/colliders";
 const S = CONFIG.funMode.swing;
 
 describe("web zip and swing", () => {
-  it("level, low and slightly high anchors zip, taller ones swing", () => {
-    expect(webKind(0, 0, 10)).toBe("zip");
-    expect(webKind(-5, 0, 10)).toBe("zip");
-    expect(webKind(S.zipMaxAboveFeet - 0.1, 0, 10)).toBe("zip");
-    expect(webKind(S.zipMaxAboveFeet + 0.1, 0, 10)).toBe("swing");
-    expect(webKind(30, 0, S.range + 5)).toBe("zip"); // a tall target out of swing range is a boost
+  it("aiming at or below the character horizontal plane zips, looking up above it swings", () => {
+    const plane = CONFIG.student.height;
+    expect(webKind(10, 0, 0)).toBe("zip");
+    expect(webKind(10, 0, -0.3)).toBe("zip");
+    expect(webKind(plane, 0, 0.2)).toBe("zip");
+    expect(webKind(plane + 0.1, 0, 0.2)).toBe("swing");
+    expect(webKind(25, 20, 0.2)).toBe("swing");
+    expect(webKind(21, 20, 0.2)).toBe("zip");
   });
   it("zip fling is a ballistic arc that lands on the anchor plus aimUp", () => {
     const g = S.gravity, from = { x: 0, y: 1, z: 0 }, to = { x: 20, y: 6, z: 5 };

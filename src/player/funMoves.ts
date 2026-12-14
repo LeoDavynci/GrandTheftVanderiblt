@@ -40,8 +40,13 @@ export function wallKickVelocity(nx: number, nz: number): { vx: number; vy: numb
 
 export interface V3 { x: number; y: number; z: number }
 
-/** A web hit level with the player, lower, or only slightly above (up to zipMaxAboveFeet) is a zip: a forward boost with lift. Taller and within swing range is a swing; taller but farther than that is still a zip (boost toward it). */
-export const webKind = (hitY: number, feetY: number, dist: number): "zip" | "swing" => (hitY - feetY > FM.swing.zipMaxAboveFeet && dist <= FM.swing.range ? "swing" : "zip");
+/**
+ * A horizontal plane at the top of the character divides swing from dash (zip):
+ * looking up above horizontal (pitch > 0) to an anchor above character height swings;
+ * looking level or below (pitch <= 0) or targeting at/below the character's horizontal plane dashes.
+ */
+export const webKind = (hitY: number, feetY: number, pitch: number): "zip" | "swing" =>
+  (pitch > 0 && hitY > feetY + CONFIG.student.height ? "swing" : "zip");
 
 /**
  * The zip's fling, after the catch: a throw from `from` that lands on `to` (aimUp m above the hit) under `gravity`, so it arcs up and
