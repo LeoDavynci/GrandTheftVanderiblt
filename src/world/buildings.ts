@@ -5,12 +5,12 @@ import { CONFIG } from "../core/config";
 import { buildingBase, type HeightAt } from "./buildingBase";
 import { buildChunkSignsMesh, type PlacedSign } from "./buildingSigns";
 import { groupByChunk } from "./buildingChunks";
-import { addFlatRoof, addGableRoof, emptyMesh, planGable, signedArea, type MeshData } from "./buildingGeometry";
+import { addFlatRoof, addGableRoof, addWalls, emptyMesh, planGable, signedArea, type MeshData } from "./buildingGeometry";
 import { addChimney, addClockTower, addColonnade, addDomeOnDrum, addMechanical, addParapet, addPlinthAndBands } from "./buildingParts";
 import { addBellTower, addEntranceStair, addGothicTower, addMansard, addPorch, stairProfile } from "./buildingParts2";
 import { addEntranceCanopy, addLoadingDock, addSitedEntranceDoor, addSteeple, doorPlan } from "./buildingParts3";
 import type { Massing } from "../../shared/buildingSpecs";
-import { addHipRoof, addMassing, volumeRing, volumeWallSlope } from "./buildingMassing";
+import { addHipRoof, addMassing, volumePlan, volumeRing, volumeWallSlope } from "./buildingMassing";
 import { entranceApproach, entranceWallContains, planBuildingEntrances, type BuildingEntrance, type EntranceWall } from "./buildingEntrances";
 import { addSitedWalls, facadeGround } from "./buildingFacadeGrade";
 import { buildingWalkSurfaces } from "./buildingWalkSurfaces";
@@ -157,6 +157,41 @@ export function appendBuildingGeometry(walls: MeshData, roofs: MeshData, b: Buil
   return entrances;
 }
 
+/** Lightweight extruded wall + plain roof hull for shadow casting without trim, mullions, tiles, or dormers. */
+export function appendBuildingShadow(shadow: MeshData, b: BuildingJson, spec: SpecJson | undefined, heightAt: HeightAt): void {
+  const baseY = buildingBase(b.footprint, heightAt).baseY;
+  const mass = spec?.massing;
+  const skirt = CONFIG.terrain.buildingSkirt;
+  const span = 999; // one quad per wall edge instead of per-bay/per-floor subdivisions
+  if (mass) {
+    for (const v of mass.volumes) {
+      if (v.openCrown) continue;
+      const ring = volumeRing(mass.grid, v);
+      const bottom = baseY + (v.y0 ?? -skirt);
+      const eaveY = baseY + v.eave;
+      const slope = volumeWallSlope(mass.grid, v);
+      addWalls(shadow, ring, bottom, eaveY, span, span, false, { slope });
+      if (v.roof === "gable") addGableRoof(shadow, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, F.roofFlat);
+      else if (v.roof === "hip") addHipRoof(shadow, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, F.roofFlat);
+      else addFlatRoof(shadow, ring, [], eaveY, F.roofFlat, earcut, slope);
+    }
+    if (mass.shellHeight === undefined) return;
+  }
+  const shellHeight = mass?.shellHeight;
+  const topY = baseY + (shellHeight ?? Math.max(b.height, CONFIG.entrances.siting.minimumShellHeight));
+  const obb = planGable(b.footprint);
+  const plan = shellHeight === undefined && spec && spec.roof !== "flat" ? obb : null;
+  const ridge = plan ? Math.min(F.ridgeFrac * 2 * plan.halfAcross, F.ridgeMax) : 0;
+  const gable = plan !== null && plan.rectangularity >= F.gableMinRect && !spec?.parts?.includes("P21") && b.height > ridge + F.ridgeMinHeight && !b.holes?.length;
+  const eaveY = gable ? topY - ridge : topY;
+  const bottom = baseY - skirt;
+  addWalls(shadow, b.footprint, bottom, eaveY, span, span);
+  b.holes?.forEach((h) => addWalls(shadow, h, bottom, eaveY, span, span, true));
+  if (gable && plan && spec?.roof === "hip") addHipRoof(shadow, plan, eaveY, ridge, F.roofFlat);
+  else if (gable && plan) addGableRoof(shadow, plan, eaveY, ridge, F.roofFlat);
+  else addFlatRoof(shadow, b.footprint, b.holes ?? [], eaveY, F.roofFlat, earcut);
+}
+
 /** One window pane that repeats across the glass: a light border all round a dark middle, so a window reads as a grid of panes with no mullion geometry. The corner texel stays white because every other roof-mesh face has uv (0, 0). */
 function paneTexture(scene: Scene): DynamicTexture {
   const N = 64, EDGE = 3, tex = new DynamicTexture("panes", { width: N, height: N }, scene, true), g = tex.getContext();
@@ -210,7 +245,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   onData?.(data);
   const groups = groupByChunk(data);
   const specs = await fetchSpecs();
-  const ver = `${fnv1a(rawBuildings)}-${fnv1a(JSON.stringify([...specs.values()]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}`;
+  const ver = `${fnv1a(rawBuildings)}-${fnv1a(JSON.stringify([...specs.values()]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}-s2`;
   const chunkCache = new BuildingChunkCache();
   const cachedChunks = await chunkCache.loadAll(ver);
   const neighborAt = entranceObstacles(data, specs, heightAt);
@@ -245,6 +280,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       if (!built) {
         const walls = new Map<string, { key: FacadeKey; data: MeshData }>();
         const roofs = emptyMesh();
+        const shadowHull = emptyMesh();
         const entrances: BuildingEntrance[] = [];
         const signs: PlacedSign[] = [];
         for (const b of list) {
@@ -264,9 +300,10 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
             return a.data;
           };
           entrances.push(...appendBuildingGeometry(w.data, roofs, b, spec, heightAt, neighborAt, altWalls));
+          appendBuildingShadow(shadowHull, b, spec, heightAt);
           yield;
         }
-        const casters = mergeShadowData([...[...walls.values()].map((w) => w.data), roofs, ...(roofs.accent ? [roofs.accent] : [])]);
+        const casters = mergeShadowData([shadowHull]);
         built = {
           walls: [...walls.entries()].filter(([, w]) => w.data.indices.length > 0).map(([id, w]) => ({ id, key: w.key, mesh: packMesh(w.data) })),
           roofs: packMesh(roofs),
@@ -306,6 +343,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         t.material = detailMat;
         t.checkCollisions = false;
         t.isPickable = false;
+        t.metadata = { ...t.metadata, detailChunk: { cx, cz } };
         made.push(t);
       }
       if (built.roofAccent) {

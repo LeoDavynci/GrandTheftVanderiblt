@@ -1,7 +1,7 @@
 import { Mesh, NullEngine, Scene } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { chunkKey, planStreaming } from "../../src/world/chunkStreamer";
-import { updateChunkCollisions } from "../../src/world/chunkManager";
+import { updateChunkCollisions, updateChunkDetails } from "../../src/world/chunkManager";
 
 const opts = { loadRadius: 3, unloadRadius: 4, maxLoads: 2 };
 const set = (...ids: [number, number][]) => new Set(ids.map(([x, z]) => chunkKey(x, z)));
@@ -57,6 +57,17 @@ describe("planStreaming", () => {
       updateChunkCollisions(scene, 0, 0, 1);
       expect(near.checkCollisions).toBe(true);
       expect(far.checkCollisions).toBe(false);
+    } finally { scene.dispose(); engine.dispose(); }
+  });
+  it("enables building detail meshes only within radius of the player", () => {
+    const engine = new NullEngine(), scene = new Scene(engine);
+    try {
+      const near = new Mesh("nearDetail", scene), far = new Mesh("farDetail", scene);
+      near.metadata = { detailChunk: { cx: 1, cz: 0 } };
+      far.metadata = { detailChunk: { cx: 2, cz: -2 } };
+      updateChunkDetails(scene, 0, 0, 1);
+      expect(near.isEnabled()).toBe(true);
+      expect(far.isEnabled()).toBe(false);
     } finally { scene.dispose(); engine.dispose(); }
   });
 });

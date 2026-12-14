@@ -12,6 +12,17 @@ export function updateChunkCollisions(scene: Scene, cx: number, cz: number, radi
   }
 }
 
+/** Draw fine building trim/tile detail only within `radius` chunks of `(cx, cz)` so distant chunks stay cheap. */
+export function updateChunkDetails(scene: Scene, cx: number, cz: number, radius: number): void {
+  for (const m of scene.meshes) {
+    const d = (m.metadata as { detailChunk?: { cx: number; cz: number } } | null)?.detailChunk;
+    if (d) {
+      const want = Math.max(Math.abs(d.cx - cx), Math.abs(d.cz - cz)) <= radius;
+      if (m.isEnabled() !== want) m.setEnabled(want);
+    }
+  }
+}
+
 /** One kind of per-chunk content (terrain meshes, buildings, paths). Load builds it, unload frees it. */
 export interface ChunkLayer {
   readonly name: string;

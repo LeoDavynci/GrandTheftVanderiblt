@@ -58,7 +58,7 @@ import { peabodyPedestrianFloor } from "./world/peabodyBridgeLayout";
 import { buildPeabodyBridge } from "./world/peabodyBridge";
 import { loadPathChunks } from "./world/paths";
 import { loadTerrain } from "./world/terrain";
-import { ChunkManager, updateChunkCollisions } from "./world/chunkManager";
+import { ChunkManager, updateChunkCollisions, updateChunkDetails } from "./world/chunkManager";
 import { loadTrees } from "./world/trees";
 import { loadGrass } from "./world/grass";
 import { loadAmbientLife } from "./systems/ambientLife";
@@ -309,7 +309,7 @@ async function prepareWorld(): Promise<void> {
     let colScope = "";
     game.add({ update: () => {
       const c = chunkOf(walker.body.position), r = drone?.active ? 2 : 1, k = `${c.cx},${c.cz},${r},${streamer!.revision}`;
-      if (k !== colScope) { colScope = k; updateChunkCollisions(scene, c.cx, c.cz, r); }
+      if (k !== colScope) { colScope = k; updateChunkCollisions(scene, c.cx, c.cz, r); updateChunkDetails(scene, c.cx, c.cz, r); }
     } });
     game.add(new SafeGround(walker, terrain.available, terrain.heightAt));
     if (map) { mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }

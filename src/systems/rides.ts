@@ -16,7 +16,7 @@ const R = CONFIG.rides;
 const T = CONFIG.traffic;
 type Kind = "scooter" | "bike";
 
-interface Ride { kind: Kind; root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[]; spin: number; x: number; z: number; y: number }
+interface Ride { kind: Kind; root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[]; spin: number; x: number; z: number; y: number; spawned: boolean }
 
 // Parked scooters and bikes at racks, and hijacking cars from Traffic. B calls your own bike to your side. E mounts the nearest one in range, E again dismounts beside it.
 // Every ride is a hardware instance of one frame and one wheel mesh per kind: 4 draw calls however many are parked.
@@ -29,6 +29,7 @@ export class Rides implements System {
   seats: { offer(): string; action(): boolean } | null = null;
   private prompted = "";
   private carSpeed = 0; // last frame's speed while driving, to spot a sudden stop
+  private cullClock: number = R.cullEverySec; // cull far parked rides immediately on the first update
   private stolen = new Map<Kind, Ride>(); // a spare of each kind, put under the player when they take someone's ride
   /** The crowd's riders: the nearest within range, and throwing one off. */
   riders: { near: (x: number, z: number, range: number, y?: number) => { i: number; kind: Kind; x: number; z: number; yaw: number } | null; unseat: (i: number) => void } | null = null;
@@ -41,7 +42,7 @@ export class Rides implements System {
     const mat = this.mat = vertexColorMaterial(scene, "rides");
     for (const r of R.racks) {
       const x = origin.x + r.dx, z = origin.z + r.dz;
-      this.rides.push({ ...this.build(scene, r.kind, mat), kind: r.kind, spin: 0, x, z, y: heightAt(x, z) });
+      this.rides.push({ ...this.build(scene, r.kind, mat), kind: r.kind, spin: 0, x, z, y: heightAt(x, z), spawned: true });
     }
     for (const r of this.rides) this.place(r, 0);
     racks.forEach((rack, i) => { // one ride beside each rack, alternating kinds
@@ -51,11 +52,11 @@ export class Rides implements System {
         .find((q) => free(q.x, q.z, heightAt(q.x, q.z)));
       if (!spot) return; // a tree or wall on both sides
       const { x, z } = spot;
-      const ride = { ...this.build(scene, kind, mat), kind, spin: 0, x, z, y: rack.y ?? heightAt(x, z) };
+      const ride = { ...this.build(scene, kind, mat), kind, spin: 0, x, z, y: rack.y ?? heightAt(x, z), spawned: true };
       this.place(ride, rack.yaw);
       this.rides.push(ride);
     });
-    this.mine = { ...this.build(scene, "bike", mat), kind: "bike", spin: 0, x: 0, z: 0, y: 0 }; // your own bike, summoned with B
+    this.mine = { ...this.build(scene, "bike", mat), kind: "bike", spin: 0, x: 0, z: 0, y: 0, spawned: false }; // your own bike, summoned with B
     this.mine.root.setEnabled(false);
     this.rides.push(this.mine);
   }
@@ -64,6 +65,7 @@ export class Rides implements System {
   private callBike(): void {
     const p = this.walker.pose, m = this.mine, d = R.callDistance;
     m.x = p.x + Math.sin(p.yaw) * d; m.z = p.z + Math.cos(p.yaw) * d; m.y = this.heightAt(m.x, m.z);
+    m.spawned = true;
     m.root.setEnabled(true);
     this.place(m, p.yaw);
   }
@@ -137,7 +139,7 @@ export class Rides implements System {
     const w = this.walker, p = w.pose, r = this.riders?.near(p.x, p.z, R.mountRange, p.y);
     if (!r) return false;
     let ride = this.stolen.get(r.kind);
-    if (!ride) { ride = { ...this.build(this.scene, r.kind, this.mat), kind: r.kind, spin: 0, x: 0, z: 0, y: 0 }; this.stolen.set(r.kind, ride); this.rides.push(ride); }
+    if (!ride) { ride = { ...this.build(this.scene, r.kind, this.mat), kind: r.kind, spin: 0, x: 0, z: 0, y: 0, spawned: true }; this.stolen.set(r.kind, ride); this.rides.push(ride); }
     this.riders!.unseat(r.i);
     w.placeAt(r.x, this.heightAt(r.x, r.z), r.z, r.yaw);
     Object.assign(ride, { x: r.x, z: r.z, y: this.heightAt(r.x, r.z) });
@@ -200,8 +202,20 @@ export class Rides implements System {
     return best;
   }
 
+  private cullParked(px: number, pz: number): void {
+    const maxSq = R.cullDist * R.cullDist;
+    for (const r of this.rides) {
+      if (!r.spawned || r === this.current) continue;
+      const dx = r.x - px, dz = r.z - pz;
+      const want = dx * dx + dz * dz <= maxSq;
+      if (r.root.isEnabled() !== want) r.root.setEnabled(want);
+    }
+  }
+
   update(dt = 1 / 60): void {
     const w = this.walker, text = this.offer();
+    this.cullClock += dt;
+    if (this.cullClock >= R.cullEverySec) { this.cullClock = 0; this.cullParked(w.pose.x, w.pose.z); }
     if (text !== this.prompted) this.events?.emit("ridePrompt", { text: (this.prompted = text) });
     if (this.car) {
       const p = w.pose, speed = Math.abs(w.motion.hs), A = CONFIG.audio.crash, drop = this.carSpeed - speed, scrape = w.consumeCarScrape();
