@@ -139,9 +139,13 @@ const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () =>
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter.seat, drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save),
 }) }));
 hud.minimap.others = () => net.positions;
-const chat = new Chat({ send: (t) => net.say(t), setGameInput: (on) => input.setEnabled(on), name: () => net.name, menuOpen: () => document.querySelector<HTMLElement>(".u-screen")?.hidden === false });
+const chat = new Chat({ send: (t) => net.say(t), setGameInput: (on) => input.setEnabled(on), name: () => net.name, menuOpen: () => document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
+  pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) canvas.requestPointerLock().catch(() => {}); } } }); // a refused lock just waits for the next click
 net.onChat = (name, text) => chat.push(name, text);
-game.events.on("screenChanged", ({ screen }) => { if (screen !== "none") chat.close(); }); // a menu and the chat box are never open together
+game.events.on("screenChanged", ({ screen }) => {
+  if (screen !== "none") chat.close(); // a menu and the chat box are never open together
+  if (played) input.setEnabled(screen === "none"); // no walking around behind a menu; the world itself keeps running for the panels that do not pause
+});
 game.add(new EmoteWheel(
   () => input.active && walker.canSit && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
   (emote) => walker.playEmote(emote),

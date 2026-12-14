@@ -13,6 +13,8 @@ export interface ChatOptions {
   name: () => string;
   /** True while a full screen menu covers the world. */
   menuOpen: () => boolean;
+  /** Free the mouse while typing, so Esc closes the box instead of the browser's pointer lock; take it back after. */
+  pointer: { release(): void; capture(): void };
 }
 
 // Chat, bottom left. The box always shows, faded with a hint until Enter opens it. Enter sends (empty Enter closes), Esc cancels. Lines fade after a few seconds unless the box is open.
@@ -35,13 +37,13 @@ export class Chat {
     });
     this.box.addEventListener("keydown", (e) => {
       e.stopPropagation(); // typing must not reach the game's key handlers (M, L, WASD...)
-      if (e.code === "Escape") { this.show(false); return; }
+      if (e.code === "Escape") { this.show(false, true); return; }
       if (e.code === "PageUp" || e.code === "PageDown") { e.preventDefault(); this.log.scrollTop += (e.code === "PageUp" ? -0.8 : 0.8) * this.log.clientHeight; return; }
       if (e.code !== "Enter") return;
       e.preventDefault();
       const text = this.box.value.trim();
       if (text) this.say(text);
-      this.show(false);
+      this.show(false, true);
     });
     this.box.addEventListener("keyup", (e) => e.stopPropagation());
     // While the box is open the wheel scrolls back through the log. The mouse stays locked to the game, so the wheel is read here, not by hovering.
@@ -63,8 +65,11 @@ export class Chat {
     else this.line("", "Chat is available when connected to the lobby.", undefined, true);
   }
 
-  private show(on: boolean): void {
+  /** back: closed by the player (Enter or Esc), so the mouse goes straight back to the game. */
+  private show(on: boolean, back = false): void {
     this.open = on;
+    document.body.classList.toggle("is-chatting", on); // the settings panel ignores this lock release
+    if (on) this.o.pointer.release(); else if (back) this.o.pointer.capture();
     this.root.classList.toggle("open", on);
     this.o.setGameInput(!on);
     this.box.readOnly = !on;
