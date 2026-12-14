@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-14",
+  "places": [
+    {
+      "name": "McGugin Center",
+      "buildings": [
+        "way/544597210"
+      ],
+      "score": 67,
+      "pushes": [
+        "Dec 14: fit/mcgugin-center, fixes applied, not re-scored"
+      ]
+    }
+  ]
+}

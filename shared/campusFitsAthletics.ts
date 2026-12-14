@@ -7,31 +7,7 @@ export const CAMPUS_FITS_ATHLETICS: Readonly<Partial<Record<string, Massing>>> =
   // Memorial Gymnasium (way/544597209) lives in shared/fitMemorial.ts.
   "way/544597209": MEMORIAL_MASSING,
 
-  // McGugin Center. The long low wing, the raised cross-wing, and the enclosed
-  // returns are visible in the LiDAR. Small equipment and facade details are uncertain.
-  "way/544597210": {
-    grid: 6.1,
-    volumes: [
-      { u: [-674.5, -664], w: [-584.4, -576], eave: 4.8, roof: "flat" },
-      { u: [-688.9, -659.1], w: [-576, -572.6], eave: 5.6, roof: "flat" },
-      { u: [-697.2, -655.5], w: [-572.6, -534.2], eave: 5.6, roof: "flat" },
-      { u: [-667.5, -659.7], w: [-544.1, -534.2], y0: 5.6, eave: 8.5, roof: "flat" },
-      { u: [-691.5, -657.2], w: [-534.2, -489.8], eave: 8.7, roof: "flat" },
-      { u: [-684.8, -679.9], w: [-508.3, -497.4], y0: 8.7, eave: 11.5, roof: "flat" },
-      { u: [-714, -664.9], w: [-490, -451.7], eave: 9.1, roof: "flat" },
-      { u: [-722.3, -714], w: [-491.1, -451.7], eave: 4.9, roof: "flat" },
-      { u: [-678.3, -664.9], w: [-480.1, -464.6], y0: 9.1, eave: 11.6, roof: "flat" },
-      { u: [-664.9, -659.1], w: [-480.1, -464.6], eave: 11.6, roof: "flat" },
-      { u: [-722.9, -664.9], w: [-451.7, -425.5], eave: 8.6, roof: "flat" },
-      { u: [-664.9, -661.7], w: [-444.1, -431.4], eave: 8.9, roof: "flat" },
-      { u: [-714.3, -674.8], w: [-425.5, -419.9], eave: 5.6, roof: "flat" },
-      { u: [-714.3, -694.2], w: [-419.9, -414.5], eave: 5.9, roof: "flat" },
-      { u: [-694.2, -678.3], w: [-419.9, -417.1], eave: 5.6, roof: "flat" },
-      { u: [-719.9, -714.3], w: [-415.2, -403.5], eave: 5.8, roof: "flat" },
-      { u: [-714.3, -687.5], w: [-414.5, -397.4], eave: 6.5, roof: "flat" },
-      { u: [-714.3, -693], w: [-397.4, -394.2], eave: 6.2, roof: "flat" },
-    ],
-  },
+  // McGugin Center (way/544597210) lives in shared/fitMcGuginCenter.ts.
 
   // Blair School of Music (way/256716167) and the Ingram Center (way/256716252) live in shared/fitBlair.ts.
 
