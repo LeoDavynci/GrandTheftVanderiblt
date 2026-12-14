@@ -115,6 +115,7 @@ export class Hud implements System {
         menu.classList.toggle("out", !floors.length);
       }),
       events.on("fade", ({ on }) => fade.classList.toggle("out", !on)),
+      events.on("screenChanged", ({ screen }) => { this.br.hidden = screen !== "none"; }), // key hints never show through a menu
       events.on("settingsChanged", (s) => { this.fps.hidden = s.showFps === false; this.keys.hidden = s.showHints === false; }),
     );
   }

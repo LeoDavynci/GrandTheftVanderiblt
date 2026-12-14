@@ -113,20 +113,24 @@ export class Menus implements System {
     // Browsers swallow Esc while pointer-locked and just release the lock, so open settings on release.
     document.addEventListener("pointerlockchange", () => {
       // The dev tuning panel frees the mouse on purpose, so it does not open settings.
-      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel")) { this.lockOpenedAt = performance.now(); this.show("settings"); }
+      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.classList.contains("is-chatting")) { this.lockOpenedAt = performance.now(); this.show("settings"); }
     });
     window.addEventListener("keydown", (e) => {
       if (e.repeat || this.screen === "title" || this.screen === "connecting" || (this.inTitle && this.screen === "none")) return;
       if (e.code === "Escape" && performance.now() - this.lockOpenedAt < 100) return; // same Esc press already handled
-      if (e.code === "Escape") this.show(this.screen === "name" ? "title" : this.screen === "none" ? "settings" : this.screen === "settings" ? "none" : this.back);
+      let next: Screen | null = null;
+      if (e.code === "Escape") next = this.screen === "name" ? "title" : this.screen === "none" ? "settings" : this.screen === "settings" ? "none" : this.back;
       else if (this.inTitle) return; // L and M only work in the world
-      else if (e.code === "KeyL") this.show(this.screen === "log" ? "none" : "log");
-      else if (e.code === "KeyM") this.show(this.screen === "map" ? "none" : "map");
+      else if (e.code === "KeyL") next = this.screen === "log" ? "none" : "log";
+      else if (e.code === "KeyM") next = this.screen === "map" ? "none" : "map";
+      if (next === "none" && !this.inTitle) this.resume(); // back to the game: take the mouse too, so there is no extra click
+      else if (next) this.show(next);
     });
   }
 
-  // The settings panel leaves the world running; the full screen panels (map, character, log, credits) freeze it.
-  get paused(): boolean { return this.screen !== "none" && this.screen !== "settings" && !this.inTitle; }
+  // The settings panel, map and log leave the world running (no one hangs in midair while reading the map); the character screen and credits freeze it.
+  // Game keys are off whenever any screen is open (main.ts, screenChanged).
+  get paused(): boolean { return (this.screen === "character" || this.screen === "credits") && !this.inTitle; }
 
   private show(next: Screen): void {
     if (this.joiningFromTitle && next !== "connecting") {
@@ -135,6 +139,10 @@ export class Menus implements System {
     }
     const was = this.paused;
     this.stopCapture?.();
+    if (this.screen === "character" && next !== "character") { // leaving the dressing room any way at all hands the camera back
+      this.host.front(false);
+      if (next === "title") this.host.backdrop(true); // and the title's camera tour picks up again
+    }
     const sub = (x: Screen) => x === "map" || x === "character" || x === "log" || x === "credits";
     if (sub(next) && !sub(this.screen)) this.back = this.inTitle ? "title" : "settings"; // remember where Back goes
     if (next !== "none" && document.pointerLockElement) document.exitPointerLock(); // M and L do not release the lock like Esc does, so the cursor stayed hidden
@@ -450,10 +458,11 @@ export class Menus implements System {
     }
     const foot = el("div", "u-foot", "", card);
     this.btn(foot, "RESET", () => apply(defaultLook()));
+    this.btn(foot, "BACK", () => this.show(this.back)); // to the menu we came from: the title, or the settings panel
     this.btn(foot, "DONE", () => {
       this.host.front(false);
       this.play(); // straight into the game, from the title or from settings
-    }, "primary");
+    }, "primary wide");
     return card;
   }
 
