@@ -30,8 +30,9 @@ describe("tire and engine curves", () => {
   });
 
   it("torque follows the curve and rpm follows the gear", () => {
-    expect(torqueAt(4000)).toBe(280);
-    expect(torqueAt(3250)).toBeCloseTo(265, 6);
+    const c = CP.torqueCurve;
+    expect(torqueAt(c[2]![0])).toBe(c[2]![1]);
+    expect(torqueAt((c[1]![0] + c[2]![0]) / 2)).toBeCloseTo((c[1]![1] + c[2]![1]) / 2, 6);
     expect(rpmFor(0, 1)).toBe(CP.idleRpm);
     expect(rpmFor(20, 1)).toBeGreaterThan(rpmFor(20, 3));
   });
@@ -50,10 +51,10 @@ describe("tire and engine curves", () => {
 });
 
 describe("straight line", () => {
-  it("does 0 to 60 mph in about 6 seconds", () => {
+  it("does 0 to 60 mph in about 4.5 seconds", () => {
     const r = drive(carAt(0), { throttle: 1 }, 15, (s) => s.vLong >= MPH60);
-    expect(r.t).toBeGreaterThan(4.5);
-    expect(r.t).toBeLessThan(7.5);
+    expect(r.t).toBeGreaterThan(3.5);
+    expect(r.t).toBeLessThan(5.5);
     expect(r.x).toBeCloseTo(0, 6); // straight north
   });
 
@@ -113,6 +114,41 @@ describe("cornering", () => {
     s = drive(s, { steer: -0.4, throttle: 0.5 }, 3).s;
     expect(Math.abs(Math.atan2(s.vLat, s.vLong))).toBeLessThan(0.1);
     expect(s.vLong).toBeGreaterThan(5);
+  });
+
+  it("does donuts: Space, W and a full lock from a stop spin the car in place, and W with the lock keeps it going", () => {
+    let x = 0, z = 0, minX = 0, maxX = 0, minZ = 0, maxZ = 0, turned = 0, s = carAt(0);
+    const step = (input: Partial<CarInput>, sec: number) => {
+      for (let t = 0; t < sec; t += DT) {
+        const h0 = s.heading, r = carStep(s, { ...none, ...input }, DT);
+        s = r.s; x += r.vx * DT; z += r.vz * DT; turned += s.heading - h0;
+        minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+      }
+    };
+    step({ throttle: 1, steer: 1, handbrake: true }, 1.5);
+    turned = 0; minX = maxX = x; minZ = maxZ = z;
+    step({ throttle: 1, steer: 1 }, 4);
+    expect(turned / (2 * Math.PI)).toBeGreaterThan(1.2); // more than a turn every 3.3 s
+    expect(Math.max(maxX - minX, maxZ - minZ)).toBeLessThan(8); // in place, not a lap of the quad
+    expect(s.skidR).toBeGreaterThan(0.8);
+  });
+
+  it("holds a drift on the throttle with the lock, and the other way catches it", () => {
+    const flick = drive(carAt(0, 18), { steer: 1, handbrake: true }, 0.5).s;
+    const held = drive(flick, { throttle: 1, steer: 1 }, 3).s;
+    const angle = (s: CarState) => Math.abs(Math.atan2(s.vLat, s.vLong));
+    expect(angle(held)).toBeGreaterThan(0.35); // still sideways after 3 s
+    expect(Math.hypot(held.vLong, held.vLat)).toBeGreaterThan(10); // and still moving
+    const caught = drive(flick, { throttle: 1, steer: -1 }, 1.5).s;
+    expect(angle(caught)).toBeLessThan(0.1);
+    expect(caught.vLong).toBeGreaterThan(15);
+  });
+
+  it("straightens out instead of spinning when you let go of everything after a handbrake flick", () => {
+    const flick = drive(carAt(0, 18), { steer: 1, handbrake: true }, 0.5).s;
+    const after = drive(flick, {}, 1);
+    expect(Math.abs(Math.atan2(after.s.vLat, after.s.vLong))).toBeLessThan(0.1);
+    expect(after.s.vLong).toBeGreaterThan(8);
   });
 
   it("slides more on grass and snow", () => {

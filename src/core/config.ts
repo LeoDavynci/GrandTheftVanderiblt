@@ -809,25 +809,33 @@ export const CONFIG = {
   ] as ReadonlyArray<{ kind: "scooter" | "bike"; dx: number; dz: number }> },
   // The player's car physics (src/vehicles/carPhysics.ts). Mass kg, inertia kg m^2, lengths m, forces N, rpm, angles rad.
   carPhysics: {
-    mass: 1300, inertia: 2200, cgToFront: 1.2, cgToRear: 1.5, cgHeight: 0.55, substeps: 4,
+    mass: 1300, inertia: 2000, cgToFront: 1.2, cgToRear: 1.5, cgHeight: 0.55, substeps: 4,
     // Tires: grip mu (times the surface), force peaks at peakSlip and falls toward slide times peak as the tire slides.
-    mu: 1.1, peakSlip: 0.14, slide: 0.72, slideDecay: 1.5,
+    mu: 1.35, peakSlip: 0.14, slide: 0.85, slideDecay: 1.5,
     surface: { road: 1, grass: 0.75, snow: 0.5 }, // grip multipliers; snow blends in with the weather's snow amount
     // Engine and gearbox. torqueCurve is [rpm, N m] points. Shift up above shiftUpRpm, down below shiftDownRpm (Loaded: on throttle).
-    torqueCurve: [[1000, 190], [2500, 250], [4000, 280], [5500, 265], [6500, 230]] as ReadonlyArray<readonly [number, number]>,
+    torqueCurve: [[1000, 240], [2500, 310], [4000, 350], [5500, 330], [6500, 290]] as ReadonlyArray<readonly [number, number]>,
     idleRpm: 900, shiftUpRpm: 6000, shiftDownRpm: 2000, shiftDownRpmLoaded: 3000,
     ratios: [3.3, 2.1, 1.5, 1.15, 0.92] as readonly number[], reverseRatio: 3.2, finalDrive: 3.7, wheelRadius: 0.33, efficiency: 0.85,
     maxSpeed: 40.23, reverseSpeed: 5, limiterBand: 2, reverseBelow: 0.5, // top speed 90 mph, eased off over limiterBand m/s
-    tractionControl: 0.92, // drive force never over this share of the rear grip, so a launch does not just spin the wheels
+    tractionControl: 0.95, // drive force never over this share of the rear grip, so a launch does not just spin the wheels
     // Brakes split brakeFront to the front. The handbrake drags the rear and cuts its sideways grip to handbrakeGrip.
-    brakeForce: 14000, brakeFront: 0.65, handbrakeForce: 3500, handbrakeGrip: 0.45, engineBrake: 1200,
+    brakeForce: 16000, brakeFront: 0.65, handbrakeForce: 3500, handbrakeGrip: 0.35, engineBrake: 1200,
+    // Loose rear (handbrake held, or throttle once the rear slips past looseFrom times peakSlip): traction control is off and the car
+    // slides down to looseCrawl m/s before it rolls like a toy. Rear sideways grip: handbrakeGrip coasting on the handbrake,
+    // burnoutGrip on the handbrake with throttle, and on throttle alone donutGrip at a standstill rising to powerSlideGrip by
+    // powerSlideSpeed m/s; spinning tires keep at least spinLateral of it. The handbrake only drags the rear when off the throttle.
+    // Keyboard assists (see carStep). donutYaw rad/s is the spin a full lock holds in a donut, capped at speed by a slide of
+    // driftLatG g; donutAssist 1/s is how firmly. stability 1/s eases a car more than stabilityFrom rad sideways back into line.
+    donutYaw: 2.8, donutAssist: 6, driftLatG: 1.1, stability: 4, stabilityFrom: 0.1,
+    looseFrom: 1.3, burnoutGrip: 0.06, donutGrip: 0.12, powerSlideGrip: 0.85, powerSlideSpeed: 15, spinLateral: 0.35, looseCrawl: 0.6,
     rolling: 0.015, aero: 0.42, // rolling resistance share of weight, air drag N per (m/s)^2
     // Steering: maxSteer at a standstill, divided by 1 + speed / steerFalloff; turns at steerRate rad/s; countersteer leans the wheels
     // into a slide by this share of the slide angle, so drifts can be caught on a keyboard.
-    maxSteer: 0.6, steerFalloff: 8, steerRate: 2.5, countersteer: 0.5,
+    maxSteer: 0.6, steerFalloff: 11, steerRate: 4, countersteer: 0.35,
     // At speed full lock is also held to limitSteer times the angle the grip can just hold (so a held key turns as tight as the
     // road allows, washing a little wide rather than spinning), and the rear tires grip rearGrip times harder than the front.
-    limitSteer: 1.1, rearGrip: 1.2,
+    limitSteer: 1.25, rearGrip: 1.2,
     lowSpeed: 1.5, accelFilter: 8, // below lowSpeed m/s the car rolls without slip; accelFilter 1/s smooths the load shift
     scrapeLoss: 0.15, hitYawKeep: 0.3, // a wall hit keeps the motion along the wall less this share, and this share of the spin
     skidFrom: 0.8, skidMinSpeed: 3, // marks start at skidFrom times peakSlip, full strength by skidMinSpeed m/s
