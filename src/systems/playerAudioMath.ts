@@ -12,6 +12,18 @@ export const airGain = (speed: number, airborne: boolean, min: number, full: num
 /** 0..1 loudness of rustling leaves for a distance to the nearest trunk (Infinity when none). */
 export const rustleGain = (dist: number, range: number): number => (Number.isFinite(dist) ? 1 - smooth(range * 0.25, range, dist) : 0);
 
+/** Tire squeal gain (0..1) and center frequency (Hz) from axle skid (0..1) and car speed (m/s). */
+export function tireSqueal(skid: number, speed: number, minSkid: number, fullSkid: number, minSpeed: number, fullSpeed: number, baseHz: number, spanHz: number): { gain: number; hz: number } {
+  const g = smooth(minSkid, fullSkid, skid) * smooth(minSpeed, fullSpeed, speed);
+  return { gain: g, hz: baseHz + g * spanHz };
+}
+
+/** Engine tone pitch (Hz) and gain (0..1) from engine rpm and idle/shift bounds. */
+export function engineTone(rpm: number, idleRpm: number, maxRpm: number, baseHz: number, spanHz: number, speed: number): { gain: number; hz: number } {
+  const frac = Math.min(1, Math.max(0, (rpm - idleRpm) / Math.max(1, maxRpm - idleRpm)));
+  return { gain: 0.45 + 0.55 * smooth(0, 20, speed), hz: baseHz + frac * spanHz };
+}
+
 export interface SurfacePath { kind: string; width: number; points: readonly (readonly [number, number])[]; area?: boolean }
 export type Surface = "grass" | "hard";
 

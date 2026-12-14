@@ -190,9 +190,10 @@ export class Rides implements System {
     const w = this.walker, text = this.offer();
     if (text !== this.prompted) this.events?.emit("ridePrompt", { text: (this.prompted = text) });
     if (this.car) {
-      const p = w.pose, speed = Math.abs(w.motion.hs), A = CONFIG.audio.crash, drop = this.carSpeed - speed;
+      const p = w.pose, speed = Math.abs(w.motion.hs), A = CONFIG.audio.crash, drop = this.carSpeed - speed, scrape = w.consumeCarScrape();
       if (this.input.pressed("KeyN")) this.events?.emit("honk", { x: p.x, z: p.z });
       if (drop > A.minDrop) this.events?.emit("crash", { x: p.x, z: p.z, force: Math.min(1, drop / A.fullDrop) });
+      else if (scrape > 0.08) this.events?.emit("scrape", { x: p.x, z: p.z, force: scrape });
       this.carSpeed = speed;
       const cs = w.carState;
       const ang = cs ? carBodyAngles(cs.ax, cs.ay) : { pitch: 0, roll: 0 };

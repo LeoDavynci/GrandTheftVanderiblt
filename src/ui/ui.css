@@ -291,3 +291,6 @@ body.is-touch .u-toast.out { transform: translateX(-50%) translateY(-8px); }
 .u-speedo .hub { fill: #ddd; stroke: rgba(0, 0, 0, .5); stroke-width: 1.5; }
 body.is-title .u-speedo, body.is-drone .u-speedo { display: none; }
 .u-perfect { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .16em; color: #fff6d1; background: rgba(245, 197, 66, .24); border: 1px solid rgba(245, 197, 66, .65); text-shadow: 0 1px 4px rgba(0, 0, 0, .6); pointer-events: none; }
+.u-drift { position: absolute; left: 50%; bottom: 200px; transform: translateX(-50%); padding: 5px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; letter-spacing: .12em; color: #ffe885; background: rgba(12, 10, 11, .72); border: 1px solid rgba(245, 197, 66, .55); text-shadow: 0 1px 4px rgba(0, 0, 0, .75); pointer-events: none; white-space: nowrap; }
+.u-drift.settled { color: #ffffff; border-color: rgba(255, 255, 255, .45); }
+body.is-title .u-drift, body.is-drone .u-drift { display: none; }

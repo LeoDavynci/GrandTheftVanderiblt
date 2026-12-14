@@ -49,6 +49,7 @@ export class Walker implements System {
   private yaw = 0; // where the camera looks
   private heading = 0; // where the ride points
   private carS: CarState | null = null; // the car's physics state while driving it
+  private carScrape = 0;
   /** 0 to 1: how much snow lies on the ground, for car grip. Set by main from the weather. */
   snowCover: () => number = () => 0;
   squirrel: SquirrelRig | null = null; // set while playing as a squirrel
@@ -1208,6 +1209,7 @@ export class Walker implements System {
 
   /** The car's physics state while driving (speeds, slip, skid amounts per axle, gear and rpm), for marks, sound and the camera. */
   get carState(): Readonly<CarState> | null { return this.seatFollow ? null : this.carS; } // a passenger is not driving
+  consumeCarScrape(): number { const v = this.carScrape; this.carScrape = 0; return v; }
 
   /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, and a counter that ticks each time a web is fired. */
   get motion(): { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number } {
@@ -1323,7 +1325,10 @@ export class Walker implements System {
     this.move(dt);
     // Only at speed: creeping away from a stop, a prop circle pushing back every frame must not pin the car.
     const gx = (p.x - x0) / dt, gz = (p.z - z0) / dt, lost = Math.hypot(gx - res.vx, gz - res.vz);
-    if (speed > (CONFIG.car.stallMin ?? 0) && lost > Math.max(0.5, speed * 0.1)) this.carS = carAfterHit(this.carS, gx, gz);
+    if (speed > (CONFIG.car.stallMin ?? 0) && lost > Math.max(0.5, speed * 0.1)) {
+      this.carS = carAfterHit(this.carS, gx, gz);
+      this.carScrape = Math.max(this.carScrape, Math.min(1, lost / Math.max(speed, 4)));
+    }
   }
 
   /** Road or grass grip under (x, z), lowered by snow on the ground. */
