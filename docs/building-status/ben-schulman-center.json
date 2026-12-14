@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-14",
+  "places": [
+    {
+      "name": "Ben Schulman Center for Jewish Life",
+      "buildings": [
+        "way/544597208"
+      ],
+      "score": 64,
+      "pushes": [
+        "Dec 14: fit/student-life-schulman, fixes applied, not re-scored"
+      ]
+    }
+  ]
+}

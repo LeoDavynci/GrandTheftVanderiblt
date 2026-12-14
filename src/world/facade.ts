@@ -30,7 +30,8 @@ export type WallKind = keyof typeof VARIETY | "brick_alumni_lawn_plain" | "brick
   | "brick_blair_plain" | "brick_ingram_buff" | "glass_ingram" | "glass_ingram_plain"
   | "brick_rec" | "brick_rec_group" | "brick_rec_ribbon" | "rec_fieldhouse" | "rec_glass"
   | "brick_branscomb" | "brick_branscomb_plain" | "breeze_branscomb" | "louver_branscomb"
-  | "brick_mcgugin" | "brick_mcgugin_hall" | "brick_mcgugin_plain" | "glass_mcgugin";
+  | "brick_mcgugin" | "brick_mcgugin_hall" | "brick_mcgugin_plain" | "glass_mcgugin"
+  | "brick_schulman_plain" | "metal_schulman";
 export type TrimKind = "white" | "stone" | "glass" | "cream"; // cream: opt-in (Benson)
 export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
@@ -121,6 +122,9 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "brick_mcgugin") return { wall, trim: "glass", style: "divinitySmall" }; // south and east brick: small dark-framed punched windows
   if (wall === "brick_mcgugin_hall") return { wall, trim: "glass", style: "quad" }; // north hall upper storey: one wide four-light window per pilaster bay
   if (wall === "brick_mcgugin_plain") return { wall, trim: "stone", style: "none" }; // blank brick, fitted openings only
+  // opt-in: Ben Schulman Center (shared/fitBenSchulmanCenterForJewishLife.ts), fitted openings only
+  if (wall === "brick_schulman_plain") return { wall, trim: "stone", style: "none" }; // medium tan-brown brick
+  if (wall === "metal_schulman") return { wall, trim: "stone", style: "none" }; // warm taupe standing-seam metal cladding
   if (wall === "glass_mcgugin") return { wall, trim: "glass", style: "curtain" }; // entrance curtain wall, dark mullions on blue grey glass
   if (wall === "brick_garland_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Garland Hall addition brick pavilion, plain coursed brick, fitted slot windows only
   if (wall === "brick_divinity") return { wall, trim: "stone", style: "punched" }; // opt-in: Divinity School, dark brick with small pale-framed windows
@@ -283,6 +287,16 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
     for (let row = 0; row < F.tileBays * s.courses; row++) for (let col = 0; col <= F.tileBays * s.blocks; col++) {
       ctx.fillStyle = css(pal.base, 1 + (r() - 0.5) * s.variation);
       ctx.fillRect((col - (row % 2) / 2) * block, row * course, block - s.joint, course - s.joint);
+    }
+    return;
+  }
+  if (k.wall === "metal_schulman") { // opt-in: Ben Schulman Center standing-seam panels, a thin dark seam and a light edge at each rib
+    const pitch = cell / FS.schulmanSeams, j = Math.max(1, cell * FS.olinJoint);
+    for (let x = 0; x < size; x += pitch) {
+      ctx.fillStyle = css(pal.line);
+      ctx.fillRect(x, 0, j, size);
+      ctx.fillStyle = css(pal.base, 1.08);
+      ctx.fillRect(x + j, 0, j, size);
     }
     return;
   }

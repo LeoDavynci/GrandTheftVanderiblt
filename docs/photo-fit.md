@@ -176,3 +176,9 @@ Round 1 scored 67 (rubric only). Round 2 applied the fixes and was not re-scored
 Fitted in `shared/fitStudentLifeCenter.ts`. Sources: Google Earth 3D (imagery 2025-10-12), Street View (2023 to 2025) and three 2005 web photos, private reference only. No floor plans were read.
 
 Round 1 scored 75 (rubric only). Round 2 applied the fixes and was not re-scored. The south approach follows the 2005 photos because the site was under construction in 2025. Open items are in `docs/fit-reports/student-life-center.md`.
+
+## Ben Schulman Center for Jewish Life (way/544597208)
+
+Fitted in `shared/fitBenSchulmanCenterForJewishLife.ts` with opt-in `brick_schulman_plain` and `metal_schulman` wall kinds. Sources: Google Earth 3D (imagery 2025-10-12), Street View (2023 and 2025) and one 2021 web photo, private reference only. No floor plans were read.
+
+Round 1 scored 64 (rubric only). Round 2 applied the fixes and was not re-scored. Open items are in `docs/fit-reports/ben-schulman-center.md`.
