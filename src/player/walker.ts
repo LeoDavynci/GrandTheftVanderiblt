@@ -3,7 +3,7 @@ import type { Emote, PlayingEmote } from "./emotes";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import type { Colliders } from "../props/colliders";
 import { knockAt, launch, ragdollPose, restFor } from "./knock";
-import { Color3, type LinesMesh, Matrix, Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
+import { type AbstractMesh, Color3, type LinesMesh, Matrix, Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
@@ -20,6 +20,7 @@ import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 import { dollyScale, SpeedFov, widenedFov } from "./speedFov";
+import { CameraFollow, shoulderAt } from "./cameraRig";
 import { FixedStep, lerpAngle } from "./fixedStep";
 import { type AnchorCand, fanRay, fanSize, pickAnchor, swingHeading } from "./swingAnchor";
 
@@ -136,6 +137,8 @@ export class Walker implements System {
   speedFovOn = true; // settings menu: widen the view with speed
   private speedFov = new SpeedFov(C.speedFov);
   private chaseFov = new SpeedFov(C.speedFov); // for the drone and helicopter chase cameras
+  private camRig = new CameraFollow(); // trailing follow point, shoulder offset and wall easing
+  private camDt = 0; // this frame's dt while placeCamera runs from update; 0 for out of band placements
   private speedExtra = 0; // eased extra degrees this frame
   snowPickupLook: () => boolean = () => false;
   enabled = true; // false while another system (the drone) owns input and camera
@@ -319,7 +322,9 @@ export class Walker implements System {
     this.drawRope();
     const p = this.body.position, gain = this.speedFovOn ? (1 - this.spy) * (1 - (1 - C.speedFov.firstPersonGain) * this.blend) : 0;
     this.speedExtra = this.speedFov.step(p.x, p.y, p.z, dt, gain, this.squirrel ? C.speedFov.squirrelMul : 1);
+    this.camDt = dt;
     this.placeCamera();
+    this.camDt = 0;
     this.updateScan();
     this.updateAnchorScan();
   }
@@ -972,6 +977,7 @@ export class Walker implements System {
     this.body.position.set(x, feetY + S.height / 2, z);
     this.vx = this.vy = this.vz = this.rideV = 0;
     this.speedFov.reset(); // a jump in place is not motion
+    this.camRig.reset(); // nor something for the camera to trail
     if (this.mode !== "walk") this.mode = "walk";
   }
 
@@ -1375,12 +1381,26 @@ export class Walker implements System {
     const baseFov = blendedFov(this.fovDeg, this.fovDeg + C.fovFirstDeg - C.fovThirdDeg, this.blend);
     const fov = widenedFov(baseFov, this.speedExtra, C.speedFov); // speed widens the view and the camera eases in to match (dolly zoom)
     let dist = blendedDistance((this.squirrel ? C.distance.squirrel : this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) * this.camZoom * this.dolly * (1 - this.spy) * dollyScale(baseFov, fov, C.speedFov.dolly), this.blend);
-    // Pull the camera in front of any wall between the head and where it wants to be.
+    // The camera orbits a point that trails the head (so motion shows on screen) and sits off the right shoulder (so the player
+    // stands left of the crosshair). Neither in first person or zoomed in, where the aim has to be exact.
+    const walls = (m: AbstractMesh) => m.checkCollisions && m !== this.body && !m.name.includes("roof"); // the camera never needs roofs, so skip them
+    const exact = 1 - Math.max(this.blend, this.spy);
+    const f = this.camRig.follow(head, this.camDt, exact);
+    const right = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    let side = this.camRig.shoulder(this.ride?.seated ? 0 : shoulderAt(dist, this.spy > 0.5) * exact, this.camDt);
+    const pivot = new Vector3(f.x, f.y, f.z);
+    if (side > 0.01) { // a wall on the right pulls the shoulder in, so the camera never starts inside it
+      const hit = this.scene.pickWithRay(new Ray(pivot, right, side + 0.25), walls);
+      if (hit?.hit && Number.isFinite(hit.distance)) side = Math.max(0, hit.distance - 0.25);
+      pivot.addInPlace(right.scale(side));
+    }
+    // Pull the camera in front of any wall between the pivot and where it wants to be, straight in, easing back out.
     if (dist > 0) {
-      const hit = this.scene.pickWithRay(new Ray(head, look.scale(-1), dist + 0.3), (m) => m.checkCollisions && m !== this.body && !m.name.includes("roof")); // the camera never needs roofs, so skip them
+      const hit = this.scene.pickWithRay(new Ray(pivot, look.scale(-1), dist + 0.3), walls);
       if (hit?.hit && Number.isFinite(hit.distance)) dist = Math.min(dist, Math.max(hit.distance - 0.3, 0.3));
     }
-    this.camera.position.copyFrom(head.subtract(look.scale(dist)));
+    dist = this.camRig.distance(dist, this.camDt);
+    this.camera.position.copyFrom(pivot.subtract(look.scale(dist)));
     this.camera.fov = 2 * Math.atan(Math.tan((fov * DEG) / 2) / (1 + (this.spyMag - 1) * this.spy));
     // Hide the avatar once the camera is inside it, so it never fills the screen.
     this.avatar.setVisible(!this.squirrel && !this.ride?.seated && dist > S.radius + 0.3);
