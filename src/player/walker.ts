@@ -13,7 +13,7 @@ import { advancePhase, avatarPose, type FlipKind, poseKind, smoothYaw, strideLen
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, chargeJumpHeight, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
 import { approach, jumpSpeed, moveDir } from "./math";
-import type { NetSkid, NetWeb } from "../net/protocol";
+import type { NetRoll, NetSkid, NetWeb } from "../net/protocol";
 import { carAfterHit, carAt, carStep, type CarState } from "../vehicles/carPhysics";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { SquirrelRig } from "../world/squirrelMesh";
@@ -1110,9 +1110,9 @@ export class Walker implements System {
     this.grounded = true; this.steer = this.lean = 0;
   }
 
-  /** What the others need to draw our web: 1 swinging, 2 a zip web just fired, 3 the zip pose with no rope, 0 none. */
+  /** What the others need to draw our web: 1 swinging, 2 hanging on a zip web before the fling, 3 the zip pose with no rope, 0 none. */
   private get webMode(): 0 | 1 | 2 | 3 {
-    return this.swinging ? 1 : this.webFlash > 0 ? 2 : this.zipPoseT > 0 ? 3 : 0;
+    return this.swinging ? 1 : this.zipCatch > 0 ? 2 : this.zipPoseT > 0 ? 3 : 0;
   }
 
   get riding(): boolean {
@@ -1154,7 +1154,7 @@ export class Walker implements System {
   }
 
   /** What other players need to draw us: facing, speeds and the flags the pose depends on. ride: 0 on foot, 1 scooter, 2 bike, 3 car. */
-  get netState(): { yaw: number; speed: number; vy: number; grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; ride: 0 | 1 | 2 | 3; down: boolean; punch: boolean; web: NetWeb | null; seatHeight?: number; emote?: Emote; mountedStrike?: MountedStrike; skid?: NetSkid } {
+  get netState(): { yaw: number; speed: number; vy: number; grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; ride: 0 | 1 | 2 | 3; down: boolean; punch: boolean; web: NetWeb | null; roll?: NetRoll; seatHeight?: number; emote?: Emote; mountedStrike?: MountedStrike; skid?: NetSkid } {
     const r = this.ride, car = this.seatFollow ? null : this.carS;
     return {
       yaw: this.heliYaw ?? this.avatarYaw, speed: this.mode === "walk" ? (r ? this.rideV : Math.hypot(this.vx, this.vz)) : 0, vy: this.vy,
@@ -1162,7 +1162,9 @@ export class Walker implements System {
       ride: r === null || this.seatFollow ? 0 : r === CONFIG.bike ? 2 : r === CONFIG.car ? 3 : 1, // a passenger is drawn by the others on the driver's ride, not on a ride of their own
       seatHeight: this.furniture?.seat.height, emote: this.emote?.kind, mountedStrike: this.mountedAction?.kind,
       down: this.ko >= 0, punch: this.punchT > 0,
-      web: this.webMode ? { mode: this.webMode, hand: this.webHand, tilt: this.webTilt, ax: this.swingHit.x, ay: this.swingHit.y, az: this.swingHit.z } : null,
+      web: this.webMode ? { mode: this.webMode, hand: this.webHand, tilt: this.webTilt, ax: this.swingHit.x, ay: this.swingHit.y, az: this.swingHit.z,
+        ...(this.webMode === 3 && this.zipSec > 0 ? { zip: this.zipFlip ? "flip" as const : "fling" as const } : {}) } : null,
+      ...(this.rollT > 0 ? { roll: this.flipKind } : {}),
       ...(car ? { skid: { front: car.skidF >= CONFIG.skid.from, rear: car.skidR >= CONFIG.skid.from } } : {}),
     };
   }

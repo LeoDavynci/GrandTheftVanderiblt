@@ -8,6 +8,7 @@ import { ragdollPose, restFor } from "../player/knock";
 import { advancePhase, avatarPose, poseKind, strideLen, wheelSpin, type AvatarState } from "../player/avatarAnim";
 import type { Look } from "../player/character";
 import { push, sample, type Snap } from "../net/interp";
+import { newWebTrack, remoteWebState } from "../player/remoteWebPose";
 import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
 import { buildCarMesh, buildRideMeshes } from "../world/vehicleMeshes";
@@ -42,7 +43,7 @@ export class RemotePlayer {
   private ride: { code: RideCode; root: TransformNode; wheels: TransformNode[] } | null = null;
   private readonly tag: Mesh;
   private rope: LinesMesh | null = null; // the web line, made the first time they web
-  private webKind = 0; private webT = 0; private ropeMode = 0; private ropeT = 0; // pose kind (0 none, 1 swing, 2 squirrel) and seconds in it; rope mode and seconds in it
+  private webTrack = newWebTrack(); private ropeMode = 0; private ropeT = 0; // web poses and flips; rope mode and seconds in it
 
   constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null) {
     this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined);
@@ -131,11 +132,10 @@ export class RemotePlayer {
       phase: onRide ? this.crank : this.phase, time: this.time, climbT: 0, glide: s.glide,
       stride: strideLen(s.speed), scale: this.avatar.root.scaling.y,
     };
-    const web = s.web ?? null, wk = web ? (web.mode === 1 ? 1 : 2) : 0;
-    if (wk !== this.webKind) { this.webKind = wk; this.webT = 0; } else this.webT += dt;
+    const web = s.web ?? null;
     const rm = web && web.mode < 3 ? web.mode : 0;
     if (rm !== this.ropeMode) { this.ropeMode = rm; this.ropeT = 0; } else this.ropeT += dt;
-    if (web) Object.assign(state, { web: wk === 1 ? "swing" : "squirrel", webHand: web.hand, webTilt: web.tilt, webSpeed: Math.min(1, Math.hypot(s.speed, s.vy) / CONFIG.funMode.swing.poseFullSpeed), zipT: this.webT });
+    Object.assign(state, remoteWebState(this.webTrack, web, s.roll, s.x, s.y, s.z, s.speed, s.vy, dt));
     this.koT = s.down ? Math.max(0, this.koT) + dt : -1; // the victim reports being down; we play the fall from when we first see it
     this.punchT = s.punch ? Math.max(0, this.punchT) + dt : -1;
     if (this.punchT >= 0) { state.punchP = Math.min(1, this.punchT / A.punch.sec); state.punchMove = 0; }
@@ -164,7 +164,7 @@ export class RemotePlayer {
   /** The web line from their hand to the anchor, shooting out the way it does for the player. */
   private drawRope(web: NetPose["web"], mode: number): void {
     const S = CONFIG.funMode.swing;
-    if (!web || !mode || (mode === 2 && this.ropeT >= S.shootSec * 1.5)) { this.rope?.setEnabled(false); return; }
+    if (!web || !mode) { this.rope?.setEnabled(false); return; } // mode 2 is the zip catch: the web stays up through it
     const hand = this.avatar.handPos(web.hand);
     if (!hand) { this.rope?.setEnabled(false); return; }
     const anchor = new Vector3(web.ax, web.ay, web.az);

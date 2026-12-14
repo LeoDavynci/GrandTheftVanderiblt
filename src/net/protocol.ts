@@ -25,25 +25,38 @@ export interface NetPose {
   mountedStrike?: MountedStrike;
   seatHeight?: number; // sitting on furniture, measured from the floor
   web?: NetWeb | null; // webbing right now
+  roll?: NetRoll; // flipping right now
   skid?: NetSkid; // in a car: which axles are sliding, for skid marks and smoke
 }
 
 /** In a car the on-foot slide and glide bits are free, so they carry the rear and front skid. No new bytes: the server is unchanged. */
 export interface NetSkid { front: boolean; rear: boolean }
 
-/** mode 1: swinging on a rope to the anchor. 2: a zip web has just fired to the anchor. 3: still in the zip pose, no rope. hand: the hand the web leaves. tilt: lean direction. */
-export interface NetWeb { mode: 1 | 2 | 3; hand: 0 | 1; tilt: 1 | -1; ax: number; ay: number; az: number }
+/** mode 1: swinging on a rope to the anchor. 2: hanging on a zip web before the fling. 3: still in the zip pose, no rope. hand: the hand the web leaves.
+ * tilt: lean direction. zip (mode 3): "fling" for a zip's fling toward the anchor, "flip" for one that somersaults; absent for a plain superman. */
+export interface NetWeb { mode: 1 | 2 | 3; hand: 0 | 1; tilt: 1 | -1; ax: number; ay: number; az: number; zip?: "fling" | "flip" }
+
+/** A flip in progress: 0 front, 1 back, 2 side left, 3 side right (the avatar's FlipKind). */
+export type NetRoll = 0 | 1 | 2 | 3;
+
+// The web byte (20): bits 0-1 mode, 2 hand, 3 tilt, 6 rolling. Bits 4-5 are the roll kind while rolling, else the zip state
+// (1 fling, 2 flip). A flip with no web still sends the web bytes with mode 0. Older clients ignore all of it.
+const ZIP_BITS = { fling: 1, flip: 2 } as const;
 
 const SPEED_SCALE = 8, VY_SCALE = 4;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 export function encodePose(p: NetPose): ArrayBuffer {
-  const base = p.web ? WEB_BYTES : POSE_BYTES;
+  const roll = p.roll ?? null, base = p.web || roll !== null ? WEB_BYTES : POSE_BYTES;
   const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike ? ACTION_BYTES : 0)));
   if (p.seatHeight) b.setUint8(base, Math.round(clamp(p.seatHeight * 100, 1, 255)));
   if (p.mountedStrike) b.setUint8(base + 1, EMOTES.length + MOUNTED_STRIKES.indexOf(p.mountedStrike) + 1);
   else if (p.emote) b.setUint8(base + 1, EMOTES.indexOf(p.emote) + 1);
-  if (p.web) { b.setUint8(20, p.web.mode | (p.web.hand << 2) | (+(p.web.tilt < 0) << 3)); b.setFloat32(21, p.web.ax); b.setFloat32(25, p.web.ay); b.setFloat32(29, p.web.az); }
+  if (base === WEB_BYTES) {
+    const w = p.web, extra = roll !== null ? roll | 4 : w?.zip ? ZIP_BITS[w.zip] : 0;
+    b.setUint8(20, (w ? w.mode | (w.hand << 2) | (+(w.tilt < 0) << 3) : 0) | (extra << 4));
+    b.setFloat32(21, w?.ax ?? 0); b.setFloat32(25, w?.ay ?? 0); b.setFloat32(29, w?.az ?? 0);
+  }
   b.setUint8(0, POSE);
   b.setFloat32(1, p.x); b.setFloat32(5, p.y); b.setFloat32(9, p.z); b.setFloat32(13, p.yaw);
   b.setUint8(17, Math.round(clamp(p.speed, 0, 31.9) * SPEED_SCALE));
@@ -75,8 +88,11 @@ function readPose(b: DataView, at: number): NetPose | null {
     if (mounted && (p.ride === 1 || p.ride === 2)) p.mountedStrike = mounted;
   }
   if (base === WEB_BYTES) {
-    const w = b.getUint8(at + 20), mode = w & 3, web: NetWeb = { mode: mode as NetWeb["mode"], hand: ((w >> 2) & 1) as 0 | 1, tilt: w & 8 ? -1 : 1, ax: b.getFloat32(at + 21), ay: b.getFloat32(at + 25), az: b.getFloat32(at + 29) };
+    const w = b.getUint8(at + 20), mode = w & 3, rolling = !!(w & 64), low = (w >> 4) & 3;
+    const web: NetWeb = { mode: mode as NetWeb["mode"], hand: ((w >> 2) & 1) as 0 | 1, tilt: w & 8 ? -1 : 1, ax: b.getFloat32(at + 21), ay: b.getFloat32(at + 25), az: b.getFloat32(at + 29) };
+    if (!rolling && mode === 3 && low) web.zip = low === ZIP_BITS.flip ? "flip" : "fling";
     if (mode && [web.ax, web.ay, web.az].every(Number.isFinite)) p.web = web;
+    if (rolling) p.roll = low as NetRoll;
   }
   return [p.x, p.y, p.z, p.yaw].every(Number.isFinite) ? p : null;
 }

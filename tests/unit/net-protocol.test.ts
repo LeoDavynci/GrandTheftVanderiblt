@@ -147,6 +147,16 @@ describe("web in a pose", () => {
     const m = decodeRelayed(out)!;
     expect(m.id).toBe(7); expect(m.pose.web).toEqual(web); expect(m.pose.x).toBe(pose.x);
   });
+  it("carries the zip fling, its flip, and a flip in progress with or without a web", () => {
+    for (const zip of ["fling", "flip"] as const) expect(decodePose(encodePose({ ...pose, web: { ...web, mode: 3, zip } }))?.web).toEqual({ ...web, mode: 3, zip });
+    for (const roll of [0, 1, 2, 3] as const) {
+      const alone = decodePose(encodePose({ ...pose, roll }))!;
+      expect(alone.roll).toBe(roll); expect(alone.web).toBeUndefined();
+      const both = decodePose(encodePose({ ...pose, roll, web: { ...web, mode: 3, zip: "flip" } }))!;
+      expect(both.roll).toBe(roll); expect(both.web?.mode).toBe(3);
+    }
+    expect(decodePose(encodePose({ ...pose, web }))?.roll).toBeUndefined();
+  });
   it("drops a web with a nonsense anchor, keeping the pose", () => {
     const b = new DataView(encodePose({ ...pose, web })); b.setFloat32(25, NaN);
     const p = decodePose(b.buffer);

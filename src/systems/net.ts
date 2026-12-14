@@ -361,7 +361,7 @@ export class Net implements System {
       pose.emote = undefined;
       pose.mountedStrike = undefined;
     }
-    const flags = `${+s.down}${+s.punch}${s.ride}:${pose.seatHeight ?? 0}:${pose.emote ?? ""}:${pose.mountedStrike ?? ""}:${s.web?.mode ?? 0}${s.web?.hand ?? 0}`; // a swing or a fall is shorter than a send interval, so a change goes out at once
+    const flags = `${+s.down}${+s.punch}${s.ride}:${pose.seatHeight ?? 0}:${pose.emote ?? ""}:${pose.mountedStrike ?? ""}:${s.web?.mode ?? 0}${s.web?.hand ?? 0}${s.web?.zip ?? ""}:${s.roll ?? ""}`; // a swing or a fall is shorter than a send interval, so a change goes out at once
     if (this.sendT < sendInterval && flags === this.lastFlags) return;
     this.lastFlags = flags;
     this.sendT = this.sendT >= sendInterval ? this.sendT - sendInterval : 0;
