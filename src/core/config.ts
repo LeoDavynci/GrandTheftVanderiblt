@@ -518,14 +518,16 @@ export const CONFIG = {
     sizeMul: 1.3, // scales every tree's height and crown radius from the OSM data
     crownWide: 1.35, crownTall: 1.2, // crown-only stretch on top of sizeMul: lobe width and half height (bottom edge fixed), trunks unchanged
     trunk: { bottom: 0.14, top: 0.07, limb: 0.055, lobeReach: 0.85 }, // unit-tree diameters: the trunk is thick and tapers, limbs start at its top
-    // Wood shape (src/world/treeWood.ts), unit-tree space: the trunk leans by lean (share of crown radius) and bows by bow, limbs fork off
+    // Wood shape (src/world/treeWood.ts), unit-tree space: the trunk starts sink below the ground and swells by flare (times its
+    // diameter, fading over flareLen of its height) into a root foot. A bough joins its parent at most joinShare of the parent's thickness. The trunk leans by lean (share of crown radius) and bows by bow, limbs fork off
     // above forkLow of the trunk height and reach leafyReach or bareReach of a lobe's radius out, rising by limbLift, swinging by limbSwing and kinking by kink of their length.
     // tilt: each tree also tips up to this many radians on its own. leafyTwigs: twigs per branch on leafy trees, seen when the crown is thin.
-    // Leaf cover of each deciduous tree is a half normal: 1 - |z| * leafSpread for a standard normal z, so most trees are full and fewer and
-    // fewer are thinner. Under bareBelow a tree is drawn bare. The shader drops clumps in leafCell sized patches (unit tree) to match.
-    wood: { lean: [0.04, 0.2] as const, bow: 0.04, forkLow: 0.7, limbs: 4, bareLimbs: 6, leafyReach: 0.55, bareReach: 0.85, limbLift: 0.08, limbSwing: 0.12, kink: 0.12, branches: [2, 3] as const, bareBranches: [3, 5] as const, twigs: 3, leafyTwigs: 2, tilt: 0.06 },
-    leafSpread: 0.45, bareBelow: 0.08, leafCell: 4, thinFar: { centerY: 0.62, minScale: 0.35 }, // far solid crowns of thin trees shrink toward centerY, down to minScale
-    bareTint: [1.12, 1.08, 1.02] as const,
+    // Leaf cover of each deciduous tree is a half normal: minLeaf + (1 - minLeaf) * max(0, 1 - |z| * leafSpread) for a standard normal z, so
+    // most trees are full, fewer and fewer are thinner, and none is bare. The shader drops the big inner clumps first and keeps the small
+    // outer ones: innerWeight blends that order with a hash of leafCell sized patches (unit tree) so thinning stays patchy.
+    wood: { sink: 0.04, flare: 1.0, flareLen: 0.05, joinShare: 0.85, lean: [0.04, 0.2] as const, bow: 0.04, forkLow: 0.7, limbs: 4, bareLimbs: 6, leafyReach: 0.7, bareReach: 0.85, limbLift: 0.08, limbSwing: 0.12, kink: 0.12, branches: [2, 3] as const, bareBranches: [3, 5] as const, twigs: 3, leafyTwigs: 3, tilt: 0.06 },
+    leafSpread: 0.45, minLeaf: 0.3, leafCell: 4, innerWeight: 0.6, thinInner: { radius: 1.2, halfHeight: 0.6 }, // thinInner: the unit crown ellipsoid that sets how deep a clump sits
+    thinFar: { centerY: 0.62, minScale: 0.35 }, // far solid crowns of thin trees shrink toward centerY, down to minScale
     // Crown shapes picked by position by weight w. trunkH is where the limbs start, lobes are [x, y, z, radius, half height] ellipsoids the clumps fill: round ball, tall column, flat umbrella, lumpy cluster, layered tiers.
     shapes: [
       { w: 0.26, trunkH: 0.3, lobes: [[0, 0.62, 0, 1, 0.55]] },

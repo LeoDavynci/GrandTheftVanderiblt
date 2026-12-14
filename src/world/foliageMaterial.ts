@@ -152,9 +152,13 @@ class WindPlugin extends MaterialPluginBase {
           }
           float bs = radius * scale;
           #ifdef INSTANCESCOLOR
-          // Thin crowns: instance alpha is the share of clumps a tree keeps. Clumps drop out in patches, by a hash of their cell in the unit tree.
-          vec3 leafCell = floor((positionUpdated - vec3(bo * color.a, 0.0)) * ${T.leafCell.toFixed(2)});
-          bs *= step(fract(sin(dot(leafCell, vec3(12.9898, 78.233, 37.719))) * 43758.5453), instanceColor.a);
+          // Thin crowns: instance alpha is the share of clumps a tree keeps. Big clumps deep in the crown go first and small outer ones
+          // stay, mixed with a hash of each clump's cell in the unit tree so the thinning comes in patches.
+          vec3 clumpMid = positionUpdated - vec3(bo * color.a, 0.0);
+          float patchy = fract(sin(dot(floor(clumpMid * ${T.leafCell.toFixed(2)}), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          float bigness = clamp((color.a - ${K.sizeRange[0].toFixed(3)}) / ${(K.sizeRange[1] * (1 + K.barkFillBoost) - K.sizeRange[0]).toFixed(3)}, 0.0, 1.0);
+          float depthIn = 1.0 - clamp(length(vec3(clumpMid.x / ${T.thinInner.radius.toFixed(2)}, (clumpMid.y - ${T.thinFar.centerY.toFixed(3)}) / ${T.thinInner.halfHeight.toFixed(2)}, clumpMid.z / ${T.thinInner.radius.toFixed(2)})), 0.0, 1.0);
+          bs *= step(mix(patchy, 0.5 * bigness + 0.5 * depthIn, ${T.innerWeight.toFixed(2)}), instanceColor.a);
           #endif
           vec3 rightW = vec3(view[0][0], view[1][0], view[2][0]);
           vec3 upW = vec3(view[0][1], view[1][1], view[2][1]);
