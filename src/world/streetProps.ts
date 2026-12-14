@@ -7,6 +7,7 @@ import { CAMPUS_FITS_CORE } from "../../shared/campusFitsCore";
 import { CARMICHAEL, CARMICHAEL_SHRUBS } from "../../shared/carmichaelFit";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE } from "../../shared/fitBenSchulmanCenterForJewishLife";
+import { ZERFOSS_HEALTH_CENTER } from "../../shared/fitZerfossHealthCenter";
 import { KISSAM_BIKE_RACKS, inKissamFront } from "../../shared/kissamFrontFit";
 import { inPlayZone } from "../../shared/playZone";
 import { ZEPPOS } from "../../shared/zepposFit";
@@ -29,7 +30,7 @@ import { roadTest } from "../props/roadSurface";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
-const SHRUB_FITS = [BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE];
+const SHRUB_FITS = [BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 

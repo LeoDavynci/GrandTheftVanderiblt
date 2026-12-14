@@ -11,7 +11,7 @@ const C = M.collegiate;
 const S = M.tones;
 const K = M.masonry;
 
-export interface WindowFace { transomFraction?: number; x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; diamondLights?: true; clearGlass?: boolean; round?: boolean; wheel?: true; doubleRing?: true; stone?: readonly number[]; glass?: readonly number[] }
+export interface WindowFace { mullions?: number[]; transomFraction?: number; x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; diamondLights?: true; clearGlass?: boolean; round?: boolean; wheel?: true; doubleRing?: true; stone?: readonly number[]; glass?: readonly number[] }
 
 export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const { x, z, y, nx, nz, width, height } = w;
@@ -97,7 +97,8 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
       }
     } else outline(span, height - trim * 2, y + trim, depth + 2 * k.reveal, pane, uv, detailOf(mesh));
   } else outline(width - trim * 2, height - trim * 2, y + trim, depth + 2 * k.reveal, glass);
-  for (let i = 1; !w.lancets && i < cols; i++) {
+  for (const t of w.mullions ?? []) panel(span * (t - 0.5), y + trim, k.mullion, height - 2 * trim, depth + 3 * k.reveal, stone);
+  for (let i = 1; !w.mullions && !w.lancets && i < cols; i++) {
     const t = (2 * i) / cols - 1;
     const usable = height - trim * 2 - arch * (1 - gothicArch(t));
     panel(span * t / 2, y + trim, k.mullion, usable, depth + 3 * k.reveal, stone);
@@ -128,7 +129,7 @@ export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number)
   const [x, z] = gridPoint(grid, w.u, w.w), sign = w.flip ? -1 : 1;
   const normalGrid = grid + (w.turn ?? 0);
   const [nx, nz] = w.axis === "w" ? gridPoint(normalGrid, 0, sign) : gridPoint(normalGrid, sign, 0);
-  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, transomFraction: w.transomFraction, lancets: w.lancets, diamondLights: w.diamondLights, round: w.round, clearGlass: w.clearGlass,
+  return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, mullions: w.mullions, transomFraction: w.transomFraction, lancets: w.lancets, diamondLights: w.diamondLights, round: w.round, clearGlass: w.clearGlass,
     wheel: w.wheel, doubleRing: w.doubleRing, stone: w.trimTone ? S[w.trimTone] : undefined, glass: w.glassTone ? S[w.glassTone] : undefined };
 }
 export function towerWindows(ring: Pt[], base: number): WindowFace[] {

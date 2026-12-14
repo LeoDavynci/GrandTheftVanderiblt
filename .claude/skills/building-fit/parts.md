@@ -37,7 +37,8 @@ can be hidden with a box in `CONFIG.ground.cover.removed`.
 | `fences` | picket fence or roof railing along points; `y` for a raised run, `ornament` panels |
 | `groundRails` | rails that follow the terrain |
 | `doors` | `FittedDoor`: `arch`, `pointed`, `fanlight`, `glazed`, `iron`, `hood`, `storefront` |
-| `featureWindows` | windows the wall tile cannot do: `columns`, `arch`, `depth`, `round`, `wheel` |
+| `featureWindows` | windows the wall tile cannot do: `columns`, `mullions` (uneven bars), `arch`, `depth`, `round`, `wheel` |
+| `sails` | tensile shade sails: corner `points` with heights, masts from `foot` |
 | `hoods`, `archDoors` | stone arch hoods over recessed panels, arched openings |
 | `porticos`, `loggias`, `arcade`, `passages`, `portal`, `arc` | entrances, covered walks, vaults, curved walls |
 | `parapetGables`, `dormers`, `curtainGables`, `roofStrips`, `spires`, `finials`, `dome`, `tower` | roof features |
@@ -53,6 +54,7 @@ The Vanderbilt V is allowed: where the photos show one on a wall, add `veeSign({
 `floors` sets the storey count (overrides eave divided by floor height). `bayWidth` sets window spacing.
 `facade` gives the volume its own wall kind, `groundFacade` only its lowest storey. `solidWall` draws no windows.
 `blankFacade` and `blankGroundFacade` blank walls. `y0` raises a volume (walk-through passage). `turn` rotates it.
+`unbrokenBands` keeps stone courses whole across blank walls.
 `outline` replaces the box (flat roofs). `parapet`, `coping`, `battlement`, `smoothRoof`, `roofColor`, `gableTone`.
 
 ## Which file draws what

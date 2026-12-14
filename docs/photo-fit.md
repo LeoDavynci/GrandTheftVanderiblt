@@ -182,3 +182,9 @@ Round 1 scored 75 (rubric only). Round 2 applied the fixes and was not re-scored
 Fitted in `shared/fitBenSchulmanCenterForJewishLife.ts` with opt-in `brick_schulman_plain` and `metal_schulman` wall kinds. Sources: Google Earth 3D (imagery 2025-10-12), Street View (2023 and 2025) and one 2021 web photo, private reference only. No floor plans were read.
 
 Round 1 scored 64 (rubric only). Round 2 applied the fixes and was not re-scored. Open items are in `docs/fit-reports/ben-schulman-center.md`.
+
+## Zerfoss Health Center (way/544597157)
+
+Fitted in `shared/fitZerfossHealthCenter.ts` with an opt-in `brick_zerfoss` wall kind, shade sails (`src/world/buildingSails.ts`) and uneven window mullions. Sources: Google Earth 3D (imagery 2025-10-12) and Street View (2013 and 2021), private reference only. No floor plans were read.
+
+Round 1 scored 78 (rubric only). Round 2 applied the fixes and was not re-scored. The courtyard side, south-east wing and south face are estimates that no photo shows. Open items are in `docs/fit-reports/zerfoss-health-center.md`.

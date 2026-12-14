@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House. See [sources and scope](
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 115 |
-| Individually reviewed LiDAR drafts | 57 |
-| Automatic LiDAR fit | 702 |
-| OSM footprint fallback | 242 |
+| Existing landmark massing | 116 |
+| Individually reviewed LiDAR drafts | 56 |
+| Automatic LiDAR fit | 701 |
+| OSM footprint fallback | 243 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -21,22 +21,22 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F10 | 65 |
 | F11 | 12 |
 | F2 | 40 |
-| F3 | 97 |
+| F3 | 98 |
 | F4 | 5 |
 | F5 | 3 |
-| F6 | 35 |
+| F6 | 34 |
 | F7 | 698 |
 | F8 | 12 |
 | F9 | 126 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 156 |
-| name | 189 |
+| landmark | 157 |
+| name | 188 |
 | type | 64 |
 | zone | 707 |
 
-Landmark recipes: 156. Buildings flagged needsPhoto: 265.
+Landmark recipes: 157. Buildings flagged needsPhoto: 264.
 
 ## Largest named footprint fallbacks
 
@@ -44,6 +44,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 
 | Name | OSM id | Footprint area (m²) |
 |---|---|---|
+| Medical Center North | relation/10973063 | 18821 |
 | Centennial Sportsplex | way/544658961 | 13176 |
 | Beaman Student Life Center/Curb Event Center | way/543960033 | 11413 |
 | Aertson Midtown | way/558056308 | 4054 |
@@ -63,7 +64,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Belmont Mansion | way/543948934 | 1235 |
 | Heron Hall | way/543948939 | 876 |
 | Potter Hall | way/543960019 | 798 |
-| Freeman Hall | way/543948937 | 761 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
@@ -198,4 +198,3 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Whiteman Chapel | way/558056306 | F11 | family default |
 | Wilson Hall | way/544413702 | F1 | wilson-hall |
 | Wilson Music Building | way/543948933 | F3 | wilson-music |
-| Zerfoss Health Center | way/544597157 | F6 | family default |
