@@ -23,8 +23,8 @@ import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, hangFeetY, slide
 import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
-import { dollyScale, SpeedFov, widenedFov } from "./speedFov";
-import { CameraFollow, recenterYaw, shoulderAt } from "./cameraRig";
+import { dollyScale, SpeedFov, stateFovExtra, swingCamRollRad, swingPullBack, widenedFov } from "./speedFov";
+import { CameraFollow, ease, recenterYaw, shoulderAt } from "./cameraRig";
 import { FixedStep, lerpAngle } from "./fixedStep";
 import { type AnchorCand, fanRay, fanSize, pickAnchor, swingHeading } from "./swingAnchor";
 
@@ -164,6 +164,8 @@ export class Walker implements System {
   private camRig = new CameraFollow(); // trailing follow point, shoulder offset and wall easing
   private shoulderSign: 1 | -1 = 1;
   private mouseIdleT = 0;
+  private camRoll = 0;
+  private lookAhead = { x: 0, y: 0, z: 0 };
   private camDt = 0; // this frame's dt while placeCamera runs from update; 0 for out of band placements
   private speedExtra = 0; // eased extra degrees this frame
   snowPickupLook: () => boolean = () => false;
@@ -352,7 +354,12 @@ export class Walker implements System {
     this.updateAvatar(dt);
     this.drawRope();
     const p = this.body.position, gain = this.speedFovOn ? (1 - this.spy) * (1 - (1 - C.speedFov.firstPersonGain) * this.blend) : 0;
-    this.speedExtra = this.speedFov.step(p.x, p.y, p.z, dt, gain, this.squirrel ? C.speedFov.squirrelMul : 1);
+    const rel = this.webRelease;
+    const stateDeg = stateFovExtra({
+      swinging: this.swinging, diving: this.diving, speed: Math.hypot(this.vx, this.vy, this.vz),
+      fallSpeed: Math.max(0, -this.vy), releaseAge: rel.age, releasePerfect: rel.perfect, reduceMotion: this.reduceMotion,
+    });
+    this.speedExtra = this.speedFov.step(p.x, p.y, p.z, dt, gain, this.squirrel ? C.speedFov.squirrelMul : 1, stateDeg);
     this.camDt = dt;
     this.placeCamera();
     this.camDt = 0;
@@ -1526,6 +1533,7 @@ export class Walker implements System {
   private placeCamera(): void {
     if (this.fixedView) {
       this.camera.position.copyFrom(this.fixedView.pos);
+      this.camera.upVector.set(0, 1, 0);
       this.camera.setTarget(this.fixedView.target);
       this.avatar.setVisible(true);
       return;
@@ -1535,18 +1543,33 @@ export class Walker implements System {
     const head = this.body.position.add(new Vector3(0, eye - S.height / 2, 0));
     const cp = Math.cos(this.pitch);
     const look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
+    const speed = Math.hypot(this.vx, this.vy, this.vz);
     const baseFov = blendedFov(this.fovDeg, this.fovDeg + C.fovFirstDeg - C.fovThirdDeg, this.blend);
     const fov = widenedFov(baseFov, this.speedExtra, C.speedFov); // speed widens the view and the camera eases in to match (dolly zoom)
-    let dist = blendedDistance((this.squirrel ? C.distance.squirrel : this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) * this.camZoom * this.dolly * (1 - this.spy) * dollyScale(baseFov, fov, C.speedFov.dolly), this.blend);
+    const pull = swingPullBack(this.swinging, speed);
+    let dist = blendedDistance(((this.squirrel ? C.distance.squirrel : this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) + pull) * this.camZoom * this.dolly * (1 - this.spy) * dollyScale(baseFov, fov, C.speedFov.dolly), this.blend);
     // The camera orbits a point that trails the head (so motion shows on screen) and sits off the right shoulder (so the player
     // stands left of the crosshair). Neither in first person or zoomed in, where the aim has to be exact.
     const walls = (m: AbstractMesh) => m.checkCollisions && m !== this.body && !m.name.includes("roof"); // the camera never needs roofs, so skip them
     const exact = 1 - Math.max(this.blend, this.spy);
     const f = this.camRig.follow(head, this.camDt, exact);
     const dip = this.reduceMotion ? 0 : landDip(this.simT - this.landAt, this.landSpeed) * exact;
+    const SC = C.swingCam;
+    const airSwing = (this.swinging || this.swingFly || this.diving) && !this.reduceMotion && speed > 1;
+    const leadAmt = airSwing ? Math.min(SC.lookAheadM, (speed / SC.swingFullSpeed) * SC.lookAheadM) * exact : 0;
+    const lx = airSwing ? (this.vx / speed) * leadAmt : 0, ly = (airSwing ? (this.vy / speed) * leadAmt * 0.5 : 0) + (this.diving && !this.reduceMotion ? SC.diveLiftM * exact : 0), lz = airSwing ? (this.vz / speed) * leadAmt : 0;
+    if (this.camDt > 0) {
+      this.lookAhead.x = ease(this.lookAhead.x, lx, SC.lookAheadRate, this.camDt);
+      this.lookAhead.y = ease(this.lookAhead.y, ly, SC.lookAheadRate, this.camDt);
+      this.lookAhead.z = ease(this.lookAhead.z, lz, SC.lookAheadRate, this.camDt);
+      this.camRoll = ease(this.camRoll, swingCamRollRad(this.swinging, this.webTilt, speed, this.reduceMotion) * exact, SC.rollRate, this.camDt);
+    } else {
+      this.lookAhead.x = lx; this.lookAhead.y = ly; this.lookAhead.z = lz;
+      this.camRoll = swingCamRollRad(this.swinging, this.webTilt, speed, this.reduceMotion) * exact;
+    }
     const right = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     let side = this.camRig.shoulder(this.ride?.seated ? 0 : shoulderAt(dist, this.spy > 0.5) * exact * this.shoulderSign, this.camDt);
-    const pivot = new Vector3(f.x, f.y - dip, f.z);
+    const pivot = new Vector3(f.x + this.lookAhead.x, f.y - dip + this.lookAhead.y, f.z + this.lookAhead.z);
     if (Math.abs(side) > 0.01) { // a wall beside the player pulls the shoulder in, so the camera never starts inside it
       const s = Math.sign(side);
       const hit = this.scene.pickWithRay(new Ray(pivot, right.scale(s), Math.abs(side) + 0.25), walls);
@@ -1564,6 +1587,11 @@ export class Walker implements System {
     // Hide the avatar once the camera is inside it, so it never fills the screen.
     this.avatar.setVisible(!this.squirrel && !this.ride?.seated && dist > S.radius + 0.3);
     this.squirrel?.setVisible(dist > Q.radius + 0.3);
+    if (Math.abs(this.camRoll) > 1e-4) {
+      this.camera.upVector.set(right.x * Math.sin(this.camRoll), Math.cos(this.camRoll), right.z * Math.sin(this.camRoll));
+    } else {
+      this.camera.upVector.set(0, 1, 0);
+    }
     this.camera.setTarget(this.camera.position.add(look)); // aim along the look vector, valid even at distance 0
   }
 }

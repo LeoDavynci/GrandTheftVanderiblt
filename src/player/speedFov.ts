@@ -1,6 +1,8 @@
 // Speed field of view: the faster the player moves, the wider the view, with the camera easing in a little at the same time so it
 // reads as a gentle dolly zoom. The world fans out and streams past while the player shrinks a bit in frame. Pure math plus a tiny filter.
 
+import { CONFIG } from "../core/config";
+
 export interface SpeedFovTune {
   startSpeed: number; // m/s below which the view never widens (walking pace)
   scale: number; // m/s over which the widening approaches its cap: extra = maxDeg * (1 - exp(-(v - startSpeed) / scale))
@@ -70,9 +72,9 @@ export class SpeedFov {
     if (snapToZero) { this.speed = 0; this.extra = 0; this.vel = 0; }
   }
 
-  /** One frame: where the body is now, a scale on the result (0 turns it off smoothly, for zoom or a setting) and a scale on the speed
-   *  (a squirrel at 7 m/s should feel as quick as a person going much faster). Returns eased extra degrees. */
-  step(x: number, y: number, z: number, dt: number, gain = 1, speedMul = 1): number {
+  /** One frame: where the body is now, a scale on the result (0 turns it off smoothly, for zoom or a setting), a scale on the speed
+   *  (a squirrel at 7 m/s should feel as quick as a person going much faster), and any extra state degrees (swing, dive, release kick). Returns eased extra degrees. */
+  step(x: number, y: number, z: number, dt: number, gain = 1, speedMul = 1, stateDeg = 0): number {
     const t = this.t;
     if (dt > 0 && this.last) {
       const dx = x - this.last.x, dy = y - this.last.y, dz = z - this.last.z;
@@ -81,7 +83,7 @@ export class SpeedFov {
     }
     this.last = { x, y, z };
     if (dt <= 0) return this.extra;
-    const target = speedFovExtra(this.speed * speedMul, t) * Math.min(Math.max(gain, 0), 1);
+    const target = Math.max(speedFovExtra(this.speed * speedMul, t), stateDeg) * Math.min(Math.max(gain, 0), 1);
     const r = smoothDamp(this.extra, target, this.vel, target > this.extra ? t.riseSec : t.fallSec, Math.min(dt, 0.1));
     this.extra = Math.max(0, r.value);
     this.vel = r.vel;
@@ -90,4 +92,39 @@ export class SpeedFov {
 
   /** Filtered speed in m/s, for debugging and tests. */
   get measured(): number { return this.speed; }
+}
+
+const smooth01 = (x: number): number => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+
+/** Extra FOV degrees driven by movement state: swinging speed, dive fall speed, and a fading release kick. */
+export function stateFovExtra(o: { swinging: boolean; diving: boolean; speed: number; fallSpeed: number; releaseAge: number; releasePerfect: boolean; reduceMotion: boolean }): number {
+  const S = CONFIG.camera.swingCam;
+  let deg = 0;
+  if (o.swinging) deg = Math.max(deg, S.swingMaxDeg * smooth01((o.speed - S.swingStartSpeed) / (S.swingFullSpeed - S.swingStartSpeed)));
+  if (o.diving) deg = Math.max(deg, S.diveMaxDeg * smooth01((o.fallSpeed - S.diveStartSpeed) / (S.diveFullSpeed - S.diveStartSpeed)));
+  if (!o.reduceMotion && o.releaseAge >= 0 && o.releaseAge < S.releaseSec) {
+    deg += (o.releasePerfect ? S.perfectKickDeg : S.releaseKickDeg) * (1 - o.releaseAge / S.releaseSec);
+  }
+  return deg;
+}
+
+/** Target camera roll (radians) while swinging: leans gently toward the anchor side with speed. */
+export function swingCamRollRad(swinging: boolean, tilt: 1 | -1, speed: number, reduceMotion: boolean): number {
+  if (!swinging || reduceMotion) return 0;
+  const S = CONFIG.camera.swingCam;
+  return -tilt * (S.rollMaxDeg * Math.PI / 180) * smooth01((speed - S.swingStartSpeed) / (S.swingFullSpeed - S.swingStartSpeed));
+}
+
+/** Extra camera distance (m) during a fast swing so the arc feels expansive. */
+export function swingPullBack(swinging: boolean, speed: number): number {
+  if (!swinging) return 0;
+  const S = CONFIG.camera.swingCam;
+  return S.pullBackM * smooth01((speed - S.swingStartSpeed) / (S.swingFullSpeed - S.swingStartSpeed));
+}
+
+/** 0..1 intensity of edge speed lines above the speed threshold, 0 when reduceMotion or post-processing is off. */
+export function speedLinesStrength(speed: number, reduceMotion: boolean, postOn: boolean): number {
+  if (reduceMotion || !postOn) return 0;
+  const S = CONFIG.camera.swingCam;
+  return S.speedLinesAlpha * smooth01((speed - S.speedLinesStart) / (S.speedLinesFull - S.speedLinesStart));
 }

@@ -10,6 +10,7 @@ import { LOAD_TASKS, type LoadTaskId, type LoadTaskState } from "./core/loadTask
 import { Game } from "./core/game";
 import { Input } from "./core/input";
 import { Walker } from "./player/walker";
+import { speedLinesStrength } from "./player/speedFov";
 import { chunkAvailable } from "./ui/mapMath";
 import { SafeGround } from "./systems/safeGround";
 import { BuildingAccess } from "./systems/buildingAccess";
@@ -128,7 +129,7 @@ net.onHit = (yaw, move) => {
 net.onQuota = () => game.events.emit("toast", { title: "Multiplayer quota reached", body: "Solo play is available until the quota resets at midnight UTC." });
 game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "ambience")));
 let drone: Drone | null = null; // built later during loading
-const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind, zoom: () => walker.spy, hintCtx: () => ({
+const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind, zoom: () => walker.spy, webRelease: () => walker.webRelease, hintCtx: () => ({
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter.seat, drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save),
 }) }));
 hud.minimap.others = () => net.positions;
@@ -218,7 +219,10 @@ if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "clou
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
 const post = new PostProcess(scene, walker.camera);
 if (import.meta.env.DEV) Object.assign(window, { postFx: (on?: boolean) => post.setEnabled(on ?? !post.enabled) });
-game.add({ update: () => post.setNight(walker.indoors ? 0 : nightAmount(skyState(time.hour).elevationDeg)) }); // bloom and exposure rise after dark
+game.add({ update: (dt) => {
+  post.setNight(walker.indoors ? 0 : nightAmount(skyState(time.hour).elevationDeg));
+  post.setSpeedLines(speedLinesStrength(walker.motion.speed, walker.reduceMotion, post.enabled), dt);
+} }); // bloom and exposure rise after dark, speed lines appear above 28 m/s
 game.events.on("indoorsChanged", ({ indoors }) => lighting.setIndoors(indoors));
 const colliders = new Colliders();
 game.add(new SkyTraffic(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "helicopters"), () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));

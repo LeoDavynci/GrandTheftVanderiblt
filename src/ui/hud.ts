@@ -9,7 +9,7 @@ import { keyLabel } from "../core/input";
 import { hintId, hintsFor, type Hint, type HintCtx } from "./hintMath";
 import { Minimap, type MapPose } from "./mapView";
 
-export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number; hintCtx?: () => HintCtx }
+export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number; webRelease?: () => { age: number; perfect: boolean }; hintCtx?: () => HintCtx }
 
 // Bottom right key hints follow the situation (on foot, indoors, riding, flying, fun mode): see hintMath.ts. Shown unless turned off in settings.
 
@@ -30,6 +30,7 @@ export class Hud implements System {
   private readonly tip = el("div", "u-keyrow u-tip");
   private readonly keys = el("div", "u-keys");
   private readonly scope = el("div", "u-scope"); // binocular vignette, faded in by the hold-C zoom
+  private readonly releaseFlash = el("div", "u-perfect", "PERFECT RELEASE");
   private toastLeft = 0;
   private fpsAvg = 60;
   private lastFrameAt = performance.now();
@@ -41,6 +42,8 @@ export class Hud implements System {
 
   constructor(events: EventBus, private opts: HudOptions) {
     this.root.prepend(this.scope);
+    this.releaseFlash.hidden = true;
+    this.root.appendChild(this.releaseFlash);
     this.minimap = new Minimap(this.root, opts.pose, () => opts.settings.northUp ?? false);
     const top = el("div", "u-top", "", this.root);
     top.append(this.clock, this.weather);
@@ -132,6 +135,10 @@ export class Hud implements System {
   update(dt: number): void {
     this.minimap.update();
     this.scope.style.opacity = String(this.opts.zoom?.() ?? 0);
+    const rel = this.opts.webRelease?.();
+    const showRel = !!rel && rel.perfect && rel.age >= 0 && rel.age < 0.45 && !this.opts.settings.reduceMotion;
+    this.releaseFlash.hidden = !showRel;
+    if (showRel) this.releaseFlash.style.opacity = String(1 - rel.age / 0.45);
     const now = performance.now(), ms = now - this.lastFrameAt; // real time between drawn frames: the game's dt is smoothed
     this.lastFrameAt = now;
     if (ms > 0 && ms < 1000) { this.fpsAvg += (1000 / ms - this.fpsAvg) * 0.05; if (!this.fps.hidden) this.fps.textContent = `${Math.round(this.fpsAvg)} fps · ${ms.toFixed(1)} ms`; }
