@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { CONFIG } from "../../src/core/config";
+import { treeWood } from "../../src/world/treeWood";
+import { treeBare } from "../../src/world/trees";
+
+const W = CONFIG.trees.wood, shapes = CONFIG.trees.shapes;
+
+describe("treeWood", () => {
+  it("grows a leaning trunk from the root to the fork and moves the crown over its top", () => {
+    for (const [si, s] of shapes.entries()) for (const seed of [1, 7, 42]) {
+      const wood = treeWood(s.trunkH, s.lobes, seed + si, false), trunk = wood.boughs[0]!;
+      expect(trunk.order).toBe(0);
+      for (const v of trunk.path[0]!) expect(Math.abs(v)).toBeLessThan(1e-9);
+      expect(wood.top[1]).toBeCloseTo(s.trunkH);
+      const lean = Math.hypot(wood.top[0], wood.top[2]);
+      expect(lean).toBeGreaterThan(W.lean[0] * 0.5);
+      expect(lean).toBeLessThan(W.lean[1] + W.bow * 1.5 + 1e-9);
+      wood.lobes.forEach((l, j) => {
+        expect(l[0]).toBeCloseTo(s.lobes[j]![0] + wood.top[0]);
+        expect(l[2]).toBeCloseTo(s.lobes[j]![2] + wood.top[2]);
+      });
+    }
+  });
+
+  it("forks limbs off the upper trunk, tapers every bough, and gives twigs only to bare trees", () => {
+    for (const s of shapes) {
+      const leafy = treeWood(s.trunkH, s.lobes, 3, false), bare = treeWood(s.trunkH, s.lobes, 3, true);
+      for (const b of [...leafy.boughs, ...bare.boughs]) expect(b.d1).toBeLessThan(b.d0);
+      for (const b of leafy.boughs.filter((b) => b.order === 1)) expect(b.path[0]![1]).toBeGreaterThanOrEqual(W.forkLow * s.trunkH - 1e-9);
+      expect(leafy.boughs.some((b) => b.order === 3)).toBe(false);
+      expect(bare.boughs.filter((b) => b.order === 3).length).toBeGreaterThan(20);
+      expect(bare.boughs.filter((b) => b.order === 1).length).toBeGreaterThanOrEqual(W.bareLimbs);
+    }
+  });
+
+  it("gives different seeds different trunks", () => {
+    const s = shapes[0]!, a = treeWood(s.trunkH, s.lobes, 1, false).top, b = treeWood(s.trunkH, s.lobes, 2, false).top;
+    expect(Math.hypot(a[0] - b[0], a[2] - b[2])).toBeGreaterThan(0.01);
+  });
+});
+
+describe("treeBare", () => {
+  it("strips about bareFrac of the deciduous trees and never an evergreen", () => {
+    const trees = Array.from({ length: 2000 }, (_, i) => ({ x: i * 7.3, z: i * 3.1 }));
+    const share = trees.filter((t) => treeBare(t)).length / trees.length;
+    expect(Math.abs(share - CONFIG.trees.bareFrac)).toBeLessThan(0.08);
+    for (const genus of CONFIG.trees.evergreenGenera) expect(trees.some((t) => treeBare({ ...t, genus }))).toBe(false);
+  });
+});

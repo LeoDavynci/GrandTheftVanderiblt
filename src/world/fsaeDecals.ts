@@ -93,9 +93,9 @@ function podPatch(q: Quads, s: 1 | -1, z: number, y: number, w: number, h: numbe
 function bodyQuads(): Quads {
   const q = new Quads();
   for (const s of [1, -1] as const) {
-    sideStrip(q, s, 1.84, 1.06, 0.36, 0.95, NAME); // ahead of the front wheel
-    sideStrip(q, s, 1.62, 1.22, 0.06, 0.3, NICK);
-    sideStrip(q, s, 1.82, 1.7, 0.06, 0.3, STICKERS[2]!);
+    sideStrip(q, s, 1.38, 0.42, 0.66, 0.97, NAME); // high on the nose, over the front wheel
+    sideStrip(q, s, 1.36, 1.04, 0.44, 0.6, NICK);
+    sideStrip(q, s, 1.37, 1.19, 0.08, 0.36, STICKERS[2]!);
     podPatch(q, s, -0.2, 0.25, 0.27, 0.27, ROUNDEL);
     podPatch(q, s, 0.06, 0.33, 0.13, 0.065, STICKERS[0]!);
     podPatch(q, s, 0.06, 0.25, 0.13, 0.065, STICKERS[1]!);
@@ -104,7 +104,7 @@ function bodyQuads(): Quads {
   }
   // Roundel on the nose top near the tip, read from in front; two stickers on the nose top ahead of the cockpit.
   const top = (z: number): number => tubSide(z).yt + OFF, d = 0.11;
-  q.add([d, top(1.72), 1.72], [-d, top(1.72), 1.72], [-d, top(1.5), 1.5], [d, top(1.5), 1.5], ROUNDEL); // up the page is back along the car
+  q.add([d, top(1.33), 1.33], [-d, top(1.33), 1.33], [-d, top(1.1), 1.1], [d, top(1.1), 1.1], ROUNDEL); // up the page is back along the car
   for (const [x, r] of [[-0.07, STICKERS[5]!], [0.07, STICKERS[4]!]] as const) // read from the seat
     q.add([x - 0.05, top(0.62), 0.62], [x + 0.05, top(0.62), 0.62], [x + 0.05, top(0.78), 0.78], [x - 0.05, top(0.78), 0.78], r);
   return q;

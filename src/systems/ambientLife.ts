@@ -10,7 +10,7 @@ import { writeMatrix } from "../props/instanceLod";
 import { makeGroundTest } from "../props/streetProps";
 import { treeHitsBuilding } from "../props/treeClearance";
 import { inPlayZone } from "../../shared/playZone";
-import { leafColor, treeSpecies } from "../world/trees";
+import { leafColor, treeBare, treeSpecies } from "../world/trees";
 import { skyState } from "../world/sky";
 import { buildAmbientMeshes } from "../world/ambientMeshes";
 
@@ -147,7 +147,7 @@ export class AmbientLife implements System {
   private updateLeaves(dt: number): void {
     const p = this.player();
     const inReach = (x: number, z: number) => Math.hypot(x - p.x, z - p.z) <= A.leafRadius;
-    const pool = this.near.filter((t) => Math.hypot(t.x - p.x, t.z - p.z) <= A.leafRadius + t.crownRadius); // any crown reaching into range
+    const pool = this.near.filter((t) => !t.bare && Math.hypot(t.x - p.x, t.z - p.z) <= A.leafRadius + t.crownRadius); // any leafy crown reaching into range
     const spawn = (stagger: boolean): Leaf | null => {
       const tree = pool[Math.floor(this.rng() * pool.length)];
       const leaf = tree ? spawnLeaf(tree, this.heightAt(tree.x, tree.z), this.rng, stagger ? this.rng() : 1) : null;
@@ -187,7 +187,7 @@ export async function loadAmbientLife(
   const T = CONFIG.trees;
   trees = trees
     .filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : T.buildingClearFrac))
-    .map((t) => ({ ...t, color: leafColor(t), height: t.height * T.sizeMul, crownRadius: t.crownRadius * T.sizeMul }));
+    .map((t) => ({ ...t, color: leafColor(t), bare: treeBare(t), height: t.height * T.sizeMul, crownRadius: t.crownRadius * T.sizeMul }));
   const life = new AmbientLife(scene, trees, heightAt, player, hour);
   life.setBuildings(makeGroundTest(footprints, [], 0).inBuilding);
   return life;

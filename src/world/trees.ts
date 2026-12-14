@@ -13,6 +13,7 @@ import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
 import { createFoliageMaterial } from "./foliageMaterial";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
+import { type Bough, treeWood, type TreeWood } from "./treeWood";
 
 export interface TreesJson {
   trees: { x: number; z: number; height: number; crownRadius: number; genus?: string }[];
@@ -200,22 +201,17 @@ function limb(scene: Scene, a: Vector3, b: Vector3, d0: number, d1: number, tess
   return paint(c, TRUNK);
 }
 
-/** Keep one main limb per lobe, adding twigs at close range. */
-function branchedTrunk(scene: Scene, shape: TreeShape, detailed = true): Mesh[] {
-  const T = CONFIG.trees.trunk, top = new Vector3(0, shape.trunkH, 0);
-  const tess = detailed ? 7 : CONFIG.trees.proxy.midTrunkSides;
-  const trunk = trunkMesh(scene, shape.trunkH, tess);
-  const out = [detailed ? paintBark(trunk) : paint(trunk, TRUNK)];
-  shape.lobes.forEach(([lx, ly, lz, rx], j) => {
-    const end = mainLimbTip(lx, ly, lz);
-    out.push(limb(scene, top, end, T.limb, T.limb * 0.35, tess));
-    if (!detailed) return;
-    for (let k = 0; k < 2; k++) {
-      const a = hash(j * 17 + k * 5 + shape.trunkH * 50) * Math.PI * 2, from = Vector3.Lerp(top, end, 0.55 + 0.1 * k);
-      out.push(limb(scene, from, new Vector3(lx + Math.cos(a) * rx * 0.55, ly + 0.05 * (k ? 1 : -1), lz + Math.sin(a) * rx * 0.55), T.limb * 0.5, T.limb * 0.15, 4));
-    }
-  });
-  return out;
+/** A tapered tube along a bough's path, painted bark. The trunk flares at the root. keep thins the path to that many points. */
+function tube(scene: Scene, b: Bough, tess: number, keep = b.path.length): Mesh {
+  const n = Math.max(2, Math.min(keep, b.path.length)), path = Array.from({ length: n }, (_, k) => new Vector3(...b.path[Math.round((k * (b.path.length - 1)) / (n - 1))]!));
+  const radiusFunction = (i: number): number => { const t = i / (n - 1); return ((b.d0 + (b.d1 - b.d0) * t) * (b.order === 0 ? 1 + 0.45 * (1 - t) ** 4 : 1)) / 2; };
+  const m = MeshBuilder.CreateTube("w", { path, radiusFunction, tessellation: tess, cap: Mesh.NO_CAP }, scene);
+  return b.order === 0 && tess >= 6 ? paintBark(m) : paint(m, TRUNK);
+}
+
+/** The wood of one tree form at a level of detail: which orders of bough to keep, their sides, and how many path points. */
+function woodMeshes(scene: Scene, wood: TreeWood, sides: readonly number[], points: readonly number[]): Mesh[] {
+  return wood.boughs.filter((b) => b.order < sides.length).map((b) => tube(scene, b, sides[b.order]!, points[b.order]));
 }
 
 /** Bark: vertical ridge stripes in bands along the trunk, darker toward the root. */
@@ -321,14 +317,6 @@ function solidCrown(scene: Scene, shape: TreeShape, volume: CrownVolume, subdivi
   return paint(mesh, leaf, fuzzy ? CONFIG.foliage.proxyLeafAlpha : CONFIG.foliage.staticLeafAlpha);
 }
 
-function trunkMesh(scene: Scene, height: number, tessellation: number): Mesh {
-  const { top, bottom } = CONFIG.trees.trunk;
-  const mesh = MeshBuilder.CreateCylinder("t", { height, diameterTop: top, diameterBottom: bottom, tessellation }, scene);
-  mesh.position.y = height / 2;
-  mesh.bakeCurrentTransformIntoVertices();
-  return mesh;
-}
-
 /** A flat jagged disc standing where the crown is, turned to the camera each refill. Normals point up so it is lit like a canopy top. */
 function blobMesh(scene: Scene, name: string, mat: StandardMaterial, volume: CrownVolume, radius: number, leaf: Rgb, seed: number): Mesh {
   const n = CONFIG.props.treeBlobSides, cy = volume.center[1];
@@ -350,9 +338,10 @@ export function treeLevels(scene: Scene, mat: StandardMaterial, variant: Variant
   const T = CONFIG.trees, K = T.clumps;
   const raw = T.shapes[shapeIdx]!, W = T.crownWide, H = T.crownTall;
   // Wider and taller crowns only: lobes spread out in x and z, grow in half height, and keep their bottom edge so the trunk and its first branches stay as they were.
-  const shape: TreeShape = { ...raw, lobes: raw.lobes.map(([x, y, z, r, hh]) => [x * W, y + hh * (H - 1), z * W, r * W, hh * H] as const) };
-  const volume = crownVolume(shape);
   const seed = tag.length * 5 + 1 + shapeIdx * 17;
+  const wood = treeWood(raw.trunkH, raw.lobes.map(([x, y, z, r, hh]) => [x * W, y + hh * (H - 1), z * W, r * W, hh * H] as const), seed, false);
+  const shape: TreeShape = { ...raw, lobes: wood.lobes }; // the crown sits over the trunk's leaning top
+  const volume = crownVolume(shape);
   const dry = variant === "green" ? K.brownFrac * K.brownMix * hash(seed + 28) : 0;
   const base = variant === "green" ? LEAF[0]! : AUTUMN[variant];
   const leaf = base.map((channel, i) => channel + (K.brown[i]! - channel) * dry) as Rgb;
@@ -366,11 +355,28 @@ export function treeLevels(scene: Scene, mat: StandardMaterial, variant: Variant
   const far = solidCrown(scene, shape, volume, T.proxy.farSubdivisions, seed, leaf, true);
   const trunkHeight = Math.max(shape.trunkH, volume.center[1]);
   return [
-    merged([...branchedTrunk(scene, shape), near], "treeL0_" + tag, mat, near),
-    merged([...branchedTrunk(scene, shape, false), mid], "treeL1_" + tag, mat, mid),
-    merged([paint(trunkMesh(scene, trunkHeight, T.proxy.farTrunkSides), TRUNK), far], "treeL2_" + tag, mat, far),
+    merged([...woodMeshes(scene, wood, [7, 5, 4], [6, 4, 3]), near], "treeL0_" + tag, mat, near),
+    merged([...woodMeshes(scene, wood, [T.proxy.midTrunkSides, 4], [4, 3]), mid], "treeL1_" + tag, mat, mid),
+    merged([limb(scene, Vector3.Zero(), new Vector3(wood.top[0], trunkHeight, wood.top[2]), T.trunk.bottom, T.trunk.top, T.proxy.farTrunkSides), far], "treeL2_" + tag, mat, far),
     blobMesh(scene, "treeL3_" + tag, mat, volume, Math.max(...shape.lobes.map(([x, , z, r]) => Math.hypot(x, z) + r)), leaf, seed),
   ];
+}
+
+/** A leafless tree: bark only, from the trunk out to twigs up close, trunk and limbs far away. */
+export function bareTreeLevels(scene: Scene, mat: StandardMaterial, tag = "", shapeIdx = 0): Mesh[] {
+  const T = CONFIG.trees, raw = T.shapes[shapeIdx]!, W = T.crownWide, H = T.crownTall;
+  const wood = treeWood(raw.trunkH, raw.lobes.map(([x, y, z, r, hh]) => [x * W, y + hh * (H - 1), z * W, r * W, hh * H] as const), tag.length * 5 + 3 + shapeIdx * 23, true);
+  return [
+    merged(woodMeshes(scene, wood, [7, 5, 4, 3], [6, 4, 3, 2]), "bareL0_" + tag, mat),
+    merged(woodMeshes(scene, wood, [5, 4, 3], [4, 3, 2]), "bareL1_" + tag, mat),
+    merged(woodMeshes(scene, wood, [4, 3], [3, 2]), "bareL2_" + tag, mat),
+  ];
+}
+
+/** Pure: about bareFrac of the deciduous trees stand without leaves, picked by position. Evergreens keep theirs. */
+export function treeBare(t: { x: number; z: number; genus?: string }): boolean {
+  if (CONFIG.trees.evergreenGenera.includes(t.genus ?? "")) return false;
+  return hash(t.x * 2.171 + t.z * 0.913 + 17) < CONFIG.trees.bareFrac;
 }
 
 /** Shrubs wear the tree foliage: leaf clump cards around a solid core (the cards shrink away right beside the camera), unit sized and white so instance color tints them. */
@@ -440,13 +446,14 @@ export function cappedTreeHeight(rawHeight: number): number {
 }
 
 /** Pure: instance matrices and colors for a tree list of one species (ground via heightAt, default flat). */
-export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = () => 0, species: Species = "broad", variant: Variant = "green") {
+export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = () => 0, species: Species = "broad", variant: Variant = "green", bare = false) {
   const m = new Float32Array(trees.length * 16), c = new Float32Array(trees.length * 4);
   const T = CONFIG.trees;
   trees.forEach((t, i) => {
     const h = cappedTreeHeight(t.height), r = Math.max(t.crownRadius, 0.5) * T.sizeMul;
-    writeMatrix(m, i, t.x, heightAt(t.x, t.z), t.z, hash(i) * Math.PI * 2, r, h, r);
+    writeMatrix(m, i, t.x, heightAt(t.x, t.z), t.z, hash(i) * Math.PI * 2, r, h, r, (hash(i + 11) - 0.5) * 2 * T.wood.tilt); // each tree tips a little its own way
     const k = 0.85 + 0.3 * hash(i + 7); // brightness variant
+    if (bare) { c.set([k * T.bareTint[0], k * T.bareTint[1], k * T.bareTint[2], 1], i * 4); return; }
     if (species === "conifer") { c.set([k * (0.9 + 0.2 * hash(i + 3)), k, k * (0.9 + 0.2 * hash(i + 5)), 1], i * 4); return; }
     const [lr, lg, lb] = LEAF[i % LEAF.length]!, q = hash(i * 3 + 1);
     if (variant !== "green") { c.set([k, k, k, 1], i * 4); return; } // autumn color is baked into the mesh
@@ -500,12 +507,14 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   const sets: InstanceSet[] = [];
   const opts = { farDist: treeLodDistances(lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
   const broad = data.trees.filter((t) => treeSpecies(t) === "broad");
-  const groups: [typeof broad, Species, Variant, number][] = [];
-  for (const v of ["green", "yellow", "gold", "orange", "red"] as const) CONFIG.trees.shapes.forEach((_, si) => groups.push([broad.filter((t) => treeVariant(t) === v && treeShape(t) === si), "broad", v, si]));
+  const groups: [typeof broad, Species, Variant | "bare", number][] = [];
+  for (const v of ["green", "yellow", "gold", "orange", "red"] as const) CONFIG.trees.shapes.forEach((_, si) => groups.push([broad.filter((t) => !treeBare(t) && treeVariant(t) === v && treeShape(t) === si), "broad", v, si]));
+  CONFIG.trees.shapes.forEach((_, si) => groups.push([broad.filter((t) => treeBare(t) && treeShape(t) === si), "broad", "bare", si]));
   for (const [list, species, variant, si] of groups) {
     if (!list.length) continue;
-    const { matrices, colors } = treeInstances(list, heightAt, species, variant);
-    const levels = species === "conifer" ? coniferLevels(scene, mat) : treeLevels(scene, mat, variant, variant === "green" ? "g" + si : variant + "_" + si, si);
+    const bare = variant === "bare";
+    const { matrices, colors } = treeInstances(list, heightAt, species, bare ? "green" : variant, bare);
+    const levels = species === "conifer" ? coniferLevels(scene, mat) : bare ? bareTreeLevels(scene, mat, "bare" + si, si) : treeLevels(scene, mat, variant, variant === "green" ? "g" + si : variant + "_" + si, si);
     const shadowLevels = shadowsOn ? levels.slice(0, 1).map((level) => {
       const proxy = levels[2]!.clone(`treeShadow_${level.name}`);
       proxy.makeGeometryUnique(); // Thin-instance buffers belong to the geometry and each LOD has its own instances.
@@ -514,7 +523,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
       return proxy;
     }) : [];
     sets.push(new InstanceSet(scene, levels, matrices, colors,
-      { ...opts, farDist: [...opts.farDist, p.treeBlobFar * lodMul].slice(0, levels.length), billboardLast: species === "broad" }, shadowLevels));
+      { ...opts, farDist: [...opts.farDist, p.treeBlobFar * lodMul].slice(0, levels.length), billboardLast: species === "broad" && !bare }, shadowLevels));
   }
   if (data.benches.length) {
     const m = new Float32Array(data.benches.length * 16), c = new Float32Array(data.benches.length * 4).fill(1);

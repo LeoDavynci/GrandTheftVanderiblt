@@ -13,7 +13,7 @@ export function mulberry32(seed: number): Rng {
   };
 }
 
-export interface TreeLite { x: number; z: number; height: number; crownRadius: number; genus?: string; color?: readonly [number, number, number] }
+export interface TreeLite { x: number; z: number; height: number; crownRadius: number; genus?: string; color?: readonly [number, number, number]; bare?: boolean }
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const hash = (i: number, k: number): number => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 

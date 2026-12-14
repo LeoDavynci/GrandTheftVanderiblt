@@ -2,7 +2,7 @@ import type { Mesh, Scene, StandardMaterial } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { Geo, type RGB, type V } from "./meshGeo";
 
-// The Vanderbilt Motorsports style Formula SAE car from the team photos: a long black wedge nose and flat black side panels around an
+// The Vanderbilt Motorsports style Formula SAE car from the team photos: a short, tall, blunt black nose and flat black side panels around an
 // open cockpit, an aluminum firewall behind the seat, the engine, frame tubes and exhaust can left open at the back, and polished rims on
 // slicks. No wings. Lettering and stickers are a separate textured mesh (src/world/fsaeDecals.ts) laid on the faces described here.
 // Local +z is forward, origin on the ground under the middle of the wheelbase, meters.
@@ -14,8 +14,8 @@ const TIRE: RGB = [0.07, 0.07, 0.08], SEAT: RGB = [0.55, 0.56, 0.58], RED: RGB =
 
 /** Nose and tub, front to back: z, half width, floor and top. The sides are flat between yb + 0.03 and the shoulder 0.05 under the top. */
 export const FSAE_TUB: readonly (readonly [number, number, number, number])[] = [
-  [1.95, 0.06, 0.13, 0.23], [1.88, 0.13, 0.1, 0.3], [1.62, 0.17, 0.08, 0.36], [1.2, 0.2, 0.07, 0.41], [0.85, 0.22, 0.06, 0.45],
-  [0.55, 0.24, 0.06, 0.49], [0.38, 0.26, 0.05, 0.52], [-0.36, 0.27, 0.05, 0.52], [-0.42, 0.24, 0.06, 0.45],
+  [1.52, 0.1, 0.12, 0.2], [1.4, 0.18, 0.08, 0.38], [1.1, 0.21, 0.07, 0.47], [0.7, 0.23, 0.06, 0.55],
+  [0.38, 0.26, 0.05, 0.58], [-0.36, 0.27, 0.05, 0.53], [-0.42, 0.24, 0.06, 0.45],
 ];
 /** Side panels (the black pods under the cockpit): z range, outer x, floor and top. */
 export const FSAE_POD = { z: [0.22, -0.58] as const, x: 0.43, yb: 0.07, yt: 0.43 };
@@ -46,8 +46,8 @@ function buildBody(g: Geo): void {
     return j === 0 ? CARBON : BODY;
   }, { caps: true });
   // Cockpit rim and the seat, steering column and wheel.
-  for (const s of [-1, 1]) g.rod([s * 0.24, 0.53, 0.37], [s * 0.25, 0.53, -0.35], 0.016, CARBON, 5, true);
-  g.rod([-0.24, 0.53, 0.38], [0.24, 0.53, 0.38], 0.016, CARBON, 5, true);
+  for (const s of [-1, 1]) g.rod([s * 0.24, 0.58, 0.37], [s * 0.25, 0.53, -0.35], 0.016, CARBON, 5, true);
+  g.rod([-0.24, 0.58, 0.38], [0.24, 0.58, 0.38], 0.016, CARBON, 5, true);
   g.box([0, 0.13, -0.18], 0.38, 0.06, 0.34, SEAT); // seat pan
   g.box([0, 0.36, -0.37], 0.4, 0.46, 0.05, SEAT); // seat back, reclined by its foot
   g.rod([0, 0.36, 0.55], [0, 0.44, 0.3], 0.014, STEEL);
