@@ -521,12 +521,31 @@ const FINANCIAL_AID_VIEWS: View[] = [
   { name: "fit-financial-aid-plaza", pos: financialAidSitePoint(-145.5, -91.4, 12.7), target: financialAidSitePoint(-151.3, -99.8, 1.15) },
 ];
 
-const photoPoint = (u: number, w: number, y: number): View["pos"] => {
-  const [x, z] = gridPoint(64.4, u, w);
+const photoPoint = (u: number, w: number, y: number, grid = 64.4): View["pos"] => {
+  const [x, z] = gridPoint(grid, u, w);
   return [x, y, z];
 };
 
 export const VIEWS: View[] = [
+  { name: "fit-photo-5638", pos: photoPoint(-77, 26, 1.65, 59), target: photoPoint(-74, 24.6, 1.23, 59), hour: 12 },
+  { name: "fit-photo-5635", pos: photoPoint(-81, -1, 1.65, 59), target: photoPoint(-62, -1, 6, 59), hour: 12 },
+  { name: "fit-photo-5634", pos: photoPoint(-99, -22, 1.65, 59), target: photoPoint(-62, -6, 6.5, 59), hour: 12 },
+  { name: "fit-photo-5633", pos: photoPoint(-126, -70, 1.65, 59), target: photoPoint(-127, -95, 7.7, 59), hour: 12 },
+  { name: "fit-photo-5630", pos: photoPoint(-112, -32, 1.65, 59), target: photoPoint(-91, -52, 14, 59), hour: 12 },
+  { name: "fit-photo-5625", pos: photoPoint(-58, -29, 1.65, 59), target: photoPoint(-59, -45, 7, 59), hour: 12 },
+  { name: "fit-photo-5624", pos: photoPoint(-45, -27, 1.65, 59), target: photoPoint(-45, -45, 7, 59), hour: 12 },
+  { name: "fit-photo-5622", pos: photoPoint(-16, -21, 1.65, 59), target: photoPoint(-52, -2, 7, 59), hour: 12 },
+  { name: "fit-photo-5619", pos: photoPoint(3, -41, 1.65, 59), target: photoPoint(-7, -61, 8, 59), hour: 12 },
+  { name: "fit-photo-5615", pos: photoPoint(55, -73, 1.65, 59), target: photoPoint(22, -83, 10, 59), hour: 12 },
+  { name: "fit-photo-5618", pos: photoPoint(5, -48, 1.65, 59), target: photoPoint(5, -28, 10, 59), hour: 12 },
+  { name: "fit-photo-5612", pos: photoPoint(51, -1, 1.65, 59), target: photoPoint(17, 0, 15, 59), hour: 12 },
+  { name: "fit-photo-5613", pos: photoPoint(39, -5, 1.65, 59), target: photoPoint(48, -15, 1.25, 59), hour: 12 },
+  { name: "fit-photo-5608", pos: photoPoint(-52, -1.3, 1.65, 59), target: photoPoint(-25.9, -1.3, 10, 59), hour: 12 },
+  { name: "fit-photo-5641", pos: photoPoint(-57.27, 31.15, 1.65, 59), target: photoPoint(-57.27, 24.35, 5, 59), hour: 12 },
+  { name: "fit-photo-5642", pos: photoPoint(-35.7, 25.6, 1.65, 59), target: photoPoint(-46, -46, 10, 59), hour: 12 },
+  { name: "fit-photo-5643", pos: [-40, 1.65, -24], target: [-22.87, 6.4, -12.22], hour: 12 },
+  { name: "fit-photo-5644", pos: photoPoint(-36.25, 14.1, 1.65, 59), target: photoPoint(-45.06, 14.1, 5, 59), hour: 12 },
+  { name: "fit-ebi-ginkgo", pos: photoPoint(-2, -28, 1.65, 59), target: photoPoint(-8, -50, 8, 59), hour: 12 },
   { name: "fit-photo-5557", pos: photoPoint(43, 171, 1.65), target: photoPoint(17, 142, 13.8), hour: 10 },
   { name: "fit-photo-5558", pos: [68, 1.65, -66.8], target: [88, 6.5, -53.5], hour: 14 },
   { name: "fit-photo-5572", pos: [-12.19, 1.75, -283.19], target: [3.24, 9, -279.7], hour: 15 },

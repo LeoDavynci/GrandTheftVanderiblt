@@ -116,12 +116,12 @@ export const OLD_GYM_FIT: Massing = {
   featureWindows: [
     ...longBays.flatMap((u): FeatureWindow[] => [
       { ...tallSash, u, w: NORTHWEST, axis: "w", flip: true, y: 2.31 },
-      { ...tallSash, u, w: SOUTHEAST, axis: "w", y: 2.31 },
+      { ...tallSash, u, w: SOUTHEAST, axis: "w", y: 2.21, width: .98, height: 3.86, arch: .07, columns: 1, transomFraction: .5 },
       { ...tallSash, u, w: NORTHWEST, axis: "w", flip: true, y: 0.46, height: 0.58, width: 0.91, depth: 0.135, arch: 0 },
     ]),
     ...[-105.11, -99.34].map((w): FeatureWindow => ({ ...tallSash, u: NORTHEAST, w, y: 2.32, width: 0.66, columns: 1 })),
     { ...oculus, u: ENTRY_U, w: ENTRY_W, y: 5.5, width: 1.64, height: 1.64, wheel: true },
-    ...squareWindows,
+    ...squareWindows.filter((v) => v.turn !== 135),
     ...octagonWindows,
   ],
   doors: [
@@ -150,6 +150,20 @@ export const OLD_GYM_FIT: Massing = {
       y: THRESHOLD, tone: "patio", foundation: true },
   ],
   slabs: [
+    // IMG_5633: the diagonal garden turret has a dark green door with a transom
+    // rather than a second tall window. This is surface detail only.
+    ...([[-.04, 1.38, 1.36, 3.33, "bensonTrim"], [.035, 1.38, 1.1, 2.54, "teal"],
+      [.04, 4.04, 1.1, .53, "glass"], [.09, 1.38, .05, 2.54, "iron"],
+      [.05, 4.71, 1.58, .14, "bensonBrick"]] as const).map(([depth, y0, width, h, tone]) => {
+      const d = (towerHalf + depth) / Math.SQRT2;
+      const u = -139.70 - d, w = -96.83 + d;
+      return { u: [u - .07, u + .07], w: [w - width / 2, w + width / 2], turn: 135, y0, h, tone } as NonNullable<Massing["slabs"]>[number];
+    }),
+    // Deep brick cornice and closely spaced corbels across the four garden bays.
+    { u: [-136.91, -118.99], w: [SOUTHEAST - .06, SOUTHEAST + .19], y0: 7.21, h: .22, tone: "bensonBrick" },
+    ...longBays.flatMap((u) => [-1.7, -1.26, -.85, .85, 1.26, 1.7].map((dx): NonNullable<Massing["slabs"]>[number] => ({
+      u: [u + dx - .095, u + dx + .095], w: [SOUTHEAST - .02, SOUTHEAST + .16], y0: 6.84, h: .38, tone: "bensonBrick",
+    }))),
     { u: [NORTHEAST, ENTRY_U + 1.69], w: [-100.96, -96.50], y0: 0, h: THRESHOLD, tone: "limestone", facadeGrade: true },
     { u: [-143.18, -141.29], w: [-105.61, -104.12], y0: THRESHOLD, h: 0.45, tone: "limestone", cap: true, capTone: "mulch" },
     { u: [-143.08, -141.29], w: [-100.25, -98.67], y0: THRESHOLD, h: 0.45, tone: "limestone", cap: true, capTone: "mulch" },

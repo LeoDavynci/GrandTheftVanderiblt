@@ -26,6 +26,7 @@ import type { WeatherKind } from "./world/weatherMath";
 import { loadLamps } from "./world/lamps";
 import { loadStreetProps } from "./world/streetProps";
 import { loadCylinderInPrism } from "./world/cylinderInPrism";
+import { loadAlumniBronze } from "./world/alumniBronze";
 import { Rides } from "./systems/rides";
 import { Traffic } from "./systems/traffic";
 import { Net } from "./systems/net";
@@ -252,6 +253,7 @@ async function prepareWorld(): Promise<void> {
   ]);
 
   if (terrain) loadCylinderInPrism(scene, groundAt, colliders);
+  if (terrain) loadAlumniBronze(scene, groundAt, colliders);
   if (terrain) {
     const layers = [terrain.layer, buildings, paths].filter((layer) => layer !== null);
     streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, layers));
