@@ -11,6 +11,7 @@ The loop is fixed and short, to save tokens: **build, validate once, fix, lock**
 
 Google imagery is private reference only. Never copy it into assets or textures (PRD data licensing).
 Builders read [parts.md](parts.md) instead of the large source files.
+Helpers are described by job in [helpers.md](../helpers.md). Read [details.md](details.md) only when the building has covered passages, entrance lettering or banners, several OSM records, or new walkable approaches.
 
 **Already fitted?** If the scaffold refuses a building as hand fitted, or a file in `docs/building-status/` lists its OSM id, use the `building-refine` skill instead. Run this one on it only if the user asks for a redo.
 
@@ -33,7 +34,7 @@ Rules from the user:
    npx tsx tests/e2e/capture.ts <slug> <lat> <lon> <reach>
    ```
    It also starts `data/reference/<slug>/pairs.json`, which pairs each shot with a render view. Glance at one image per building; if popups cover it, fix `DISMISS` in the script.
-2. **Street View and web:** hand this to one `general-purpose` agent with `model: "sonnet"`, covering every building in the request, so the browser output stays out of your context (each browser snapshot returns page and network logs). Brief it: up to 4 Street View shots per building, the sides that matter most (entrance, stairs, patios), saved as `sv-<side>.png`; up to 3 web photos under `web/` only for what Street View cannot show; no bulk image downloads; reply with file names and one line each, nothing else. Street View URL: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=<lat>,<lon>&heading=<deg>&pitch=10&fov=90`, wait about 18 s. It renders black in headless Chrome, so it needs the preview browser. If the agent has no browser tools, capture these yourself.
+2. **Street View and web:** hand this to one collector helper, covering every building in the request, so the browser output stays out of your context (each browser snapshot returns page and network logs). Brief it: up to 4 Street View shots per building, the sides that matter most (entrance, stairs, patios), saved as `sv-<side>.png`; up to 3 web photos under `web/` only for what Street View cannot show; no bulk image downloads; reply with file names and one line each, nothing else. Street View URL: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=<lat>,<lon>&heading=<deg>&pitch=10&fov=90`, wait about 18 s. It renders black in headless Chrome, so it needs the preview browser. If the helper has no browser tools, capture these yourself. Check each panorama's date: where campus has changed since, trust the newer 3D view.
 3. **Vanderbilt floor plans (you, only when layout matters):** https://ready.app.vanderbilt.edu/ready in the browser pane, ask the user to sign in, then Floor Plans. Read the ground floor and one typical floor, no more.
    - Symbols: thin lines recessed in a wall and parallel to it are windows; swing arcs are doors; rows of treads are stairs, with an arrow marked UP or DN; outlines outside the walls are terraces or edge walls.
    - Plans decide layout. Photos decide appearance and heights. Mark anything unclear as unknown.
@@ -42,7 +43,7 @@ Rules from the user:
 Demolished building: Earth 3D shows a cleared site, so use Earth's historical imagery, older Street View dates, web photos and lidar.
 
 ## 2. Build, round 1 (builder agent)
-Spawn a `general-purpose` agent with `model: "opus"` (not `builder`: that one runs in an isolated worktree that lacks the gitignored references and generated `public/world`, so it cannot render). Put in the brief:
+Spawn a builder helper. Put in the brief:
 - the building, the reference folder, `plans.md`, and "read `.claude/skills/building-fit/parts.md` instead of the large source files; grep for the one type you need";
 - the files it may touch (the scaffold already made the first three, so it starts at the details): the building's `shared/fit<Name>.ts`, its `LANDMARKS` entry, its views, and new part functions or opt-in wall kinds only when nothing fits;
 - model it, do not just box it: every stair, ramp, patio, fence, retaining wall, level change and distinct roof, and a matching window tile per facade zone. Mark estimates in a code comment;
@@ -55,7 +56,7 @@ Spawn a `general-purpose` agent with `model: "opus"` (not `builder`: that one ru
 - finish with `npm test 2>&1 | tail -20` and `npm run build 2>&1 | tail -5` (`building-status.test.ts` fails until the lock step), and reply briefly.
 
 ## 3. Validate (once)
-Spawn a fresh agent with `model: "sonnet"` and `effort: "medium"` (`validator` type if it exists, else `general-purpose`). It never sees the builder's reasoning and never edits code. Give it the rubric (`.claude/skills/building-fit/rubric.md`, tell it to read it), `plans.md` and the contact sheets. It opens a full-size image only when a sheet leaves real doubt, and does not run renders, tests or the build. It writes `docs/fit-reports/<slug>.md` (keeping a short history if the report already exists) and replies with a score out of 100 and ranked numeric fixes.
+Spawn a fresh checker helper. It never sees the builder's reasoning and never edits code. Give it the rubric (`.claude/skills/building-fit/rubric.md`, tell it to read it), `plans.md` and the contact sheets. It opens a full-size image only when a sheet leaves real doubt, and does not run renders, tests or the build. It writes `docs/fit-reports/<slug>.md` (keeping a short history if the report already exists) and replies with a score out of 100 and ranked numeric fixes.
 
 ## 4. Fix, round 2 (builder agent)
 - Score 90 or more: skip to Lock.
