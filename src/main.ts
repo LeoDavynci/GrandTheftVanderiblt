@@ -331,6 +331,8 @@ async function prepareWorld(): Promise<void> {
   const junctions = findJunctions(roads);
   const paved = pavedTop(ways, groundAt);
   walker.paved = paved;
+  walker.rideHeightAt = (x, z) => terrainSurfaceAt(groundAt, x, z);
+  net.heightAt = (x, z) => terrainSurfaceAt(groundAt, x, z);
   const signals = game.add(new Signals(scene, junctions, (x, z) => terrainSurfaceAt(groundAt, x, z), roadTest(roads), colliders));
   const crowd = game.add(new Crowd(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, colliders, (x, z) => {
     if (!terrain) return true;

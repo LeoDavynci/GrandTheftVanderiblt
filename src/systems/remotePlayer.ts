@@ -9,6 +9,7 @@ import { advancePhase, avatarPose, poseKind, strideLen, wheelSpin, type AvatarSt
 import type { Look } from "../player/character";
 import { push, sample, type Snap } from "../net/interp";
 import { newWebTrack, remoteWebState } from "../player/remoteWebPose";
+import { hillPitch } from "../player/rideFit";
 import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
 import { buildCarMesh, buildRideMeshes } from "../world/vehicleMeshes";
@@ -45,7 +46,7 @@ export class RemotePlayer {
   private rope: LinesMesh | null = null; // the web line, made the first time they web
   private webTrack = newWebTrack(); private ropeMode = 0; private ropeT = 0; // web poses and flips; rope mode and seconds in it
 
-  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null) {
+  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0) {
     this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined);
     this.avatar.setVisible(false); // until the first snapshot says where
     this.tag = this.makeTag();
@@ -150,9 +151,16 @@ export class RemotePlayer {
     this.avatar.setVisible(!s.squirrel && s.ride !== 3 && !this.hidden); // a driver is hidden inside the car
     this.drawRope(web, rm);
     if (this.ride) {
+      const pitch = kind
+        ? hillPitch(s.x, s.z, s.yaw, CONFIG.rideModel[kind].frontZ, CONFIG.rideModel[kind].rearZ, this.heightAt)
+        : hillPitch(s.x, s.z, s.yaw, CONFIG.traffic.axle, -CONFIG.traffic.axle, this.heightAt);
       this.ride.root.position.set(s.x, s.y, s.z);
+      this.ride.root.rotation.x = pitch;
       this.ride.root.rotation.y = s.yaw;
+      this.avatar.root.rotation.x = kind ? pitch : 0;
       if (kind) { this.spin = wheelSpin(this.spin, s.speed * dt, CONFIG.rideModel[kind].wheelR); for (const w of this.ride.wheels) w.rotation.x = this.spin; }
+    } else {
+      this.avatar.root.rotation.x = 0;
     }
     this.tag.position.set(s.x, s.y + (s.seatHeight ?? CONFIG.student.height) * this.avatar.root.scaling.y + (s.seatHeight ? CONFIG.furniture.seatedTagLift : 0) + N.tagHeight, s.z);
     const cam = this.scene.activeCamera, d = cam ? Vector3.Distance(cam.globalPosition, this.tag.position) : 0;

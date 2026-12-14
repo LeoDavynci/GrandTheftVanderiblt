@@ -1,6 +1,7 @@
 import { TransformNode, type InstancedMesh, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { vertexColorMaterial } from "../player/avatar";
+import { hillPitch } from "../player/rideFit";
 import type { System } from "../core/game";
 import { buildCarBodyMesh, buildCarWheelMesh } from "../world/vehicleMeshes";
 import type { Junction } from "../props/junctions";
@@ -126,10 +127,8 @@ export class Traffic implements System {
     const v = this.vis.get(c)!;
     if (v.root.isEnabled() !== c.active) v.root.setEnabled(c.active);
     if (!c.active) return;
-    const dx = Math.sin(c.yaw) * T.axle, dz = Math.cos(c.yaw) * T.axle;
-    const rise = this.heightAt(c.x + dx, c.z + dz) - this.heightAt(c.x - dx, c.z - dz);
     v.root.position.set(c.x, c.y, c.z);
-    v.root.rotation.set(-Math.atan2(rise, 2 * T.axle), c.yaw, 0);
+    v.root.rotation.set(hillPitch(c.x, c.z, c.yaw, T.axle, -T.axle, this.heightAt), c.yaw, 0);
     v.body.rotation.set(v.pitch, 0, v.roll);
     for (const w of v.wheels) {
       w.hub.rotation.y = (w.side < 0 ? Math.PI : 0) + (w.front ? v.steer : 0);

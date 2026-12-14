@@ -22,6 +22,7 @@ import { classifyLedge, vaultPos } from "./mantle";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
+import { hillPitch } from "./rideFit";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 import { dollyScale, SpeedFov, stateFovExtra, swingCamRollRad, swingPullBack, widenedFov } from "./speedFov";
 import { CameraFollow, ease, recenterYaw, shoulderAt } from "./cameraRig";
@@ -54,6 +55,7 @@ export class Walker implements System {
   snowCover: () => number = () => 0;
   squirrel: SquirrelRig | null = null; // set while playing as a squirrel
   paved: (x: number, z: number) => number = () => -Infinity; // drawn pavement height, see roadSurface.pavedTop
+  rideHeightAt: (x: number, z: number) => number = () => 0; // ground surface height under vehicles, for hill pitch
   private orbit = { yaw: 0, tip: 0, dist: 1, panX: 0, panY: 0 };
   private trunk: { x: number; z: number; ground: number; perch: number } | null = null; // being climbed
   private regrabT = 0;
@@ -561,6 +563,12 @@ export class Walker implements System {
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.setRiding(!!this.ride);
     this.avatar.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw);
+    let pitch = 0;
+    if (this.ride && !this.ride.seated) {
+      const rm = CONFIG.rideModel[this.ride === CONFIG.bike ? "bike" : "scooter"];
+      pitch = hillPitch(this.body.position.x, this.body.position.z, this.avatarYaw, rm.frontZ, rm.rearZ, this.rideHeightAt);
+    }
+    this.avatar.root.rotation.x = pitch;
     this.avatar.root.rotation.z += this.lean; // rolls about the ground, with the ride under it, on top of the pose's turn bank
   }
 

@@ -6,7 +6,7 @@ import type { EventBus } from "../core/events";
 import type { Input } from "../core/input";
 import { vertexColorMaterial } from "../player/avatar";
 import { buildCrankMeshes, buildRideMeshes } from "../world/vehicleMeshes";
-import { pedalAt } from "../player/rideFit";
+import { hillPitch, pedalAt } from "../player/rideFit";
 import { wheelSpin } from "../player/avatarAnim";
 import type { Walker } from "../player/walker";
 import type { Car, Traffic } from "./traffic";
@@ -107,7 +107,9 @@ export class Rides implements System {
   }
 
   private place(r: Ride, yaw: number): void {
+    const M = CONFIG.rideModel[r.kind];
     r.root.position.set(r.x, r.y, r.z);
+    r.root.rotation.x = hillPitch(r.x, r.z, yaw, M.frontZ, M.rearZ, this.heightAt);
     r.root.rotation.y = yaw;
   }
 
