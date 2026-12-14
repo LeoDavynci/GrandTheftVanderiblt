@@ -585,6 +585,20 @@ export const CONFIG = {
     web: { swing: { reach: 2.7, other: -0.6, lean: 0.3, leg: -0.12, knee: 0.05, out: 0.25, tiltBase: 0.12, tiltSpeed: 0.5 } },
     squirrel: { lean: 1.35, reach: 3.0, trail: -0.2, trailOut: 0.35, armOut: 0.1, leg: -1.2, knee: 0.25, elbow: 0.05, shootSec: 0.25, maxSec: 3 },
     tumble: { sec: 0.55, drop: -0.4, arm: 1.3, elbow: 1.5, leg: 1.4, knee: 1.8, lean: 0.8 },
+    // Zip poses. catch: hanging on the web before the fling, body pitched toward the hit, both hands up the rope, knees tucked.
+    // fling: crouched until crouchTo of the flight, then superman (arms spread wide, the web-hand leg tucked, body flat along the flight),
+    // then from landFrom it straightens up and the legs reach for the ground. pitch tips the whole body forward about the hips (radians).
+    // A flip is a forward somersault, knees tucked, between crouchTo and landFrom.
+    zip: {
+      catch: { pitch: 0.75, elbow: 0.45, out: 0.1, lean: 0.1, leg: 0.55, knee: 0.9, nod: -0.3 }, // the arms point along the web at the hit
+      crouchTo: 0.22, landFrom: 0.78,
+      crouch: { pitch: 0.9, arm: 0.5, elbow: 1.7, out: 0.3, lean: 0.35, leg: 1.2, knee: 1.8 },
+      fly: { pitch: 1.3, lead: 2.9, leadOut: 0.15, leadElbow: 0.1, free: 0.5, freeOut: 1.3, freeElbow: 0.3, lean: 0.1, tuck: 1.35, tuckKnee: 1.8, trail: -0.15, trailKnee: 0.15, nod: -0.6 }, // lead: the web-hand arm stretched ahead, free: the other spread wide
+      land: { pitch: 0.1, arm: 1.2, elbow: 0.4, out: 0.8, lean: 0.2, leg: 0.6, knee: 0.9 },
+      flipTuck: { arm: 1.3, elbow: 1.5, leg: 1.4, knee: 1.9 },
+    },
+    // Flips when letting go of a swing: kinds are front, back, side left, side right. A side flip rolls the whole body sideways.
+    releaseFlip: { sec: 0.65, drop: -0.25 },
     slideDrop: 0.7, slideLean: -0.7, // slideDrop 0.7 puts the hips 0.15 m above the ground (hip height 0.85): sitting, legs out front, hands braced behind
     slideLeg: 1.5, slideArm: -0.9, slideIn: 0.15, slideOut: 0.75, slideTilt: 0.2, // slide: fraction of the slide spent dropping in, fraction where the rise starts, sideways bank (rad)
     slideTuck: 0.55, slideTuckKnee: 1.3, slideNod: -0.2, // the second leg folds under (share of slideLeg, knee rad), chin up
@@ -993,7 +1007,10 @@ export const CONFIG = {
       zipMaxAboveFeet: 1.5,
       // Zip: the web catches and we hang there catchSec with gravity off while our speed bleeds away (catchDecel 1/s), turning to
       // the hit. Then a throw lands us aimUp m above the hit: flight time is the distance at speed m/s, between minSec and maxSec.
-      zip: { catchSec: 0.16, catchDecel: 8, speed: 40, minSec: 0.22, maxSec: 1.6, aimUp: 0.3 },
+      // cooldownSec: no new zip for this long after one fires (swings are not held back). flipChance: odds the fling does a somersault.
+      // releaseFlipChance: odds of a random flip (avatar.releaseFlip) when letting go of a swing.
+      zip: { catchSec: 0.16, catchDecel: 8, speed: 40, minSec: 0.22, maxSec: 1.6, aimUp: 0.3, cooldownSec: 1, flipChance: 0.45 },
+      releaseFlipChance: 0.7,
     },
     wallRun: { maxSec: 2, gravityScale: 0.15, speed: 7, kickSpeed: 8, kickUp: 9, probeDist: 0.8 }, // max run time s, gravity multiplier, run speed m/s, wall kick out m/s, kick up m/s, wall probe m
     doubleJump: { height: 1.5, count: 1, rollSec: 0.6 }, // second jump height m, extra jumps allowed

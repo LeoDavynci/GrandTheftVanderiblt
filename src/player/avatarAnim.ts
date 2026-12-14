@@ -23,12 +23,16 @@ export interface AvatarState {
   time: number; // seconds, for idle motion
   climbT: number; // 0..1 while climbing
   glide?: boolean; // holding the glider overhead
-  web?: "swing" | "squirrel" | null; // firing or swinging from a web
+  web?: "swing" | "zip" | "squirrel" | null; // swinging, hanging on a zip web before the fling, or flying (after a zip, or leaping from a vehicle)
   webTilt?: 1 | -1; // lean direction while swinging, set by which side the anchor is on (the arm never changes)
   webHand?: 0 | 1; // 0 left, 1 right: the hand the web comes from
   webSpeed?: number; // 0..1 of the swing speed cap, banks the body harder
   zipT?: number; // seconds since the zip fired
+  zipSec?: number; // the zip's flight time: with it, "squirrel" is the zip fling (crouch, superman, landing); without, the plain superman
+  zipFlip?: boolean; // this fling somersaults
+  zipAim?: number; // radians the zip web points above level, for the catch pose's arms
   tumbleP?: number | null; // 0..1 through the landing roll, null when not rolling
+  flip?: FlipKind; // which way the roll goes (default front)
   // Optional extras for the walking gait; all default to neutral, so a bare state still poses.
   stride?: number; // world meters per gait cycle, the same value advancePhase was given (default strideLen(speed))
   scale?: number; // the rig's root scale, so a short student's feet plant with a shorter local stride
@@ -52,6 +56,9 @@ export interface AvatarState {
   sip?: number; // 0..1: the left hand lifts a cup to the mouth
   cup?: boolean; // holding a cup: the left elbow stays at a right angle with the forearm level
 }
+
+/** 0 front flip, 1 back flip, 2 side flip to the left, 3 side flip to the right. */
+export type FlipKind = 0 | 1 | 2 | 3;
 
 export type HandsKind = "look" | "call" | "wave" | "cover" | "umbrella";
 
@@ -85,6 +92,8 @@ export interface AvatarPose {
   kneeL: number; kneeR: number; elbowL: number; elbowR: number; twist: number; roll: number; hipX: number;
   tilt: number; // whole-body roll about the hips, radians, positive tips the head toward the avatar's left
   tumble: number; // whole-body forward rotation about the hips, radians (not blended: the avatar applies it directly)
+  spin: number; // whole-body sideways roll about the hips for side flips, radians, positive like tilt (not blended)
+  pitch: number; // whole-body forward lean about the hips, radians (blended, unlike tumble)
   footL: number; footR: number; // extra foot pitch, toes up positive (heel strike, push off)
   sway: number; // both legs rolled sideways (radians) so the feet stay put while the hips shift
   look: number; nod: number; // head yaw (positive right) and pitch (positive down), added to the head's own leveling
@@ -256,13 +265,47 @@ export function avatarPose(s: AvatarState): AvatarPose {
   return { ...p, armR: lerp(p.armR, at("arm"), k), elbowR: lerp(p.elbowR, at("elbow"), k), outR: at("outR") * k, twist: p.twist + at("twist") * k, lean: p.lean + at("lean") * k };
 }
 
+type FlingPart = Pick<AvatarPose, "pitch" | "lean" | "armL" | "armR" | "armOut" | "outR" | "elbowL" | "elbowR" | "legL" | "legR" | "kneeL" | "kneeR" | "nod" | "tumble">;
+const mixPart = (a: FlingPart, b: FlingPart, k: number): FlingPart => {
+  const o = { ...a };
+  for (const key of Object.keys(a) as (keyof FlingPart)[]) o[key] = a[key] + (b[key] - a[key]) * k;
+  return o;
+};
+
+/** Pure: the zip fling t seconds into a flight of sec. Crouched, then superman (the web-hand arm ahead, the other spread wide, the
+ * web-hand leg tucked, body flat), then straightening up for the landing. A flip somersaults through the middle with knees tucked. */
+export function zipFlingPose(t: number, sec: number, hand: 0 | 1, flip: boolean): FlingPart {
+  const Z = A.zip, m = clamp01(t / sec), L = hand === 0;
+  const sym = (k: { pitch: number; arm: number; elbow: number; out: number; lean: number; leg: number; knee: number }): FlingPart =>
+    ({ pitch: k.pitch, lean: k.lean, armL: k.arm, armR: k.arm, armOut: k.out, outR: 0, elbowL: k.elbow, elbowR: k.elbow, legL: k.leg, legR: k.leg, kneeL: k.knee, kneeR: k.knee, nod: 0, tumble: 0 });
+  const F = Z.fly, outL = L ? F.leadOut : F.freeOut, outRight = L ? F.freeOut : F.leadOut; // the left arm splays by armOut, the right by armOut + outR
+  const fly: FlingPart = { pitch: F.pitch, lean: F.lean, armL: L ? F.lead : F.free, armR: L ? F.free : F.lead, armOut: outL, outR: outRight - outL,
+    elbowL: L ? F.leadElbow : F.freeElbow, elbowR: L ? F.freeElbow : F.leadElbow, legL: L ? F.tuck : F.trail, legR: L ? F.trail : F.tuck,
+    kneeL: L ? F.tuckKnee : F.trailKnee, kneeR: L ? F.trailKnee : F.tuckKnee, nod: F.nod, tumble: 0 };
+  let o = mixPart(sym(Z.crouch), fly, smoothstep01(m / Z.crouchTo));
+  o = mixPart(o, sym(Z.land), smoothstep01((m - Z.landFrom) / (1 - Z.landFrom)));
+  if (flip && m > Z.crouchTo && m < Z.landFrom) {
+    const q = (m - Z.crouchTo) / (Z.landFrom - Z.crouchTo), T = Z.flipTuck, k = Math.sin(Math.PI * q);
+    o = mixPart(o, { ...o, armL: T.arm, armR: T.arm, armOut: 0, outR: 0, elbowL: T.elbow, elbowR: T.elbow, legL: T.leg, legR: T.leg, kneeL: T.knee, kneeR: T.knee }, k);
+    o.tumble = smoothstep01(q) * TAU;
+  }
+  return o;
+}
+
 function basePose(s: AvatarState): AvatarPose {
-  const p: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, outR: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: A.elbowRest, elbowR: A.elbowRest, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, legIn: 0, flat: 0,
+  const p: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, outR: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: A.elbowRest, elbowR: A.elbowRest, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, spin: 0, pitch: 0, legIn: 0, flat: 0,
     footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0 };
   if (s.tumbleP != null) {
     const T = A.tumble, e = s.tumbleP * s.tumbleP * (3 - 2 * s.tumbleP); // eased so it starts and ends gently
-    return { ...p, tumble: e * TAU, drop: T.drop, lean: T.lean, armL: T.arm, armR: T.arm, elbowL: T.elbow, elbowR: T.elbow, legL: T.leg, legR: T.leg, kneeL: T.knee, kneeR: T.knee };
+    const f = s.flip ?? 0, turn = e * TAU, drop = f === 0 ? T.drop : A.releaseFlip.drop;
+    return { ...p, tumble: f === 0 ? turn : f === 1 ? -turn : 0, spin: f === 2 ? turn : f === 3 ? -turn : 0, drop, lean: f === 1 ? -T.lean * 0.5 : T.lean,
+      armL: T.arm, armR: T.arm, elbowL: T.elbow, elbowR: T.elbow, legL: T.leg, legR: T.leg, kneeL: T.knee, kneeR: T.knee };
   }
+  if (s.web === "zip") { // the web caught: pitched toward the hit, both hands up the rope, knees tucked
+    const C = A.zip.catch, arm = Math.PI / 2 - C.pitch + Math.min(Math.max(s.zipAim ?? 0, -0.6), 1.2); // a very steep web would twist the arms back
+    return { ...p, pitch: C.pitch, lean: C.lean, armL: arm, armR: arm, armOut: C.out, elbowL: C.elbow, elbowR: C.elbow, legL: C.leg, legR: C.leg * 0.8, kneeL: C.knee, kneeR: C.knee * 1.1, nod: C.nod };
+  }
+  if (s.web === "squirrel" && s.zipSec) return { ...p, ...zipFlingPose(s.zipT ?? 0, s.zipSec, s.webHand ?? 1, !!s.zipFlip) };
   if (s.glide) return { ...p, armL: 2.9, armR: 2.9, armOut: 0.12, elbowL: 0.1, elbowR: 0.1, lean: 0.15, legL: -0.15, legR: -0.1, kneeL: 0.2, kneeR: 0.35 };
   if (s.web === "squirrel") { // Superman: first the firing arm points at the web, then both arms stretch ahead
     const Q = A.squirrel, L = s.webHand === 0, shooting = (s.zipT ?? 1) < Q.shootSec;
