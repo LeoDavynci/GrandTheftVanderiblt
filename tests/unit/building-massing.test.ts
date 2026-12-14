@@ -477,3 +477,15 @@ describe("Owen court", () => {
     }
   });
 });
+
+it("keeps masonry at its physical scale on thin facade panels", () => {
+  const data = emptyMesh(), window = { w: 1, h: 2, sill: 1 };
+  const mass: Massing = { grid: 0, bayWidth: 3, volumes: [{ u: [0, 12], w: [0, 8], eave: 10, roof: "flat" }],
+    slabs: [{ u: [0, 12], w: [8, 8.2], y0: 1, h: 6, facade: "brick_alumni_lawn_plain" }] };
+  addMassing(emptyMesh(), emptyMesh(), mass, 0, 4, earcut, () => 0, {
+    groundAt: () => 0, foundation: [1, 1, 1, 1], entrances: [], window,
+    wallsFor: () => ({ data, window, textureMeters: { width: 24, height: 8 } }),
+  });
+  expect(Math.abs(data.uvs[2]! - data.uvs[0]!)).toBeCloseTo(12 / 24);
+  expect(Math.abs(data.uvs[5]! - data.uvs[1]!)).toBeCloseTo(6 / 8);
+});
