@@ -49,7 +49,7 @@ export class DebugOverlay implements System {
     if (this.input.pressed("F3")) this.toggle();
     if (!this.visible) return;
     // Real time between frames, not the clamped game dt, so long hitches show at full size.
-    const ms = this.game.engine.getDeltaTime();
+    const ms = this.game.frameMs;
     this.history.push(ms);
     if (this.history.length > SAMPLES) this.history.shift();
     // Counters hold the previous frame's scene.render().
@@ -140,7 +140,7 @@ export class DebugOverlay implements System {
     this.text("Budgets", 8, (y += 24), DIM);
     const textureBytes = estimateTextureBytes(this.game.scene.textures.map((t) => t.getSize()));
     const stats = {
-      fps: this.game.engine.getFps(),
+      fps: avg > 0 ? 1000 / avg : 0,
       frameMs: avg,
       drawCalls: this.inst.drawCallsCounter.current,
       triangles: this.game.scene.getActiveIndices() / 3,

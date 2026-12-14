@@ -228,7 +228,12 @@ game.add(new SkidMarks(scene, slidingCars, (x, z) => terrainSurfaceAt(groundAt, 
 game.add(new TireSmoke(scene, slidingCars));
 game.add(new Speedometer(() => walker.carState));
 const quality = game.add(new Quality(game.engine, post));
-quality.apply(tier, save.settings.resolution);
+const applyFrame = (): void => {
+  const cap = save.settings.fpsCap ?? CONFIG.frame.capFps;
+  game.fpsCap = cap;
+  quality.apply(resolveTier(save.settings.quality), save.settings.resolution, save.settings.autoResolution !== false, cap);
+};
+applyFrame();
 walker.sensitivityScale = save.settings.sensitivity;
 walker.fovDeg = save.settings.fov ?? CONFIG.camera.fovThirdDeg;
 walker.speedFovOn = save.settings.speedFov !== false; // on unless turned off in the settings
@@ -240,7 +245,7 @@ const setRenderDistance = (chunks: number): void => { // fog ends inside the str
   lighting.fogMul = chunks / CONFIG.streaming.loadRadiusChunks;
 };
 setRenderDistance(save.settings.renderDistance ?? CONFIG.streaming.loadRadiusChunks);
-game.events.on("settingsChanged", (s) => { setRenderDistance(s.renderDistance ?? CONFIG.streaming.loadRadiusChunks); walker.setFun(s.fun ?? funSettings(save)); walker.sensitivityScale = s.sensitivity; walker.fovDeg = s.fov ?? CONFIG.camera.fovThirdDeg; walker.speedFovOn = s.speedFov !== false; quality.apply(resolveTier(save.settings.quality), save.settings.resolution); });
+game.events.on("settingsChanged", (s) => { setRenderDistance(s.renderDistance ?? CONFIG.streaming.loadRadiusChunks); walker.setFun(s.fun ?? funSettings(save)); walker.sensitivityScale = s.sensitivity; walker.fovDeg = s.fov ?? CONFIG.camera.fovThirdDeg; walker.speedFovOn = s.speedFov !== false; applyFrame(); });
 game.events.emit("modeChanged", { mode: "student" });
 const progress = (done: number): void => game.events.emit("loadProgress", { done, total: 3 });
 progress(0);

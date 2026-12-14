@@ -1,6 +1,7 @@
 import { Engine, Scene } from "@babylonjs/core";
 import { CONFIG } from "./config";
 import { EventBus } from "./events";
+import { paceFrame, smoothDt } from "./frameTime";
 
 // A System is one feature (player, chunks, npc, audio...). Game calls update(dt) in registration order.
 export interface System {
@@ -15,6 +16,10 @@ export class Game {
   readonly events = new EventBus();
   private systems: System[] = [];
   paused = false;
+  /** Frame rate cap, 0 for none. Frames that come early are skipped. */
+  fpsCap: number = CONFIG.frame.capFps;
+  /** Real milliseconds between the last two drawn frames (the game itself gets a smoothed step). */
+  frameMs = 0;
   /** Total ms per system since last reset. Only filled while the F3 overlay is open. */
   profile: Record<string, number> | null = null;
 
@@ -56,8 +61,13 @@ export class Game {
   }
 
   start(): void {
+    let slot = performance.now(), drawn = slot, dt = 0;
     this.engine.runRenderLoop(() => {
-      const dt = Math.min(this.engine.getDeltaTime() / 1000, 0.1); // clamp so tab switches do not teleport
+      const now = performance.now(), next = paceFrame(now, slot, this.fpsCap);
+      if (next === null) return; // early for the cap: skip, the last frame stays on screen
+      slot = next;
+      this.frameMs = now - drawn; drawn = now;
+      dt = smoothDt(dt, this.frameMs / 1000);
       for (const s of this.systems) {
         if (this.paused && !s.runWhenPaused) continue;
         if (!this.profile) { s.update(dt); continue; }

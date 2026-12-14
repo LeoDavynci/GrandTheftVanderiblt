@@ -766,6 +766,10 @@ export const CONFIG = {
     snow: { flakes: 3600, boxXZ: 24, boxY: 14, fall: 2.2, drift: 0.8, size: 0.07, alpha: 0.9, wander: 0.5, carSlow: 0.35, nearFade: [0.8, 3] as const },
     rain: { streaks: 1500, boxXZ: 24, boxY: 18, fall: 22, slant: 4, length: 0.9, width: 0.012, alpha: 0.35 },
   },
+  // Frame loop (core/frameTime.ts). capFps: default frame cap, 0 uncapped (players pick 30, 60 or uncapped in settings). maxDt: longest
+  // step in seconds. smoothRate: share of the way the step moves toward each frame's measured time. jumpFrac: a change bigger than
+  // this share of the step is taken at once. paceSlackMs: a frame this early still counts as on time.
+  frame: { capFps: 60, capChoices: [30, 60, 0] as const, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
   quality: {
     tiers: {
       mobile: { shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, crowdMul: 0.4, scaling: 1.5 }, // phones: no shadow pass, no post-process
@@ -773,7 +777,11 @@ export const CONFIG = {
       medium: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 0.85, post: true, crowdMul: 0.8, scaling: 1.15 },
       high: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 1, post: true, crowdMul: 1, scaling: 1 },
     },
-    adapt: { slowFps: 40, fastFps: 56, slowSec: 2, fastSec: 6, step: 0.25, maxLevel: 3 }, // adaptive resolution (mobile tier): below slowFps for slowSec coarsens a step, above fastFps for fastSec refines one
+    // Auto resolution. The target is the frame cap (60 when uncapped). Below slowFrac of it for slowSec coarsens a step, above fastFrac
+    // for fastSec refines one, never finer than the chosen resolution or coarser than maxLevel. Coarsening again within holdSec of
+    // a refine means the machine cannot hold the finer level: stop refining until the settings change. If a coarser step did not
+    // raise the frame rate by minGain (the machine is slow on the CPU, not on pixels), it is undone and no more are tried.
+    adapt: { slowFrac: 0.85, fastFrac: 0.95, slowSec: 1, fastSec: 4, holdSec: 6, step: 0.25, maxLevel: 3, uncappedFps: 60, minGain: 0.05 },
     lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
   },
   night: {

@@ -338,7 +338,9 @@ export class Menus implements System {
     sel("Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(this.save.settings.quality), (v) => { this.save.settings.quality = v as Tier; });
     sel("Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(this.save.settings.renderDistance ?? CONFIG.streaming.loadRadiusChunks), (v) => { this.save.settings.renderDistance = Number(v); });
     this.slider(body, "Resolution", this.save.settings.resolution ?? CONFIG.ui.resolutionDefault, CONFIG.ui.resolutionRange, 0.05, (v) => { this.save.settings.resolution = v; });
-    el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
+    sel("Auto resolution", [["on", "On"], ["off", "Off"]], this.save.settings.autoResolution === false ? "off" : "on", (v) => { this.save.settings.autoResolution = v === "on"; });
+    sel("Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(this.save.settings.fpsCap ?? CONFIG.frame.capFps), (v) => { this.save.settings.fpsCap = Number(v); });
+    el("div", "u-sub", "Quality: shadows and crowd apply on reload. Auto resolution lowers the resolution when the frame rate drops below the cap.", body);
   }
 
   private worldTab(body: HTMLElement): void {
