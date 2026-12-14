@@ -158,8 +158,8 @@ export class Rides implements System {
     c.wheels[0]!.rotation.y = 0;
     this.current = null;
     this.setFrozen(c, true);
-    w.body.position.x += Math.cos(p.yaw) * R.dismountSide;
-    w.body.position.z -= Math.sin(p.yaw) * R.dismountSide;
+    w.body.computeWorldMatrix(true);
+    w.body.moveWithCollisions(new Vector3(Math.cos(p.yaw) * R.dismountSide, 0, -Math.sin(p.yaw) * R.dismountSide));
   }
 
   /** Someone at (x, z) drags the player out of the car, on their side of it. */

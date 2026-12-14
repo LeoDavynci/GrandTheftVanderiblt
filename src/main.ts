@@ -128,7 +128,7 @@ net.onHit = (yaw, move) => {
   if (walker.hit(yaw, move)) game.events.emit("bop", { slap: isSlapHit(move) });
 };
 net.onQuota = () => game.events.emit("toast", { title: "Multiplayer quota reached", body: "Solo play is available until the quota resets at midnight UTC." });
-game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "ambience")));
+// AmbientAudio is registered after `time` below so it can swap daytime birds for night owls.
 let drone: Drone | null = null; // built later during loading
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind, zoom: () => walker.spy, webRelease: () => walker.webRelease, hintCtx: () => ({
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter.seat, drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save),
@@ -211,6 +211,7 @@ game.add({ // K: reset when stuck, to the closest open ground, or the inside of 
 const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
 if (CONFIG.features.soloModes) game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
 const time = game.add(new TimeOfDay(game.events, save.timeOfDay));
+game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "ambience"), () => time.hour));
 if (import.meta.env.DEV) Object.assign(window, { net, time });
 const tier = resolveTier(save.settings.quality);
 const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierSettings(tier).shadowMapMul, tierSettings(tier).cascades, tierSettings(tier).shadows));

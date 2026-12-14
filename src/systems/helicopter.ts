@@ -1,3 +1,4 @@
+import { isTabAudioActive, watchTabAudio } from "../core/audioFocus";
 import { mixLevel } from "../core/mixer";
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -59,12 +60,24 @@ export class Helicopter implements System {
   private prompted = "";
   private sound = new Audio("/assets/audio/sfx/helicopter.mp3");
   private volume: number;
+  private paused = false;
+  private focused = isTabAudioActive();
+  private readonly unwatch: () => void;
   private net: Net | null = null;
 
   constructor(private scene: Scene, private events: EventBus, private input: Input, private walker: Walker, private heightAt: (x: number, z: number) => number, volume: number) {
     this.volume = volume;
     this.sound.loop = true;
-    events.on("settingsChanged", (s) => { this.volume = s.volume * mixLevel(s.mix, "helicopters"); });
+    events.on("settingsChanged", (s) => { this.volume = s.volume * mixLevel(s.mix, "helicopters"); this.syncSound(); });
+    events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.syncSound(); });
+    this.unwatch = watchTabAudio((on) => { this.focused = on; this.syncSound(); });
+  }
+
+  private syncSound(): void {
+    const active = this.role !== "none" && !this.paused && this.focused;
+    this.sound.volume = active ? Math.min(1, this.volume * H.soundGain) : 0;
+    if (active) { if (this.sound.paused) void this.sound.play().catch(() => { /* needs a gesture, E is one */ }); }
+    else if (!this.sound.paused) this.sound.pause();
   }
 
   /** Join the room's helicopter: the relay's word on who is aboard replaces the local rules. */
@@ -111,6 +124,7 @@ export class Helicopter implements System {
     } else if (role === "rider" && was !== "rider") this.startRider();
     else if (role === "none" && was !== "none") this.release();
     this.role = role;
+    this.syncSound();
     if (role === "none" && state.phase !== "flying") this.parkAt(state.phase === "wreck" ? this.drawn : this.restPose());
   }
 
@@ -123,8 +137,6 @@ export class Helicopter implements System {
     this.walker.resetChaseView();
     this.walker.enabled = false;
     this.walker.hideAvatar(); // everyone aboard is inside; placeCamera brings the avatar back once they step out
-    this.sound.volume = Math.min(1, this.volume * H.soundGain);
-    void this.sound.play().catch(() => { /* needs a gesture, E is one */ });
     this.events.emit("modeChanged", { mode: "drone" });
   }
 
@@ -279,5 +291,10 @@ export class Helicopter implements System {
     cam.position.y = Math.max(cam.position.y, this.heightAt(cam.position.x, cam.position.z) + 0.5);
     cam.setTarget(at.add(new Vector3(0, 0.2 * H.scale, 0))); // look at the cabin, not the skids
     void h;
+  }
+
+  dispose(): void {
+    this.unwatch();
+    this.sound.pause();
   }
 }

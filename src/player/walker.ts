@@ -655,7 +655,7 @@ export class Walker implements System {
     this.move(dt, falls && !shaped);
     if (this.grounded) this.diving = false;
 
-    if (this.regrab === 0 && this.toy("ledgeGrab") && ((!this.grounded && (i.held("Space") || i.held("KeyW"))) || (this.grounded && i.held("KeyW") && hs > 0.8))) {
+    if (this.regrab === 0 && this.toy("ledgeGrab") && ((!this.grounded && (i.held("KeyW") || (this.vy <= 0 && i.held("Space")) || this.funKey("ledgeGrab", false))) || (this.grounded && i.held("KeyW") && hs > 0.8))) {
       this.tryLedge(i.held("KeyW"), hs);
     }
   }
@@ -1071,13 +1071,18 @@ export class Walker implements System {
     return true;
   }
 
-  /** Move the body by d with collisions. Babylon starts from the cached world matrix, refreshed once a frame, so refresh it: several steps run per frame. */
+  /** Move the body by d with collisions, sub-stepping fast travel so high-speed webs and dives do not tunnel into walls. */
   private collide(d: Vector3): void {
-    this.body.computeWorldMatrix(true);
-    this.body.moveWithCollisions(d);
+    const len = d.length(), max = S.radius * 0.75;
+    const n = len > max ? Math.min(8, Math.ceil(len / max)) : 1;
+    const step = n > 1 ? d.scale(1 / n) : d;
+    for (let i = 0; i < n; i++) {
+      this.body.computeWorldMatrix(true);
+      this.body.moveWithCollisions(step);
+    }
   }
 
-  /** Gravity, then move by d (default velocity times dt) with collisions and ground detection. */
+  /** Gravity, then move by d (default velocity times dt) with collisions, curb step-up, and ground detection. */
   private move(dt: number, fall = true, disp?: Vector3): void {
     if (fall) this.vy -= S.gravity * dt;
     const d = disp ?? new Vector3(this.vx * dt, this.vy * dt, this.vz * dt);
@@ -1085,12 +1090,36 @@ export class Walker implements System {
     const before = this.body.position.y, bx = this.body.position.x, bz = this.body.position.z, wasAir = !this.grounded, falling = -this.vy;
     this.collided = false;
     this.collide(d);
-    const moved = this.body.position.y - before;
-    if (this.colliders) { // thin-instanced props and the crowd are not meshes, so push out of their circles by hand
-      const r = this.colliders.resolve(this.body.position.x, this.body.position.z, this.squirrel ? Q.radius : this.ride?.radius ?? S.radius, this.feetY());
-      this.body.position.x = r.x; this.body.position.z = r.z;
+    // Small curbs, stairs and thresholds under stepHeight snag the ellipsoid below its equator; step up cleanly on foot.
+    const wantH = Math.hypot(d.x, d.z);
+    if (this.grounded && !this.ride && !this.squirrel && !disp && wantH > 1e-4) {
+      const movedH0 = Math.hypot(this.body.position.x - bx, this.body.position.z - bz);
+      if (movedH0 < wantH * 0.5) {
+        const save = this.body.position.clone(), saveCol = this.collided;
+        this.collide(new Vector3(0, S.stepHeight, 0));
+        const up = this.body.position.y - save.y;
+        if (up > 0.05) {
+          this.collide(new Vector3(d.x, 0, d.z));
+          this.collide(new Vector3(0, -up - 0.02, 0));
+          const nextH = Math.hypot(this.body.position.x - bx, this.body.position.z - bz);
+          const rise = this.body.position.y - before;
+          if (!(nextH > movedH0 + 1e-3 && rise >= -0.05 && rise <= S.stepHeight + 0.05)) {
+            this.body.position.copyFrom(save);
+            this.collided = saveCol;
+          }
+        } else {
+          this.body.position.copyFrom(save);
+          this.collided = saveCol;
+        }
+      }
     }
-    const wantH = Math.hypot(d.x, d.z), movedH = Math.hypot(this.body.position.x - bx, this.body.position.z - bz);
+    const moved = this.body.position.y - before;
+    if (this.colliders) { // thin-instanced props and the crowd are not meshes, so resolve via collide() to never push into a wall
+      const px = this.body.position.x, pz = this.body.position.z;
+      const r = this.colliders.resolve(px, pz, this.squirrel ? Q.radius : this.ride?.radius ?? S.radius, this.feetY());
+      if (r.x !== px || r.z !== pz) this.collide(new Vector3(r.x - px, 0, r.z - pz));
+    }
+    const movedH = Math.hypot(this.body.position.x - bx, this.body.position.z - bz);
     this.wallBlocked = wantH > 1e-4 && movedH < wantH * 0.85;
     // Babylon discards tiny moves even in midair. Only an actual collision can stop vertical velocity.
     const hit = this.collided && d.y < 0 && moved > d.y + 1e-4;
@@ -1193,8 +1222,8 @@ export class Walker implements System {
     this.seatFollow = null;
     this.dismount();
     this.rideV = this.vx = this.vz = 0;
-    this.body.position.x += Math.cos(yaw) * CONFIG.rides.dismountSide;
-    this.body.position.z -= Math.sin(yaw) * CONFIG.rides.dismountSide;
+    this.body.computeWorldMatrix(true);
+    this.body.moveWithCollisions(new Vector3(Math.cos(yaw) * CONFIG.rides.dismountSide, 0, -Math.sin(yaw) * CONFIG.rides.dismountSide));
     this.speedFov.reset(); // the side step is not motion
   }
 
@@ -1451,6 +1480,7 @@ export class Walker implements System {
       if (act === "vault" || act === "mantle") {
         const farX = prop.c.x + fx * (prop.c.r + S.radius + 0.15), farZ = prop.c.z + fz * (prop.c.r + S.radius + 0.15);
         const farY = this.topBelow(farX, farZ, top + 0.3, 4) ?? feet;
+        if (!this.spotClear(prop.c.x, prop.c.z, farX, farY, farZ)) return;
         return this.beginVault(farX, farY, farZ, top, speed, act === "vault" ? M.vaultSec : M.mantleSec);
       }
     }
@@ -1483,7 +1513,13 @@ export class Walker implements System {
     }
     const act = classifyLedge({ feetY: feet, topY: top, headRoomOk: !roof?.hit, thickness, movingIn, speed, grounded: this.grounded });
     if (act === "none") return;
-    if (act === "vault") return this.beginVault(farX, farY, farZ, top, speed, M.vaultSec);
+    if (act === "vault") {
+      if (!this.spotClear(px - nx * M.ledgeInset, pz - nz * M.ledgeInset, farX, farY, farZ)) return;
+      return this.beginVault(farX, farY, farZ, top, speed, M.vaultSec);
+    }
+    const over = M.ledgeInset + S.radius + 0.05;
+    const climbX = px - nx * over, climbZ = pz - nz * over;
+    if (act === "mantle" && !this.spotClear(px - nx * 0.1, pz - nz * 0.1, climbX, top, climbZ)) return;
     this.ledge = { top, nx, nz, px, pz };
     this.endFun();
     this.vx = this.vy = this.vz = 0;
@@ -1492,6 +1528,22 @@ export class Walker implements System {
     if (act === "mantle") return this.startClimb(M.mantleSec);
     this.mode = "hang";
     this.body.position.set(px + nx * (S.radius + 0.05), hangFeetY(top) + S.height / 2, pz + nz * (S.radius + 0.05));
+  }
+
+  /** True when the vault/mantle landing spot has room for the player capsule and is free of trees, props and blocking walls. */
+  private spotClear(fromX: number, fromZ: number, toX: number, toY: number, toZ: number): boolean {
+    const dx = toX - fromX, dz = toZ - fromZ, dist = Math.hypot(dx, dz);
+    if (dist > 1e-4) {
+      const hit = this.scene.pickWithRay(new Ray(new Vector3(fromX, toY + S.height * 0.5, fromZ), new Vector3(dx / dist, 0, dz / dist), dist + S.radius), this.solid);
+      if (hit?.hit) return false;
+    }
+    const head = this.scene.pickWithRay(new Ray(new Vector3(toX, toY + 0.1, toZ), new Vector3(0, 1, 0), S.height - 0.1), this.solid);
+    if (head?.hit) return false;
+    if (this.colliders) {
+      const r = this.colliders.resolve(toX, toZ, S.radius, toY, false);
+      if (Math.hypot(r.x - toX, r.z - toZ) > 0.15) return false;
+    }
+    return true;
   }
 
   private beginVault(farX: number, farY: number, farZ: number, top: number, speed: number, dur: number): void {
@@ -1531,11 +1583,17 @@ export class Walker implements System {
 
   private startClimb(dur: number = M.climbSec): void {
     const L = this.ledge, p = this.body.position;
+    const over = M.ledgeInset + S.radius + 0.05;
+    const toX = L.px - L.nx * over, toZ = L.pz - L.nz * over;
+    if (!this.spotClear(L.px - L.nx * 0.1, L.pz - L.nz * 0.1, toX, L.top, toZ)) {
+      this.mode = "walk";
+      this.regrab = M.regrabSec;
+      return;
+    }
     this.vaultKeep = null;
     this.climbDur = dur;
     this.climbFrom = [p.x, p.y, p.z];
-    const over = M.ledgeInset + S.radius + 0.05;
-    this.climbTo = [L.px - L.nx * over, L.top + S.height / 2 + 0.02, L.pz - L.nz * over];
+    this.climbTo = [toX, L.top + S.height / 2 + 0.02, toZ];
     this.climbT = 0;
     this.mode = "climb";
   }

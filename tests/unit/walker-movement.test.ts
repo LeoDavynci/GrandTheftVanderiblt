@@ -87,4 +87,31 @@ describe("walker on foot", () => {
       expect(w.walker.motion.hs).toBeGreaterThan(S.run * 0.8);
     } finally { w.end(); }
   });
+  it("steps smoothly over a curb under stepHeight without getting stuck", () => {
+    const w = world();
+    try {
+      const scene = w.walker.body.getScene();
+      const slab = MeshBuilder.CreateBox("curb", { width: 8, height: 0.25, depth: 8 }, scene);
+      slab.position.set(0, 0.125, 7);
+      slab.checkCollisions = true;
+      slab.computeWorldMatrix(true);
+      w.key("keydown", "KeyW"); w.run(1.4);
+      expect(w.walker.pose.z).toBeGreaterThan(4);
+      expect(w.walker.pose.y).toBeGreaterThan(0.2);
+    } finally { w.end(); }
+  });
+  it("does not jump-hang on an unintended wall grab while rising", () => {
+    const w = world();
+    try {
+      const scene = w.walker.body.getScene();
+      const wall = MeshBuilder.CreateBox("wall", { width: 8, height: 2.0, depth: 2 }, scene);
+      wall.position.set(0, 1.0, 2.2);
+      wall.checkCollisions = true;
+      wall.computeWorldMatrix(true);
+      w.key("keydown", "KeyW"); w.run(0.25);
+      w.key("keyup", "KeyW");
+      w.key("keydown", "Space"); w.run(0.35);
+      expect(w.walker.pose.y).toBeGreaterThan(0.5);
+    } finally { w.end(); }
+  });
 });
