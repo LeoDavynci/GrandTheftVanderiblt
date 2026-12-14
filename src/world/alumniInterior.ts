@@ -1,3 +1,4 @@
+import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import {
   ALUMNI_INTERIOR_PLAN,
   type AlumniInteriorPlan,
@@ -90,6 +91,7 @@ function zoneAt(plan: AlumniInteriorPlan, r: AlumniRect): FinishZone {
 }
 
 class Builder {
+  readonly seats: FurnitureSeat[] = [];
   readonly m: Meshes = { solid: emptyMesh(), detail: emptyMesh(), glass: emptyMesh(), glow: emptyMesh(), clear: emptyMesh() };
   readonly g: number;
   /** Footprints of colliding geometry at body height, for walkability checks. */
@@ -359,6 +361,7 @@ function chandelier(b: Builder, u: number, w: number, ceil: number, hang: number
 }
 
 function chair(b: Builder, u: number, w: number, face: [number, number], c: readonly number[]): void {
+  b.seats.push(gridSeat(b.g, u, w, 0, ...face, CONFIG.furniture.chairHeight));
   const m = b.m.detail;
   b.at(m, u, w, 0.44, 0.44, 0.42, 0.05, c);
   for (const du of [-0.18, 0.18]) for (const dw of [-0.18, 0.18]) b.at(m, u + du, w + dw, 0.04, 0.04, 0, 0.42, c);
@@ -372,6 +375,7 @@ function table(b: Builder, u: number, w: number, du: number, dw: number, c = ton
 
 function sofa(b: Builder, u: number, w: number, lengthU: number, face: [number, number], c: readonly number[]): void {
   const alongU = face[0] === 0;
+  b.seats.push(gridSeat(b.g, u, w, 0, ...face, CONFIG.furniture.loungeHeight));
   const du = alongU ? lengthU : 0.9, dw = alongU ? 0.9 : lengthU;
   b.at(b.m.solid, u, w, du, dw, 0.1, 0.34, c);
   const bu = u - face[0] * 0.36, bw = w - face[1] * 0.36;
@@ -499,6 +503,7 @@ function buildHalls(b: Builder): void {
 
   // Oak bench between the chimney pilasters in the west hall.
   const bench = p.features.westBench;
+  b.seats.push(gridSeat(b.g, mid(bench.u), mid(bench.w), 0, 0, -1, CONFIG.furniture.alumniBenchHeight, "bench"));
   b.box(solid, bench.u, bench.w, 0, 0.46, tone("oakPanel"));
   b.box(solid, bench.u, [bench.w[0] - 0.04, bench.w[1] + 0.02], 0.46, 0.05, tone("leather"));
 }
@@ -533,6 +538,13 @@ function buildBistro(b: Builder): void {
     b.box(solid, wallU, wallW, 0, 1.05, oak);
     // A meter of glass in an oak frame above the meter-high wall.
     const alongW = r.back !== "w0";
+    const span = alongW ? r.w : r.u;
+    const count = Math.max(1, Math.floor(len(span) / CONFIG.furniture.boothSeatSpacing));
+    for (let slot = 0; slot < count; slot++) {
+      const at = lerp(span, (slot + 0.5) / count);
+      const face = r.back === "u0" ? 1 : r.back === "u1" ? -1 : 0;
+      b.seats.push(gridSeat(b.g, alongW ? mid(r.u) : at, alongW ? at : mid(r.w), 0, face, alongW ? 0 : 1, seat, "bench"));
+    }
     const thin = (s: Span): Span => [mid(s) - 0.015, mid(s) + 0.015];
     b.box(b.m.clear, alongW ? thin(wallU) : wallU, alongW ? wallW : thin(wallW), 1.05, A.screenHeight - 1.05, [0.8, 0.9, 0.95, 1]);
     b.box(solid, wallU, wallW, A.screenHeight, 0.06, oak);
@@ -554,10 +566,18 @@ function buildBistro(b: Builder): void {
   for (const t of [0, 1 / 3, 2 / 3, 1]) b.box(detail, [lerp(bam.u, t) - 0.04, lerp(bam.u, t) + 0.04], [bamW[1], bamW[1] + 0.03], 1.0, 1.75, tone("iron"));
 
   // Tables and tub chairs.
-  const tub = (u: number, w: number): void => {
+  const tub = (u: number, w: number, du: number, dw: number): void => {
+    const chair = CONFIG.furniture.tubChair;
+    const shell = tone("tubChair", 0.85);
+    const r = chair.radius, rim = chair.rim, wide = r * 2;
     b.cyl(detail, u, w, 0, 0.05, 0.3, 6, tone("steel"));
-    b.cyl(detail, u, w, 0.3, 0.3, 0.16, 10, tone("tubChair"));
-    b.cyl(detail, u, w, 0.46, 0.31, 0.32, 10, tone("tubChair", 0.85));
+    b.cyl(detail, u, w, 0.3, r, chair.height - 0.3, 10, tone("tubChair"));
+    b.at(detail, u - du * (r - rim / 2), w - dw * (r - rim / 2), du ? rim : wide, dw ? rim : wide, chair.height, chair.back, shell);
+    for (const side of [-1, 1]) {
+      const offset = side * (r - rim / 2);
+      b.at(detail, u - dw * offset, w + du * offset, du ? r : rim, dw ? r : rim, chair.height, chair.back / 2, shell);
+    }
+    b.seats.push(gridSeat(b.g, u, w, 0, du, dw, chair.height));
   };
   const roundTable = (u: number, w: number, r: number): void => {
     b.cyl(solid, u, w, 0, 0.06, 0.72, 6, tone("steel", 0.7));
@@ -567,13 +587,13 @@ function buildBistro(b: Builder): void {
   for (let w = isl.w[0] + 1.6; w < isl.w[1] - A.boothGap - 0.2; w += 1.55) rowW.push(w);
   for (const w of rowW) {
     roundTable(isl.u[1] - 0.95, w, 0.4);
-    tub(isl.u[1] - 1.6, w);
+    tub(isl.u[1] - 1.6, w, 1, 0);
     roundTable(isl.u[0] + 0.95, w, 0.4);
-    tub(isl.u[0] + 1.6, w);
+    tub(isl.u[0] + 1.6, w, -1, 0);
   }
   for (const u of [lerp(isl.u, 0.3), lerp(isl.u, 0.7)]) {
     roundTable(u, isl.w[0] + 1.0, 0.38);
-    tub(u, isl.w[0] + 1.62);
+    tub(u, isl.w[0] + 1.62, 0, -1);
   }
 
   // Dropped soffit with wood slats over the island, cream drum pendants below.
@@ -726,5 +746,5 @@ export function buildAlumniInterior(plan: AlumniInteriorPlan = ALUMNI_INTERIOR_P
     return [...doors].sort((p, q) => distance(p) - distance(q))[0];
   };
 
-  return { ...b.m, exits, outsideFor, lights, spawn, storeys, walk, elevators };
+  return { ...b.m, seats: b.seats, exits, outsideFor, lights, spawn, storeys, walk, elevators };
 }

@@ -1,9 +1,9 @@
 // Starts Vite, opens the game in headless Chrome, and saves a PNG per preset view into tests/e2e/out.
-// Headless Chrome uses software rendering, so these check layout and appearance, never speed.
+// Runs on the GPU (see browser.ts), but headless frame rates still say nothing about the laptop: these check layout and appearance.
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { chromium } from "playwright-core";
 import { createServer } from "vite";
+import { checkRenderer, launchBrowser } from "./browser";
 import { VIEWS } from "./views";
 
 const OUT = resolve("tests/e2e/out");
@@ -12,15 +12,21 @@ mkdirSync(OUT, { recursive: true });
 
 const server = await createServer({ server: { port: PORT, strictPort: true, hmr: false }, logLevel: "warn" });
 await server.listen();
-const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await launchBrowser();
 let failed = false;
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  await checkRenderer(page);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript("window.__name = (f) => f;"); // tsx wraps named functions, the page has no such helper
   await page.addInitScript(() => { HTMLCanvasElement.prototype.requestPointerLock = async () => {}; });
-  await page.goto(`http://localhost:${PORT}/`);
+  // Exercise the quota fallback to capture a deterministic local world without contacting the live lobby.
+  await page.routeWebSocket("**/ws?room=lobby", (ws) => ws.close());
+  await page.route("**/status?room=lobby", (route) => route.fulfill({
+    status: 429, json: { error: "quota" }, headers: { "access-control-allow-origin": "*" },
+  }));
+  await page.goto(`http://localhost:${PORT}/?mp=ws://localhost:${PORT}/ws`);
   // The page exposes game and walker in dev builds. Wait until buildings.json has produced the big merged mesh.
   await page.waitForFunction(() => {
     const g = (window as unknown as { game?: { scene: { meshes: { getTotalVertices(): number }[] } } }).game;
@@ -32,7 +38,10 @@ try {
     const g = (window as unknown as { game: { scene: { meshes: { name: string }[] } } }).game;
     return g.scene.meshes.some((m) => m.name.startsWith("treeL0")) && g.scene.meshes.some((m) => m.name.startsWith("paths_"));
   }, undefined, { timeout: 30_000 }).catch(() => console.warn("paths or trees did not load, shooting anyway"));
-  await page.getByRole("button", { name: "SINGLEPLAYER", exact: true }).click({ timeout: 480_000 }); // the title menu renamed PLAY; it shows once the start area has streamed
+  await page.getByRole("button", { name: "PLAY", exact: true }).click({ timeout: 480_000 });
+  await page.getByLabel("CHOOSE A NAME").fill("Screenshot");
+  await page.getByRole("button", { name: "PLAY", exact: true }).click();
+  await page.locator(".u-screen").waitFor({ state: "hidden" });
 
   const args = process.argv.slice(2);
   const only = args.find((a) => !a.startsWith("--")); // optional name prefix, e.g. fit-kirkland

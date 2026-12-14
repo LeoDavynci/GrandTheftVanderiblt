@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-09",
+  "places": [
+    {
+      "name": "Owen School",
+      "buildings": [
+        "way/285022929"
+      ],
+      "score": 83.5,
+      "pushes": [
+        "Dec 9: PR #39 owen-school"
+      ]
+    }
+  ]
+}

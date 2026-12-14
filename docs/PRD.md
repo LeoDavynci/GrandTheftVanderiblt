@@ -509,8 +509,8 @@ All numbers are start values and live in `src/core/config.ts`.
 
 | Mode | Parameter | Start value |
 | --- | --- | --- |
-| Student | Walk, sprint | 2.0 m/s, 5.5 m/s (a bit faster than real life for feel) |
-| Student | Jump height, step height, slope limit | 0.9 m, 0.35 m, 40 degrees |
+| Student | Run (default), walk (Left Alt toggles), sprint (Shift), slide (X) | 5.5 m/s, 2.0 m/s, 8.25 m/s; a stop is quicker than a start, turning around quicker still; slide gains speed downhill, bleeds uphill and flat, and keeps speed on a jump |
+| Student | Jump height, step height, slope limit | 0.6 m tap to 1.3 m held, 0.35 m, 40 degrees; hang at the apex, faster fall, 30 m/s terminal; a hard landing rolls; auto mantle and bench vault |
 | Student | Capsule radius, height, eye height | 0.35 m, 1.75 m, 1.65 m |
 | Scooter | Max speed, acceleration, braking | 8 m/s, 5 m/s squared, 10 m/s squared |
 | Scooter | Lean, curb bump threshold | Visual lean into turns, 0.15 m |
@@ -518,9 +518,9 @@ All numbers are start values and live in `src/core/config.ts`.
 | Squirrel | Tree climb speed, eye height | 3 m/s on any trunk, 0.25 m |
 | Drone | Max speed, vertical speed, max altitude | 14 m/s, 5 m/s, 120 m above ground |
 | Drone | Collision | Sphere radius 0.4 m against buildings, trees, and ground |
-| Cameras | Third person distance | Student 3.0 m, squirrel 1.8 m, scooter 4.5 m, drone 6.0 m |
-| Cameras | Pitch limits, field of view | -60 to +70 degrees, 70 (third) and 80 (first) |
-| Cameras | Behavior | Raycast to stop camera clipping through walls, 0.2 s blend when toggling view, head bob off by default |
+| Cameras | Third person distance | Student 3.8 m, squirrel 1.8 m, scooter 4.5 m, drone 6.0 m |
+| Cameras | Pitch limits, field of view | -60 to +70 degrees, 62 (third) and 80 (first) |
+| Cameras | Behavior | Trailing spring arm, right or left shoulder offset (U swaps), wall snap-in with smooth ease-out, auto-recenter on rides, 0.2 s view blend, reduce-motion toggle |
 
 **Time.** One full day cycle takes 24 real minutes. The game starts at about 4 PM for golden hour. The sun position drives lighting, and a time slider is in the debug menu.
 
@@ -582,7 +582,7 @@ Claude Code cannot see frame rate on your laptop, so verification is split betwe
 
 - **Debug overlay (F3).** Shows fps, frame time, draw calls, triangles, texture memory estimate, active NPCs, loaded chunks, player position in local meters and lat/long, current chunk id, and heat level. Use Babylon's `SceneInstrumentation` for the numbers.
 - **Unit tests (Vitest).** Coordinate conversions, chunk id math, building geometry generation, path graph building, heat level transitions, save and load.
-- **Screenshot tests (Playwright).** A script moves the camera to named preset views (aerial of campus, ground view of a landmark, scooter view) and saves PNGs to `tests/e2e/out`. Claude Code looks at these to check layout and appearance. Headless Chrome uses software rendering, so these checks are for correctness, not speed.
+- **Screenshot tests (Playwright).** A script moves the camera to named preset views (aerial of campus, ground view of a landmark, scooter view) and saves PNGs to `tests/e2e/out`. Claude Code looks at these to check layout and appearance. Headless Chrome renders on the GPU (Vulkan on the Linux dev server, Metal on a Mac; `E2E_RENDER=software` forces SwiftShader), but headless frame rates still do not predict the laptop, so these checks are for correctness, not speed.
 - **Perf check on the real laptop.** A `?perf=1` URL parameter runs a scripted 60 second camera path through the campus and prints average fps, 1% low fps, peak draw calls, and peak memory to the page. The user runs it and pastes the numbers back.
 - **Data validation.** `npm run data:validate` (section 5) runs in CI-style before any build.
 - **Error handling.** A missing chunk or asset logs a warning and shows a placeholder, never a blank screen or crash.

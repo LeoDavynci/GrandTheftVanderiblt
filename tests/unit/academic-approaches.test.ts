@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
+import { SCARRITT } from "../../shared/fitScarritt";
+import { OLD_GYM_FIT } from "../../shared/fitOldGym";
+import { VAUGHN } from "../../shared/fitVaughn";
+import { gridPoint } from "../../shared/grid";
+import { planBuildingEntrances, walkingDoor } from "../../src/world/buildingEntrances";
+import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
+import { entranceObstacles } from "../../src/world/buildings";
+
+describe("academic exterior approaches", () => {
+  it.each([-174.1, -133.4])("leaves the Scarritt sidewalk at u=%s open beneath the link", (u) => {
+    const id = "way/558056302";
+    const point = (w: number) => gridPoint(SCARRITT.grid, u, w);
+    const spec = { id, wall: "stone_owen_plain", trim: "stone", roof: "gable", floorHeight: 4, massing: SCARRITT };
+    const blocked = entranceObstacles([{ id, footprint: [point(582)], height: 10 }], new Map([[id, spec]]), () => 0);
+    for (let w = 574; w <= 590; w += 0.5) {
+      expect(blocked(...point(w), 2)).toBe(false);
+      expect(blocked(...point(w), 3.9)).toBe(false);
+    }
+    expect(blocked(...point(582), 6)).toBe(true);
+  });
+
+  it("joins the Vaughn porch ramp to the deck at the door elevation", () => {
+    const id = "way/544597162";
+    const point = (u: number) => gridPoint(VAUGHN.grid, u, 307.9);
+    const spec = { id, wall: "brick_benson_plain", trim: "stone", roof: "gable", floorHeight: 4, massing: VAUGHN };
+    const surface = buildingWalkSurfaces([{ id, footprint: [point(-55.4)], height: 13 }], new Map([[id, spec]]), () => 0);
+    const [x, z] = point(-54.4);
+    const y = surface(x, z);
+    const doors = planBuildingEntrances({ id, massing: VAUGHN }, 0, [], () => 0);
+    expect(walkingDoor(doors, { x, y, z })?.y).toBeCloseTo(y);
+    expect(surface(...point(-52.88))).toBeCloseTo(surface(...point(-52.92)));
+  });
+
+  // World elevations sampled at walking height after path grading, not the raw LiDAR heights.
+  it.each([
+    ["way/544597163", 4.77, -393.05, 92.77, 6.24],
+    ["way/544413713", 5.98, -306.31, 132.1, 6.47],
+    ["way/544413713", 5.98, -306.30, 137.3, 6.47],
+  ] as const)("keeps the Stevenson entry at %s above the graded walk (%s, %s, %s)", (id, base, u, w, y) => {
+    const massing = CAMPUS_FITS_ACADEMIC[id]!;
+    const doors = planBuildingEntrances({ id, massing }, base, [], () => y);
+    const [x, z] = gridPoint(massing.grid, u, w);
+    const door = walkingDoor(doors, { x, y, z });
+    expect(door?.building).toBe(id);
+    expect(Math.abs(door!.y - y)).toBeLessThan(0.2);
+  });
+
+  it.each([
+    ["way/544597264", OLD_GYM_FIT, -137.32, -94.45],
+    ["relation/7779786", CAMPUS_FITS_ACADEMIC["relation/7779786"]!, 202.25, 115.9],
+  ] as const)("joins the new stair to the door on %s", (id, massing, u, w) => {
+    const at = (a: number, b: number) => gridPoint(massing.grid, a, b);
+    const building = { id, footprint: [at(u, w)], height: 10 };
+    const spec = { id, wall: "brick_red", trim: "stone", roof: "flat", floorHeight: 3, massing };
+    const surface = buildingWalkSurfaces([building], new Map([[id, spec]]), () => 0);
+    const doors = planBuildingEntrances({ id, massing }, 0, [], () => 0);
+    const [x, z] = at(u, w);
+    const y = surface(x, z);
+    const door = walkingDoor(doors, { x, y, z });
+    expect(door?.building).toBe(id);
+    expect(y).toBeCloseTo(door!.y);
+  });
+});

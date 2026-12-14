@@ -1,14 +1,37 @@
-import { Camera, Color4, ColorCurves, DefaultRenderingPipeline, ImageProcessingConfiguration, Scene } from "@babylonjs/core";
+import { Camera, Color4, ColorCurves, DefaultRenderingPipeline, Effect, ImageProcessingConfiguration, PostProcess as FxPostProcess, Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { bloomFor, exposureFor } from "../world/nightMath";
 
 const P = CONFIG.postProcess;
 const NAME = "defaultPipeline";
 
-// FXAA, mild bloom, ACES tone mapping, vignette and a warm grade on the walker camera, which the drone also flies. Toggle with setEnabled.
+if (!Effect.ShadersStore["speedLinesFragmentShader"]) {
+  Effect.ShadersStore["speedLinesFragmentShader"] = `
+    precision highp float;
+    varying vec2 vUV;
+    uniform sampler2D textureSampler;
+    uniform float uStrength;
+    uniform float uTime;
+    void main(void) {
+      vec4 col = texture2D(textureSampler, vUV);
+      if (uStrength <= 0.001) { gl_FragColor = col; return; }
+      vec2 p = vUV * 2.0 - 1.0;
+      float r = length(p);
+      float ang = atan(p.y, p.x);
+      float ray = sin(ang * 46.0 + floor(uTime * 18.0) * 1.7) * sin(ang * 29.0 - floor(uTime * 12.0) * 2.3);
+      float mask = smoothstep(0.55, 0.95, r) * smoothstep(0.45, 0.92, ray);
+      gl_FragColor = mix(col, vec4(1.0, 1.0, 1.0, 1.0), mask * uStrength);
+    }
+  `;
+}
+
+// FXAA, mild bloom, ACES tone mapping, vignette, speed lines and a warm grade on the walker camera, which the drone also flies. Toggle with setEnabled.
 export class PostProcess {
   enabled = false;
   private pipeline: DefaultRenderingPipeline | null = null;
+  private speedFx: FxPostProcess | null = null;
+  private speedStrength = 0;
+  private speedTime = 0;
   private night = 0;
 
   constructor(private scene: Scene, private camera: Camera) {
@@ -18,7 +41,11 @@ export class PostProcess {
   setEnabled(on: boolean): void {
     if (on === this.enabled) return;
     this.enabled = on;
-    if (!on) { this.pipeline?.dispose(); this.pipeline = null; return; }
+    if (!on) {
+      this.speedFx?.dispose(this.camera); this.speedFx = null;
+      this.pipeline?.dispose(); this.pipeline = null;
+      return;
+    }
     // One camera only: Babylon refuses to share a pipeline's post processes across cameras (they are not reusable).
     const cams = [this.camera];
     const p = new DefaultRenderingPipeline(NAME, true, this.scene, cams); // HDR so the sun and lamps can bloom
@@ -47,7 +74,16 @@ export class PostProcess {
       ip.colorCurves = c;
     }
     this.pipeline = p;
+    const fx = new FxPostProcess("speedLines", "speedLines", ["uStrength", "uTime"], null, 1.0, this.camera);
+    fx.onApply = (e) => { e.setFloat("uStrength", this.speedStrength); e.setFloat("uTime", this.speedTime); };
+    this.speedFx = fx;
     this.setNight(this.night);
+  }
+
+  /** Set radial edge speed-line strength (0..1) and advance time for the shimmer. */
+  setSpeedLines(strength: number, dt: number): void {
+    this.speedStrength = strength;
+    if (strength > 0.001) this.speedTime += dt;
   }
 
   /** 0 by day, 1 at full night: lowers the bloom threshold, raises bloom weight and exposure. */

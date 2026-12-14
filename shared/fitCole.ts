@@ -90,10 +90,15 @@ export const COLE: Massing = {
   featureWindows: windows,
   slabs: [
     ...stonework,
+    // Projecting coping at the heads of both stone oriels.
+    ...oriels.flatMap((w): Slab[] => [
+      { u: [courtyardWall, courtyardWall + 0.43], w: [w - 1.39, w + 1.39], y0: 9.68, h: 0.15, tone: "limestone" },
+      { u: [courtyardWall, courtyardWall + 0.48], w: [w - 1.43, w + 1.43], y0: 9.83, h: 0.08, tone: "stone" },
+    ]),
     { u: [-214.13, -211.27], w: [75.27, 78.53], y0: 17.5, h: 0.15, tone: "stone" },
     { u: [courtyardWall, courtyardWall + 0.12], w: [89.64, 90.96], y0: 6.78, h: 0.3, tone: "limestone" },
   ],
-  doors: [{ u: courtyardWall, w: entranceW, y: 2.97, width: 2.16, height: 3.37, arch: 0.77, pointed: true, hood: true }],
+  doors: [{ u: courtyardWall, w: entranceW, y: 3.13, width: 2.16, height: 3.21, arch: 0.77, pointed: true, hood: true }],
   pavements: [
     // Widen the brick forecourt over the existing path that meets the door.
     { points: [[-208.1, 87.9], [-201.8, 87.9], [-196.1, 87.6], [-195.6, 88.9], [-195.6, 91.85],

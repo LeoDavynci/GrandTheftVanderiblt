@@ -1,3 +1,4 @@
+import { CONFIG } from "../core/config";
 // Which key hints to show bottom right, from where the player is and what they are doing. Pure so it can be tested.
 import type { FunSettings } from "../core/save";
 
@@ -10,6 +11,7 @@ export interface HintCtx {
   seated: boolean; // riding along on another player's ride
   heli: "none" | "pilot" | "rider";
   drone: boolean;
+  snowballs?: "pickup" | "held";
   flying: boolean; // dev flight
   fun: FunSettings;
 }
@@ -25,13 +27,14 @@ export function hintsFor(c: HintCtx, label: (code: string) => string): Hint[] {
   if (c.squirrel) return [...SQUIRREL];
   if (c.seated) return [["E", "Get off"], ["Mouse", "Look around"]];
   if (c.ride === 3) return [["W S", "Gas, brake"], ["A D", "Steer"], ["Space", "Drift"], ["N", "Honk"], ["E", "Get out"], ["K", "Reset if stuck"]];
-  if (c.ride) return [["W S", "Speed up, brake"], ["A D", "Steer"], ["Space", "Hop"], ["E", "Get off"], ["K", "Reset if stuck"]];
+  if (c.ride) return [["W S", "Speed up, brake"], ["A D", "Steer"], ["Space", "Hop"], ["Left click", "Slap to the side"], ["Right click", "Kick to the side"], ["E", "Get off"], ["K", "Reset if stuck"]];
   if (c.flying) return [["Space", "Up"], ["C", "Down"], ["Space x2", "Stop flying"], ["K", "Reset if stuck"]];
   if (c.indoors) return [["E", "Doors and lifts"], ["M", "Map"], ["Shift", "Sprint"], ["X", "Slide"], ["K", "Reset if stuck"]];
   const f = c.fun, on = (t: keyof FunSettings["toys"]): boolean => f.enabled && f.toys[t];
   const key = (t: keyof FunSettings["keys"], fallback: string): string => { const k = f.keys[t]; return k ? label(k) : fallback; };
-  if (!f.enabled) return [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], ["X", "Slide"], ["C", "Zoom (hold)"], ["Click", "Punch"], ["K", "Reset if stuck"]];
-  const out: Hint[] = [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], ["X", "Slide"]];
+  const out: Hint[] = [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], [label(CONFIG.locomotion.walkKey), "Walk or run"], ["X", "Slide"]];
+  if (c.snowballs) out.push([label(CONFIG.snow.throwKey), c.snowballs === "held" ? "Throw snowball" : "Look down to pick up snow"]);
+  if (!f.enabled) return [...out, ["C", "Zoom (hold)"], ["Click", "Punch"], ["K", "Reset if stuck"]];
   if (on("swing")) out.push([key("swing", "R"), "Web swing, or click"]);
   if (on("wallRun")) out.push([key("wallRun", "Shift"), "Wall run, hold in the air"]);
   if (on("doubleJump")) out.push(["Space", "Double jump, in the air"]);

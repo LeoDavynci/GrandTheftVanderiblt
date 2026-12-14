@@ -3,7 +3,7 @@ import { CONFIG } from "../core/config";
 import type { PostProcess } from "./postProcess";
 import { isTouchDevice } from "../ui/touch";
 import type { System } from "../core/game";
-import { adaptLevel, pickTier, renderScale, resolutionLevel, type AdaptState, type Tier } from "./qualityMath";
+import { adaptLevel, adaptTarget, newAdaptState, pickTier, renderScale, resolutionLevel, type Tier } from "./qualityMath";
 
 type Nav = Navigator & { deviceMemory?: number };
 
@@ -21,14 +21,15 @@ export class Quality implements System {
   private level = 1;
   private adaptive = false;
   private fps = 60;
-  private st: AdaptState = { slow: 0, fast: 0 };
+  private target = adaptTarget(CONFIG.frame.capFps);
+  private st = newAdaptState();
   constructor(private engine: Engine, private post: PostProcess) {}
 
-  /** Mobile tier with no player-chosen resolution: coarsen when the frame rate sags, refine when there is headroom. */
+  /** Auto resolution: coarsen when the frame rate sags below the cap, refine back toward the chosen resolution when there is headroom. */
   update(dt: number): void {
     if (!this.adaptive || dt <= 0) return;
     this.fps += (1 / dt - this.fps) * 0.05;
-    const next = adaptLevel(this.level, this.base, this.fps, dt, this.st);
+    const next = adaptLevel(this.level, this.base, this.fps, dt, this.st, this.target);
     if (next !== this.level) this.setLevel(next);
   }
 
@@ -39,12 +40,15 @@ export class Quality implements System {
     if (canvas) canvas.style.imageRendering = level > 1 ? "pixelated" : "auto"; // hard pixel edges, no blur
   }
 
-  /** resolution: the player's fraction from settings; unset keeps the tier and pixel-look default. */
-  apply(t: Tier, resolution?: number): void {
+  /** resolution: the player's fraction from settings; unset keeps the tier and pixel-look default. auto: lower it when the frame rate sags. capFps: the frame cap it aims for (0 uncapped). */
+  apply(t: Tier, resolution: number | undefined, auto: boolean, capFps: number): void {
     const s = tierSettings(t);
     const level = resolution ? resolutionLevel(resolution) : renderScale(s.scaling, CONFIG.pixel);
     this.base = level;
-    this.adaptive = t === "mobile" && !resolution;
+    this.adaptive = auto;
+    this.target = adaptTarget(capFps);
+    this.st = newAdaptState();
+    this.fps = this.target;
     this.setLevel(level);
     this.post.setEnabled(s.post);
   }

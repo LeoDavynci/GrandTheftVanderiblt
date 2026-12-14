@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-08",
+  "places": [
+    {
+      "name": "Morgan House",
+      "buildings": [
+        "way/544413645"
+      ],
+      "score": 90,
+      "pushes": [
+        "Dec 5: PR #6 codex/highland-quad"
+      ]
+    },
+    {
+      "name": "Lewis House",
+      "buildings": [
+        "way/544413646"
+      ],
+      "score": 89.5,
+      "pushes": [
+        "Dec 5: PR #6 codex/highland-quad"
+      ]
+    },
+    {
+      "name": "Chaffin Place A to F",
+      "buildings": [
+        "way/544413654",
+        "way/544413652",
+        "way/544413651",
+        "way/544413653",
+        "way/544413650",
+        "way/544413649"
+      ],
+      "score": 90.3,
+      "pushes": [
+        "Dec 5: PR #6 codex/highland-quad"
+      ]
+    },
+    {
+      "name": "Mayfield Place A to E",
+      "buildings": [
+        "way/544413658",
+        "way/544413659",
+        "way/544413655",
+        "way/544413656",
+        "way/544413657"
+      ],
+      "score": 91.1,
+      "pushes": [
+        "Dec 5: PR #6 codex/highland-quad",
+        "Dec 7: PR #25 mayfield",
+        "Dec 8: interiors, PRs #29 and #30"
+      ]
+    }
+  ]
+}

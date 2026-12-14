@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-06",
+  "places": [
+    {
+      "name": "McGill, Tolman, Cole",
+      "buildings": [
+        "way/207111363",
+        "way/207111369",
+        "way/207111375"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 6: PR #13 codex/wilson-hall"
+      ]
+    }
+  ]
+}

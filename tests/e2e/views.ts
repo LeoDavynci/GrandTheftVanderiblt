@@ -1,6 +1,9 @@
 import { gridPoint } from "../../shared/grid";
 import { toLocal } from "../../shared/coords";
+import { CAMPUS_SITES } from "../../shared/fitCampusSites";
 import { OFFCAMPUS_VIEWS } from "./offcampus";
+import { STUDIO_ART_DOORS } from "../../shared/fitStudioArt";
+import { REC_CENTER_DOORS, REC_CENTER_GRID } from "../../shared/fitRecCenter";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number }
@@ -526,6 +529,176 @@ const photoPoint = (u: number, w: number, y: number, grid = 64.4): View["pos"] =
   return [x, y, z];
 };
 
+// E. Bronson Ingram Studio Art Center, centre local (-232.9, -475.5). 8 eye-level headings 45 to 60 m out, the Earth reference cameras
+// (heading and tilt from vertical as in data/reference/e-bronson-ingram-studio-art-center/README.md; ranges shortened so the building fills
+// the narrower game frame), a north-up top view and door close-ups.
+function studioArtViews(): View[] {
+  const c = { x: -232.9, z: -475.5 }, slug = "fit-e-bronson-ingram-studio-art-center";
+  const reach: Record<string, number> = { n: 55, ne: 55, e: 50, se: 55, s: 50, sw: 60, w: 55, nw: 34 }; // nw stops short of the Global Education Office
+  const eye = (["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const).map((angle, i): View => {
+    const [dx, dz] = gridPoint(i * 45, reach[angle]!, 0);
+    return { name: `${slug}-${angle}`, pos: [c.x + dx, 2.5, c.z + dz], target: [c.x, 8, c.z], hour: 14 };
+  });
+  // Earth camera: looks along `heading`, `range` m from the centre, tilted `tilt` degrees from straight down.
+  const earth = (name: string, heading: number, range: number, tilt: number): View => {
+    const t = (tilt * Math.PI) / 180, [dx, dz] = gridPoint(heading + 180, range * Math.sin(t), 0);
+    return { name: `${slug}-${name}`, pos: [c.x + dx, range * Math.cos(t), c.z + dz], target: [c.x, 0, c.z], hour: 14 };
+  };
+  const doors = STUDIO_ART_DOORS.map(({ name, u, w, bearing }): View => {
+    const [x, z] = gridPoint(58.88, u, w), [nx, nz] = gridPoint(bearing, 1, 0);
+    return { name: `${slug}-door-${name}`, pos: [x + nx * 7, 1.8, z + nz * 7], target: [x, 2.2, z], hour: 14 };
+  });
+  return [
+    ...eye,
+    earth("bird-high-sw", 45, 130, 55),
+    earth("bird-low-sw", 45, 85, 75),
+    earth("bird-low-ne", 225, 85, 75),
+    earth("bird-mid-s", 0, 100, 68),
+    earth("bird-mid-n", 180, 100, 68),
+    earth("bird-mid-e", 270, 100, 68),
+    { name: `${slug}-bird-top`, pos: [c.x, 120, c.z - 0.5], target: [c.x, 0, c.z], hour: 12 },
+    ...doors,
+  ];
+}
+
+// Recreation and Wellness Center. Earth views copy the reference table (data/reference/recreation-wellness-center/README.md): target
+// lat/lon, range d at 35 deg fov scaled by 0.47 for the game fov, heading = look direction, tilt from straight down. Shots marked
+// "camera moved" in the README are placed by eye. Street views stand at each panorama camera.
+function recCenterViews(): View[] {
+  const slug = "fit-recreation-wellness-center", c = toLocal({ lat: 36.14021, lon: -86.80851 });
+  const at = (u: number, w: number, y: number): [number, number, number] => { const [x, z] = gridPoint(REC_CENTER_GRID, u, w); return [x, y, z]; };
+  const eye = (["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const).map((angle, i): View => {
+    const [dx, dz] = gridPoint(i * 45, 125, 0);
+    return { name: `${slug}-${angle}`, pos: [c.x + dx, 2.5, c.z + dz], target: [c.x, 9, c.z], hour: 14 };
+  });
+  const earth = (name: string, lat: number, lon: number, d: number, heading: number, tilt: number): View => {
+    const p = toLocal({ lat, lon }), range = d * 0.47, t = (tilt * Math.PI) / 180;
+    const [dx, dz] = gridPoint(heading + 180, range * Math.sin(t), 0);
+    return { name: `${slug}-${name}`, pos: [p.x + dx, range * Math.cos(t), p.z + dz + (tilt === 0 ? -0.5 : 0)], target: [p.x, 0, p.z], hour: 13 };
+  };
+  const street = (name: string, lat: number, lon: number, heading: number, lift = 5): View => {
+    const p = toLocal({ lat, lon }), [dx, dz] = gridPoint(heading, 30, 0);
+    return { name: `${slug}-${name}`, pos: [p.x, 2.5, p.z], target: [p.x + dx, 2.5 + lift, p.z + dz], hour: 13 };
+  };
+  const doors = REC_CENTER_DOORS.map(({ name, u, w, bearing }): View => {
+    const [x, z] = gridPoint(REC_CENTER_GRID, u, w), [nx, nz] = gridPoint(bearing, 1, 0);
+    return { name: `${slug}-door-${name}`, pos: [x + nx * 7, 1.8, z + nz * 7], target: [x, 2.2, z], hour: 14 };
+  });
+  return [
+    ...eye,
+    { name: `${slug}-bird-sw`, pos: at(-1090, -560, 70), target: at(-940, -420, 5), hour: 13 },
+    { name: `${slug}-bird-ne`, pos: at(-790, -280, 70), target: at(-940, -420, 5), hour: 13 },
+    earth("ge-top", 36.14021, -86.80851, 520, 0, 0),
+    earth("ge-obl-sw", 36.14021, -86.80851, 400, 45, 62),
+    earth("ge-obl-nw", 36.14021, -86.80851, 400, 135, 62),
+    earth("ge-obl-ne", 36.14021, -86.80851, 400, 225, 62),
+    earth("ge-obl-se", 36.14021, -86.80851, 400, 315, 62),
+    { name: `${slug}-ge-atrium-s`, pos: at(-1080, -447, 30), target: at(-1000, -447, 4), hour: 13 }, // camera moved: by eye
+    { name: `${slug}-ge-atrium-se`, pos: at(-1048, -392, 36), target: at(-1002, -440, 5), hour: 13 }, // camera moved: by eye
+    { name: `${slug}-ge-gable-s`, pos: at(-1105, -372, 32), target: at(-1005, -372, 10), hour: 13 }, // camera moved: by eye
+    earth("ge-patio-sw", 36.13975, -86.80915, 140, 45, 55),
+    earth("ge-east-walk", 36.14035, -86.80765, 100, 300, 58),
+    earth("ge-westwing", 36.14025, -86.80935, 180, 90, 68),
+    street("sv-south-atrium-h0", 36.13944, -86.80896, 0, 6),
+    street("sv-sw-corner-h35", 36.13949, -86.80942, 35, 6),
+    street("sv-south-gable-door-h350", 36.13935, -86.80806, 350, 8),
+    street("sv-se-east-side-h320", 36.13930, -86.80747, 320, 4),
+    ...doors,
+    // Close-ups of the custom wall textures.
+    { name: `${slug}-door-fieldhouse-bay`, pos: at(-940, -310, 2.0), target: at(-940, -332, 7), hour: 11 },
+    { name: `${slug}-door-westwing-group`, pos: at(-905, -520, 2.0), target: at(-905, -498.3, 5), hour: 15 },
+    { name: `${slug}-door-south-ribbon`, pos: at(-1014, -485, 1.8), target: at(-997.4, -485, 8), hour: 13 },
+    { name: `${slug}-door-curtain-gable`, pos: at(-1040, -372, 2.0), target: at(-1009, -372, 13), hour: 13 },
+    // Fields round the building (shared/fitRecFields.ts): one view from the air and one from the ground per field.
+    { name: `${slug}-field-track-air`, pos: at(-1050, -547, 60), target: at(-920, -547, 0), hour: 13 },
+    { name: `${slug}-field-track-ground`, pos: at(-925, -503, 4), target: at(-935, -560, 1), hour: 13 },
+    { name: `${slug}-field-soccer-air`, pos: at(-885, -405, 55), target: at(-791, -405, 0), hour: 13 },
+    { name: `${slug}-field-soccer-ground`, pos: at(-800, -362, 3), target: at(-790, -420, 2), hour: 13 },
+    { name: `${slug}-field-practice-turf-air`, pos: at(-760, -420, 60), target: at(-760, -530, 0), hour: 13 },
+    { name: `${slug}-field-turf-ground`, pos: at(-832, -549, 3), target: at(-754, -549, 1), hour: 13 },
+    { name: `${slug}-field-south-air`, pos: at(-1005, -440, 55), target: at(-1082, -440, 0), hour: 13 },
+    { name: `${slug}-field-south-ground`, pos: at(-1043, -500, 3), target: at(-1080, -525, 1), hour: 13 },
+    { name: `${slug}-field-east-lawn`, pos: at(-1005, -265, 15), target: at(-930, -325, 1), hour: 13 },
+  ];
+}
+
+function neelyViews(): View[] {
+  const at = (u: number, w: number, y: number): View["pos"] => {
+    const [x, z] = gridPoint(59, u, w);
+    return [x, y, z];
+  };
+  return [
+    { name: "fit-neely-w", pos: at(-102, 65.85, 2.2), target: at(-81.8, 65.85, 6.2), hour: 14 },
+    { name: "fit-neely-w-portal", pos: at(-91.5, 72.5, 1.8), target: at(-81.8, 65.85, 4.0), hour: 14 },
+    { name: "fit-neely-nw", pos: at(-92, 50, 2.0), target: at(-75, 58, 5.5), hour: 14 },
+    { name: "fit-neely-n", pos: at(-62, 34, 2.2), target: at(-62, 55.4, 5.5), hour: 11 },
+    { name: "fit-neely-ne", pos: at(-35, 44, 2.0), target: at(-45, 57, 5.5), hour: 11 },
+    { name: "fit-neely-e", pos: at(-25, 69, 2.0), target: at(-39.3, 66.85, 5.0), hour: 11 },
+    { name: "fit-neely-se", pos: at(-36, 95, 2.2), target: at(-61, 76.3, 5.5), hour: 14 },
+    { name: "fit-neely-s", pos: at(-60, 96, 2.2), target: at(-62, 76.3, 5.0), hour: 14 },
+    { name: "fit-neely-bird-sw", pos: at(-104, 102, 26), target: at(-62, 66, 4), hour: 14 },
+    { name: "fit-neely-bird-ne", pos: at(-20, 28, 26), target: at(-60, 66, 4), hour: 11 },
+    { name: "fit-neely-bird-top", pos: at(-61, 66, 72), target: at(-61, 65.85, 0), hour: 12 },
+  ];
+}
+
+function academicApproaches(): View[] {
+  const views: View[] = [];
+  function pair(slug: string, grid: number, u: number, w: number, du: number, dw: number) {
+    const at = (a: number, b: number, y: number): View["pos"] => {
+      const [x, z] = gridPoint(grid, a, b);
+      return [x, y, z];
+    };
+    views.push(
+      { name: `fit-academic-${slug}`, pos: at(u + du, w + dw, 1.8), target: at(u, w, 3.2), hour: 14 },
+      { name: `fit-academic-${slug}-oblique`, pos: at(u + 2 * du - dw, w + 2 * dw + du, 23), target: at(u, w, 4), hour: 14 },
+    );
+  }
+  pair("stevenson", 5.5, -392, 74, -2, -13);
+  pair("math", 5.5, -305, 135, 14, -5);
+  pair("law", 58.6, 202, 114.3, 3, -15);
+  pair("sarratt", 58.8, -142.7, 110.9, 0, -12);
+  pair("wilson", 58.9, 194.1, 44.7, -14, 0);
+  pair("old-gym", 58.5, -137.9, -95.03, 6, 8);
+  pair("neely", 59, -82, 66.5, -16, 0);
+  pair("blair", 7.3, -1084.5, -139.7, 16, 0);
+  pair("wilson-music", 6.1, -1403.1, 854, 0, 14);
+  return views;
+}
+
+function landmarkViews(slug: string, grid: number, u: number, w: number, span: number, height: number,
+  [doorU, doorW, du, dw]: [number, number, number, number]): View[] {
+  const at = (a: number, b: number, y: number): View["pos"] => {
+    const [x, z] = gridPoint(grid, a, b);
+    return [x, y, z];
+  };
+  const target = at(u, w, height * 0.4);
+  const view = (angle: string, pos: View["pos"], aim = target): View =>
+    ({ name: `fit-${slug}-${angle}`, pos, target: aim, hour: 14 });
+  return [
+    view("entry", at(doorU + du, doorW + dw, 1.75), at(doorU, doorW, 2.6)),
+    view("grade", at(doorU + du / 2 + dw / 4, doorW + dw / 2 - du / 4, 1.25), at(doorU, doorW, 0.5)),
+    view("top", at(u + 0.1, w, span * 1.65 + height)),
+    view("front", at(u + span, w, height / 3)),
+    view("back", at(u - span, w, height / 3)),
+    view("left", at(u, w - span, height / 3)),
+    view("right", at(u, w + span, height / 3)),
+    view("oblique-a", at(u + span, w - span, height + span / 2)),
+    view("oblique-b", at(u - span, w + span, height + span / 2)),
+  ];
+}
+
+const siteViews = Object.values(CAMPUS_SITES).flatMap(({ recipe, massing }) => {
+  if (!massing?.doors?.length) return [];
+  const { grid, volumes, doors } = massing;
+  const u = volumes.flatMap(v => v.u), w = volumes.flatMap(v => v.w);
+  const height = Math.max(...volumes.map(v => v.eave + (v.ridge ?? 0)));
+  const span = Math.max(Math.max(...u) - Math.min(...u), Math.max(...w) - Math.min(...w), height);
+  const d = doors[0]!, distance = d.flip ? -9 : 9;
+  return landmarkViews(recipe, grid, (Math.min(...u) + Math.max(...u)) / 2, (Math.min(...w) + Math.max(...w)) / 2,
+    span, height, [d.u, d.w, d.axis === "w" ? 0 : distance, d.axis === "w" ? distance : 0]);
+});
+
 export const VIEWS: View[] = [
   { name: "fit-photo-5638", pos: photoPoint(-77, 26, 1.65, 59), target: photoPoint(-74, 24.6, 1.23, 59), hour: 12 },
   { name: "fit-photo-5635", pos: photoPoint(-81, -1, 1.65, 59), target: photoPoint(-62, -1, 6, 59), hour: 12 },
@@ -546,6 +719,12 @@ export const VIEWS: View[] = [
   { name: "fit-photo-5643", pos: [-40, 1.65, -24], target: [-22.87, 6.4, -12.22], hour: 12 },
   { name: "fit-photo-5644", pos: photoPoint(-36.25, 14.1, 1.65, 59), target: photoPoint(-45.06, 14.1, 5, 59), hour: 12 },
   { name: "fit-ebi-ginkgo", pos: photoPoint(-2, -28, 1.65, 59), target: photoPoint(-8, -50, 8, 59), hour: 12 },
+  ...siteViews,
+  ...landmarkViews("ingram-center", 7.3, -1082, -110, 50, 27, [-1071, -136, 1, -9]),
+  ...landmarkViews("langford", 6, -605, 94, 78, 74, [-576.4, 104, 7, 1]),
+  ...landmarkViews("scarritt", 8.4, -124, 593, 128, 34, [-153.9, 575.7, 0, -13]),
+  ...landmarkViews("vaughn", 82.3, -65, 307, 24, 13, [-55.4, 307.9, 13, 0]),
+  ...academicApproaches(),
   { name: "fit-photo-5557", pos: photoPoint(43, 171, 1.65), target: photoPoint(17, 142, 13.8), hour: 10 },
   { name: "fit-photo-5558", pos: [68, 1.65, -66.8], target: [88, 6.5, -53.5], hour: 14 },
   { name: "fit-photo-5572", pos: [-12.19, 1.75, -283.19], target: [3.24, 9, -279.7], hour: 15 },
@@ -556,6 +735,7 @@ export const VIEWS: View[] = [
   ...FINANCIAL_AID_VIEWS,
   ...stevensonViews(),
   ...featheringillViews(),
+  ...studioArtViews(),
   ...furmanViews(),
   ...owenViews(),
   ...lawSchoolViews(),
@@ -564,6 +744,8 @@ export const VIEWS: View[] = [
   ...garlandViews(),
   ...divinityViews(),
   ...bensonViews(),
+  ...neelyViews(),
+  ...recCenterViews(),
   ...olinViews(),
   ...esbViews(),
   peabodyView("wyatt-mall", 6.4, [-786, 442, 3.5], [-845, 442, 12]),
@@ -930,6 +1112,7 @@ export const VIEWS: View[] = [
   ...stadiumViews(),
   ...memorialViews(),
   ...centralLibraryViews(),
+  ...blairViews(),
 ];
 
 function centralLibraryViews(): View[] {
@@ -995,5 +1178,37 @@ function stadiumViews(): View[] {
     { name: "fit-stadium-east-walk", pos: at(-555, -346, 3.0), target: at(-555, -396, 12) },
     { name: "fit-stadium-field-north", pos: at(-585, -467, 2.5), target: at(-470, -467, 14) },
     { name: "fit-stadium-field-south", pos: at(-505, -467, 2.5), target: at(-615, -467, 10) },
+  ];
+}
+
+// Blair School of Music and the Ingram Center. Birds match the Google Earth obliques in data/reference/blair (240 m range at 35 deg
+// field of view; 112 m at the game 70 deg keeps the whole complex in frame; 55 deg tilt; heading = view direction).
+// Street views stand at each panorama.
+function blairViews(): View[] {
+  const center: [number, number] = [-290, -1061];
+  const look = (x: number, z: number, heading: number, range: number): [number, number] => {
+    const h = heading * Math.PI / 180;
+    return [x + Math.sin(h) * range, z + Math.cos(h) * range];
+  };
+  const bird = (name: string, heading: number): View => {
+    const [x, z] = look(center[0], center[1], heading + 180, 112);
+    return { name: `fit-blair-bird-${name}`, pos: [x, 86, z], target: [center[0], 8, center[1]], hour: 13 };
+  };
+  const street = (name: string, x: number, z: number, heading: number): View => {
+    const [tx, tz] = look(x, z, heading, 30);
+    return { name: `fit-blair-${name}`, pos: [x, 2.2, z], target: [tx, 4.8, tz], hour: 13 };
+  };
+  return [
+    // The top view goes after the birds so nearby chunks have streamed in at full detail.
+    bird("s", 0), bird("sw", 45), bird("w", 90), bird("nw", 135), bird("n", 180), bird("ne", 225), bird("e", 270), bird("se", 315),
+    { name: "fit-blair-top", pos: [center[0], 150, center[1] - 0.5], target: [center[0], 0, center[1]], hour: 12 },
+    street("sv-ne-corner", -196.5, -1021.0, 225), street("sv-n-ingram", -244.4, -1013.7, 187),
+    street("sv-n-mid", -295.4, -1017.2, 187), street("sv-n-west", -335.9, -1009.7, 200),
+    street("sv-nw-corner", -379.2, -999.0, 135), street("sv-w-25th", -383.5, -1038.4, 97),
+    street("sv-sw-corner", -380.0, -1099.6, 45), street("sv-s-west", -334.9, -1106.0, 7),
+    street("sv-s-mid", -286.6, -1111.9, 7), street("sv-s-east", -237.2, -1117.8, 7),
+    street("sv-se-corner", -207.2, -1121.4, 315), street("sv-e-24th", -191.1, -1056.1, 277),
+    // Close views of the entrances.
+    street("plaza-door", -286.7, -1037.2, 187.6), street("west-door", -368.4, -1029.4, 97.6), street("ingram-east-door", -208.7, -1057.8, 277.6),
   ];
 }

@@ -1,3 +1,4 @@
+import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Circle, Colliders } from "../props/colliders";
 import { Matrix, type Mesh, type Scene, type TransformNode } from "@babylonjs/core";
 import { Avatar, geoMesh, paint, vertexColorMaterial } from "../player/avatar";
@@ -125,10 +126,23 @@ export class Crowd implements System {
   private props: ReturnType<typeof buildCrowdProps>;
   private rides: RidePool;
   private seats: Seat[];
+  furnitureSeats: FurnitureSeat[] = [];
+  playerUsesChair: (x: number, y: number, z: number) => boolean = () => false;
+
+  chairReserved(x: number, y: number, z: number): boolean {
+    const F = CONFIG.furniture;
+    for (const [l, lawn] of this.lawns.entries()) {
+      const k = lawn.sc?.spots.findIndex((spot) => spot.kind === "chair" && Math.hypot(spot.x - x, spot.z - z) < F.occupiedRadius) ?? -1;
+      if (k >= 0 && !this.spotFree(l, k) && Math.abs(this.floorAt(x, z) - y) < F.floorTolerance) return true;
+    }
+    return false;
+  }
   private seatOk: (boolean | undefined)[];
   private seatOwner: number[];
   private lawns: LawnRT[];
   private propTimer = 0;
+  private writeTick = 0;
+  private cleared = new Uint8Array(K.count);
   /** How hard it rains, 0..1: the crowd thins, walkers hurry and many cover their heads. */
   rain: () => number = () => 0;
   /** How hard it snows, 0..1: lawn groups pelt each other with snowballs and build snowmen instead of playing volleyball or picnicking. */
@@ -188,8 +202,8 @@ export class Crowd implements System {
     return { live: this.liveFlags.filter(Boolean).length, triangles: parts.reduce((n, { mesh }) => n + (mesh.getTotalIndices() / 3) * mesh.thinInstanceCount, 0), drawCalls: parts.length };
   }
 
-  private nearest(x: number, z: number, allow: (dx: number, dz: number, d: number, i: number) => boolean): number {
-    let best = -1, near: number = CONFIG.avatar.punch.reach;
+  private nearest(x: number, z: number, allow: (dx: number, dz: number, d: number, i: number) => boolean, reach: number = CONFIG.avatar.punch.reach): number {
+    let best = -1, near = reach;
     this.st.forEach((s, i) => {
       const dx = s.x + s.offX - x, dz = s.z + s.offZ - z, d = Math.hypot(dx, dz);
       if (s.live && s.ko < 0 && d < near && allow(dx, dz, d, i)) { best = i; near = d; }
@@ -234,6 +248,20 @@ export class Crowd implements System {
   /** Bops the nearest student in front of a punch from (x, z) facing yaw. */
   punch(x: number, z: number, yaw: number, move: number): boolean {
     const best = this.nearest(x, z, (dx, dz, d) => dx * Math.sin(yaw) + dz * Math.cos(yaw) >= d * CONFIG.avatar.punch.coneCos);
+    if (best < 0) return false;
+    this.knockDown(best, move, yaw, 1);
+    return true;
+  }
+
+  /** A rider's swing can reach someone on that side and at the same level. */
+  mountedHit(x: number, y: number, z: number, yaw: number, move: number): boolean {
+    const M = CONFIG.avatar.mountedStrike;
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    const best = this.nearest(x, z, (dx, dz, d, i) => {
+      const student = this.st[i]!;
+      return student.fade > 0 && !student.door && dx * sin + dz * cos >= d * M.coneCos
+        && Math.abs(this.floorAt(x + dx, z + dz) - y) < M.floorTolerance;
+    }, M.reach);
     if (best < 0) return false;
     this.knockDown(best, move, yaw, 1);
     return true;
@@ -290,11 +318,13 @@ export class Crowd implements System {
   }
 
   /** The nearest NPC on a bike or scooter within range of (x, z), for hijacking. */
-  riderNear(x: number, z: number, range: number): { i: number; kind: RideKind; x: number; z: number; yaw: number } | null {
+  riderNear(x: number, z: number, range: number, y?: number): { i: number; kind: RideKind; x: number; z: number; yaw: number } | null {
     let best: { i: number; kind: RideKind; x: number; z: number; yaw: number } | null = null, near = range;
     this.st.forEach((s, i) => {
       const sx = s.x + s.offX, sz = s.z + s.offZ, d = Math.hypot(sx - x, sz - z);
-      if (s.live && s.ride && s.ko < 0 && d < near) { near = d; best = { i, kind: s.ride, x: sx, z: sz, yaw: s.yaw }; }
+      if (!s.live || !s.ride || s.ko >= 0 || d >= near) return;
+      if (y !== undefined && Math.abs(this.floorAt(sx, sz) - y) > CONFIG.rides.verticalReach) return;
+      near = d; best = { i, kind: s.ride, x: sx, z: sz, yaw: s.yaw };
     });
     return best;
   }
@@ -444,7 +474,7 @@ export class Crowd implements System {
     const g = this.graph;
     if (!g) return false;
     const picks: { l: number; k: number; w: number }[] = [], snowing = this.snow() > K.snow.from;
-    this.lawns.forEach((lawn, l) => lawn.sc?.spots.forEach((sp, k) => { if (this.spotFree(l, k)) picks.push({ l, k, w: snowing ? (sp.kind === "throw" ? K.snow.fightWeight : sp.kind === "volley" ? 0 : K.snow.buildWeight) : sp.kind === "volley" || sp.kind === "throw" ? 3 : 1 }); }));
+    this.lawns.forEach((lawn, l) => lawn.sc?.spots.forEach((sp, k) => { if (this.spotFree(l, k) && (sp.kind !== "chair" || !this.playerUsesChair(sp.x, this.floorAt(sp.x, sp.z), sp.z))) picks.push({ l, k, w: snowing ? (sp.kind === "throw" ? K.snow.fightWeight : sp.kind === "volley" ? 0 : K.snow.buildWeight) : sp.kind === "volley" || sp.kind === "throw" ? 3 : 1 }); }));
     const at = picks[pickWeighted(picks.map((q) => q.w), this.rng())];
     if (!at) return false;
     const lawn = this.lawns[at.l]!, sp = lawn.sc!.spots[at.k]!;
@@ -566,7 +596,7 @@ export class Crowd implements System {
     this.doorTimer -= dt; this.spawnCool -= dt;
     if (this.doorTimer <= 0) { this.doorTimer = 1; this.refreshDoors(p); }
     this.propTimer -= dt;
-    if (this.propTimer <= 0) { this.propTimer = 0.5; this.refreshScenes(p, ph); }
+    if (this.propTimer <= 0) { this.propTimer = 0.5; this.refreshScenes(p); }
     const nearDining = this.doorList.some((d) => d.kinds.some((k) => k.kind === "dine") && Math.hypot(d.x - p.x, d.z - p.z) < SC.mealBoostRange);
     const target = Math.round((this.graph ? K.count * Math.min(1, ph.target + (nearDining ? 0.25 * ph.meal : 0)) : K.count) * this.scale);
     let alive = this.liveFlags.reduce((n, f) => n + (f ? 1 : 0), 0);
@@ -588,8 +618,21 @@ export class Crowd implements System {
     });
 
     this.time += dt;
+    this.writeTick++;
     for (const [i, end] of this.startledUntil) if (end <= this.time) this.startledUntil.delete(i);
-    this.st.forEach((s, i) => { if (s.live) this.step(s, i, dt, p); this.write(s, i); });
+    this.st.forEach((s, i) => {
+      if (!s.live) {
+        if (!this.cleared[i]) { this.write(s, i); this.cleared[i] = 1; }
+        return;
+      }
+      this.step(s, i, dt, p);
+      // Full-rate poses near the player; beyond 40 m refresh matrices every third frame.
+      const d2 = (s.x + s.offX - p.x) ** 2 + (s.z + s.offZ - p.z) ** 2;
+      if (d2 <= 1600 || this.cleared[i] || (i + this.writeTick) % 3 === 0) {
+        this.write(s, i);
+        this.cleared[i] = 0;
+      }
+    });
     this.tickGames(dt);
     this.rides.owner.forEach((o, k) => { const q = this.st[o]; if (o >= 0 && !(q?.live && q.ride && q.rideIdx === k)) this.rides.hide(k); });
     for (const part of this.parts) part.mesh.thinInstanceBufferUpdated("matrix");
@@ -688,8 +731,10 @@ export class Crowd implements System {
     s.moving = moving;
   }
 
-  private buildLawn(lawn: LawnRT): void {
-    const sc = (lawn.sc = lawnScene(lawn.poly, lawn.games, K.lawn.court, K.lawn.blanketArea, K.lawn.chairArea, (x, z) => !this.graph || nearestNode(this.graph, x, z, 4) < 0, this.rng));
+  private buildLawn(lawn: LawnRT, index: number): void {
+    let sample = 0;
+    const random = (): number => rand01(K.seed + index, sample++);
+    const sc = (lawn.sc = lawnScene(lawn.poly, lawn.games, K.lawn.court, K.lawn.blanketArea, K.lawn.chairArea, (x, z) => !this.graph || nearestNode(this.graph, x, z, 4) < 0, random));
     lawn.groups = sc.groups.map((g) => ({ ...g, ev: { from: 0, to: 1, t0: 0, dur: 0.01, rx: 0, rz: 0, cx: 0, cz: 0, jump: false }, members: new Array<number>(g.n).fill(-1), spread: 0 }));
     lawn.owner = new Array<number>(sc.spots.length).fill(-1);
   }
@@ -711,7 +756,7 @@ export class Crowd implements System {
   }
 
   /** Twice a second: benches and lawn props near the player, and the lawn scenes that wake up after 4pm. */
-  private refreshScenes(p: { x: number; z: number }, ph: Phase): void {
+  private refreshScenes(p: { x: number; z: number }): void {
     this.greet();
     const benches: Prop[] = [];
     this.seats.forEach((q, k) => {
@@ -721,23 +766,25 @@ export class Crowd implements System {
     });
     this.props.benches.set(benches);
     const blankets: Prop[] = [], chairs: Prop[] = [], nets: Prop[] = [], snowmen: Prop[] = [], snowing = this.snow() > K.snow.from;
-    this.lawns.forEach((lawn) => {
+    this.lawns.forEach((lawn, index) => {
       const near = Math.hypot(lawn.cx - p.x, lawn.cz - p.z) < K.lawn.range;
-      if (!lawn.sc) { if (!near || ph.lawn < 0.05) return; this.buildLawn(lawn); }
       if (!near) return;
+      if (!lawn.sc) this.buildLawn(lawn, index);
       const sc = lawn.sc!;
       let bi = 0, ci = 0, ni = 0;
       sc.groups.forEach((g, gi) => {
         const spread = lawn.groups[gi]!.spread, there = spread > 0.03;
         const b = g.kind === "ground" ? sc.blankets[bi++] : undefined, c = g.kind === "chair" ? sc.chairs[ci++] : undefined, n = g.kind === "volley" ? sc.nets[ni++] : undefined;
         const item = b ?? c ?? n;
-        if (!there || !item) return;
+        if (!item || (!c && !there)) return;
         const out = { x: item.x, y: this.floorAt(item.x, item.z), z: item.z, yaw: item.yaw };
         if (b) (snowing ? snowmen : blankets).push({ ...out, y: out.y + 0.02, scale: spread, tint: b.color }); // a picnic spot builds a snowman instead
-        else if (c) chairs.push({ ...out, scale: spread });
+        else if (c) chairs.push(out);
         else if (!snowing) nets.push({ ...out, scale: spread });
       });
     });
+    this.furnitureSeats = benches.slice(0, this.props.benches.max).flatMap((b) => benchSeats(b, CONFIG.furniture.crowdBenchHeight));
+    for (const chair of chairs.slice(0, this.props.chairs.max)) this.furnitureSeats.push({ ...chair, kind: "chair", height: CONFIG.furniture.lawnChairHeight });
     this.props.blankets.forEach((set, k) => set.set(blankets.filter((q) => q.tint === k))); this.props.chairs.set(chairs); this.props.nets.set(nets); this.props.snowmen.set(snowmen);
   }
 

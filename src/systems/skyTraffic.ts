@@ -1,3 +1,4 @@
+import { isTabAudioActive, watchTabAudio } from "../core/audioFocus";
 import { mixLevel } from "../core/mixer";
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -41,12 +42,15 @@ export class SkyTraffic implements System {
   private sound = new Audio("/assets/audio/sfx/helicopter.mp3");
   private volume: number;
   private paused = false;
+  private focused = isTabAudioActive();
+  private readonly unwatch: () => void;
 
   constructor(scene: Scene, events: EventBus, volume: number, private player: () => { x: number; y: number; z: number }, private hour: () => number) {
     this.volume = volume;
     this.sound.loop = true; this.sound.volume = 0;
     events.on("settingsChanged", (s) => { this.volume = s.volume * mixLevel(s.mix, "helicopters"); });
-    events.on("pauseChanged", ({ paused }) => { this.paused = paused; });
+    events.on("pauseChanged", ({ paused }) => { this.paused = paused; if (paused) { this.sound.volume = 0; if (!this.sound.paused) this.sound.pause(); } });
+    this.unwatch = watchTabAudio((on) => { this.focused = on; if (!on) { this.sound.volume = 0; if (!this.sound.paused) this.sound.pause(); } });
     // Bird: the same V of two wings the ambient birds use, flapped by scaling y.
     const bird = new Mesh("sky_bird", scene), vd = new VertexData();
     vd.positions = [0, 0, 0.2, 0, 0, -0.2, -0.6, 0.25, 0, 0.6, 0.25, 0]; vd.indices = [0, 1, 2, 0, 3, 1]; vd.normals = [];
@@ -92,7 +96,7 @@ export class SkyTraffic implements System {
     // Scheduling: only count down in the right light, so a pass never starts into the dark.
     this.wait.birds -= day ? dt : 0; this.wait.heli -= bright ? dt : 0; this.wait.plane -= bright ? dt : 0;
     if (this.wait.birds <= 0 && day && this.flocks.length < MAX_FLOCKS) { this.spawnFlock(p); this.wait.birds = between(this.rng, K.birds.everySec); }
-    if (this.wait.heli <= 0 && bright && !this.heli) { this.heli = this.spawn(p, K.heli); this.wait.heli = between(this.rng, K.heli.everySec); this.heliNode.setEnabled(true); void this.sound.play().catch(() => { /* needs a gesture first, try again next pass */ }); }
+    if (this.wait.heli <= 0 && bright && !this.heli) { this.heli = this.spawn(p, K.heli); this.wait.heli = between(this.rng, K.heli.everySec); this.heliNode.setEnabled(true); if (!this.paused && this.focused) void this.sound.play().catch(() => { /* needs a gesture first, try again next pass */ }); }
     if (this.wait.plane <= 0 && bright && !this.plane) { this.plane = this.spawn(p, K.plane); this.wait.plane = between(this.rng, K.plane.everySec); this.planeNode.setEnabled(true); }
     this.updateBirds(dt);
     this.updateHeli(dt, p);
@@ -134,7 +138,10 @@ export class SkyTraffic implements System {
     this.heliNode.rotation.set(0.12, headingYaw(h.path.dx, h.path.dz), 0); // nose slightly down
     this.rotor.rotation.y += K.heli.rotorSpin * dt; this.tailRotor.rotation.x += K.heli.rotorSpin * 1.6 * dt;
     const dist = Math.hypot(pos.x - p.x, h.alt - this.player().y, pos.z - p.z);
-    this.sound.volume = this.paused ? 0 : Math.min(1, earshot(dist, K.heli.audibleM[0], K.heli.audibleM[1]) * K.heli.soundGain * this.volume);
+    const active = !this.paused && this.focused;
+    this.sound.volume = active ? Math.min(1, earshot(dist, K.heli.audibleM[0], K.heli.audibleM[1]) * K.heli.soundGain * this.volume) : 0;
+    if (active && this.sound.volume > 0 && this.sound.paused) void this.sound.play().catch(() => { /* wait for gesture */ });
+    else if (!active && !this.sound.paused) this.sound.pause();
   }
 
   private updatePlane(dt: number, sun: number): void {
@@ -147,5 +154,10 @@ export class SkyTraffic implements System {
     this.planeNode.rotation.y = headingYaw(a.path.dx, a.path.dz);
     const warm = Math.max(0, 1 - sun / 25); // low sun tints it gold
     this.planeMat.emissiveColor.set(0.92, 0.93 - warm * 0.12, 0.95 - warm * 0.3);
+  }
+
+  dispose(): void {
+    this.unwatch();
+    this.sound.pause();
   }
 }

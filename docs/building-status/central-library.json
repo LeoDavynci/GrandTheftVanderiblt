@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-12",
+  "places": [
+    {
+      "name": "Central Library",
+      "buildings": [
+        "way/544413710"
+      ],
+      "score": 93,
+      "pushes": [
+        "Dec 12: branch fit/central-library"
+      ]
+    }
+  ]
+}

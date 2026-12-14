@@ -113,6 +113,16 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
       // Morgan's fitted ramp supplies the last section of this sidewalk.
       return path.kind === "sidewalk" && path.points.length === 5
         ? [{ ...path, points: [...path.points.slice(0, 3), gridPoint(7.34, -851.45, -223.28)] }] : [path];
+    // The Recreation Center's fitted fields (shared/fitRecFields.ts) replace these pitches' plaza fill: track infield, practice
+    // fields, soccer field, the two fields south of the street, and the old Purdy Field (now the east lawn and plant yard).
+    case "way/647890100":
+    case "way/544597211":
+    case "way/544658955":
+    case "way/544658954":
+    case "way/544658952":
+    case "way/544658953":
+    case "way/544597214":
+      return [];
     // FirstBank Stadium's fitted turf deck replaces the overlapping Dudley Field plaza and lawn layers.
     case "way/185562957":
     case "way/1119505699":
@@ -141,9 +151,8 @@ function indexByChunk(data: PathJson[]): Map<string, Item[]> {
 
 // One mesh per chunk with per-vertex colors, plus a brick mesh where present. Curbs run along road edges.
 // shortcut: flat y offsets, curbs are raised flat strips with no vertical face; heightAt drapes on terrain.
-function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx: number, cz: number, mats: StandardMaterial[], brickMat: StandardMaterial, onRoad: ReturnType<typeof roadTest>, heightAt?: HeightAt): Mesh[] {
-  // Layers are separate meshes with their own polygon offset (ground cover, road, footway, steps and curbs, markings), so they stack without
-  // any height gap and stay flush with the ground without flickering against each other.
+function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx: number, cz: number, pathMat: StandardMaterial, brickMat: StandardMaterial, onRoad: ReturnType<typeof roadTest>, heightAt?: HeightAt): Mesh[] {
+  // Tiers (ground cover, road, footway, steps/curbs, markings) are merged into one draw call per chunk with tiny vertical lifts so they stack cleanly.
   const d: MeshData[] = TIERS.map(() => ({ positions: [], indices: [] }));
   const brick: MeshData = { positions: [], indices: [] };
   const colorsT: number[][] = TIERS.map(() => []);
@@ -217,9 +226,19 @@ function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx:
     for (const [pieces, col] of [[m.white, S.white], [m.yellow, S.yellow]] as const)
       for (const seg of pieces) { const b = bufferPolyline(seg, S.lineWidth, C.maxMitre); if (b) flat(ribbonMesh(b, S.markY, heightAt), col); }
   }
+  const merged: MeshData = { positions: [], indices: [] };
+  const mergedColors: number[] = [];
+  for (const t of TIERS) {
+    const part = d[t]!;
+    if (!part.indices.length) continue;
+    const lift = t * C.tierLift;
+    if (lift) for (let i = 1; i < part.positions.length; i += 3) part.positions[i]! += lift;
+    appendMesh(merged, part);
+    for (const c of colorsT[t]!) mergedColors.push(c);
+  }
   const name = `paths_${cx}_${cz}`;
   const meshes: Mesh[] = [];
-  TIERS.forEach((t) => { if (d[t]!.indices.length) meshes.push(pathMesh(scene, `${name}_t${t}`, d[t]!, mats[t]!, colorsT[t])); });
+  if (merged.indices.length) meshes.push(pathMesh(scene, `${name}_t`, merged, pathMat, mergedColors));
   if (brick.indices.length) meshes.push(pathMesh(scene, `${name}_brick`, brick, brickMat));
   return meshes;
 }
@@ -291,8 +310,7 @@ export async function loadPathChunks(scene: Scene, heightAt?: HeightAt): Promise
     material.backFaceCulling = false;
     return material;
   };
-  const speckle = speckleTexture(scene);
-  const mats = TIERS.map((t) => pathMaterial(`paths${t}`, speckle, t));
+  const pathMat = pathMaterial("paths", speckleTexture(scene), 0);
   const brickMat = pathMaterial("brickPaths", brickWalkTexture(scene), TIER_OF.sidewalk);
   const meshes = new Map<string, Mesh[]>();
   return {
@@ -300,7 +318,7 @@ export async function loadPathChunks(scene: Scene, heightAt?: HeightAt): Promise
     load: (cx, cz) => {
       const k = chunkKey(cx, cz), items = byChunk.get(k) ?? [], areas = ground.get(k) ?? [];
       if ((!items.length && !areas.length) || meshes.has(k)) return;
-      meshes.set(k, buildChunkMeshes(scene, items, areas, cx, cz, mats, brickMat, onRoad, heightAt));
+      meshes.set(k, buildChunkMeshes(scene, items, areas, cx, cz, pathMat, brickMat, onRoad, heightAt));
     },
     unload: (cx, cz) => {
       const k = chunkKey(cx, cz);

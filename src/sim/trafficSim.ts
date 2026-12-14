@@ -37,12 +37,14 @@ export class TrafficSim {
     }
   }
 
-  /** Closest car within range of (x, z), or null. */
-  nearest(x: number, z: number, range: number): SimCar | null {
+  /** Closest car within horizontal range (and optional vertical reach around y), or null. */
+  nearest(x: number, z: number, range: number, y?: number, heightTol: number = CONFIG.rides.verticalReach): SimCar | null {
     let best: SimCar | null = null, bestD = range;
     for (const c of this.cars) {
+      if (!c.active) continue;
+      if (y !== undefined && Math.abs(c.y - y) > heightTol) continue;
       const d = Math.hypot(c.x - x, c.z - z);
-      if (c.active && d < bestD) { best = c; bestD = d; }
+      if (d < bestD) { best = c; bestD = d; }
     }
     return best;
   }

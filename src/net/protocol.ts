@@ -1,3 +1,6 @@
+import type { V3 } from "../modes/snow";
+import { MOUNTED_KICK, MOUNTED_STRIKES, type MountedStrike } from "../player/mountedStrike";
+import { EMOTES, type Emote } from "../player/emotes";
 import type { HeliPose, HeliState } from "./heli";
 // Wire format shared by the game and the multiplayer server. No engine imports. Units are meters and seconds.
 // Poses are binary and sent about 10 times a second; everything else is a small JSON message.
@@ -7,6 +10,9 @@ export const POSE_BYTES = 20; // client to server: kind, x, y, z, yaw (f32 each)
 export const RELAYED_BYTES = 21; // server to clients: kind, id, then the same 19 bytes after kind
 export const WEB_BYTES = 33; // a pose while webbing: the 20 above, then a web byte and the anchor (x, y, z f32)
 export const RELAYED_WEB_BYTES = 34;
+const ACTION_BYTES = 2; // seat height in centimeters, then an animation code (zero means none)
+const poseSize = (bytes: number): boolean =>
+  bytes === POSE_BYTES || bytes === WEB_BYTES || bytes === POSE_BYTES + ACTION_BYTES || bytes === WEB_BYTES + ACTION_BYTES;
 
 /** 0 on foot, 1 scooter, 2 bike, 3 car. */
 export type RideCode = 0 | 1 | 2 | 3;
@@ -15,23 +21,48 @@ export interface NetPose {
   speed: number; vy: number; // horizontal speed, vertical speed
   grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; ride: RideCode;
   down: boolean; punch: boolean; // knocked down, mid-swing
+  emote?: Emote;
+  mountedStrike?: MountedStrike;
+  seatHeight?: number; // sitting on furniture, measured from the floor
   web?: NetWeb | null; // webbing right now
+  roll?: NetRoll; // flipping right now
+  skid?: NetSkid; // in a car: which axles are sliding, for skid marks and smoke
 }
 
-/** mode 1: swinging on a rope to the anchor. 2: a zip web has just fired to the anchor. 3: still in the zip pose, no rope. hand: the hand the web leaves. tilt: lean direction. */
-export interface NetWeb { mode: 1 | 2 | 3; hand: 0 | 1; tilt: 1 | -1; ax: number; ay: number; az: number }
+/** In a car the on-foot slide and glide bits are free, so they carry the rear and front skid. No new bytes: the server is unchanged. */
+export interface NetSkid { front: boolean; rear: boolean }
+
+/** mode 1: swinging on a rope to the anchor. 2: hanging on a zip web before the fling. 3: still in the zip pose, no rope. hand: the hand the web leaves.
+ * tilt: lean direction. zip (mode 3): "fling" for a zip's fling toward the anchor, "flip" for one that somersaults; absent for a plain superman. */
+export interface NetWeb { mode: 1 | 2 | 3; hand: 0 | 1; tilt: 1 | -1; ax: number; ay: number; az: number; zip?: "fling" | "flip" }
+
+/** A flip in progress: 0 front, 1 back, 2 side left, 3 side right (the avatar's FlipKind). */
+export type NetRoll = 0 | 1 | 2 | 3;
+
+// The web byte (20): bits 0-1 mode, 2 hand, 3 tilt, 6 rolling. Bits 4-5 are the roll kind while rolling, else the zip state
+// (1 fling, 2 flip). A flip with no web still sends the web bytes with mode 0. Older clients ignore all of it.
+const ZIP_BITS = { fling: 1, flip: 2 } as const;
 
 const SPEED_SCALE = 8, VY_SCALE = 4;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 export function encodePose(p: NetPose): ArrayBuffer {
-  const b = new DataView(new ArrayBuffer(p.web ? WEB_BYTES : POSE_BYTES));
-  if (p.web) { b.setUint8(20, p.web.mode | (p.web.hand << 2) | (+(p.web.tilt < 0) << 3)); b.setFloat32(21, p.web.ax); b.setFloat32(25, p.web.ay); b.setFloat32(29, p.web.az); }
+  const roll = p.roll ?? null, base = p.web || roll !== null ? WEB_BYTES : POSE_BYTES;
+  const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike ? ACTION_BYTES : 0)));
+  if (p.seatHeight) b.setUint8(base, Math.round(clamp(p.seatHeight * 100, 1, 255)));
+  if (p.mountedStrike) b.setUint8(base + 1, EMOTES.length + MOUNTED_STRIKES.indexOf(p.mountedStrike) + 1);
+  else if (p.emote) b.setUint8(base + 1, EMOTES.indexOf(p.emote) + 1);
+  if (base === WEB_BYTES) {
+    const w = p.web, extra = roll !== null ? roll | 4 : w?.zip ? ZIP_BITS[w.zip] : 0;
+    b.setUint8(20, (w ? w.mode | (w.hand << 2) | (+(w.tilt < 0) << 3) : 0) | (extra << 4));
+    b.setFloat32(21, w?.ax ?? 0); b.setFloat32(25, w?.ay ?? 0); b.setFloat32(29, w?.az ?? 0);
+  }
   b.setUint8(0, POSE);
   b.setFloat32(1, p.x); b.setFloat32(5, p.y); b.setFloat32(9, p.z); b.setFloat32(13, p.yaw);
   b.setUint8(17, Math.round(clamp(p.speed, 0, 31.9) * SPEED_SCALE));
   b.setInt8(18, Math.round(clamp(p.vy, -31, 31) * VY_SCALE));
-  b.setUint8(19, +p.grounded | (+p.slide << 1) | (+p.glide << 2) | (+p.squirrel << 3) | (p.ride << 4) | (+p.down << 6) | (+p.punch << 7));
+  const car = p.ride === 3, slide = car ? !!p.skid?.rear : p.slide, glide = car ? !!p.skid?.front : p.glide;
+  b.setUint8(19, +p.grounded | (+slide << 1) | (+glide << 2) | (+p.squirrel << 3) | (p.ride << 4) | (+p.down << 6) | (+p.punch << 7));
   return b.buffer;
 }
 
@@ -44,9 +75,24 @@ function readPose(b: DataView, at: number): NetPose | null {
     speed: b.getUint8(at + 17) / SPEED_SCALE, vy: b.getInt8(at + 18) / VY_SCALE,
     grounded: !!(f & 1), slide: !!(f & 2), glide: !!(f & 4), squirrel: !!(f & 8), ride: ((f >> 4) & 3) as RideCode, down: !!(f & 64), punch: !!(f & 128),
   };
-  if (b.byteLength >= at + WEB_BYTES) {
-    const w = b.getUint8(at + 20), mode = w & 3, web: NetWeb = { mode: mode as NetWeb["mode"], hand: ((w >> 2) & 1) as 0 | 1, tilt: w & 8 ? -1 : 1, ax: b.getFloat32(at + 21), ay: b.getFloat32(at + 25), az: b.getFloat32(at + 29) };
+  if (p.ride === 3) { p.skid = { front: p.glide, rear: p.slide }; p.slide = p.glide = false; }
+  const bytes = b.byteLength - at;
+  const base = bytes >= WEB_BYTES ? WEB_BYTES : POSE_BYTES;
+  if (bytes === base + ACTION_BYTES) {
+    const height = b.getUint8(at + base);
+    if (height) p.seatHeight = height / 100;
+    const action = b.getUint8(at + base + 1) - 1;
+    const emote = EMOTES[action];
+    if (emote) p.emote = emote;
+    const mounted = MOUNTED_STRIKES[action - EMOTES.length];
+    if (mounted && (p.ride === 1 || p.ride === 2)) p.mountedStrike = mounted;
+  }
+  if (base === WEB_BYTES) {
+    const w = b.getUint8(at + 20), mode = w & 3, rolling = !!(w & 64), low = (w >> 4) & 3;
+    const web: NetWeb = { mode: mode as NetWeb["mode"], hand: ((w >> 2) & 1) as 0 | 1, tilt: w & 8 ? -1 : 1, ax: b.getFloat32(at + 21), ay: b.getFloat32(at + 25), az: b.getFloat32(at + 29) };
+    if (!rolling && mode === 3 && low) web.zip = low === ZIP_BITS.flip ? "flip" : "fling";
     if (mode && [web.ax, web.ay, web.az].every(Number.isFinite)) p.web = web;
+    if (rolling) p.roll = low as NetRoll;
   }
   return [p.x, p.y, p.z, p.yaw].every(Number.isFinite) ? p : null;
 }
@@ -55,14 +101,20 @@ export const decodePose = (buf: ArrayBuffer): NetPose | null => readPose(new Dat
 
 /** The server prefixes the sender's id so the others know who moved: [POSE, id, ...19 bytes]. */
 export function relayPose(buf: ArrayBuffer, id: number): ArrayBuffer | null {
-  if ((buf.byteLength !== POSE_BYTES && buf.byteLength !== WEB_BYTES) || new Uint8Array(buf)[0] !== POSE) return null;
+  if (!poseSize(buf.byteLength) || new Uint8Array(buf)[0] !== POSE) return null;
   const out = new Uint8Array(buf.byteLength + 1);
   out[0] = POSE; out[1] = id; out.set(new Uint8Array(buf, 1), 2);
   return out.buffer;
 }
 
+/** Strip furniture and emote fields for clients on the previous pose format. */
+export function legacyRelayedPose(buf: ArrayBuffer): ArrayBuffer {
+  const base = buf.byteLength >= RELAYED_WEB_BYTES ? RELAYED_WEB_BYTES : RELAYED_BYTES;
+  return buf.byteLength > base ? buf.slice(0, base) : buf;
+}
+
 export function decodeRelayed(buf: ArrayBuffer): { id: number; pose: NetPose } | null {
-  if (buf.byteLength !== RELAYED_BYTES && buf.byteLength !== RELAYED_WEB_BYTES) return null;
+  if (!poseSize(buf.byteLength - 1) || new Uint8Array(buf)[0] !== POSE) return null;
   const v = new DataView(buf), id = v.getUint8(1);
   // Rebuild the client layout so one reader serves both.
   const c = new Uint8Array(buf.byteLength - 1);
@@ -72,8 +124,8 @@ export function decodeRelayed(buf: ArrayBuffer): { id: number; pose: NetPose } |
 }
 
 // JSON messages
-export interface Hi { t: "hi"; name: string; look: unknown }
-export interface Hello { t: "hello"; id: number }
+export interface Hi { t: "hi"; name: string; look: unknown; social?: true }
+export interface Hello { t: "hello"; id: number; social?: true }
 export interface Join { t: "join"; id: number; name: string; look: object | null }
 export interface Leave { t: "leave"; id: number }
 /** A landed punch or ram. Client to server it names the victim (`to`); the server passes it to that player alone, naming the attacker (`from`). */
@@ -85,7 +137,10 @@ export interface Seat { t: "seat"; id: number; on: number }
 export interface Say { t: "say"; id: number; name: string; text: string }
 /** The shared helicopter after any change (and to everyone who joins). `take` is the rider who now flies after the pilot left, 0 otherwise; `state.at` then carries the pose to continue from. */
 export interface Heli { t: "heli"; state: HeliState; take: number }
-export type ServerMsg = Hello | Join | Leave | Hit | Seat | Say | Heli;
+export interface SnowThrow { t: "snow"; origin: V3; direction: V3 }
+export interface SnowThrown extends SnowThrow { id: number }
+export const SNOW_RELAY_MIN_MS = 250;
+export type ServerMsg = Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -95,7 +150,7 @@ export function parseSeatOut(text: string): SeatOut | null {
     return m.t === "board" && Number.isInteger(m.to) ? { t: "board", to: m.to as number } : null;
   } catch { return null; }
 }
-export const HIT_MOVES = 4; // 0 jab, 1 uppercut, 2 slap, 3 car
+export const HIT_MOVES = MOUNTED_KICK + 1; // 0 jab, 1 uppercut, 2 slap, 3 car, then mounted slap and kick
 
 export function parseHitOut(text: string): HitOut | null {
   try {
@@ -105,6 +160,26 @@ export function parseHitOut(text: string): HitOut | null {
 }
 
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+function snowVector(value: unknown): V3 | null {
+  const p = value as Partial<V3> | undefined;
+  return p && finite(p.x) && finite(p.y) && finite(p.z) ? { x: p.x, y: p.y, z: p.z } : null;
+}
+
+function snowThrow(m: Record<string, unknown>): SnowThrow | null {
+  const origin = snowVector(m.origin), direction = snowVector(m.direction);
+  if (!origin || !direction) return null;
+  const length = Math.hypot(direction.x, direction.y, direction.z);
+  if (!Number.isFinite(length) || length < 0.99 || length > 1.01) return null;
+  return { t: "snow", origin, direction };
+}
+
+export function parseSnowThrow(text: string): SnowThrow | null {
+  try {
+    const m = JSON.parse(text) as Record<string, unknown>;
+    return m?.t === "snow" ? snowThrow(m) : null;
+  } catch { return null; }
+}
+
 export function cleanHeliPose(raw: unknown): HeliPose | null {
   const m = raw as Partial<HeliPose> | null;
   return m && [m.x, m.y, m.z, m.yaw, m.vx, m.vy, m.vz].every(finite) ? { x: m.x!, y: m.y!, z: m.z!, yaw: m.yaw!, vx: m.vx!, vy: m.vy!, vz: m.vz! } : null;
@@ -158,7 +233,7 @@ export function cleanLook(raw: unknown): object | null {
 export function parseHi(text: string): Hi | null {
   try {
     const m = JSON.parse(text) as Partial<Hi>;
-    return m && m.t === "hi" ? { t: "hi", name: cleanName(m.name), look: cleanLook(m.look) } : null;
+    return m && m.t === "hi" ? { t: "hi", name: cleanName(m.name), look: cleanLook(m.look), ...(m.social === true ? { social: true as const } : {}) } : null;
   } catch { return null; }
 }
 
@@ -168,9 +243,10 @@ export function parseServerMsg(text: string): ServerMsg | null {
     if (m.t === "hit") return typeof m.from === "number" && Number.isFinite(m.yaw) && Number.isInteger(m.move) && (m.move as number) >= 0 && (m.move as number) < HIT_MOVES ? { t: "hit", from: m.from, yaw: m.yaw as number, move: m.move as number } : null;
     if (m.t === "heli") { const state = cleanHeliState(m.state); return state && Number.isInteger(m.take) ? { t: "heli", state, take: m.take as number } : null; }
     if (typeof m.id !== "number") return null;
+    if (m.t === "snow") { const shot = snowThrow(m); return shot && { ...shot, id: m.id }; }
     if (m.t === "say") { const text = cleanSay(m.text); return text ? { t: "say", id: m.id, name: cleanName(m.name), text } : null; }
     if (m.t === "seat") return typeof m.on === "number" ? { t: "seat", id: m.id, on: m.on } : null;
-    if (m.t === "hello") return { t: "hello", id: m.id };
+    if (m.t === "hello") return { t: "hello", id: m.id, ...(m.social === true ? { social: true as const } : {}) };
     if (m.t === "leave") return { t: "leave", id: m.id };
     if (m.t === "join") return { t: "join", id: m.id, name: cleanName(m.name), look: cleanLook(m.look) };
   } catch { /* not ours */ }

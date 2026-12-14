@@ -44,6 +44,8 @@ const eastChamfer = 1.53;
 const eastDoorOffset = eastHalf - eastChamfer / 2;
 const eastDoorU = eastU + eastDoorOffset;
 const eastDoorW = eastW + eastDoorOffset;
+// The lawn stair is on the adjacent facet, not under the gable's tall sash.
+const lawnDoor = { u: -139.70 + towerHalf / Math.SQRT2, w: -96.83 + towerHalf / Math.SQRT2, turn: 45 };
 
 const squareVolume = ({ u, w }: typeof squareTowers[number]): Volume => ({
   u: [u - towerHalf, u + towerHalf], w: [w - towerHalf, w + towerHalf], turn: 45,
@@ -121,15 +123,18 @@ export const OLD_GYM_FIT: Massing = {
     ]),
     ...[-105.11, -99.34].map((w): FeatureWindow => ({ ...tallSash, u: NORTHEAST, w, y: 2.32, width: 0.66, columns: 1 })),
     { ...oculus, u: ENTRY_U, w: ENTRY_W, y: 5.5, width: 1.64, height: 1.64, wheel: true },
-    ...squareWindows.filter((v) => v.turn !== 135),
+    ...squareWindows,
     ...octagonWindows,
   ],
   doors: [
     { u: ENTRY_U, w: ENTRY_W, y: THRESHOLD, width: 1.82, height: 3.38, arch: 0.17, paint: "green", fanlight: true },
     { u: SOUTHWEST, w: ENTRY_W, y: THRESHOLD, width: 1.82, height: 3.1, arch: 0.12, flip: true, glazed: true, paint: "green" },
     { u: eastDoorU, w: eastDoorW, turn: 45, y: THRESHOLD, width: 0.91, height: 2.56, arch: 0.12, paint: "green" },
+    { ...lawnDoor, y: THRESHOLD, width: 1.02, height: 2.45, arch: 0.12, paint: "green" },
   ],
   stairs: [
+    { ...lawnDoor, width: 1.68, minW: 1.68, y0: 1.14, rise: THRESHOLD - 1.14, risers: 4, tread: 0.30,
+      tone: "limestone", bare: true, rails: true },
     { u: ENTRY_U, w: ENTRY_W, width: 2.36, minW: 2.36, y0: 0.80, rise: THRESHOLD - 0.80, tread: 0.30, risers: 6, light: true, bare: true, rails: true },
     { u: -143.63, w: -105.82, axis: "w", flip: true, width: 3.3, y0: 0.27, rise: THRESHOLD - 0.27, tread: 0.28, risers: 9,
       tone: "limestone", bare: true, rails: true },
@@ -150,15 +155,7 @@ export const OLD_GYM_FIT: Massing = {
       y: THRESHOLD, tone: "patio", foundation: true },
   ],
   slabs: [
-    // IMG_5633: the diagonal garden turret has a dark green door with a transom
-    // rather than a second tall window. This is surface detail only.
-    ...([[-.04, 1.38, 1.36, 3.33, "bensonTrim"], [.035, 1.38, 1.1, 2.54, "teal"],
-      [.04, 4.04, 1.1, .53, "glass"], [.09, 1.38, .05, 2.54, "iron"],
-      [.05, 4.71, 1.58, .14, "bensonBrick"]] as const).map(([depth, y0, width, h, tone]) => {
-      const d = (towerHalf + depth) / Math.SQRT2;
-      const u = -139.70 - d, w = -96.83 + d;
-      return { u: [u - .07, u + .07], w: [w - width / 2, w + width / 2], turn: 135, y0, h, tone } as NonNullable<Massing["slabs"]>[number];
-    }),
+    // IMG_5633. Keep the working lawn door on the adjacent tower facet.
     // Deep brick cornice and closely spaced corbels across the four garden bays.
     { u: [-136.91, -118.99], w: [SOUTHEAST - .06, SOUTHEAST + .19], y0: 7.21, h: .22, tone: "bensonBrick" },
     ...longBays.flatMap((u) => [-1.7, -1.26, -.85, .85, 1.26, 1.7].map((dx): NonNullable<Massing["slabs"]>[number] => ({
@@ -183,6 +180,7 @@ export const OLD_GYM_FIT: Massing = {
     })),
   ],
   walks: [
+    { points: [[-136.68, -93.81], [-135.55, -92.68], [-135.55, -86.87]], width: 1.68, tone: "sidewalk" },
     { points: [[-109.56, ENTRY_W], [-107.72, ENTRY_W], [-105.6, -95.7], [-104.3, -87.2]], width: 1.9 },
     { points: [[-109.56, ENTRY_W], [-106.15, -106.6], [-100.1, -108.3]], width: 1.8 },
     { points: [[-111.65, -88.36], [-111.65, -87.18]], width: 1.48 },

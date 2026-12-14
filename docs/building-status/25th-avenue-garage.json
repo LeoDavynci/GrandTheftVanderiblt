@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-05",
+  "places": [
+    {
+      "name": "25th Avenue Garage",
+      "buildings": [
+        "way/511889986"
+      ],
+      "score": 93.3,
+      "pushes": [
+        "Dec 5: PR #6 codex/highland-quad"
+      ]
+    }
+  ]
+}

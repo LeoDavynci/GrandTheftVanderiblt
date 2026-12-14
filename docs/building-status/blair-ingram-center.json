@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-13",
+  "places": [
+    {
+      "name": "Blair School of Music",
+      "buildings": [
+        "way/256716167"
+      ],
+      "score": 94.7,
+      "pushes": [
+        "Dec 13: fit/blair-ingram-center"
+      ]
+    },
+    {
+      "name": "Martha Rivers Ingram Center for the Performing Arts",
+      "buildings": [
+        "way/256716252"
+      ],
+      "score": 88.5,
+      "pushes": [
+        "Dec 13: fit/blair-ingram-center"
+      ]
+    }
+  ]
+}

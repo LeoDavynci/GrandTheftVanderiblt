@@ -1,4 +1,5 @@
 import { OFFCAMPUS } from "./offcampus";
+import { CAMPUS_SITES } from "./fitCampusSites";
 // Reconstruction plan for every building. Pure functions, no I/O.
 // Companion to docs/building-reconstruction-guide.md (family and part IDs are defined there).
 // Every OSM building gets a spec: a landmark recipe, else a name rule, else a type rule, else a zone rule.
@@ -7,6 +8,11 @@ import { BUTTRICK } from "./fitButtrick";
 import { FEATHERINGILL } from "./fitFeatheringill";
 import { FINANCIAL_AID } from "./fitFinancialAid";
 import { FURMAN } from "./fitFurman";
+import { LANGFORD } from "./fitLangford";
+import { NEELY } from "./fitNeely";
+import { SCARRITT } from "./fitScarritt";
+import { VAUGHN } from "./fitVaughn";
+import { WILSON_MUSIC } from "./fitWilsonMusic";
 import { CARMICHAEL } from "./carmichaelFit";
 import { CHAFFIN_FITS } from "./chaffinFit";
 import { HIGHLAND_TOWERS } from "./highlandTowersFit";
@@ -24,6 +30,9 @@ import { DIVINITY } from "./fitDivinity";
 import { BENSON, OLD_CENTRAL } from "./fitBenson";
 import { STADIUM_MASSING } from "./fitStadium";
 import { CENTRAL_LIBRARY } from "./fitCentralLibrary";
+import { STUDIO_ART } from "./fitStudioArt";
+import { BLAIR, INGRAM_CENTER } from "./fitBlair";
+import { REC_CENTER } from "./fitRecCenter";
 
 export type Family = "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7" | "F8" | "F9" | "F10" | "F11";
 export type RoofKind = "flat" | "gable" | "hip" | "mansard";
@@ -44,21 +53,22 @@ export interface BuildingInput {
 
 // Photo-fit massing: boxes in a rotated grid, optionally above a footprint shell of height `shellHeight`. u runs along bearing `grid` (degrees, 0 = north,
 // clockwise), w runs 90 degrees clockwise from u. Meters. Heights are above the building base. Fitted from reference photos, see docs/photo-fit.md.
-export type RoofTone = "terracotta" | "slate" | "teal" | "copper" | "bronze" | "sage" | "membrane" | "gravel" | "helipad" | "slateBlue" | "stripRoof" | "garlandSlate" | "verdigris" | "calhounSlate" | "bensonSlate" | "oldCentralTin" | "stadiumCharcoal" | "stadiumWhite"; // bensonSlate, oldCentralTin: opt-in Benson mansard slate and Old Central pale tin roof; verdigris: opt-in pale weathered copper (Divinity School); calhounSlate: opt-in pale speckled slate (Calhoun Hall)
+export type RoofTone = "terracotta" | "slate" | "teal" | "copper" | "bronze" | "sage" | "membrane" | "gravel" | "helipad" | "slateBlue" | "stripRoof" | "garlandSlate" | "verdigris" | "calhounSlate" | "bensonSlate" | "oldCentralTin" | "stadiumCharcoal" | "stadiumWhite" | "ingramMetal" | "recBrown" | "recWhite" | "recTeal"; // recBrown, recWhite, recTeal: opt-in Recreation Center membrane roofs and pool bay roof; bensonSlate, oldCentralTin: opt-in Benson mansard slate and Old Central pale tin roof; verdigris: opt-in pale weathered copper (Divinity School); calhounSlate: opt-in pale speckled slate (Calhoun Hall)
 // Heights above the eave and horizontal scale relative to the turret's wall ring, from eave to tip.
 export type TurretRoof = readonly (readonly [height: number, scale: number, tone: SlabTone])[];
 // A flat volume can use an outline. Its roof can rise or fall along u or w from the first coordinate to the last. Solid walls use a tone instead of window bays.
-export interface Volume { u: [number, number]; w: [number, number]; turn?: number; outline?: [number, number][]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; fittedGableFront?: true; ridgeFlat?: number; ridgeColor?: RoofTone; slopeU?: number; slopeW?: number; solidWall?: "brick" | "stone" | "alumniBrick" | "towerConcrete" | "garlandPanel" | "garlandGlass" | "white" | "stripBrick" | "garlandCoral" | "garlandCurtain" | "garlandMetal" | "stadiumCharcoal" | "stadiumFrosted" | "stadiumTan" | "stadiumGlass" | "stadiumGold" | "stadiumWhite" | "libraryConcrete" | "libraryDarkGlass" | "libraryAggregate"; parapet?: boolean; battlement?: true; coping?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; gableGlazing?: number; glazedHip?: true; bands?: number[]; brickDiaper?: boolean; facade?: string; groundFacade?: string; floors?: number; bayWidth?: number; blankFacade?: string; blankGroundFacade?: string; gableTone?: "white" | "slate" | "divinityBrick" | "bensonBrick"; gableRake?: true; gableTrim?: number; seamedHip?: true; fineSeams?: true; mansard?: MansardRoof; turretRoof?: TurretRoof; roofSoffit?: true } // turn: degrees clockwise about the box centre (no outline), for a wing set off the grid. gableTone: opt-in painted (or slate hung) gable ends with red-brown rakes (sided houses), gableRake adds red-brown trim; Divinity School: gableTone "divinityBrick" is its gable brick, seamedHip: opt-in standing seams on a hip roof (copper), fineSeams: opt-in tighter, thinner seams (CONFIG gable.fineSeam)
+export interface Volume { u: [number, number]; w: [number, number]; turn?: number; outline?: [number, number][]; eave: number; roof: "flat" | "gable" | "hip"; ridge?: number; ridgeAlong?: "u" | "w"; fittedGableFront?: true; ridgeFlat?: number; ridgeColor?: RoofTone; slopeU?: number; slopeW?: number; solidWall?: "brick" | "stone" | "alumniBrick" | "towerConcrete" | "garlandPanel" | "garlandGlass" | "white" | "stripBrick" | "garlandCoral" | "garlandCurtain" | "garlandMetal" | "stadiumCharcoal" | "stadiumFrosted" | "stadiumTan" | "stadiumGlass" | "stadiumGold" | "stadiumWhite" | "libraryConcrete" | "libraryDarkGlass" | "libraryAggregate" | "blairGlass" | "ingramMetal" | "blairBrick" | "recGlass"; plainRoof?: true; parapet?: boolean; battlement?: true; coping?: boolean; roofColor?: RoofTone; y0?: number; chamfer?: number; crown?: boolean; openCrown?: boolean; stoneRibs?: boolean; towerLights?: boolean; quoins?: boolean; dormers?: number; dormerRun?: readonly [number, number]; plainBase?: number; smoothRoof?: boolean; gableGlazing?: number; glazedHip?: true; bands?: number[]; brickDiaper?: boolean; facade?: string; groundFacade?: string; floors?: number; bayWidth?: number; blankFacade?: string; blankGroundFacade?: string; gableTone?: "white" | "slate" | "divinityBrick" | "bensonBrick"; gableRake?: true; gableTrim?: number; seamedHip?: true; fineSeams?: true; mansard?: MansardRoof; turretRoof?: TurretRoof; roofSoffit?: true } // turn: degrees clockwise about the box centre (no outline), for a wing set off the grid. gableTone: opt-in painted (or slate hung) gable ends with red-brown rakes (sided houses), gableRake adds red-brown trim; Divinity School: gableTone "divinityBrick" is its gable brick, seamedHip: opt-in standing seams on a hip roof (copper), fineSeams: opt-in tighter, thinner seams (CONFIG gable.fineSeam)
 // Plain box on the grid (patio, low wall, chimney). y0 is the base above the building base, h the height.
 // turn rotates the box clockwise by degrees about its center, relative to the building grid.
 // tone picks a config color (default light stone). cap adds a 0.15 m stone cap on top of a ground slab (no y0). Ground slabs follow the terrain.
 // foundation extends a fixed slab down to the building skirt at exposed grades.
 // faceW keeps only the chosen side of a thin, wall-backed panel.
-export type SlabTone = "teal" | "terracotta" | "alumniBrick" | "iron" | "patio" | "stone" | "door" | "glass" | "brick" | "cobble" | "cobble2" | "sky" | "white" | "paving" | "helipad" | "deck" | "towerGlass" | "towerGlassPale" | "towerConcrete" | "slate" | "copperGreen" | "limestone" | "garlandPanel" | "garlandGlass" | "umbrellaGreen" | "ribConcrete" | "mulch" | "ivy" | "stripGreen" | "stripBlue" | "stripAwning" | "stripBrick" | "stripDeck" | "pergolaYellow" | "stuccoSalmon" | "signBlue" | "woodOrange" | "garlandCoral" | "garlandCoralDeep" | "garlandCurtain" | "garlandCurtainSky" | "garlandCurtainDark" | "garlandBronze" | "garlandPane" | "garlandMetal" | "garlandGableBrick" | "verdigris" | "divinityBrick" | "divinityDark" | "divinitySlat" | "olinConcrete" | "olinShade" | "olinGlass" | "calhounBrick" | "calhounJamb" | "calhounStone" | "calhounOchre" | "calhounOlive" | "calhounRust" | "calhounRing" | "calhounSoffit" | "calhounSill" | "calhounLine" | "bensonBrick" | "bensonBase" | "bensonSlate" | "bensonSpire" | "bensonTrim" | "bensonDark" | "bensonGlass" | "oldCentralBrick" | "oldCentralTin" | "oldCentralRidge" | "stadiumCharcoal" | "stadiumFrosted" | "stadiumTan" | "stadiumGlass" | "stadiumScreen" | "stadiumTurf" | "stadiumSoffit" | "stadiumBrick" | "stadiumGold" | "stadiumWhite" | "libraryBrick" | "libraryConcrete" | "libraryAggregate" | "libraryDarkGlass"; // benson*, oldCentral*: opt-in Benson Science Hall and Old Central brick, slate, pale paint and tin; olin*: opt-in Olin Hall grey concrete, ledge undersides, dark slot glass; calhoun*: opt-in Calhoun Hall gable brick, warm limestone and plain mural panel colours; library*: opt-in Central Library brick, precast concrete, aggregate podium and dark glazing
+export type SlabTone = "teal" | "terracotta" | "alumniBrick" | "iron" | "patio" | "stone" | "door" | "glass" | "brick" | "cobble" | "cobble2" | "sky" | "white" | "paving" | "helipad" | "deck" | "towerGlass" | "towerGlassPale" | "towerConcrete" | "slate" | "copperGreen" | "limestone" | "garlandPanel" | "garlandGlass" | "umbrellaGreen" | "ribConcrete" | "mulch" | "ivy" | "stripGreen" | "stripBlue" | "stripAwning" | "stripBrick" | "stripDeck" | "pergolaYellow" | "stuccoSalmon" | "signBlue" | "woodOrange" | "garlandCoral" | "garlandCoralDeep" | "garlandCurtain" | "garlandCurtainSky" | "garlandCurtainDark" | "garlandBronze" | "garlandPane" | "garlandMetal" | "garlandGableBrick" | "verdigris" | "divinityBrick" | "divinityDark" | "divinitySlat" | "olinConcrete" | "olinShade" | "olinGlass" | "calhounBrick" | "calhounJamb" | "calhounStone" | "calhounOchre" | "calhounOlive" | "calhounRust" | "calhounRing" | "calhounSoffit" | "calhounSill" | "calhounLine" | "bensonBrick" | "bensonBase" | "bensonSlate" | "bensonSpire" | "bensonTrim" | "bensonDark" | "bensonGlass" | "oldCentralBrick" | "oldCentralTin" | "oldCentralRidge" | "stadiumCharcoal" | "stadiumFrosted" | "stadiumTan" | "stadiumGlass" | "stadiumScreen" | "stadiumTurf" | "stadiumSoffit" | "stadiumBrick" | "stadiumGold" | "stadiumWhite" | "libraryBrick" | "libraryConcrete" | "libraryAggregate" | "libraryDarkGlass" | "sacBrick" | "blairBrick" | "blairStone" | "blairGlass" | "blairBuff" | "blairDark" | "ingramGlass" | "ingramMetal" | "recBrick" | "recStone" | "recGlass" | "recMullion" | "recSlot" | "recBrown" | "recWhite" | "recTeal" | "recIron" | "recPaving" | "recMedallion" | "recCourt" | "recKey" | "recUnit" | "recTurf" | "recTrack" | "recApron" | "recLine" | "recSand" | "recRunway" | "recPole" | "recLamp" | "recScreen" | "recYellow" | "recBench";
 /** Round stair: centre (u, w), tread band inner..outer radius, top tread height above the base at grid angle from (0 is +u, 90 is +w), winding sweep degrees down to the ground. */
 export interface SpiralStair { u: number; w: number; inner: number; outer: number; top: number; from: number; sweep: number; drum?: false; smoothCheek?: true; innerCheek?: true } // drum false: an open curved flight with no central drum; smoothCheek: one sloped outer wall instead of per-step parapets; innerCheek: a matching wall on the inner edge
 // onGround (opt-in, Garland rock garden): the box stands on the terrain at its centre instead of rising to the building base.
-export interface Slab { ashlar?: true; onGround?: true; u: [number, number]; w: [number, number]; y0?: number; h: number; turn?: number; brick?: boolean; tone?: SlabTone; cap?: boolean; capTone?: SlabTone; facadeGrade?: boolean; foundation?: true; faceW?: -1 | 1; facade?: string; checker?: { tone: SlabTone; nu: number; nw: number } }
+// rise (opt-in with onGround, Recreation Center fields): the box floats this far above the terrain at its centre (crossbars, rails, lamp heads).
+export interface Slab { ashlar?: true; onGround?: true; rise?: number; u: [number, number]; w: [number, number]; y0?: number; h: number; turn?: number; brick?: boolean; tone?: SlabTone; cap?: boolean; capTone?: SlabTone; facadeGrade?: boolean; foundation?: true; faceW?: -1 | 1; facade?: string; checker?: { tone: SlabTone; nu: number; nw: number } }
 // Entrance stair faces +u by default. Axis "w" faces +w, and flip reverses it. Rise is the total climb.
 // Bare drops the side walls, for a flight whose landing another flight turns off. Risers fixes the step count of a fitted (y0) flight.
 // y0 sets the foot above the building base when the flight meets a fitted landing. Trim adds newels and rails.
@@ -137,10 +147,43 @@ export interface MansardRoof { run: number; deck?: RoofTone; ends?: false; endTo
 // Mansard dormer, face on the wall line (u, w as FeatureWindow, axis and flip give the facing): y is the sill over the base, rise the
 // pediment height, depth how far the box runs back into the slope, lights the round-headed lights across it.
 export interface MansardDormer { u: number; w: number; axis?: "u" | "w"; flip?: boolean; y: number; width: number; height: number; depth: number; rise: number; lights?: number; tone?: SlabTone; roofTone?: SlabTone }
+// Opt-in curtain gable (Recreation Center field house and skylight spine): a glass face on the gable end wall line (u, w as FeatureWindow, axis
+// and flip pick the outward normal), width across, glass from y0 to the eave and up to the ridge apex (eave + ridge) at its centre, with
+// mullions every col meters and transoms every row meters. glass and frame override the tones (default recGlass, recMullion).
+export interface CurtainGable { u: number; w: number; axis?: "u" | "w"; flip?: boolean; width: number; y0: number; eave: number; ridge: number; col: number; row: number; glass?: SlabTone; frame?: SlabTone }
+// Opt-in roof strip (Recreation Center roof slots): a flat quad lying on a roof plane that contains the u direction, centred on u, width wide,
+// running from (w[0], y[0]) to (w[1], y[1]) above the building base, lifted a little off the roof.
+export interface RoofStrip { u: number; width: number; w: [number, number]; y: [number, number]; tone?: SlabTone }
+// Opt-in ground paint (Recreation Center fields): a flat polygon in the grid draped on the terrain, layer stacks paint over paint
+// (CONFIG.massing.groundPaint lift and step), tone picks the colour.
+export interface GroundPaint { points: [number, number][]; tone: SlabTone; layer: number }
 export interface Spire { u: number; w: number; y: number; half: number; h: number; tone?: SlabTone }
+// Readable architectural sign, hanging banner, plaque, or display poster placed in the building grid.
+// (u, w) is the horizontal center on the sign face and y0 is its bottom elevation above the baked building base.
+// axis/flip set the outward normal (+u/-u or +w/-w). layout "stacked" draws upright vertical letters down narrow banners.
+// motif adds a clean geometric graphic header (never a university logo or mark).
+export interface FittedSign {
+  u: number;
+  w: number;
+  y0: number;
+  width: number;
+  height: number;
+  axis?: "u" | "w";
+  flip?: boolean;
+  tiltDeg?: number;
+  text: string;
+  subtitle?: string;
+  layout?: "horizontal" | "stacked";
+  motif?: "masks";
+  bg: string;
+  fg: string;
+  border?: string;
+  twoSided?: boolean;
+  fontScale?: number;
+}
 // walks[].tone "sidewalk" (opt-in, Calhoun Hall passage): the walk ribbon takes the campus sidewalk colour (CONFIG.paths.colors)
 // instead of the paving tone, so a fitted walk reads as part of the OSM sidewalk it joins.
-export interface Massing { stadiumBowl?: true; dormers?: MansardDormer[]; spires?: Spire[]; tufts?: Tuft[]; boulders?: Boulder[]; parapetGables?: ParapetGable[]; hoods?: ArchHood[]; dome?: Dome; porticos?: Portico[]; loggias?: Loggia[]; grid: number; volumes: Volume[]; westEndTower?: true; shellHeight?: number; walks?: { points: [number, number][]; width: number; tone?: "sidewalk" }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number; floor?: number }; arcade?: Arcade | Arcade[]; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; groundRails?: [number, number][][]; slabs?: Slab[]; spirals?: SpiralStair[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; umbrellaTone?: "teal" | "umbrellaGreen" | "stadiumCharcoal"; patioTables?: { u: number; w: number; y: number; tone: SlabTone; shade?: "umbrellaGreen" | "teal" }[]; baseH?: number; baseTone?: "stone"; baseWarm?: true; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
+export interface Massing { groundPaint?: GroundPaint[]; curtainGables?: CurtainGable[]; roofStrips?: RoofStrip[]; stadiumBowl?: true; dormers?: MansardDormer[]; spires?: Spire[]; tufts?: Tuft[]; boulders?: Boulder[]; parapetGables?: ParapetGable[]; hoods?: ArchHood[]; dome?: Dome; porticos?: Portico[]; loggias?: Loggia[]; grid: number; volumes: Volume[]; westEndTower?: true; shellHeight?: number; walks?: { points: [number, number][]; width: number; tone?: "sidewalk" }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number; floor?: number }; arcade?: Arcade | Arcade[]; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; groundRails?: [number, number][][]; slabs?: Slab[]; signs?: FittedSign[]; spirals?: SpiralStair[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; umbrellaTone?: "teal" | "umbrellaGreen" | "stadiumCharcoal"; patioTables?: { u: number; w: number; y: number; tone: SlabTone; shade?: "umbrellaGreen" | "teal" }[]; baseH?: number; baseTone?: "stone"; baseWarm?: true; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
 
 export interface BuildingSpec {
   id: string;
@@ -652,11 +695,11 @@ export const LANDMARKS: Record<string, Override> = {
   "Garland Hall": { family: "F1", recipe: "garland", levels: 3, wall: "brick_rect", confidence: "medium", needsPhoto: false, massing: GARLAND },
   "Furman Hall": { family: "F1", recipe: "furman", levels: 4, wall: "limestone_rect", confidence: "low", needsPhoto: false, massing: FURMAN, notes: "Fresh oblique shows the two front turrets and a pale facade." },
   "Wilson Hall": { family: "F1", recipe: "wilson-hall", levels: 5, wall: "brick_wilson_windows", trim: "limestone", roof: "flat", parts: [], confidence: "medium", needsPhoto: true, massing: WILSON },
-  "Neely Auditorium": { family: "F1", recipe: "neely", levels: 2, parts: ["P01", "P11", "P07"], confidence: "low", needsPhoto: true },
+  "Neely Auditorium": { family: "F1", recipe: "neely", levels: 2, wall: "brick_blair_plain", parts: ["P01", "P11", "P07"], confidence: "high", needsPhoto: false, massing: NEELY },
   "Historic Old Gym": { family: "F1", recipe: "old-gym", levels: 2, parts: ["P01", "P04", "P21", "P23"], confidence: "medium", needsPhoto: true, notes: "OSM footprint, HABS elevations, LiDAR roof heights, and current exterior references. See shared/fitOldGym.ts." },
   "Office of Undergraduate Admissions & Financial Aid": { family: "F1", recipe: "financial-aid", levels: 3, roof: "hip", wall: "brick_benson_plain", confidence: "medium", needsPhoto: false, massing: FINANCIAL_AID },
   "Vaughn House": { family: "F1", recipe: "vaughn-house", levels: 2, roof: "gable", parapet: false, parts: ["P03", "P21", "P34", "P31"], confidence: "medium" },
-  "Vaughn Home": { family: "F1", recipe: "vaughn-house", levels: 2, roof: "gable", parapet: false, parts: ["P03", "P21", "P34", "P31"], confidence: "medium" },
+  "Vaughn Home": { family: "F1", recipe: "vaughn-house", levels: 2, roof: "gable", wall: "brick_benson_plain", parapet: false, parts: ["P03", "P21", "P34", "P31"], confidence: "medium", needsPhoto: true, massing: VAUGHN },
   "Wyatt Center": { family: "F2", recipe: "wyatt", levels: 3, wall: "brick_peabody_plain", confidence: "high", needsPhoto: false },
   "Peabody Library": { family: "F2", wall: "brick_peabody", recipe: "peabody-library", levels: 2, parts: ["P01", "P07", "P10", "P11"], confidence: "high" },
   "Home Economics Building": { family: "F2", recipe: "home-economics", levels: 3, wall: "brick_peabody", parts: ["P01", "P07", "P10", "P12", "P31"], confidence: "medium" },
@@ -683,19 +726,20 @@ export const LANDMARKS: Record<string, Override> = {
   "Sarratt Student Center": { family: "F4", recipe: "sarratt", levels: 3, wall: "brick_warm", confidence: "medium", needsPhoto: true },
   "Olin Hall": { family: "F3", recipe: "olin-hall", levels: 6, wall: "concrete_olin", trim: "concrete", confidence: "medium", needsPhoto: false }, // gray concrete base and side walls instead of the brick_red default; massing is in campusFitsAcademic
   "Featheringill / Jacobs Hall": { family: "F3", recipe: "featheringill", levels: 3, wall: "brick_fgh", confidence: "medium", needsPhoto: false, massing: FEATHERINGILL },
+  "E. Bronson Ingram Studio Art Center": { family: "F3", recipe: "studio-art", levels: 3, floorHeight: 4.8, wall: "brick_sac", confidence: "medium", needsPhoto: false, massing: STUDIO_ART },
   "Owen Graduate School of Management": { family: "F4", recipe: "owen", levels: 3, parts: ["P01", "P14", "P30", "P32"], confidence: "medium" },
   "Jean & Alexander Heard Library": { family: "F3", recipe: "central-library", levels: 4, wall: "brick_library_plain", parapet: true, confidence: "medium", needsPhoto: false, notes: "1941 Collegiate Gothic brick west block + 1969 Brutalist concrete Flowers Wing (shared/fitCentralLibrary.ts).", massing: CENTRAL_LIBRARY },
   "Eskind Biomedical Library": { family: "F3", recipe: "eskind", confidence: "low", needsPhoto: true },
-  "Langford Auditorium": { family: "F3", recipe: "langford", levels: 2, confidence: "low", needsPhoto: true },
+  "Langford Auditorium": { family: "F3", recipe: "langford", levels: 2, wall: "brick_wilson_windows", confidence: "low", needsPhoto: true, massing: LANGFORD },
   "Light Hall": { family: "F3", recipe: "light-hall", levels: 5, confidence: "low", needsPhoto: true },
   "Stevenson Center Complex": { family: "F3", recipe: "stevenson", levels: 8, wall: "brick_stevenson", confidence: "low", needsPhoto: true },
   "Stevenson Center for Mathematics": { family: "F3", recipe: "stevenson", levels: 3, wall: "brick_stevenson_math", confidence: "low", needsPhoto: true },
-  "Blair School of Music": { family: "F1", recipe: "blair", levels: 3, confidence: "low", needsPhoto: true },
-  "Martha River Ingram Center for the Performing Arts": { family: "F1", recipe: "ingram-center", levels: 3, confidence: "low", needsPhoto: true },
-  "Wilson Music Building": { family: "F3", recipe: "wilson-music", levels: 3, confidence: "low", needsPhoto: true },
+  "Blair School of Music": { family: "F1", recipe: "blair", levels: 3, wall: "brick_blair_plain", confidence: "medium", needsPhoto: false, notes: "1980 brick school, 2000s slot-window blocks and west drum (shared/fitBlair.ts).", massing: BLAIR },
+  "Martha River Ingram Center for the Performing Arts": { family: "F1", recipe: "ingram-center", levels: 3, wall: "brick_blair_plain", confidence: "medium", needsPhoto: true, notes: "2002 hall: glass lobby, metal hall roof, buff fly tower (shared/fitBlair.ts).", massing: INGRAM_CENTER },
+  "Wilson Music Building": { family: "F3", recipe: "wilson-music", levels: 3, wall: "brick_student_center", confidence: "low", needsPhoto: true, massing: WILSON_MUSIC },
   "Kissam Center": { family: "F3", recipe: "kissam", levels: 2, floorHeight: 5, wall: "brick_ebi", confidence: "medium", needsPhoto: false, massing: KISSAM },
   "Memorial Gymnasium": { family: "F3", recipe: "memorial-gym", levels: 2, wall: "brick_garland_plain", parts: ["P01", "P30", "P33"], confidence: "medium", needsPhoto: true },
-  "Vanderbilt Recreation and Wellness Center": { family: "F8", recipe: "rec-center", levels: 3, floorHeight: 5.0, parts: ["P30", "P32", "P33"], confidence: "low", needsPhoto: true },
+  "Vanderbilt Recreation and Wellness Center": { family: "F8", recipe: "rec-center", levels: 3, floorHeight: 5.0, wall: "brick_rec", parts: ["P30", "P32", "P33"], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D, Street View and lidar (shared/fitRecCenter.ts). North face and main entrance hidden by trees, inferred.", massing: REC_CENTER },
   "Medical Center East North Tower": { family: "F6", recipe: "med-center-tower", levels: 12, confidence: "low", needsPhoto: true },
   "Medical Center East South Tower": { family: "F6", recipe: "med-center-tower", levels: 12, confidence: "low", needsPhoto: true },
   "VA Medical Center": { family: "F6", recipe: "va-medical", levels: 8, confidence: "low", needsPhoto: true },
@@ -703,7 +747,7 @@ export const LANDMARKS: Record<string, Override> = {
   "Warren College": { family: "F5", recipe: "warren-moore", levels: 5, floorHeight: 4.25, wall: "brick_ebi", confidence: "medium", needsPhoto: false, massing: WARREN },
   "Divinity School": { family: "F3", recipe: "benton-divinity", levels: 4, parts: ["P01", "P22", "P30", "P31"], confidence: "medium", needsPhoto: false, wall: "brick_divinity", notes: "Photo-fit from Google Earth 3D frames and lidar (shared/fitDivinity.ts). No eye-level photos of the west wing face.", massing: DIVINITY },
   "Vanderbilt Law School": { family: "F3", recipe: "law-school", levels: 4, confidence: "low", needsPhoto: true },
-  "Scarritt-Bennett Center": { family: "F5", recipe: "scarritt", levels: 3, confidence: "low", needsPhoto: true, notes: "Stone Gothic per general knowledge. Not seen in a photo." },
+  "Scarritt-Bennett Center": { family: "F5", recipe: "scarritt", levels: 3, wall: "stone_owen_plain", confidence: "low", needsPhoto: true, massing: SCARRITT },
 };
 
 const has = (s: string | undefined, re: RegExp): boolean => !!s && re.test(s);
@@ -790,7 +834,7 @@ const STADIUM_IDS: Record<string, Override> = {
 
 export function specFor(b: BuildingInput): BuildingSpec {
   const zone = zoneOf(b.lat, b.lon);
-  const lm = STADIUM_IDS[b.id] ?? OFFCAMPUS[b.id] ?? HIGHLAND_TOWERS[b.id] ?? highlandLodge(b.id) ?? (b.name ? LANDMARKS[b.name] : undefined);
+  const lm = STADIUM_IDS[b.id] ?? CAMPUS_SITES[b.id] ?? OFFCAMPUS[b.id] ?? HIGHLAND_TOWERS[b.id] ?? highlandLodge(b.id) ?? (b.name ? LANDMARKS[b.name] : undefined);
   if (lm) return build(b, lm.family, "landmark", zone, lm);
   if (b.area < SMALL_AREA) return build(b, "F10", "type", zone, {});
   const rule = NAME_RULES.find((r) => r.test(b));

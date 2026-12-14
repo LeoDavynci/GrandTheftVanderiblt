@@ -7,8 +7,8 @@ Score one building out of 100 by comparing the clean renders (`fit-<slug>-*-clea
 | Plan and silhouette from above | 20 | Wings, courtyards, notches, overall outline against the top-down and bird views |
 | Heights within 10 percent | 15 | Eave, ridge, tower, parapet against the photo angles |
 | Roof shapes and colors | 10 | Flat, gable, hip, towers, caps, mechanical, color |
-| Facade | 15 | Wall color, base course, trim bands, floor count, window rhythm, and clearance around windows, doors, and passage mouths |
-| Site parts | 25 | Presence, placement, and size of visible stairs, ramps, patios, fences, retaining walls, terraces, level changes, and covered routes. Split points evenly across the parts the photos show. A missing part scores 0 for its share. |
+| Facade | 15 | Wall color, base course, trim bands, floor count, window rhythm, clearance around windows, doors, and passage mouths, plus visible name friezes, plaques, display posters, banners/brackets, and exterior fixtures (lanterns, louvers, vents) |
+| Site parts | 25 | Presence, placement, and size of visible stairs, ramps, patios, fences, retaining walls, terraces, level changes, covered routes, hanging street/tower banners, plaza curbs/mulch beds, bollards, and site receptacles. Split points evenly across the parts the photos show. A missing part scores 0 for its share. |
 | Colors and materials | 10 | Brick, stone, slate, glass against the photos |
 | No regressions | 5 | Views that matched last round still match |
 

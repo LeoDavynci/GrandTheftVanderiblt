@@ -1,43 +1,51 @@
+import { sphereContact, type V3 } from "../modes/snow";
+import { isMountedHit, isSlapHit } from "../player/mountedStrike";
+import { sameSeat } from "../props/furnitureSeats";
 import type { Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Look } from "../player/character";
 import type { Walker } from "../player/walker";
-import { AloneWatch } from "../net/alone";
+import { fetchStatus, isFull } from "../net/lobby";
 import { hasRoom, seatSpot } from "../net/seat";
 import { aboard, padHeli, type HeliPose, type HeliState } from "../net/heli";
-import { decodeRelayed, encodePose, parseServerMsg, type NetPose, type RideCode } from "../net/protocol";
+import { decodeRelayed, encodePose, parseServerMsg, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
 import { RemoteKit, RemotePlayer } from "./remotePlayer";
 
 const N = CONFIG.net;
+export type LobbyState = "connecting" | "online" | "full" | "unavailable" | "quota";
 export interface NetOptions { url: string; name: string; look?: Look }
 
-// Multiplayer client: sends our pose about sendHz times a second, draws everyone else in the room. Idle until join() is called.
+// Multiplayer client: sends our pose at a rate based on room occupancy, draws everyone else in the room. Idle until join() is called.
 // Pose only for now: NPCs, cars and hits are still each player's own.
 export class Net implements System {
   runWhenPaused = true; // stay in the room while the menu is open
   /** Called whenever someone joins or leaves, or we connect or drop: the names of the other players here, and whether we are in. */
   onChange: (others: readonly string[], online: boolean) => void = () => {};
-  /** Alone in the room for CONFIG.net.aloneSec, so we left: the game says so and carries on in singleplayer. */
-  onIdle: () => void = () => {};
+  /** The relay explicitly reported that its daily quota was exhausted. */
+  onQuota: () => void = () => {};
   /** Someone landed a punch or a ram on us: where they were facing, and which move. */
   onHit: (yaw: number, move: number) => void = () => {};
   /** Someone in the room said something. */
   onChat: (name: string, text: string) => void = () => {};
+  onSnowThrow: (shot: SnowThrown) => void = () => {};
   /** The shared helicopter changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
   onHeli: (state: HeliState, take: number) => void = () => {};
   heli: HeliState = padHeli();
   private ws: WebSocket | null = null;
-  private alone = new AloneWatch(N.aloneSec * 1000, () => { this.leave(); this.onIdle(); });
+  private connection: LobbyState = "connecting";
+  private quotaUntil = 0;
   private room: string | null = null;
   private remotes = new Map<number, RemotePlayer>();
   private kit: RemoteKit | null = null; // built when the first player appears
   private selfId = 0;
+  private social = false;
   private sendT = 0;
   private lastFlags = "";
   private seats = new Map<number, number>(); // passenger id to driver id, for everyone in the room
   private boardWait = 0; // seconds until another board request may go out
   private retry: ReturnType<typeof setTimeout> | null = null;
+  heightAt: (x: number, z: number) => number = () => 0;
 
   constructor(private scene: Scene, private walker: Walker, private opts: NetOptions) {}
 
@@ -47,18 +55,35 @@ export class Net implements System {
   /** Where another player is drawn now (feet), for the helicopter to follow its pilot. */
   poseOf(id: number): { x: number; y: number; z: number; yaw: number } | null { return this.remotes.get(id)?.shown ?? null; }
   nameOf(id: number): string { return this.remotes.get(id)?.name ?? "someone"; }
-  heliBoard(): void { this.ws?.send(JSON.stringify({ t: "hboard" })); }
-  heliLeave(grounded: boolean, at: HeliPose | null): void { this.ws?.send(JSON.stringify({ t: "hleave", grounded, at })); }
+  heliBoard(): void { if (this.online) this.ws!.send(JSON.stringify({ t: "hboard" })); }
+  heliLeave(grounded: boolean, at: HeliPose | null): void { if (this.online) this.ws!.send(JSON.stringify({ t: "hleave", grounded, at })); }
   private setHeli(state: HeliState, take: number): void {
     this.heli = state;
     for (const [id, r] of this.remotes) r.hidden = aboard(state, id); // they are inside it
     this.onHeli(state, take);
   }
+  get lobbyState(): LobbyState { return this.connection; }
   get online(): boolean { return this.ws?.readyState === WebSocket.OPEN; }
   /** Where each other player is drawn now, for the maps. */
   get positions(): { id: number; name: string; x: number; z: number }[] {
     return [...this.remotes].flatMap(([id, r]) => (r.shown ? [{ id, name: r.name, x: r.shown.x, z: r.shown.z }] : []));
   }
+  furnitureOccupied(x: number, y: number, z: number): boolean {
+    for (const player of this.remotes.values()) {
+      const p = player.shown;
+      if (p?.seatHeight && sameSeat(p, { x, y, z })) return true;
+    }
+    return false;
+  }
+
+  /** Other players driving cars, as drawn now, with which axles slide: for their skid marks and tire smoke on our screen. */
+  get cars(): { id: number; x: number; y: number; z: number; yaw: number; speed: number; front: number; rear: number }[] {
+    return [...this.remotes].flatMap(([id, r]) => {
+      const p = r.shown;
+      return p && p.ride === 3 && !r.hidden ? [{ id, x: p.x, y: p.y, z: p.z, yaw: p.yaw, speed: p.speed, front: +!!p.skid?.front, rear: +!!p.skid?.rear }] : [];
+    });
+  }
+
   get others(): string[] { return [...this.remotes.values()].map((r) => r.name); }
 
   /** Enter a room, under `name` if given. Reconnects by itself if the connection drops, until leave(). */
@@ -67,17 +92,22 @@ export class Net implements System {
     this.leave();
     if (name) this.opts = { ...this.opts, name };
     this.room = room;
-    this.connect();
+    if (Date.now() < this.quotaUntil) {
+      this.connection = "quota";
+      this.retry = setTimeout(() => this.connect(), this.quotaUntil - Date.now());
+    } else this.connect();
   }
 
   leave(): void {
     this.room = null;
+    this.connection = "connecting";
     if (this.retry) clearTimeout(this.retry);
     this.retry = null;
     const ws = this.ws;
     this.ws = null;
     ws?.close();
     this.clear();
+    this.changed();
   }
 
   /** Our own ride as another player would see it, or null on foot. */
@@ -143,11 +173,13 @@ export class Net implements System {
   }
 
   /** The standing player nearest to (x, z) within `reach` and in front (dot of direction with yaw at least cosMin of the distance), on about the same floor as y. */
-  private target(x: number, y: number, z: number, reach: number, yaw: number | null, cosMin: number): { id: number; x: number; y: number; z: number } | null {
+  private target(x: number, y: number, z: number, reach: number, yaw: number | null, cosMin: number, mounted = false): { id: number; x: number; y: number; z: number } | null {
     let best: { id: number; x: number; y: number; z: number } | null = null, near = reach;
+    const floorTolerance = mounted ? CONFIG.avatar.mountedStrike.floorTolerance : CONFIG.colliders.personH;
     for (const [id, r] of this.remotes) {
       const s = r.shown;
-      if (!s || s.down || this.seats.has(id) || Math.abs(s.y - y) >= CONFIG.colliders.personH) continue;
+      if (!s || s.down || this.seats.has(id) || Math.abs(s.y - y) >= floorTolerance) continue;
+      if (mounted && (r.hidden || s.squirrel || s.ride === 3 || (!this.social && s.ride))) continue;
       const dx = s.x - x, dz = s.z - z, d = Math.hypot(dx, dz);
       if (d < near && (yaw === null || dx * Math.sin(yaw) + dz * Math.cos(yaw) >= d * cosMin)) { best = { id, x: s.x, y: s.y, z: s.z }; near = d; }
     }
@@ -161,10 +193,50 @@ export class Net implements System {
 
   /** A swing from (x, y, z) facing yaw lands on the nearest player in front, if any. True when it hit someone. */
   strike(x: number, y: number, z: number, yaw: number, move: number, reach: number, cosMin: number): boolean {
-    const t = this.online ? this.target(x, y, z, reach, yaw, cosMin) : null;
+    const mounted = isMountedHit(move);
+    const t = this.online ? this.target(x, y, z, reach, yaw, cosMin, mounted) : null;
     if (!t) return false;
-    this.ws!.send(JSON.stringify({ t: "hit", to: t.id, yaw, move }));
+    const wireMove = mounted && !this.social ? (isSlapHit(move) ? 2 : 0) : move;
+    this.sendHit(t.id, yaw, wireMove);
     return true;
+  }
+
+  throwSnowball(shot: SnowThrow): void {
+    if (this.online) this.ws!.send(JSON.stringify(shot));
+  }
+
+  /** Find the first player along the ball's path before it reaches a wall or the ground. */
+  snowballContact(from: V3, to: V3, limit: number, thrower: number | null): number | null {
+    const C = CONFIG.snow;
+    let closestId: number | null = null;
+    let closest = limit;
+    const check = (id: number, p: V3, sitting: boolean): void => {
+      for (const height of C.playerHitCenters) {
+        const y = p.y + height * (sitting ? C.seatedHitScale : 1);
+        const fraction = sphereContact(from, to, { x: p.x, y, z: p.z }, C.playerHitRadius + C.ballRadius);
+        if (fraction !== null && fraction <= 1 && fraction < closest) {
+          closest = fraction;
+          closestId = id;
+        }
+      }
+    };
+    if (thrower !== null && this.walker.enabled && !this.walker.down && !this.walker.riding && !this.walker.squirrel) {
+      check(this.selfId, this.walker.pose, !!this.walker.sitting);
+    }
+    for (const [id, remote] of this.remotes) {
+      const p = remote.shown;
+      if (id === thrower || !p || p.down || p.ride || p.squirrel || remote.hidden || this.seats.has(id)) continue;
+      check(id, p, !!p.seatHeight);
+    }
+    return closestId;
+  }
+
+  snowballHit(id: number, yaw: number): void {
+    if (this.online) this.sendHit(id, yaw, 0);
+  }
+
+  private sendHit(id: number, yaw: number, move: number): void {
+    this.ws!.send(JSON.stringify({ t: "hit", to: id, yaw, move }));
   }
 
   /** Send a chat line to the room. False when we are not in one. */
@@ -181,20 +253,44 @@ export class Net implements System {
   }
 
   private hi(): void {
-    if (this.online) this.ws!.send(JSON.stringify({ t: "hi", name: this.opts.name, look: this.opts.look ?? null }));
+    if (this.online) this.ws!.send(JSON.stringify({ t: "hi", name: this.opts.name, look: this.opts.look ?? null, social: true }));
   }
 
   private connect(): void {
-    if (this.room === null) return;
-    const ws = (this.ws = new WebSocket(`${this.opts.url}?room=${encodeURIComponent(this.room)}`));
+    const room = this.room;
+    if (room === null) return;
+    this.retry = null;
+    this.connection = "connecting";
+    const ws = (this.ws = new WebSocket(`${this.opts.url}?room=${encodeURIComponent(room)}`));
     ws.binaryType = "arraybuffer";
-    ws.onopen = () => { this.sendT = 0; this.hi(); this.changed(); };
-    ws.onmessage = (e) => this.onMessage(e.data as string | ArrayBuffer);
-    ws.onclose = () => {
+    ws.onopen = () => {
+      if (this.ws !== ws) return;
+      this.connection = "online";
+      this.quotaUntil = 0;
+      this.sendT = 0;
+      this.lastFlags = "";
+      this.hi();
+      this.changed();
+    };
+    ws.onmessage = (e) => { if (this.ws === ws) this.onMessage(e.data as string | ArrayBuffer); };
+    ws.onclose = async () => {
       if (this.ws !== ws) return; // we left on purpose
-      this.ws = null;
+      this.connection = "connecting";
       this.clear();
-      this.retry = setTimeout(() => this.connect(), N.retrySec * 1000);
+      this.changed();
+      const status = await fetchStatus(this.opts.url, room);
+      if (this.ws !== ws) return; // the player may have returned to the title during the request
+      this.ws = null;
+      if (status === "quota") {
+        const reset = new Date();
+        this.quotaUntil = reset.setUTCHours(24, 0, 0, 0);
+        this.connection = "quota";
+        this.retry = setTimeout(() => this.connect(), this.quotaUntil - Date.now());
+        this.onQuota();
+        return;
+      }
+      this.connection = status && isFull(status) ? "full" : "unavailable";
+      this.retry = setTimeout(() => this.connect(), (this.connection === "full" ? N.statusPollSec : N.retrySec) * 1000);
     };
   }
 
@@ -202,21 +298,28 @@ export class Net implements System {
     const now = performance.now();
     if (typeof data !== "string") {
       const m = decodeRelayed(data);
-      if (m && m.id !== this.selfId) this.remotes.get(m.id)?.push(m.pose, now);
+      if (!m || m.id === this.selfId) return;
+      const remote = this.remotes.get(m.id);
+      if (!remote) return;
+      remote.push(m.pose, now);
+      const sitting = this.walker.sitting;
+      // Resolve simultaneous arrivals consistently, even before either client has drawn the other sitting.
+      if (sitting && m.id < this.selfId && m.pose.seatHeight && sameSeat(sitting, m.pose)) this.walker.stand();
       return;
     }
     const m = parseServerMsg(data);
     if (!m) return;
     if (m.t === "seat") { this.seated(m.id, m.on); return; }
     if (m.t === "heli") { this.setHeli(m.state, m.take); return; }
+    if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
     if (m.t === "say") { if (m.id !== this.selfId) this.onChat(m.name, m.text); return; }
     if (m.t === "hit") { this.onHit(m.yaw, m.move); return; }
-    if (m.t === "hello") { this.selfId = m.id; return; }
+    if (m.t === "hello") { this.selfId = m.id; this.social = m.social === true; return; }
     if (m.t === "leave") { this.remove(m.id); this.seats.delete(m.id); this.changed(); return; }
     if (m.id === this.selfId) return;
     this.remove(m.id); // a join for someone we know is a new look
     this.kit ??= new RemoteKit(this.scene);
-    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look);
+    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z) => this.heightAt(x, z));
     rp.hidden = aboard(this.heli, m.id);
     const d = this.seats.get(m.id);
     if (d) rp.anchor = () => this.rideOf(d); // they were already riding along when we arrived
@@ -224,9 +327,8 @@ export class Net implements System {
     this.changed();
   }
 
-  /** Someone came or went, or we connected: tell the game, and start or stop the alone clock. */
+  /** Someone came or went, or our connection changed. */
   private changed(): void {
-    this.alone.set(this.online && this.remotes.size === 0);
     this.onChange(this.others, this.online);
   }
 
@@ -236,27 +338,34 @@ export class Net implements System {
   }
 
   private clear(): void {
-    this.alone.set(false);
+    this.social = false;
+    this.selfId = 0;
     this.seats.clear();
     if (this.heli.phase !== "parked" || this.heli.pilot) this.setHeli(padHeli(), 0); // the room is gone: the helicopter is back to its own
     this.walker.leaveSeat();
-    const had = this.remotes.size > 0;
     for (const r of this.remotes.values()) r.dispose();
     this.remotes.clear();
-    if (had || this.room === null) this.onChange([], false);
   }
 
   update(dt: number): void {
     const now = performance.now();
     this.boardWait = Math.max(0, this.boardWait - dt);
-    for (const r of this.remotes.values()) r.update(dt, now);
+    const sendHz = Math.max(N.minSendHz, N.sendHz - Math.floor(this.remotes.size / N.playersPerRateStep));
+    const sendInterval = 1 / sendHz;
+    const delayMs = N.delayMs + (sendInterval - 1 / N.sendHz) * 1000;
+    for (const r of this.remotes.values()) r.update(dt, now, delayMs);
     if (!this.online) return;
     this.sendT += dt;
     const p = this.walker.pose, s = this.walker.netState, pose: NetPose = { x: p.x, y: p.y, z: p.z, ...s };
-    const flags = `${+s.down}${+s.punch}${s.ride}${s.web?.mode ?? 0}${s.web?.hand ?? 0}`; // a swing or a fall is shorter than a send interval, so a change goes out at once
-    if (this.sendT < 1 / N.sendHz && flags === this.lastFlags) return;
+    if (!this.social) {
+      pose.seatHeight = undefined;
+      pose.emote = undefined;
+      pose.mountedStrike = undefined;
+    }
+    const flags = `${+s.down}${+s.punch}${s.ride}:${pose.seatHeight ?? 0}:${pose.emote ?? ""}:${pose.mountedStrike ?? ""}:${s.web?.mode ?? 0}${s.web?.hand ?? 0}${s.web?.zip ?? ""}:${s.roll ?? ""}`; // a swing or a fall is shorter than a send interval, so a change goes out at once
+    if (this.sendT < sendInterval && flags === this.lastFlags) return;
     this.lastFlags = flags;
-    this.sendT = this.sendT >= 1 / N.sendHz ? this.sendT - 1 / N.sendHz : 0;
+    this.sendT = this.sendT >= sendInterval ? this.sendT - sendInterval : 0;
     this.ws!.send(encodePose(pose));
   }
 

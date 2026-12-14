@@ -13,12 +13,12 @@ import { resolveTier } from "../systems/quality";
 import { TIERS, type Tier } from "../systems/qualityMath";
 import { el, uiRoot } from "./dom";
 import { allLandmarks } from "./landmarks";
-import { isFull } from "../net/lobby";
+import type { LobbyState } from "../systems/net";
 import { NAME_MAX, tidyName } from "../net/protocol";
 import type { OtherPlayer } from "./mapMath";
 import { buildWorldMap, type MapData, type MapPick, type MapPose } from "./mapView";
 
-type Screen = "none" | "title" | "settings" | "map" | "character" | "log" | "credits";
+type Screen = "none" | "title" | "name" | "connecting" | "settings" | "map" | "character" | "log" | "credits";
 type Tab = "controls" | "fun" | "graphics" | "sound" | "world";
 const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["fun", "FUN MODE"], ["graphics", "GRAPHICS"], ["sound", "SOUND"], ["world", "WORLD"]];
 
@@ -29,7 +29,7 @@ export interface MenuHost {
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
   look(l: Look): void;
-  multiplayer: { online(): boolean; lobby(): Promise<{ online: number; max: number } | null>; join(name: string): void; leave(): void }; // lobby: how full the room is, null when the server cannot be reached
+  multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(name: string): void; leave(): void };
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
   pose(): MapPose;
@@ -41,7 +41,9 @@ export interface MenuHost {
 // Fixed bindings shown on the Controls tab. Fun mode keys are rebindable on their own tab.
 const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
   ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Sprint", "L Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
-  ["Get around", [["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["Missile (in drone)", "Left click"], ["First person", "V"]]],
+  ["Bike and scooter", [["Slap toward the camera side", "Left click"], ["Kick toward the camera side", "Right click"]]],
+  ["Social", [["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
+  ["Get around", [["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["Missile (in drone)", "Left click"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
   ["World", [["Open map", "M"], ["Landmark log", "L"]]],
 ];
 
@@ -74,6 +76,8 @@ export class Menus implements System {
   private tab: Tab = "controls";
   private stopCapture: (() => void) | null = null;
   private look: Look;
+  private displayedConnection: LobbyState | null = null;
+  private joiningFromTitle = false;
 
   constructor(private readonly events: EventBus, private readonly save: SaveData, private readonly canvas: HTMLCanvasElement, private readonly host: MenuHost) {
     this.found = new Set(save.discovered);
@@ -106,12 +110,13 @@ export class Menus implements System {
     });
     // Browsers swallow Esc while pointer-locked and just release the lock, so open settings on release.
     document.addEventListener("pointerlockchange", () => {
-      if (!document.pointerLockElement && this.screen === "none") { this.lockOpenedAt = performance.now(); this.show("settings"); }
+      // The dev tuning panel frees the mouse on purpose, so it does not open settings.
+      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel")) { this.lockOpenedAt = performance.now(); this.show("settings"); }
     });
     window.addEventListener("keydown", (e) => {
-      if (e.repeat || this.screen === "title" || (this.inTitle && this.screen === "none")) return;
+      if (e.repeat || this.screen === "title" || this.screen === "connecting" || (this.inTitle && this.screen === "none")) return;
       if (e.code === "Escape" && performance.now() - this.lockOpenedAt < 100) return; // same Esc press already handled
-      if (e.code === "Escape") this.show(this.screen === "none" ? "settings" : this.screen === "settings" ? "none" : this.back);
+      if (e.code === "Escape") this.show(this.screen === "name" ? "title" : this.screen === "none" ? "settings" : this.screen === "settings" ? "none" : this.back);
       else if (this.inTitle) return; // L and M only work in the world
       else if (e.code === "KeyL") this.show(this.screen === "log" ? "none" : "log");
       else if (e.code === "KeyM") this.show(this.screen === "map" ? "none" : "map");
@@ -122,6 +127,10 @@ export class Menus implements System {
   get paused(): boolean { return this.screen !== "none" && this.screen !== "settings" && !this.inTitle; }
 
   private show(next: Screen): void {
+    if (this.joiningFromTitle && next !== "connecting") {
+      this.joiningFromTitle = false;
+      this.host.multiplayer.leave();
+    }
     const was = this.paused;
     this.stopCapture?.();
     const sub = (x: Screen) => x === "map" || x === "character" || x === "log" || x === "credits";
@@ -142,12 +151,31 @@ export class Menus implements System {
     void this.canvas.requestPointerLock();
   }
 
-  // Leaves the title for the world. Called from a click, which is the gesture pointer lock needs.
   private play(): void {
+    if (this.inTitle) {
+      const name = tidyName(this.save.name);
+      if (!name) { this.show("name"); return; }
+      this.host.multiplayer.join(name);
+      if (this.host.multiplayer.state() === "connecting") {
+        this.joiningFromTitle = true;
+        return;
+      }
+    }
+    if (!this.canPlay) { this.show("connecting"); return; }
+    this.enterWorld();
+    void this.canvas.requestPointerLock();
+  }
+
+  private enterWorld(): void {
+    this.joiningFromTitle = false;
     this.inTitle = false;
     this.host.backdrop(false);
     this.show("none");
-    void this.canvas.requestPointerLock();
+  }
+
+  private get canPlay(): boolean {
+    const state = this.host.multiplayer.state();
+    return state === "online" || state === "quota";
   }
 
   private btn(parent: HTMLElement, text: string, on: () => void, cls = ""): HTMLButtonElement {
@@ -158,6 +186,8 @@ export class Menus implements System {
 
   private build(s: Exclude<Screen, "none">): HTMLElement {
     if (s === "title") return this.titleScreen();
+    if (s === "connecting") return this.connectionScreen();
+    if (s === "name") return this.nameScreen();
     if (s === "settings") return this.settingsPanel();
     if (s === "map") return this.mapScreen();
     if (s === "character") return this.characterScreen();
@@ -188,51 +218,65 @@ export class Menus implements System {
     const mid = el("div", "u-title-mid", "", box);
     el("h1", "u-title", "Vanderbilt Simulator", mid);
     const menu = el("div", "u-menu", "", mid);
-    this.btn(menu, "SINGLEPLAYER", () => { this.host.multiplayer.leave(); this.host.squirrel(null); this.play(); }, "primary");
-    this.multiplayerButton(menu);
-    this.btn(menu, "PLAY AS SQUIRREL", () => { this.host.multiplayer.leave(); this.host.squirrel(Math.floor(Math.random() * SQUIRREL_BUILDS.length)); this.play(); });
+    const play = this.btn(menu, "PLAY", () => { this.host.squirrel(null); this.play(); }, "primary");
+    const refreshCount = async (): Promise<void> => {
+      const count = await this.host.multiplayer.count();
+      if (!play.isConnected) return;
+      play.textContent = count === null ? "PLAY" : `PLAY · ${count} ONLINE`;
+      setTimeout(() => { if (play.isConnected) void refreshCount(); }, CONFIG.net.statusPollSec * 1000);
+    };
+    void refreshCount();
+    this.btn(menu, "PLAY AS SQUIRREL", () => { this.host.squirrel(Math.floor(Math.random() * SQUIRREL_BUILDS.length)); this.play(); });
     this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
   }
 
-  /** Joins the lobby. Shows how many are online, and is switched off (singleplayer stays) when the lobby is full or unreachable. */
-  private multiplayerButton(menu: HTMLElement): void {
-    let open = false;
-    const b = this.btn(menu, "MULTIPLAYER · CHECKING", () => { if (open) this.nameForm(menu); });
-    b.disabled = true;
-    const poll = async (): Promise<void> => {
-      const s = await this.host.multiplayer.lobby();
-      if (!b.isConnected) return; // the title screen was left: stop asking
-      open = !!s && !isFull(s);
-      b.disabled = !open;
-      b.textContent = !s ? "MULTIPLAYER · OFFLINE" : isFull(s) ? `MULTIPLAYER · FULL ${s.online}/${s.max}` : `MULTIPLAYER · ${s.online} ONLINE`;
-      setTimeout(() => void poll(), CONFIG.net.statusPollSec * 1000);
+  private nameScreen(): HTMLElement {
+    const card = el("div", "u-panel u-card");
+    const form = el("form", "", "", card);
+    el("label", "u-lbl", "CHOOSE A NAME", form).htmlFor = "player-name";
+    const name = el("input", "u-name", "", form);
+    name.id = "player-name";
+    name.maxLength = NAME_MAX;
+    name.setAttribute("autocomplete", "nickname");
+    const play = el("button", "u-btn primary", "PLAY", form);
+    play.disabled = true;
+    name.oninput = () => { play.disabled = !tidyName(name.value); };
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      const value = tidyName(name.value);
+      if (!value) return;
+      this.save.name = value;
+      writeSave(this.save);
+      this.play();
     };
-    void poll();
+    this.btn(card, "BACK", () => this.show("title"));
+    queueMicrotask(() => { if (name.isConnected) name.focus(); });
+    return card;
   }
 
-  /** Joining the lobby asks for a name first, filled in with the one saved from last time. */
-  private nameForm(menu: HTMLElement): void {
-    menu.replaceChildren();
-    el("div", "u-lbl", "CHOOSE A NAME", menu);
-    const input = el("input", "u-name", "", menu);
-    input.maxLength = NAME_MAX; input.placeholder = "Your name"; input.value = tidyName(this.save.name); input.setAttribute("aria-label", "Name");
-    const go = this.btn(menu, "JOIN", () => {
-      const name = tidyName(input.value);
-      if (!name) return;
-      this.save.name = name;
-      writeSave(this.save);
-      this.host.multiplayer.join(name);
-      this.host.squirrel(null);
-      this.play();
-    }, "primary");
-    const check = (): void => { go.disabled = !tidyName(input.value); };
-    input.oninput = check;
-    input.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter" && !go.disabled) go.click(); };
-    check();
-    this.btn(menu, "BACK", () => this.show("title"));
-    input.focus();
+  private connectionScreen(): HTMLElement {
+    const state = this.displayedConnection = this.host.multiplayer.state();
+    const card = el("div", "u-panel u-card");
+    const labels: Record<LobbyState, string> = {
+      connecting: "Connecting to the lobby…",
+      online: "Connected to the lobby",
+      full: "The lobby is full. Waiting for a spot…",
+      unavailable: "The lobby is unreachable. Retrying…",
+      quota: "The multiplayer quota has been reached. You can play solo until it resets.",
+    };
+    el("div", "u-lbl", labels[state], card);
+    this.btn(card, "MAIN MENU", () => this.returnToTitle());
+    return card;
+  }
+
+  private returnToTitle(): void {
+    this.joiningFromTitle = false;
+    this.host.multiplayer.leave();
+    this.inTitle = true;
+    this.host.backdrop(true);
+    this.show("title");
   }
 
   private settingsPanel(): HTMLElement {
@@ -258,7 +302,7 @@ export class Menus implements System {
     this.btn(foot, "CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
     this.btn(foot, "LANDMARKS", () => this.show("log"));
     this.btn(foot, "MAP", () => this.show("map"));
-    this.btn(foot, "MAIN MENU", () => { this.host.multiplayer.leave(); this.inTitle = true; this.host.backdrop(true); this.show("title"); });
+    this.btn(foot, "MAIN MENU", () => this.returnToTitle());
     this.btn(foot, "RESUME", () => this.resume(), "primary wide"); // the click is the user gesture pointer lock needs
     return card;
   }
@@ -268,6 +312,8 @@ export class Menus implements System {
     this.slider(body, "Field of view", this.save.settings.fov ?? CONFIG.camera.fovThirdDeg, CONFIG.ui.fovRange, 1, (v) => { this.save.settings.fov = v; });
     const sf = el("div", "u-krow", "", body); el("span", "", "Widen view with speed", sf);
     this.pill(sf, "Widen view with speed", this.save.settings.speedFov !== false, (v) => { this.save.settings.speedFov = v; this.commit(); });
+    const rm = el("div", "u-krow", "", body); el("span", "", "Reduce camera motion", rm);
+    this.pill(rm, "Reduce camera motion", this.save.settings.reduceMotion === true, (v) => { this.save.settings.reduceMotion = v; this.commit(); });
     for (const [title, rows] of KEYS) {
       el("div", "u-lbl u-sect", title, body);
       for (const [name, key] of rows) { const r = el("div", "u-krow", "", body); el("span", "", name, r); el("span", "u-kbd", key, r); }
@@ -295,13 +341,15 @@ export class Menus implements System {
     sel("Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(this.save.settings.quality), (v) => { this.save.settings.quality = v as Tier; });
     sel("Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(this.save.settings.renderDistance ?? CONFIG.streaming.loadRadiusChunks), (v) => { this.save.settings.renderDistance = Number(v); });
     this.slider(body, "Resolution", this.save.settings.resolution ?? CONFIG.ui.resolutionDefault, CONFIG.ui.resolutionRange, 0.05, (v) => { this.save.settings.resolution = v; });
-    el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
+    sel("Auto resolution", [["on", "On"], ["off", "Off"]], this.save.settings.autoResolution === false ? "off" : "on", (v) => { this.save.settings.autoResolution = v === "on"; });
+    sel("Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(this.save.settings.fpsCap ?? CONFIG.frame.capFps), (v) => { this.save.settings.fpsCap = Number(v); });
+    el("div", "u-sub", "Quality: shadows and crowd apply on reload. Auto resolution lowers the resolution when the frame rate drops below the cap.", body);
   }
 
   private worldTab(body: HTMLElement): void {
     const row = (label: string, on: boolean, set: (on: boolean) => void) => { const r = el("div", "u-krow", "", body); el("span", "", label, r); this.pill(r, label, on, (v) => { set(v); this.commit(); }); };
     row("Show FPS", this.save.settings.showFps !== false, (v) => { this.save.settings.showFps = v; });
-    if (!this.host.multiplayer.online()) { // in a room the clock is shared, so it cannot be changed
+    if (this.host.multiplayer.state() === "quota") { // in a room the clock is shared, so it cannot be changed
       const tr = el("div", "u-row", "", body), tl = el("span", "", `Time of day  ${formatClock(this.host.time.hour())}`, tr), ts = el("input", "", "", tr);
       ts.type = "range"; ts.min = "0"; ts.max = "24"; ts.step = "0.25"; ts.value = String(this.host.time.hour());
       ts.oninput = () => { this.host.time.set(Number(ts.value)); tl.textContent = `Time of day  ${formatClock(this.host.time.hour())}`; };
@@ -465,5 +513,12 @@ export class Menus implements System {
     this.events.emit("settingsChanged", { ...this.save.settings });
   }
 
-  update(): void {}
+  update(): void {
+    if (this.joiningFromTitle || this.screen === "connecting") {
+      // After an asynchronous connection, the next click on the canvas can capture the mouse.
+      const state = this.host.multiplayer.state();
+      if (this.canPlay) this.enterWorld();
+      else if (state !== "connecting" && (this.screen !== "connecting" || this.displayedConnection !== state)) this.show("connecting");
+    } else if (!this.inTitle && !this.canPlay) this.show("connecting");
+  }
 }

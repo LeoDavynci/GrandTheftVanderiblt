@@ -453,24 +453,27 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
       { u: [-152.12, -151.49], w: [92.65, 105.65], y0: 8.55, h: 0.87, tone: "towerConcrete" },
       { u: [-152.12, -151.49], w: [92.65, 105.65], y0: 13.42, h: 0.65, tone: "towerConcrete" },
       { u: [-151.95, -137.1], w: [110.4, 111.02], y0: 8.55, h: 0.87, tone: "towerConcrete" },
+      // Cap the whole recessed storefront, including the two fixed sidelights.
+      { u: [-146.45, -138.95], w: [110.53, 110.93], y0: 6.97, h: 0.16, tone: "limestone" },
+      { u: [-146.4, -139.0], w: [110.48, 110.9], y0: 6.9, h: 0.07, tone: "iron" },
     ],
     featureWindows: [
       ...[95.75, 102].flatMap(w => [5.25, 9.78].map(y => ({
-        u: -152, w, y, width: 4.95, height: 2.61, columns: 3, clearGlass: true,
+        u: -152, w, y, width: 4.95, height: 2.61, columns: 3, transomFraction: 0.76, clearGlass: true,
       }))),
       ...[-148.4, -141.6].map(u => ({
-        u, w: 110.9, axis: "w" as const, flip: true, y: 9.78, width: 5.25, height: 2.61, columns: 3, clearGlass: true,
+        u, w: 110.9, axis: "w" as const, flip: true, y: 9.78, width: 5.25, height: 2.61, columns: 3, transomFraction: 0.76, clearGlass: true,
       })),
       // Fixed glass flanks the framed doorway under the northeast covered entrance.
-      ...[-145.24, -140.16].map((u): FeatureWindow => ({
-        u, w: 110.9, axis: "w", flip: true, y: 4.13, width: 2.08, height: 2.78,
+      ...[-145.4, -140].map((u): FeatureWindow => ({
+        u, w: 110.9, axis: "w", flip: true, y: 4.08, width: 2.08, height: 2.72,
         columns: 2, transomFraction: 0.78, clearGlass: true,
       })),
     ],
     doors: [
       { u: -181, w: 133.25, y: 1.97, width: 1.8, height: 2.6, flip: true, glazed: true },
       { u: -176.4, w: 155, axis: "w", y: 1.57, width: 2.35, height: 2.45, glazed: true },
-      { u: -142.7, w: 110.9, axis: "w", flip: true, y: 3.83, width: 1.30, height: 2.84, glazed: true, storefront: true },
+      { u: -142.7, w: 110.9, axis: "w", flip: true, y: 3.83, width: 1.30, height: 2.97, glazed: true, storefront: true },
     ],
     pavements: [
       // Diagonal walk visible from Alumni Lawn to the yard through the winter canopy.

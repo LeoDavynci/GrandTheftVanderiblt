@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cleanLook, cleanName, tidyName, decodePose, decodeRelayed, encodePose, LOOK_MAX_CHARS, NAME_MAX, parseHi, parseServerMsg, POSE_BYTES, RELAYED_BYTES, RELAYED_WEB_BYTES, WEB_BYTES, relayPose, type NetPose } from "../../src/net/protocol";
+import { cleanLook, cleanName, tidyName, decodePose, decodeRelayed, encodePose, LOOK_MAX_CHARS, NAME_MAX, parseHi, parseServerMsg, parseSnowThrow, POSE_BYTES, RELAYED_BYTES, RELAYED_WEB_BYTES, WEB_BYTES, relayPose, type NetPose } from "../../src/net/protocol";
 import { lerpYaw, push, sample, type Snap } from "../../src/net/interp";
 
 const pose: NetPose = { x: 12.5, y: 3.25, z: -40.75, yaw: 1.5, speed: 5.5, vy: -2.5, grounded: true, slide: false, glide: true, squirrel: false, ride: 2, down: false, punch: false };
@@ -18,10 +18,21 @@ describe("net protocol", () => {
   });
 
   it("clamps speeds that do not fit and keeps flags apart", () => {
-    const p = decodePose(encodePose({ ...pose, speed: 99, vy: -99, grounded: false, slide: true, squirrel: true, ride: 3 }))!;
+    const p = decodePose(encodePose({ ...pose, speed: 99, vy: -99, grounded: false, slide: true, squirrel: true, ride: 1 }))!;
     expect(p.speed).toBeCloseTo(31.875);
     expect(p.vy).toBe(-31);
-    expect(p).toMatchObject({ grounded: false, slide: true, glide: true, squirrel: true, ride: 3 });
+    expect(p).toMatchObject({ grounded: false, slide: true, glide: true, squirrel: true, ride: 1 });
+  });
+
+  it("sends a car's skids in the slide and glide bits, with no new bytes, so the server needs no change", () => {
+    const car: NetPose = { ...pose, ride: 3, slide: false, glide: false, skid: { front: false, rear: true } };
+    const buf = encodePose(car);
+    expect(buf.byteLength).toBe(POSE_BYTES);
+    expect(decodePose(buf)).toEqual(car);
+    expect(decodeRelayed(relayPose(encodePose({ ...car, skid: { front: true, rear: false } }), 4)!)!.pose.skid).toEqual({ front: true, rear: false });
+    // On foot the bits keep their meaning and there is no skid.
+    expect(decodePose(encodePose({ ...pose, ride: 0, slide: true }))).toMatchObject({ slide: true });
+    expect(decodePose(encodePose({ ...pose, ride: 0, slide: true }))!.skid).toBeUndefined();
   });
 
   it("relays with the sender's id and rejects anything the wrong size or kind", () => {
@@ -32,6 +43,34 @@ describe("net protocol", () => {
     const wrongKind = new Uint8Array(encodePose(pose)); wrongKind[0] = 9;
     expect(relayPose(wrongKind.buffer, 1)).toBeNull();
     expect(decodeRelayed(new ArrayBuffer(3))).toBeNull();
+  });
+
+  it("relays a furniture sitting pose at its seat height", () => {
+    const sitting = { ...pose, seatHeight: 0.48 };
+    expect(decodeRelayed(relayPose(encodePose(sitting), 7)!)).toEqual({ id: 7, pose: sitting });
+  });
+
+  it("relays emotes with or without a seat and ignores unknown emote codes", () => {
+    const emoting = { ...pose, emote: "wave" as const };
+    const sitting = { ...emoting, seatHeight: 0.47 };
+    expect(decodeRelayed(relayPose(encodePose(emoting), 7)!)).toEqual({ id: 7, pose: emoting });
+    expect(decodeRelayed(relayPose(encodePose(sitting), 7)!)).toEqual({ id: 7, pose: sitting });
+    const invalid = new Uint8Array(encodePose(sitting));
+    invalid[invalid.length - 1] = 255;
+    expect(decodePose(invalid.buffer)).toEqual({ ...pose, seatHeight: sitting.seatHeight });
+  });
+
+  it("relays the mounted attack and side only on two-wheeler poses", () => {
+    const attacking = { ...pose, mountedStrike: "kickLeft" as const };
+    expect(decodeRelayed(relayPose(encodePose(attacking), 7)!)).toEqual({ id: 7, pose: attacking });
+    expect(decodePose(encodePose({ ...attacking, ride: 3 }))?.mountedStrike).toBeUndefined();
+  });
+
+  it("accepts a snowball direction and strips client-provided sender IDs", () => {
+    const shot = { t: "snow", origin: { x: 1, y: 2, z: 3 }, direction: { x: 0, y: 0, z: 1 } };
+    expect(parseSnowThrow(JSON.stringify({ ...shot, id: 999 }))).toEqual(shot);
+    expect(parseServerMsg(JSON.stringify({ ...shot, id: 2 }))).toEqual({ ...shot, id: 2 });
+    expect(parseSnowThrow(JSON.stringify({ ...shot, direction: { x: 0, y: 0, z: 10 } }))).toBeNull();
   });
 
   it("rejects a pose with a non-finite position", () => {
@@ -107,6 +146,16 @@ describe("web in a pose", () => {
     expect(out.byteLength).toBe(RELAYED_WEB_BYTES);
     const m = decodeRelayed(out)!;
     expect(m.id).toBe(7); expect(m.pose.web).toEqual(web); expect(m.pose.x).toBe(pose.x);
+  });
+  it("carries the zip fling, its flip, and a flip in progress with or without a web", () => {
+    for (const zip of ["fling", "flip"] as const) expect(decodePose(encodePose({ ...pose, web: { ...web, mode: 3, zip } }))?.web).toEqual({ ...web, mode: 3, zip });
+    for (const roll of [0, 1, 2, 3] as const) {
+      const alone = decodePose(encodePose({ ...pose, roll }))!;
+      expect(alone.roll).toBe(roll); expect(alone.web).toBeUndefined();
+      const both = decodePose(encodePose({ ...pose, roll, web: { ...web, mode: 3, zip: "flip" } }))!;
+      expect(both.roll).toBe(roll); expect(both.web?.mode).toBe(3);
+    }
+    expect(decodePose(encodePose({ ...pose, web }))?.roll).toBeUndefined();
   });
   it("drops a web with a nonsense anchor, keeping the pose", () => {
     const b = new DataView(encodePose({ ...pose, web })); b.setFloat32(25, NaN);

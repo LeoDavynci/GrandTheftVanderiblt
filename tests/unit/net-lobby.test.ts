@@ -22,6 +22,15 @@ describe("lobby", () => {
     expect(await fetchStatus("wss://x/ws", "lobby", (async () => { throw new Error("offline"); }) as unknown as typeof fetch)).toBeNull();
   });
 
+  it("permits solo play only for an explicit quota response", async () => {
+    const probe = (response: Response) => fetchStatus("wss://x/ws", "lobby", async () => response);
+    expect(await probe(Response.json({ error: "quota" }, { status: 429 }))).toBe("quota");
+    expect(await probe(new Response("Error 1027", { status: 503 }))).toBe("quota");
+    expect(await probe(new Response("Too Many Requests", { status: 429 }))).toBeNull();
+    expect(await probe(Response.json({ error: "unavailable" }, { status: 503 }))).toBeNull();
+    expect(await probe(Response.json({ online: 16, max: 16 }))).toEqual({ online: 16, max: 16 });
+  });
+
   it("rejects nonsense statuses", () => {
     expect(parseStatus({ online: -1, max: 16 })).toBeNull();
     expect(parseStatus({ online: 1.5, max: 16 })).toBeNull();

@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-05",
+  "places": [
+    {
+      "name": "Wyatt Center",
+      "buildings": [
+        "way/234871501"
+      ],
+      "score": 91,
+      "pushes": [
+        "Dec 5: PR #7 codex/commons"
+      ]
+    },
+    {
+      "name": "Hill Center",
+      "buildings": [
+        "way/370608815"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 5: PR #7 codex/commons"
+      ]
+    },
+    {
+      "name": "Hobbs Laboratory",
+      "buildings": [
+        "way/544597182"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 5: PR #7 codex/commons"
+      ]
+    },
+    {
+      "name": "Jesup Psychology Building",
+      "buildings": [
+        "way/544597181"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 5: PR #7 codex/commons"
+      ]
+    },
+    {
+      "name": "Cohen Memorial Hall",
+      "buildings": [
+        "way/486160405"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 5: PR #7 codex/commons"
+      ]
+    },
+    {
+      "name": "Peabody Library",
+      "buildings": [
+        "way/544597178"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 5: PR #7 codex/commons"
+      ]
+    },
+    {
+      "name": "Peabody Administation Building",
+      "buildings": [
+        "way/544597177"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 5: PR #7 codex/commons"
+      ]
+    },
+    {
+      "name": "Dean's Residence",
+      "buildings": [
+        "way/544597170"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 5: PR #7 codex/commons"
+      ]
+    },
+    {
+      "name": "Payne Building",
+      "buildings": [
+        "way/370608831"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 5: PR #7 codex/commons"
+      ]
+    },
+    {
+      "name": "Mayborn Building",
+      "buildings": [
+        "way/370608830"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 5: PR #7 codex/commons"
+      ]
+    }
+  ]
+}

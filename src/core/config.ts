@@ -1,9 +1,27 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
 export const CONFIG = {
   flight: { doubleTapMs: 275, speed: 65, verticalSpeed: 20 }, // double tap Space to toggle, m/s
-  student: { walk: 2.0, sprint: 8.25, jumpHeight: 0.9, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20, accel: 40 },
+  // Player and ride physics run in fixed steps of 1 / hz s whatever the frame rate. maxSteps per frame caps catch up after a stall
+  // (below hz / maxSteps fps the game runs slower rather than spending more frames on physics). Each step is a collision move against
+  // the campus, so 60 keeps the cost of the old one move a frame; the car does its tire math in 4 substeps of its own.
+  // A body moved from outside by more than snapDist meters (doors, rescue) is placed there at once instead of blended.
+  physics: { hz: 60, maxSteps: 4, snapDist: 0.5 },
+  student: { walk: 2.0, run: 5.5, sprint: 8.25, jumpHeight: 1.25, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20 },
+  // On the ground (src/player/locomotion.ts), m/s^2: speeding up, stopping (or easing off a sprint) and turning around.
+  // walkKey flips between a run and a walk; Shift always sprints. It is a menu key in some browsers, so its default is blocked.
+  locomotion: { groundAccel: 55, groundDecel: 70, turnAccel: 110, walkKey: "AltLeft" },
+  // Jump shape (src/player/jumpPhysics.ts). student.jumpHeight is a held jump before the apex float adds a little (about 1.3 m in
+  // all). Releasing Space while rising (after cutMinSec) multiplies the climb by cutMul, for a tap of about 0.6 m. Gravity is
+  // apexMul times student.gravity within apexSpeed m/s of the top of a jump and fallMul times it on the way down, never past
+  // terminal m/s. Speed above a run bleeds off at airBleed m/s^2. Landing faster than hardLandSpeed rolls. The camera dips
+  // perSpeed m for each m/s over minSpeed (at most max), peaking at sec. Dust: puffs at fullSpeed, none under minSpeed.
+  jump: { cutMul: 0.5, cutMinSec: 0.06, apexSpeed: 1.5, apexMul: 0.55, fallMul: 1.6, terminal: 30, airBleed: 2, hardLandSpeed: 14,
+    dip: { minSpeed: 5, perSpeed: 0.02, max: 0.3, sec: 0.1 },
+    dust: { minSpeed: 7, fullSpeed: 20, puffs: 26, lifeSec: 0.7, size: [0.25, 1.1] as const, spread: 2.2, alpha: 0.35, color: [0.78, 0.72, 0.62] as const } },
   // Parkour and air feel, values borrowed from the reference game's tuning (meters, seconds).
-  moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4 },
+  moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.5, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7,
+    mantleMin: 0.45, mantleMax: 2.1, mantleSec: 0.35, vaultMax: 1.25, vaultMaxThickness: 1.5, vaultMinSpeed: 4.0, vaultSec: 0.28, vaultClear: 0.25,
+    slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4, slideFlatDecel: 7.5, slideSlopeAccel: 28, slideMaxSpeed: 18, slideStopSpeed: 2.2, slideSteerRate: 2.0, slideCooldownSec: 0.9, slideDownhillMinSin: 0.06 },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius
   peabodyBridge: {
     sign: { widthFraction: 0.62, bandHeight: 0.56, radius: 0.73 },
@@ -133,8 +151,27 @@ export const CONFIG = {
       // opt-in: Jean & Alexander Heard (Central) Library: 1941 deep red-brown brick and 1969 warm precast concrete
       brick_library_plain: { base: [0.58, 0.30, 0.23], line: [0.72, 0.67, 0.60] },
       concrete_library_plain: { base: [0.80, 0.77, 0.70], line: [0.68, 0.65, 0.58] },
+      // opt-in: E. Bronson Ingram Studio Art Center, orange-red brick read by eye from Street View S_near and W_s (round 2: 15% lighter, warmer); the link beside the rotunda is darker
+      brick_sac: { base: [0.75, 0.41, 0.28], line: [0.8, 0.74, 0.64] },
+      brick_sac_ground: { base: [0.75, 0.41, 0.28], line: [0.8, 0.74, 0.64] },
+      brick_sac_top: { base: [0.75, 0.41, 0.28], line: [0.8, 0.74, 0.64] },
+      brick_sac_rotunda: { base: [0.75, 0.41, 0.28], line: [0.8, 0.74, 0.64] },
+      brick_sac_loggia: { base: [0.75, 0.41, 0.28], line: [0.8, 0.74, 0.64] },
+      brick_sac_plain: { base: [0.75, 0.41, 0.28], line: [0.8, 0.74, 0.64] },
+      brick_sac_dark: { base: [0.52, 0.31, 0.24], line: [0.62, 0.56, 0.5] },
+      // opt-in: Blair School of Music orange-red brick and Ingram Center buff brick, plain walls with fitted windows only
+      brick_blair_plain: { base: [0.68, 0.37, 0.27], line: [0.74, 0.63, 0.54] },
+      brick_ingram_buff: { base: [0.81, 0.77, 0.70], line: [0.73, 0.69, 0.62] },
+      glass_ingram: { base: [0.78, 0.80, 0.80], line: [0.66, 0.68, 0.68] }, // opt-in: Ingram lobby curtain wall, pale mullions
+      glass_ingram_plain: { base: [0.50, 0.60, 0.65], line: [0.44, 0.53, 0.58] }, // opt-in: Ingram lobby glass beside fitted doors, no mullion grid
+      // opt-in: Recreation and Wellness Center (shared/fitRecCenter.ts). Red brick, field house pale metal panels, blue-grey curtain glass
+      brick_rec: { base: [0.64, 0.34, 0.26], line: [0.78, 0.72, 0.62] },
+      brick_rec_group: { base: [0.64, 0.34, 0.26], line: [0.78, 0.72, 0.62] },
+      brick_rec_ribbon: { base: [0.64, 0.34, 0.26], line: [0.78, 0.72, 0.62] },
+      rec_fieldhouse: { base: [0.80, 0.81, 0.82], line: [0.70, 0.71, 0.72] },
+      rec_glass: { base: [0.27, 0.35, 0.44], line: [0.22, 0.29, 0.37] },
       trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.22, 0.24, 0.27], cream: [0.9, 0.85, 0.75] }, // cream: opt-in Benson window surrounds
-      glassDay: [0.35, 0.48, 0.6], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], glassStadium: [0.22, 0.31, 0.39], glassBenson: [0.3, 0.12, 0.1], // glassBenson = opt-in Benson Science Hall, dark maroon (blinds behind the glass in every Earth frame); pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025), glassDivinity = Divinity north range, about 10% darker than glassCollege (opt-in)
+      glassDay: [0.35, 0.48, 0.6], glassIngram: [0.7, 0.8, 0.84], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], glassStadium: [0.22, 0.31, 0.39], glassBenson: [0.3, 0.12, 0.1], // glassBenson = opt-in Benson Science Hall, dark maroon (blinds behind the glass in every Earth frame); pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025), glassDivinity = Divinity north range, about 10% darker than glassCollege (opt-in)
     },
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
@@ -208,7 +245,7 @@ export const CONFIG = {
     // depth, deck seam pitch, rib width, lift and shade; dormer face proud of the wall line, roof overhang, frame and sill widths,
     // gap between lights, how far the glass stands proud and the arc samples. Meters, read by eye from the Google Earth frames.
     mansardFit: { overhang: 0.35, cornice: 0.55, seam: 0.9, seamRib: 0.06, seamLift: 0.02, seamDark: 0.82, dormerProud: 0.12, dormerEave: 0.15, frame: 0.18, sill: 0.25, lightGap: 0.14, glassProud: 0.02, arcSteps: 8 }, baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
-    tones: { ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, ivy: [0.24, 0.3, 0.21, 1] as const, groundcover: [0.58, 0.62, 0.2, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const, olinConcrete: [0.69, 0.67, 0.63, 1] as const, olinShade: [0.5, 0.48, 0.45, 1] as const, olinGlass: [0.2, 0.23, 0.26, 1] as const,
+    tones: { ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, sacBrick: [0.75, 0.41, 0.28, 1] as const /* opt-in: Studio Art Center brick, matches brick_sac */, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, ivy: [0.24, 0.3, 0.21, 1] as const, groundcover: [0.58, 0.62, 0.2, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const, olinConcrete: [0.69, 0.67, 0.63, 1] as const, olinShade: [0.5, 0.48, 0.45, 1] as const, olinGlass: [0.2, 0.23, 0.26, 1] as const,
       // opt-in 21st Ave strip tones: painted green and blue stucco, its blue awning, a lighter brick and a weathered deck
       stripGreen: [0.30, 0.62, 0.25, 1] as const, stripBlue: [0.60, 0.75, 0.90, 1] as const, stripAwning: [0.20, 0.35, 0.70, 1] as const, stripBrick: [0.62, 0.40, 0.30, 1] as const, stripDeck: [0.55, 0.42, 0.28, 1] as const, stripRoof: [0.2, 0.21, 0.22, 1] as const, pergolaYellow: [0.9, 0.78, 0.26, 1] as const, stuccoSalmon: [0.9, 0.74, 0.66, 1] as const, signBlue: [0.18, 0.42, 0.74, 1] as const, woodOrange: [0.64, 0.4, 0.21, 1] as const,
       // opt-in Garland Hall 2025 addition (round 4, read by eye from web IMG_0901 and img0897): coral fiber-cement cladding and
@@ -235,8 +272,30 @@ export const CONFIG = {
       // colours for the portico mural panel (simple blocks, not a copy of the artwork)
       calhounBrick: [0.7, 0.41, 0.3, 1] as const, calhounSlate: [0.64, 0.66, 0.68, 1] as const, calhounJamb: [0.2, 0.15, 0.15, 1] as const, calhounStone: [0.94, 0.91, 0.85, 1] as const, calhounOchre: [0.78, 0.6, 0.3, 1] as const, calhounOlive: [0.47, 0.52, 0.3, 1] as const, calhounRust: [0.66, 0.36, 0.22, 1] as const, calhounRing: [1.3, 1.28, 1.2, 1] as const, calhounSoffit: [0.62, 0.58, 0.52, 1] as const, calhounSill: [1.25, 1.24, 1.18, 1] as const, calhounLine: [0.28, 0.17, 0.12, 1] as const, // calhounRing: the near-white gable arch rings (over 1 so the shaded east face still reads white as in the photos); calhounSill: bright window sill blocks; calhounLine: warm brown shadow lines round the rings; calhounSoffit: shaded portico arch soffits
       // opt-in Central Library: 1941 deep brick, 1969 precast concrete, exposed-aggregate podium, dark glazing
-      libraryBrick: [0.58, 0.30, 0.23, 1] as const, libraryConcrete: [0.80, 0.77, 0.70, 1] as const, libraryAggregate: [0.54, 0.43, 0.34, 1] as const, libraryDarkGlass: [0.14, 0.17, 0.20, 1] as const },
+      libraryBrick: [0.58, 0.30, 0.23, 1] as const, libraryConcrete: [0.80, 0.77, 0.70, 1] as const, libraryAggregate: [0.54, 0.43, 0.34, 1] as const, libraryDarkGlass: [0.14, 0.17, 0.20, 1] as const,
+      // opt-in Blair School of Music and Ingram Center: orange-red brick, pale precast strips, dark slot glass, buff brick,
+      // the blue-grey lobby curtain wall and the silver standing-seam hall roof
+      blairBrick: [0.68, 0.37, 0.27, 1] as const, blairStone: [0.86, 0.83, 0.76, 1] as const, blairGlass: [0.12, 0.14, 0.17, 1] as const,
+      blairBuff: [0.84, 0.78, 0.66, 1] as const, blairDark: [0.24, 0.21, 0.19, 1] as const,
+      ingramGlass: [0.42, 0.52, 0.56, 1] as const, ingramMetal: [0.74, 0.77, 0.80, 1] as const,
+      // opt-in Recreation and Wellness Center: red brick, cream stone, blue-grey curtain glass, pale mullions and fins, dark roof slots,
+      // brown and white membrane roofs, the pale teal pool bay roof, black iron fence and lamp posts
+      recBrick: [0.64, 0.34, 0.26, 1] as const, recStone: [0.86, 0.82, 0.72, 1] as const, recGlass: [0.24, 0.32, 0.41, 1] as const, recMullion: [0.86, 0.87, 0.86, 1] as const,
+      recSlot: [0.36, 0.37, 0.38, 1] as const, recBrown: [0.50, 0.36, 0.27, 1] as const, recWhite: [0.86, 0.85, 0.82, 1] as const, recTeal: [0.45, 0.62, 0.58, 1] as const,
+      recIron: [0.08, 0.08, 0.09, 1] as const, recPaving: [0.76, 0.62, 0.50, 1] as const, recMedallion: [0.58, 0.40, 0.33, 1] as const, recCourt: [0.82, 0.76, 0.56, 1] as const, recKey: [0.66, 0.36, 0.33, 1] as const, recUnit: [0.72, 0.73, 0.72, 1] as const,
+      // opt-in Recreation Center fields (shared/fitRecFields.ts): artificial turf, grey track and apron, white lines, sand and tan runway,
+      // light tower steel and lamp heads, dark windscreen, yellow goalposts, aluminium bleachers
+      recTurf: [0.22, 0.42, 0.24, 1] as const, recTrack: [0.6, 0.6, 0.59, 1] as const, recApron: [0.66, 0.66, 0.64, 1] as const, recLine: [0.95, 0.95, 0.93, 1] as const,
+      recSand: [0.80, 0.70, 0.60, 1] as const, recRunway: [0.76, 0.63, 0.44, 1] as const, recPole: [0.56, 0.57, 0.58, 1] as const, recLamp: [0.9, 0.9, 0.86, 1] as const,
+      recScreen: [0.12, 0.19, 0.16, 1] as const, recYellow: [0.93, 0.78, 0.22, 1] as const, recBench: [0.76, 0.77, 0.78, 1] as const },
+    // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
+    // far terrain LOD error, under the plaza lift.
+    groundPaint: { lift: 0.08, step: 0.03 },
+    // opt-in curtain gables and roof strips (src/world/recCenterParts.ts, Recreation Center): mullion bar width and depth, glass set out
+    // from the wall line, strip lift above the roof plane. Meters.
+    curtainGable: { bar: 0.14, depth: 0.16, out: 0.2, lift: 0.05 },
     roofGlass: { pane: 1.35, frame: 0.10, lift: 0.04, glazing: [0.43, 0.49, 0.53, 1] as const, frameColor: [0.59, 0.62, 0.62, 1] as const },
+    signs: { cellW: 512, cellH: 256, maxCols: 4, borderPx: 8, padX: 20, padY: 16, defaultTiltDeg: 0, fontFamily: "Georgia, serif" },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18, hipLift: 0.03, fineSeam: 0.45, fineRib: 0.06 }, // fineSeam, fineRib: opt-in tighter, thinner standing seams (Volume.fineSeams, Divinity School copper). // hipLift: opt-in standing seams on hip roofs (Volume.seamedHip) float this far above the slope. pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
     masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
     collegiate: {
@@ -316,7 +375,8 @@ export const CONFIG = {
         { grid: 9.2, u: [-495, -427], w: [-548, -440] },
         { grid: 9.2, u: [-614, -482], w: [-508, -428] },
         { grid: 9.2, u: [-655, -600], w: [-552, -400] },
-      ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall; Owen court and south forecourt beds; FirstBank Stadium Huber plaza, Dudley Field, and South End Zone plaza
+        { grid: 6.1, u: [-817, -699], w: [-577, -459] },
+      ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall; Owen court and south forecourt beds; FirstBank Stadium Huber plaza, Dudley Field, and South End Zone plaza; the two turf practice fields by the Recreation Center (painted by shared/fitRecFields.ts)
       round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
       y: 0.02, maxEdge: 2, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
       shrubs: { spacing: 1.4, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
@@ -407,7 +467,7 @@ export const CONFIG = {
       { grid: 5.9, u: [-360.8, -358.8], w: [4, 21] },
       { grid: 5.9, u: [-367.3, -359], w: [12, 36.4] },
       { grid: 5.9, u: [-359, -320], w: [33.8, 36.4] },
-      { grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }, { grid: 6.6, u: [-150, -134], w: [141.5, 161] }, { grid: 9.2, u: [-492, -415], w: [-536, -424] }, { grid: 9.2, u: [-665, -478], w: [-552, -402] }, { grid: 9.2, u: [-575, -528], w: [-385, -358] }, { grid: 60.7, u: [-575, -534], w: [200, 224] }, { grid: 60.7, u: [-506, -497], w: [135, 166] }, { grid: 5.6, u: [-281, -270], w: [215, 224] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
+      { grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }, { grid: 6.6, u: [-150, -134], w: [141.5, 161] }, { grid: 9.2, u: [-492, -415], w: [-536, -424] }, { grid: 9.2, u: [-665, -478], w: [-552, -402] }, { grid: 9.2, u: [-575, -528], w: [-385, -358] }, { grid: 60.7, u: [-575, -534], w: [200, 224] }, { grid: 60.7, u: [-506, -497], w: [135, 166] }, { grid: 5.6, u: [-281, -270], w: [215, 224] }, { grid: 59, u: [-88.5, -81.5], w: [54.0, 77.5] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
     // Hand placed trees and bushes, all on green: grid, u, w, height m, crown radius m.
     planted: [
       // The tall stand in the middle patio bed.
@@ -478,7 +538,7 @@ export const CONFIG = {
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
-    benches: [[59, 46.45, -16, 239], [59, 46.45, -13.1, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5]] as readonly (readonly [number, number, number, number])[],
+    benches: [[59, 46.45, -16, 239], [59, 46.45, -13.1, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239]] as readonly (readonly [number, number, number, number])[],
     flat: true, billboard: true,
     inventory: { // GIS tree inventory merge (tools/build/inventory.ts), DBH in inches
       matchRadius: 5, duplicateRadius: 1, maxHeightRatio: 2,
@@ -535,6 +595,14 @@ export const CONFIG = {
       wilson: { w: 1.42, h: 1.88, sill: 0.92 },
       house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, tall: { w: 1.2, h: 2.6, sill: 0.8 }, tri: { w: 3.0, h: 2.2, sill: 0.9 }, trilight: { w: 1.5, h: 2.0, sill: 0.9 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
       triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, kirkPair: { w: 2.1, h: 2.25, sill: 0.9 }, kirkTop: { w: 1.9, h: 1.45, sill: 0.8 }, none: { w: 0, h: 0, sill: 0 }, pierced: { w: 0.67, h: 1.4, sill: 0 }, divinitySmall: { w: 1.05, h: 1.5, sill: 1.0 }, bensonArch: { w: 1.25, h: 2.35, sill: 0.8 }, bensonLow: { w: 1.25, h: 1.6, sill: 0.95 }, wide: { w: 2.5, h: 1.2, sill: 1.1 }, grid: { w: 2.4, h: 3.0, sill: 0.5 }, owenTall: { w: 2.1, h: 3.8, sill: 0.1 }, curtain: { w: 3.5, h: 3.5, sill: 0.3 }, owenLow: { w: 1.98, h: 0.89, sill: 2.22 }, owenSlit: { w: 1.08, h: 1.06, sill: 1.41 }, owenRibbon: { w: 3.3, h: 2.63, sill: 0.46 }, owenGrid: { w: 3.05, h: 3.7, sill: 0.14 }, band: { w: 1.92, h: 1.5, sill: 1.6 },
+      // opt-in Studio Art Center, sizes in the nominal 3.6 x 4 m cell. sacPair: a 2.4 x 2.4 m pair at bayWidth 4.3 and 4.8 m floors; sacLow: 2.4 x 1.0 m
+      // set 1.2 m up; sacBand: a 2.4 x 2 m pair 0.6 m up a 4.4 m storey (the fitted fascia covers its top 1.6 m); sacTall: a 2 x 2.6 m pair at
+      // bayWidth 2.9 and 4.3 m floors; sacOpen: a 2 x 3.3 m loggia opening
+      // opt-in Recreation Center, sizes in the nominal 3.6 x 4 m cell. recGroup: a 3.2 x 2 m grouped window 1 m up a 4.85 m storey at bayWidth 4.4;
+      // recRibbon: a full width ribbon 0.85 m tall, 3.9 m up the storey; recBay: the field house bay ribbon, 7.3 to 8.6 m up a 12.6 m single tile;
+      // recGrid: wall-to-wall curtain glass.
+      recGroup: { w: 2.62, h: 1.65, sill: 0.82 }, recRibbon: { w: 3.6, h: 0.7, sill: 3.22 }, recBay: { w: 3.6, h: 0.41, sill: 2.32 }, recGrid: { w: 3.6, h: 4.0, sill: 0 },
+      sacPair: { w: 2.0, h: 2.0, sill: 0.83 }, sacLow: { w: 2.0, h: 0.83, sill: 1.0 }, sacBand: { w: 2.0, h: 1.82, sill: 0.55 }, sacTall: { w: 2.48, h: 2.42, sill: 0.65 }, sacOpen: { w: 2.48, h: 3.07, sill: 0.05 },
       // Law School, sizes scaled to the 3.6 x 4 m reference cell. lawBay: one tile per 8.3 m stone storey at bayWidth 5.3, a 4.1 x 5.8 m two-storey glazed bay
       // from 2 m, over the 1.5 m brick base course. lawGrid: 8.7 m storeys at bayWidth 4.7, a 3 x 6.4 m grid window. lawTall: one tile per 10.1 m wing at bayWidth 3.6, a 1.6 x 4.6 m
       // window from 3.8 m (estimates from 11-sv-south and Earth 03). lawTower: 3.6 m storeys at bayWidth 4, a 1.2 x 1.9 m window (13-sv-north).
@@ -553,6 +621,13 @@ export const CONFIG = {
     lawBay: { panel: [0.6, 0.62, 0.62] as const, panelLine: [0.5, 0.52, 0.52] as const, panels: [[0.3, 0.55], [0.9, 1]] as const, panelCourses: 3, cols: 4, transoms: [0.15, 0.72] as const },
     lawTall: { panel: [0.58, 0.6, 0.6] as const, transom: 0.45, lights: 3 },
     lawGrid: { cols: 3, rows: 4 },
+    // opt-in Studio Art Center windows (facade.ts drawSacBay): pier between paired lights as a fraction of the pair width, frame width as a fraction
+    // of a cell, transom height as a fraction of the window from its top, and the loggia void colour.
+    sac: { pier: 0.16, frame: 0.012, transom: 0.28, void: [0.1, 0.09, 0.09] as const },
+    // opt-in Recreation Center tiles (facade.ts drawRecCell). Fractions of a cell. bay: brick ground storey top (from the cell top), fin and
+    // pier widths, ribbon mullions per bay; group: lights per window, transom; ribbon: lights per bay; grid: columns and rows of panes.
+    rec: { brick: [0.64, 0.34, 0.26] as const, pier: [0.56, 0.29, 0.22] as const, fin: [0.9, 0.9, 0.89] as const, mullion: [0.86, 0.87, 0.86] as const, glass: [0.2, 0.26, 0.33] as const,
+      brickTop: 0.635, finW: 0.035, pierW: 0.05, frame: 0.012, bayLights: 6, groupLights: 4, groupTransom: 0.3, ribbonLights: 3, gridCols: 2, gridRows: 2 },
     triTrim: [0.78, 0.7, 0.55] as const, triMullion: 0.4, // Calhoun grouped windows: buff limestone frame, mullion width in meters
     shutter: [0.2, 0.3, 0.24] as const, spandrel: [0.36, 0.4, 0.42] as const, tracery: 0.42, owenTallRows: 3, // tracery is the fraction of window height where the transom sits
   },
@@ -589,6 +664,19 @@ export const CONFIG = {
     web: { swing: { reach: 2.7, other: -0.6, lean: 0.3, leg: -0.12, knee: 0.05, out: 0.25, tiltBase: 0.12, tiltSpeed: 0.5 } },
     squirrel: { lean: 1.35, reach: 3.0, trail: -0.2, trailOut: 0.35, armOut: 0.1, leg: -1.2, knee: 0.25, elbow: 0.05, shootSec: 0.25, maxSec: 3 },
     tumble: { sec: 0.55, drop: -0.4, arm: 1.3, elbow: 1.5, leg: 1.4, knee: 1.8, lean: 0.8 },
+    // Zip poses. catch: hanging on the web before the fling, body pitched toward the hit, both hands up the rope, knees tucked.
+    // fling: crouched until crouchTo of the flight, then superman (the web arm ahead, the other spread wide, the web-hand leg tucked,
+    // body flat along the flight), held until we touch down. pitch tips the whole body forward about the hips (radians).
+    // A flip is a forward somersault, knees tucked, between crouchTo and flipTo of the flight.
+    zip: {
+      catch: { pitch: 0.75, elbow: 0.45, out: 0.1, lean: 0.1, leg: 0.55, knee: 0.9, nod: -0.3 }, // the arms point along the web at the hit
+      crouchTo: 0.22, flipTo: 0.78,
+      crouch: { pitch: 0.9, arm: 0.5, elbow: 1.7, out: 0.3, lean: 0.35, leg: 1.2, knee: 1.8 },
+      fly: { pitch: 1.3, lead: 2.9, leadOut: 0.15, leadElbow: 0.1, free: 0.5, freeOut: 1.3, freeElbow: 0.3, lean: 0.1, tuck: 1.35, tuckKnee: 1.8, trail: -0.15, trailKnee: 0.15, nod: -0.6 }, // lead: the web-hand arm stretched ahead, free: the other spread wide
+      flipTuck: { arm: 1.3, elbow: 1.5, leg: 1.4, knee: 1.9 },
+    },
+    // Flips when letting go of a swing: kinds are front, back, side left, side right. A side flip rolls the whole body sideways.
+    releaseFlip: { sec: 0.65, drop: -0.25 },
     slideDrop: 0.7, slideLean: -0.7, // slideDrop 0.7 puts the hips 0.15 m above the ground (hip height 0.85): sitting, legs out front, hands braced behind
     slideLeg: 1.5, slideArm: -0.9, slideIn: 0.15, slideOut: 0.75, slideTilt: 0.2, // slide: fraction of the slide spent dropping in, fraction where the rise starts, sideways bank (rad)
     slideTuck: 0.55, slideTuckKnee: 1.3, slideNod: -0.2, // the second leg folds under (share of slideLeg, knee rad), chin up
@@ -612,10 +700,16 @@ export const CONFIG = {
       { back: { arm: -0.35, elbow: 1.3, outR: 0.15, twist: 0.35, lean: 0.35 }, hit: { arm: 1.9, elbow: 0.9, outR: -0.1, twist: -0.35, lean: -0.2 } }, // uppercut
       { back: { arm: 0.2, elbow: 0.5, outR: 1.5, twist: 0.7, lean: 0 }, hit: { arm: 1.4, elbow: 0.15, outR: -0.5, twist: -0.8, lean: 0.1 } }, // slap
     ] },
+    mountedStrike: {
+      duration: 0.42, contactSec: 0.14, reach: 1.65, coneCos: 0.48, floorTolerance: 0.75,
+      slap: { arm: 1.45, elbow: 0.22, out: 0.9, twist: 0.36 },
+      kick: { leg: 0.75, knee: 0.17, out: 0.95, lean: 0.16 },
+    },
     // Knockdown. launch per punch move (jab back, uppercut up, slap to the attacker's left): speeds in m/s, flips in the air. Then 0 to groundMaxSec
     // on the ground by pace: the fastest walker pops straight up, the slowest takes the longest; rise is the share of it spent getting up, settle how fast the floppiness dies. drop puts the hips on the ground.
     knock: { launch: [{ fwd: 7, left: 0, up: 3.5, flips: 0 }, { fwd: 1, left: 0, up: 11, flips: 1 }, { fwd: 0.5, left: 7, up: 3.5, flips: 0 },
-      { fwd: 16, left: 0, up: 6, flips: 1 }], // the last is a car bumper
+      { fwd: 16, left: 0, up: 6, flips: 1 }, // car bumper
+      { fwd: 3.8, left: 0, up: 2.8, flips: 0 }, { fwd: 4.5, left: 0, up: 3.2, flips: 0 }], // mounted slap and kick
       groundMaxSec: 0.7, rise: 0.45, settle: 7, drop: 0.7, arm: 2.6, leg: 0.5 },
     // Cars: anyone within reach of the car's center on its leading side flies; slower cars (between minSpeed and fullSpeed) throw less far.
     ram: { launch: 3, minSpeed: 3, fullSpeed: 12, minPower: 0.4, reach: 2.6 },
@@ -696,8 +790,7 @@ export const CONFIG = {
   // Shadows: cascades false falls back to the single follow-player map.
   shadowFx: {
     cascades: true, cascadeCount: 2, cascadeMapSize: 1024, cascadeDistance: 200, cascadeLambda: 0.6,
-    cascadeBias: 0.0045, cascadeNormalBias: 0.03, cacheSec: 5, cacheMotionEpsilon: 0.001, cacheLightAngleDeg: 3,
-   
+    cascadeBias: 0.0045, cascadeNormalBias: 0.03, cacheSec: 5, minRefreshSec: 1 / 30, cacheMotionEpsilon: 0.001, cacheLightAngleDeg: 3,
   },
   crowd: {
     count: 80, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // meters from the player
@@ -751,6 +844,10 @@ export const CONFIG = {
     snow: { flakes: 3600, boxXZ: 24, boxY: 14, fall: 2.2, drift: 0.8, size: 0.07, alpha: 0.9, wander: 0.5, carSlow: 0.35, nearFade: [0.8, 3] as const },
     rain: { streaks: 1500, boxXZ: 24, boxY: 18, fall: 22, slant: 4, length: 0.9, width: 0.012, alpha: 0.35 },
   },
+  // Frame loop (core/frameTime.ts). capFps: default frame cap, 0 uncapped (players pick 30, 60 or uncapped in settings). maxDt: longest
+  // step in seconds. smoothRate: share of the way the step moves toward each frame's measured time. jumpFrac: a change bigger than
+  // this share of the step is taken at once. paceSlackMs: a frame this early still counts as on time.
+  frame: { capFps: 0, capChoices: [30, 60, 0] as const, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
   quality: {
     tiers: {
       mobile: { shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, crowdMul: 0.4, scaling: 1.5 }, // phones: no shadow pass, no post-process
@@ -758,7 +855,11 @@ export const CONFIG = {
       medium: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 0.85, post: true, crowdMul: 0.8, scaling: 1.15 },
       high: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 1, post: true, crowdMul: 1, scaling: 1 },
     },
-    adapt: { slowFps: 40, fastFps: 56, slowSec: 2, fastSec: 6, step: 0.25, maxLevel: 3 }, // adaptive resolution (mobile tier): below slowFps for slowSec coarsens a step, above fastFps for fastSec refines one
+    // Auto resolution. The target is the frame cap (60 when uncapped). Below slowFrac of it for slowSec coarsens a step, above fastFrac
+    // for fastSec refines one, never finer than the chosen resolution or coarser than maxLevel. Coarsening again within holdSec of
+    // a refine means the machine cannot hold the finer level: stop refining until the settings change. If a coarser step did not
+    // raise the frame rate by minGain (the machine is slow on the CPU, not on pixels), it is undone and no more are tried.
+    adapt: { slowFrac: 0.85, fastFrac: 0.95, slowSec: 1, fastSec: 4, holdSec: 6, step: 0.25, maxLevel: 3, uncappedFps: 60, minGain: 0.05 },
     lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
   },
   night: {
@@ -797,18 +898,74 @@ export const CONFIG = {
     dryColors: [[0.66, 0.62, 0.37], [0.61, 0.58, 0.35], [0.70, 0.65, 0.41]] as const },
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
-  snow: { durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
+  snow: { throwKey: "KeyF", pickupPitchDeg: 80, lookDownPitchDeg: -89, pickupReach: 2, pickupFloorTolerance: 0.3, pickupSnowMin: 0.15, projectileGravity: 9.81, projectileStepSec: 1 / 60, playerHitRadius: 0.37, seatedHitScale: 0.65, playerHitCenters: [0.37, 0.86, 1.35] as const, projectileSegments: 6, durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
   scooter: { maxSpeed: 8, accel: 3.5, stallMin: 1.5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
   bike: { maxSpeed: 10, accel: 3.5, stallMin: 1.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
   // Parked rides, meters east and north of the spawn point. Press E nearby to mount, E again to hop off.
-  rides: { mountRange: 2, callDistance: 1.6, dismountSide: 1.2, rackOffset: 0.8, steerAngle: 0.45, leanAngle: 0.2, steerRate: 8, clearR: 0.3, kissamEvery: 3, racks: [
+  rides: { mountRange: 2, verticalReach: 2.2, callDistance: 1.6, dismountSide: 1.2, rackOffset: 0.8, steerAngle: 0.45, leanAngle: 0.2, steerRate: 8, clearR: 0.3, kissamEvery: 3, cullDist: 80, cullEverySec: 0.25, racks: [
     { kind: "scooter", dx: 6, dz: 0 }, { kind: "scooter", dx: 7.2, dz: 0 }, { kind: "scooter", dx: 8.4, dz: 0 },
     { kind: "bike", dx: -6, dz: 0 }, { kind: "bike", dx: -7.2, dz: 0 }, { kind: "bike", dx: -8.4, dz: 0 },
   ] as ReadonlyArray<{ kind: "scooter" | "bike"; dx: number; dz: number }> },
-  // Holding Space in the car above minSpeed: it turns turnBoost times harder and slides. grip and recover are how fast (1/s) the travel
-  // direction catches up with the nose while drifting and after letting go; maxSlip is the widest slide angle, radians.
-  drift: { minSpeed: 5, turnBoost: 1.7, grip: 1.6, recover: 5, maxSlip: 1.1 },
+  // The player's car physics (src/vehicles/carPhysics.ts). Mass kg, inertia kg m^2, lengths m, forces N, rpm, angles rad.
+  carPhysics: {
+    mass: 1300, inertia: 2000, cgToFront: 1.2, cgToRear: 1.5, cgHeight: 0.55, substeps: 4,
+    // Tires: grip mu (times the surface), force peaks at peakSlip and falls toward slide times peak as the tire slides.
+    mu: 1.7, peakSlip: 0.14, slide: 0.85, slideDecay: 1.5,
+    surface: { road: 1, grass: 0.75, snow: 0.5 }, // grip multipliers; snow blends in with the weather's snow amount
+    // Engine and gearbox. torqueCurve is [rpm, N m] points. Shift up above shiftUpRpm, down below shiftDownRpm (Loaded: on throttle).
+    torqueCurve: [[1000, 240], [2500, 310], [4000, 350], [5500, 330], [6500, 290]] as ReadonlyArray<readonly [number, number]>,
+    idleRpm: 900, shiftUpRpm: 6000, shiftDownRpm: 2000, shiftDownRpmLoaded: 3000,
+    ratios: [3.3, 2.1, 1.5, 1.15, 0.92] as readonly number[], reverseRatio: 3.2, finalDrive: 3.7, wheelRadius: 0.33, efficiency: 0.85,
+    maxSpeed: 40.23, reverseSpeed: 5, limiterBand: 2, reverseBelow: 0.5, // top speed 90 mph, eased off over limiterBand m/s
+    tractionControl: 0.95, // drive force never over this share of the rear grip, so a launch does not just spin the wheels
+    // Brakes split brakeFront to the front. The handbrake drags the rear and cuts its sideways grip to handbrakeGrip.
+    brakeForce: 16000, brakeFront: 0.65, handbrakeForce: 3500, handbrakeGrip: 0.28, engineBrake: 1200,
+    // Loose rear (only while the handbrake is held): traction control is off and the car slides down to looseCrawl m/s before it
+    // rolls like a toy. Rear sideways grip: handbrakeGrip coasting on the handbrake, and with throttle donutGrip at a standstill
+    // rising to powerSlideGrip by powerSlideSpeed m/s; spinning tires keep at least spinLateral of it. The handbrake only drags
+    // the rear when off the throttle.
+    // Held donut and drift (Space, W and a steer key; see carStep): speed is kept, building to donutSpeed m/s at donutAccel m/s2
+    // from slower; the path turns at donutYaw rad/s or as fast as a slide of driftLatG g allows at that speed, whichever is less;
+    // the body swings out to donutSlip rad sideways at donutSettle 1/s. stability 1/s eases a car more than stabilityFrom rad
+    // sideways back into line when the handbrake is let go.
+    donutYaw: 3.2, donutSpeed: 8, donutAccel: 6, donutSlip: 0.8, donutSettle: 4,
+    donutRevs: 2.2, donutRevsBelow: 300, // in a held slide the revs read as if the wheels turned donutRevs times faster, short of the shift
+    driftLatG: 2.5, stability: 4, stabilityFrom: 0.1,
+    donutGrip: 0.12, powerSlideGrip: 0.68, powerSlideSpeed: 15, spinLateral: 0.35, looseCrawl: 0.6,
+    rolling: 0.015, aero: 0.42, // rolling resistance share of weight, air drag N per (m/s)^2
+    // Steering: maxSteer at a standstill, divided by 1 + speed / steerFalloff; turns at steerRate rad/s; countersteer leans the wheels
+    // into a slide by this share of the slide angle, so drifts can be caught on a keyboard.
+    maxSteer: 0.7, steerFalloff: 16, steerRate: 5, countersteer: 0.35,
+    // At speed full lock is also held to limitSteer times the angle the grip can just hold (so a held key turns as tight as the
+    // road allows, washing a little wide rather than spinning). frontGrip and rearGrip scale each axle's grip.
+    limitSteer: 1.7, rearGrip: 1.4, frontGrip: 1.15,
+    lowSpeed: 1.5, accelFilter: 8, // below lowSpeed m/s the car rolls without slip; accelFilter 1/s smooths the load shift
+    scrapeLoss: 0.15, hitYawKeep: 0.3, // a wall hit keeps the motion along the wall less this share, and this share of the spin
+    skidFrom: 0.8, skidMinSpeed: 3, // marks start at skidFrom times peakSlip, full strength by skidMinSpeed m/s
+    bodyRollPerAcc: 0.0045, maxBodyRoll: 0.07, bodyPitchPerAcc: 0.003, maxBodyPitch: 0.05, // rad per m/s^2 of smoothed acceleration, capped
+    chaseDriftShare: 0.55, chaseTurnAhead: 0.14, chaseShakeFrom: 30, chaseShakeAmp: 0.035, chaseShakePerSpeed: 0.003, // car chase camera v2
+    driftScore: { minSpeed: 5, minAngleRad: 0.22, minSkid: 0.3, pointsPerSec: 45, graceSec: 0.6, minShowScore: 50, fadeSec: 1.6 },
+  },
   // The player's car (top speed 90 mph). radius is the collision radius, reverse the top backing speed, seated hides the rider.
+  // Tire marks behind the player's car (src/vehicles/skidMarks.ts). A wheel marks while its skid amount is at least from;
+  // strips are width m wide, a quad every minStep m, lift m above the ground. Up to maxQuads in a ring (one draw call), each dark
+  // for lifeSec less fadeSec, then fading out. track is the wheel's distance from the middle. A jump over maxGap starts a new
+  // strip; a wheel more than maxStep off the terrain marks at the car's own height. fadeHz: how often the fade is redrawn.
+  skid: {
+    from: 0.3, width: 0.24, minStep: 0.3, maxGap: 3, lift: 0.06, maxStep: 0.5, maxQuads: 2000, lifeSec: 4, fadeSec: 3,
+    track: 0.79, alpha: 0.8, color: [0.03, 0.03, 0.035] as const, fadeHz: 15,
+  },
+  // Tire smoke off the rear wheels while they slide (src/vehicles/tireSmoke.ts). Starts at a rear skid of from and minSpeed m/s,
+  // rate puffs a second per wheel by fullSpeed m/s. Each puff lives lifeSec (min, max) seconds, grows from size[0] to size[1] m,
+  // drifts out at spread m/s and up at rise m/s2, height m above the ground. At most maxPuffs at once, in one draw call.
+  tireSmoke: {
+    from: 0.5, minSpeed: 2, fullSpeed: 10, rate: 18, maxPuffs: 300, lifeSec: [1, 1.8] as const, size: [0.5, 2.6] as const,
+    spread: 0.8, rise: 0.6, height: 0.3, alpha: 0.45, color: [0.88, 0.88, 0.88] as const,
+  },
+  // Round speedometer while driving a car (src/ui/speedometer.ts). mph per m/s. The needle reads 0 to maxMph, ticks every minorMph
+  // and numbers every labelMph; the outer rpm ring runs to maxRpm, red past carPhysics.shiftUpRpm. The scale starts at startDeg
+  // (SVG degrees, clockwise from +x) and sweeps sweepDeg; ringR and tickR are radii in a 200 unit dial.
+  speedo: { mph: 2.23694, maxMph: 100, minorMph: 5, labelMph: 20, maxRpm: 7000, startDeg: 150, sweepDeg: 240, ringR: 88, tickR: 78 },
   car: { maxSpeed: 40.23, accel: 3.5, brake: 14, turnRate: 1.3, hopHeight: 0, stallMin: 2, drag: 2, reverse: 5, radius: 1.1, camDistance: 7.5, seated: true },
   // Cars cruising roads at least minRoadWidth wide. Distances are meters from the player unless noted.
   traffic: {
@@ -819,18 +976,43 @@ export const CONFIG = {
     colors: [[0.72, 0.1, 0.1], [0.12, 0.25, 0.6], [0.88, 0.88, 0.86], [0.1, 0.1, 0.12], [0.9, 0.68, 0.1]] as const,
   },
   // Junctions of roads at least minWidth wide. Both crossing roads at signalWidth or more get lights, others stop signs.
-  // Multiplayer: the title screen joins the lobby room. ?room=name joins another instead. npcBase: share of the normal crowd kept in a room, and npcStep: each other player takes this much more off, down to npcMin. dayMinutes: a game day in a room lasts this many real minutes (solo it is time.dayLengthMinutes). aloneSec: alone in a room this long and you are moved to singleplayer. url is the relay server; ?mp=ws://localhost:8788/ws points the game at a local one.
-  net: { url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, delayMs: 250, lobby: "lobby", dayMinutes: 96, aloneSec: 60, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2, tagHeight: 0.35, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
+  // Multiplayer: the game joins the shared lobby. npcBase: share of the normal crowd kept in a room, and npcStep: each other player takes this much more off, down to npcMin. dayMinutes: a game day in a room lasts this many real minutes (solo it is time.dayLengthMinutes). url is the relay server; ?mp=ws://localhost:8788/ws points the game at a local one.
+  emotes: {
+    key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.18,
+    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4 },
+    wave: { arm: 2.5, elbow: 0.6, swing: 0.35, out: 0.25, rate: 14 },
+    clap: { arm: 1.25, elbow: 1.15, open: 0.45, close: -0.18, rate: 16 },
+    cheer: { arm: 2.7, swing: 0.35, elbow: 0.45, out: 0.3, rate: 10 },
+    dance: { arm: 1.25, swing: 0.85, elbow: 1.15, out: 0.35, twist: 0.35, hip: 0.12, drop: 0.07, knee: 0.28, rate: 9 },
+  },
+  furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, sightHeight: 1.05 },
+  net: { url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2, tagHeight: 0.35, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
   junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25,
     dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4,
     missile: { speed: 50, lifeSec: 3, reloadSec: 1.2, blastR: 6, puffSec: 0.5, power: 1, length: 2.4, radius: 0.18, launchSpeed: 0.3, speedUp: 0.7, windAmp: 1.6, windFreq: 9, windRamp: 0.35, trailEvery: 0.03, trailSize: 0.35, trailSec: 1.2, smokePuffs: 9, smokeSec: 2.2 } }, // left click fires along the view; it explodes on the ground and bowls over everyone within blastR // range: max meters from the player, inside the streamed radius
   helicopter: { maxSpeed: 40, boost: 1.8, verticalSpeed: 9, accel: 10, range: 1e9, minAltitude: 0.05, maxAltitude: 350, scale: 8, boardRange: 8, exitSide: 3, chaseDistance: 36, padR: 6, skidLift: 0.22, jumpOut: 2.5, lean: 0.25, rotorSpin: 40, soundGain: 0.5, padDu: -0.85, padDw: 0.83 }, // shaped like the sky helicopter, scaled up; padDu/padDw: where it parks on the Zeppos tower roof, meters from the tower center in the building grid
-  camera: { spy: { mag: 4, min: 2, max: 12, sec: 0.18, wheel: 0.0015 }, zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 3.0, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 70, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 ,
+  camera: {
+    // Third person feel (src/player/cameraRig.ts). The point the camera orbits trails the head: a steady mover is speed / rate m
+    // behind, rateAcross 1/s sideways and rateUp 1/s up and down (lower, so a swing visibly drops and rises on screen), never more
+    // than maxLag m. A jump over cutMin + cutSpeed * dt m is a cut and snaps. shoulder m to the right (shoulderAim while zoomed in),
+    // full from shoulderFullDist m of camera distance, eased at shoulderRate 1/s. Walls pull the camera straight in and it eases back
+    // out at wallOutRate 1/s.
+    rig: { rateAcross: 14, rateUp: 8, maxLag: 2.5, cutMin: 4, cutSpeed: 150, shoulder: 0.55, shoulderAim: 0.75, shoulderFullDist: 4, shoulderRate: 8, wallOutRate: 4,
+      shoulderKey: "KeyU", recenterDelay: 0.65, recenterMinSpeed: 1.5, recenterRate: 2.8 },
+    spy: { mag: 4, min: 2, max: 12, sec: 0.18, wheel: 0.0015 }, zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 3.8, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 62, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 ,
     // Speed field of view: wider with speed, the camera easing in a little as it widens (a gentle dolly zoom). See src/player/speedFov.ts.
     // Sprint (8.25 m/s) adds about 7 degrees, a bike about 10, a car at full speed about 22. squirrelMul: a squirrel's run counts this many times over.
-    speedFov: { startSpeed: 3, scale: 14, maxDeg: 24, maxTotalDeg: 100, dolly: 0.4, sampleTau: 0.12, riseSec: 0.45, fallSec: 0.8, teleportSpeed: 150, verticalShare: 0.5, squirrelMul: 1.5, firstPersonGain: 0.6 } },
+    speedFov: { startSpeed: 3, scale: 14, maxDeg: 24, maxTotalDeg: 100, dolly: 0.4, sampleTau: 0.12, riseSec: 0.45, fallSec: 0.8, teleportSpeed: 150, verticalShare: 0.5, squirrelMul: 1.5, firstPersonGain: 0.6 },
+    // Swing and dive camera (src/player/speedFov.ts): extra FOV by state, release kick, subtle roll toward the anchor, pull back, look-ahead and speed lines.
+    swingCam: {
+      swingMaxDeg: 18, swingStartSpeed: 10, swingFullSpeed: 40,
+      diveMaxDeg: 22, diveStartSpeed: 12, diveFullSpeed: 45,
+      releaseKickDeg: 6, perfectKickDeg: 10, releaseSec: 0.4,
+      rollMaxDeg: 4, rollRate: 8, pullBackM: 1.4, lookAheadM: 0.7, lookAheadRate: 6, diveLiftM: 0.45,
+      speedLinesStart: 28, speedLinesFull: 45, speedLinesAlpha: 0.35,
+    } },
   time: { dayLengthMinutes: 24, startHour: 10.5 },
   // Budgets from CLAUDE.md, drawn as bars on the F3 overlay.
   budgets: { drawCalls: 500, triangles: 2_000_000, textureMB: 512, fps: 60, floorFps: 30 },
@@ -847,14 +1029,19 @@ export const CONFIG = {
     slap: { sec: 0.12, cutoff: 1800, gain: 1.2 }, // The punch stays above what laptop speakers drop: a mid crack over a falling thump.
     thud: { sec: 0.22, cutoff: 900, gain: 1.6, from: 260, to: 70, crackHz: 2200, crackSec: 0.05, crackGain: 1.4 },
     birds: 0.4, wind: 0.3,
+    nightWind: { gain: 0.16, cutoffHz: 320, fadeSec: 1.5 }, // pure breeze at night when birds are silent
+    owl: { minGapSec: 6, maxGapSec: 15, hz: 400, gain: 0.12, cutoffHz: 900, panMax: 0.65 }, // synthesized owl hoots at night only
     step: { walkLen: 0.8, runLen: 1.3, runSpeed: 3.6, gain: 0.25, runGain: 0.4, hardEdge: 0.4 }, // meters per footfall, speed that counts as running, extra meters past a path's half width that still counts as paved
     rustle: { range: 16, gain: 0.6, minGapSec: 0.9, maxGapSec: 2.4 }, // meters from a trunk where leaves are heard, and the random pause between rustles
     air: { minSpeed: 8, fullSpeed: 34, gain: 0.6 }, // wind rush ramps in between these speeds while airborne or swinging
     thwip: { gain: 0.7 },
     honk: { sec: 0.4, hz: [392, 494] as const, gain: 0.35, range: 70 }, // two horn notes; heard up to range meters away
     crash: { sec: 0.55, cutoff: 1400, gain: 1.6, thumpFrom: 140, thumpTo: 35, clangHz: 850, clangGain: 0.9, minDrop: 6, fullDrop: 18 }, // minDrop: m/s lost in one frame that counts as a crash; fullDrop is the loudest
+    tire: { minSkid: 0.25, fullSkid: 0.9, minSpeed: 2, fullSpeed: 12, gain: 0.22, baseHz: 680, spanHz: 380, q: 3.5 },
+    engine: { gain: 0.09, baseHz: 28, spanHz: 75, cutoff: 320 },
+    scrape: { sec: 0.16, gain: 0.55, hz: 1900, q: 2.5, cooldownSec: 0.14 },
   }, // per-layer gain, multiplied by the Volume setting
-  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.5,
+  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, mapZoomMax: 12, mapLabelZoom: 1.4, mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
     menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view
     settingsPanelPx: 520,
@@ -868,6 +1055,7 @@ export const CONFIG = {
     // Heights above the base ground, meters. Ordered so layers never z-fight.
     heights: { lawn: 0.01, plaza: 0.014, road: 0.02, sidewalk: 0.03, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
     zOffsetUnits: 12, // polygon offset that keeps the thin pavement layers over the terrain
+    tierLift: 0.008, // vertical lift (m) per path tier so merged layers stack without z-fighting
     maxSegment: 2, // path segments are split to this length (m) so the ribbon follows the terrain grid
     curbWidth: 0.25,
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled
@@ -885,19 +1073,47 @@ export const CONFIG = {
     ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; paved?: true }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
      buildingSkirt: 4 },
   funMode: {
+    // The swing key picks anchors by itself, the mouse swings or zips at the crosshair. dive is the charge key held in the air (charge only
+    // works on the ground). Never Ctrl: Ctrl+W closes the browser tab.
     keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyZ", ledgeGrab: "KeyY", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air
-    maxSpeed: 40, // global speed cap, m/s
+    maxSpeed: 55, // global speed cap, m/s
     swing: {
       // A held press can catch a target or the end of the cooldown for this many seconds.
       inputGrace: 0.25, cooldownSec: 0.28, shootSec: 0.1,
       range: 48, webRange: 100,
-      scan: { winW: 0.38, winH: 0.36, cols: 7, rows: 4, raysPerFrame: 1, everyFrames: 3, minSep: 0.045 },
+      scan: { winW: 0.38, winH: 0.36, cols: 7, rows: 4, raysPerFrame: 1, everyFrames: 5, minSep: 0.045 },
       aimAssist: 1.2, minPropHeight: 2.5, floorNy: 0.9, minAnchorHeightAboveFeet: 1.8,
       // Rope lengths and clearances in meters, speeds in m/s and accelerations in m/s².
       minRope: 3, lowClear: 1.3, standoff: 4, reelSpeed: 16, bounce: 0.25,
-      maxSpeed: 40, gravity: 20, steerAccel: 26, flySteer: 10, releaseBoost: 1.1, releaseMaxDescent: 7,
+      maxSpeed: 55, gravity: 20, steerAccel: 26, flySteer: 10, releaseBoost: 1.05, releaseMaxDescent: 7,
+      // Pendulum feel. Gravity is pumpDown times stronger while falling, so each swing gains speed. Above dragStart m/s, a drag of
+      // drag * (speed - dragStart)^2 m/s^2 holds the top speed near 45 instead of a hard wall. attachBoost m/s is added along the
+      // heading when a web catches, below attachBoostBelow m/s, so a swing from a standstill gets going.
+      poseFullSpeed: 40, // m/s at which the swing pose is fully stretched
+      pumpDown: 1.35, dragStart: 30, drag: 0.09, attachBoost: 5, attachBoostBelow: 22,
+      // Letting go while rising between perfectMinDeg and perfectMaxDeg above level, at perfectMinSpeed or more, multiplies the speed
+      // by perfectBoost and adds perfectLift m/s up. Space while swinging lets go with jumpUp m/s up and jumpForward m/s along the travel.
+      perfectMinSpeed: 12, perfectMinDeg: 8, perfectMaxDeg: 50, perfectBoost: 1.2, perfectLift: 3, jumpUp: 7, jumpForward: 3,
+      // Dive: hold the dive key in the air to fall gravityMul times harder, up to maxFall m/s, with the swing's light steering.
+      dive: { gravityMul: 1.9, maxFall: 50 },
+      slamWallSec: 0.6, // after hitting a wall mid swing, wall run along it this long without the wall run key
+      // Automatic anchors for the swing key. Rays fan out at each elevation and azimuth (both sides) around the heading, raysPerFrame
+      // at a time while the swing key is held or the player is in the air, and hits are kept keepSec. Scoring prefers anchors
+      // aheadBase + aheadPerSpeed * speed meters ahead, idealHeight above the feet, within sideMax to the side, and the other side
+      // from the last one. velocityHeadingMin m/s: below this the camera, not the motion, sets the heading.
+      auto: {
+        elevationDeg: [42, 58, 74], azimuthDeg: [18, 42], raysPerFrame: 1, burst: 4, keepSec: 0.6, // burst: rays cast at once on a press with nothing fresh
+        minHeight: 5, maxBehind: 2, aheadBase: 7, aheadPerSpeed: 0.35, idealHeight: 15, sideMax: 12, sideDeadZone: 1.5,
+        wAhead: 0.6, wHeight: 0.5, wSide: 0.4, alternateBonus: 0.25, velocityHeadingMin: 4,
+      },
       blockFrac: 0.3, groundPop: 6, hopSpeed: 7.5, hopBelow: 12,
-      zipMaxClimb: 1.2, zipMaxDive: 0.3, zipMaxAboveFeet: 1.5, zipSpeed: 32, zipLift: 7,
+      // Aiming up above the character's horizontal plane swings; aiming level or below zips (dashes).
+      // Zip: the web catches and we hang there catchSec with gravity off while our speed bleeds away (catchDecel 1/s), turning to
+      // the hit. Then a throw lands us aimUp m above the hit: flight time is the distance at speed m/s, between minSec and maxSec.
+      // cooldownSec: no new zip for this long after one fires (swings are not held back). flipChance: odds the fling does a somersault.
+      // releaseFlipChance: odds of a random flip (avatar.releaseFlip) when letting go of a swing.
+      zip: { catchSec: 0.16, catchDecel: 8, speed: 40, minSec: 0.22, maxSec: 1.6, aimUp: 0.3, cooldownSec: 1, flipChance: 0.15 },
+      releaseFlipChance: 0.2,
     },
     wallRun: { maxSec: 2, gravityScale: 0.15, speed: 7, kickSpeed: 8, kickUp: 9, probeDist: 0.8 }, // max run time s, gravity multiplier, run speed m/s, wall kick out m/s, kick up m/s, wall probe m
     doubleJump: { height: 1.5, count: 1, rollSec: 0.6 }, // second jump height m, extra jumps allowed
@@ -1336,5 +1552,7 @@ export const CONFIG = {
       oven: [1.0, 0.5, 0.2] as const,
     },
   },
-  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [100, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
+  // The /buildings status page (src/ui/buildingsPage.ts). Meters unless the name says pixels.
+  buildingsPage: { fitPadM: 40, focusPadM: 70, zoomStep: 1.4, wheelStep: 1.2, tagRadiusPx: 9, tagFontPx: 10, tagMaxMPerPx: 1, tipOffsetPx: 12 },
+  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [45, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
 } as const;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { dollyScale, smoothDamp, SpeedFov, speedFovExtra, widenedFov } from "../../src/player/speedFov";
+import { dollyScale, smoothDamp, speedLinesStrength, SpeedFov, speedFovExtra, stateFovExtra, swingCamRollRad, swingPullBack, widenedFov } from "../../src/player/speedFov";
 
 const T = CONFIG.camera.speedFov;
 const DEG = Math.PI / 180;
@@ -99,5 +99,30 @@ describe("speed field of view", () => {
     expect(start).toBeGreaterThan(10);
     expect(last).toBeLessThan(0.1);
     expect(maxStep).toBeLessThan(0.5);
+  });
+
+  it("widens FOV for swing speed, dive speed, and release kick, respecting reduceMotion", () => {
+    const low = stateFovExtra({ swinging: true, diving: false, speed: 5, fallSpeed: 0, releaseAge: Infinity, releasePerfect: false, reduceMotion: false });
+    const fast = stateFovExtra({ swinging: true, diving: false, speed: 35, fallSpeed: 0, releaseAge: Infinity, releasePerfect: false, reduceMotion: false });
+    const dive = stateFovExtra({ swinging: false, diving: true, speed: 40, fallSpeed: 40, releaseAge: Infinity, releasePerfect: false, reduceMotion: false });
+    const kick = stateFovExtra({ swinging: false, diving: false, speed: 20, fallSpeed: 0, releaseAge: 0.05, releasePerfect: true, reduceMotion: false });
+    const calm = stateFovExtra({ swinging: false, diving: false, speed: 20, fallSpeed: 0, releaseAge: 0.05, releasePerfect: true, reduceMotion: true });
+    expect(low).toBe(0);
+    expect(fast).toBeGreaterThan(10);
+    expect(dive).toBeGreaterThan(15);
+    expect(kick).toBeGreaterThan(6);
+    expect(calm).toBe(0);
+  });
+
+  it("tilts camera roll toward the anchor, pulls back on fast swings, and triggers speed lines only above threshold", () => {
+    expect(swingCamRollRad(true, -1, 35, false)).toBeGreaterThan(0.02);
+    expect(swingCamRollRad(true, 1, 35, false)).toBeLessThan(-0.02);
+    expect(swingCamRollRad(true, -1, 35, true)).toBe(0);
+    expect(swingPullBack(true, 35)).toBeGreaterThan(0.5);
+    expect(swingPullBack(false, 35)).toBe(0);
+    expect(speedLinesStrength(20, false, true)).toBe(0);
+    expect(speedLinesStrength(40, false, true)).toBeGreaterThan(0.1);
+    expect(speedLinesStrength(40, true, true)).toBe(0);
+    expect(speedLinesStrength(40, false, false)).toBe(0);
   });
 });

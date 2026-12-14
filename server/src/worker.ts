@@ -1,12 +1,13 @@
+import { isMountedHit, isSlapHit } from "../../src/player/mountedStrike";
 // Multiplayer relay: one Durable Object per room. It tells players who is here and passes poses between them.
 // Poses are relayed as they arrive (about 5 a second per player), so a room with nobody in it does no work.
 import { hasRoom } from "../../src/net/seat";
 import { aboard, board, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
-import { cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSeatOut, relayPose, type Heli, type Say, type Seat, type Join, type Leave, type Hello, type Hit, type Status } from "../../src/net/protocol";
+import { cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, legacyRelayedPose, type Heli, type Say, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown } from "../../src/net/protocol";
 
 export interface Env { ROOM: DurableObjectNamespace }
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
-interface Player { id: number; name: string; look: object | null; hi: boolean; ride: 0 | 1 | 2 | 3; seat: number; sayAt: number } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
+interface Player { id: number; name: string; look: object | null; hi: boolean; social: boolean; ride: 0 | 1 | 2 | 3; seat: number; sayAt: number; snowAt: number } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -14,8 +15,16 @@ export default {
     const room = (url.searchParams.get("room") ?? "").replace(/[^\w-]/g, "").slice(0, 32);
     if (url.pathname === "/status") { // the title screen asks how full a room is before anyone joins
       if (!room) return new Response("missing room", { status: 400, headers: CORS });
-      const r = await env.ROOM.get(env.ROOM.idFromName(room)).fetch(req);
-      return new Response(r.body, { status: r.status, headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
+      const headers = { ...CORS, "content-type": "application/json", "cache-control": "no-store" };
+      try {
+        const r = await env.ROOM.get(env.ROOM.idFromName(room)).fetch(req);
+        return new Response(r.body, { status: r.status, headers });
+      } catch (error) {
+        // Only an explicit daily quota error permits offline play. Overload and other failures are retried.
+        const quota = error instanceof Error && /\b(?:daily\b.*\b(?:quota|limit)|(?:quota|limit)\b.*\bdaily)\b/i.test(error.message);
+        if (!quota) console.error(error);
+        return Response.json({ error: quota ? "quota" : "unavailable" }, { status: quota ? 429 : 503, headers });
+      }
     }
     if (url.pathname !== "/ws") return new Response("Vanderbilt Simulator multiplayer relay", { status: 200 });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
@@ -36,10 +45,10 @@ export class Room implements DurableObject {
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
     server.binaryType = "arraybuffer"; // newer compatibility dates default to Blob
-    const player: Player = { id: this.freeId(), name: "Student", look: null, hi: false, ride: 0, seat: 0, sayAt: 0 };
+    const player: Player = { id: this.freeId(), name: "Student", look: null, hi: false, social: false, ride: 0, seat: 0, sayAt: 0, snowAt: 0 };
     this.players.set(server, player);
     this.ids.add(player.id);
-    server.send(JSON.stringify({ t: "hello", id: player.id } satisfies Hello));
+    server.send(JSON.stringify({ t: "hello", id: player.id, social: true } satisfies Hello));
     for (const other of this.players.values()) if (other.hi) server.send(JSON.stringify({ t: "join", id: other.id, name: other.name, look: other.look } satisfies Join));
     server.send(JSON.stringify({ t: "heli", state: this.heli, take: 0 } satisfies Heli));
     for (const other of this.players.values()) if (other.hi && other.seat) server.send(JSON.stringify({ t: "seat", id: other.id, on: other.seat } satisfies Seat));
@@ -59,8 +68,23 @@ export class Room implements DurableObject {
     if (typeof data === "string") {
       const hit = parseHitOut(data);
       if (hit) { // a punch lands on one player: only they hear about it
-        if (!me.hi || hit.to === me.id) return;
-        for (const [s, p] of this.players) if (p.id === hit.to && p.hi) { try { s.send(JSON.stringify({ t: "hit", from: me.id, yaw: hit.yaw, move: hit.move } satisfies Hit)); } catch { /* closing */ } }
+        const mounted = isMountedHit(hit.move);
+        if (!me.hi || hit.to === me.id || (mounted && me.ride !== 1 && me.ride !== 2)) return;
+        for (const [s, p] of this.players) {
+          if (p.id !== hit.to || !p.hi) continue;
+          const move = mounted && !p.social ? (isSlapHit(hit.move) ? 2 : 0) : hit.move;
+          try { s.send(JSON.stringify({ t: "hit", from: me.id, yaw: hit.yaw, move } satisfies Hit)); } catch { /* closing */ }
+          break;
+        }
+        return;
+      }
+      const snow = parseSnowThrow(data);
+      if (snow) {
+        const now = Date.now();
+        if (me.hi && !me.ride && !me.seat && !aboard(this.heli, me.id) && now - me.snowAt >= SNOW_RELAY_MIN_MS) {
+          me.snowAt = now;
+          this.broadcast(JSON.stringify({ ...snow, id: me.id } satisfies SnowThrown), from);
+        }
         return;
       }
       const say = parseSayOut(data);
@@ -78,6 +102,7 @@ export class Room implements DurableObject {
       if (!hi) return;
       me.name = cleanName(hi.name); me.look = cleanLook(hi.look);
       me.hi = true;
+      me.social = hi.social === true;
       this.broadcast(JSON.stringify({ t: "join", id: me.id, name: me.name, look: me.look } satisfies Join), from); // a changed look is a join again
       return;
     }
@@ -85,7 +110,7 @@ export class Room implements DurableObject {
     const ride = (new Uint8Array(data)[19]! >> 4) & 3;
     if (data.byteLength >= 20 && ride !== me.ride) { me.ride = ride as Player["ride"]; if (!ride) this.clearSeats(me.id); } // a driver who gets off takes the seats with them
     const out = relayPose(data, me.id);
-    if (out) this.broadcast(out, from);
+    if (out) this.broadcast(out, from, legacyRelayedPose(out));
   }
 
   /** Board someone's ride if it has room, or get off. Everyone, the passenger included, hears the result. */
@@ -124,8 +149,8 @@ export class Room implements DurableObject {
     for (const s of this.players.keys()) { try { s.send(text); } catch { /* closing */ } }
   }
 
-  private broadcast(msg: string | ArrayBuffer, except: WebSocket): void {
-    for (const s of this.players.keys()) if (s !== except) { try { s.send(msg); } catch { /* closing */ } }
+  private broadcast(msg: string | ArrayBuffer, except: WebSocket, legacy = msg): void {
+    for (const [s, p] of this.players) if (s !== except) { try { s.send(p.social ? msg : legacy); } catch { /* closing */ } }
   }
 
   private drop(ws: WebSocket, p: Player): void {

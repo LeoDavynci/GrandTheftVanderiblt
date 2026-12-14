@@ -4,11 +4,17 @@ import { parseStatus, type Status } from "./protocol";
 /** http(s) address of the status endpoint that sits next to the relay's ws(s) address. */
 export const statusUrl = (wsUrl: string, room: string): string => `${wsUrl.replace(/^ws/, "http").replace(/\/ws$/, "/status")}?room=${encodeURIComponent(room)}`;
 
-/** How full a room is, or null when the server cannot be reached. */
-export async function fetchStatus(wsUrl: string, room: string, get: typeof fetch = fetch, timeoutMs = 3000): Promise<Status | null> {
+/** Distinguishes explicit quota errors from an unavailable relay. */
+export async function fetchStatus(wsUrl: string, room: string, get: typeof fetch = fetch, timeoutMs = 3000): Promise<Status | "quota" | null> {
   try {
     const r = await get(statusUrl(wsUrl, room), { signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
-    return r.ok ? parseStatus(await r.json()) : null;
+    if (r.ok) return parseStatus(await r.json());
+    if (r.status === 429 && r.headers.get("content-type")?.includes("application/json")) {
+      const body: unknown = await r.json();
+      return body && typeof body === "object" && "error" in body && body.error === "quota" ? "quota" : null;
+    }
+    if (/\b(?:error\s+1027|daily request limit exceeded for Cloudflare Workers)\b/i.test(await r.text())) return "quota";
+    return null;
   } catch { return null; }
 }
 

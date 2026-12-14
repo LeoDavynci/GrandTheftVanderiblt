@@ -1,9 +1,11 @@
+import { isTabAudioActive, watchTabAudio } from "../core/audioFocus";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import { mixLevel, type Mix } from "../core/mixer";
 import type { System } from "../core/game";
 import type { Colliders } from "../props/colliders";
-import { airGain, rustleGain, smooth, stepInterval, SurfaceMap, type SurfacePath } from "./playerAudioMath";
+import { airGain, engineTone, rustleGain, smooth, stepInterval, SurfaceMap, tireSqueal, type SurfacePath } from "./playerAudioMath";
+import type { CarState } from "../vehicles/carPhysics";
 
 const K = CONFIG.audio;
 const DIR = "/assets/audio/sfx/";
@@ -32,22 +34,29 @@ export class PlayerAudio implements System {
   private mix: Mix | undefined;
   private banks: Partial<Record<Bank, AudioBuffer[]>> = {};
   private air: { gain: GainNode; src: AudioBufferSourceNode } | null = null;
+  private tire: { gain: GainNode; filter: BiquadFilterNode } | null = null;
+  private engine: { gain: GainNode; osc: OscillatorNode } | null = null;
+  private scrapeCool = 0;
   private volume: number;
   private paused = false;
+  private focused = isTabAudioActive();
+  private readonly unwatch: () => void;
   private stepT = 0;
   private rustleT = 0;
   private lastShots = 0;
   private left = false;
   private surface: SurfaceMap | null = null;
 
-  constructor(events: EventBus, volume: number, mix: Mix | undefined, private motion: () => Motion, private pos: () => { x: number; z: number }, private colliders: Colliders, private indoors: () => boolean) {
+  constructor(events: EventBus, volume: number, mix: Mix | undefined, private motion: () => Motion, private pos: () => { x: number; z: number }, private colliders: Colliders, private indoors: () => boolean, private car: () => Readonly<CarState> | null = () => null) {
     this.volume = volume;
     this.mix = mix;
     events.on("settingsChanged", (s) => { this.volume = s.volume; this.mix = s.mix; this.setMaster(); });
     events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.setMaster(); });
+    this.unwatch = watchTabAudio((on) => { this.focused = on; this.setMaster(); });
     events.on("bop", ({ slap }) => this.bop(slap));
     events.on("honk", ({ x, z }) => this.honk(x, z));
     events.on("crash", ({ force }) => this.crash(force));
+    events.on("scrape", ({ force }) => this.scrape(force));
     const start = () => {
       window.removeEventListener("pointerdown", start); window.removeEventListener("keydown", start);
       void this.build();
@@ -56,9 +65,14 @@ export class PlayerAudio implements System {
   }
 
   private setMaster(): void {
-    if (!this.master) return;
-    this.master.gain.value = this.paused ? 0 : this.volume;
-    for (const b of BUSES) { const g = this.bus[b]; if (g) g.gain.value = mixLevel(this.mix, b); }
+    const active = !this.paused && this.focused;
+    if (this.master) {
+      this.master.gain.value = active ? this.volume : 0;
+      for (const b of BUSES) { const g = this.bus[b]; if (g) g.gain.value = mixLevel(this.mix, b); }
+    }
+    if (!this.ctx) return;
+    if (active) { if (this.ctx.state === "suspended") void this.ctx.resume(); }
+    else if (this.ctx.state === "running") void this.ctx.suspend();
   }
 
   private async build(): Promise<void> {
@@ -78,14 +92,26 @@ export class PlayerAudio implements System {
       src.connect(gain).connect(this.bus.web!); src.start(0, Math.random() * wind.duration);
       this.air = { gain, src };
     }
+    // Synthesized tire squeal (looped filtered noise) and warm lowpass engine rumble, silent unless driving.
+    const tLen = Math.ceil(ctx.sampleRate * 0.5), tBuf = ctx.createBuffer(1, tLen, ctx.sampleRate), tData = tBuf.getChannelData(0);
+    for (let i = 0; i < tLen; i++) tData[i] = Math.random() * 2 - 1;
+    const tSrc = ctx.createBufferSource(), tFilt = ctx.createBiquadFilter(), tGain = ctx.createGain();
+    tSrc.buffer = tBuf; tSrc.loop = true; tFilt.type = "bandpass"; tFilt.frequency.value = K.tire.baseHz; tFilt.Q.value = K.tire.q; tGain.gain.value = 0;
+    tSrc.connect(tFilt).connect(tGain).connect(this.bus.impacts!); tSrc.start();
+    this.tire = { gain: tGain, filter: tFilt };
+    const eOsc = ctx.createOscillator(), eFilt = ctx.createBiquadFilter(), eGain = ctx.createGain();
+    eOsc.type = "sawtooth"; eOsc.frequency.value = K.engine.baseHz; eFilt.type = "lowpass"; eFilt.frequency.value = K.engine.cutoff; eGain.gain.value = 0;
+    eOsc.connect(eFilt).connect(eGain).connect(this.bus.horns!); eOsc.start();
+    this.engine = { gain: eGain, osc: eOsc };
     try { this.surface = new SurfaceMap((await (await fetch("/world/paths.json")).json()) as SurfacePath[], K.step.hardEdge); } catch { /* no paths: everything is grass */ }
     this.ctx = ctx; // update() starts once everything is decoded
-    void ctx.resume();
+    this.setMaster();
+    if (!this.paused && this.focused) void ctx.resume();
   }
 
   private play(bank: Bank, gain: number, rate = 1): void {
     const ctx = this.ctx, buf = this.banks[bank] ? pick(this.banks[bank]!) : null;
-    if (!ctx || !buf) return;
+    if (!ctx || !buf || this.paused || !this.focused) return;
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = buf; src.playbackRate.value = rate; g.gain.value = gain;
     src.connect(g).connect(this.bus[BANK_BUS[bank]]!); src.start();
@@ -94,7 +120,7 @@ export class PlayerAudio implements System {
   /** Synthesized so there is no asset to credit: a slap is a sharp burst of bright noise, a punch a crack over a falling thump. */
   private bop(slap: boolean): void {
     const ctx = this.ctx;
-    if (!ctx) return;
+    if (!ctx || this.paused || !this.focused) return;
     const B = slap ? K.slap : K.thud, t = ctx.currentTime;
     const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * B.sec), ctx.sampleRate), data = buf.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
@@ -114,7 +140,7 @@ export class PlayerAudio implements System {
   /** Two sawtooth horn notes. Quieter the farther the horn is from you. */
   private honk(x: number, z: number): void {
     const ctx = this.ctx, H = K.honk, me = this.pos(), near = 1 - Math.min(1, Math.hypot(x - me.x, z - me.z) / H.range);
-    if (!ctx || near <= 0) return;
+    if (!ctx || this.paused || !this.focused || near <= 0) return;
     const t = ctx.currentTime, g = ctx.createGain(), lp = ctx.createBiquadFilter(), detune = 0.94 + Math.random() * 0.12;
     lp.type = "lowpass"; lp.frequency.value = 1800;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(H.gain * near, t + 0.02); g.gain.setValueAtTime(H.gain * near, t + H.sec - 0.06); g.gain.linearRampToValueAtTime(0, t + H.sec);
@@ -125,7 +151,7 @@ export class PlayerAudio implements System {
   /** A hit in a car: a dull noise burst, a falling thump and a metal clang, louder the harder the hit. */
   private crash(force: number): void {
     const ctx = this.ctx, C = K.crash;
-    if (!ctx) return;
+    if (!ctx || this.paused || !this.focused) return;
     const t = ctx.currentTime, vol = 0.4 + 0.6 * force;
     const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * C.sec), ctx.sampleRate), data = buf.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2;
@@ -141,9 +167,23 @@ export class PlayerAudio implements System {
     tone.connect(tg).connect(this.bus.impacts!); tone.start(t); tone.stop(t + C.sec);
   }
 
+  /** Glancing scrape along a wall in a car: crisp bandpass noise burst, rate-limited so sliding along a curb rattles naturally. */
+  private scrape(force: number): void {
+    const ctx = this.ctx, S = K.scrape;
+    if (!ctx || this.paused || !this.focused || this.scrapeCool > 0) return;
+    this.scrapeCool = S.cooldownSec;
+    const t = ctx.currentTime, buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * S.sec), ctx.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    const noise = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    noise.buffer = buf; bp.type = "bandpass"; bp.frequency.value = S.hz * (0.85 + Math.random() * 0.3); bp.Q.value = S.q;
+    g.gain.value = S.gain * Math.min(1, Math.max(0.25, force));
+    noise.connect(bp).connect(g).connect(this.bus.impacts!); noise.start(t);
+  }
+
   update(dt: number): void {
     const ctx = this.ctx;
-    if (!ctx || this.paused) return;
+    if (!ctx || this.paused || !this.focused) return;
+    this.scrapeCool = Math.max(0, this.scrapeCool - dt);
     const m = this.motion(), t = ctx.currentTime;
     // Footsteps alternate feet; running is faster, louder and a little higher pitched.
     const running = m.hs >= K.step.runSpeed, every = m.grounded && !m.riding ? stepInterval(m.hs, running, K.step.walkLen, K.step.runLen) : Infinity;
@@ -167,5 +207,26 @@ export class PlayerAudio implements System {
       this.rustleT = K.rustle.minGapSec + Math.random() * (K.rustle.maxGapSec - K.rustle.minGapSec);
       this.play("rustle", near * K.rustle.gain, 0.9 + Math.random() * 0.2);
     }
+    // Car tire squeal and engine pitch while driving.
+    const cs = this.car();
+    if (this.tire && this.engine) {
+      if (cs) {
+        const sp = Math.hypot(cs.vLong, cs.vLat);
+        const sq = tireSqueal(Math.max(cs.skidF, cs.skidR), sp, K.tire.minSkid, K.tire.fullSkid, K.tire.minSpeed, K.tire.fullSpeed, K.tire.baseHz, K.tire.spanHz);
+        this.tire.gain.gain.setTargetAtTime(sq.gain * K.tire.gain, t, 0.05);
+        this.tire.filter.frequency.setTargetAtTime(sq.hz, t, 0.05);
+        const eng = engineTone(cs.rpm, CONFIG.carPhysics.idleRpm, CONFIG.speedo.maxRpm, K.engine.baseHz, K.engine.spanHz, sp);
+        this.engine.gain.gain.setTargetAtTime(eng.gain * K.engine.gain, t, 0.08);
+        this.engine.osc.frequency.setTargetAtTime(eng.hz, t, 0.06);
+      } else {
+        this.tire.gain.gain.setTargetAtTime(0, t, 0.06);
+        this.engine.gain.gain.setTargetAtTime(0, t, 0.08);
+      }
+    }
+  }
+
+  dispose(): void {
+    this.unwatch();
+    void this.ctx?.close();
   }
 }

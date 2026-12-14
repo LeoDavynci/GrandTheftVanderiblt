@@ -1,6 +1,7 @@
+import { CONFIG } from "./config";
 const LABELS: Record<string, string> = {
   ShiftLeft: "L Shift", ShiftRight: "R Shift", ControlLeft: "L Ctrl", ControlRight: "R Ctrl", AltLeft: "L Alt", AltRight: "R Alt",
-  Mouse0: "Left click", Space: "Space", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right",
+  Mouse0: "Left click", Mouse2: "Right click", Space: "Space", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right",
 };
 
 /** Human label for a key code, e.g. KeyR gives R. Unknown codes return themselves. */
@@ -23,6 +24,7 @@ export class Input {
 
   constructor(canvas: HTMLCanvasElement) {
     window.addEventListener("keydown", (e) => {
+      if (e.code === CONFIG.locomotion.walkKey && this.enabled) e.preventDefault(); // Alt would focus the browser menu
       if (!this.enabled || e.repeat || this.down.has(e.code)) return;
       this.down.add(e.code);
       this.taps.add(e.code);
@@ -31,16 +33,21 @@ export class Input {
         this.spaceTap = e.timeStamp;
       }
     });
-    window.addEventListener("mousedown", (e) => { if (this.enabled && e.button === 0 && document.pointerLockElement === canvas) { this.taps.add("Mouse0"); this.down.add("Mouse0"); } });
-    window.addEventListener("mouseup", (e) => { if (e.button === 0) this.down.delete("Mouse0"); });
+    window.addEventListener("mousedown", (e) => { if (this.enabled && (e.button === 0 || e.button === 2) && document.pointerLockElement === canvas) {
+      const code = `Mouse${e.button}`; this.taps.add(code); this.down.add(code);
+    } });
+    window.addEventListener("mouseup", (e) => { this.down.delete(`Mouse${e.button}`); });
     window.addEventListener("keyup", (e) => this.down.delete(e.code));
     window.addEventListener("blur", () => this.reset());
+    canvas.addEventListener("contextmenu", (e) => { if (document.pointerLockElement === canvas) e.preventDefault(); });
     canvas.addEventListener("click", () => { if (this.enabled && document.pointerLockElement !== canvas) void canvas.requestPointerLock(); });
     window.addEventListener("wheel", (e) => { if (this.enabled && document.pointerLockElement === canvas) this.wheelY += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1); }, { capture: true, passive: true }); // lines and pages from a notched wheel count as pixels
     window.addEventListener("mousemove", (e) => {
       if (this.enabled && document.pointerLockElement === canvas) { this.dx += e.movementX; this.dy += e.movementY; }
     });
   }
+
+  get active(): boolean { return this.enabled; }
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;

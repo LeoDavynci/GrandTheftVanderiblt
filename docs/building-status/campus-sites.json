@@ -1,0 +1,198 @@
+{
+  "date": "2026-12-13",
+  "places": [
+    {
+      "name": "Amphitheatre",
+      "buildings": [
+        "way/469868216"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Bishop Joseph Johnson Center",
+      "buildings": [
+        "way/544597161"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Curb Center/John Seigenthaler Center",
+      "buildings": [
+        "way/544597169"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Holiday Inn Nashville-Vanderbilt (Downtown)",
+      "buildings": [
+        "way/765336722"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Kennedy Center",
+      "buildings": [
+        "way/544597179"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Loews Vanderbilt Plaza Hotel",
+      "buildings": [
+        "way/544658976"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Marriott",
+      "buildings": [
+        "way/544397720"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Medical Arts",
+      "buildings": [
+        "way/370611108"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Peabody Maintenance",
+      "buildings": [
+        "way/544597167"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Power House",
+      "buildings": [
+        "way/544662573"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Private Residence/Staff Apartment",
+      "buildings": [
+        "way/1389195623"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Sportsman's Grille",
+      "buildings": [
+        "way/544658929"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Terrace Place Garage",
+      "buildings": [
+        "way/402074282"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "University School of Nashville",
+      "buildings": [
+        "way/544413715"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Vanderbilt - Village Commercial",
+      "buildings": [
+        "way/234871502"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Vanderbilt Psychiatric Hospital",
+      "buildings": [
+        "way/544658951"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Vanderbilt Stallworth Rehabilitation Hospital",
+      "buildings": [
+        "way/544658950"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Village Townhomes",
+      "buildings": [
+        "way/544597184",
+        "way/544597185",
+        "way/544597188",
+        "way/544597190"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    },
+    {
+      "name": "Werthan Building",
+      "buildings": [
+        "way/544597155"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 13: fit/academic-exteriors-local"
+      ]
+    }
+  ]
+}

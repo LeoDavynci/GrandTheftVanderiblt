@@ -3,13 +3,13 @@ import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { sharedTotalHours } from "../net/clock";
 import { hash01, scheduleKind, stepSnowCover, stepWeights, stepWet, targetWeights, type WeatherKind, weatherEffects, type Weights } from "../world/weatherMath";
-import { GROUND_SNOW, LEAF_SNOW, ROOF_SNOW, SnowPlugin, type SnowLook, type SnowState } from "../world/snowPlugin";
+import { isGroundSnowMaterial, GROUND_SNOW, LEAF_SNOW, ROOF_SNOW, SnowPlugin, type SnowLook, type SnowState } from "../world/snowPlugin";
 import type { Lighting } from "./lighting";
 
 const W = CONFIG.weather, R = W.rain, N = W.snow;
 /** Which surfaces take snow, and how: the ground and paths, roofs, and leaves. Everything else stays bare. */
 const snowLook = (name: string): SnowLook | null =>
-  /^(terrainMat|paths\d+|brickPaths|grass\w*Mat)$/.test(name) ? GROUND_SNOW : name === "roofs" ? ROOF_SNOW : /oliage$/.test(name) ? LEAF_SNOW : null;
+  isGroundSnowMaterial(name) ? GROUND_SNOW : name === "roofs" ? ROOF_SNOW : /oliage$/.test(name) ? LEAF_SNOW : null;
 const wrap = (v: number, size: number): number => ((v % size) + size) % size;
 
 /** A cloud of falling streaks or flakes around the camera: one thin-instanced mesh, `count` of them wrapped inside a box that follows the view. */
@@ -66,6 +66,8 @@ export class Weather implements System {
 
   /** How hard it is snowing, 0..1. */
   get snowAmount(): number { return weatherEffects(this.w).snow; }
+
+  get groundSnowCover(): number { return this.cover; }
 
   /** Dev override. Pass null to go back to the schedule. */
   get forcedKind(): WeatherKind | null { return this.forced; }

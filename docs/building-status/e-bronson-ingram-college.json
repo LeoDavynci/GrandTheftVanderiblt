@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-12",
+  "places": [
+    {
+      "name": "E. Bronson Ingram College",
+      "buildings": [
+        "relation/10625821"
+      ],
+      "score": 83.5,
+      "pushes": [
+        "Dec 4: direct commit",
+        "Dec 5: PR #5 codex/ebi",
+        "Dec 5: interior, direct commit",
+        "Dec 12: PR #68 codex/campus-wildlife"
+      ]
+    }
+  ]
+}

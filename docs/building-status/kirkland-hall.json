@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-07",
+  "places": [
+    {
+      "name": "Kirkland Hall",
+      "buildings": [
+        "way/544397715"
+      ],
+      "score": 86,
+      "pushes": [
+        "Dec 3: direct commit",
+        "Dec 7: PR #22 kirkland"
+      ]
+    }
+  ]
+}

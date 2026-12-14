@@ -200,7 +200,7 @@ export const CARMICHAEL: Massing = {
     flat([746, 787], [894, 918], 22.4, { chamfer: 0.72, parapet: true, bands: [11.9, 16.2, 21.65] }),
     flat([810, 832], [863, 886], 25.75, { y0: 22.5, bands: [24.9, 25.45] }),
   ],
-  arcade: { ...bounds([880, 979], [61, 66]), y: 4.48, top: 7.89, bays: 4 },
+  arcade: { ...bounds([880, 979], [61, 70]), y: 4.48, top: 7.89, bays: 4 },
   passages: [westVault, eastVault, lawnWest, lawnEast],
   doors: [
     { u: u(493), w: w(548), y: patioGrade, axis: "w", width: 1.96, height: 3.1, arch: 0.62, pointed: true, glazed: true },
@@ -217,7 +217,7 @@ export const CARMICHAEL: Massing = {
       ...sashes("w", true, face, sides, [4.48, 8.48, 12.38]),
       ...framedStack("w", true, face, station, [[1.0, 1.8], [4.42, 2.25], [8.45, 2.45], [12.36, 2.6], [16.25, 2.58]], 2.5, "sash", 2, 0.18),
     ]),
-    ...framedStack("w", true, 67, 572, [[4.55, 2.35], [8.52, 2.35], [12.42, 2.35]], 3.28, "oriel", 3, 0.52),
+    ...framedStack("w", true, 67, 572, [[4.55, 2.35], [8.52, 2.35], [12.42, 2.35]], 3.28, "oriel", 3, 0.71),
     panel("w", true, 67, 572, 16.25, 2.65, 2.45, "tracery", 3, 0.61),
     ...sashes("w", true, 110, [902, 925, 951, 975], [1.8, 8.45, 12.12]),
     ...sashes("w", true, 110, [895, 916, 944, 967], [4.7]),
@@ -303,8 +303,8 @@ export const CARMICHAEL: Massing = {
     { ...bounds([415, 733], [716, 726]), y0: patioGrade, h: planterSoil - patioGrade, tone: "deck" },
     { ...bounds([880, 979], [59, 63]), y0: 4.48, h: 0.22, tone: "stone" },
     { ...bounds([881, 979], [62, 64]), y0: 5.34, h: 0.065, tone: "iron" },
-    ...[883, 904, 927, 952, 976].map((x): Slab => ({
-      ...bounds([x, x + 1], [62, 64]), y0: 4.7, h: 0.65, tone: "iron",
+    ...Array.from({ length: 49 }, (_, i): Slab => ({
+      ...bounds([881 + 2 * i, 881.5 + 2 * i], [62.5, 63.1]), y0: 4.7, h: 0.65, tone: "iron",
     })),
     ...([[725, 1027], [804, 999], [875, 1053]] as Span[]).map(([x, y]): Slab => ({
       ...bounds([x - 15, x + 15], [y - 4, y + 4]), h: 0.48, tone: "stone",
