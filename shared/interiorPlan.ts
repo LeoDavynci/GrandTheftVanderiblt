@@ -18,7 +18,8 @@ type Color = readonly [number, number, number, number];
 export interface PlanFrame { px: PlanPoint; uw: readonly [number, number]; pxPerM: number; top: Facing }
 
 export interface PlanOpening {
-  kind: "door" | "open" | "window" | "exit";
+  /** "shut" is a closed door to a room nobody enters. */
+  kind: "door" | "open" | "window" | "exit" | "shut";
   /** Start and end along the wall, in pixels. */
   a: number;
   b: number;
@@ -246,6 +247,7 @@ function wallPieces(wall: PlanWall & { meetFrom?: number; meetTo?: number }, flo
     }
     const head = o.kind === "lift" ? dims.elevatorHeight : o.kind === "door" ? o.head ?? dims.doorHeight : dims.doorHeight;
     put(o.a, o.b, head, top - head, "wall");
+    if (o.kind === "shut") put(o.a, o.b, 0, dims.doorHeight, "door", thick / 3);
     if (o.kind !== "exit") continue;
     put(o.a, o.b, 0, dims.doorHeight, "door", thick / 3);
 

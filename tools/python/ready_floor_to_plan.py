@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Convert a Ready floor dump (see .agents/skills/interior-fit/dump.js) into a metric floor plan.
+Convert a Ready floor dump (see tools/ready/dump.js) into a metric floor plan.
 
     python3 -I tools/python/ready_floor_to_plan.py data/ready/ebi-f2-geom.json data/ready/ebi-f2-plan.json
 
