@@ -14,8 +14,8 @@ describe("zip poses", () => {
     expect(p.armL + p.pitch).toBeCloseTo(Math.PI / 2); // level web: arms point level
     expect(avatarPose({ ...air, web: "zip", zipAim: 0.5 }).armL).toBeGreaterThan(p.armL);
   });
-  it("the fling crouches, flies flat in superman with the web arm ahead and the other spread, then straightens to land", () => {
-    const c = fling(0), f = fling(0.5), l = fling(1);
+  it("the fling crouches, then flies flat in superman with the web arm ahead and the other spread, held past the planned flight", () => {
+    const c = fling(0), f = fling(0.5), l = fling(3);
     expect(c.kneeL).toBeCloseTo(Z.crouch.knee);
     expect(f.pitch).toBeCloseTo(Z.fly.pitch);
     expect(f.armR).toBeCloseTo(Z.fly.lead); // right hand fired the web
@@ -23,14 +23,14 @@ describe("zip poses", () => {
     expect(f.armOut).toBeCloseTo(Z.fly.freeOut); // left arm spread wide
     expect(f.armOut + f.outR).toBeCloseTo(Z.fly.leadOut);
     expect(f.legR).toBeCloseTo(Z.fly.tuck); // web-hand leg tucked
-    expect(l.pitch).toBeCloseTo(Z.land.pitch);
+    expect(l).toEqual(f); // still superman after the flight time runs out, until the walker sees us land
     expect(fling(0.5, { webHand: 0 }).armL).toBeCloseTo(Z.fly.lead);
   });
   it("a flip somersaults once through the middle of the fling", () => {
     expect(fling(Z.crouchTo - 0.01, { zipFlip: true }).tumble).toBe(0);
-    const mid = fling((Z.crouchTo + Z.landFrom) / 2, { zipFlip: true }).tumble;
+    const mid = fling((Z.crouchTo + Z.flipTo) / 2, { zipFlip: true }).tumble;
     expect(mid).toBeCloseTo(Math.PI);
-    expect(fling(Z.landFrom + 0.01, { zipFlip: true }).tumble).toBe(0);
+    expect(fling(Z.flipTo + 0.01, { zipFlip: true }).tumble).toBe(0);
     expect(fling(0.5).tumble).toBe(0);
   });
   it("release flips go front, back, and to either side", () => {

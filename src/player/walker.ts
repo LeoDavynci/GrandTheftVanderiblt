@@ -110,6 +110,7 @@ export class Walker implements System {
   private webTilt: 1 | -1 = 1; // which way the body leans while swinging: away from the anchor
   private webHand: 0 | 1 = 1; // alternates each web, so they leave the left and right hands in turn
   private zipPoseT = 0; // seconds left in the flying squirrel pose
+  private zipFlyT = 0; // seconds since the zip fling started
   private zipCatch = 0; // seconds left hanging on a zip web before the fling
   private zipCool = 0; // seconds until another zip may fire
   private zipSec = 0; // flight time of the current zip fling (0 for a plain superman, a leap from a vehicle)
@@ -490,8 +491,8 @@ export class Walker implements System {
     if (!this.grounded) g.airVy = this.vy;
     if (this.ride) this.crank = (this.crank + (this.rideV * dt / CONFIG.rideModel.bike.metersPerCrank) * Math.PI * 2) % (Math.PI * 2);
     this.time += dt;
-    this.zipPoseT = this.grounded ? 0 : tick(this.zipPoseT, dt); // squirrel until we land
-    if (this.collided && !this.grounded) this.zipPoseT = 0; // slammed into something: straighten up
+    this.zipPoseT = this.grounded || this.wallRunning || this.mode !== "walk" ? 0 : tick(this.zipPoseT, dt); // superman until we land (or grab a wall or ledge)
+    this.zipFlyT += dt;
     if (this.grounded && !this.wasGrounded && this.webAir && this.flatBelow()) { this.rollT = this.rollDur = A.tumble.sec; this.flipKind = 0; } // landed flat after a web: roll out of it
     if (this.grounded) this.webAir = false;
     this.wasGrounded = this.grounded;
@@ -512,7 +513,7 @@ export class Walker implements System {
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,
       glide: this.gliding && !this.swinging,
-      web: this.swinging ? "swing" : this.zipCatch > 0 ? "zip" : this.zipPoseT > 0 ? "squirrel" : null, zipSec: this.zipSec, zipFlip: this.zipFlip, zipAim: this.zipAim(), flip: this.flipKind, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.poseFullSpeed), zipT: A.squirrel.maxSec - this.zipPoseT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
+      web: this.swinging ? "swing" : this.zipCatch > 0 ? "zip" : this.zipPoseT > 0 ? "squirrel" : null, zipSec: this.zipSec, zipFlip: this.zipFlip, zipAim: this.zipAim(), flip: this.flipKind, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.poseFullSpeed), zipT: this.zipFlyT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
       stride, scale, accel: g.accel, yawRate: g.yawRate, idleT: g.idleT, landT: g.landT, landVy: g.landVy,
       punchP: this.punchT > 0 ? 1 - this.punchT / A.punch.sec : null, punchMove: this.punchMove,
     };
@@ -929,7 +930,8 @@ export class Walker implements System {
     this.zipFlip = Math.random() < FM.swing.zip.flipChance;
     this.swingFly = true; // keep the speed, light steering only
     this.grounded = false; this.coyote = this.buffer = 0;
-    this.zipPoseT = A.squirrel.maxSec;
+    this.zipPoseT = 600; // held until we land
+    this.zipFlyT = 0;
   }
 
   /** Radians the zip web points above level, from the chest to the hit. */
@@ -1039,6 +1041,7 @@ export class Walker implements System {
     this.swingFly = true; // keep the speed, light steering only
     this.zipPoseT = 600; // the flying squirrel pose, held until we land (it clears when grounded)
     this.zipSec = 0; // the plain superman, not a zip fling
+    this.zipFlyT = A.squirrel.shootSec; // arms already ahead, no web to shoot
   }
 
   /** Eye position and unit look direction, for throwing. */

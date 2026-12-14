@@ -273,7 +273,7 @@ const mixPart = (a: FlingPart, b: FlingPart, k: number): FlingPart => {
 };
 
 /** Pure: the zip fling t seconds into a flight of sec. Crouched, then superman (the web-hand arm ahead, the other spread wide, the
- * web-hand leg tucked, body flat), then straightening up for the landing. A flip somersaults through the middle with knees tucked. */
+ * web-hand leg tucked, body flat), held however long the flight runs. A flip somersaults through the middle with knees tucked. */
 export function zipFlingPose(t: number, sec: number, hand: 0 | 1, flip: boolean): FlingPart {
   const Z = A.zip, m = clamp01(t / sec), L = hand === 0;
   const sym = (k: { pitch: number; arm: number; elbow: number; out: number; lean: number; leg: number; knee: number }): FlingPart =>
@@ -283,9 +283,8 @@ export function zipFlingPose(t: number, sec: number, hand: 0 | 1, flip: boolean)
     elbowL: L ? F.leadElbow : F.freeElbow, elbowR: L ? F.freeElbow : F.leadElbow, legL: L ? F.tuck : F.trail, legR: L ? F.trail : F.tuck,
     kneeL: L ? F.tuckKnee : F.trailKnee, kneeR: L ? F.trailKnee : F.tuckKnee, nod: F.nod, tumble: 0 };
   let o = mixPart(sym(Z.crouch), fly, smoothstep01(m / Z.crouchTo));
-  o = mixPart(o, sym(Z.land), smoothstep01((m - Z.landFrom) / (1 - Z.landFrom)));
-  if (flip && m > Z.crouchTo && m < Z.landFrom) {
-    const q = (m - Z.crouchTo) / (Z.landFrom - Z.crouchTo), T = Z.flipTuck, k = Math.sin(Math.PI * q);
+  if (flip && m > Z.crouchTo && m < Z.flipTo) {
+    const q = (m - Z.crouchTo) / (Z.flipTo - Z.crouchTo), T = Z.flipTuck, k = Math.sin(Math.PI * q);
     o = mixPart(o, { ...o, armL: T.arm, armR: T.arm, armOut: 0, outR: 0, elbowL: T.elbow, elbowR: T.elbow, legL: T.leg, legR: T.leg, kneeL: T.knee, kneeR: T.knee }, k);
     o.tumble = smoothstep01(q) * TAU;
   }
