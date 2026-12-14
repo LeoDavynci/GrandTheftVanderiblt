@@ -8,35 +8,35 @@ Excluded after demolition: Community Partnership House. See [sources and scope](
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 116 |
+| Existing landmark massing | 117 |
 | Individually reviewed LiDAR drafts | 56 |
 | Automatic LiDAR fit | 701 |
-| OSM footprint fallback | 243 |
+| OSM footprint fallback | 242 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
 | Family | Count |
 |---|---|
-| F1 | 23 |
+| F1 | 24 |
 | F10 | 65 |
 | F11 | 12 |
 | F2 | 40 |
 | F3 | 98 |
 | F4 | 5 |
 | F5 | 3 |
-| F6 | 34 |
+| F6 | 33 |
 | F7 | 698 |
 | F8 | 12 |
 | F9 | 126 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 157 |
-| name | 188 |
+| landmark | 158 |
+| name | 187 |
 | type | 64 |
 | zone | 707 |
 
-Landmark recipes: 157. Buildings flagged needsPhoto: 264.
+Landmark recipes: 158. Buildings flagged needsPhoto: 263.
 
 ## Largest named footprint fallbacks
 
@@ -44,7 +44,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 
 | Name | OSM id | Footprint area (m²) |
 |---|---|---|
-| Medical Center North | relation/10973063 | 18821 |
 | Centennial Sportsplex | way/544658961 | 13176 |
 | Beaman Student Life Center/Curb Event Center | way/543960033 | 11413 |
 | Aertson Midtown | way/558056308 | 4054 |
@@ -64,6 +63,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Belmont Mansion | way/543948934 | 1235 |
 | Heron Hall | way/543948939 | 876 |
 | Potter Hall | way/543960019 | 798 |
+| Freeman Hall | way/543948937 | 761 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
@@ -130,7 +130,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Medical Arts | way/370611108 | F6 | medical-arts |
 | Medical Center East North Tower | way/370608822 | F6 | med-center-tower |
 | Medical Center East South Tower | way/370608823 | F6 | med-center-tower |
-| Medical Center North | relation/10973063 | F6 | family default |
 | Medical Child Care | way/830622037 | F6 | family default |
 | Memorial Gymnasium | way/544597209 | F3 | memorial-gym |
 | Memorial House | way/422239142 | F2 | peabody-dorm |

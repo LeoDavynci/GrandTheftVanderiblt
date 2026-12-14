@@ -8,6 +8,7 @@ import { REC_CENTER_DOORS, REC_CENTER_GRID } from "../../shared/fitRecCenter";
 import { MCGUGIN_CENTER_VIEWS } from "./viewsMcGuginCenter";
 import { STUDENT_LIFE_CENTER_VIEWS } from "./viewsStudentLifeCenter";
 import { BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE_VIEWS } from "./viewsBenSchulmanCenterForJewishLife";
+import { MEDICAL_CENTER_NORTH_VIEWS } from "./viewsMedicalCenterNorth";
 import { ZERFOSS_HEALTH_CENTER_VIEWS } from "./viewsZerfossHealthCenter";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
@@ -712,6 +713,7 @@ const padAt = (grid: number, u: number, w: number, du: number, dw: number, y: nu
 
 export const VIEWS: View[] = [
   ...ZERFOSS_HEALTH_CENTER_VIEWS,
+  ...MEDICAL_CENTER_NORTH_VIEWS,
   ...BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE_VIEWS,
   ...STUDENT_LIFE_CENTER_VIEWS,
   ...MCGUGIN_CENTER_VIEWS,

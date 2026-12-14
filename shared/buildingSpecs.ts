@@ -493,6 +493,7 @@ import { alumniPhotoDetails } from "./alumniPhoto";
 import { MCGUGIN_CENTER } from "./fitMcGuginCenter";
 import { STUDENT_LIFE_CENTER } from "./fitStudentLifeCenter";
 import { BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE } from "./fitBenSchulmanCenterForJewishLife";
+import { MEDICAL_CENTER_NORTH } from "./fitMedicalCenterNorth";
 import { ZERFOSS_HEALTH_CENTER } from "./fitZerfossHealthCenter";
 
 // Alumni Hall in the OSM-aligned grid, +u toward Kirkland and +w toward the south wing.
@@ -774,6 +775,7 @@ export const LANDMARKS: Record<string, Override> = {
   "McGugin Center": { family: "F3", recipe: "mcgugin-center", levels: 2, floorHeight: 4.3, roof: "flat", wall: "brick_mcgugin", parapet: false, parts: ["P30"], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View and lidar (shared/fitMcGuginCenter.ts). No ground photo of the south or east faces.", massing: MCGUGIN_CENTER },
   "Student Life Center": { family: "F3", recipe: "student-life-center", levels: 3, floorHeight: 4.2, roof: "flat", wall: "limestone_calhoun", parapet: false, parts: [], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View 2023 and 2025, 2005 architect photos and lidar (shared/fitStudentLifeCenter.ts). South approach from the 2005 photos; the south side was a construction site in 2025. East gallery side inferred.", massing: STUDENT_LIFE_CENTER },
   "Ben Schulman Center for Jewish Life": { family: "F3", recipe: "ben-schulman-center", levels: 2, roof: "flat", wall: "brick_schulman_plain", parapet: false, parts: [], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View 2023 and 2025, a 2021 web photo and lidar (shared/fitBenSchulmanCenterForJewishLife.ts). Flat roofs, no steeple or default stair: the photos show neither. No floor plans.", massing: BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE },
+  "Medical Center North": { family: "F1", recipe: "medical-center-north", levels: 6, roof: "flat", wall: "brick_mcn", trim: "limestone", parapet: false, parts: [], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View, a 2018 quad photo and lidar (shared/fitMedicalCenterNorth.ts). Inner courts and north faces are inferred.", massing: MEDICAL_CENTER_NORTH },
   "Zerfoss Health Center": { family: "F3", recipe: "zerfoss-health-center", levels: 2, floorHeight: 3.9, roof: "flat", wall: "brick_zerfoss", parapet: false, parts: [], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View 2013 and 2021 and lidar (shared/fitZerfossHealthCenter.ts). No floor plans. Courtyard side and south faces inferred.", massing: ZERFOSS_HEALTH_CENTER },
 };
 

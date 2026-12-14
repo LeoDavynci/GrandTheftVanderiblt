@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-14",
+  "places": [
+    {
+      "name": "Medical Center North",
+      "buildings": [
+        "relation/10973063"
+      ],
+      "score": 76,
+      "pushes": [
+        "Dec 14: fit/medical-center-north-zerfoss, fixes applied, not re-scored"
+      ]
+    }
+  ]
+}
