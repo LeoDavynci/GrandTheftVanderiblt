@@ -24,6 +24,7 @@ export class InstanceSet implements System {
   private initLevel(m: Mesh, k: number): void {
     m.alwaysSelectAsActiveMesh = true; // culling is done in refill
     m.isPickable = false;
+    m.freezeWorldMatrix(); // thin-instance host sits at origin; only instance buffers change
     m.thinInstanceSetBuffer("matrix", this.buckets.matrices[k]!, 16, false);
     m.thinInstanceCount = 0;
     m.isVisible = false; // Babylon renders an empty thin-instance host as an ordinary mesh

@@ -111,6 +111,15 @@ export class Rides implements System {
     r.root.position.set(r.x, r.y, r.z);
     r.root.rotation.x = hillPitch(r.x, r.z, yaw, M.frontZ, M.rearZ, this.heightAt);
     r.root.rotation.y = yaw;
+    if (r !== this.current) this.setFrozen(r, true);
+  }
+
+  private setFrozen(r: Ride, on: boolean): void {
+    const meshes = r.root.getChildMeshes();
+    for (const m of meshes) m.unfreezeWorldMatrix();
+    if (!on) return;
+    r.root.computeWorldMatrix(true);
+    for (const m of meshes) m.freezeWorldMatrix();
   }
 
   private hijack(car: Car): void {
@@ -133,20 +142,22 @@ export class Rides implements System {
     w.placeAt(r.x, this.heightAt(r.x, r.z), r.z, r.yaw);
     Object.assign(ride, { x: r.x, z: r.z, y: this.heightAt(r.x, r.z) });
     ride.root.setEnabled(true);
-    this.place(ride, r.yaw);
     this.current = ride;
+    this.setFrozen(ride, false);
+    this.place(ride, r.yaw);
     w.mount(CONFIG[r.kind]);
     return true;
   }
 
   private dismount(): void {
-    const w = this.walker, p = w.pose;
+    const w = this.walker, p = w.pose, c = this.current!;
     w.dismount();
-    this.current!.root.rotation.z = 0; // parked rides stand straight
-    this.current!.wheels[0]!.rotation.y = 0;
+    c.root.rotation.z = 0; // parked rides stand straight
+    c.wheels[0]!.rotation.y = 0;
+    this.current = null;
+    this.setFrozen(c, true);
     w.body.position.x += Math.cos(p.yaw) * R.dismountSide;
     w.body.position.z -= Math.sin(p.yaw) * R.dismountSide;
-    this.current = null;
   }
 
   /** Someone at (x, z) drags the player out of the car, on their side of it. */
@@ -222,6 +233,7 @@ export class Rides implements System {
     const best = this.nearestRide(p);
     if (best) {
       this.current = best;
+      this.setFrozen(best, false);
       best.x = p.x; // so the first frame of riding does not spin the wheels by the walk to the ride
       best.z = p.z;
       w.mount(CONFIG[best.kind]);
