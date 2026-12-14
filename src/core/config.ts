@@ -782,7 +782,7 @@ export const CONFIG = {
   // Frame loop (core/frameTime.ts). capFps: default frame cap, 0 uncapped (players pick 30, 60 or uncapped in settings). maxDt: longest
   // step in seconds. smoothRate: share of the way the step moves toward each frame's measured time. jumpFrac: a change bigger than
   // this share of the step is taken at once. paceSlackMs: a frame this early still counts as on time.
-  frame: { capFps: 60, capChoices: [30, 60, 0] as const, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
+  frame: { capFps: 0, capChoices: [30, 60, 0] as const, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
   quality: {
     tiers: {
       mobile: { shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, crowdMul: 0.4, scaling: 1.5 }, // phones: no shadow pass, no post-process
@@ -1013,7 +1013,7 @@ export const CONFIG = {
       // A held press can catch a target or the end of the cooldown for this many seconds.
       inputGrace: 0.25, cooldownSec: 0.28, shootSec: 0.1,
       range: 48, webRange: 100,
-      scan: { winW: 0.38, winH: 0.36, cols: 7, rows: 4, raysPerFrame: 1, everyFrames: 3, minSep: 0.045 },
+      scan: { winW: 0.38, winH: 0.36, cols: 7, rows: 4, raysPerFrame: 1, everyFrames: 5, minSep: 0.045 },
       aimAssist: 1.2, minPropHeight: 2.5, floorNy: 0.9, minAnchorHeightAboveFeet: 1.8,
       // Rope lengths and clearances in meters, speeds in m/s and accelerations in m/s².
       minRope: 3, lowClear: 1.3, standoff: 4, reelSpeed: 16, bounce: 0.25,

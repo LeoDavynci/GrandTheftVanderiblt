@@ -73,6 +73,7 @@ export class Walker implements System {
   private zoomTarget = 1;
   private shots = 0; // webs fired so far
   private collided = false;
+  private wallBlocked = false; // horizontal motion was impeded by a collision this step
   private groundT = 0; // time since the last real ground hit
   private coyote = 0;
   private buffer = 0;
@@ -170,6 +171,7 @@ export class Walker implements System {
   private camRoll = 0;
   private lookAhead = { x: 0, y: 0, z: 0 };
   private camDt = 0; // this frame's dt while placeCamera runs from update; 0 for out of band placements
+  private camWallMemo: { x: number; y: number; z: number; yaw: number; pitch: number; sideSign: number; indoors: boolean; wantSide: number; wantDist: number; sideDist: number; backDist: number } | null = null;
   private speedExtra = 0; // eased extra degrees this frame
   snowPickupLook: () => boolean = () => false;
   enabled = true; // false while another system (the drone) owns input and camera
@@ -1058,7 +1060,7 @@ export class Walker implements System {
     if (fall) this.vy -= S.gravity * dt;
     const d = disp ?? new Vector3(this.vx * dt, this.vy * dt, this.vz * dt);
 
-    const before = this.body.position.y, wasAir = !this.grounded, falling = -this.vy;
+    const before = this.body.position.y, bx = this.body.position.x, bz = this.body.position.z, wasAir = !this.grounded, falling = -this.vy;
     this.collided = false;
     this.collide(d);
     const moved = this.body.position.y - before;
@@ -1066,6 +1068,8 @@ export class Walker implements System {
       const r = this.colliders.resolve(this.body.position.x, this.body.position.z, this.squirrel ? Q.radius : this.ride?.radius ?? S.radius, this.feetY());
       this.body.position.x = r.x; this.body.position.z = r.z;
     }
+    const wantH = Math.hypot(d.x, d.z), movedH = Math.hypot(this.body.position.x - bx, this.body.position.z - bz);
+    this.wallBlocked = wantH > 1e-4 && movedH < wantH * 0.85;
     // Babylon discards tiny moves even in midair. Only an actual collision can stop vertical velocity.
     const hit = this.collided && d.y < 0 && moved > d.y + 1e-4;
     this.groundT = hit ? 0 : this.groundT + dt;
@@ -1087,6 +1091,7 @@ export class Walker implements System {
     this.vx = this.vy = this.vz = this.rideV = 0;
     this.speedFov.reset(); // a jump in place is not motion
     this.camRig.reset(); // nor something for the camera to trail
+    this.camWallMemo = null;
     if (this.mode !== "walk") this.mode = "walk";
     this.vaultKeep = null;
   }
@@ -1427,6 +1432,8 @@ export class Walker implements System {
         return this.beginVault(farX, farY, farZ, top, speed, act === "vault" ? M.vaultSec : M.mantleSec);
       }
     }
+    // Skip expensive mesh raycasts while running across open ground; still probe when airborne or when a wall impeded motion.
+    if (this.grounded && !this.wallBlocked) return;
     const meshReach = this.grounded ? S.radius + 0.22 : reach;
     const low = this.scene.pickWithRay(new Ray(new Vector3(p.x, feet + 0.48, p.z), new Vector3(fx, 0, fz), meshReach), this.solid);
     const high = low?.hit ? low : this.scene.pickWithRay(new Ray(new Vector3(p.x, feet + 1.0, p.z), new Vector3(fx, 0, fz), meshReach), this.solid);
@@ -1592,16 +1599,31 @@ export class Walker implements System {
         pivot.y += Math.cos(this.simT * 63) * amp * 0.7;
       }
     }
-    if (Math.abs(side) > 0.01) { // a wall beside the player pulls the shoulder in, so the camera never starts inside it
-      const s = Math.sign(side);
-      const hit = this.scene.pickWithRay(new Ray(pivot, right.scale(s), Math.abs(side) + 0.25), walls);
-      if (hit?.hit && Number.isFinite(hit.distance)) side = s * Math.max(0, hit.distance - 0.25);
+    const absSide = Math.abs(side), sideSign = Math.sign(side), m = this.camWallMemo;
+    const stale = !m || m.sideSign !== sideSign || m.indoors !== this.indoors
+      || Math.hypot(pivot.x - m.x, pivot.y - m.y, pivot.z - m.z) > 0.12
+      || Math.abs(this.yaw - m.yaw) > 0.02 || Math.abs(this.pitch - m.pitch) > 0.02
+      || absSide > m.wantSide + 0.05 || dist > m.wantDist + 0.1;
+    let sideDist = m?.sideDist ?? Infinity, backDist = m?.backDist ?? Infinity;
+    if (stale) {
+      if (absSide > 0.01) { // horizontal shoulder ray never needs ground terrain chunks
+        const sideWalls = (mesh: AbstractMesh) => walls(mesh) && !mesh.name.startsWith("chunk_terrain");
+        const hit = this.scene.pickWithRay(new Ray(pivot, right.scale(sideSign), absSide + 0.25), sideWalls);
+        sideDist = hit?.hit && Number.isFinite(hit.distance) ? hit.distance : Infinity;
+      } else sideDist = Infinity;
+      if (dist > 0) {
+        const hit = this.scene.pickWithRay(new Ray(pivot, look.scale(-1), dist + 0.3), walls);
+        backDist = hit?.hit && Number.isFinite(hit.distance) ? hit.distance : Infinity;
+      } else backDist = Infinity;
+      this.camWallMemo = { x: pivot.x, y: pivot.y, z: pivot.z, yaw: this.yaw, pitch: this.pitch, sideSign, indoors: this.indoors, wantSide: absSide, wantDist: dist, sideDist, backDist };
+    }
+    if (absSide > 0.01) { // a wall beside the player pulls the shoulder in, so the camera never starts inside it
+      if (Number.isFinite(sideDist)) side = sideSign * Math.min(absSide, Math.max(0, sideDist - 0.25));
       pivot.addInPlace(right.scale(side));
     }
     // Pull the camera in front of any wall between the pivot and where it wants to be, straight in, easing back out.
-    if (dist > 0) {
-      const hit = this.scene.pickWithRay(new Ray(pivot, look.scale(-1), dist + 0.3), walls);
-      if (hit?.hit && Number.isFinite(hit.distance)) dist = Math.min(dist, Math.max(hit.distance - 0.3, 0.3));
+    if (dist > 0 && Number.isFinite(backDist)) {
+      dist = Math.min(dist, Math.max(backDist - 0.3, 0.3));
     }
     dist = this.camRig.distance(dist, this.camDt);
     this.camera.position.copyFrom(pivot.subtract(look.scale(dist)));
