@@ -47,5 +47,8 @@ describe("jump shape", () => {
     expect(landDip(J.dip.sec, 20)).toBeCloseTo(J.dip.max);
     expect(landDip(1, 20)).toBeLessThan(0.01);
     expect(landDip(J.dip.sec, J.dip.minSpeed)).toBe(0);
+    expect(landDip(Infinity, 0)).toBe(0);
+    expect(landDip(Infinity, 20)).toBe(0);
+    expect(landDip(-Infinity, 10)).toBe(0);
   });
 });

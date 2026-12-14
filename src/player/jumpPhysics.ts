@@ -36,5 +36,5 @@ export function airStep(v: Vel, dir: Vel, speed: number, dt: number): Vel {
 /** How far the camera dips (m) t seconds after landing at `speed` m/s: down fast, back up smoothly. */
 export function landDip(t: number, speed: number): number {
   const D = J.dip, amp = Math.min(D.max, Math.max(0, speed - D.minSpeed) * D.perSpeed), x = t / D.sec;
-  return x < 0 ? 0 : amp * x * Math.exp(1 - x);
+  return !Number.isFinite(x) || x <= 0 || amp <= 0 ? 0 : amp * x * Math.exp(1 - x);
 }
