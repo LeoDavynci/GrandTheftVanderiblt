@@ -7,8 +7,8 @@ Score one building out of 100 from the contact sheets (`tests/e2e/out/sheet-<slu
 | Plan and silhouette from above | 20 | Wings, courtyards, notches, overall outline against the top-down and corner views |
 | Heights within 10 percent | 15 | Eave, ridge, tower, parapet against the photo angles |
 | Roof shapes and colors | 10 | Flat, gable, hip, towers, caps, mechanical, color |
-| Facade | 15 | Wall color, base course, trim bands, floor count, and per facade zone (wing, tower, ground floor) the window tile: pane grouping, size, sill and lintel, arches. Score each zone separately; a generic punched grid where the photo shows grouped or arched windows is OFF for that zone |
-| Site parts | 25 | Every stair, ramp, patio, fence, retaining wall, terrace and level change present, placed and sized. Split points evenly across the parts the photos show; a missing part scores 0 for its share |
+| Facade | 15 | Wall color, base course, trim bands, floor count, and per facade zone (wing, tower, ground floor) the window tile: pane grouping, size, sill and lintel, arches, and visible lettering, banners, lanterns and other small fixtures. Score each zone separately; a generic punched grid where the photo shows grouped or arched windows is OFF for that zone |
+| Site parts | 25 | Every stair, ramp, patio, fence, retaining wall, terrace, level change, covered route, curb, bollard and receptacle present, placed and sized. Split points evenly across the parts the photos show; a missing part scores 0 for its share |
 | Colors and materials | 10 | Brick, stone, slate, glass against the photos |
 | No visible defects | 5 | No floating, clipping or flickering geometry, no part that should render and does not |
 

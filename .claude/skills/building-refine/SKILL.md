@@ -11,7 +11,9 @@ Rules:
 - Change only what is being refined. Never rewrite the massing, never run `scaffold.ts`, never start over.
 - Never delete references. A demolished building's cannot all be captured again.
 
-This skill shares its tools with building-fit: [parts.md](../building-fit/parts.md), [rubric.md](../building-fit/rubric.md) and the scripts in `tests/e2e/`.
+Helpers are described by job in [helpers.md](../helpers.md).
+
+This skill shares its tools with building-fit: [details.md](../building-fit/details.md), [parts.md](../building-fit/parts.md), [rubric.md](../building-fit/rubric.md) and the scripts in `tests/e2e/`.
 
 ## 1. Find where it stands
 - The `LANDMARKS` entry in `shared/buildingSpecs.ts` names the massing. No hand fit anywhere (the `scaffold.ts` command would accept it): stop and use building-fit.
@@ -30,13 +32,13 @@ This skill shares its tools with building-fit: [parts.md](../building-fit/parts.
 ## 3. Pick the work (first that applies)
 1. **What the user named** ("the stairs are off").
 2. **The report's `## Still open` items.**
-3. **Neither:** a fresh `model: "sonnet"`, `effort: "medium"` agent scores the current model once with the rubric, from the sheets and `plans.md`, and lists ranked fixes. It never edits code.
+3. **Neither:** a fresh checker helper scores the current model once with the rubric, from the sheets and `plans.md`, and lists ranked fixes. It never edits code.
 
 Add a reference only if the change needs a view the folder does not have.
 
 ## 4. Make the change (one round)
 - A small, clear change (a height, a color, one part): do it yourself.
-- Anything bigger: one `general-purpose` agent with `model: "opus"`, briefed with the work list, the massing file, the reference folder, parts.md and the rules above.
+- Anything bigger: one builder helper, briefed with the work list, the massing file, the reference folder, parts.md and the rules above.
 - Render again and compare the new sheets with the `before-` ones. Nothing that matched may get worse.
 - `npm test 2>&1 | tail -8` and `npm run build 2>&1 | tail -3` must pass.
 

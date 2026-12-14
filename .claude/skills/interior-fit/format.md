@@ -49,6 +49,7 @@ Everywhere else, sides are words about the screenshot: `"top"`, `"right"`, `"bot
 - Openings, `a` to `b` in pixels along the wall:
   - `{ kind: "door" }` gap with a lintel. Any width; add `head: 3` for a taller header over a wide entrance
   - `{ kind: "open" }` gap up to the ceiling
+  - `{ kind: "shut" }` a closed door to a room nobody enters; give that room no `rooms` entry
   - `{ kind: "window" }` sill, glass, lintel
   - `{ kind: "exit", name: "Front doors" }` a door that leaves the building. Add `out: "left"` (or another side) if there is floor on both sides.
 
