@@ -12,7 +12,8 @@ import type { Look } from "./character";
 import { advancePhase, avatarPose, type FlipKind, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, chargeJumpHeight, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
-import { approach, jumpSpeed, moveDir } from "./math";
+import { jumpSpeed, moveDir } from "./math";
+import { approachVel, groundStep, paceSpeed } from "./locomotion";
 import type { NetRoll, NetSkid, NetWeb } from "../net/protocol";
 import { carAfterHit, carAt, carStep, type CarState } from "../vehicles/carPhysics";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
@@ -69,6 +70,7 @@ export class Walker implements System {
   private groundT = 0; // time since the last real ground hit
   private coyote = 0;
   private buffer = 0;
+  private walking = false; // the walk toggle: stroll instead of run
   private regrab = 0;
   private slideT = 0;
   private ride: RideSpec | null = null;
@@ -548,7 +550,8 @@ export class Walker implements System {
     if (this.diving) this.diveLatch = true;
     const charging = fun && this.toy("charge") && this.grounded && chargeHeld && !this.diveLatch;
     const sprint = (i.held("ShiftLeft") || i.held("ShiftRight")) && !charging;
-    const speed = sprint ? S.sprint : S.walk;
+    if (i.pressed(CONFIG.locomotion.walkKey)) this.walking = !this.walking;
+    const speed = paceSpeed(sprint, this.walking || charging);
     const hs = Math.hypot(this.vx, this.vz);
     if (this.grounded && this.slideT === 0 && i.pressed("KeyX") && hs >= M.slideMinSpeed) {
       const k = slideSpeed(hs) / hs;
@@ -559,15 +562,13 @@ export class Walker implements System {
     if (this.slideT > 0) {
       // Committed slide: no steering, friction brings it to a stop.
       const d = (hs / M.slideSec) * dt;
-      this.vx = approach(this.vx, 0, Math.abs(this.vx) / Math.max(hs, 1e-6) * d);
-      this.vz = approach(this.vz, 0, Math.abs(this.vz) / Math.max(hs, 1e-6) * d);
+      ({ x: this.vx, z: this.vz } = approachVel({ x: this.vx, z: this.vz }, 0, 0, d));
     } else if (this.swingFly) { // ballistic after a swing, light steering only
       this.vx += dir.x * FM.swing.flySteer * dt;
       this.vz += dir.z * FM.swing.flySteer * dt;
     } else {
-      const a = (this.grounded ? S.accel : M.airAccel) * dt;
-      this.vx = approach(this.vx, dir.x * speed, a);
-      this.vz = approach(this.vz, dir.z * speed, a);
+      const v = { x: this.vx, z: this.vz };
+      ({ x: this.vx, z: this.vz } = this.grounded ? groundStep(v, dir, speed, dt) : approachVel(v, dir.x * speed, dir.z * speed, M.airAccel * dt));
     }
 
     if (fun) this.updateFun(dt, charging, dir);

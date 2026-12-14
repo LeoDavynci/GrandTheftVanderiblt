@@ -6,7 +6,10 @@ export const CONFIG = {
   // the campus, so 60 keeps the cost of the old one move a frame; the car does its tire math in 4 substeps of its own.
   // A body moved from outside by more than snapDist meters (doors, rescue) is placed there at once instead of blended.
   physics: { hz: 60, maxSteps: 4, snapDist: 0.5 },
-  student: { walk: 2.0, sprint: 8.25, jumpHeight: 0.9, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20, accel: 40 },
+  student: { walk: 2.0, run: 5.5, sprint: 8.25, jumpHeight: 0.9, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20 },
+  // On the ground (src/player/locomotion.ts), m/s^2: speeding up, stopping (or easing off a sprint) and turning around.
+  // walkKey flips between a run and a walk; Shift always sprints. It is a menu key in some browsers, so its default is blocked.
+  locomotion: { groundAccel: 55, groundDecel: 70, turnAccel: 110, walkKey: "AltLeft" },
   // Parkour and air feel, values borrowed from the reference game's tuning (meters, seconds).
   moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.15, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7, slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4 },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius

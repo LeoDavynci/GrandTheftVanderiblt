@@ -1,3 +1,4 @@
+import { CONFIG } from "./config";
 const LABELS: Record<string, string> = {
   ShiftLeft: "L Shift", ShiftRight: "R Shift", ControlLeft: "L Ctrl", ControlRight: "R Ctrl", AltLeft: "L Alt", AltRight: "R Alt",
   Mouse0: "Left click", Mouse2: "Right click", Space: "Space", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right",
@@ -23,6 +24,7 @@ export class Input {
 
   constructor(canvas: HTMLCanvasElement) {
     window.addEventListener("keydown", (e) => {
+      if (e.code === CONFIG.locomotion.walkKey && this.enabled) e.preventDefault(); // Alt would focus the browser menu
       if (!this.enabled || e.repeat || this.down.has(e.code)) return;
       this.down.add(e.code);
       this.taps.add(e.code);

@@ -32,7 +32,7 @@ export function hintsFor(c: HintCtx, label: (code: string) => string): Hint[] {
   if (c.indoors) return [["E", "Doors and lifts"], ["M", "Map"], ["Shift", "Sprint"], ["X", "Slide"], ["K", "Reset if stuck"]];
   const f = c.fun, on = (t: keyof FunSettings["toys"]): boolean => f.enabled && f.toys[t];
   const key = (t: keyof FunSettings["keys"], fallback: string): string => { const k = f.keys[t]; return k ? label(k) : fallback; };
-  const out: Hint[] = [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], ["X", "Slide"]];
+  const out: Hint[] = [["M", "Map"], ["P", "Drone"], ["B", "Call bike"], ["Shift", "Sprint"], [label(CONFIG.locomotion.walkKey), "Walk or run"], ["X", "Slide"]];
   if (c.snowballs) out.push([label(CONFIG.snow.throwKey), c.snowballs === "held" ? "Throw snowball" : "Look down to pick up snow"]);
   if (!f.enabled) return [...out, ["C", "Zoom (hold)"], ["Click", "Punch"], ["K", "Reset if stuck"]];
   if (on("swing")) out.push([key("swing", "R"), "Web swing, or click"]);

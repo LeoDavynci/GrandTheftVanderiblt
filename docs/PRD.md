@@ -509,7 +509,7 @@ All numbers are start values and live in `src/core/config.ts`.
 
 | Mode | Parameter | Start value |
 | --- | --- | --- |
-| Student | Walk, sprint | 2.0 m/s, 5.5 m/s (a bit faster than real life for feel) |
+| Student | Run (default), walk (Left Alt toggles), sprint (Shift) | 5.5 m/s, 2.0 m/s, 8.25 m/s; a stop is quicker than a start, turning around quicker still |
 | Student | Jump height, step height, slope limit | 0.9 m, 0.35 m, 40 degrees |
 | Student | Capsule radius, height, eye height | 0.35 m, 1.75 m, 1.65 m |
 | Scooter | Max speed, acceleration, braking | 8 m/s, 5 m/s squared, 10 m/s squared |
