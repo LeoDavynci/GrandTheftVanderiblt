@@ -724,8 +724,7 @@ export const CONFIG = {
   // Shadows: cascades false falls back to the single follow-player map.
   shadowFx: {
     cascades: true, cascadeCount: 2, cascadeMapSize: 1024, cascadeDistance: 200, cascadeLambda: 0.6,
-    cascadeBias: 0.0045, cascadeNormalBias: 0.03, cacheSec: 5, cacheMotionEpsilon: 0.001, cacheLightAngleDeg: 3,
-   
+    cascadeBias: 0.0045, cascadeNormalBias: 0.03, cacheSec: 5, minRefreshSec: 1 / 30, cacheMotionEpsilon: 0.001, cacheLightAngleDeg: 3,
   },
   crowd: {
     count: 80, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // meters from the player
