@@ -3,9 +3,9 @@ const base = process.env.URL ?? "ws://localhost:8788/ws";
 const room = "t" + Date.now();
 const open = (name, r = room) => new Promise((resolve) => {
   const ws = new WebSocket(`${base}?room=${r}`); ws.binaryType = "arraybuffer";
-  const c = { ws, name, id: 0, joins: [], leaves: [], poses: [], hits: [], seats: [], snow: [] };
+  const c = { ws, name, id: 0, joins: [], leaves: [], poses: [], hits: [], seats: [], snow: [], helis: [] };
   ws.onmessage = (e) => {
-    if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "hello") c.id = m.id; else if (m.t === "hit") c.hits.push(m); else if (m.t === "seat") c.seats.push(m); else if (m.t === "snow") c.snow.push(m); else if (m.t === "join") c.joins.push(m); else if (m.t === "leave") c.leaves.push(m.id); }
+    if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "hello") c.id = m.id; else if (m.t === "hit") c.hits.push(m); else if (m.t === "seat") c.seats.push(m); else if (m.t === "snow") c.snow.push(m); else if (m.t === "join") c.joins.push(m); else if (m.t === "leave") c.leaves.push(m.id); else if (m.t === "heli") c.helis.push(m); }
     else c.poses.push(new Uint8Array(e.data));
   };
   ws.onopen = () => resolve(c);
@@ -82,6 +82,20 @@ const webPose = () => { const b = new DataView(new ArrayBuffer(33)); b.setUint8(
 const before = late.poses.length; b.ws.send(webPose()); await wait(300);
 const webGot = late.poses.slice(before).find((p) => p.byteLength === 34);
 check(webGot && webGot[1] === b.id && new DataView(webGot.buffer, webGot.byteOffset).getFloat32(26) === 30, "a pose with a web is relayed whole");
+// Three helicopters: each joiner hears all of them by index, boarding names one, and an old style board (no index) means the first.
+const ha = await open("HA", "heli" + Date.now()); await wait(200);
+check([0, 1, 2].every((h) => ha.helis.some((m) => m.h === h && m.state.phase === "parked")), "a joiner hears each of the three helicopters by index");
+ha.ws.send(JSON.stringify({ t: "hi", name: "Ha", look: null })); await wait(150);
+ha.ws.send(JSON.stringify({ t: "hboard", h: 2 })); await wait(200);
+check(ha.helis.some((m) => m.h === 2 && m.state.pilot === ha.id), "boarding helicopter 2 makes us its pilot");
+const heard = ha.helis.length;
+ha.ws.send(JSON.stringify({ t: "hboard", h: 1 })); await wait(200);
+check(ha.helis.length === heard, "nobody boards a second helicopter while in one");
+ha.ws.send(JSON.stringify({ t: "hleave", h: 2, grounded: true, at: { x: 1, y: 2, z: 3, yaw: 0, vx: 0, vy: 0, vz: 0 } })); await wait(200);
+check(ha.helis.at(-1).h === 2 && ha.helis.at(-1).state.phase === "parked", "climbing out on the ground parks it");
+ha.ws.send(JSON.stringify({ t: "hboard" })); await wait(200);
+check(ha.helis.at(-1).h === 0 && ha.helis.at(-1).state.pilot === ha.id, "a board without an index is the first helicopter, as older clients send");
+ha.ws.close();
 const status = async (r) => (await fetch(`${base.replace(/^ws/, "http").replace(/\/ws$/, "/status")}?room=${r}`)).json();
 const s1 = await status(room);
 check(s1.online === 3 && s1.max === 16, "status counts who is connected and reports the cap");

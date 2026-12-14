@@ -975,7 +975,22 @@ export const CONFIG = {
     dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4,
     missile: { speed: 50, lifeSec: 3, reloadSec: 1.2, blastR: 6, puffSec: 0.5, power: 1, length: 2.4, radius: 0.18, launchSpeed: 0.3, speedUp: 0.7, windAmp: 1.6, windFreq: 9, windRamp: 0.35, trailEvery: 0.03, trailSize: 0.35, trailSec: 1.2, smokePuffs: 9, smokeSec: 2.2 } }, // left click fires along the view; it explodes on the ground and bowls over everyone within blastR // range: max meters from the player, inside the streamed radius
-  helicopter: { maxSpeed: 40, boost: 1.8, verticalSpeed: 9, accel: 10, range: 1e9, minAltitude: 0.05, maxAltitude: 350, scale: 8, boardRange: 8, exitSide: 3, chaseDistance: 36, padR: 6, skidLift: 0.22, jumpOut: 2.5, lean: 0.25, rotorSpin: 40, soundGain: 0.5, padDu: -0.85, padDw: 0.83, paint: { hull: [0.75, 0.12, 0.12], stripe: [0.92, 0.92, 0.9], belly: [0.16, 0.18, 0.22] } as const }, // shaped like the sky helicopter, scaled up; padDu/padDw: where it parks on the Zeppos tower roof, meters from the tower center in the building grid
+  helicopter: { maxSpeed: 40, boost: 1.8, verticalSpeed: 9, accel: 10, range: 1e9, minAltitude: 0.05, maxAltitude: 350, scale: 8, boardRange: 8, exitSide: 3, chaseDistance: 36, padR: 6, skidLift: 0.22, jumpOut: 2.5, rotorSpin: 40, soundGain: 0.5, padDu: -0.85, padDw: 0.83, paint: { hull: [0.75, 0.12, 0.12], stripe: [0.92, 0.92, 0.9], belly: [0.16, 0.18, 0.22] } as const,
+    // Handling (src/vehicles/heliFlight.ts). A/D turn at turnRate rad/s hovering, turnRateFast at full speed, eased at turnEase 1/s.
+    // Tilt in degrees: pitch and bank lean with body speed (per maxSpeed) and acceleration (per accel), coordinated scales the bank of a
+    // level turn, clamped to the max; tiltEase 1/s smooths it, velTau s smooths the velocity it is read from (also for other pilots).
+    // The rotor spins up over spinUpSec and down over spinDownSec once it touches down; it lifts off once past liftAt of full speed.
+    flight: { turnRate: 1.3, turnRateFast: 0.55, turnEase: 4, pitchSpeedDeg: 14, pitchAccelDeg: 9, maxPitchDeg: 26, bankSpeedDeg: 4, bankAccelDeg: 10, coordinated: 0.9, maxBankDeg: 34,
+      tiltEase: 5, velTau: 0.15, spinUpSec: 1.6, spinDownSec: 4.5, liftAt: 0.55, backShare: 0.35 }, // backShare: S backs up at this share of the forward speed
+    // Rooftop pads, one helicopter each, in the relay's order (src/net/heli.ts HELI_COUNT). Zeppos sits on the tower deck (padDu, padDw);
+    // the others on a flat roof block of the named building: grid u, w in its fit grid, top m above the building base, yawDeg the nose
+    // off +u. Each has its own paint.
+    pads: [
+      { building: "Nicolas S. Zeppos College", paint: null },
+      { building: "VA Medical Center", grid: 6, u: -782.6, w: -27.3, top: 27.6, yawDeg: 90, paint: { hull: [0.93, 0.93, 0.9], stripe: [0.12, 0.3, 0.62], belly: [0.2, 0.22, 0.26] } },
+      { building: "Medical Center North", grid: 6.3, u: -526.5, w: 258, top: 58.6, yawDeg: 90, paint: { hull: [0.12, 0.13, 0.15], stripe: [0.81, 0.66, 0.38], belly: [0.08, 0.08, 0.1] } },
+    ] as const,
+  }, // shaped like the sky helicopter, scaled up; padDu/padDw: where it parks on the Zeppos tower roof, meters from the tower center in the building grid
   camera: {
     // Third person feel (src/player/cameraRig.ts). The point the camera orbits trails the head: a steady mover is speed / rate m
     // behind, rateAcross 1/s sideways and rateUp 1/s up and down (lower, so a swing visibly drops and rises on screen), never more

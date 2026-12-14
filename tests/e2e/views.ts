@@ -702,7 +702,12 @@ const siteViews = Object.values(CAMPUS_SITES).flatMap(({ recipe, massing }) => {
 // The FSAE car parked outside Featheringill's south doors (CONFIG.fsae.park): a close three quarter view and a wide one with the facade.
 const fsaeAt = (du: number, dw: number, y: number): [number, number, number] => { const [x, z] = gridPoint(5.9, -421 + du, 0 + dw); return [x, y, z]; };
 
+// The rooftop helicopter pads (CONFIG.helicopter.pads): a view down onto each new pad from above and beside it.
+const padAt = (grid: number, u: number, w: number, du: number, dw: number, y: number): [number, number, number] => { const [x, z] = gridPoint(grid, u + du, w + dw); return [x, y, z]; };
+
 export const VIEWS: View[] = [
+  { name: "heli-pad-va", pos: padAt(6, -782.6, -27.3, -40, -30, 55), target: padAt(6, -782.6, -27.3, 0, 0, 28), hour: 13 },
+  { name: "heli-pad-mcn", pos: padAt(6.3, -526.5, 258, -45, -40, 85), target: padAt(6.3, -526.5, 258, 0, 0, 58), hour: 13 },
   { name: "vehicle-fsae", pos: fsaeAt(-4, 4, 2.2), target: fsaeAt(0, 0, 0.4), hour: 13 },
   { name: "vehicle-fsae-wide", pos: fsaeAt(-14, -4, 4), target: fsaeAt(6, 3, 2), hour: 13 },
   ...siteViews,

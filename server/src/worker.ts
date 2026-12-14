@@ -2,7 +2,7 @@ import { isMountedHit, isSlapHit } from "../../src/player/mountedStrike";
 // Multiplayer relay: one Durable Object per room. It tells players who is here and passes poses between them.
 // Poses are relayed as they arrive (about 5 a second per player), so a room with nobody in it does no work.
 import { hasRoom } from "../../src/net/seat";
-import { aboard, board, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
+import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
 import { cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, legacyRelayedPose, type Heli, type Say, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown } from "../../src/net/protocol";
 
 export interface Env { ROOM: DurableObjectNamespace }
@@ -36,8 +36,8 @@ export default {
 export class Room implements DurableObject {
   private players = new Map<WebSocket, Player>();
   private ids = new Set<number>();
-  private heli: HeliState = padHeli();
-  private wreckTimer: ReturnType<typeof setTimeout> | null = null;
+  private helis: HeliState[] = Array.from({ length: HELI_COUNT }, padHeli);
+  private wreckTimers: (ReturnType<typeof setTimeout> | null)[] = Array.from({ length: HELI_COUNT }, () => null);
 
   async fetch(req: Request): Promise<Response> {
     if (new URL(req.url).pathname === "/status") return Response.json({ online: this.players.size, max: MAX_PLAYERS } satisfies Status);
@@ -50,7 +50,7 @@ export class Room implements DurableObject {
     this.ids.add(player.id);
     server.send(JSON.stringify({ t: "hello", id: player.id, social: true } satisfies Hello));
     for (const other of this.players.values()) if (other.hi) server.send(JSON.stringify({ t: "join", id: other.id, name: other.name, look: other.look } satisfies Join));
-    server.send(JSON.stringify({ t: "heli", state: this.heli, take: 0 } satisfies Heli));
+    this.helis.forEach((state, h) => server.send(JSON.stringify({ t: "heli", h, state, take: 0 } satisfies Heli)));
     for (const other of this.players.values()) if (other.hi && other.seat) server.send(JSON.stringify({ t: "seat", id: other.id, on: other.seat } satisfies Seat));
     server.addEventListener("message", (e) => this.onMessage(server, player, e.data));
     const drop = (): void => this.drop(server, player);
@@ -81,7 +81,7 @@ export class Room implements DurableObject {
       const snow = parseSnowThrow(data);
       if (snow) {
         const now = Date.now();
-        if (me.hi && !me.ride && !me.seat && !aboard(this.heli, me.id) && now - me.snowAt >= SNOW_RELAY_MIN_MS) {
+        if (me.hi && !me.ride && !me.seat && aboardAny(this.helis, me.id) < 0 && now - me.snowAt >= SNOW_RELAY_MIN_MS) {
           me.snowAt = now;
           this.broadcast(JSON.stringify({ ...snow, id: me.id } satisfies SnowThrown), from);
         }
@@ -93,9 +93,10 @@ export class Room implements DurableObject {
         if (me.hi && now - me.sayAt >= 400) { me.sayAt = now; this.broadcast(JSON.stringify({ t: "say", id: me.id, name: me.name, text: say } satisfies Say), from); }
         return;
       }
-      if (parseHeliBoard(data)) { const next = me.hi ? board(this.heli, me.id) : null; if (next) this.setHeli(next, 0); return; }
+      const into = parseHeliBoard(data);
+      if (into) { const next = me.hi && aboardAny(this.helis, me.id) < 0 ? board(this.helis[into.h]!, me.id) : null; if (next) this.setHeli(into.h, next, 0); return; }
       const out = parseHeliLeave(data);
-      if (out) { this.heliOut(me, out.grounded, out.at); return; }
+      if (out) { this.heliOut(out.h, me, out.grounded, out.at); return; }
       const seat = parseSeatOut(data);
       if (seat) { this.seat(me, seat); return; }
       const hi = parseHi(data);
@@ -131,17 +132,18 @@ export class Room implements DurableObject {
   }
 
   /** Someone leaves the helicopter: a pilot hands it to the first rider, or the last one out parks or crashes it. */
-  private heliOut(me: Player, grounded: boolean, at: Parameters<typeof heliLeave>[3]): void {
-    if (!aboard(this.heli, me.id)) return;
-    const r = heliLeave(this.heli, me.id, grounded, at);
-    this.setHeli(r.state, r.takeover);
+  private heliOut(h: number, me: Player, grounded: boolean, at: Parameters<typeof heliLeave>[3]): void {
+    if (!aboard(this.helis[h]!, me.id)) return;
+    const r = heliLeave(this.helis[h]!, me.id, grounded, at);
+    this.setHeli(h, r.state, r.takeover);
   }
 
-  private setHeli(state: HeliState, take: number): void {
-    this.heli = state;
-    this.tell({ t: "heli", state, take });
-    if (this.wreckTimer) clearTimeout(this.wreckTimer);
-    this.wreckTimer = state.phase === "wreck" ? setTimeout(() => { this.wreckTimer = null; this.setHeli(respawn(this.heli), 0); }, HELI_RESPAWN_SEC * 1000) : null;
+  private setHeli(h: number, state: HeliState, take: number): void {
+    this.helis[h] = state;
+    this.tell({ t: "heli", h, state, take });
+    const timer = this.wreckTimers[h];
+    if (timer) clearTimeout(timer);
+    this.wreckTimers[h] = state.phase === "wreck" ? setTimeout(() => { this.wreckTimers[h] = null; this.setHeli(h, respawn(this.helis[h]!), 0); }, HELI_RESPAWN_SEC * 1000) : null;
   }
 
   private tell(msg: Seat | Heli): void {
@@ -157,7 +159,8 @@ export class Room implements DurableObject {
     if (!this.players.delete(ws)) return;
     this.ids.delete(p.id);
     this.clearSeats(p.id);
-    if (aboard(this.heli, p.id)) this.heliOut(p, false, null); // dropped off the network: no pose, so it carries on from where it was last known
+    const h = aboardAny(this.helis, p.id);
+    if (h >= 0) this.heliOut(h, p, false, null); // dropped off the network: no pose, so it carries on from where it was last known
     if (p.hi) this.broadcast(JSON.stringify({ t: "leave", id: p.id } satisfies Leave), ws);
   }
 }
