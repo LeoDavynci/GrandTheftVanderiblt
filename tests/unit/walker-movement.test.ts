@@ -64,4 +64,15 @@ describe("walker on foot", () => {
       expect(w.walker.landing.speed).toBeGreaterThan(4);
     } finally { w.end(); }
   });
+  it("slide-hops keeping speed above run pace", () => {
+    const w = world();
+    try {
+      w.key("keydown", "KeyW"); w.run(0.5);
+      w.key("keydown", "KeyX"); w.run(0.05);
+      expect(w.walker.motion.hs).toBeGreaterThan(S.run + 2);
+      w.key("keyup", "KeyX"); w.key("keydown", "Space"); w.run(0.15);
+      expect(w.walker.motion.grounded).toBe(false);
+      expect(w.walker.motion.hs).toBeGreaterThan(S.run + 1);
+    } finally { w.end(); }
+  });
 });

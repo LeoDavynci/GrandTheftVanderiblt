@@ -17,6 +17,7 @@ import { airStep, cutJump, fallStep, landDip } from "./jumpPhysics";
 import { approachVel, groundStep, paceSpeed } from "./locomotion";
 import type { NetRoll, NetSkid, NetWeb } from "../net/protocol";
 import { carAfterHit, carAt, carStep, type CarState } from "../vehicles/carPhysics";
+import { canStartSlide, slideStep, type SlopeNormal } from "./slide";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
@@ -83,6 +84,7 @@ export class Walker implements System {
   reduceMotion = false;
   private regrab = 0;
   private slideT = 0;
+  private slideCool = 0;
   private ride: RideSpec | null = null;
   private emote: PlayingEmote | undefined;
   private furniture: { seat: FurnitureSeat; returnTo: Walker["pose"] } | null = null;
@@ -546,7 +548,8 @@ export class Walker implements System {
     this.coyote = this.grounded ? M.coyoteSec : tick(this.coyote, dt);
     this.buffer = i.pressed("Space") ? M.jumpBufferSec : tick(this.buffer, dt);
     this.regrab = tick(this.regrab, dt);
-    this.slideT = tick(this.slideT, dt);
+    this.slideCool = tick(this.slideCool, dt);
+    if (!this.grounded && this.slideT > 0) { this.slideT = 0; this.slideCool = M.slideCooldownSec; }
 
     const dir = moveDir(this.yaw, +i.held("KeyW") - +i.held("KeyS"), +i.held("KeyD") - +i.held("KeyA"));
     const fun = this.fun.enabled && !this.indoors;
@@ -564,16 +567,16 @@ export class Walker implements System {
     if (i.pressed(CONFIG.locomotion.walkKey)) this.walking = !this.walking;
     const speed = paceSpeed(sprint, this.walking || charging);
     const hs = Math.hypot(this.vx, this.vz);
-    if (this.grounded && this.slideT === 0 && i.pressed("KeyX") && hs >= M.slideMinSpeed) {
-      const k = slideSpeed(hs) / hs;
+    if (canStartSlide(this.grounded, this.slideT, this.slideCool, hs) && i.pressed("KeyX")) {
+      const k = Math.min(M.slideMaxSpeed, slideSpeed(hs)) / hs;
       this.vx *= k;
       this.vz *= k;
       this.slideT = M.slideSec;
     }
     if (this.slideT > 0) {
-      // Committed slide: no steering, friction brings it to a stop.
-      const d = (hs / M.slideSec) * dt;
-      ({ x: this.vx, z: this.vz } = approachVel({ x: this.vx, z: this.vz }, 0, 0, d));
+      const s = slideStep({ x: this.vx, z: this.vz }, dir, this.groundNormal(), this.slideT, dt);
+      this.vx = s.vx; this.vz = s.vz; this.slideT = s.slideT;
+      if (!s.active) this.slideCool = M.slideCooldownSec;
     } else if (this.swingFly) { // ballistic after a swing, light steering only
       this.vx += dir.x * FM.swing.flySteer * dt;
       this.vz += dir.z * FM.swing.flySteer * dt;
@@ -588,6 +591,7 @@ export class Walker implements System {
     if (fun) this.updateFun(dt, charging, dir);
     else this.endFun();
     if (canJump(this.buffer, this.coyote)) {
+      if (this.slideT > 0) { this.slideT = 0; this.slideCool = M.slideCooldownSec; } // slide hop: carry slide speed into the jump
       this.vy = jumpSpeed(S.jumpHeight, S.gravity);
       this.buffer = 0;
       this.coyote = 0;
@@ -1336,6 +1340,13 @@ export class Walker implements System {
 
   colliders: Colliders | null = null;
   private solid = (m: { checkCollisions: boolean }): boolean => m.checkCollisions && m !== this.body;
+
+  /** Upward surface normal under the feet, or straight up when nothing solid is below. */
+  private groundNormal(): SlopeNormal {
+    const p = this.body.position, hit = this.scene.pickWithRay(new Ray(new Vector3(p.x, this.feetY() + 0.4, p.z), new Vector3(0, -1, 0), 1.2), this.solid);
+    const n = hit?.hit ? hit.getNormal(true) : null;
+    return n && n.y > 0.3 ? { x: n.x, y: n.y, z: n.z } : { x: 0, y: 1, z: 0 };
+  }
 
   /** True when the ground under the feet is flat enough to roll on. */
   private flatBelow(): boolean {
