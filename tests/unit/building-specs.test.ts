@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { coverage, FAMILY, LANDMARKS, specFor, zoneOf, type BuildingInput } from "../../shared/buildingSpecs";
+import { STUDIO_ART } from "../../shared/fitStudioArt";
 
 const b = (o: Partial<BuildingInput>): BuildingInput => ({ id: "way/1", area: 500, lat: 36.145, lon: -86.805, ...o });
 
@@ -9,6 +10,10 @@ describe("specFor", () => {
     expect(s.source).toBe("landmark");
     expect(s.family).toBe("F1");
     expect(s.parts).toContain("P20");
+  });
+  it("does not let an older id override hide the Studio Art Center fit", () => {
+    const s = specFor(b({ id: "relation/10033309", name: "E. Bronson Ingram Studio Art Center" }));
+    expect(s.massing).toBe(STUDIO_ART);
   });
   it("sends tiny footprints to the shed family", () => {
     expect(specFor(b({ area: 30 })).family).toBe("F10");

@@ -36,7 +36,7 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | type | 64 |
 | zone | 712 |
 
-Landmark recipes: 149. Buildings flagged needsPhoto: 267.
+Landmark recipes: 149. Buildings flagged needsPhoto: 266.
 
 ## Largest named footprint fallbacks
 
@@ -91,7 +91,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Crawford House | way/544597175 | F2 | peabody-dorm |
 | Curb Center/John Seigenthaler Center | way/544597169 | F2 | curb-center |
 | Dean's Residence | way/544597170 | F2 | commons-dean |
-| E. Bronson Ingram Studio Art Center | relation/10033309 | F3 | studio-art |
 | East Garage | way/370611106 | F6 | family default |
 | East House | way/370613542 | F2 | peabody-dorm |
 | Embassy Suites by Hilton Nashville at Vanderbilt | way/592153795 | F9 | family default |

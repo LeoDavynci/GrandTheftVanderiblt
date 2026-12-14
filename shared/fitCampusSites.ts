@@ -4,7 +4,6 @@ import { MEDICAL_SITES } from "./fitMedicalSites";
 import { VILLAGE_SITES } from "./fitVillageSites";
 import { exterior, site } from "./siteFit";
 
-const art = site(75, -349, 406);
 const bishop = site(83.6, -60, 272);
 const curb = site(8, -472, 664);
 const kennedy = site(6.3, -520, 359);
@@ -16,17 +15,6 @@ export const CAMPUS_SITES: Record<string, Override> = {
   ...COMMERCIAL_SITES,
   ...MEDICAL_SITES,
   ...VILLAGE_SITES,
-  // Two skew wings and a cylindrical end. Do not roof over the triangular court.
-  "relation/10033309": exterior("studio-art", "F3", "concrete_olin_ribbon", 3, {
-    ...art.entry("west", [-3, -13], 0.45, [[-3.3, -14.1]], 2.3, 2.7, 1.1),
-    volumes: [
-      art.polygon([[-25, -11], [-6, -13], [0, -13], [26, -25], [32, -16], [26, -19], [-6.2, -9.7], [-19.5, -7], [-24, 1]], 6),
-      art.polygon([[-6.2, -9.7], [26, -19], [32, -16], [34, -8], [29, -4], [15, 0], [7, 2.2], [6, 5.2], [-3, 1.4]], 15.9, { parapet: true }),
-      art.polygon([[-25, 4], [-22, -6.3], [27, 14], [29, 18], [26, 25]], 15.2, { parapet: true }),
-      art.polygon(Array.from({ length: 24 }, (_, i) => [-27.2 + 7 * Math.cos(i * Math.PI / 12), -5.1 + 7 * Math.sin(i * Math.PI / 12)]), 17.6, { roofColor: "membrane" }),
-      ...[0, 6, 12, 18].map(a => art.flat(a, a + 1.8, -13 - a * 0.29, -8 - a * 0.29, 16.8, { y0: 15.9, solidWall: "libraryDarkGlass" })),
-    ],
-  }),
   "way/544597161": exterior("bishop-johnson", "F3", "brick_wilson_windows", 2, {
     ...bishop.entry("north", [1.5, 0], 1.43, [[25.2, 4.9], [8, 0]], 1.8, 2.55, 1.6),
     volumes: [
