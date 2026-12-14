@@ -520,9 +520,12 @@ export const CONFIG = {
     trunk: { bottom: 0.14, top: 0.07, limb: 0.055, lobeReach: 0.85 }, // unit-tree diameters: the trunk is thick and tapers, limbs start at its top
     // Wood shape (src/world/treeWood.ts), unit-tree space: the trunk leans by lean (share of crown radius) and bows by bow, limbs fork off
     // above forkLow of the trunk height and reach leafyReach or bareReach of a lobe's radius out, rising by limbLift, swinging by limbSwing and kinking by kink of their length.
-    // tilt: each tree also tips up to this many radians on its own. bareFrac of the deciduous trees have no leaves.
-    wood: { lean: [0.04, 0.2] as const, bow: 0.04, forkLow: 0.7, limbs: 4, bareLimbs: 6, leafyReach: 0.55, bareReach: 0.85, limbLift: 0.08, limbSwing: 0.12, kink: 0.12, branches: [2, 3] as const, bareBranches: [3, 5] as const, twigs: 3, tilt: 0.06 },
-    bareFrac: 0.5, bareTint: [1.12, 1.08, 1.02] as const,
+    // tilt: each tree also tips up to this many radians on its own. leafyTwigs: twigs per branch on leafy trees, seen when the crown is thin.
+    // Leaf cover of each deciduous tree is a half normal: 1 - |z| * leafSpread for a standard normal z, so most trees are full and fewer and
+    // fewer are thinner. Under bareBelow a tree is drawn bare. The shader drops clumps in leafCell sized patches (unit tree) to match.
+    wood: { lean: [0.04, 0.2] as const, bow: 0.04, forkLow: 0.7, limbs: 4, bareLimbs: 6, leafyReach: 0.55, bareReach: 0.85, limbLift: 0.08, limbSwing: 0.12, kink: 0.12, branches: [2, 3] as const, bareBranches: [3, 5] as const, twigs: 3, leafyTwigs: 2, tilt: 0.06 },
+    leafSpread: 0.45, bareBelow: 0.08, leafCell: 4, thinFar: { centerY: 0.62, minScale: 0.35 }, // far solid crowns of thin trees shrink toward centerY, down to minScale
+    bareTint: [1.12, 1.08, 1.02] as const,
     // Crown shapes picked by position by weight w. trunkH is where the limbs start, lobes are [x, y, z, radius, half height] ellipsoids the clumps fill: round ball, tall column, flat umbrella, lumpy cluster, layered tiers.
     shapes: [
       { w: 0.26, trunkH: 0.3, lobes: [[0, 0.62, 0, 1, 0.55]] },

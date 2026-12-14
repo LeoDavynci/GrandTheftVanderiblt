@@ -57,9 +57,9 @@ export function treeWood(trunkH: number, rawLobes: readonly Lobe[], seed: number
       const be: P3 = [s[0] + Math.cos(dir) * bl * 0.8, s[1] + bl * lerp(0.15, 0.6, h(120 + i * 7 + j)), s[2] + Math.sin(dir) * bl * 0.8];
       const bd = d0 * 0.45, branch = arc(s, be, bl * 0.12, 0, 3, W.kink, seed * 5.3 + i * 17 + j);
       boughs.push({ path: branch, d0: bd, d1: bd * 0.3, order: 2 });
-      if (!bare) continue;
-      for (let m = 0; m < W.twigs; m++) {
-        const ts = along(branch, lerp(0.45, 0.95, (m + h(130 + i * 11 + j * 3 + m)) / W.twigs)), ta = dir + (m % 2 ? 0.7 : -0.7) + (h(140 + i * 11 + j * 3 + m) - 0.5);
+      const twigs = bare ? W.twigs : W.leafyTwigs;
+      for (let m = 0; m < twigs; m++) {
+        const ts = along(branch, lerp(0.45, 0.95, (m + h(130 + i * 11 + j * 3 + m)) / twigs)), ta = dir + (m % 2 ? 0.7 : -0.7) + (h(140 + i * 11 + j * 3 + m) - 0.5);
         const tl = bl * lerp(0.35, 0.6, h(150 + i * 11 + j * 3 + m));
         boughs.push({ path: [ts, [ts[0] + Math.cos(ta) * tl * 0.8, ts[1] + tl * 0.55, ts[2] + Math.sin(ta) * tl * 0.8]], d0: bd * 0.4, d1: bd * 0.12, order: 3 });
       }

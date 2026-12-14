@@ -373,11 +373,15 @@ export function bareTreeLevels(scene: Scene, mat: StandardMaterial, tag = "", sh
   ];
 }
 
-/** Pure: about bareFrac of the deciduous trees stand without leaves, picked by position. Evergreens keep theirs. */
-export function treeBare(t: { x: number; z: number; genus?: string }): boolean {
-  if (CONFIG.trees.evergreenGenera.includes(t.genus ?? "")) return false;
-  return hash(t.x * 2.171 + t.z * 0.913 + 17) < CONFIG.trees.bareFrac;
+/** Pure: how much of its crown a tree wears, 0 bare to 1 full, picked by position. A half normal: most trees are full, fewer and fewer are thinner. Evergreens stay full. */
+export function treeLeafiness(t: { x: number; z: number; genus?: string }): number {
+  if (CONFIG.trees.evergreenGenera.includes(t.genus ?? "")) return 1;
+  const u = Math.max(1e-6, hash(t.x * 2.171 + t.z * 0.913 + 17)), v = hash(t.x * 0.613 + t.z * 1.877 + 29);
+  const z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); // Box-Muller
+  return Math.max(0, 1 - Math.abs(z) * CONFIG.trees.leafSpread);
 }
+/** Pure: trees with almost no leaves are drawn bare, bark only. */
+export const treeBare = (t: { x: number; z: number; genus?: string }): boolean => treeLeafiness(t) < CONFIG.trees.bareBelow;
 
 /** Shrubs wear the tree foliage: leaf clump cards around a solid core (the cards shrink away right beside the camera), unit sized and white so instance color tints them. */
 export function shrubLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
@@ -454,14 +458,15 @@ export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = ()
     writeMatrix(m, i, t.x, heightAt(t.x, t.z), t.z, hash(i) * Math.PI * 2, r, h, r, (hash(i + 11) - 0.5) * 2 * T.wood.tilt); // each tree tips a little its own way
     const k = 0.85 + 0.3 * hash(i + 7); // brightness variant
     if (bare) { c.set([k * T.bareTint[0], k * T.bareTint[1], k * T.bareTint[2], 1], i * 4); return; }
+    const leaves = species === "broad" ? treeLeafiness(t) : 1; // alpha: the shader keeps this share of the leaf clumps
     if (species === "conifer") { c.set([k * (0.9 + 0.2 * hash(i + 3)), k, k * (0.9 + 0.2 * hash(i + 5)), 1], i * 4); return; }
     const [lr, lg, lb] = LEAF[i % LEAF.length]!, q = hash(i * 3 + 1);
-    if (variant !== "green") { c.set([k, k, k, 1], i * 4); return; } // autumn color is baked into the mesh
+    if (variant !== "green") { c.set([k, k, k, leaves], i * 4); return; } // autumn color is baked into the mesh
     let mult: [number, number, number] = [lr / LEAF[0]![0]!, lg / LEAF[0]![1]!, lb / LEAF[0]![2]!];
     if (T.evergreenGenera.includes(trees[i]!.genus ?? "")) mult = SPECIAL[1]!;
     else if (q < T.lightFrac) mult = SPECIAL[0]!;
     else if (q < T.lightFrac + T.darkFrac) mult = SPECIAL[1]!;
-    c.set([mult[0] * k, mult[1] * k, mult[2] * k, 1], i * 4);
+    c.set([mult[0] * k, mult[1] * k, mult[2] * k, leaves], i * 4);
   });
   return { matrices: m, colors: c };
 }

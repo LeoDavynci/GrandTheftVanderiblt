@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { treeWood } from "../../src/world/treeWood";
-import { treeBare } from "../../src/world/trees";
+import { treeBare, treeInstances, treeLeafiness } from "../../src/world/trees";
 
 const W = CONFIG.trees.wood, shapes = CONFIG.trees.shapes;
 
@@ -22,12 +22,12 @@ describe("treeWood", () => {
     }
   });
 
-  it("forks limbs off the upper trunk, tapers every bough, and gives twigs only to bare trees", () => {
+  it("forks limbs off the upper trunk, tapers every bough, and gives bare trees more twigs", () => {
     for (const s of shapes) {
       const leafy = treeWood(s.trunkH, s.lobes, 3, false), bare = treeWood(s.trunkH, s.lobes, 3, true);
       for (const b of [...leafy.boughs, ...bare.boughs]) expect(b.d1).toBeLessThan(b.d0);
       for (const b of leafy.boughs.filter((b) => b.order === 1)) expect(b.path[0]![1]).toBeGreaterThanOrEqual(W.forkLow * s.trunkH - 1e-9);
-      expect(leafy.boughs.some((b) => b.order === 3)).toBe(false);
+      expect(bare.boughs.filter((b) => b.order === 3).length).toBeGreaterThan(leafy.boughs.filter((b) => b.order === 3).length);
       expect(bare.boughs.filter((b) => b.order === 3).length).toBeGreaterThan(20);
       expect(bare.boughs.filter((b) => b.order === 1).length).toBeGreaterThanOrEqual(W.bareLimbs);
     }
@@ -39,11 +39,22 @@ describe("treeWood", () => {
   });
 });
 
-describe("treeBare", () => {
-  it("strips about bareFrac of the deciduous trees and never an evergreen", () => {
-    const trees = Array.from({ length: 2000 }, (_, i) => ({ x: i * 7.3, z: i * 3.1 }));
-    const share = trees.filter((t) => treeBare(t)).length / trees.length;
-    expect(Math.abs(share - CONFIG.trees.bareFrac)).toBeLessThan(0.08);
-    for (const genus of CONFIG.trees.evergreenGenera) expect(trees.some((t) => treeBare({ ...t, genus }))).toBe(false);
+describe("treeLeafiness", () => {
+  const trees = Array.from({ length: 4000 }, (_, i) => ({ x: i * 7.3, z: i * 3.1 }));
+  const leaves = trees.map((t) => treeLeafiness(t));
+  it("is a half normal: most trees full, fewer and fewer thinner, a few bare", () => {
+    const share = (lo: number, hi: number) => leaves.filter((l) => l >= lo && l < hi).length / leaves.length;
+    const bands = [share(0.8, 1.01), share(0.6, 0.8), share(0.4, 0.6), share(0.2, 0.4), share(0, 0.2)];
+    for (let i = 1; i < bands.length; i++) expect(bands[i]!).toBeLessThan(bands[i - 1]!);
+    const bare = trees.filter((t) => treeBare(t)).length / trees.length;
+    expect(bare).toBeGreaterThan(0.03);
+    expect(bare).toBeLessThan(0.2);
+    for (const l of leaves) { expect(l).toBeGreaterThanOrEqual(0); expect(l).toBeLessThanOrEqual(1); }
+  });
+  it("keeps evergreens full and passes the share to the shader in instance alpha", () => {
+    for (const genus of CONFIG.trees.evergreenGenera) expect(trees.every((t) => treeLeafiness({ ...t, genus }) === 1)).toBe(true);
+    const list = trees.slice(0, 50).map((t) => ({ ...t, height: 10, crownRadius: 3 }));
+    const { colors } = treeInstances(list);
+    list.forEach((t, i) => expect(colors[i * 4 + 3]).toBeCloseTo(treeLeafiness(t)));
   });
 });
