@@ -68,7 +68,7 @@ describe("straight line", () => {
   it("stops from 60 mph in a sensible distance", () => {
     const r = drive(carAt(0, MPH60), { brake: 1 }, 10, (s) => s.vLong <= 0.01);
     expect(r.s.vLong).toBeLessThanOrEqual(0.01);
-    expect(r.z).toBeGreaterThan(30);
+    expect(r.z).toBeGreaterThan(24);
     expect(r.z).toBeLessThan(55);
   });
 
@@ -81,7 +81,7 @@ describe("straight line", () => {
   it("backs up slowly on S from a stop, and steering backs the nose the other way", () => {
     const r = drive(carAt(0), { brake: 1, steer: 1 }, 4);
     expect(r.s.gear).toBe(0);
-    expect(r.s.vLong).toBeLessThan(-3);
+    expect(r.s.vLong).toBeLessThan(-2.5);
     expect(r.s.vLong).toBeGreaterThanOrEqual(-CP.reverseSpeed - 0.01);
     expect(r.s.heading).toBeLessThan(0); // backing with the wheel right swings the nose left
   });
@@ -131,15 +131,15 @@ describe("cornering", () => {
     for (const start of [0, 8]) {
       const d = donut({ throttle: 1, steer: 1, handbrake: true }, start);
       expect(d.turns).toBeGreaterThan(0.6); // more than a turn every 5 s
-      expect(d.span).toBeGreaterThan(5); // a circle you drive round, not a pivot
-      expect(d.span).toBeLessThan(14); // but not a lap of the quad
+      expect(d.span).toBeGreaterThan(3); // a circle you drive round, not a pivot
+      expect(d.span).toBeLessThan(7); // but tight
       expect(Math.abs(Math.atan2(d.s.vLat, d.s.vLong))).toBeGreaterThan(0.25); // and sideways
       expect(d.s.skidR).toBeGreaterThan(0.6);
     }
     // W and a steer key alone just turn: no slide, no smoke.
     const turn = donut({ throttle: 1, steer: 1 }, 0);
     expect(turn.s.skidR).toBe(0);
-    expect(turn.span).toBeGreaterThan(30);
+    expect(turn.span).toBeGreaterThan(15);
   });
 
   it("holds a drift with Space, W and the lock, and letting go of Space catches it", () => {

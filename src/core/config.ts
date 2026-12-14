@@ -811,7 +811,7 @@ export const CONFIG = {
   carPhysics: {
     mass: 1300, inertia: 2000, cgToFront: 1.2, cgToRear: 1.5, cgHeight: 0.55, substeps: 4,
     // Tires: grip mu (times the surface), force peaks at peakSlip and falls toward slide times peak as the tire slides.
-    mu: 1.35, peakSlip: 0.14, slide: 0.85, slideDecay: 1.5,
+    mu: 1.7, peakSlip: 0.14, slide: 0.85, slideDecay: 1.5,
     surface: { road: 1, grass: 0.75, snow: 0.5 }, // grip multipliers; snow blends in with the weather's snow amount
     // Engine and gearbox. torqueCurve is [rpm, N m] points. Shift up above shiftUpRpm, down below shiftDownRpm (Loaded: on throttle).
     torqueCurve: [[1000, 240], [2500, 310], [4000, 350], [5500, 330], [6500, 290]] as ReadonlyArray<readonly [number, number]>,
@@ -820,7 +820,7 @@ export const CONFIG = {
     maxSpeed: 40.23, reverseSpeed: 5, limiterBand: 2, reverseBelow: 0.5, // top speed 90 mph, eased off over limiterBand m/s
     tractionControl: 0.95, // drive force never over this share of the rear grip, so a launch does not just spin the wheels
     // Brakes split brakeFront to the front. The handbrake drags the rear and cuts its sideways grip to handbrakeGrip.
-    brakeForce: 16000, brakeFront: 0.65, handbrakeForce: 3500, handbrakeGrip: 0.35, engineBrake: 1200,
+    brakeForce: 16000, brakeFront: 0.65, handbrakeForce: 3500, handbrakeGrip: 0.28, engineBrake: 1200,
     // Loose rear (only while the handbrake is held): traction control is off and the car slides down to looseCrawl m/s before it
     // rolls like a toy. Rear sideways grip: handbrakeGrip coasting on the handbrake, and with throttle donutGrip at a standstill
     // rising to powerSlideGrip by powerSlideSpeed m/s; spinning tires keep at least spinLateral of it. The handbrake only drags
@@ -829,16 +829,16 @@ export const CONFIG = {
     // Keyboard assists (see carStep). donutYaw rad/s is the spin a full lock holds in a donut, capped at speed by a slide of
     // driftLatG g and by donutSpinFrom plus speed over donutRadius m, so the car circles instead of pivoting; donutAssist 1/s
     // is how firmly. stability 1/s eases a car more than stabilityFrom rad sideways back into line.
-    donutYaw: 2.8, donutAssist: 6, donutRadius: 10, donutSpinFrom: 0.7, donutSpeed: 8, donutSpeedBand: 2, donutKeep: 4,
-    driftLatG: 1.1, stability: 4, stabilityFrom: 0.1,
-    donutGrip: 0.12, powerSlideGrip: 0.85, powerSlideSpeed: 15, spinLateral: 0.35, looseCrawl: 0.6,
+    donutYaw: 2.8, donutAssist: 12, donutRadius: 6.5, donutSpinFrom: 1.2, donutSpeed: 8, donutSpeedBand: 2, donutKeep: 1,
+    driftLatG: 1.2, stability: 4, stabilityFrom: 0.1,
+    donutGrip: 0.12, powerSlideGrip: 0.68, powerSlideSpeed: 15, spinLateral: 0.35, looseCrawl: 0.6,
     rolling: 0.015, aero: 0.42, // rolling resistance share of weight, air drag N per (m/s)^2
     // Steering: maxSteer at a standstill, divided by 1 + speed / steerFalloff; turns at steerRate rad/s; countersteer leans the wheels
     // into a slide by this share of the slide angle, so drifts can be caught on a keyboard.
-    maxSteer: 0.6, steerFalloff: 11, steerRate: 4, countersteer: 0.35,
+    maxSteer: 0.7, steerFalloff: 14, steerRate: 4, countersteer: 0.35,
     // At speed full lock is also held to limitSteer times the angle the grip can just hold (so a held key turns as tight as the
     // road allows, washing a little wide rather than spinning), and the rear tires grip rearGrip times harder than the front.
-    limitSteer: 1.25, rearGrip: 1.2,
+    limitSteer: 1.4, rearGrip: 1.2,
     lowSpeed: 1.5, accelFilter: 8, // below lowSpeed m/s the car rolls without slip; accelFilter 1/s smooths the load shift
     scrapeLoss: 0.15, hitYawKeep: 0.3, // a wall hit keeps the motion along the wall less this share, and this share of the spin
     skidFrom: 0.8, skidMinSpeed: 3, // marks start at skidFrom times peakSlip, full strength by skidMinSpeed m/s
