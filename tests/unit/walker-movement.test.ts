@@ -3,6 +3,7 @@ import { MeshBuilder, NullEngine, Scene, StandardMaterial } from "@babylonjs/cor
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { Input } from "../../src/core/input";
+import { Colliders } from "../../src/props/colliders";
 import { Walker } from "../../src/player/walker";
 
 const S = CONFIG.student, DT = 1 / CONFIG.physics.hz;
@@ -73,6 +74,17 @@ describe("walker on foot", () => {
       w.key("keyup", "KeyX"); w.key("keydown", "Space"); w.run(0.15);
       expect(w.walker.motion.grounded).toBe(false);
       expect(w.walker.motion.hs).toBeGreaterThan(S.run + 1);
+    } finally { w.end(); }
+  });
+  it("vaults a bench in stride without stopping", () => {
+    const w = world();
+    try {
+      const col = new Colliders();
+      col.add({ x: 0, z: 4, r: 0.55, y0: 0, h: 0.5 });
+      w.walker.colliders = col;
+      w.key("keydown", "KeyW"); w.run(1.4);
+      expect(w.walker.pose.z).toBeGreaterThan(4.5);
+      expect(w.walker.motion.hs).toBeGreaterThan(S.run * 0.8);
     } finally { w.end(); }
   });
 });

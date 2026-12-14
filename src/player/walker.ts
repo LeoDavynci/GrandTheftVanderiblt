@@ -18,7 +18,8 @@ import { approachVel, groundStep, paceSpeed } from "./locomotion";
 import type { NetRoll, NetSkid, NetWeb } from "../net/protocol";
 import { carAfterHit, carAt, carStep, type CarState } from "../vehicles/carPhysics";
 import { canStartSlide, slideStep, type SlopeNormal } from "./slide";
-import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, grabbable, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
+import { classifyLedge, vaultPos } from "./mantle";
+import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
@@ -95,6 +96,9 @@ export class Walker implements System {
   private lastX = 0;
   private lastZ = 0;
   private climbT = 0;
+  private climbDur: number = M.climbSec;
+  private vaultPeak = 0;
+  private vaultKeep: { vx: number; vz: number } | null = null;
   private climbFrom: [number, number, number] = [0, 0, 0];
   private climbTo: [number, number, number] = [0, 0, 0];
   fun: FunSettings = defaultFun();
@@ -425,6 +429,7 @@ export class Walker implements System {
     this.ko = 0; this.koRest = restFor((S.walk - CONFIG.crowd.speedMin) / (CONFIG.crowd.speedMax - CONFIG.crowd.speedMin)); this.koMove = move; this.koV = launch(move, yaw); // get-up: the same rule as everyone, from our walking speed
     this.avatarYaw = yaw + Math.PI;
     this.punchT = this.slideT = this.vx = this.vy = this.vz = 0;
+    this.vaultKeep = null;
     this.endFun();
     return true;
   }
@@ -624,7 +629,9 @@ export class Walker implements System {
     this.move(dt, falls && !shaped);
     if (this.grounded) this.diving = false;
 
-    if (!this.grounded && this.regrab === 0 && this.toy("ledgeGrab") && (i.held("Space") || i.held("KeyW"))) this.tryGrab();
+    if (this.regrab === 0 && this.toy("ledgeGrab") && ((!this.grounded && (i.held("Space") || i.held("KeyW"))) || (this.grounded && i.held("KeyW") && hs > 0.8))) {
+      this.tryLedge(i.held("KeyW"), hs);
+    }
   }
 
   /** Charge jump, glider and wall run for this frame. Runs after ground steering, before the jump and move. */
@@ -1057,6 +1064,7 @@ export class Walker implements System {
     this.speedFov.reset(); // a jump in place is not motion
     this.camRig.reset(); // nor something for the camera to trail
     if (this.mode !== "walk") this.mode = "walk";
+    this.vaultKeep = null;
   }
 
   /** Arrive on a door threshold facing into the new space. */
@@ -1374,27 +1382,74 @@ export class Walker implements System {
     return hit?.hit && hit.pickedPoint ? hit.pickedPoint.y : null;
   }
 
-  private tryGrab(): void {
-    const p = this.body.position;
-    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-    const feet = this.feetY();
-    const wall = this.scene.pickWithRay(new Ray(new Vector3(p.x, feet + 1.0, p.z), new Vector3(fx, 0, fz), S.radius + M.wallProbe), this.solid);
-    const n = wall?.hit ? wall.getNormal(true) : null;
-    if (!wall?.pickedPoint || !n || Math.abs(n.y) > 0.3) return; // want a wall, not a slope
-    const len = Math.hypot(n.x, n.z) || 1;
-    const nx = n.x / len, nz = n.z / len;
-    const px = wall.pickedPoint.x, pz = wall.pickedPoint.z;
+  /** Probe for a bench, low wall or ledge ahead and vault, auto-mantle, or hang-grab based on height, thickness and motion. */
+  private tryLedge(movingIn: boolean, speed: number): void {
+    const p = this.body.position, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), feet = this.feetY();
+    const reach = S.radius + M.wallProbe;
+    // Check thin-instanced street props (benches, bollards, racks) first, then mesh walls at waist and chest height.
+    const prop = this.colliders?.rayHit(new Vector3(p.x, feet + 0.45, p.z), new Vector3(fx, 0, fz), reach, 0, M.mantleMin);
+    if (prop && !prop.c.tree && prop.nx * fx + prop.nz * fz <= -0.35) {
+      const top = prop.c.y0 + prop.c.h;
+      const roof = this.scene.pickWithRay(new Ray(new Vector3(prop.c.x, top + 0.05, prop.c.z), new Vector3(0, 1, 0), S.height), this.solid);
+      const thickness = prop.c.r * 2;
+      const act = classifyLedge({ feetY: feet, topY: top, headRoomOk: !roof?.hit, thickness, movingIn, speed, grounded: this.grounded });
+      if (act === "vault" || act === "mantle") {
+        const farX = prop.c.x + fx * (prop.c.r + S.radius + 0.15), farZ = prop.c.z + fz * (prop.c.r + S.radius + 0.15);
+        const farY = this.topBelow(farX, farZ, top + 0.3, 4) ?? feet;
+        return this.beginVault(farX, farY, farZ, top, speed, act === "vault" ? M.vaultSec : M.mantleSec);
+      }
+    }
+    const meshReach = this.grounded ? S.radius + 0.22 : reach;
+    const low = this.scene.pickWithRay(new Ray(new Vector3(p.x, feet + 0.48, p.z), new Vector3(fx, 0, fz), meshReach), this.solid);
+    const high = low?.hit ? low : this.scene.pickWithRay(new Ray(new Vector3(p.x, feet + 1.0, p.z), new Vector3(fx, 0, fz), meshReach), this.solid);
+    const n = high?.hit ? high.getNormal(true) : null;
+    if (!high?.pickedPoint || !n || Math.abs(n.y) > 0.3) return;
+    const len = Math.hypot(n.x, n.z) || 1, nx = n.x / len, nz = n.z / len;
+    if (nx * fx + nz * fz > -0.35) return;
+    const px = high.pickedPoint.x, pz = high.pickedPoint.z;
+    // Stairs have an intermediate step between our feet and the riser we touched; never mantle or vault up a staircase.
+    const stepMid = this.grounded ? this.topBelow((p.x + px) / 2, (p.z + pz) / 2, feet + S.stepHeight + 0.1, S.stepHeight + 0.2) : null;
+    if (stepMid !== null && stepMid > feet + 0.08) return;
     const top = this.topBelow(px - nx * M.ledgeInset, pz - nz * M.ledgeInset, feet + M.ledgeReach + 0.6, M.ledgeReach + 0.6);
     if (top === null) return;
     const roof = this.scene.pickWithRay(new Ray(new Vector3(px - nx * M.ledgeInset, top + 0.05, pz - nz * M.ledgeInset), new Vector3(0, 1, 0), S.height), this.solid);
-    if (!grabbable(feet, top, !roof?.hit)) return;
+    let thickness = Infinity, farX = px - nx * (M.ledgeInset + S.radius + 0.05), farZ = pz - nz * (M.ledgeInset + S.radius + 0.05), farY = top;
+    if (top - feet <= M.vaultMax) {
+      const span = M.vaultMaxThickness + 0.2;
+      const back = this.scene.pickWithRay(new Ray(new Vector3(px - nx * span, Math.max(feet + 0.4, top - 0.15), pz - nz * span), new Vector3(nx, 0, nz), span), this.solid);
+      if (back?.hit && back.distance > 0.05) {
+        const t = span - back.distance;
+        const fxOut = px - nx * (t + S.radius + 0.2), fzOut = pz - nz * (t + S.radius + 0.2);
+        const dropY = this.topBelow(fxOut, fzOut, top + 0.3, 4);
+        if (dropY !== null && dropY < top - 0.2) { thickness = t; farX = fxOut; farZ = fzOut; farY = dropY; }
+      }
+    }
+    const act = classifyLedge({ feetY: feet, topY: top, headRoomOk: !roof?.hit, thickness, movingIn, speed, grounded: this.grounded });
+    if (act === "none") return;
+    if (act === "vault") return this.beginVault(farX, farY, farZ, top, speed, M.vaultSec);
     this.ledge = { top, nx, nz, px, pz };
-    this.mode = "hang";
     this.endFun();
     this.vx = this.vy = this.vz = 0;
     this.slideT = 0;
     this.yaw = Math.atan2(-nx, -nz);
+    if (act === "mantle") return this.startClimb(M.mantleSec);
+    this.mode = "hang";
     this.body.position.set(px + nx * (S.radius + 0.05), hangFeetY(top) + S.height / 2, pz + nz * (S.radius + 0.05));
+  }
+
+  private beginVault(farX: number, farY: number, farZ: number, top: number, speed: number, dur: number): void {
+    const p = this.body.position;
+    this.endFun();
+    this.slideT = 0;
+    this.vy = 0;
+    this.climbDur = dur;
+    this.vaultPeak = top + S.height / 2 + M.vaultClear;
+    const keep = Math.max(speed, S.run);
+    this.vaultKeep = { vx: Math.sin(this.yaw) * keep, vz: Math.cos(this.yaw) * keep };
+    this.climbFrom = [p.x, p.y, p.z];
+    this.climbTo = [farX, farY + S.height / 2 + 0.02, farZ];
+    this.climbT = 0;
+    this.mode = "climb";
   }
 
   private updateHang(dt: number): void {
@@ -1417,8 +1472,10 @@ export class Walker implements System {
     this.body.position.set(px + L.nx * (S.radius + 0.05), hangFeetY(top) + S.height / 2, pz + L.nz * (S.radius + 0.05));
   }
 
-  private startClimb(): void {
+  private startClimb(dur: number = M.climbSec): void {
     const L = this.ledge, p = this.body.position;
+    this.vaultKeep = null;
+    this.climbDur = dur;
     this.climbFrom = [p.x, p.y, p.z];
     const over = M.ledgeInset + S.radius + 0.05;
     this.climbTo = [L.px - L.nx * over, L.top + S.height / 2 + 0.02, L.pz - L.nz * over];
@@ -1427,13 +1484,16 @@ export class Walker implements System {
   }
 
   private updateClimb(dt: number): void {
-    this.climbT += dt / M.climbSec;
-    const [x, y, z] = climbPos(this.climbFrom, this.climbTo, this.climbT);
+    this.climbT += dt / this.climbDur;
+    const [x, y, z] = this.vaultKeep
+      ? vaultPos(this.climbFrom, this.climbTo, this.vaultPeak, this.climbT)
+      : climbPos(this.climbFrom, this.climbTo, this.climbT);
     this.body.position.set(x, y, z);
     if (this.climbT >= 1) {
       this.mode = "walk";
       this.grounded = true;
       this.regrab = M.regrabSec;
+      if (this.vaultKeep) { this.vx = this.vaultKeep.vx; this.vz = this.vaultKeep.vz; this.vaultKeep = null; }
     }
   }
 
