@@ -1,5 +1,7 @@
 # Student Life Center (way/544597207) fit report
 
+2026-12-14 refine: the garage opening, name band and bollard moved from the north-east porch to the north wing wall (u -446), at the end of the parking lot drive (user report, Street View N).
+
 2026-12-14: round 1 scored 75. Round 2 applied the fixes below in part or in full (see Still open); not re-scored.
 
 

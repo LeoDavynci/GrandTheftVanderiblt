@@ -5,7 +5,7 @@ import type { Fence, FeatureWindow, FittedDoor, FittedSign, Massing, Pavement, R
 // south-south-east, so the -u face is the west front on 25th Ave, +w the south front, -w the north side by the parking lot.
 // Plan from the OSM footprint. Heights from the lidar canopy grid (data/lidar/out/building-chm.json) over the building base,
 // which is the lowest footprint ground at the north garage: main roof 12.6 (12 to 13), a brick parapet ring of 15.0 round the
-// south range, the roof monitor 15.6 (15 to 16), the north brick wing 8.0, the garage porch 4.7, the east gallery 10.8, the
+// south range, the roof monitor 15.6 (15 to 16), the north brick wing 8.0, the north-east porch 4.7, the east gallery 10.8, the
 // south canopy 8, the projecting metal bay 13. Values marked "estimate" are read from the photos.
 // Ground is about 0.2 at the garage, 1.4 along the west front, 3.3 along the south front and 2 to 3 in the east court.
 // The south side was a construction site in the 2025 captures; the entrance stair, ramp, terrace and planter follow the 2005
@@ -40,6 +40,9 @@ const TERRACE_S = 259.1; // south edge of the terrace under the canopy, behind i
 const NE_A: [number, number] = [-430.1, 239], NE_B: [number, number] = [RANGE_E, 241.9];
 const neW = (u: number): number => NE_A[1] + ((u - NE_A[0]) * (NE_B[1] - NE_A[1])) / (NE_B[0] - NE_A[0]);
 
+// Garage mouth on the north wing wall, straight ahead of the parking lot drive (OSM way/665704239, Street View N).
+const GARAGE_U = -446, GARAGE_W = 203.4;
+
 const LIME = "limestone_calhoun"; // pale coursed ashlar, no tile windows: every opening is fitted below
 const BRICK = "brick_mcgugin_plain"; // plain red brick, fitted openings only
 const box = (u: [number, number], w: [number, number], eave: number, o: Partial<Volume> = {}): Volume => ({ u, w, eave, roof: "flat", roofColor: "recWhite", ...o });
@@ -60,7 +63,7 @@ const volumes: Volume[] = [
   box([-450, -437], [203.4, NORTH + 0.1], 8.0, { facade: BRICK }),
   box([-440, -427.3], [200, NORTH + 0.1], 8.0, { facade: BRICK }),
   box([-432, -427.3], [196.5, 200.1], 8.0, { facade: BRICK }),
-  // Garage entrance porch at parking level (Street View N), lidar 4.7.
+  // Low porch at parking level east of the garage (Earth top), lidar 4.7.
   box([-440, -432], [196.8, 200.1], 4.7, { facade: BRICK }),
   // East gallery: limestone plinth, then two storeys of glass on a mullion grid over the court terrace (gmca-5, Earth NE).
   box([GALLERY_W - 0.1, GALLERY_E], [NORTH + 0.2, 239], FLOOR, { facade: LIME }),
@@ -134,10 +137,10 @@ const slabs: Slab[] = [
   // Limestone retaining walls round the raised loggia deck (gmca-1).
   { u: [LOGGIA_U - 0.3, LOGGIA_U], w: [LOGGIA_N - 0.3, STAIR_N], y0: 1.9, h: FLOOR + 0.05 - 1.9, facade: LIME },
   { u: [LOGGIA_U, WEST], w: [LOGGIA_N - 0.3, LOGGIA_N], y0: 1.9, h: FLOOR + 0.05 - 1.9, facade: LIME },
-  // Garage: dark opening in the porch with the building name over it (Street View N).
-  { u: [-439.6, -432.4], w: [196.68, 196.8], y0: 0, h: 3.0, tone: "blairDark" },
+  // Garage: dark opening at the end of the parking lot drive with the building name over it (Street View N, Earth NE).
+  { u: [GARAGE_U - 3.6, GARAGE_U + 3.6], w: [GARAGE_W - 0.12, GARAGE_W], y0: 0, h: 3.0, tone: "blairDark" },
   // Yellow bollard in the middle of the garage mouth (Street View N).
-  { u: [-436.15, -435.85], w: [195.35, 195.65], h: 1.0, tone: "recYellow", onGround: true },
+  { u: [GARAGE_U - 0.15, GARAGE_U + 0.15], w: [GARAGE_W - 1.45, GARAGE_W - 1.15], h: 1.0, tone: "recYellow", onGround: true },
   // Small metal canopy over the east end door (gmca-4), estimate.
   { u: [-426.2, -422.8], w: [EAST_S, EAST_S + 1.3], y0: FLOOR + 3.0, h: 0.2, tone: "ingramMetal" },
   // South terrace edge: limestone retaining wall with a low parapet between the terrace and the ramp, from the stair landing
@@ -227,7 +230,7 @@ const signs: FittedSign[] = [
   // they are set on the fascia in the canopy colour, since a sign needs a backing face (gmca-1, Street View S, SW).
   { u: LOGGIA_U - 0.02, w: 252.6, axis: "u", flip: true, y0: 7.53, width: 10.5, height: 0.64, text: "STUDENT LIFE CENTER", bg: "#a9a69f", fg: "#fbfbf8", fontScale: 1.05 },
   // Name band over the garage entrance (Street View N).
-  { u: -436, w: 196.66, axis: "w", flip: true, y0: 3.1, width: 7.0, height: 0.42, text: "STUDENT LIFE CENTER", bg: "#2b2b2d", fg: "#f2f2f0", fontScale: 0.9 },
+  { u: GARAGE_U, w: GARAGE_W - 0.14, axis: "w", flip: true, y0: 3.1, width: 7.0, height: 0.42, text: "STUDENT LIFE CENTER", bg: "#2b2b2d", fg: "#f2f2f0", fontScale: 0.9 },
   // Street lamp banner (Street View W), generic campus slogan.
   { u: -483.0, w: 232.0, axis: "w", y0: 4.4, width: 0.8, height: 2.5, text: "DARE TO GROW", layout: "stacked", twoSided: true, bg: "#1d1d1f", fg: "#cfae6a", fontScale: 0.8 },
 ];
