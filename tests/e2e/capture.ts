@@ -24,7 +24,7 @@ const shots = [
 // Earth web popups at this viewport size: the close button of the promo dialog, two tooltip
 // "Dismiss" links, then a side card.
 // The dialog can appear late on any load, so these run before every shot. Recheck them if popups show up in the output.
-const DISMISS: [number, number][] = [[953, 234], [45, 148], [751, 163], [1183, 245]];
+const DISMISS: [number, number][] = [[953, 234], [45, 148], [751, 163], [989, 404], [1183, 245]];
 
 const browser = await launchBrowser();
 try {

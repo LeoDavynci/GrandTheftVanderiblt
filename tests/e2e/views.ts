@@ -5,6 +5,7 @@ import { OFFCAMPUS_VIEWS } from "./offcampus";
 import { BRANSCOMB_VIEWS } from "./viewsBranscomb";
 import { STUDIO_ART_DOORS } from "../../shared/fitStudioArt";
 import { REC_CENTER_DOORS, REC_CENTER_GRID } from "../../shared/fitRecCenter";
+import { MCGUGIN_CENTER_VIEWS } from "./viewsMcGuginCenter";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number }
@@ -707,6 +708,7 @@ const fsaeAt = (du: number, dw: number, y: number): [number, number, number] => 
 const padAt = (grid: number, u: number, w: number, du: number, dw: number, y: number): [number, number, number] => { const [x, z] = gridPoint(grid, u + du, w + dw); return [x, y, z]; };
 
 export const VIEWS: View[] = [
+  ...MCGUGIN_CENTER_VIEWS,
   { name: "heli-pad-va", pos: padAt(6, -782.6, -27.3, -40, -30, 55), target: padAt(6, -782.6, -27.3, 0, 0, 28), hour: 13 },
   { name: "heli-pad-mcn", pos: padAt(6.3, -526.5, 258, -45, -40, 85), target: padAt(6.3, -526.5, 258, 0, 0, 58), hour: 13 },
   { name: "vehicle-fsae", pos: fsaeAt(-4, 4, 2.2), target: fsaeAt(0, 0, 0.4), hour: 13 },

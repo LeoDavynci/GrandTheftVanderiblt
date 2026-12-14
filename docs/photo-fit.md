@@ -164,3 +164,10 @@ Ground note: the building base is the lowest ground under the footprint (the tra
 Modelled as the quad stood before its 2025 demolition, in shared/branscombKit.ts and shared/fitBranscomb*.ts on `grid: 59`, with opt-in `brick_branscomb*`, `breeze_branscomb` and `louver_branscomb` wall kinds and a picket fence part. Heights come from pre-demolition lidar. Layout was read from the Vanderbilt READY floor plans; appearance from January 2025 Street View, Google Earth historical top-downs and dated web photos. Google Earth 3D shows a cleared site, so there are no untextured structure shots. The demolition gravel is filtered out of the campus GIS ground areas so the lawns stay green.
 
 All five passed round 2 of the fit loop, rubric only: Lupton 96.1, Vaughn 98, Scales 94, Stapleton 97, Market 91.4. Still approximate: no ground photo shows Vaughn, the Scales or Stapleton quad faces, or the Market's SE face, so those follow the neighbouring houses and the floor plans. Each report in docs/fit-reports/branscomb-*.md lists optional fixes that were not applied.
+
+## McGugin Center (way/544597210)
+
+Fitted in `shared/fitMcGuginCenter.ts` with opt-in `brick_mcgugin*` and `glass_mcgugin` wall kinds. Sources: Google Earth 3D (imagery 2025-10-12), Street View (2022 to 2025) and one dated web photo, private reference only. No floor plans were read.
+
+Round 1 scored 67 (rubric only). Round 2 applied the fixes and was not re-scored. Open items are in `docs/fit-reports/mcgugin-center.md`: no ground photo of the south or east faces, the entrance glass reads slate grey, and several site positions are estimates.
+

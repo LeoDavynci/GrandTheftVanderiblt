@@ -181,7 +181,7 @@ Babylon.js with TypeScript and Vite, statically hosted, with the world streamed 
 
 This is a fan project, so the rules below keep it clearly independent. Not legal advice; check with the university if it goes public.
 
-- **No official affiliation.** Do not use Vanderbilt logos, seals, wordmarks, or the Commodore mascot without permission. State that it is an unofficial student project.
+- **No official affiliation.** State that it is an unofficial student project. The Vanderbilt V, logos and lettering are allowed (the V lives in `shared/veeMark.ts`). Do not use the seal or the Commodore mascot without permission.
 - **Data licensing.** OpenStreetMap is open (ODbL), with required credit. USGS lidar is public domain. Google 3D Tiles and Street View may be used as private reference only, never copied into assets or textures.
 - **Photos and textures.** Use only your own photos for textures and reconstruction. Photos from the university site, social media, or Google are copyrighted.
 - **Capture rules.** Ask campus authorities before flying a drone. Avoid photographing identifiable people, and blur or skip interiors and restricted areas.
@@ -348,8 +348,7 @@ docs/PRD.md.
   perf check on the real laptop and report the numbers.
 - Small commits, one per task, with clear messages.
 - If data is missing or a decision is not in the PRD, stop and ask.
-- Tone is comedic. NPCs are generic. No weapons, no injuries, no real people,
-  no Vanderbilt logos or marks.
+- Tone is comedic. NPCs are generic. No weapons, no injuries, no real people.
 - Do not use em dashes in code comments, docs, or commit messages.
 
 ## Budgets

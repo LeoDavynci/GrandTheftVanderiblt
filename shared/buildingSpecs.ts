@@ -58,7 +58,7 @@ export interface BuildingInput {
 
 // Photo-fit massing: boxes in a rotated grid, optionally above a footprint shell of height `shellHeight`. u runs along bearing `grid` (degrees, 0 = north,
 // clockwise), w runs 90 degrees clockwise from u. Meters. Heights are above the building base. Fitted from reference photos, see docs/photo-fit.md.
-export type RoofTone = "terracotta" | "slate" | "teal" | "copper" | "bronze" | "sage" | "membrane" | "gravel" | "helipad" | "slateBlue" | "stripRoof" | "garlandSlate" | "verdigris" | "calhounSlate" | "bensonSlate" | "oldCentralTin" | "stadiumCharcoal" | "stadiumWhite" | "ingramMetal" | "recBrown" | "recWhite" | "recTeal"; // recBrown, recWhite, recTeal: opt-in Recreation Center membrane roofs and pool bay roof; bensonSlate, oldCentralTin: opt-in Benson mansard slate and Old Central pale tin roof; verdigris: opt-in pale weathered copper (Divinity School); calhounSlate: opt-in pale speckled slate (Calhoun Hall)
+export type RoofTone = "terracotta" | "slate" | "teal" | "copper" | "bronze" | "sage" | "membrane" | "gravel" | "helipad" | "slateBlue" | "stripRoof" | "garlandSlate" | "verdigris" | "calhounSlate" | "bensonSlate" | "oldCentralTin" | "stadiumCharcoal" | "stadiumWhite" | "ingramMetal" | "recBrown" | "recWhite" | "recTeal" | "mcguginRust" | "mcguginOlive"; // mcguginRust, mcguginOlive: opt-in McGugin Center roofs; recBrown, recWhite, recTeal: opt-in Recreation Center membrane roofs and pool bay roof; bensonSlate, oldCentralTin: opt-in Benson mansard slate and Old Central pale tin roof; verdigris: opt-in pale weathered copper (Divinity School); calhounSlate: opt-in pale speckled slate (Calhoun Hall)
 // Heights above the eave and horizontal scale relative to the turret's wall ring, from eave to tip.
 export type TurretRoof = readonly (readonly [height: number, scale: number, tone: SlabTone])[];
 // A flat volume can use an outline. Its roof can rise or fall along u or w from the first coordinate to the last. Solid walls use a tone instead of window bays.
@@ -86,7 +86,7 @@ export interface Ramp { u: [number, number]; w: [number, number]; y: [number, nu
 export type PavementTone = "ivy" | "groundcover" | "deck" | "white" | "paving" | "plaza" | "patio" | "cobble2" | "flagstone" | "promenade" | "promenadeBorder" | "terraceBrick" | "redBrick" | "whiteBrick" | "mulch" | "divinityLanding"; // divinityLanding: opt-in dark stone landing (Divinity School)
 export type Pavement = { points: [number, number][] } & (
   { y?: number; tone: PavementTone; foundation?: never } |
-  { y: number; tone: "lawn" | "patio" | "paving" | "plaza"; foundation: true; finish?: "jointed" | "checkerBands" }
+  { y: number; tone: "lawn" | "patio" | "paving" | "plaza"; foundation: true; finish?: "jointed" | "checkerBands"; skirt?: "lawn" } // skirt lawn (opt-in, McGugin Center): grass coloured sides where a lawn bank meets the deck
 );
 export interface ArchDoor { u: number; w: number; y: number; width: number; height: number; rise: number }
 // A fitted entrance lies on a wall and faces +u unless an axis or flip is supplied. Its y is the threshold above the building base.
@@ -170,7 +170,8 @@ export interface Spire { u: number; w: number; y: number; half: number; h: numbe
 // Readable architectural sign, hanging banner, plaque, or display poster placed in the building grid.
 // (u, w) is the horizontal center on the sign face and y0 is its bottom elevation above the baked building base.
 // axis/flip set the outward normal (+u/-u or +w/-w). layout "stacked" draws upright vertical letters down narrow banners.
-// motif adds a clean geometric graphic header (never a university logo or mark).
+// motif "masks" adds a graphic header. motif "vee" draws only the Vanderbilt V on a see-through face: build it with
+// veeSign from ./veeMark (text and bg are unused).
 export interface FittedSign {
   u: number;
   w: number;
@@ -183,7 +184,7 @@ export interface FittedSign {
   text: string;
   subtitle?: string;
   layout?: "horizontal" | "stacked";
-  motif?: "masks";
+  motif?: "masks" | "vee";
   bg: string;
   fg: string;
   border?: string;
@@ -484,6 +485,7 @@ const KIRKLAND: Massing = {
 };
 
 import { alumniPhotoDetails } from "./alumniPhoto";
+import { MCGUGIN_CENTER } from "./fitMcGuginCenter";
 
 // Alumni Hall in the OSM-aligned grid, +u toward Kirkland and +w toward the south wing.
 // Class 6 CHM datum 167.33 m, baked building datum 167.35 m. Wing profiles peak near
@@ -761,6 +763,7 @@ export const LANDMARKS: Record<string, Override> = {
   "Divinity School": { family: "F3", recipe: "benton-divinity", levels: 4, parts: ["P01", "P22", "P30", "P31"], confidence: "medium", needsPhoto: false, wall: "brick_divinity", notes: "Photo-fit from Google Earth 3D frames and lidar (shared/fitDivinity.ts). No eye-level photos of the west wing face.", massing: DIVINITY },
   "Vanderbilt Law School": { family: "F3", recipe: "law-school", levels: 4, confidence: "low", needsPhoto: true },
   "Scarritt-Bennett Center": { family: "F5", recipe: "scarritt", levels: 3, wall: "stone_owen_plain", confidence: "low", needsPhoto: true, massing: SCARRITT },
+  "McGugin Center": { family: "F3", recipe: "mcgugin-center", levels: 2, floorHeight: 4.3, roof: "flat", wall: "brick_mcgugin", parapet: false, parts: ["P30"], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View and lidar (shared/fitMcGuginCenter.ts). No ground photo of the south or east faces.", massing: MCGUGIN_CENTER },
 };
 
 const has = (s: string | undefined, re: RegExp): boolean => !!s && re.test(s);

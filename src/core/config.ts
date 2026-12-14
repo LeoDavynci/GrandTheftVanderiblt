@@ -170,13 +170,18 @@ export const CONFIG = {
       brick_rec_ribbon: { base: [0.64, 0.34, 0.26], line: [0.78, 0.72, 0.62] },
       rec_fieldhouse: { base: [0.80, 0.81, 0.82], line: [0.70, 0.71, 0.72] },
       rec_glass: { base: [0.27, 0.35, 0.44], line: [0.22, 0.29, 0.37] },
+      // opt-in: McGugin Center (shared/fitMcGuginCenter.ts). Orange-red brick, blue grey reflective curtain glass on dark mullions at the main entrance
+      brick_mcgugin: { base: [0.7, 0.33, 0.27], line: [0.76, 0.7, 0.6] },
+      brick_mcgugin_hall: { base: [0.7, 0.33, 0.27], line: [0.76, 0.7, 0.6] },
+      brick_mcgugin_plain: { base: [0.7, 0.33, 0.27], line: [0.76, 0.7, 0.6] },
+      glass_mcgugin: { base: [0.46, 0.53, 0.6], line: [0.12, 0.13, 0.15] },
       // opt-in: Branscomb Quad (shared/branscombKit.ts). Warm red brick, white breeze block screen, tan louvred plant enclosure
       brick_branscomb: { base: [0.7, 0.39, 0.31], line: [0.72, 0.66, 0.58] },
       brick_branscomb_plain: { base: [0.7, 0.39, 0.31], line: [0.72, 0.66, 0.58] },
       breeze_branscomb: { base: [0.95, 0.94, 0.91], line: [0.3, 0.3, 0.3] },
       louver_branscomb: { base: [0.7, 0.62, 0.5], line: [0.45, 0.4, 0.33] },
       trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.22, 0.24, 0.27], cream: [0.9, 0.85, 0.75] }, // cream: opt-in Benson window surrounds
-      glassDay: [0.35, 0.48, 0.6], glassIngram: [0.7, 0.8, 0.84], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], glassStadium: [0.22, 0.31, 0.39], glassBenson: [0.3, 0.12, 0.1], // glassBenson = opt-in Benson Science Hall, dark maroon (blinds behind the glass in every Earth frame); pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025), glassDivinity = Divinity north range, about 10% darker than glassCollege (opt-in)
+      glassDay: [0.35, 0.48, 0.6], glassIngram: [0.7, 0.8, 0.84], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], glassStadium: [0.22, 0.31, 0.39], glassMcGugin: [0.56, 0.64, 0.72], glassBenson: [0.3, 0.12, 0.1], // glassBenson = opt-in Benson Science Hall, dark maroon (blinds behind the glass in every Earth frame); pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025), glassDivinity = Divinity north range, about 10% darker than glassCollege (opt-in)
     },
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
@@ -287,6 +292,8 @@ export const CONFIG = {
       // brown and white membrane roofs, the pale teal pool bay roof, black iron fence and lamp posts
       recBrick: [0.64, 0.34, 0.26, 1] as const, recStone: [0.86, 0.82, 0.72, 1] as const, recGlass: [0.24, 0.32, 0.41, 1] as const, recMullion: [0.86, 0.87, 0.86, 1] as const,
       recSlot: [0.36, 0.37, 0.38, 1] as const, recBrown: [0.50, 0.36, 0.27, 1] as const, recWhite: [0.86, 0.85, 0.82, 1] as const, recTeal: [0.45, 0.62, 0.58, 1] as const,
+      // opt-in McGugin Center (shared/fitMcGuginCenter.ts): rust brown membrane roofs and the grey olive strip on the hall's south edge (Earth top 10/2025)
+      mcguginRust: [0.60, 0.42, 0.29, 1] as const, mcguginOlive: [0.56, 0.56, 0.49, 1] as const,
       recIron: [0.08, 0.08, 0.09, 1] as const, recPaving: [0.76, 0.62, 0.50, 1] as const, recMedallion: [0.58, 0.40, 0.33, 1] as const, recCourt: [0.82, 0.76, 0.56, 1] as const, recKey: [0.66, 0.36, 0.33, 1] as const, recUnit: [0.72, 0.73, 0.72, 1] as const,
       // opt-in Recreation Center fields (shared/fitRecFields.ts): artificial turf, grey track and apron, white lines, sand and tan runway,
       // light tower steel and lamp heads, dark windscreen, yellow goalposts, aluminium bleachers

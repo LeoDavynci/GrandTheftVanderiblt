@@ -780,7 +780,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       const joint = pavement.finish ? color.map((v, i) => i < 3 ? v * M.cafe.jointTint : v) : color;
       addFlatRoof(roofs, ring, [], top, joint, earcut);
       if (pavement.finish) addCourtFinish(roofs, mass.grid, pavement, top, earcut);
-      addWalls(roofs, ring, baseY - CONFIG.terrain.buildingSkirt, top, F.bayWidth, F.floorHeight, false, { color: M.baseStone });
+      addWalls(roofs, ring, baseY - CONFIG.terrain.buildingSkirt, top, F.bayWidth, F.floorHeight, false, { color: pavement.skirt === "lawn" ? [...CONFIG.terrain.color, 1] : M.baseStone });
       continue;
     }
     const elevation = pavement.y;
