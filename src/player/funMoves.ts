@@ -43,12 +43,21 @@ export interface V3 { x: number; y: number; z: number }
 /** A web hit level with the player, lower, or only slightly above (up to zipMaxAboveFeet) is a zip: a forward boost with lift. Taller and within swing range is a swing; taller but farther than that is still a zip (boost toward it). */
 export const webKind = (hitY: number, feetY: number, dist: number): "zip" | "swing" => (hitY - feetY > FM.swing.zipMaxAboveFeet && dist <= FM.swing.range ? "swing" : "zip");
 
-/** Zip velocity from the chest toward a target (zipSpeed along the aim), never steeper than zipMaxDive downward so a zip at the ground skims instead of diving, plus zipLift upward. */
-export function zipVelocity(from: V3, to: V3): V3 {
-  const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z, h = Math.hypot(dx, dz) || 1e-6;
-  const ny = Math.min(Math.max(dy / h, -FM.swing.zipMaxDive), FM.swing.zipMaxClimb); // slope as rise over run, then renormalised
-  const l = Math.hypot(1, ny), k = FM.swing.zipSpeed / l;
-  return { x: (dx / h) * k, y: ny * k + FM.swing.zipLift, z: (dz / h) * k };
+/**
+ * The zip's fling, after the catch: a throw from `from` that lands on `to` (aimUp m above the hit) under `gravity`, so it arcs up and
+ * drops onto the spot instead of flying in a straight line. Flight time is the distance at zip.speed, held between minSec and maxSec,
+ * so a short hop still has a little arc and a long one does not crawl. Returns the launch velocity and the flight time.
+ */
+export function zipLaunch(from: V3, to: V3, gravity: number): { v: V3; sec: number } {
+  const Z = FM.swing.zip, dx = to.x - from.x, dy = to.y + Z.aimUp - from.y, dz = to.z - from.z;
+  const sec = Math.min(Z.maxSec, Math.max(Z.minSec, Math.hypot(dx, dy, dz) / Z.speed));
+  return { v: { x: dx / sec, y: dy / sec + 0.5 * gravity * sec, z: dz / sec }, sec };
+}
+
+/** During the zip's catch: the speed we came in with bleeds away (catchDecel 1/s) while the web goes taut. */
+export function zipCatchDamp(v: V3, dt: number): V3 {
+  const k = Math.exp(-FM.swing.zip.catchDecel * dt);
+  return { x: v.x * k, y: v.y * k, z: v.z * k };
 }
 
 /** A swing anchor must be within range of the player, high enough above the feet, and not face up like a floor (terrain, ground). */

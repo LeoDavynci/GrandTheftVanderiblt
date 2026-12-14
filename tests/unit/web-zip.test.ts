@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { webKind, zipVelocity } from "../../src/player/funMoves";
+import { webKind, zipCatchDamp, zipLaunch } from "../../src/player/funMoves";
 import { Colliders } from "../../src/props/colliders";
 
 const S = CONFIG.funMode.swing;
@@ -13,12 +13,23 @@ describe("web zip and swing", () => {
     expect(webKind(S.zipMaxAboveFeet + 0.1, 0, 10)).toBe("swing");
     expect(webKind(30, 0, S.range + 5)).toBe("zip"); // a tall target out of swing range is a boost
   });
-  it("zip aims at zipSpeed, adds lift, and a low target never dives steeper than the cap", () => {
-    const v = zipVelocity({ x: 0, y: 1, z: 0 }, { x: 10, y: -30, z: 0 });
-    expect(Math.hypot(v.x, v.y - S.zipLift, v.z)).toBeCloseTo(S.zipSpeed);
-    expect((v.y - S.zipLift) / v.x).toBeCloseTo(-S.zipMaxDive);
-    const up = zipVelocity({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 8 });
-    expect(up.z).toBeCloseTo(S.zipSpeed);
+  it("zip fling is a ballistic arc that lands on the anchor plus aimUp", () => {
+    const g = S.gravity, from = { x: 0, y: 1, z: 0 }, to = { x: 20, y: 6, z: 5 };
+    const { v, sec } = zipLaunch(from, to, g);
+    expect(sec).toBeCloseTo(Math.hypot(20, 5 + S.zip.aimUp, 5) / S.zip.speed);
+    expect(from.x + v.x * sec).toBeCloseTo(to.x);
+    expect(from.z + v.z * sec).toBeCloseTo(to.z);
+    expect(from.y + v.y * sec - 0.5 * g * sec * sec).toBeCloseTo(to.y + S.zip.aimUp);
+  });
+  it("zip flight time is clamped for very near and very far anchors", () => {
+    expect(zipLaunch({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, 20).sec).toBe(S.zip.minSec);
+    expect(zipLaunch({ x: 0, y: 0, z: 0 }, { x: 500, y: 0, z: 0 }, 20).sec).toBe(S.zip.maxSec);
+  });
+  it("the catch bleeds speed off before the fling", () => {
+    let v = { x: 10, y: -5, z: 0 };
+    for (let i = 0; i < 10; i++) v = zipCatchDamp(v, 1 / 60);
+    expect(Math.hypot(v.x, v.y)).toBeLessThan(Math.hypot(10, 5) * 0.3);
+    expect(v.x).toBeGreaterThan(0);
   });
 });
 

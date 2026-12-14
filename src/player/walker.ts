@@ -11,7 +11,7 @@ import { Avatar } from "./avatar";
 import type { Look } from "./character";
 import { advancePhase, avatarPose, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
-import { capSpeed, chargeJumpHeight, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy, webKind, zipVelocity } from "./funMoves";
+import { capSpeed, chargeJumpHeight, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
 import { approach, jumpSpeed, moveDir } from "./math";
 import type { NetSkid, NetWeb } from "../net/protocol";
 import { carAfterHit, carAt, carStep, type CarState } from "../vehicles/carPhysics";
@@ -110,6 +110,7 @@ export class Walker implements System {
   private webTilt: 1 | -1 = 1; // which way the body leans while swinging: away from the anchor
   private webHand: 0 | 1 = 1; // alternates each web, so they leave the left and right hands in turn
   private zipPoseT = 0; // seconds left in the flying squirrel pose
+  private zipCatch = 0; // seconds left hanging on a zip web before the fling
   private rollT = 0; // seconds left in the current roll (landing roll or double-jump flip)
   private rollDur = 1; // total seconds of that roll
   private webAir = false; // a web launched us and we have not landed yet
@@ -494,6 +495,7 @@ export class Walker implements System {
     // Face the heading while riding, hanging and climbing; otherwise face where we are moving.
     if (this.ride) this.avatarYaw = this.drawnHeading; // locked to the frame so hands stay on the grips
     else if (this.mode !== "walk") this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
+    else if (this.zipCatch > 0) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.swingHit.x - this.body.position.x, this.swingHit.z - this.body.position.z), dt * 2); // turn to the zip before the fling
     else if (hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
     if (dt > 0) g.yawRate += (Math.atan2(Math.sin(this.avatarYaw - yaw0), Math.cos(this.avatarYaw - yaw0)) / dt - g.yawRate) * k;
     if (this.swinging) { // the arm is fixed when the web fires; only the lean follows which side of us the anchor is on, with a dead zone so it does not flicker
@@ -506,7 +508,7 @@ export class Walker implements System {
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,
       glide: this.gliding && !this.swinging,
-      web: this.swinging ? "swing" : this.zipPoseT > 0 ? "squirrel" : null, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.poseFullSpeed), zipT: A.squirrel.maxSec - this.zipPoseT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
+      web: this.swinging || this.zipCatch > 0 ? "swing" : this.zipPoseT > 0 ? "squirrel" : null, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.poseFullSpeed), zipT: A.squirrel.maxSec - this.zipPoseT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
       stride, scale, accel: g.accel, yawRate: g.yawRate, idleT: g.idleT, landT: g.landT, landVy: g.landVy,
       punchP: this.punchT > 0 ? 1 - this.punchT / A.punch.sec : null, punchMove: this.punchMove,
     };
@@ -659,6 +661,7 @@ export class Walker implements System {
   private stopSwing(): void {
     this.swingTrack = null; this.pivotV = { x: 0, y: 0, z: 0 };
     this.swinging = false;
+    this.zipCatch = 0;
     this.rope.setEnabled(false);
   }
 
@@ -705,6 +708,14 @@ export class Walker implements System {
       this.pivotV = dt > 0 ? { x: (a.x - o.x) / dt, y: (a.y - o.y) / dt, z: (a.z - o.z) / dt } : this.pivotV;
       this.swingPivot = { x: a.x, y: a.y, z: a.z };
       this.swingHit.set(a.x, a.y, a.z);
+    }
+    if (this.zipCatch > 0) { // hanging on a zip web: no gravity, our speed bleeding away, turning toward the hit
+      this.zipCatch = tick(this.zipCatch, dt);
+      const v = zipCatchDamp({ x: this.vx, y: this.vy, z: this.vz }, dt);
+      this.vx = v.x; this.vy = v.y; this.vz = v.z;
+      this.move(dt, false);
+      if (this.zipCatch === 0) this.zipFling();
+      return true;
     }
     if (!this.swinging) return false;
     const p = this.body.position;
@@ -899,6 +910,16 @@ export class Walker implements System {
     return c ? { pt: new Vector3(c.x, c.y, c.z), nx: c.nx, nz: c.nz, floor: false, track: c.track } : null;
   }
 
+  /** End of the zip's catch: thrown on an arc that lands on the hit, in the superman pose. */
+  private zipFling(): void {
+    const p = this.body.position, from = { x: p.x, y: this.feetY(), z: p.z };
+    const { v } = zipLaunch(from, { x: this.swingHit.x, y: this.swingHit.y, z: this.swingHit.z }, S.gravity);
+    this.vx = v.x; this.vy = v.y; this.vz = v.z;
+    this.swingFly = true; // keep the speed, light steering only
+    this.grounded = false; this.coyote = this.buffer = 0;
+    this.zipPoseT = A.squirrel.maxSec;
+  }
+
   /** Fire a web at the crosshair. Level or low: zip, boosting toward it. Taller than us: swing from a pivot out from the wall, with a hop for clearance. */
   private fireWeb(auto = false): boolean {
     const w = (auto ? this.autoAnchor() : null) ?? this.webTarget(true)?.w ?? null;
@@ -912,15 +933,13 @@ export class Walker implements System {
     this.webAir = true;
     this.gliding = this.wallRunning = false;
     this.swingHit.copyFrom(w.pt);
-    if (kind === "zip") {
+    if (kind === "zip") { // the web catches: hang on it for a beat (updateSwing), then the fling (zipFling)
       this.stopSwing();
-      const v = zipVelocity({ x: p.x, y: p.y + 0.3, z: p.z }, w.pt);
-      this.vx = v.x; this.vy = v.y; this.vz = v.z;
-      this.swingFly = true; // keep the speed, light steering only
-      if (this.grounded) { this.grounded = false; this.coyote = this.buffer = 0; this.vy = Math.max(this.vy, FM.swing.groundPop / 4); }
+      this.zipCatch = FM.swing.zip.catchSec;
+      this.zipPoseT = 0;
+      this.swingFly = false;
       this.shots++;
-      this.webFlash = FM.swing.shootSec * 1.5;
-      this.zipPoseT = A.squirrel.maxSec;
+      this.webFlash = FM.swing.zip.catchSec + FM.swing.shootSec; // the web stays up through the catch and a moment of the fling
       this.rope.setEnabled(true);
       return true;
     }
