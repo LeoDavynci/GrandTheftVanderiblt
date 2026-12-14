@@ -974,7 +974,7 @@ export const CONFIG = {
     engine: { gain: 0.09, baseHz: 28, spanHz: 75, cutoff: 320 },
     scrape: { sec: 0.16, gain: 0.55, hz: 1900, q: 2.5, cooldownSec: 0.14 },
   }, // per-layer gain, multiplied by the Volume setting
-  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.5,
+  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4, sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, mapZoomMax: 12, mapLabelZoom: 1.4, mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
     menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view
     settingsPanelPx: 520,
@@ -1486,5 +1486,5 @@ export const CONFIG = {
   },
   // The /buildings status page (src/ui/buildingsPage.ts). Meters unless the name says pixels.
   buildingsPage: { fitPadM: 40, focusPadM: 70, zoomStep: 1.4, wheelStep: 1.2, tagRadiusPx: 9, tagFontPx: 10, tagMaxMPerPx: 1, tipOffsetPx: 12 },
-  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [65, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
+  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [45, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
 } as const;

@@ -106,6 +106,7 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
   vd.applyToMesh(mesh);
   mesh.material = mat;
   mesh.checkCollisions = true;
+  mesh.metadata = { ...mesh.metadata, collidableChunk: { cx, cz } };
   mesh.freezeWorldMatrix();
   // Far away the ground drops to every other vertex: a quarter of the triangles, same vertices so the seams stay put.
   const STEP = 2, coarse = new Uint32Array((CELLS / STEP) * (CELLS / STEP) * 6);

@@ -506,7 +506,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     if (!list.length) continue;
     const { matrices, colors } = treeInstances(list, heightAt, species, variant);
     const levels = species === "conifer" ? coniferLevels(scene, mat) : treeLevels(scene, mat, variant, variant === "green" ? "g" + si : variant + "_" + si, si);
-    const shadowLevels = shadowsOn ? levels.slice(0, 2).map((level) => {
+    const shadowLevels = shadowsOn ? levels.slice(0, 1).map((level) => {
       const proxy = levels[2]!.clone(`treeShadow_${level.name}`);
       proxy.makeGeometryUnique(); // Thin-instance buffers belong to the geometry and each LOD has its own instances.
       proxy.material = benchMat;

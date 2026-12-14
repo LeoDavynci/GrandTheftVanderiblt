@@ -263,6 +263,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         if (!w.data.indices.length) continue;
         const m = toMesh(`buildings_${cx}_${cz}_${id}`, w.data, scene);
         m.material = facades.get(w.key);
+        m.metadata = { ...m.metadata, collidableChunk: { cx, cz } };
         made.push(m);
       }
       const r = toMesh(`buildings_${cx}_${cz}_roof`, roofs, scene);
@@ -272,6 +273,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       const twin = r.clone(`buildings_${cx}_${cz}_roofpick`, null, true) as Mesh;
       twin.isVisible = false;
       twin.layerMask = 0;
+      twin.metadata = { ...twin.metadata, collidableChunk: { cx, cz } };
       r.checkCollisions = false;
       r.isPickable = false;
       twin.releaseSubMeshes();

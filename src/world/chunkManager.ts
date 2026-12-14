@@ -1,7 +1,16 @@
+import type { Scene } from "@babylonjs/core";
 import { chunkOf } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { chunkKey, parseChunkKey, planStreaming, type ChunkId } from "./chunkStreamer";
+
+/** Enable collisions only on terrain/building chunks within `radius` chunks of `(cx, cz)`, saving ~5x collision checks. */
+export function updateChunkCollisions(scene: Scene, cx: number, cz: number, radius: number): void {
+  for (const m of scene.meshes) {
+    const c = (m.metadata as { collidableChunk?: { cx: number; cz: number } } | null)?.collidableChunk;
+    if (c) m.checkCollisions = Math.max(Math.abs(c.cx - cx), Math.abs(c.cz - cz)) <= radius;
+  }
+}
 
 /** One kind of per-chunk content (terrain meshes, buildings, paths). Load builds it, unload frees it. */
 export interface ChunkLayer {
@@ -17,6 +26,7 @@ export class ChunkManager implements System {
   private loaded = new Set<string>();
   private job: { key: string; steps: Generator<void>; ms: number } | null = null; // chunk load in progress
   private retainedCenter: ChunkId | null = null;
+  revision = 0; // bumped whenever a chunk finishes loading or unloads
   /** Longest single chunk load or unload so far, in ms. The perf check reads this. */
   maxOpMs = 0;
   /** Longest time one update() spent streaming, the number that shows up as a hitch. */
@@ -72,7 +82,7 @@ export class ChunkManager implements System {
       const t = performance.now();
       const r = this.job.steps.next();
       this.job.ms += performance.now() - t;
-      if (r.done) { this.maxOpMs = Math.max(this.maxOpMs, this.job.ms); this.job = null; }
+      if (r.done) { this.maxOpMs = Math.max(this.maxOpMs, this.job.ms); this.job = null; this.revision++; }
     }
   }
 
@@ -99,6 +109,7 @@ export class ChunkManager implements System {
   private unloadChunk(cx: number, cz: number): void {
     const t = performance.now();
     this.loaded.delete(chunkKey(cx, cz));
+    this.revision++;
     if (this.job?.key === chunkKey(cx, cz)) { this.job.steps.return(undefined); this.job = null; } // abandon a half-built chunk
     for (const l of this.layers) {
       try { l.unload(cx, cz); } catch (e) { console.warn(`${l.name} chunk ${cx},${cz} failed to unload`, e); }
