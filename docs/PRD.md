@@ -582,7 +582,7 @@ Claude Code cannot see frame rate on your laptop, so verification is split betwe
 
 - **Debug overlay (F3).** Shows fps, frame time, draw calls, triangles, texture memory estimate, active NPCs, loaded chunks, player position in local meters and lat/long, current chunk id, and heat level. Use Babylon's `SceneInstrumentation` for the numbers.
 - **Unit tests (Vitest).** Coordinate conversions, chunk id math, building geometry generation, path graph building, heat level transitions, save and load.
-- **Screenshot tests (Playwright).** A script moves the camera to named preset views (aerial of campus, ground view of a landmark, scooter view) and saves PNGs to `tests/e2e/out`. Claude Code looks at these to check layout and appearance. Headless Chrome uses software rendering, so these checks are for correctness, not speed.
+- **Screenshot tests (Playwright).** A script moves the camera to named preset views (aerial of campus, ground view of a landmark, scooter view) and saves PNGs to `tests/e2e/out`. Claude Code looks at these to check layout and appearance. Headless Chrome renders on the GPU (Vulkan on the Linux dev server, Metal on a Mac; `E2E_RENDER=software` forces SwiftShader), but headless frame rates still do not predict the laptop, so these checks are for correctness, not speed.
 - **Perf check on the real laptop.** A `?perf=1` URL parameter runs a scripted 60 second camera path through the campus and prints average fps, 1% low fps, peak draw calls, and peak memory to the page. The user runs it and pastes the numbers back.
 - **Data validation.** `npm run data:validate` (section 5) runs in CI-style before any build.
 - **Error handling.** A missing chunk or asset logs a warning and shows a placeholder, never a blank screen or crash.

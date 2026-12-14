@@ -1,17 +1,15 @@
 // npm run perf:stream. Flies the player across the whole baked slice and reports hitches and memory growth.
-// Uses the real GPU (Metal on a Mac) and keeps timers unthrottled, so run it on the laptop, not in CI.
-import { chromium } from "playwright-core";
+// Uses the real GPU (see browser.ts) and keeps timers unthrottled, so run it on the laptop, not in CI.
 import { createServer } from "vite";
+import { checkRenderer, launchBrowser } from "./browser";
 
 const SPEED = Number(process.env.SPEED ?? 30); // m/s, a sprint is 8.25 so 30 stresses streaming harder than any real walk
 const server = await createServer({ server: { port: 5196, strictPort: true }, logLevel: "silent" });
 await server.listen();
-const browser = await chromium.launch({
-  headless: true,
-  args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--disable-renderer-backgrounding", "--disable-background-timer-throttling",
-    "--disable-backgrounding-occluded-windows", "--enable-precise-memory-info", "--js-flags=--expose-gc"],
-});
+const browser = await launchBrowser(["--disable-renderer-backgrounding", "--disable-background-timer-throttling",
+  "--disable-backgrounding-occluded-windows", "--enable-precise-memory-info", "--js-flags=--expose-gc"]);
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+await checkRenderer(page);
 await page.addInitScript("window.__name = (f) => f;");
 await page.addInitScript(() => { HTMLCanvasElement.prototype.requestPointerLock = async () => {}; });
 const errors: string[] = [];

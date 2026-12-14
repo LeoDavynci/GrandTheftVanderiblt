@@ -209,7 +209,7 @@ on on foot or swinging, so it can be swapped earlier if you want it first.
 
 ## 10. Status and handoff
 
-Done on this branch (Opus): M1, M8, M9, M11. Left: M2 to M7, M10, M12 to M14. Each still needs its laptop feel check.
+Done on this branch (Opus): M1 (at 60 Hz, see below), M8, M9, M11. Left: M2 to M7, M10, M12 to M14. Each still needs its laptop feel check.
 
 What the remaining tasks can build on:
 
@@ -223,6 +223,11 @@ What the remaining tasks can build on:
 | `walker.carState` (`vLong`, `vLat`, `yawRate`, `steer`, `gear`, `rpm`, `ax`, `ay`, `slipF`, `slipR`, `skidF`, `skidR`) | `src/vehicles/carPhysics.ts` | M12 body roll (`ay`) and pitch (`ax`), M13 marks and smoke (`skidF`, `skidR` per axle, 0 to 1), M14 squeal and engine pitch (`rpm`) |
 | `CONFIG.carPhysics` | config | Tuning panel (M2) |
 | `walker.steer` | walker | Car front wheel angle, -1 to 1 at full lock |
+
+Measured in headless Chrome on the dev server's Radeon 680M (Vulkan), sprinting from spawn, player update per frame:
+`main` 6.5 ms, this branch at 60 Hz 7.2 ms, at 120 Hz 13.2 ms (frames 20, 21 and 29 ms). Hence `CONFIG.physics.hz` is 60, not the
+120 in section 2. Most of that time is collision against the building north of spawn; it predates this branch and is worth a look.
+On campus: R swing chained anchors with no aiming; the car reached 16 m/s in 3 s and a handbrake flick at 16 m/s slid the tail out.
 
 Notes:
 - Babylon's `moveWithCollisions` reads the cached world matrix. Inside the walker always move through `collide(d)`, which refreshes it.
