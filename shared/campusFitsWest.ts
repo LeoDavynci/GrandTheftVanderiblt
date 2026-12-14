@@ -1,3 +1,4 @@
+import { ebiPerimeter } from "./ebiPerimeter";
 import { ebiSouth } from "./ebiPhoto";
 import type { Massing } from "./buildingSpecs";
 import { OLD_GYM_FIT } from "./fitOldGym";
@@ -27,55 +28,58 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
   "relation/10625821": {
     grid: EBI_GRID,
     baseTone: "stone",
+    baseWarm: true,
     closedEaves: true,
     volumes: [
+      // Carry the south elevation’s paired limestone courses and pale gable edging around the modern wings.
       // West End spine, refs 04/06/07. Separate the flanking cross roofs and the projecting oriel gables.
-      { u: [-92.41, -62.83], w: [-110.64, -98.17], eave: 20.5, roof: "gable", ridge: 5.45, ridgeAlong: "u", dormers: 3 },
-      { u: [-62.83, -29.5], w: [-108.14, -94.85], y0: EBI_PORTAL_TOP, eave: 20.4, roof: "gable", ridge: 5.55, ridgeAlong: "u", dormers: 3 },
+      { u: [-92.41, -62.83], w: [-110.64, -98.17], eave: 20.5, roof: "gable", ridge: 5.45, ridgeAlong: "u", dormers: 3, gableTrim: 0.16, bands: [4.34, 8.32, 12.55, 16.38, 16.94] },
+      { u: [-62.83, -29.5], w: [-108.14, -94.85], y0: EBI_PORTAL_TOP, eave: 20.4, roof: "gable", ridge: 5.55, ridgeAlong: "u", dormers: 3, gableTrim: 0.16, bands: [12.55, 16.38, 16.94] },
       { u: [-62.83, -29.5], w: [-108.14, EBI_NORTH_LINK[0]], eave: EBI_PORTAL_TOP, roof: "flat" },
       { u: [-47.74, -29.5], w: [EBI_NORTH_LINK[0], -94.85], eave: EBI_PORTAL_TOP, roof: "flat" },
-      { u: [-29.5, -17.08], w: [-108.14, -94.85], eave: 20.4, roof: "gable", ridge: 5.75, ridgeAlong: "w" },
-      { u: [-17.08, 10.49], w: [-106.38, -94.5], eave: 19.6, roof: "gable", ridge: 4.25, ridgeAlong: "u", dormers: 4 },
-      { u: [-58.22, -48.38], w: [-110.78, -103.85], eave: 20.65, roof: "gable", ridge: 4.7, ridgeAlong: "w", quoins: true },
-      { u: [-26.83, -16.71], w: [-110.98, -104.6], eave: 20.65, roof: "gable", ridge: 4.9, ridgeAlong: "w", quoins: true },
+      { u: [-29.5, -17.08], w: [-108.14, -94.85], eave: 20.4, roof: "gable", ridge: 5.75, ridgeAlong: "w", gableTrim: 0.16, bands: [4.34, 8.32, 12.55, 16.38, 16.94] },
+      { u: [-17.08, 10.49], w: [-106.38, -94.5], eave: 19.6, roof: "gable", ridge: 4.25, ridgeAlong: "u", dormers: 4, gableTrim: 0.16, bands: [4.34, 8.32, 12.55, 16.38, 16.94] },
+      { u: [-58.22, -48.38], w: [-110.78, -103.85], eave: 20.65, roof: "gable", ridge: 4.7, ridgeAlong: "w", quoins: true, gableTrim: 0.16, bands: [4.34, 8.32, 12.55, 16.38, 16.94] },
+      { u: [-26.83, -16.71], w: [-110.98, -104.6], eave: 20.65, roof: "gable", ridge: 4.9, ridgeAlong: "w", quoins: true, gableTrim: 0.16, bands: [4.34, 8.32, 12.55, 16.38, 16.94] },
       // The 23rd Avenue wing breaks at the raised residence roof and projecting stone oriel gables, refs 05/10/11.
-      { u: [-92.36, -80.14], w: [-98.17, -56.48], eave: 15.4, roof: "gable", ridge: 3.8, ridgeAlong: "w" },
-      { u: [-95.03, -86.25], w: [-82.77, -65.5], eave: 15.2, roof: "gable", ridge: 2.9, ridgeAlong: "w" },
+      { u: [-92.36, -80.14], w: [-98.17, -56.48], eave: 15.4, roof: "gable", ridge: 3.8, ridgeAlong: "w", gableTrim: 0.16, bands: [4.4, 8.88, 11.75, 12.31, 14.65] },
+      { u: [-95.03, -86.25], w: [-82.77, -65.5], eave: 15.2, roof: "gable", ridge: 2.9, ridgeAlong: "w", gableTrim: 0.16, bands: [4.4, 8.88, 11.75, 12.31, 14.65] },
       // The recessed bay meets the diagonal face, leaving it visible from 23rd Avenue.
-      { u: [EBI_CIRCLE_WALL, -86.25], w: [-65.5, -55.31], eave: 15.2, roof: "gable", ridge: 2.9, ridgeAlong: "w", dormers: 3, dormerRun: [0, 0.72], bands: [4.4, 11.35, 14.65] },
-      { u: [-95.15, -86.25], w: [-73.1, -64.3], eave: 15.55, roof: "gable", ridge: 3.55, ridgeAlong: "u", quoins: true },
-      { u: [-92.47, -82.55], w: [-107.65, -99.6], eave: 20.25, roof: "gable", ridge: 5.7, ridgeAlong: "u" },
+      { u: [EBI_CIRCLE_WALL, -86.25], w: [-65.5, -55.31], eave: 15.2, roof: "gable", ridge: 2.9, ridgeAlong: "w", dormers: 3, dormerRun: [0, 0.72], bands: [4.4, 11.35, 14.65], gableTrim: 0.16 },
+      { u: [-95.15, -86.25], w: [-73.1, -64.3], eave: 15.55, roof: "gable", ridge: 3.55, ridgeAlong: "u", quoins: true, gableTrim: 0.16, bands: [4.4, 8.88, 11.75, 12.31, 14.65] },
+      { u: [-92.47, -82.55], w: [-107.65, -99.6], eave: 20.25, roof: "gable", ridge: 5.7, ridgeAlong: "u", gableTrim: 0.16, bands: [4.34, 8.32, 12.55, 16.38, 16.94] },
       { u: [-80.14, -75.25], w: [-98.17, -96.34], eave: 19.1, roof: "flat", roofColor: "slate" },
       { u: [-80.14, -78.44], w: [-87.35, -64.47], eave: 16.15, roof: "flat", roofColor: "slate" },
       { u: [-80.14, -75.79], w: [-64.47, -57.92], eave: 10.55, roof: "flat", roofColor: "membrane" },
       // The cross wings meet the long roofs at the interior gables. The main court-side wing rises toward West End.
-      { u: [-62.83, -50.7], w: [-98.17, -86.07], y0: EBI_PORTAL_TOP, eave: 15.1, roof: "gable", ridge: 4.4, ridgeAlong: "w" },
+      { u: [-62.83, -50.7], w: [-98.17, -86.07], y0: EBI_PORTAL_TOP, eave: 15.1, roof: "gable", ridge: 4.4, ridgeAlong: "w", gableTrim: 0.16, bands: [11.75, 12.31, 14.78] },
       { u: [-62.83, -50.7], w: [EBI_NORTH_LINK[1], -86.07], eave: EBI_PORTAL_TOP, roof: "flat" },
-      { u: [-64.72, -50.7], w: [-86.07, -45.49], y0: EBI_PORTAL_TOP, eave: 15.1, roof: "gable", ridge: 5.35, ridgeAlong: "w", dormers: 5 },
+      { u: [-64.72, -50.7], w: [-86.07, -45.49], y0: EBI_PORTAL_TOP, eave: 15.1, roof: "gable", ridge: 5.35, ridgeAlong: "w", dormers: 5, gableTrim: 0.16, bands: [11.75, 12.31, 14.78] },
       { u: [-64.72, -50.7], w: [-86.07, -62.75], eave: EBI_PORTAL_TOP, roof: "flat" },
       { u: [-64.72, -50.7], w: [-59.35, -45.49], eave: EBI_PORTAL_TOP, roof: "flat" },
       { u: [-66.29, -64.72], w: [-68.62, -64.01], eave: 14.9, roof: "flat", roofColor: "slate", chamfer: 0.45 },
-      { u: [-29.5, -17.08], w: [-94.85, -44.94], y0: EBI_PORTAL_TOP, eave: 20.45, roof: "gable", ridge: 5.75, ridgeAlong: "w", dormers: 6 },
+      { u: [-29.5, -17.08], w: [-94.85, -44.94], y0: EBI_PORTAL_TOP, eave: 20.45, roof: "gable", ridge: 5.75, ridgeAlong: "w", dormers: 6, gableTrim: 0.16, bands: [12.2, 16.35, 16.91, 20.2] },
       { u: [-29.5, -17.08], w: [-94.85, -92.5], eave: EBI_PORTAL_TOP, roof: "flat" },
       { u: [-29.5, -17.08], w: [-88.6, EBI_EAST_STAIR_LINK[0]], eave: EBI_PORTAL_TOP, roof: "flat" },
       { u: [-29.5, -17.08], w: [EBI_EAST_STAIR_LINK[1], -44.94], eave: EBI_PORTAL_TOP, roof: "flat" },
       // The long Kirkland wall owns the whole exposed 22.45 line between its two stepped corner bays.
       // Ref 03 shows transverse gables at the ends. The inside cross wing meets u=10.49, clear of the flank.
-      { u: [10.49, 23.43], w: [-107.4, -95.67], eave: 20.55, roof: "gable", ridge: 6.3, ridgeAlong: "u" },
-      { u: [10.49, 22.45], w: [-95.67, -70.55], eave: 20.45, roof: "gable", ridge: 6.55, ridgeAlong: "w", dormers: 3, plainBase: 7.95, bands: [3.9, 7.9, 12.2, 16.35] },
-      { u: [10.49, 23.57], w: [-70.55, -61.37], eave: 20.45, roof: "gable", ridge: 6.55, ridgeAlong: "u" },
+      { u: [10.49, 23.43], w: [-107.4, -95.67], eave: 20.55, roof: "gable", ridge: 6.3, ridgeAlong: "u", gableTrim: 0.16, bands: [3.9, 7.9, 12.2, 16.35, 16.91] },
+      { u: [10.49, 22.45], w: [-95.67, -70.55], eave: 20.45, roof: "gable", ridge: 6.55, ridgeAlong: "w", dormers: 2, dormerRun: [0.24, 0.63], plainBase: 7.95, bands: [3.9, 7.9, 12.2, 16.35], gableTrim: 0.16 },
+      { u: [10.49, 23.57], w: [-70.55, -61.37], eave: 20.45, roof: "gable", ridge: 6.55, ridgeAlong: "u", gableTrim: 0.16, bands: [12.2, 16.35, 16.91, 20.2] },
       { u: [-17.08, 10.49], w: [-73.35, -61.37], eave: 19.15, roof: "gable", ridge: 4.4, ridgeAlong: "u" },
       { u: [9.37, 10.49], w: [-87.7, -80.41], eave: 18.0, roof: "flat", roofColor: "slate" },
       { u: [7.8, 10.49], w: [-75.17, -73.35], eave: 18.0, roof: "flat", roofColor: "slate" },
       { u: [10.52, 16.47], w: [-73.35, -61.62], y0: 19.15, eave: 19.35, roof: "gable", ridge: 4.2, ridgeAlong: "u", solidWall: "brick" },
       // Campus frontage, ref 02. The low dining ridge is 19.5 m and the tall end gable is 26.7 m.
-      { u: [-90.18, -64.09], w: [-57.92, -42.52], eave: 14.6, roof: "gable", ridge: 4.85, ridgeAlong: "u", dormers: 4, bands: [5.2, 11.75, 13.88, 14.33] },
+      { u: [-90.18, -64.09], w: [-57.92, -42.52], eave: 14.6, roof: "gable", ridge: 4.85, ridgeAlong: "u", dormers: 4, bands: [5.2, 11.75, 13.88, 14.33], gableTrim: 0.16 },
       { u: [-64.09, -50.7], w: [-45.49, -45.17], eave: 14.1, roof: "flat", roofColor: "slate" },
-      { u: [-50.7, -29.5], w: [-59, -45.46], y0: EBI_PORTAL_TOP, eave: 14.5, roof: "gable", ridge: 6, ridgeAlong: "u" },
+      { u: [-50.7, -29.5], w: [-59, -45.46], y0: EBI_PORTAL_TOP, eave: 14.5, roof: "gable", ridge: 6, ridgeAlong: "u", bands: [11.8, 12.31, 14.31], gableTrim: 0.16 },
       { u: [-50.7, -32.27], w: [-59, -45.46], eave: EBI_PORTAL_TOP, roof: "flat", bands: [8.91] },
-      { u: [-60.31, -53.08], w: [-54.1, -44], eave: 18.15, roof: "gable", ridge: 5.9, ridgeAlong: "w", quoins: true },
-      { u: [-28.3, -18.01], w: [-52.2, -43.62], eave: 21.0, roof: "gable", ridge: 5.65, ridgeAlong: "w", quoins: true },
+      { u: [-60.31, -53.08], w: [-54.1, -44], eave: 18.15, roof: "gable", ridge: 5.9, ridgeAlong: "w", quoins: true, gableTrim: 0.16, bands: [5.2, 11.75, 13.88, 14.33] },
+      { u: [-28.3, -18.01], w: [-52.2, -43.62], eave: 21.0, roof: "gable", ridge: 5.65, ridgeAlong: "w", quoins: true, fittedGableFront: true, gableTrim: 0.2, bands: [8.96, 12.43, 15.94, 18.93, 20.8] },
       ...ebiSouth.volumes,
+      ...ebiPerimeter.volumes,
       { u: [-17.08, -13.54], w: [-61.38, -44.94], eave: 19.1, roof: "gable", ridge: 3.4, ridgeAlong: "w" },
       // The low roofs cover the open cloisters on levels 1 and 2.
       { u: [-78.44, -64.72], w: [-84.78, -82.27], y0: 7.16, eave: 7.45, roof: "flat", roofColor: "membrane", solidWall: "brick" },
@@ -103,24 +107,22 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
     ],
     featureWindows: [
       // Ref 13 shows three pairs of ground-floor lancets between the stairs and corner bays.
-      ...[-91.1, -89.7, -81.2, -80.05, -74.78, -73.59].map((w) => ({ u: 22.45, w, y: 4.2, width: 0.76, height: 2.35, arch: 0.48, columns: 1 })),
+      ...[-91.1, -89.7, -81.2, -80.05, -74.78, -73.59].map((w) => ({ u: 22.45, w, y: 4.2, width: 0.76, height: 2.35, arch: 0.48, columns: 1, depth: 0.18, trimTone: "iron" as const })),
       ...[-92.2, -77.55].flatMap((w) => [8.3, 12.5, 16.7].map((y) => ({ u: 23.01, w, y, width: 1.85, height: 2.65, columns: 2 }))),
       // The terrace photo shows tall square-headed dining lights with stone mullions.
       ...[-86.11, -80.76, -75.41, -70.06].map((u): NonNullable<Massing["featureWindows"]>[number] => ({
         u, w: -42.52, y: 5.47, width: 3.48, height: 6.21, axis: "w", columns: 3, profile: "sash",
       })),
-      { u: -56.7, w: -44, y: 9.0, width: 3.75, height: 3.9, axis: "w", depth: 0.85, columns: 3, profile: "oriel" },
-      { u: -23.15, w: -43.62, y: 9.3, width: 4.6, height: 7.0, axis: "w", depth: 0.65, columns: 3 },
+      { u: -56.7, w: -44, y: 9.0, width: 3.75, height: 3.9, axis: "w", depth: 0.85, columns: 2, profile: "oriel" },
       // 23rd stone-framed oriels project from the gables; the pointed pair beside the tower sits flush, refs 10/11/12.
-      { u: -95.15, w: -68.7, y: 5.35, width: 3.6, height: 7.0, flip: true, depth: 0.78, columns: 2 },
-      { u: EBI_CIRCLE_WALL, w: -62.75, y: 5.05, width: 2.45, height: 5.0, flip: true, arch: 1.38, columns: 2, profile: "tracery", lancets: true },
-      { u: EBI_CIRCLE_WALL, w: -59.63, y: 5.05, width: 2.45, height: 5.0, flip: true, arch: 1.38, columns: 2, profile: "tracery", lancets: true },
+      { u: -95.15, w: -68.7, y: 5.35, width: 3.6, height: 7.0, flip: true, depth: 0.78, columns: 2, profile: "oriel" },
       { u: -92.47, w: -103.6, y: 6.05, width: 2.8, height: 7.2, flip: true, depth: 0.62, columns: 3 },
       // West End oriels have flat stone heads, refs 06/07.
       ...[4.7, 8.7, 12.9].map((y) => ({ u: -53.35, w: -110.78, y, width: 3.3, height: 2.85, axis: "w" as const, flip: true, depth: 0.68, columns: 3 })),
       ...[4.6, 8.7, 12.8].map((y) => ({ u: -33.9, w: -108.14, y, width: 2.65, height: 2.85, axis: "w" as const, flip: true, depth: 0.52, columns: 3 })),
       ...[5.15, 9.25, 13.45].map((y) => ({ u: -21.75, w: -110.98, y, width: 3.6, height: 2.9, axis: "w" as const, flip: true, depth: 0.72, columns: 3 })),
       ...ebiSouth.windows,
+      ...ebiPerimeter.windows,
     ],
     hoods: ebiSouth.hoods,
     dormers: ebiSouth.dormers,
@@ -172,6 +174,7 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
     ],
     slabs: [
       ...ebiSouth.slabs,
+      ...ebiPerimeter.slabs,
       // The raised stone surround sits outside the clear campus portal throat.
       { u: [-32.64, -32.19], w: [-45.46, -43.94], y0: 5.12, h: 4.22, tone: "stone" },
       { u: [-29.57, -29.12], w: [-44.94, -43.94], y0: 5.12, h: 4.22, tone: "stone" },
@@ -184,8 +187,8 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       { u: [22.43, 24.45], w: [-85.02, -82.88], y0: 3.51, h: 0.12, tone: "stone", facadeGrade: true },
       { u: [22.43, 24.45], w: [-78.57, -76.53], y0: 3.51, h: 0.12, tone: "stone", facadeGrade: true },
       ...[-92.2, -77.55].flatMap((w): NonNullable<Massing["slabs"]> => [
-        { u: [22.42, 23.01], w: [w - 1.25, w + 1.25], y0: 7.78, h: 12.67, tone: "brick" },
-        { u: [22.42, 23.13], w: [w - 1.33, w + 1.33], y0: 7.82, h: 0.16, tone: "stone" },
+        { u: [22.42, 23.01], w: [w - 1.25, w + 1.25], y0: 7.78, h: 12.67, facade: "brick_peabody_plain" },
+        { u: [22.42, 23.13], w: [w - 1.33, w + 1.33], y0: 7.82, h: 0.16, tone: "terracotta" },
         { u: [22.42, 22.91], w: [w - 1.17, w + 1.17], y0: 7.60, h: 0.22, tone: "brick" },
       ]),
       // Ref 09: the separate raised walk at the stepped corner has a stone cap, brick retaining wall and iron rail.

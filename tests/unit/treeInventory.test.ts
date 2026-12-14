@@ -23,6 +23,7 @@ describe("mergeInventory", () => {
     expect(treeSpecies({ x: 0, z: 0, height: 20, crownRadius: 2, genus: "Liriodendron" })).toBe("broad");
     expect(treeSpecies({ x: 0, z: 0, height: 5, crownRadius: 3, genus: "Pinus" })).toBe("conifer");
     expect(treeShape({ x: 9, z: 9, genus: "Cornus" })).toBe(2);
+    expect(treeVariant({ x: -26.72, z: 42.17, genus: "Ginkgo" })).toBe("yellow");
     expect(treeVariant({ x: 9, z: 9, genus: "Magnolia" })).toBe("green");
   });
 });

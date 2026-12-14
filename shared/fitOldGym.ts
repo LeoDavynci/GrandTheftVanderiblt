@@ -118,7 +118,7 @@ export const OLD_GYM_FIT: Massing = {
   featureWindows: [
     ...longBays.flatMap((u): FeatureWindow[] => [
       { ...tallSash, u, w: NORTHWEST, axis: "w", flip: true, y: 2.31 },
-      { ...tallSash, u, w: SOUTHEAST, axis: "w", y: 2.31 },
+      { ...tallSash, u, w: SOUTHEAST, axis: "w", y: 2.21, width: .98, height: 3.86, arch: .07, columns: 1, transomFraction: .5 },
       { ...tallSash, u, w: NORTHWEST, axis: "w", flip: true, y: 0.46, height: 0.58, width: 0.91, depth: 0.135, arch: 0 },
     ]),
     ...[-105.11, -99.34].map((w): FeatureWindow => ({ ...tallSash, u: NORTHEAST, w, y: 2.32, width: 0.66, columns: 1 })),
@@ -155,6 +155,12 @@ export const OLD_GYM_FIT: Massing = {
       y: THRESHOLD, tone: "patio", foundation: true },
   ],
   slabs: [
+    // IMG_5633. Keep the working lawn door on the adjacent tower facet.
+    // Deep brick cornice and closely spaced corbels across the four garden bays.
+    { u: [-136.91, -118.99], w: [SOUTHEAST - .06, SOUTHEAST + .19], y0: 7.21, h: .22, tone: "bensonBrick" },
+    ...longBays.flatMap((u) => [-1.7, -1.26, -.85, .85, 1.26, 1.7].map((dx): NonNullable<Massing["slabs"]>[number] => ({
+      u: [u + dx - .095, u + dx + .095], w: [SOUTHEAST - .02, SOUTHEAST + .16], y0: 6.84, h: .38, tone: "bensonBrick",
+    }))),
     { u: [NORTHEAST, ENTRY_U + 1.69], w: [-100.96, -96.50], y0: 0, h: THRESHOLD, tone: "limestone", facadeGrade: true },
     { u: [-143.18, -141.29], w: [-105.61, -104.12], y0: THRESHOLD, h: 0.45, tone: "limestone", cap: true, capTone: "mulch" },
     { u: [-143.08, -141.29], w: [-100.25, -98.67], y0: THRESHOLD, h: 0.45, tone: "limestone", cap: true, capTone: "mulch" },

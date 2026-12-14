@@ -255,10 +255,23 @@ const KIRKLAND_FLOOR = 5; // main floor sits on a full stone storey (Street View
 // the crown edge at 15.4 m, so the lidar value is kept.
 const KIRKLAND_SHAFT: [[number, number], [number, number]] = [[9, 15.2], [7.4, 13.2]];
 const KIRKLAND_STAGE: [[number, number], [number, number]] = [[8.8, 15.4], [7.2, 13.4]]; // white stone crown stage
-// Paired pointed lights, one pair per 4.5 m bay, with about 0.5 m stone string courses (two stacked 0.25 m bands) at each floor line.
-const KIRKLAND_BRICK: Partial<Volume> = { facade: "brick_kirkland", groundFacade: "stone_kirkland", blankFacade: "brick_kirkland_plain", blankGroundFacade: "stone_kirkland_plain", bayWidth: 4.5, bands: [5, 5.25, 10, 10.25] };
-// Top storey: brick between smaller window pairs, a 0.6 m white band below and the battlement's deep white band above.
-const KIRKLAND_FRIEZE: Partial<Volume> = { facade: "brick_kirkland_top", blankFacade: "brick_kirkland_plain", bayWidth: 4.5, floors: 1, battlement: true, bands: [15, 15.2, 15.35] };
+// IMG_5610, 5614 and 5618: single, close pair, single. Plain tiles keep the
+// procedural pairs from appearing between the individually spaced openings.
+const KIRKLAND_BRICK: Partial<Volume> = { facade: "brick_kirkland_plain", groundFacade: "stone_kirkland_plain", bayWidth: 4.5, bands: [4.85, 5.1, 5.95, 10.1] };
+const KIRKLAND_FRIEZE: Partial<Volume> = { facade: "brick_kirkland_plain", bayWidth: 4.5, floors: 1, battlement: true, bands: [15, 15.2, 15.4, 18.35, 18.6, 18.85, 19.1, 19.35, 19.6] };
+const kirklandBay = (u: number, w: number, axis: "u" | "w", flip: boolean, rear = false): FeatureWindow[] => {
+  const face = { u, w, axis, flip, trimTone: "limestone", glassTone: "garlandPane" } as const;
+  return [
+    { ...face, y: 1.95, height: 2.5, width: 1.37, arch: 0.22, columns: rear ? 3 : 2 },
+    { ...face, y: 6.1, height: 3.48, width: rear ? 2.1 : 1.48, arch: 0.67, columns: rear ? 3 : 2 },
+    ...(rear ? [
+      { ...face, y: 10.35, height: 7.8, width: 2.34, arch: 1.34, columns: 2, profile: "tracery", lancets: true } as FeatureWindow,
+    ] : [
+      { ...face, y: 10.35, height: 3.95, width: 1.48, arch: 0.66, columns: 2 },
+      { ...face, y: 15.65, height: 3.2, width: 1.44, arch: 0.56, columns: 2, glassTone: "garlandCurtainDark" } as FeatureWindow,
+    ]),
+  ];
+};
 const kirklandFaces = <T>([[u0, u1], [w0, w1]]: [[number, number], [number, number]], at: (u: number, w: number, axis: "u" | "w", flip: boolean) => T): T[] => [
   at(u1, (w0 + w1) / 2, "u", false), at(u0, (w0 + w1) / 2, "u", true), at((u0 + u1) / 2, w1, "w", false), at((u0 + u1) / 2, w0, "w", true),
 ];
@@ -272,6 +285,9 @@ const kirklandPanel = (u: number, w: number, axis: "u" | "w", flip: boolean, hal
 const kirklandButtress = ([u, w]: [number, number]): Slab[] => [
   { u: [u - 0.65, u + 0.65], w: [w - 0.65, w + 0.65], y0: -1, h: KIRKLAND_FLOOR + 1, facade: "stone_kirkland_plain" },
   { u: [u - 0.65, u + 0.65], w: [w - 0.65, w + 0.65], y0: KIRKLAND_FLOOR, h: 21.4 - KIRKLAND_FLOOR, facade: "brick_kirkland_plain" },
+  ...[4.9, 6.12, 10.25, 14.8].flatMap((y): Slab[] => [0.84, 0.75].map((r, i): Slab => ({
+    u: [u - r, u + r], w: [w - r, w + r], y0: y + i * 0.2, h: 0.2, tone: "limestone",
+  }))),
   { u: [u - 0.5, u + 0.5], w: [w - 0.5, w + 0.5], y0: 21.4, h: 1.2, tone: "white" },
 ];
 // Walled paths whose open mouth sits beside the central stair foot (clear of the flight), bending round into the door under each side porch (Street View, north side;
@@ -309,9 +325,9 @@ const KIRKLAND: Massing = {
     // (estimate). The photos show a steeper hip than lidar, which tops out near 23 m here, so the ridge stays at the lidar height.
     { u: [-2.8, 11.4], w: [-22, 18.4], y0: 19.4, eave: 19.8, roof: "hip", ridge: 3.2, ridgeAlong: "w", solidWall: "stone", roofColor: "slate" },
     // Rear arm: flat white roof behind battlements with a light green metal gable down the middle (ridge 23 m in lidar, margins from the top-down).
-    { u: [-22.6, -3.7], w: [-10.1, 6.9], eave: 20, roof: "flat", roofColor: "membrane", battlement: true, floors: 4, ...KIRKLAND_BRICK, bands: [5, 5.25, 10, 10.25, 15, 15.25] },
+    { u: [-22.6, -3.7], w: [-10.1, 6.9], eave: 20, roof: "flat", roofColor: "membrane", battlement: true, floors: 4, ...KIRKLAND_BRICK, bands: [4.85, 5.1, 5.95, 10.1, 18.9, 19.15, 19.4] },
     { u: [-22.6, -3.7], w: [-7.1, 3.9], y0: 19.6, eave: 20.2, roof: "gable", ridge: 2.8, ridgeAlong: "u", roofColor: "copper", solidWall: "stone" },
-    // Rear gable end bay: plain brick flanks around one pointed window (lidar 19.2 m at the sides, 20.8 m on the ridge line).
+    // Rear gable end bay: uninterrupted brick returns around the bronze arch (lidar 19.2 m at the sides, 20.8 m on the ridge line).
     { u: [-25.9, -22.6], w: [-7.8, 5.2], eave: 19, roof: "gable", ridge: 2, ridgeAlong: "u", roofColor: "copper", facade: "brick_kirkland_plain", blankFacade: "brick_kirkland_plain", floors: 4, bands: [] }, // plain brick: the plain flanks have no windows
     // Front block with the portal, and the north stair hall projection, split like the cross bar.
     { u: [13.3, 19.2], w: [-10.4, 7.4], eave: 15, roof: "flat", floors: 3, ...KIRKLAND_BRICK },
@@ -322,34 +338,94 @@ const KIRKLAND: Massing = {
     { u: [13.1, 14.9], w: [-15.8, -10.4], y0: 15, eave: 20, roof: "flat", roofColor: "membrane", ...KIRKLAND_FRIEZE },
     // Clock tower: brick to 45.5 m (stone courses, clock, cornice), then white stone to 50.9 m with a battlement (crown 52.6 m in lidar).
     { u: KIRKLAND_SHAFT[0], w: KIRKLAND_SHAFT[1], eave: KIRKLAND_FLOOR, roof: "flat", facade: "stone_kirkland_plain", blankFacade: "stone_kirkland_plain", floors: 1, bands: [] },
-    { u: KIRKLAND_SHAFT[0], w: KIRKLAND_SHAFT[1], y0: KIRKLAND_FLOOR, eave: 45.5, roof: "flat", facade: "brick_kirkland_plain", blankFacade: "brick_kirkland_plain", floors: 9, bands: [20.6, 27.5, 34] },
+    { u: KIRKLAND_SHAFT[0], w: KIRKLAND_SHAFT[1], y0: KIRKLAND_FLOOR, eave: 45.5, roof: "flat", facade: "brick_kirkland_plain", blankFacade: "brick_kirkland_plain", floors: 9, bands: [20.1, 20.35, 20.6] },
     { u: KIRKLAND_STAGE[0], w: KIRKLAND_STAGE[1], y0: 45.5, eave: 50.9, roof: "flat", roofColor: "membrane", solidWall: "white", battlement: true },
   ],
   featureWindows: [
-    ...kirklandFaces(KIRKLAND_SHAFT, (u, w, axis, flip): FeatureWindow => ({ u, w, axis, flip, y: 35.6, width: 3, height: 3, round: true })), // clock faces (estimate)
-    // Rear arm: four tall pointed windows per side over two storeys of ordinary windows (earth-north).
-    ...[-19.4, -15.1, -10.8, -6.5].flatMap((u): FeatureWindow[] => [
-      { u, w: -10.1, axis: "w", flip: true, y: 10.6, width: 1.9, height: 7.6, arch: 0.95 },
-      { u, w: 6.9, axis: "w", y: 10.6, width: 1.9, height: 7.6, arch: 0.95 },
+    // IMG_5611: black dial, gold indices. The dial centre is 37.1 m above datum.
+    ...kirklandFaces(KIRKLAND_SHAFT, (u, w, axis, flip): FeatureWindow => ({
+      u, w, axis, flip, y: 35.6, width: 3, height: 3, round: true, trimTone: "iron", glassTone: "iron",
+    })),
+    { u: 15.2, w: 10.3, y: 10.35, width: 1.08, height: 8.15, arch: 0.75, columns: 1, trimTone: "limestone" },
+    { u: 15.2, w: 10.3, y: 20.9, width: 0.95, height: 1.8, arch: 0.55, columns: 1, trimTone: "limestone" },
+    // Wings, including the two ends, and the view through the rear courtyards.
+    ...[-0.4, 3.93, 5.67, 10].flatMap((u) => [
+      ...kirklandBay(u, -28, "w", true), ...kirklandBay(u, 25.7, "w", false),
     ]),
-    // Rear gable window: about 3.6 m wide, 7.5 m tall, set high (earth-rear, 11.5 px per m on the gable face; estimate).
-    { u: -25.9, w: -1.3, flip: true, y: 9.6, width: 3.6, height: 7.5, arch: 1.8, columns: 3, profile: "tracery", lancets: true, depth: 0.3 },
+    ...[-25.4, -22.7, -20.96, -18.1, 15.4, 18.6, 20.34, 23.25].flatMap((w) => kirklandBay(13.3, w, "u", false)),
+    ...[-25.2, -20, -18.24, -13.2, 9.6, 14, 15.76, 20.3, 23.25].flatMap((w) => kirklandBay(-3.7, w, "u", true)),
+    ...[-20.1, -15.5, -10.9, -6.3].flatMap((u) => [
+      ...kirklandBay(u, -10.1, "w", true, true), ...kirklandBay(u, 6.9, "w", false, true),
+    ]),
+    // Three pairs across the entrance block. The central portal occupies the two lower rows.
+    ...[-8.1, -6.28, -2.41, -0.59, 3.28, 5.1].flatMap((w) =>
+      kirklandBay(19.2, w, "u", false)
+        .filter((light) => Math.abs(w + 1.5) > 2 || light.y >= 10)
+        .map((light) => Math.abs(w + 1.5) < 2 && light.y > 15 ? { ...light, u: 19.35 } : light)),
+    ...kirklandBay(14.9, -13.05, "u", false).filter((light) => light.y >= 10),
+    // IMG_5608 resolves the rear opening as three white lancets and diamond tracery.
+    { u: -25.9, w: -1.3, flip: true, y: 8.42, width: 4.06, height: 8.1, arch: 2.4, columns: 3,
+      profile: "tracery", lancets: true, diamondLights: true, depth: 0.22, trimTone: "white" },
   ],
   slabs: [
-    ...([[19.2, 7.4], [19.2, -10.4], [13.3, 25.7], [-3.7, 25.7], [13.1, -28], [-3.7, -28], [-22.6, -10.1], [-22.6, 6.9], [-25.9, -7.8], [-25.9, 5.2]] as [number, number][]).flatMap(kirklandButtress),
+    ...([[19.2, 7.4], [19.2, -10.4], [13.3, 25.7], [-3.7, 25.7], [13.1, -28], [-3.7, -28]] as [number, number][]).flatMap(kirklandButtress),
     // Tower: projecting white cornice over the clock stage, a tall white louvre panel with grey slats on each face, corner pinnacles.
     { u: [8.4, 15.8], w: [6.8, 13.8], y0: 40.1, h: 0.9, tone: "white" },
-    ...kirklandFaces(KIRKLAND_SHAFT, (u, w, axis, flip) => [42.4, 43.4, 44.4, 45.4, 46.4].map((y) => kirklandPanel(u, w, axis, flip, 0.55, 0.26, y, 0.18, "patio"))).flat(),
+    ...kirklandFaces(KIRKLAND_SHAFT, (u, w, axis, flip) => {
+      const gold = (offset: number, y: number, half: number, h: number) =>
+        kirklandPanel(axis === "w" ? u + offset : u, axis === "u" ? w + offset : w, axis, flip, half, 0.24, y, h, "stadiumGold");
+      return [
+        ...Array.from({ length: 12 }, (_, i) => {
+          const angle = Math.PI * i / 6;
+          return gold(1.17 * Math.sin(angle), 37.01 + 1.17 * Math.cos(angle), i % 3 ? 0.045 : 0.08, 0.18);
+        }),
+        gold(0, 37.05, 0.04, 0.99), gold(0, 37, 0.1, 0.2),
+        gold((axis === "u") !== flip ? -0.39 : 0.39, 37.06, 0.34, 0.08),
+        ...Array.from({ length: 12 }, (_, i) => kirklandPanel(u, w, axis, flip, i === 11 ? 0.62 : 0.8, 0.43, 41.65 + i * 0.49, 0.105, "garlandBronze")),
+      ];
+    }).flat(),
     ...([[8.8, 7.2], [15.4, 7.2], [15.4, 13.4], [8.8, 13.4]] as [number, number][]).map(([u, w]): Slab => ({ u: [u - 0.5, u + 0.5], w: [w - 0.5, w + 0.5], y0: 50.9, h: 1.7, tone: "white" })),
-    // Portal moldings: white colonnettes either side of the door opening.
     // Portal moldings: two steps of white colonnettes either side of the door, the outer one set further out.
     ...[-1, 1].flatMap((side): Slab[] => [
       { u: [19.2, 19.75], w: [-1.5 + side * 1.4 - 0.15, -1.5 + side * 1.4 + 0.15], y0: KIRKLAND_FLOOR, h: 3.4, tone: "white" },
       { u: [19.2, 19.55], w: [-1.5 + side * 1.85 - 0.18, -1.5 + side * 1.85 + 0.18], y0: KIRKLAND_FLOOR, h: 4.2, tone: "white" },
     ]),
-    // Rear porch: a solid white box about 4.4 m wide (earth-rear). Its top stays at 3.4 m above the base, about 1.6 m over the rear grade:
-    // the lidar reads 3.1 to 3.3 m there, lower than the 3 m above grade read from the photo.
-    { u: [-28.4, -25.9], w: [-3.5, 0.9], y0: 0, h: 3.4, tone: "white" },
+    // IMG_5642/43: the rear projection is a thin suspended canopy over glass.
+    // Rear grade is ~1.8 m above the building datum. Keep the paving clear under it.
+    { u: [-28.85, -25.9], w: [-4.1, 1.5], y0: 5, h: 0.22, tone: "bensonDark" },
+    { u: [-28.9, -25.9], w: [-4.15, 1.55], y0: 5.22, h: 0.08, tone: "garlandBronze" },
+    ...[-1, 1].flatMap((sign): Slab[] => [
+      // Deep bronze jambs, canopy edge beams and ribbed brick plinth on both flanks.
+      kirklandPanel(-25.9, -1.3 + sign * 2.35, "u", true, 0.16, 0.46, 1, 12.7, "bensonDark"),
+      kirklandPanel(-25.9, -1.3 + sign * 2.25, "u", true, 0.04, 0.48, 1, 12.7, "garlandBronze"),
+      kirklandPanel(-25.9, -1.3 + sign * 2.05, "u", true, 0.055, 2.8, 4.83, 0.17, "iron"),
+      ...Array.from({ length: 10 }, (_, i): Slab => ({
+        u: [-25.97, -22.6], w: sign > 0 ? [1.21, 5.27] : [-7.87, -3.81], y0: 1.65 + i * 0.215, h: 0.085, tone: "bensonBrick",
+      })),
+    ]),
+    // Double doors and sidelights below the canopy, brick spandrel below the high glass.
+    kirklandPanel(-25.9, -1.3, "u", true, 2.2, 0.2, 1, 4, "garlandPane"),
+    ...[-1.55, -0.98, 0, 0.98, 1.55].map((offset) => kirklandPanel(-25.9, -1.3 + offset, "u", true, 0.034, 0.27, 1, 4, "iron")),
+    kirklandPanel(-25.9, -1.3, "u", true, 2.2, 0.26, 4.18, 0.09, "iron"),
+    ...[-0.13, 0.13].map((offset) => kirklandPanel(-25.9, -1.3 + offset, "u", true, 0.022, 0.32, 2.62, 0.64, "garlandMetal")),
+    { u: [-26.13, -25.9], w: [-3.5, 0.9], y0: 5.3, h: 3.12, facade: "brick_kirkland_plain" },
+    ...[-0.62, 0.62].map((offset) => kirklandPanel(-25.9, -1.3 + offset, "u", true, 0.067, 0.31, 8.42, 5.36, "white")),
+    ...[8.42, 11.52, 13.68].map((y) => kirklandPanel(-25.9, -1.3, "u", true, 2.03, 0.32, y, y === 11.52 ? 0.29 : 0.14, "white")),
+    // Stepped corner pier and pale weatherings beside the paired Gothic windows.
+    ...[6.9, -10.1].flatMap((w): Slab[] => [
+      { u: [-23.3, -21.9], w: [w - 0.7, w + 0.7], y0: 0, h: 4.4, facade: "stone_kirkland_plain" },
+      ...[4.4, 10.1, 16.2].flatMap((y, i): Slab[] => {
+        const r = 0.7 - i * 0.1;
+        const cap = (half: number, y0: number, h: number): Slab => ({
+          u: [-22.6 - half, -22.6 + half], w: [w - half, w + half], y0, h, tone: "limestone",
+        });
+        return [
+          cap(r + 0.08, y, 0.18), cap(r, y + 0.18, 0.22), cap(r - 0.08, y + 0.4, 0.16),
+          ...(i === 2 ? [] : [{ u: [-22.6 - r + 0.1, -22.6 + r - 0.1], w: [w - r + 0.1, w + r - 0.1],
+            y0: y + 0.56, h: (i === 0 ? 10.1 : 16.2) - y - 0.56, facade: "brick_kirkland_plain" } as Slab]),
+        ];
+      }),
+    ]),
     ...KIRKLAND_PATHS.flatMap(kirklandPathWalls),
     // Side porches at the top of the curved stairs (floor 1 plan and Street View): a deck on two square stone columns,
     // with a front parapet, over the ground floor door.
@@ -361,13 +437,28 @@ const KIRKLAND: Massing = {
     ]),
   ],
   hoods: [
-    // Tall pointed white louvres on each tower face, slats added as slabs above.
-    ...kirklandFaces(KIRKLAND_SHAFT, (u, w, axis, flip): ArchHood => ({ u, w, axis, flip, y: 41.6, width: 1.8, height: 7, pointed: true, panel: "white", frame: 0.2 })),
-    // Pointed brick recess around the rear gable window, from the porch top to about 1 m over the window (round 2 report).
-    { u: -25.9, w: -1.3, flip: true, y: 3.4, width: 5.5, height: 14.7, pointed: true, frame: 0.35 },
+    // Stepped limestone archivolts behind the fitted timber doors.
+    ...[0, 1, 2].map((i): ArchHood => ({
+      u: 19.28 + i * 0.075, w: -1.5, y: 5, width: 4.3 - i * 0.54, height: 6.55 - i * 0.4,
+      pointed: true, rise: 3.15 - i * 0.35, ring: true, frame: 0.21, frameTone: "limestone", panel: "iron",
+    })),
+    // Pale surrounds and dark louvres on each tower face, slats added as slabs above.
+    ...kirklandFaces(KIRKLAND_STAGE, (u, w, axis, flip): ArchHood => ({ u, w, axis, flip, y: 41.35, width: 2.05, height: 6.9, pointed: true, panel: "iron", frame: 0.2 })),
+    // Pointed metal surround and shadowed reveal, seen head-on in IMG_5608.
+    { u: -25.9, w: -1.3, flip: true, y: 1, width: 5, height: 16.35, rise: 3.65, pointed: true, frame: 0.3, ring: true,
+      frameTone: "bensonDark", panel: "iron", ringLines: { tone: "garlandBronze", outer: 0.06, inner: 0.055 } },
   ],
   // Central straight flight up to the pointed portal, with smooth sloped stone balustrades, and its door.
   stair: { u: 19.2, w: -1.5, width: 5, y0: 0, rise: KIRKLAND_FLOOR, light: true, brickCheeks: true, slopedCheeks: true, cheekTone: "white", tread: 0.27 },
+  // IMG_5613. The narrow brick spur leaves the diagonal path beside the benches.
+  // Its unseen end is estimated against the existing walk and surveyed trees.
+  pavements: [{
+    tone: "redBrick",
+    points: [[41.1, -6.6], [42.5, -8], [43.6, -10.2], [44.15, -12.5], [44.15, -15.7],
+      [43.6, -16.85], [42.5, -17.35], [40, -17.5], [35, -17.5], [35, -18.85],
+      [40.1, -18.85], [42.8, -18.68], [44.6, -17.9], [45.5, -16], [45.5, -12.35],
+      [44.9, -9.8], [43.6, -7.2], [42.1, -5.7]],
+  }],
   walks: KIRKLAND_PATHS.map((points) => ({ points: [...points, [15.2, points[points.length - 1]![1]] as [number, number]], width: 2 })),
   portal: true,
   doors: [
@@ -380,9 +471,10 @@ const KIRKLAND: Massing = {
   ],
   // Quarter circle stairs: the foot is out front and away from the centre, the top turns in sideways onto the porch (floor 1 plan).
   spirals: ([[11.9, -90], [-14.9, 90]] as const).map(([w, sweep]): SpiralStair => ({ u: 21.6, w, inner: 2.7, outer: 5.35, top: KIRKLAND_FLOOR, from: 180, sweep, drum: false, smoothCheek: true, innerCheek: true })),
-  stairs: [{ u: -28.4, w: -1.3, width: 2.4, flip: true, y0: 1.6, rise: 1.8, light: true }], // steps up the rear porch front to its top (rear grade about 1.8 m)
   arc: { u: 33.6, w: -1.5, radius: 5.2, capped: true, fill: true }, // semicircular planter at the foot of the front walk, from the top-down
 };
+
+import { alumniPhotoDetails } from "./alumniPhoto";
 
 // Alumni Hall in the OSM-aligned grid, +u toward Kirkland and +w toward the south wing.
 // Class 6 CHM datum 167.33 m, baked building datum 167.35 m. Wing profiles peak near
@@ -412,33 +504,6 @@ const alumniParapet = ([u0, u1]: Slab["u"], [w0, w1]: Slab["w"], roof: number, h
     ...alumniCoping([u1 - t, u1], [w0, w1], roof, h),
     ...alumniCoping([u0 + t, u1 - t], [w0, w0 + t], roof, h),
     ...alumniCoping([u0 + t, u1 - t], [w1 - t, w1], roof, h),
-  ];
-};
-
-const alumniOriel = (wall: number, w: number, sill: number, direction: -1 | 1): Slab[] => {
-  const piece = (d0: number, d1: number, w0: number, w1: number, y: number, h: number, tone: SlabTone): Slab => ({
-    u: direction > 0 ? [wall + d0, wall + d1] : [wall - d1, wall - d0],
-    w: [w + w0, w + w1], y0: sill + y, h, tone,
-  });
-  const returns = [-1, 1].flatMap((side): Slab[] => {
-    const center = w + side * 1.2;
-    const turn = -side * direction * 35;
-    return [
-      { u: [wall + direction * 0.39 - 0.26, wall + direction * 0.39 + 0.26], w: [center - 0.09, center + 0.09], y0: sill + 1.02, h: 2.57, turn, tone: "stone" },
-      { u: [wall + direction * 0.40 - 0.18, wall + direction * 0.40 + 0.18], w: [center + side * 0.13 - 0.04, center + side * 0.13 + 0.04], y0: sill + 1.21, h: 2.22, turn, tone: "glass" },
-    ];
-  });
-  return [
-    piece(0, 0.48, -1.07, 1.07, 0, 4.38, "brick"),
-    piece(0, 0.2, -1.39, 1.39, 0.05, 4.3, "brick"),
-    piece(0, 0.64, -1.30, 1.30, 0.05, 0.18, "stone"),
-    ...[-0.86, 0, 0.86].map((d) => piece(0.12, 0.54, d - 0.18, d + 0.18, -0.32, 0.37, "stone")),
-    piece(0, 0.59, -1.07, 1.07, 1.02, 2.57, "stone"),
-    piece(0.59, 0.64, -0.95, 0.95, 1.21, 2.22, "glass"),
-    ...[-0.6, 0, 0.6].map((d) => piece(0.62, 0.68, d - 0.045, d + 0.045, 1.21, 2.22, "stone")),
-    piece(0.62, 0.68, -0.95, 0.95, 2.57, 0.09, "stone"),
-    piece(0, 0.62, -1.44, 1.44, 4.38, 0.13, "stone"),
-    ...returns,
   ];
 };
 
@@ -474,17 +539,6 @@ const alumniBay = (face: number, front: number, w: number): Volume => {
   return { u: [lo, hi], w: [w - 2.6, w + 2.6], outline: pts, eave: 4.9, roof: "flat", roofColor: "copper", bands: [], solidWall: "alumniBrick" };
 };
 
-// Five-light window, 3.4 m wide, on the front face of a level 1 end bay. dir is the outward u direction.
-const alumniBayWindow = (front: number, dir: -1 | 1, w: number): Slab[] => {
-  const at = (d0: number, d1: number): [number, number] => dir > 0 ? [front + d0, front + d1] : [front - d1, front - d0];
-  return [
-    { u: at(0, 0.04), w: [w - 1.82, w + 1.82], y0: 2.3, h: 2.25, tone: "stone" },
-    { u: at(0.04, 0.07), w: [w - 1.7, w + 1.7], y0: 2.42, h: 2.0, tone: "glass" },
-    ...[-1.02, -0.34, 0.34, 1.02].map((d): Slab => ({ u: at(0.04, 0.1), w: [w + d - 0.05, w + d + 0.05], y0: 2.42, h: 2.0, tone: "stone" })),
-    { u: at(0.04, 0.1), w: [w - 1.7, w + 1.7], y0: 3.86, h: 0.07, tone: "stone" },
-  ];
-};
-
 const ALUMNI: Massing = {
   grid: 59,
   bayWidth: 3,
@@ -494,9 +548,10 @@ const ALUMNI: Massing = {
   closedEaves: true,
   volumes: [
     { u: ALUMNI_WING_U, w: [-26.15, -16.04], eave: 10.52, roof: "gable", ridge: 2.68, ridgeAlong: "u", roofColor: "copper", bands: [5.25, 8.7], facade: "brick_alumni_wing" },
-    { u: [-58.7, -55.3], w: [-27.25, -25.4], y0: 7.5, eave: 10.55, roof: "gable", ridge: 1.15, ridgeAlong: "w", roofColor: "copper", smoothRoof: true, solidWall: "alumniBrick" },
+    { u: [-58.7, -55.3], w: [-26.32, -25.4], y0: 10.32, eave: 11.15, roof: "gable", ridge: .74, ridgeAlong: "w", roofColor: "copper", smoothRoof: true, solidWall: "alumniBrick" },
     { u: ALUMNI_SPINE_U, w: ALUMNI_SPINE_W, eave: 12.62, roof: "gable", ridge: 3.32, ridgeAlong: "w", roofColor: "copper", bands: [5.25, 9.42], facade: "brick_alumni_core" },
     { u: ALUMNI_WING_U, w: [14.19, 24.35], eave: 10.52, roof: "gable", ridge: 2.68, ridgeAlong: "u", roofColor: "copper", bands: [5.25, 8.7], facade: "brick_alumni_wing" },
+    { u: [-58.93, -55.61], w: [22.65, 24.52], y0: 10.32, eave: 11.15, roof: "gable", ridge: .74, ridgeAlong: "w", roofColor: "copper", smoothRoof: true, solidWall: "alumniBrick" },
     // Hall cores (101 and 108/111) are as wide as the plan halls. Stair S1 and elevator E2 project toward Kirkland.
     alumniTower([ALUMNI_TOWER_LAWN, -52.1], [-16.04, -10.92], 16.9, [5.25, 9.42, 13.6, 15.35]),
     alumniTower([-52.1, -48.9], [-15.66, -10.92], 14.98, [9.42, 12.65, 14.68]),
@@ -514,9 +569,9 @@ const ALUMNI: Massing = {
     { u: ALUMNI_LAWN_LOWER + 2, w: -1.33, width: 4.66, minW: 4.66, flip: true, y0: 1.12, rise: ALUMNI_LAWN_DECK - 1.12, light: true, brickCheeks: true, slopedCheeks: true },
     // Stair 5 runs toward the north wing from the lower terrace, tucked under the upper terrace wall.
     { u: -70.4, w: -9.25, width: 2, minW: 2, flip: true, axis: "w", y0: 0.8, rise: ALUMNI_LAWN_DECK - 0.8, light: true, brickCheeks: true, slopedCheeks: true, cheekHeight: 0.52 },
-    { u: -57, w: -26.15, width: 4, flip: true, axis: "w", y0: 0.08, rise: 0.88, trim: true, light: true, brickCheeks: true },
+    { u: -57, w: -26.15, width: 4, flip: true, axis: "w", y0: 0.08, rise: 0.88, rails: true, light: true, brickCheeks: true, cheekHeight: .72, slopedCheeks: true },
     // East end stoop mirrors the west one at the grade there.
-    { u: -57.27, w: 24.35, width: 4, axis: "w", y0: 1.33, rise: ALUMNI_EAST_DOOR - 1.33, trim: true, light: true, brickCheeks: true },
+    { u: -57.27, w: 24.35, width: 4, axis: "w", y0: 1.33, rise: ALUMNI_EAST_DOOR - 1.33, rails: true, light: true, brickCheeks: true, cheekHeight: .72, slopedCheeks: true },
     // Stair 7 climbs from Kirkland to the terrace edge between the four piers. Its landing lies on the deck.
     { u: ALUMNI_KIRKLAND_EDGE - 2, w: -0.7, width: 3.3, y0: 1.3, rise: ALUMNI_KIRKLAND_DECK - 1.3, tread: 0.36, light: true, brickCheeks: true, cheekHeight: 0.19, rails: true },
   ],
@@ -537,6 +592,8 @@ const ALUMNI: Massing = {
     { u: -57.27, w: 24.35, axis: "w", y: ALUMNI_EAST_DOOR, width: 2.1, height: 2.55, visual: false },
   ],
   finials: [
+    ...[-59.25, -54.75].map((u) => ({ u, w: -29.4, y: 1.37, r: .26 })),
+    ...[-59.52, -55.02].map((u) => ({ u, w: 27.6, y: 2.62, r: .26 })),
     { u: -46.39, w: -2.62, y: 2.77, r: 0.23 }, { u: -46.39, w: 1.22, y: 2.77, r: 0.23 },
     { u: -44.42, w: -2.62, y: 2.03, r: 0.25 }, { u: -44.42, w: 1.22, y: 2.03, r: 0.25 },
     ...[-3.92, 1.26].flatMap((w) => [{ u: -76.4, w, y: 2.96, r: 0.25 }, { u: -78.2, w, y: 1.97, r: 0.25 }]),
@@ -596,42 +653,17 @@ const ALUMNI: Massing = {
     { u: [-45.08, -44.85], w: [9.15, 11.47], y0: ALUMNI_SOUTH_LANDING, h: 2.92, tone: "stone" },
     { u: [-44.85, -44.79], w: [9.39, 10.29], y0: ALUMNI_SOUTH_LANDING, h: 2.63, tone: "door" },
     { u: [-44.85, -44.79], w: [10.33, 11.23], y0: ALUMNI_SOUTH_LANDING, h: 2.63, tone: "door" },
-    { u: [-45.06, -44.87], w: [8.93, 11.76], y0: 5.95, h: 3.62, tone: "stone" },
-    { u: [-44.87, -44.82], w: [9.13, 11.56], y0: 6.15, h: 3.18, tone: "glass" },
-    ...[9.94, 10.75].map((w): Slab => ({ u: [-44.82, -44.77], w: [w - 0.055, w + 0.055], y0: 6.15, h: 3.18, tone: "stone" })),
-    { u: [-44.82, -44.77], w: [9.13, 11.56], y0: 7.5, h: 0.09, tone: "stone" },
+    ...alumniPhotoDetails(),
     ...[-1.14, -0.7, -0.26].map((w): Slab => ({ u: [ALUMNI_SPINE_U[1] + 0.15, ALUMNI_SPINE_U[1] + 0.2], w: [w - 0.13, w + 0.13], y0: 3.22, h: 0.99, tone: "glass" })),
 
-    // Each spine oriel has a brick apron, limestone surround, and a single tall mullioned window (level 2 plan spacing).
-    ...[-7.48, -0.83, 5.83].flatMap((w) => alumniOriel(ALUMNI_SPINE_U[1], w, 5.42, 1)),
-    ...[-7.48, -0.83, 5.83].flatMap((w) => alumniOriel(ALUMNI_SPINE_U[0], w, 5.42, -1)),
-    ...alumniOriel(ALUMNI_WING_U[0], -21.3, 4.9, -1),
-    ...alumniOriel(ALUMNI_WING_U[0], 19.15, 4.9, -1),
-    ...alumniBayWindow(ALUMNI_BAY_FRONT[0], -1, -21.3),
-    ...alumniBayWindow(ALUMNI_BAY_FRONT[1], 1, -21.25),
-    ...alumniBayWindow(ALUMNI_BAY_FRONT[0], -1, 19.15),
-    ...alumniBayWindow(ALUMNI_BAY_FRONT[1], 1, 19.18),
     // Copper fascia on every eave edge hides the sky that shows through the seam strip joints.
     ...[ALUMNI_SPINE_U[0] - 0.33, ALUMNI_SPINE_U[1] + 0.29].map((u): Slab => ({ u: [u, u + 0.04], w: [ALUMNI_SPINE_W[0] - 0.1, ALUMNI_SPINE_W[1] + 0.1], y0: 12.47, h: 0.17, tone: "copperGreen" })),
     ...[-26.48, -15.78, 13.85, 24.61].map((w): Slab => ({ u: [ALUMNI_WING_U[0] - 0.1, ALUMNI_WING_U[1] + 0.1], w: [w, w + 0.04], y0: 10.37, h: 0.17, tone: "copperGreen" })),
-    // Wing gables frame another oriel at each end of the Kirkland elevation.
-    ...alumniOriel(ALUMNI_WING_U[1], -21.25, 4.9, 1),
-    ...alumniOriel(ALUMNI_WING_U[1], 19.18, 4.9, 1),
-
-    { u: [-58.4, -55.6], w: [-26.5, -26.15], y0: 0.96, h: 3, tone: "stone" },
-    { u: [-58.05, -55.95], w: [-26.56, -26.5], y0: 0.96, h: 2.55, tone: "door" },
-    // Stair window on the north hall core lawn face: 2 x 6 m, above the lawn door.
-    { u: [ALUMNI_TOWER_LAWN - 0.1, ALUMNI_TOWER_LAWN], w: [-14.6, -12.4], y0: 5.4, h: 6.2, tone: "stone" },
-    { u: [ALUMNI_TOWER_LAWN - 0.14, ALUMNI_TOWER_LAWN - 0.1], w: [-14.48, -12.52], y0: 5.5, h: 6.0, tone: "glass" },
-    ...[-13.83, -13.17].map((w): Slab => ({ u: [ALUMNI_TOWER_LAWN - 0.17, ALUMNI_TOWER_LAWN - 0.1], w: [w - 0.05, w + 0.05], y0: 5.5, h: 6.0, tone: "stone" })),
-    ...[7.0, 8.5, 10.0].map((y): Slab => ({ u: [ALUMNI_TOWER_LAWN - 0.17, ALUMNI_TOWER_LAWN - 0.1], w: [-14.48, -12.52], y0: y, h: 0.1, tone: "stone" })),
+    { u: [-58.4, -55.6], w: [-26.5, -26.15], y0: 0.96, h: 4.25, tone: "stone" },
+    { u: [-58.05, -55.95], w: [-26.56, -26.5], y0: 0.96, h: 3.8, tone: "door" },
     // East end double door, drawn only: the interior test pins the six enterable doors.
     { u: [-58.67, -55.87], w: [24.35, 24.7], y0: ALUMNI_EAST_DOOR, h: 3, tone: "stone" },
     { u: [-58.32, -56.22], w: [24.7, 24.76], y0: ALUMNI_EAST_DOOR, h: 2.55, tone: "door" },
-    { u: [-58.3, -55.7], w: [-27.06, -26.15], y0: 4.35, h: 3.3, tone: "stone" },
-    { u: [-58.05, -55.95], w: [-27.15, -27.06], y0: 4.71, h: 2.6, tone: "glass" },
-    ...[-57.35, -56.65].map((u): Slab => ({ u: [u - 0.05, u + 0.05], w: [-27.2, -27.06], y0: 4.71, h: 2.6, tone: "stone" })),
-
     ...alumniParapet([ALUMNI_TOWER_LAWN, -52.1], [-16.04, -10.92], 16.9, 0.57),
     ...alumniParapet([ALUMNI_TOWER_LAWN, -52.15], [9.04, 14.19], 16.9, 0.57),
     ...alumniParapet([-52.1, -48.9], [-15.66, -10.92], 14.98, 0.07),

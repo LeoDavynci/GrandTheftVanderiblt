@@ -8,6 +8,7 @@ import {
 import { planHunt, swoop, type Hunt } from "../props/hunt";
 import { writeMatrix } from "../props/instanceLod";
 import { makeGroundTest } from "../props/streetProps";
+import { inTreeClearing, plantedTrees } from "../props/treeClearings";
 import { treeHitsBuilding } from "../props/treeClearance";
 import { inPlayZone } from "../../shared/playZone";
 import { leafColor, treeSpecies } from "../world/trees";
@@ -186,7 +187,8 @@ export async function loadAmbientLife(
   // Same trees the renderer draws: broadleaf, in the play zone, clear of buildings, at the same enlarged size. Otherwise squirrels run up trees that are not there.
   const T = CONFIG.trees;
   trees = trees
-    .filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : T.buildingClearFrac))
+    .filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !inTreeClearing(t.x, t.z) && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : T.buildingClearFrac))
+    .concat(plantedTrees().filter((t) => t.height >= 3))
     .map((t) => ({ ...t, color: leafColor(t), height: t.height * T.sizeMul, crownRadius: t.crownRadius * T.sizeMul }));
   const life = new AmbientLife(scene, trees, heightAt, player, hour);
   life.setBuildings(makeGroundTest(footprints, [], 0).inBuilding);
