@@ -13,6 +13,7 @@ import { advancePhase, avatarPose, type FlipKind, poseKind, smoothYaw, strideLen
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, chargeJumpHeight, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
 import { jumpSpeed, moveDir } from "./math";
+import { airStep, cutJump, fallStep, landDip } from "./jumpPhysics";
 import { approachVel, groundStep, paceSpeed } from "./locomotion";
 import type { NetRoll, NetSkid, NetWeb } from "../net/protocol";
 import { carAfterHit, carAt, carStep, type CarState } from "../vehicles/carPhysics";
@@ -71,6 +72,15 @@ export class Walker implements System {
   private coyote = 0;
   private buffer = 0;
   private walking = false; // the walk toggle: stroll instead of run
+  private jumped = false; // this air time began with a jump: the apex floats
+  private jumpCuttable = false; // still rising from a jump that letting go of Space can cut short
+  private jumpT = 0; // seconds since that jump
+  private landSpeed = 0; // the last landing's downward speed, and when it was, for the dip and the dust
+  private landAt = -Infinity;
+  /** The last landing, for the dust: n counts them. */
+  readonly landing = { n: 0, x: 0, y: 0, z: 0, speed: 0 };
+  /** Settings: no camera dip, roll, kick or speed lines. */
+  reduceMotion = false;
   private regrab = 0;
   private slideT = 0;
   private ride: RideSpec | null = null;
@@ -495,7 +505,8 @@ export class Walker implements System {
     this.time += dt;
     this.zipPoseT = this.grounded || this.wallRunning || this.mode !== "walk" ? 0 : tick(this.zipPoseT, dt); // superman until we land (or grab a wall or ledge)
     this.zipFlyT += dt;
-    if (this.grounded && !this.wasGrounded && this.webAir && this.flatBelow()) { this.rollT = this.rollDur = A.tumble.sec; this.flipKind = 0; } // landed flat after a web: roll out of it
+    // Landed flat after a web, or from high up: roll out of it.
+    if (this.grounded && !this.wasGrounded && (this.webAir || g.landVy < -CONFIG.jump.hardLandSpeed) && this.flatBelow()) { this.rollT = this.rollDur = A.tumble.sec; this.flipKind = 0; }
     if (this.grounded) this.webAir = false;
     this.wasGrounded = this.grounded;
     this.rollT = tick(this.rollT, dt);
@@ -540,7 +551,7 @@ export class Walker implements System {
     const dir = moveDir(this.yaw, +i.held("KeyW") - +i.held("KeyS"), +i.held("KeyD") - +i.held("KeyA"));
     const fun = this.fun.enabled && !this.indoors;
     if (!fun || this.grounded) this.gliding = false;
-    if (this.grounded) { this.jumpsLeft = FM.doubleJump.count; this.wallT = 0; this.swingFly = false; }
+    if (this.grounded) { this.jumpsLeft = FM.doubleJump.count; this.wallT = 0; this.swingFly = false; this.jumped = this.jumpCuttable = false; }
     this.diving = false; // set again below unless a swing takes this step
     if (this.updateSwing(dt, fun, dir)) return;
     this.wallCool = tick(this.wallCool, dt);
@@ -568,7 +579,10 @@ export class Walker implements System {
       this.vz += dir.z * FM.swing.flySteer * dt;
     } else {
       const v = { x: this.vx, z: this.vz };
-      ({ x: this.vx, z: this.vz } = this.grounded ? groundStep(v, dir, speed, dt) : approachVel(v, dir.x * speed, dir.z * speed, M.airAccel * dt));
+      if (this.grounded && this.rollT > 0) { // a landing roll carries its speed
+        const keep = Math.max(speed, hs);
+        if (dir.x || dir.z) ({ x: this.vx, z: this.vz } = approachVel(v, dir.x * keep, dir.z * keep, CONFIG.locomotion.groundAccel * dt));
+      } else ({ x: this.vx, z: this.vz } = this.grounded ? groundStep(v, dir, speed, dt) : airStep(v, dir, speed, dt));
     }
 
     if (fun) this.updateFun(dt, charging, dir);
@@ -578,19 +592,32 @@ export class Walker implements System {
       this.buffer = 0;
       this.coyote = 0;
       this.grounded = false;
+      this.jumped = this.jumpCuttable = true; this.jumpT = 0;
     } else if (fun && this.buffer > 0 && !this.grounded && !this.wallRunning && this.jumpsLeft > 0 && this.toy("doubleJump")) {
       this.vy = jumpSpeed(FM.doubleJump.height, S.gravity);
       this.jumpsLeft--;
       this.buffer = 0;
       this.rollT = this.rollDur = FM.doubleJump.rollSec; // flip on the second jump
       this.flipKind = 0;
+      this.jumped = this.jumpCuttable = true; this.jumpT = 0;
     }
     if (fun) {
       const c = capSpeed(this.vx, this.vz, FM.maxSpeed);
       this.vx = c.vx; this.vz = c.vz;
     }
+    if (this.jumpCuttable) {
+      this.jumpT += dt;
+      const c = cutJump(this.vy, i.held("Space"), this.jumpT);
+      this.vy = c.vy;
+      if (c.cut || this.vy <= 0) this.jumpCuttable = false;
+    }
+    if (this.wallRunning || this.gliding) this.jumped = this.jumpCuttable = false;
     if (this.diving) this.vy = diveVy(this.vy, dt);
-    this.move(dt, !this.wallRunning && !this.gliding && !this.diving);
+    const falls = !this.wallRunning && !this.gliding && !this.diving;
+    // In the air on our own the jump curve applies; a swing's momentum keeps plain gravity (a zip's arc depends on it).
+    const shaped = falls && !this.grounded && !this.swingFly;
+    if (shaped) this.vy = fallStep(this.vy, dt, this.jumped);
+    this.move(dt, falls && !shaped);
     if (this.grounded) this.diving = false;
 
     if (!this.grounded && this.regrab === 0 && this.toy("ledgeGrab") && (i.held("Space") || i.held("KeyW"))) this.tryGrab();
@@ -948,6 +975,7 @@ export class Walker implements System {
     if (!w || !kind || (kind === "zip" && this.zipCool > 0)) return false;
     const p = this.body.position;
     this.rollT = 0; // a new web cuts any flip short
+    this.jumpCuttable = false; // the web owns the climb now, not the jump
     this.webCool = FM.swing.cooldownSec;
     const side = (w.pt.x - p.x) * Math.cos(this.yaw) - (w.pt.z - p.z) * Math.sin(this.yaw);
     this.webHand = kind === "swing" && Math.abs(side) > 1 ? (side > 0 ? 1 : 0) : this.webHand === 0 ? 1 : 0; // swings use the arm on the anchor's side, zips alternate; it never changes mid-swing
@@ -995,7 +1023,7 @@ export class Walker implements System {
     if (fall) this.vy -= S.gravity * dt;
     const d = disp ?? new Vector3(this.vx * dt, this.vy * dt, this.vz * dt);
 
-    const before = this.body.position.y;
+    const before = this.body.position.y, wasAir = !this.grounded, falling = -this.vy;
     this.collided = false;
     this.collide(d);
     const moved = this.body.position.y - before;
@@ -1009,6 +1037,10 @@ export class Walker implements System {
     // At high frame rates one frame of gravity is under the collision skin, so contact reports every other frame. Hold grounded through that gap so the pose does not flicker.
     this.grounded = hit || (this.grounded && this.vy <= 0 && this.groundT < M.groundGraceSec);
     if (hit || (this.collided && d.y > 0 && moved < d.y - 1e-4)) this.vy = 0;
+    if (hit && wasAir && falling > 0 && !this.ride && !this.squirrel) {
+      this.landSpeed = falling; this.landAt = this.simT;
+      Object.assign(this.landing, { n: this.landing.n + 1, x: this.body.position.x, y: this.feetY(), z: this.body.position.z, speed: falling });
+    }
   }
 
 
@@ -1040,6 +1072,7 @@ export class Walker implements System {
     this.vx = vx; this.vy = vy; this.vz = vz;
     this.grounded = false; this.gliding = this.wallRunning = false;
     this.swingFly = true; // keep the speed, light steering only
+    this.jumpCuttable = false;
     this.zipPoseT = 600; // the flying squirrel pose, held until we land (it clears when grounded)
     this.zipSec = 0; // the plain superman, not a zip fling
     this.zipFlyT = A.squirrel.shootSec; // arms already ahead, no web to shoot
@@ -1432,9 +1465,10 @@ export class Walker implements System {
     const walls = (m: AbstractMesh) => m.checkCollisions && m !== this.body && !m.name.includes("roof"); // the camera never needs roofs, so skip them
     const exact = 1 - Math.max(this.blend, this.spy);
     const f = this.camRig.follow(head, this.camDt, exact);
+    const dip = this.reduceMotion ? 0 : landDip(this.simT - this.landAt, this.landSpeed) * exact;
     const right = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     let side = this.camRig.shoulder(this.ride?.seated ? 0 : shoulderAt(dist, this.spy > 0.5) * exact, this.camDt);
-    const pivot = new Vector3(f.x, f.y, f.z);
+    const pivot = new Vector3(f.x, f.y - dip, f.z);
     if (side > 0.01) { // a wall on the right pulls the shoulder in, so the camera never starts inside it
       const hit = this.scene.pickWithRay(new Ray(pivot, right, side + 0.25), walls);
       if (hit?.hit && Number.isFinite(hit.distance)) side = Math.max(0, hit.distance - 0.25);

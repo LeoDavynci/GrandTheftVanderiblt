@@ -25,6 +25,7 @@ import { Quality, resolveTier, tierSettings } from "./systems/quality";
 import { AmbientAudio } from "./systems/ambientAudio";
 import { PlayerAudio } from "./systems/playerAudio";
 import { SkidMarks, skidCarOf, type SkidCar } from "./vehicles/skidMarks";
+import { LandingDust } from "./player/landingDust";
 import { TireSmoke } from "./vehicles/tireSmoke";
 import { Speedometer } from "./ui/speedometer";
 import { SkyTraffic } from "./systems/skyTraffic";
@@ -226,6 +227,7 @@ game.add(new PlayerAudio(game.events, save.settings.volume, save.settings.mix, (
 const slidingCars = (): SkidCar[] => { const s = walker.carState, mine = s ? [skidCarOf(walker.pose, s)] : []; return [...mine, ...net.cars]; }; // ours and other players'
 game.add(new SkidMarks(scene, slidingCars, (x, z) => terrainSurfaceAt(groundAt, x, z)));
 game.add(new TireSmoke(scene, slidingCars));
+game.add(new LandingDust(scene, () => walker.landing));
 game.add(new Speedometer(() => walker.carState));
 if (import.meta.env.DEV) void import("./dev/tuningPanel").then(({ TuningPanel }) => game.add(new TuningPanel(input))); // F2, never in the production build
 const quality = game.add(new Quality(game.engine, post));

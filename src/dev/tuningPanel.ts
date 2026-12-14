@@ -9,7 +9,7 @@ const KEY = "F2";
 
 /** The blocks worth tuning by feel. Code reads these live; values copied once at load (physics rate, car body offset) need a reload. */
 const groups = (): [string, object][] => [
-  ["student", CONFIG.student], ["locomotion", CONFIG.locomotion], ["moves", CONFIG.moves], ["funMode.swing", CONFIG.funMode.swing],
+  ["student", CONFIG.student], ["locomotion", CONFIG.locomotion], ["jump", CONFIG.jump], ["moves", CONFIG.moves], ["funMode.swing", CONFIG.funMode.swing],
   ["camera.rig", CONFIG.camera.rig], ["carPhysics", CONFIG.carPhysics],
 ];
 
