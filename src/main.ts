@@ -403,7 +403,7 @@ async function prepareWorld(): Promise<void> {
   crowd.playerInCar = () => rides.driving;
   rides.seats = { offer: () => net.seatOffer(), action: () => net.seatAction() };
   dismountOnHit = () => rides.pullOut(walker.pose.x, walker.pose.z);
-  rides.riders = { near: (x, z, range) => crowd.riderNear(x, z, range), unseat: (i) => crowd.unseat(i) };
+  rides.riders = { near: (x, z, range, y) => crowd.riderNear(x, z, range, y), unseat: (i) => crowd.unseat(i) };
   crowd.carSpeed = () => walker.motion.hs;
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
   task("crowd", "done");

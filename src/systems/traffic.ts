@@ -78,7 +78,7 @@ export class Traffic implements System {
     }
   };
 
-  nearest(x: number, z: number, range: number): Car | null { return this.sim.nearest(x, z, range); }
+  nearest(x: number, z: number, range: number, y?: number): Car | null { return this.sim.nearest(x, z, range, y); }
 
   /** A driver was dragged out onto the road at (x, z). */
   get onEject(): TrafficSim["onEject"] { return this.sim.onEject; }

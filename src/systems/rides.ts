@@ -31,7 +31,7 @@ export class Rides implements System {
   private carSpeed = 0; // last frame's speed while driving, to spot a sudden stop
   private stolen = new Map<Kind, Ride>(); // a spare of each kind, put under the player when they take someone's ride
   /** The crowd's riders: the nearest within range, and throwing one off. */
-  riders: { near: (x: number, z: number, range: number) => { i: number; kind: Kind; x: number; z: number; yaw: number } | null; unseat: (i: number) => void } | null = null;
+  riders: { near: (x: number, z: number, range: number, y?: number) => { i: number; kind: Kind; x: number; z: number; yaw: number } | null; unseat: (i: number) => void } | null = null;
   private cranks: ReturnType<typeof buildCrankMeshes> | null = null;
   private sources = new Map<Kind, { frame: Mesh; wheel: Mesh }>();
 
@@ -134,7 +134,7 @@ export class Rides implements System {
 
   /** Take the bike or scooter from the nearest rider in reach: they fall off, and you ride it from where they were. */
   private hijackRider(): boolean {
-    const w = this.walker, p = w.pose, r = this.riders?.near(p.x, p.z, R.mountRange);
+    const w = this.walker, p = w.pose, r = this.riders?.near(p.x, p.z, R.mountRange, p.y);
     if (!r) return false;
     let ride = this.stolen.get(r.kind);
     if (!ride) { ride = { ...this.build(this.scene, r.kind, this.mat), kind: r.kind, spin: 0, x: 0, z: 0, y: 0 }; this.stolen.set(r.kind, ride); this.rides.push(ride); }
@@ -184,15 +184,16 @@ export class Rides implements System {
     if (this.car || this.current || w.squirrel || w.indoors || w.flying || !w.enabled) return "";
     const ride = this.nearestRide(p);
     if (ride) return `Ride ${ride.kind}`;
-    const rider = this.riders?.near(p.x, p.z, R.mountRange);
+    const rider = this.riders?.near(p.x, p.z, R.mountRange, p.y);
     if (rider) return `Hijack ${rider.kind}`;
-    const car = this.traffic?.nearest(p.x, p.z, T.enterRange);
+    const car = this.traffic?.nearest(p.x, p.z, T.enterRange, p.y);
     return car ? (car.spot ? "Hijack car" : "Drive car") : this.seats?.offer() ?? "";
   }
 
-  private nearestRide(p: { x: number; z: number }): Ride | null {
+  private nearestRide(p: { x: number; y: number; z: number }): Ride | null {
     let best: Ride | null = null; let bestD: number = R.mountRange;
     for (const r of this.rides) {
+      if (Math.abs(r.y - p.y) > R.verticalReach) continue;
       const d = Math.hypot(r.x - p.x, r.z - p.z);
       if (d < bestD && r.root.isEnabled()) { best = r; bestD = d; }
     }
@@ -240,7 +241,7 @@ export class Rides implements System {
       return;
     }
     if (this.hijackRider()) return;
-    const car = this.traffic?.nearest(p.x, p.z, T.enterRange);
+    const car = this.traffic?.nearest(p.x, p.z, T.enterRange, p.y);
     if (car) this.hijack(car);
     else this.seats?.action();
   }

@@ -318,11 +318,13 @@ export class Crowd implements System {
   }
 
   /** The nearest NPC on a bike or scooter within range of (x, z), for hijacking. */
-  riderNear(x: number, z: number, range: number): { i: number; kind: RideKind; x: number; z: number; yaw: number } | null {
+  riderNear(x: number, z: number, range: number, y?: number): { i: number; kind: RideKind; x: number; z: number; yaw: number } | null {
     let best: { i: number; kind: RideKind; x: number; z: number; yaw: number } | null = null, near = range;
     this.st.forEach((s, i) => {
       const sx = s.x + s.offX, sz = s.z + s.offZ, d = Math.hypot(sx - x, sz - z);
-      if (s.live && s.ride && s.ko < 0 && d < near) { near = d; best = { i, kind: s.ride, x: sx, z: sz, yaw: s.yaw }; }
+      if (!s.live || !s.ride || s.ko >= 0 || d >= near) return;
+      if (y !== undefined && Math.abs(this.floorAt(sx, sz) - y) > CONFIG.rides.verticalReach) return;
+      near = d; best = { i, kind: s.ride, x: sx, z: sz, yaw: s.yaw };
     });
     return best;
   }

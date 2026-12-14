@@ -44,7 +44,7 @@ class GoldenSquirrels implements System {
   private rng = mulberry32(G.seed);
   private brains: Squirrel[];
 
-  constructor(scene: Scene, private events: EventBus, private save: SaveData, private spots: readonly SquirrelSpot[], private heightAt: (x: number, z: number) => number, private pos: () => { x: number; z: number }, private blocked: (x: number, z: number) => boolean) {
+  constructor(scene: Scene, private events: EventBus, private save: SaveData, private spots: readonly SquirrelSpot[], private heightAt: (x: number, z: number) => number, private pos: () => { x: number; y?: number; z: number }, private blocked: (x: number, z: number) => boolean) {
     this.brains = spots.map((s) => ({ ...newSquirrel(this.rng), state: "idle" as const, x: s.x, z: s.z, heading: s.yaw }));
     this.mesh = buildMesh(scene);
     this.buf = new Float32Array(spots.length * 16);
@@ -60,7 +60,8 @@ class GoldenSquirrels implements System {
       if (Math.hypot(s.x - home.x, s.z - home.z) > G.roamM) s = { ...s, heading: Math.atan2(home.x - s.x, home.z - s.z) }; // wandered far enough: head back to the tree
       this.brains[i] = s;
       const d = Math.hypot(s.x - me.x, s.z - me.z);
-      if (!done.has(i) && d < G.grabM) {
+      const dy = me.y !== undefined ? Math.abs(this.heightAt(s.x, s.z) - (me.y - CONFIG.student.height / 2)) : 0;
+      if (!done.has(i) && d < G.grabM && dy <= CONFIG.rides.verticalReach) {
         this.save.goldenSquirrels = [...done, i];
         writeSave(this.save);
         done.add(i);
