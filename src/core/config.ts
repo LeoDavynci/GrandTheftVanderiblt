@@ -164,6 +164,12 @@ export const CONFIG = {
       brick_ingram_buff: { base: [0.81, 0.77, 0.70], line: [0.73, 0.69, 0.62] },
       glass_ingram: { base: [0.78, 0.80, 0.80], line: [0.66, 0.68, 0.68] }, // opt-in: Ingram lobby curtain wall, pale mullions
       glass_ingram_plain: { base: [0.50, 0.60, 0.65], line: [0.44, 0.53, 0.58] }, // opt-in: Ingram lobby glass beside fitted doors, no mullion grid
+      // opt-in: Recreation and Wellness Center (shared/fitRecCenter.ts). Red brick, field house pale metal panels, blue-grey curtain glass
+      brick_rec: { base: [0.64, 0.34, 0.26], line: [0.78, 0.72, 0.62] },
+      brick_rec_group: { base: [0.64, 0.34, 0.26], line: [0.78, 0.72, 0.62] },
+      brick_rec_ribbon: { base: [0.64, 0.34, 0.26], line: [0.78, 0.72, 0.62] },
+      rec_fieldhouse: { base: [0.80, 0.81, 0.82], line: [0.70, 0.71, 0.72] },
+      rec_glass: { base: [0.27, 0.35, 0.44], line: [0.22, 0.29, 0.37] },
       trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.22, 0.24, 0.27], cream: [0.9, 0.85, 0.75] }, // cream: opt-in Benson window surrounds
       glassDay: [0.35, 0.48, 0.6], glassIngram: [0.7, 0.8, 0.84], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], glassStadium: [0.22, 0.31, 0.39], glassBenson: [0.3, 0.12, 0.1], // glassBenson = opt-in Benson Science Hall, dark maroon (blinds behind the glass in every Earth frame); pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025), glassDivinity = Divinity north range, about 10% darker than glassCollege (opt-in)
     },
@@ -271,7 +277,23 @@ export const CONFIG = {
       // the blue-grey lobby curtain wall and the silver standing-seam hall roof
       blairBrick: [0.68, 0.37, 0.27, 1] as const, blairStone: [0.86, 0.83, 0.76, 1] as const, blairGlass: [0.12, 0.14, 0.17, 1] as const,
       blairBuff: [0.84, 0.78, 0.66, 1] as const, blairDark: [0.24, 0.21, 0.19, 1] as const,
-      ingramGlass: [0.42, 0.52, 0.56, 1] as const, ingramMetal: [0.74, 0.77, 0.80, 1] as const },
+      ingramGlass: [0.42, 0.52, 0.56, 1] as const, ingramMetal: [0.74, 0.77, 0.80, 1] as const,
+      // opt-in Recreation and Wellness Center: red brick, cream stone, blue-grey curtain glass, pale mullions and fins, dark roof slots,
+      // brown and white membrane roofs, the pale teal pool bay roof, black iron fence and lamp posts
+      recBrick: [0.64, 0.34, 0.26, 1] as const, recStone: [0.86, 0.82, 0.72, 1] as const, recGlass: [0.24, 0.32, 0.41, 1] as const, recMullion: [0.86, 0.87, 0.86, 1] as const,
+      recSlot: [0.36, 0.37, 0.38, 1] as const, recBrown: [0.50, 0.36, 0.27, 1] as const, recWhite: [0.86, 0.85, 0.82, 1] as const, recTeal: [0.45, 0.62, 0.58, 1] as const,
+      recIron: [0.08, 0.08, 0.09, 1] as const, recPaving: [0.76, 0.62, 0.50, 1] as const, recMedallion: [0.58, 0.40, 0.33, 1] as const, recCourt: [0.82, 0.76, 0.56, 1] as const, recKey: [0.66, 0.36, 0.33, 1] as const, recUnit: [0.72, 0.73, 0.72, 1] as const,
+      // opt-in Recreation Center fields (shared/fitRecFields.ts): artificial turf, grey track and apron, white lines, sand and tan runway,
+      // light tower steel and lamp heads, dark windscreen, yellow goalposts, aluminium bleachers
+      recTurf: [0.22, 0.42, 0.24, 1] as const, recTrack: [0.6, 0.6, 0.59, 1] as const, recApron: [0.66, 0.66, 0.64, 1] as const, recLine: [0.95, 0.95, 0.93, 1] as const,
+      recSand: [0.80, 0.70, 0.60, 1] as const, recRunway: [0.76, 0.63, 0.44, 1] as const, recPole: [0.56, 0.57, 0.58, 1] as const, recLamp: [0.9, 0.9, 0.86, 1] as const,
+      recScreen: [0.12, 0.19, 0.16, 1] as const, recYellow: [0.93, 0.78, 0.22, 1] as const, recBench: [0.76, 0.77, 0.78, 1] as const },
+    // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
+    // far terrain LOD error, under the plaza lift.
+    groundPaint: { lift: 0.08, step: 0.03 },
+    // opt-in curtain gables and roof strips (src/world/recCenterParts.ts, Recreation Center): mullion bar width and depth, glass set out
+    // from the wall line, strip lift above the roof plane. Meters.
+    curtainGable: { bar: 0.14, depth: 0.16, out: 0.2, lift: 0.05 },
     roofGlass: { pane: 1.35, frame: 0.10, lift: 0.04, glazing: [0.43, 0.49, 0.53, 1] as const, frameColor: [0.59, 0.62, 0.62, 1] as const },
     signs: { cellW: 512, cellH: 256, maxCols: 4, borderPx: 8, padX: 20, padY: 16, defaultTiltDeg: 0, fontFamily: "Georgia, serif" },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18, hipLift: 0.03, fineSeam: 0.45, fineRib: 0.06 }, // fineSeam, fineRib: opt-in tighter, thinner standing seams (Volume.fineSeams, Divinity School copper). // hipLift: opt-in standing seams on hip roofs (Volume.seamedHip) float this far above the slope. pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
@@ -353,7 +375,8 @@ export const CONFIG = {
         { grid: 9.2, u: [-495, -427], w: [-548, -440] },
         { grid: 9.2, u: [-614, -482], w: [-508, -428] },
         { grid: 9.2, u: [-655, -600], w: [-552, -400] },
-      ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall; Owen court and south forecourt beds; FirstBank Stadium Huber plaza, Dudley Field, and South End Zone plaza
+        { grid: 6.1, u: [-817, -699], w: [-577, -459] },
+      ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall; Owen court and south forecourt beds; FirstBank Stadium Huber plaza, Dudley Field, and South End Zone plaza; the two turf practice fields by the Recreation Center (painted by shared/fitRecFields.ts)
       round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
       y: 0.02, maxEdge: 2, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
       shrubs: { spacing: 1.4, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
@@ -540,6 +563,10 @@ export const CONFIG = {
       // opt-in Studio Art Center, sizes in the nominal 3.6 x 4 m cell. sacPair: a 2.4 x 2.4 m pair at bayWidth 4.3 and 4.8 m floors; sacLow: 2.4 x 1.0 m
       // set 1.2 m up; sacBand: a 2.4 x 2 m pair 0.6 m up a 4.4 m storey (the fitted fascia covers its top 1.6 m); sacTall: a 2 x 2.6 m pair at
       // bayWidth 2.9 and 4.3 m floors; sacOpen: a 2 x 3.3 m loggia opening
+      // opt-in Recreation Center, sizes in the nominal 3.6 x 4 m cell. recGroup: a 3.2 x 2 m grouped window 1 m up a 4.85 m storey at bayWidth 4.4;
+      // recRibbon: a full width ribbon 0.85 m tall, 3.9 m up the storey; recBay: the field house bay ribbon, 7.3 to 8.6 m up a 12.6 m single tile;
+      // recGrid: wall-to-wall curtain glass.
+      recGroup: { w: 2.62, h: 1.65, sill: 0.82 }, recRibbon: { w: 3.6, h: 0.7, sill: 3.22 }, recBay: { w: 3.6, h: 0.41, sill: 2.32 }, recGrid: { w: 3.6, h: 4.0, sill: 0 },
       sacPair: { w: 2.0, h: 2.0, sill: 0.83 }, sacLow: { w: 2.0, h: 0.83, sill: 1.0 }, sacBand: { w: 2.0, h: 1.82, sill: 0.55 }, sacTall: { w: 2.48, h: 2.42, sill: 0.65 }, sacOpen: { w: 2.48, h: 3.07, sill: 0.05 },
       // Law School, sizes scaled to the 3.6 x 4 m reference cell. lawBay: one tile per 8.3 m stone storey at bayWidth 5.3, a 4.1 x 5.8 m two-storey glazed bay
       // from 2 m, over the 1.5 m brick base course. lawGrid: 8.7 m storeys at bayWidth 4.7, a 3 x 6.4 m grid window. lawTall: one tile per 10.1 m wing at bayWidth 3.6, a 1.6 x 4.6 m
@@ -562,6 +589,10 @@ export const CONFIG = {
     // opt-in Studio Art Center windows (facade.ts drawSacBay): pier between paired lights as a fraction of the pair width, frame width as a fraction
     // of a cell, transom height as a fraction of the window from its top, and the loggia void colour.
     sac: { pier: 0.16, frame: 0.012, transom: 0.28, void: [0.1, 0.09, 0.09] as const },
+    // opt-in Recreation Center tiles (facade.ts drawRecCell). Fractions of a cell. bay: brick ground storey top (from the cell top), fin and
+    // pier widths, ribbon mullions per bay; group: lights per window, transom; ribbon: lights per bay; grid: columns and rows of panes.
+    rec: { brick: [0.64, 0.34, 0.26] as const, pier: [0.56, 0.29, 0.22] as const, fin: [0.9, 0.9, 0.89] as const, mullion: [0.86, 0.87, 0.86] as const, glass: [0.2, 0.26, 0.33] as const,
+      brickTop: 0.635, finW: 0.035, pierW: 0.05, frame: 0.012, bayLights: 6, groupLights: 4, groupTransom: 0.3, ribbonLights: 3, gridCols: 2, gridRows: 2 },
     triTrim: [0.78, 0.7, 0.55] as const, triMullion: 0.4, // Calhoun grouped windows: buff limestone frame, mullion width in meters
     shutter: [0.2, 0.3, 0.24] as const, spandrel: [0.36, 0.4, 0.42] as const, tracery: 0.42, owenTallRows: 3, // tracery is the fraction of window height where the transom sits
   },

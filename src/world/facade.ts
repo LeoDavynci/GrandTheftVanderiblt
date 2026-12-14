@@ -27,9 +27,10 @@ export type WallKind = keyof typeof VARIETY | "brick_alumni_lawn_plain" | "brick
   | "stadium_charcoal" | "stadium_charcoal_plain" | "stadium_glass" | "stadium_frosted" | "stadium_tan" | "stadium_white"
   | "brick_library_plain" | "concrete_library_plain"
   | "brick_sac" | "brick_sac_ground" | "brick_sac_top" | "brick_sac_rotunda" | "brick_sac_loggia" | "brick_sac_plain" | "brick_sac_dark"
-  | "brick_blair_plain" | "brick_ingram_buff" | "glass_ingram" | "glass_ingram_plain";
+  | "brick_blair_plain" | "brick_ingram_buff" | "glass_ingram" | "glass_ingram_plain"
+  | "brick_rec" | "brick_rec_group" | "brick_rec_ribbon" | "rec_fieldhouse" | "rec_glass";
 export type TrimKind = "white" | "stone" | "glass" | "cream"; // cream: opt-in (Benson)
-export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen";
+export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 export function masonryTexture(wall: WallKind) {
@@ -102,6 +103,12 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "brick_sac_loggia") return { wall, trim: "glass", style: "sacOpen" }; // rotunda loggia: deep dark openings between brick piers
   if (wall === "brick_sac_plain" || wall === "brick_sac_dark") return { wall, trim: "stone", style: "none" }; // blank brick: gable ends, parapet blocks, the darker link beside the rotunda
   if (wall === "brick_blair_plain" || wall === "brick_ingram_buff" || wall === "glass_ingram_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Blair School and Ingram Center plain brick, fitted windows only
+  // opt-in: Recreation and Wellness Center (data/reference/recreation-wellness-center)
+  if (wall === "brick_rec") return { wall, trim: "stone", style: "none" }; // plain red brick: core, gym, parapets
+  if (wall === "brick_rec_group") return { wall, trim: "white", style: "recGroup" }; // west wing: grouped four-light windows, pale frames, stone sill
+  if (wall === "brick_rec_ribbon") return { wall, trim: "white", style: "recRibbon" }; // south block: one continuous ribbon high in the storey
+  if (wall === "rec_fieldhouse") return { wall, trim: "glass", style: "recBay" }; // field house bay: brick base, pale panels, dark ribbon, fins at the bay edges
+  if (wall === "rec_glass") return { wall, trim: "white", style: "recGrid" }; // blue-grey curtain glass on a pale mullion grid
   if (wall === "glass_ingram") return { wall, trim: "glass", style: "curtain" }; // opt-in: Ingram Center lobby curtain wall
   if (wall === "brick_garland_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Garland Hall addition brick pavilion, plain coursed brick, fitted slot windows only
   if (wall === "brick_divinity") return { wall, trim: "stone", style: "punched" }; // opt-in: Divinity School, dark brick with small pale-framed windows
@@ -339,6 +346,38 @@ function drawSacBay(ctx: CanvasRenderingContext2D, k: FacadeKey, ox: number, oy:
   ctx.fillRect(x - fr * 1.5, y + r.wh + fr, r.ww + fr * 3, fr * 1.6);
 }
 
+/** Recreation Center cell (opt-in rec* styles), drawn even in flat mode. Cell spans one bay by one storey. */
+function drawRecCell(ctx: CanvasRenderingContext2D, k: FacadeKey, ox: number, oy: number, cell: number, r: { wx: number; wy: number; ww: number; wh: number }): void {
+  const R = FS.rec, fr = Math.max(2, cell * R.frame), x = ox + r.wx, y = oy + r.wy;
+  const mullions = (n: number, color: string) => { ctx.fillStyle = color; for (let i = 1; i < n; i++) ctx.fillRect(x + (r.ww * i) / n - fr / 2, y, fr, r.wh); };
+  if (k.style === "recGrid") { // whole cell glass, pale bars on the cell edges and the pane lines
+    ctx.fillStyle = css(R.glass); ctx.fillRect(ox, oy, cell, cell);
+    ctx.fillStyle = css(R.mullion);
+    for (let i = 0; i < R.gridCols; i++) ctx.fillRect(ox + (cell * i) / R.gridCols, oy, fr * 1.5, cell);
+    for (let j = 0; j < R.gridRows; j++) ctx.fillRect(ox, oy + (cell * j) / R.gridRows, cell, fr * 1.5);
+    return;
+  }
+  if (k.style === "recBay") { // pale panel (wall base), brick ground storey with darker piers, fins up both bay edges, dark ribbon
+    const top = oy + cell * R.brickTop, pier = cell * R.pierW, fin = cell * R.finW;
+    ctx.fillStyle = css(R.brick); ctx.fillRect(ox, top, cell, oy + cell - top);
+    ctx.fillStyle = css(R.brick, F.courseShade);
+    for (let c = top; c < oy + cell; c += cell / 40) ctx.fillRect(ox, c, cell, 1);
+    ctx.fillStyle = css(R.pier); ctx.fillRect(ox, top, pier, oy + cell - top); ctx.fillRect(ox + cell - pier, top, pier, oy + cell - top);
+    ctx.fillStyle = css(R.glass); ctx.fillRect(x, y, r.ww, r.wh);
+    mullions(R.bayLights, css(R.mullion));
+    ctx.fillStyle = css(R.fin); ctx.fillRect(ox, oy, fin, top - oy); ctx.fillRect(ox + cell - fin, oy, fin, top - oy);
+    return;
+  }
+  ctx.fillStyle = css(F.palette.trim.white); // pale frame round the group or the ribbon
+  ctx.fillRect(x - fr, y - fr, r.ww + 2 * fr, r.wh + 2 * fr);
+  ctx.fillStyle = css(R.glass); ctx.fillRect(x, y, r.ww, r.wh);
+  if (k.style === "recRibbon") { mullions(R.ribbonLights, css(F.palette.trim.white)); return; }
+  mullions(R.groupLights, css(F.palette.trim.white));
+  ctx.fillRect(x, y + r.wh * R.groupTransom - fr / 2, r.ww, fr);
+  ctx.fillStyle = css(F.palette.trim.stone); // cast-stone sill under the group
+  ctx.fillRect(x - fr * 2, y + r.wh + fr, r.ww + fr * 4, fr * 2);
+}
+
 /** Draw one tile: tileBays by tileBays cells, each one window bay on one floor (bayWidth by floorHeight meters). */
 function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles: BayStyle[]): void {
   const trim = F.palette.trim[k.trim];
@@ -362,6 +401,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
   styles.forEach((s, i) => {
     const ox = (i % n) * cell, oy = Math.floor(i / n) * cell;
     if (k.style === "sacPair" || k.style === "sacLow" || k.style === "sacBand" || k.style === "sacTall" || k.style === "sacOpen") { drawSacBay(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
+    if (k.style === "recGroup" || k.style === "recRibbon" || k.style === "recBay" || k.style === "recGrid") { drawRecCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
     const arched = k.style === "gothic" || k.style === "arch" || k.style === "bigArch" || k.style === "kirkPair" || k.style === "kirkTop" || k.style === "bensonArch" || k.style === "bensonLow";
     if (k.style === "frame" || k.style === "frameTall" || k.style === "frameTop") { // exposed concrete frame: half columns on both cell edges and half floor bands top and bottom, so walls cut at whole bays keep the grid
       const c = cell * FS.frame.column / 2, b = cell * FS.frame.band / 2;
