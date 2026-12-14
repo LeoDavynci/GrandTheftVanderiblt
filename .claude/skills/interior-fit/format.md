@@ -1,0 +1,78 @@
+# Plan format
+
+A complete working example with every feature is `tests/fixtures/testInterior.ts`. Types are in `shared/interiorPlan.ts`.
+
+## A new building
+1. Create `shared/interiors/<slug>.ts`:
+
+```ts
+import type { InteriorPlan } from "../interiorPlan";
+
+export const EXAMPLE_HALL: InteriorPlan = {
+  slug: "exampleHall",              // letters and digits: mesh names, previews, data/reference/<slug>/
+  buildingId: "way/000000000",      // OSM id
+  landmark: "Example Hall",         // LANDMARKS name, so exits are checked against its outside doors
+  grid: 59,                         // the same grid as the massing
+  elevation: 1600,                  // world height of the ground floor, see below
+  storey: 4.2,                      // height of the top floor
+  frame: { px: [120, 640], uw: [-12.5, -30], pxPerM: 13.3, top: "+u" },
+  floors: [{ id: "1", y: 0, slabs: [], walls: [], rooms: [] }],
+};
+```
+
+2. Add it to `INTERIOR_PLANS` in `shared/interiors/index.ts`. That puts it in the game and under the shared tests.
+
+`elevation`: interiors sit high above the city, 100 m apart. Taken: see the `elevation:` values in `src/core/config.ts` and in `shared/interiors/`.
+
+## Frame
+It ties screenshot pixels to the building grid so doors line up with the outside.
+- `px` and `uw`: one pixel and the grid point it is. Use an outside corner you can find in both, taking u and w from a volume in the building's `Massing`.
+- `pxPerM`: from the scale bar, or the pixel width of a volume divided by its width in meters.
+- `top`: which way the top of the screenshot faces on the grid. `+u` is grid north, `+w` grid east.
+- A floor cropped or zoomed differently gets its own `frame`.
+
+Everywhere else, sides are words about the screenshot: `"top"`, `"right"`, `"bottom"`, `"left"`.
+
+## Floors
+- `id`: `"1"` to `"9"` or `"B"`. `y`: meters above the ground floor (basement negative). Exactly one floor has `y: 0`.
+- `slabs`: rectangles `[x0, x1, y0, y1]` covering the floor outline. Stair holes and ceilings are cut automatically.
+- `rooms`: `{ name, at: [x, y] }`, a point clear of walls inside each room.
+- `lights`: `[x, y]` points. Default is one per room; add more in long corridors.
+
+## Walls
+`{ dir: "x", at: 90, from: 0, to: 200, t: 3, openings: [...] }`
+- `dir: "x"` runs left to right at pixel row `at`; `"y"` runs top to bottom at column `at`. `t` is thickness in pixels.
+- Ends within a few pixels of a crossing wall snap onto it.
+- `style`: `"half"`, `"glass"` or `"rail"`. Leave out for a full wall.
+- `height`: meters, for a divider that stops short of the ceiling.
+- A wall that changes along its length (part full, part half) is two entries on the same line.
+- Openings, `a` to `b` in pixels along the wall:
+  - `{ kind: "door" }` gap with a lintel. Any width; add `head: 3` for a taller header over a wide entrance
+  - `{ kind: "open" }` gap up to the ceiling
+  - `{ kind: "window" }` sill, glass, lintel
+  - `{ kind: "exit", name: "Front doors" }` a door that leaves the building. Add `out: "left"` (or another side) if there is floor on both sides.
+
+## Stairs
+`{ from: "1", to: "2", rect: [150, 190, 10, 70], up: "top", shape: "switchback", firstLane: "left" }`
+- `rect` is the whole stair well in the lower floor's pixels. `up` is the way you face on the first flight.
+- `"straight"` is one flight across the whole rect. `"switchback"` goes up one half, turns on a landing and comes back; `firstLane` is the half you start in.
+- Leave about 1 m of floor before the bottom step and after the top one.
+- Steeper than 40 degrees fails the checks: lengthen the rect.
+- Handrails, the rail round the hole, the wall between flights and the block under the lowest flight are automatic.
+
+## Elevators
+`{ car: "K1", at: [120, 40], faces: "left", floors: ["1", "2"] }`
+- `at` is the middle of the doors, on a traced wall, in the first listed floor's pixels. `faces` is the side you call it from.
+- The doorway is cut for you. The car reaches 1.7 m behind the wall, so trace the shaft walls around it.
+- One entry per car; a car lists every floor it serves. `width` is optional, in meters.
+
+## Matching photos
+`data/reference/<slug>/interior/photos.json` (gitignored), one entry per photo worth comparing:
+
+```json
+[{ "file": "photos/entrance.jpg", "floor": "1", "at": [101, 140], "look": [100, 40], "tilt": 0 }]
+```
+`at` is where the photographer stood and `look` a point they faced, both in that floor's plan pixels. `tilt` raises the aim in meters. jpg or png.
+
+## Finishes
+Optional `finish: { floor, ceiling, wall, door, stair }` colors as `[r, g, b, 1]`, and `lightColor: [r, g, b]`. Sizes shared by all plan interiors are in `CONFIG.planInterior`.

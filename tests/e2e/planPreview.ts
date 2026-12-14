@@ -1,0 +1,85 @@
+// Draws a plan interior as the game will build it, over and beside the real floor plan, and lists the check results.
+// Run: npx tsx tests/e2e/planPreview.ts <slug | plan file.ts>
+// Real plans are optional screenshots at data/reference/<slug>/interior/floor<id>.png (never commit them).
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { checkInterior } from "../../shared/interiorChecks";
+import { layoutInterior, toPlanPx, type InteriorLayout, type PlanFrame, type Uw, type UwRect } from "../../shared/interiorPlan";
+import { CONFIG } from "../../src/core/config";
+import { PLAN_DIMS } from "../../src/world/planInterior";
+import { launchBrowser } from "./browser";
+import { findPlan } from "./findPlan";
+
+const { plan } = await findPlan(process.argv[2]);
+const OUT = resolve("tests/e2e/out");
+mkdirSync(OUT, { recursive: true });
+const layout = layoutInterior(plan, PLAN_DIMS);
+const C = CONFIG.planInterior.check;
+const problems = checkInterior(layout, {
+  radius: CONFIG.student.radius, height: CONFIG.student.height, step: C.stepHeight, cell: C.cell,
+  maxSlopeDeg: C.maxSlopeDeg, minStorey: C.minStorey, maxDoorGap: C.maxDoorGap,
+});
+
+const FILL = { wall: "#222", sill: "#1e6fd9", glass: "#49c6e5", door: "#d9481e", rail: "#8a5a2b" } as const;
+
+function draw(floor: InteriorLayout["floors"][number], n: number, frame: PlanFrame): string {
+  const px = (p: Uw): [number, number] => toPlanPx(frame, p);
+  const rect = (r: UwRect, style: string): string => {
+    const [ax, ay] = px([r.u[0], r.w[0]]), [bx, by] = px([r.u[1], r.w[1]]);
+    return `<rect x="${Math.min(ax, bx)}" y="${Math.min(ay, by)}" width="${Math.abs(bx - ax)}" height="${Math.abs(by - ay)}" ${style}/>`;
+  };
+  const text = (p: Uw, label: string, color = "#000"): string => {
+    const [x, y] = px(p);
+    return `<circle cx="${x}" cy="${y}" r="2" fill="${color}"/><text x="${x}" y="${y - 4}" fill="${color}" stroke="#fff" stroke-width="2.5" paint-order="stroke">${label}</text>`;
+  };
+  const stairs = layout.stairs.filter((s) => s.from === n || s.to === n).map((s) => {
+    const points = s.path.map((p) => px(p).join(",")).join(" ");
+    return rect(s.well, `fill="#e8a33d" fill-opacity="0.25" stroke="#b5761a"`)
+      + `<polyline points="${points}" fill="none" stroke="#b5761a" stroke-width="1.5" marker-end="url(#arrow)"/>`
+      + text(s.from === n ? s.path[0]! : s.path[s.path.length - 1]!, s.from === n ? "UP" : "DN", "#7a4d0b");
+  });
+  return [
+    ...floor.slabs.map((r) => rect(r, `fill="#c9b89c" fill-opacity="0.18"`)),
+    ...stairs,
+    ...layout.elevators.filter((e) => e.floors.includes(n)).map((e) => rect(e.shaft, `fill="#8e44ad" fill-opacity="0.35"`) + text(e.at, `lift ${e.car}`, "#6c2d85")),
+    ...floor.pieces.filter((p) => p.y === 0).map((p) => rect(p, `fill="${FILL[p.kind]}"`)),
+    ...layout.exits.filter((e) => e.floor === n).map((e) => text(e.at, `EXIT ${e.name}`, "#d9481e")),
+    ...floor.rooms.map((r) => text(r.at, r.name, "#14532d")),
+  ].join("");
+}
+
+const browser = await launchBrowser();
+try {
+  const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+  for (const [n, floor] of layout.floors.entries()) {
+    const frame = floor.frame;
+    const ref = resolve(`data/reference/${plan.slug}/interior/floor${floor.id}.png`);
+    let image = "", width: number, height: number;
+    if (existsSync(ref)) {
+      const data = readFileSync(ref);
+      [width, height] = [data.readUInt32BE(16), data.readUInt32BE(20)]; // PNG header
+      image = `data:image/png;base64,${data.toString("base64")}`;
+    } else {
+      const corners = floor.slabs.flatMap((r) => [toPlanPx(frame, [r.u[0], r.w[0]]), toPlanPx(frame, [r.u[1], r.w[1]])]);
+      width = Math.max(...corners.map((c) => c[0])) + 40;
+      height = Math.max(...corners.map((c) => c[1])) + 40;
+    }
+    // Small plans are enlarged so the drawing stays readable.
+    const zoom = Math.max(1, 700 / Math.max(width, height));
+    const svg = (body: string): string => `<svg width="${width * zoom}" height="${height * zoom}" viewBox="-20 -20 ${width + 40} ${height + 40}" font-size="${11 / zoom}">
+      <defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0L6,3L0,6z" fill="#b5761a"/></marker></defs>${body}</svg>`;
+    const real = `<image href="${image}" width="${width}" height="${height}"`;
+    const panels = image
+      ? svg(`${real}/>`) + svg(`${real} opacity="0.3"/>${draw(floor, n, frame)}`)
+      : svg(draw(floor, n, frame));
+    await page.setContent(`<style>body{margin:0;background:#fff;font-family:sans-serif;display:inline-flex;flex-direction:column}
+      div{display:flex;gap:8px}h1{font-size:14px;margin:4px}</style><h1>${plan.slug} floor ${floor.id}${image ? ": real plan, then the trace over it" : " (no real plan saved)"}</h1><div>${panels}</div>`);
+    const file = `${OUT}/plan-${plan.slug}-${floor.id}.png`;
+    await page.locator("body").screenshot({ path: file });
+    console.log("wrote", file);
+  }
+} finally {
+  await browser.close();
+}
+console.log(problems.length ? `${problems.length} problems:\n- ${problems.join("\n- ")}` : "checks: no problems");
+process.exit(problems.length ? 1 : 0);

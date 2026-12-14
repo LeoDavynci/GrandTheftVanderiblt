@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-14",
+  "places": [
+    {
+      "name": "Stapleton House",
+      "buildings": [
+        "way/1052134886"
+      ],
+      "score": 97,
+      "pushes": [
+        "Dec 14: feat/branscomb-quad-fit"
+      ]
+    }
+  ]
+}

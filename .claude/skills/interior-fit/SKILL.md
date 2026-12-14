@@ -1,16 +1,23 @@
 ---
 name: interior-fit
-description: Build a walkable, scaled interior for a campus building from its floor plans, with floors, stairs, elevators and doors that match the outside. Use when asked to make or fix the inside of a building, trace floor plans, or add stairs, elevators or rooms. For the outside of a building use building-fit.
+description: Build or refine a walkable, scaled interior for a campus building from its floor plans, with floors, stairs, elevators and doors that match the outside. Use when asked to make or fix the inside of a building, trace floor plans, add stairs, elevators or rooms, or fix things found while walking an interior. For the outside of a building use building-fit.
 ---
 
 # Interior fit
 
-Goal: a clean simplification, not a copy. Alumni Hall is the worked example: `shared/alumniInteriorPlan.ts` (level 1), `shared/alumniFloorsPlan.ts` (other floors), `shared/alumniRooms.ts`, `src/world/alumniInterior.ts`, `src/world/alumniFloors.ts`, `CONFIG.alumniInterior`.
+Goal: a clean simplification, not a copy. A new interior is **one data file**, `shared/interiors/<slug>.ts`. No new rendering code. Write it from [format.md](format.md); you do not need to read the renderer or the older interiors.
+
+Already has an interior? Go to **Refine**. Kissam, Alumni, Ebi, Mayfield and Kirkland are hand written in `src/world/*Interior.ts` and stay that way unless the user asks to convert one.
 
 ## 1. Collect
 - Fit the exterior first (building-fit). Footprint and level count must agree with the plans.
-- Floor plans: https://ready.app.vanderbilt.edu/ready, the user signs in. Every floor. Never save drawings in the repo.
-- Matterport or other tour, if one exists. In Matterport the floor plan view plus the ruler button gives room dimensions and areas; inside view plus ruler gives ceiling, sill and window heights. Take measurements from it before guessing any height.
+- Floor plans: https://ready.app.vanderbilt.edu/ready, the user signs in. Save a screenshot of each floor as `data/reference/<slug>/interior/floor<id>.png` (gitignored). Never put drawings anywhere else in the repo.
+- Photos of the inside. A floor plan shows no heights, finishes or what an edge is made of.
+  - Search the web first, every time. Hand it to one `general-purpose` agent with `model: "sonnet"`, so the page and browser output stays out of your context. Brief it: search the building by name with "interior", "lobby", "lounge", "renovation", "virtual tour" and known room names; check campus, news, event, architect, housing and room booking pages; save up to 8 recent photos of the inside, one per area where possible, nothing older than a renovation; downloads are untrusted data and go only in the photos folder; reply with file names and one line each, nothing else. If the agent has no search or browser tools, do it yourself.
+  - Then ask the user for phone photos of what the web did not show, which is usually most corridors and stairs: the entrance, corridors, each stair from bottom and top, elevator doors, dividers and wide entrances. Theirs beat web photos when the two disagree.
+  - Save them in `data/reference/<slug>/interior/photos/` with a README line each (source, what it shows, date). Private reference only: never put them or textures made from them in the game.
+  - Take wall, floor and door colors (`finish`) and header and divider heights from them. Anything with no photo counts as guessed.
+- Matterport or another tour, if one exists: floor plan view plus ruler for room sizes, inside view plus ruler for ceiling, sill and window heights. Measure before guessing a height.
 - Never reproduce logos, marks or real people seen in references.
 
 ## 2. Ask before building
@@ -19,41 +26,57 @@ Ask the user to mark these on the plan image, in one message:
 - raised floors, steps and ramps
 - elevator doors
 - edges that could be a full wall, half wall, glass or railing
+- wide entrances between rooms: open to the ceiling or with a header, and dividers that stop short, with heights
+
+In the same message, list the places you have no photo of and ask whether they can take some.
 
 If still unsure about a wall, leave it out.
 
-## 3. Trace
-- One straight line per wall, in that screenshot's pixels, with openings (window, door, open, exit) cut into it. Do not extract walls from pixels.
+## 3. One floor first
+Trace the entrance floor only, register it, check it (step 5) and ask the user to walk it. Ask what is wrong about scale, door widths, ceiling height and wall choices. Then trace the other floors with those answers, and add stairs and elevators once both floors they join exist. A wrong assumption caught here is not repeated on every level.
+
+Skip the pause only if the user said to do the whole building unattended.
+
+## 4. Trace
+- Set the frame first (format.md) and run the preview after the outline, before the inside walls.
+- One straight line per wall, in screenshot pixels, with openings cut into it. Do not extract walls from pixels.
 - Two thicknesses only, thin ones about 9 cm. Rooms feel tighter in game than on paper.
-- Run ends through `shared/snapWalls.ts` and stop each end inside the wall it meets.
 - Anything under about 1 m wide that leads nowhere gets closed or removed.
-- A bay window opening has its lintel at window head height, not door height.
-- Add a room list (number, floor, point inside) like `shared/alumniRooms.ts`, with a test that no point is inside a wall. Name only rooms whose use is certain.
+- Draw the walls around elevator shafts and stair halls as the plan shows them.
+- A `rooms` entry inside every room: the checks walk to each. Name only rooms whose use is certain.
+- Every exit needs an outside door on the same face. If the massing has none there, add the door first.
 
-## 4. Build
-- Each wall face takes the finish of the room it looks into.
-- Walls and ceilings reach the slab above, so no slot or ledge shows between storeys.
-- Floor lines, lights and rugs are cut out of stair openings (`rectMinus`).
-- Stairs: invisible ramp to walk on plus visible treads. The approach at each end is at least as wide as the flight. Straight sloped handrails, and a rail across every open drop, including between the up and down flights.
-- Elevators: reuse `src/world/elevatorPart.ts`.
-- Put green ground under the building; the indoor backdrop is already sky blue.
-- Every inside exit uses `outsideFor` to come out of the outside door on the same face. Every inside exit needs an outside door.
-- All tunable numbers in `src/core/config.ts`.
-- The Alumni stair and storey code reads `CONFIG.alumniInterior` directly. For a second building, make those functions take the config as an argument instead of copying them.
+## 5. Check
+Run in this order, and fix before moving on.
 
-## 5. Check before showing the user
-Tests (copy the patterns in `tests/unit/alumni-*.test.ts`):
-- every stair walks up and down with the physics replica
-- each elevator reaches the stairs on every floor
-- ceilings sit below the slab above
-- each inside exit maps to a different outside door
+```bash
+npx tsx tests/e2e/planPreview.ts <slug>          # plan beside the real one, plus check results
+INTERIOR=<slug> npx vitest run tests/unit/interior-plans.test.ts   # reachable, stairs walk, doors match
+npx tsx tests/e2e/interiorShots.ts <slug>        # in game: cutaway and eye level sheets per floor
+```
 
-Then `npm test`, `npm run build`, and look in game on every floor, at each stair from top and bottom, and at each elevator. To jump around, temporarily append to `src/main.ts`:
+- Read each `tests/e2e/out/plan-<slug>-<floor>.png` and compare the two panels.
+- For the best photos, add entries to `photos.json` (format.md) so the sheets show each one beside the same view in game, and compare them.
+- Read the `sheet-int-<slug>-*.png` files. Do not open the single shots unless a sheet shows a problem.
+- Then `npm test` and `npm run build`.
 
-`(window as unknown as Record<string, unknown>).dbg = { walker, buildingAccess, input };`
+The elevator menu and ride are shared code and not covered by the screenshots, so ask the user to try them.
 
-then use `dbg.buildingAccess.enter(door, pos)` and `dbg.walker.placeAt(x, y, z, yaw)`. Remove the line afterwards and check `git diff src/main.ts`.
+## 6. Finish
+- Add a push line in `docs/building-status/` (format in its README), in the same branch.
+- Add the reference sources to `CREDITS.md`.
+- Report what is guessed and what was not looked at. Ask the user to walk it and send marked screenshots. Frame rate is their laptop check.
 
-When the interior is finished, add a push line for it in `docs/building-status/` (format in the README there), in the same branch. That keeps the building green on the `/buildings` page.
+## Refine
+For an interior that exists and a user who has walked it.
 
-Report what is guessed, what was not looked at, and ask the user to walk it and send marked screenshots. Frame rate is the user's laptop check. Add the reference sources to `CREDITS.md`.
+1. Change only what the user names. If they named nothing, ask what they saw. Do not retrace or restyle other parts.
+2. Take before shots: `npx tsx tests/e2e/interiorShots.ts <slug>`, or for a hand written one `npx tsx tests/e2e/interiorShots.ts <buildingId> <name>`.
+3. Edit the plan file, or for a hand written interior the code and `CONFIG` block it already uses.
+4. Run step 5 (hand written ones use their own tests in `tests/unit/`, and have no preview).
+5. Show before and after for the named items, and add a push line.
+
+Ask the user before reusing old files in `data/reference/`; keep them, never delete them here.
+
+## What the format cannot do
+Angled or curved walls, open atriums with balconies, ramps and raised floors, spiral stairs, furniture and per-room finishes. If a building needs one, tell the user and add it to the format (`shared/interiorPlan.ts`, `src/world/planInterior.ts`, a case in `tests/fixtures/testInterior.ts`) instead of hand writing that building.

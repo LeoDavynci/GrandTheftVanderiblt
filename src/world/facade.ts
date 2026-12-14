@@ -28,9 +28,10 @@ export type WallKind = keyof typeof VARIETY | "brick_alumni_lawn_plain" | "brick
   | "brick_library_plain" | "concrete_library_plain"
   | "brick_sac" | "brick_sac_ground" | "brick_sac_top" | "brick_sac_rotunda" | "brick_sac_loggia" | "brick_sac_plain" | "brick_sac_dark"
   | "brick_blair_plain" | "brick_ingram_buff" | "glass_ingram" | "glass_ingram_plain"
-  | "brick_rec" | "brick_rec_group" | "brick_rec_ribbon" | "rec_fieldhouse" | "rec_glass";
+  | "brick_rec" | "brick_rec_group" | "brick_rec_ribbon" | "rec_fieldhouse" | "rec_glass"
+  | "brick_branscomb" | "brick_branscomb_plain" | "breeze_branscomb" | "louver_branscomb";
 export type TrimKind = "white" | "stone" | "glass" | "cream"; // cream: opt-in (Benson)
-export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid";
+export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 export function masonryTexture(wall: WallKind) {
@@ -110,6 +111,11 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "rec_fieldhouse") return { wall, trim: "glass", style: "recBay" }; // field house bay: brick base, pale panels, dark ribbon, fins at the bay edges
   if (wall === "rec_glass") return { wall, trim: "white", style: "recGrid" }; // blue-grey curtain glass on a pale mullion grid
   if (wall === "glass_ingram") return { wall, trim: "glass", style: "curtain" }; // opt-in: Ingram Center lobby curtain wall
+  // opt-in: Branscomb Quad (shared/branscombKit.ts)
+  if (wall === "brick_branscomb") return { wall, trim: "white", style: "branscomb" }; // dorm rooms: one white-framed window with a meeting rail and centre mullion per room, soldier brick head
+  if (wall === "brick_branscomb_plain") return { wall, trim: "stone", style: "none" }; // stair towers, ends and blank brick, fitted windows only
+  if (wall === "breeze_branscomb") return { wall, trim: "white", style: "breeze" }; // white pierced concrete block screen walls and lattice posts
+  if (wall === "louver_branscomb") return { wall, trim: "stone", style: "louver" }; // rooftop plant enclosure, tan louvre panels
   if (wall === "brick_garland_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Garland Hall addition brick pavilion, plain coursed brick, fitted slot windows only
   if (wall === "brick_divinity") return { wall, trim: "stone", style: "punched" }; // opt-in: Divinity School, dark brick with small pale-framed windows
   if (wall === "brick_divinity_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Divinity School plain brick (tower, gable ends, blank bays)
@@ -216,7 +222,7 @@ function drawGlow(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, sty
   const n = F.tileBays, cell = size / n;
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, size, size);
-  if (k.style === "none") return;
+  if (k.style === "none" || k.style === "breeze" || k.style === "louver") return;
   if (k.style === "pierced") { // the chapel screen glows evenly, every opening lit
     ctx.fillStyle = "rgb(255,214,150)";
     for (const [x, y, w, h] of piercedHoles(size)) ctx.fillRect(x, y, w, h);
@@ -299,6 +305,27 @@ function drawMasonry(ctx: CanvasRenderingContext2D, wall: WallKind): void {
     ctx.fillStyle = css(brick, 1 + (random() - 0.5) * m.variation);
     ctx.fillRect(x, y, width - m.joint, height - m.joint);
     if (x < 0) ctx.fillRect(x + m.size, y, width - m.joint, height - m.joint);
+  }
+}
+
+/** Opt-in Branscomb Quad screens: white breeze block (shaded pierced holes around a solid ring per unit) or tan louvre slats. */
+function drawBranscombScreen(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number): void {
+  const B = FS.branscomb, pal = wallPalette(k.wall), cell = size / F.tileBays;
+  if (k.style === "louver") {
+    const slat = cell / B.louvers;
+    for (let y = 0; y < size; y += slat) {
+      ctx.fillStyle = css(pal.line); ctx.fillRect(0, y + slat * 0.6, size, slat * 0.4);
+    }
+    return;
+  }
+  const bw = cell / B.breezeCols, bh = cell / B.breezeRows, dot = (x: number, y: number, r: number) => {
+    ctx.beginPath(); ctx.ellipse(x, y, bw * r, bh * r, 0, 0, Math.PI * 2); ctx.fill();
+  };
+  ctx.fillStyle = css(B.breezeHole);
+  for (let y = 0; y < size - 0.5; y += bh) for (let x = 0; x < size - 0.5; x += bw) {
+    // four petal holes round a solid boss and a small hole at each block corner, about a quarter of the face open
+    for (const [fx, fy] of [[0.5, 0.22], [0.78, 0.5], [0.5, 0.78], [0.22, 0.5]] as const) dot(x + bw * fx, y + bh * fy, 0.11);
+    for (const [fx, fy] of [[0.12, 0.12], [0.88, 0.12], [0.12, 0.88], [0.88, 0.88]] as const) dot(x + bw * fx, y + bh * fy, 0.07);
   }
 }
 
@@ -396,6 +423,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     }
     return;
   }
+  if (k.style === "breeze" || k.style === "louver") { drawBranscombScreen(ctx, k, size); return; }
   const { ww, wh, wx, wy } = windowRect(k, cell);
   const fr = Math.max(3, cell / 40);
   styles.forEach((s, i) => {
@@ -527,6 +555,15 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     } else if (k.style === "pair") { // Stevenson chemistry: two windows per bay split by a wide white mullion
       const mw = cell * FS.frame.pairMullion;
       ctx.fillRect(ox + wx + ww / 2 - mw / 2, oy + wy, mw, wh);
+    } else if (k.style === "branscomb") { // opt-in Branscomb Quad: one meeting rail, then a darker soldier brick head and a lighter rowlock sill outside the pane
+      const B = FS.branscomb, bar = Math.max(2, fr * B.bar), base = wallPalette(k.wall).base;
+      ctx.fillRect(ox + wx, oy + wy + wh * B.rail - bar / 2, ww, bar);
+      ctx.fillRect(ox + wx + ww / 2 - bar / 2, oy + wy, bar, wh); // centre mullion, full height like the fitted room windows (084, sv-lupton-nw)
+      ctx.restore(); ctx.save();
+      ctx.fillStyle = css(base, B.headTone);
+      ctx.fillRect(ox + wx - fr * 1.5, oy + wy - fr - cell * B.head, ww + fr * 3, cell * B.head);
+      ctx.fillStyle = css(base, B.sillTone);
+      ctx.fillRect(ox + wx - fr * 1.5, oy + wy + wh + fr, ww + fr * 3, cell * B.sill);
     } else if (F.flat) { /* plain pane, no mullions */ } else if (k.style === "ribbon") for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx + (ww * m) / 4 - 1.5, oy + wy, 3, wh);
     else if (k.style === "rect") { // 3 columns by 4 rows of panes
       for (let m = 1; m < 3; m++) ctx.fillRect(ox + wx + (ww * m) / 3 - 1, oy + wy, 2, wh);

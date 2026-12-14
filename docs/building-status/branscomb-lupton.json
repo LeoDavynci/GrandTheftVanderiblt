@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-14",
+  "places": [
+    {
+      "name": "Lupton House",
+      "buildings": [
+        "relation/14043732"
+      ],
+      "score": 96.1,
+      "pushes": [
+        "Dec 14: feat/branscomb-quad-fit"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+# Building parts guide (for builders)
+
+Read this instead of reading `shared/buildingSpecs.ts`, `src/world/buildingMassing.ts`, `tests/e2e/views.ts`
+or `src/core/config.ts` end to end. Those are very large. When you need exact fields, grep for the one type
+or function (`grep -n "interface Stair" -A4 shared/buildingSpecs.ts`) and read only that range.
+If this guide is wrong or missing something you had to dig for, fix it in your change.
+
+## Wiring a building
+`npx tsx tests/e2e/scaffold.ts <slug> "<Name>"` does steps 1, 2 and the standard views for a new fit, so check what
+already exists before writing any of it. The steps, if you need them by hand:
+1. Put the massing in its own file, `shared/fit<Name>.ts`, exporting one `Massing`.
+2. Point the `LANDMARKS` entry in `shared/buildingSpecs.ts` at it (`grep -n '"Kirkland Hall"'`), with `massing: NAME`
+   and `needsPhoto: false`. A name with no entry needs one:
+   `"Name": { family: "F3", recipe: "slug", levels: 4, confidence: "medium", needsPhoto: false, massing: NAME }`.
+3. `npm run build:specs` regenerates the spec JSON.
+
+A building removed from the map is listed in `tools/build/demolished.ts`. Leftover ground areas (gravel, dirt)
+can be hidden with a box in `CONFIG.ground.cover.removed`.
+
+## Coordinates
+- `grid` is the bearing of the u axis in degrees. w is 90 degrees clockwise from u. Meters.
+- `shared/coords.ts` `toLocal({ lat, lon })`; `shared/grid.ts` `gridPoint(grid, u, w)` to world, `toGrid(grid, x, z)` back.
+- All heights are above the building base, which is flat while the terrain is not: ground on the high side can
+  bury a door or the bottom window row.
+- `public/world/lidar-massing.json` (keyed by OSM id) is the first draft. Its grid may differ from the one you
+  pick by a degree or two, so convert. Lidar heights beat photo estimates.
+
+## Massing fields
+| Field | Use |
+|---|---|
+| `volumes` | boxes or outlines: `u`, `w`, `eave`, `roof` flat, gable or hip, `ridge`, `ridgeAlong` |
+| `stair`, `stairs` | straight flights (faces +u; `axis: "w"`, `flip`, `turn`, `rails`, `brickCheeks`) |
+| `spirals` | round or curved stairs |
+| `ramps` | sloped slab with `y: [low, high]` |
+| `slabs` | plain boxes: walls, planters, trim, copings. `tone`, `y0`, `cap`, `onGround`, `rise` |
+| `pavements`, `walks` | ground polygons and ribbons; `foundation` for raised decks |
+| `fences` | picket fence or roof railing along points; `y` for a raised run, `ornament` panels |
+| `groundRails` | rails that follow the terrain |
+| `doors` | `FittedDoor`: `arch`, `pointed`, `fanlight`, `glazed`, `iron`, `hood`, `storefront` |
+| `featureWindows` | windows the wall tile cannot do: `columns`, `arch`, `depth`, `round`, `wheel` |
+| `hoods`, `archDoors` | stone arch hoods over recessed panels, arched openings |
+| `porticos`, `loggias`, `arcade`, `passages`, `portal`, `arc` | entrances, covered walks, vaults, curved walls |
+| `parapetGables`, `dormers`, `curtainGables`, `roofStrips`, `spires`, `finials`, `dome`, `tower` | roof features |
+| `boulders`, `tufts`, `umbrellas`, `patioTables`, `plaza`, `groundPaint`, `signs` | site dressing |
+| `baseH`, `baseTone`, `bayWidth`, `closedEaves` | building-wide defaults; `baseH: 0` for brick to grade |
+
+`SlabTone` and `RoofTone` are long color lists in `shared/buildingSpecs.ts`; grep the line for the name you want.
+
+## Volume extras
+`floors` sets the storey count (overrides eave divided by floor height). `bayWidth` sets window spacing.
+`facade` gives the volume its own wall kind, `groundFacade` only its lowest storey. `solidWall` draws no windows.
+`blankFacade` and `blankGroundFacade` blank walls. `y0` raises a volume (walk-through passage). `turn` rotates it.
+`outline` replaces the box (flat roofs). `parapet`, `coping`, `battlement`, `smoothRoof`, `roofColor`, `gableTone`.
+
+## Which file draws what
+- `src/world/buildingMassing.ts`: `addMassing`, volumes, roofs, slabs, window placement.
+- `src/world/buildingParts.ts`: boxes, cylinders, domes, parapets, chimneys, clock tower, colonnade.
+- `src/world/buildingParts2.ts`: stairs, porch, mansard, towers, portal, arc wall, parapet gable, picket fence.
+- `src/world/buildingParts3.ts`: doors, canopies, loading dock, steeple.
+- `src/world/buildingEntrances.ts`: door prompts and approaches.
+- `src/world/facade.ts`: window and wall tiles (canvas).
+
+## Wall kinds and custom looks
+List the existing ones with `grep -o "brick[a-z_]*: {" src/core/config.ts`. Each distinct facade zone in the
+photos needs a matching tile, not the nearest existing one. If none fits, add an opt-in wall kind in
+`src/world/facade.ts` plus `palette` and `facadeStyles.window` in `src/core/config.ts`. Never change the look of
+an existing kind. A new door style is one more opt-in flag on `FittedDoor`, added the way `storefront` was
+(spec field, `fittedEntrance`, a branch in `addEntranceDoor` or `addSitedEntranceDoor`, `CONFIG.entrances`).
+Redraw patterns yourself; never copy photo pixels.
+
+## Buildings that share a design
+Write one kit file (see `shared/branscombKit.ts`: brick blocks, eave slabs, roof railing, screen wall,
+canopy, covered walk) and keep each building's massing short.
+
+## Traps that have cost a round
+- A feature window that overlaps a door frame or another window is silently dropped (the larger one wins),
+  as is one reaching past its wall or into a corner. Check glazed walls actually render.
+- `onGround` slabs ignore `y0`; use `rise` to float them.
+- Separate walkway or roof runs that overshoot their end points stack into visible double roofs.
+- Long rails or fences can cross drives and paths: check against `public/world/paths.json`.
+- Entrance rails often duplicate the rails a stair already draws.
+
+## Views
+`tests/e2e/fitViews.ts`: `...fitViews(slug, { grid, u, w, reach, height })` gives the four corners and the top;
+add `photoView(slug, 1 | 2, lat, lon, heading, aimHeight)` for the two photo matches. Spread the seven into
+`VIEWS` (or a small `tests/e2e/views<Name>.ts` that `views.ts` spreads).

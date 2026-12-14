@@ -2,6 +2,7 @@ import { gridPoint } from "../../shared/grid";
 import { toLocal } from "../../shared/coords";
 import { CAMPUS_SITES } from "../../shared/fitCampusSites";
 import { OFFCAMPUS_VIEWS } from "./offcampus";
+import { BRANSCOMB_VIEWS } from "./viewsBranscomb";
 import { STUDIO_ART_DOORS } from "../../shared/fitStudioArt";
 import { REC_CENTER_DOORS, REC_CENTER_GRID } from "../../shared/fitRecCenter";
 
@@ -741,6 +742,7 @@ export const VIEWS: View[] = [
   { name: "fit-photo-5604", pos: [-52.49, 1.75, 5.71], target: [-59.21, 6.8, 16.84], hour: 11 },
   { name: "fit-photo-5605", pos: [-22.55, 1.75, 35.45], target: [-32.36, 7.6, 51.72], hour: 11 },
   ...OFFCAMPUS_VIEWS,
+  ...BRANSCOMB_VIEWS,
   ...oldGymViews(),
   ...FINANCIAL_AID_VIEWS,
   ...stevensonViews(),

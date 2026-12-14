@@ -5,7 +5,7 @@ How a building goes from reference photos to a fitted model. Done so far: Kirkla
 1. Collect. Save 6 to 10 shots in `data/reference/<building>/` (gitignored): one oblique aerial, and Street View from each side. Google Maps URL trick for Street View: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=<lat>,<lon>&heading=<deg>&pitch=10&fov=90`, then wait about 15 s for the image to sharpen. Private reference only, never textures or shipped (PRD data licensing).
 2. Fit. Write a `Massing` in `shared/buildingSpecs.ts` and attach it to the landmark: a rotated grid (`grid` bearing, `u`, `w`), boxes with eave height, flat or gable roof, parapet flag, optional tower. Axes come from the OSM footprint: list its edge bearings, then the vertices in (u, w). Heights come from lidar and from photo angles.
 3. Render. Add camera views to `tests/e2e/views.ts` at each photo position and heading (`toLocal` in `shared/coords.ts` converts lat/lon). Run `npx tsx tests/e2e/screenshots.ts fit-<building>`, then `npm run build:specs` first so the spec JSON is fresh. Images land in `tests/e2e/out/`.
-4. Compare. Put the render beside the photo, list differences (roof shape, tower position and height, trim, colors), edit the numbers, re-render. Stop after 3 rounds.
+4. Compare. Put the render beside the photo, list differences (roof shape, tower position and height, trim, colors), edit the numbers, re-render. The building-fit skill runs two rounds: build, validate once, fix.
 5. Lock. Keep the unit test for the grid math, set `needsPhoto` false, note anything still approximate here.
 
 ## Kirkland Hall status
@@ -158,3 +158,9 @@ Fitted in one pass with no validator, so there is no score and likeness is unche
 Open items: the north face is hidden by trees, so the main entrance there is inferred; no floor plans were read; patio, lamp, step, light tower, fence and bleacher positions are estimates; the south-east Outdoor Recreation Center pavilion is a separate map building and was not modelled.
 
 Ground note: the building base is the lowest ground under the footprint (the track side), so doors, storefronts and the pool glazing on the higher sides are lifted by `LIFT` and `LIFT_SE` in `shared/fitRecCenter.ts`. The separate Outdoor Recreation Center (the teal storefront at 2600 Children's Way) still renders from its automatic model and hides the south-east gable base.
+
+## Branscomb Quad (Lupton, Vaughn, Scales, Stapleton and the Quad Market)
+
+Modelled as the quad stood before its 2025 demolition, in shared/branscombKit.ts and shared/fitBranscomb*.ts on `grid: 59`, with opt-in `brick_branscomb*`, `breeze_branscomb` and `louver_branscomb` wall kinds and a picket fence part. Heights come from pre-demolition lidar. Layout was read from the Vanderbilt READY floor plans; appearance from January 2025 Street View, Google Earth historical top-downs and dated web photos. Google Earth 3D shows a cleared site, so there are no untextured structure shots. The demolition gravel is filtered out of the campus GIS ground areas so the lawns stay green.
+
+All five passed round 2 of the fit loop, rubric only: Lupton 96.1, Vaughn 98, Scales 94, Stapleton 97, Market 91.4. Still approximate: no ground photo shows Vaughn, the Scales or Stapleton quad faces, or the Market's SE face, so those follow the neighbouring houses and the floor plans. Each report in docs/fit-reports/branscomb-*.md lists optional fixes that were not applied.

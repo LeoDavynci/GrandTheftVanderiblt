@@ -14,7 +14,7 @@ import { addCafeTable, addCourtFinish } from "./buildingCafe";
 import { addSitedWalls, terrainSurfaceAt } from "./buildingFacadeGrade";
 import { doorOpening, openingsOverlap, windowAgainstCorner, windowBeyondWall, type FacadeOpening } from "./buildingFacadeOpenings";
 import type { BuildingEntrance } from "./buildingEntrances";
-import { addArcWall, addBattlement, addEntranceStair, addParapetGable, addPortal, stairProfile } from "./buildingParts2";
+import { addArcWall, addBattlement, addEntranceStair, addParapetGable, addPicketFence, addPortal, stairProfile } from "./buildingParts2";
 import { bufferPolyline } from "./pathsGeometry";
 import { addBand, addBox, addClockTower, addCylinder, addDome, addParapet, addPlinthAndBands, addPyramid } from "./buildingParts";
 
@@ -807,6 +807,13 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       const a = points[i - 1]!, b = points[i]!;
       addHandrail(roofs, a, b, railGround(a), railGround(b), earcut, M.ramp.groundPostSpacing, i === 1);
     }
+  }
+  for (const fence of mass.fences ?? []) { // opt-in picket fences and roof railings (Branscomb Quad)
+    const points = fence.points.map(([u, w]) => gridPoint(mass.grid, u, w));
+    const level = fence.y;
+    const foot = level === undefined ? (p: Pt) => terrainSurfaceAt(groundAt, ...p)
+      : (_: Pt, i: number) => baseY + (typeof level === "number" ? level : level[Math.min(i, level.length - 1)] ?? 0);
+    addPicketFence(roofs, points, foot, fence.height, fence.pitch, M.tones[fence.tone ?? "iron"], fence.ornament);
   }
   const stairs = [...(mass.stair ? [mass.stair] : []), ...(mass.stairs ?? [])];
   const slabs = [...(mass.slabs ?? [])];
