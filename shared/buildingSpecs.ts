@@ -164,8 +164,8 @@ export interface CurtainGable { u: number; w: number; axis?: "u" | "w"; flip?: b
 // running from (w[0], y[0]) to (w[1], y[1]) above the building base, lifted a little off the roof.
 export interface RoofStrip { u: number; width: number; w: [number, number]; y: [number, number]; tone?: SlabTone }
 // Opt-in ground paint (Recreation Center fields): a flat polygon in the grid draped on the terrain, layer stacks paint over paint
-// (CONFIG.massing.groundPaint lift and step), tone picks the colour.
-export interface GroundPaint { points: [number, number][]; tone: SlabTone; layer: number }
+// (CONFIG.massing.groundPaint lift and step), tone picks the colour. paved keeps grass tufts off the polygon (asphalt lots).
+export interface GroundPaint { points: [number, number][]; tone: SlabTone; layer: number; paved?: boolean }
 export interface Spire { u: number; w: number; y: number; half: number; h: number; tone?: SlabTone }
 // Readable architectural sign, hanging banner, plaque, or display poster placed in the building grid.
 // (u, w) is the horizontal center on the sign face and y0 is its bottom elevation above the baked building base.
@@ -193,7 +193,8 @@ export interface FittedSign {
 }
 // walks[].tone "sidewalk" (opt-in, Calhoun Hall passage): the walk ribbon takes the campus sidewalk colour (CONFIG.paths.colors)
 // instead of the paving tone, so a fitted walk reads as part of the OSM sidewalk it joins.
-export interface Massing { fences?: Fence[]; groundPaint?: GroundPaint[]; curtainGables?: CurtainGable[]; roofStrips?: RoofStrip[]; stadiumBowl?: true; dormers?: MansardDormer[]; spires?: Spire[]; tufts?: Tuft[]; boulders?: Boulder[]; parapetGables?: ParapetGable[]; hoods?: ArchHood[]; dome?: Dome; porticos?: Portico[]; loggias?: Loggia[]; grid: number; volumes: Volume[]; westEndTower?: true; shellHeight?: number; walks?: { points: [number, number][]; width: number; tone?: "sidewalk" }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number; floor?: number }; arcade?: Arcade | Arcade[]; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; groundRails?: [number, number][][]; slabs?: Slab[]; signs?: FittedSign[]; spirals?: SpiralStair[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; umbrellaTone?: "teal" | "umbrellaGreen" | "stadiumCharcoal"; patioTables?: { u: number; w: number; y: number; tone: SlabTone; shade?: "umbrellaGreen" | "teal" }[]; baseH?: number; baseTone?: "stone"; baseWarm?: true; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
+// shrubs are leaf-clump bushes on the terrain, drawn by the street props; size is the scale of the game's unit shrub.
+export interface Massing { shrubs?: { u: number; w: number; size: [number, number, number] }[]; fences?: Fence[]; groundPaint?: GroundPaint[]; curtainGables?: CurtainGable[]; roofStrips?: RoofStrip[]; stadiumBowl?: true; dormers?: MansardDormer[]; spires?: Spire[]; tufts?: Tuft[]; boulders?: Boulder[]; parapetGables?: ParapetGable[]; hoods?: ArchHood[]; dome?: Dome; porticos?: Portico[]; loggias?: Loggia[]; grid: number; volumes: Volume[]; westEndTower?: true; shellHeight?: number; walks?: { points: [number, number][]; width: number; tone?: "sidewalk" }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number; floor?: number }; arcade?: Arcade | Arcade[]; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; groundRails?: [number, number][][]; slabs?: Slab[]; signs?: FittedSign[]; spirals?: SpiralStair[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; umbrellaTone?: "teal" | "umbrellaGreen" | "stadiumCharcoal"; patioTables?: { u: number; w: number; y: number; tone: SlabTone; shade?: "umbrellaGreen" | "teal" }[]; baseH?: number; baseTone?: "stone"; baseWarm?: true; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
 
 export interface BuildingSpec {
   id: string;
@@ -486,6 +487,8 @@ const KIRKLAND: Massing = {
 
 import { alumniPhotoDetails } from "./alumniPhoto";
 import { MCGUGIN_CENTER } from "./fitMcGuginCenter";
+import { STUDENT_LIFE_CENTER } from "./fitStudentLifeCenter";
+import { BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE } from "./fitBenSchulmanCenterForJewishLife";
 
 // Alumni Hall in the OSM-aligned grid, +u toward Kirkland and +w toward the south wing.
 // Class 6 CHM datum 167.33 m, baked building datum 167.35 m. Wing profiles peak near
@@ -764,6 +767,8 @@ export const LANDMARKS: Record<string, Override> = {
   "Vanderbilt Law School": { family: "F3", recipe: "law-school", levels: 4, confidence: "low", needsPhoto: true },
   "Scarritt-Bennett Center": { family: "F5", recipe: "scarritt", levels: 3, wall: "stone_owen_plain", confidence: "low", needsPhoto: true, massing: SCARRITT },
   "McGugin Center": { family: "F3", recipe: "mcgugin-center", levels: 2, floorHeight: 4.3, roof: "flat", wall: "brick_mcgugin", parapet: false, parts: ["P30"], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View and lidar (shared/fitMcGuginCenter.ts). No ground photo of the south or east faces.", massing: MCGUGIN_CENTER },
+  "Student Life Center": { family: "F3", recipe: "student-life-center", levels: 3, floorHeight: 4.2, roof: "flat", wall: "limestone_calhoun", parapet: false, parts: [], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View 2023 and 2025, 2005 architect photos and lidar (shared/fitStudentLifeCenter.ts). South approach from the 2005 photos; the south side was a construction site in 2025. East gallery side inferred.", massing: STUDENT_LIFE_CENTER },
+  "Ben Schulman Center for Jewish Life": { family: "F3", recipe: "ben-schulman-center", levels: 2, roof: "flat", wall: "brick_schulman_plain", parapet: false, parts: [], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View 2023 and 2025, a 2021 web photo and lidar (shared/fitBenSchulmanCenterForJewishLife.ts). Flat roofs, no steeple or default stair: the photos show neither. No floor plans.", massing: BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE },
 };
 
 const has = (s: string | undefined, re: RegExp): boolean => !!s && re.test(s);

@@ -6,6 +6,7 @@ import { COMMONS_CENTER } from "../../shared/commonsCenterFit";
 import { CAMPUS_FITS_CORE } from "../../shared/campusFitsCore";
 import { CARMICHAEL, CARMICHAEL_SHRUBS } from "../../shared/carmichaelFit";
 import { gridPoint, toGrid } from "../../shared/grid";
+import { BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE } from "../../shared/fitBenSchulmanCenterForJewishLife";
 import { KISSAM_BIKE_RACKS, inKissamFront } from "../../shared/kissamFrontFit";
 import { inPlayZone } from "../../shared/playZone";
 import { ZEPPOS } from "../../shared/zepposFit";
@@ -27,6 +28,8 @@ import { inTreeClearing } from "../props/treeClearings";
 import { roadTest } from "../props/roadSurface";
 
 const S = CONFIG.streetProps;
+// Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
+const SHRUB_FITS = [BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 
@@ -178,6 +181,11 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
       campusShrubs.push({ p: { x, z, t, yaw: 0 }, y: baseY + shrub.y, size: vary(S.hedgeSize, t), color: pick(LEAF, t) });
     });
   }
+  for (const fit of SHRUB_FITS) (fit.shrubs ?? []).forEach(({ u, w, size }, i) => {
+    const [x, z] = gridPoint(fit.grid, u, w);
+    const t = i % LEAF.length / LEAF.length;
+    campusShrubs.push({ p: { x, z, t, yaw: i * 2.4 }, size, color: pick(LEAF, t) });
+  });
   const hedges: Item[] = [
     ...campusShrubs,
     ...r.hedges.map((p) => ({ p, size: vary(S.hedgeSize, p.t), color: pick(LEAF, p.t) })),

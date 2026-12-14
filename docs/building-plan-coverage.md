@@ -8,9 +8,9 @@ Excluded after demolition: Community Partnership House. See [sources and scope](
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 113 |
-| Individually reviewed LiDAR drafts | 58 |
-| Automatic LiDAR fit | 703 |
+| Existing landmark massing | 115 |
+| Individually reviewed LiDAR drafts | 57 |
+| Automatic LiDAR fit | 702 |
 | OSM footprint fallback | 242 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
@@ -19,9 +19,9 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 |---|---|
 | F1 | 23 |
 | F10 | 65 |
-| F11 | 13 |
+| F11 | 12 |
 | F2 | 40 |
-| F3 | 96 |
+| F3 | 97 |
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 35 |
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 154 |
-| name | 190 |
+| landmark | 156 |
+| name | 189 |
 | type | 64 |
-| zone | 708 |
+| zone | 707 |
 
-Landmark recipes: 154. Buildings flagged needsPhoto: 266.
+Landmark recipes: 156. Buildings flagged needsPhoto: 265.
 
 ## Largest named footprint fallbacks
 
@@ -77,7 +77,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Belmont Bell Tower | way/543948928 | F10 | family default |
 | Belmont Mansion | way/543948934 | F9 | family default |
 | Belmont Store | way/543960022 | F9 | family default |
-| Ben Schulman Center for Jewish Life | way/544597208 | F11 | family default |
 | Biological Sciences Building/Medical Research Building III | way/544597154 | F6 | family default |
 | Bishop Joseph Johnson Center | way/544597161 | F3 | bishop-johnson |
 | Blakemore House | way/780388689 | F9 | family default |

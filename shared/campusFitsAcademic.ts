@@ -1292,23 +1292,4 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       { u: [-385, -381], w: [215, 238], y0: 49.4, eave: 49.6, roof: "hip", ridge: 1.4, ridgeAlong: "w", glazedHip: true, solidWall: "white" },
     ].map((v): Volume => ({ facade: "concrete_mrb", roofColor: "slate", ...v } as Volume)),
   },
-
-  "way/544597208": { // Ben Schulman Center for Jewish Life
-    grid: 55.4,
-    volumes: [
-      // The Memorial-side image supports the low flat roof and clipped outline.
-      flat([-492.2, -481], [113.9, 119.9], 9),
-      flat([-492.7, -474.5], [119.9, 126.9], 5.4),
-      flat([-492.7, -479.2], [119.9, 126.9], 9, 5.4),
-      flat([-493.5, -471.8], [126.9, 132.7], 7.1),
-      flat([-493.5, -477.5], [126.9, 132.7], 8.4, 7.1),
-      flat([-493.5, -485.5], [132.7, 138.3], 5.4),
-      flat([-485.5, -471.8], [132.7, 138.3], 7.1),
-      flat([-493.5, -471.8], [138.3, 148.35], 7.1),
-      flat([-484.4, -476.6], [134.6, 140.4], 9, 7.1),
-      flat([-482.4, -476.2], [143.2, 147.3], 9.1, 7.1),
-      flat([-489.65, -479.2], [148.35, 150.4], 7.1),
-      flat([-479.2, -472.4], [148.35, 152], 7.1),
-    ],
-  },
 };

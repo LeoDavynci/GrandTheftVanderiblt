@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-14",
+  "places": [
+    {
+      "name": "Student Life Center",
+      "buildings": [
+        "way/544597207"
+      ],
+      "score": 75,
+      "pushes": [
+        "Dec 14: fit/student-life-schulman, fixes applied, not re-scored",
+        "Dec 14: garage moved to the end of the parking lot drive, fixes applied, not re-scored"
+      ]
+    }
+  ]
+}

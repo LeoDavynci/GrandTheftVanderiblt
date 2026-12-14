@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-14",
+  "places": [
+    {
+      "name": "Ben Schulman Center for Jewish Life",
+      "buildings": [
+        "way/544597208"
+      ],
+      "score": 64,
+      "pushes": [
+        "Dec 14: fit/student-life-schulman, fixes applied, not re-scored",
+        "Dec 14: leaf-clump bushes, lot up to the garage, fixes applied, not re-scored",
+        "Dec 14: east side of the parking lot, fixes applied, not re-scored",
+        "Dec 14: flat parking lot trimmed at the trees, fixes applied, not re-scored"
+      ]
+    }
+  ]
+}
