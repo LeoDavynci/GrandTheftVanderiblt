@@ -193,9 +193,8 @@ function scooter(f: Geo, w: Geo, col: RGB): void {
   w.lathe([0, 0, 0], [...tireArc(R, 0.022), [R - 0.05, 0.014], [0, 0.014], [0, -0.014], [R - 0.05, -0.014]], 14, tirePaint);
 }
 
-/** Local +z is forward, origin on the road under the middle of the car. */
-export function buildCarMesh(scene: Scene, color: RGB): Mesh {
-  const g = new Geo(), A = T.axle, R = 0.34;
+function buildCarGeo(g: Geo, color: RGB, withWheels: boolean): void {
+  const A = T.axle, R = 0.34;
   const GLASS: RGB = [0.12, 0.17, 0.22], TRIM: RGB = [0.16, 0.16, 0.18], UNDER: RGB = [0.06, 0.06, 0.07], CHROME: RGB = [0.72, 0.72, 0.76];
   type Keys = readonly (readonly [number, number])[];
   const at = (k: Keys, z: number): number => {
@@ -245,11 +244,33 @@ export function buildCarMesh(scene: Scene, color: RGB): Mesh {
     g.box([s * 0.87, 1.0, 0.62], 0.06, 0.04, 0.06, TRIM);
     g.box([s * 0.93, 1.02, 0.6], 0.08, 0.1, 0.16, color);
   }
-  // Wheels sit in the arches, axle along x, rounded tread and a hubcap.
+  if (!withWheels) return;
   const tire: [number, number][] = [[0.2, -0.12], [0.29, -0.125], [R, -0.08], [R, 0.08], [0.29, 0.125], [0.2, 0.12]];
   for (const s of [-1, 1]) for (const z of [-A, A]) {
     g.lathe([s * 0.79, R, z], tire, 14, TIRE);
     g.rod([s * 0.86, R, z], [s * 0.92, R, z], 0.19, CHROME, 10, true);
   }
+}
+
+/** Local +z is forward, origin on the road under the middle of the car. */
+export function buildCarMesh(scene: Scene, color: RGB): Mesh {
+  const g = new Geo();
+  buildCarGeo(g, color, true);
   return g.toMesh("carMesh", scene, vertexColorMaterial(scene, "car"));
+}
+
+/** Car chassis without wheels so wheels can steer and spin independently while the body pitches and rolls. */
+export function buildCarBodyMesh(scene: Scene, color: RGB, mat: StandardMaterial): Mesh {
+  const g = new Geo();
+  buildCarGeo(g, color, false);
+  return g.toMesh("carBody", scene, mat);
+}
+
+/** Single car wheel centered on its axle with the hubcap facing +x (left wheels turn PI around y). */
+export function buildCarWheelMesh(scene: Scene, mat: StandardMaterial): Mesh {
+  const g = new Geo(), R = 0.34, CHROME: RGB = [0.72, 0.72, 0.76];
+  const tire: [number, number][] = [[0.2, -0.12], [0.29, -0.125], [R, -0.08], [R, 0.08], [0.29, 0.125], [0.2, 0.12]];
+  g.lathe([0, 0, 0], tire, 14, TIRE);
+  g.rod([0.07, 0, 0], [0.13, 0, 0], 0.19, CHROME, 10, true);
+  return g.toMesh("carWheel", scene, mat);
 }

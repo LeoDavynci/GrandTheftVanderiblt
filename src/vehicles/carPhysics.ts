@@ -221,3 +221,18 @@ export function carAfterHit(s: CarState, vx: number, vz: number): CarState {
   const k = 1 - CP.scrapeLoss;
   return { ...s, vLong: (vx * f.x + vz * f.z) * k, vLat: (vx * r.x + vz * r.z) * k, yawRate: s.yawRate * CP.hitYawKeep };
 }
+
+/** Chassis pitch (nose up on throttle) and roll (lean out of turns) from smoothed accelerations. */
+export function carBodyAngles(ax: number, ay: number): { pitch: number; roll: number } {
+  const clamp = (v: number, m: number): number => Math.max(-m, Math.min(m, v));
+  return {
+    pitch: clamp(-ax * CP.bodyPitchPerAcc, CP.maxBodyPitch),
+    roll: clamp(ay * CP.bodyRollPerAcc, CP.maxBodyRoll),
+  };
+}
+
+/** Chase camera target yaw: swings toward the slide direction in a drift and looks slightly into turns. */
+export function carChaseYaw(heading: number, vLong: number, vLat: number, yawRate: number): number {
+  const slip = vLong > CP.lowSpeed ? Math.atan2(vLat, Math.max(vLong, 2)) : 0;
+  return heading + slip * CP.chaseDriftShare + yawRate * CP.chaseTurnAhead;
+}

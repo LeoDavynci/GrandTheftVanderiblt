@@ -1,7 +1,7 @@
 import { MeshBuilder, NullEngine, Scene, StandardMaterial, VertexBuffer, type Mesh } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { buildCarMesh, buildRideMeshes } from "../../src/world/vehicleMeshes";
+import { buildCarBodyMesh, buildCarMesh, buildCarWheelMesh, buildRideMeshes } from "../../src/world/vehicleMeshes";
 
 const scene = new Scene(new NullEngine());
 const mat = new StandardMaterial("m", scene);
@@ -43,6 +43,10 @@ describe("vehicle meshes", () => {
     expect(outward(car, [0, 0.75, 0]).agree).toBe(1);
     expect(outward(car, [0, 0.75, 0], 0.8).out).toBeGreaterThan(0.85); // body above the wheels; only mirror inner and under faces point in
     expect(tris(car)).toBeLessThan(2500);
+    const body = buildCarBodyMesh(scene, [0.8, 0.1, 0.1], mat), wheel = buildCarWheelMesh(scene, mat);
+    expect(body.isVisible).toBe(false);
+    expect(wheel.isVisible).toBe(false);
+    expect(tris(body) + 4 * tris(wheel)).toBe(tris(car));
   });
 
   for (const kind of ["bike", "scooter"] as const) {

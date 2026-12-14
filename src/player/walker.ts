@@ -16,7 +16,7 @@ import { jumpSpeed, moveDir } from "./math";
 import { airStep, cutJump, fallStep, landDip } from "./jumpPhysics";
 import { approachVel, groundStep, paceSpeed } from "./locomotion";
 import type { NetRoll, NetSkid, NetWeb } from "../net/protocol";
-import { carAfterHit, carAt, carStep, type CarState } from "../vehicles/carPhysics";
+import { carAfterHit, carAt, carChaseYaw, carStep, type CarState } from "../vehicles/carPhysics";
 import { canStartSlide, slideStep, type SlopeNormal } from "./slide";
 import { classifyLedge, vaultPos } from "./mantle";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
@@ -349,7 +349,8 @@ export class Walker implements System {
         || this.emote.elapsed >= CONFIG.emotes.duration[this.emote.kind]) this.emote = undefined;
     }
     if (this.ride && !this.firstPerson && !this.seatFollow && !this.fixedView) {
-      this.yaw = recenterYaw(this.yaw, this.heading, Math.abs(this.rideV), this.mouseIdleT, dt);
+      const targetYaw = this.carS ? carChaseYaw(this.heading, this.carS.vLong, this.carS.vLat, this.carS.yawRate) : this.heading;
+      this.yaw = recenterYaw(this.yaw, targetYaw, Math.abs(this.rideV), this.mouseIdleT, dt);
     }
     this.updateAvatar(dt);
     this.drawRope();
@@ -1570,6 +1571,14 @@ export class Walker implements System {
     const right = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     let side = this.camRig.shoulder(this.ride?.seated ? 0 : shoulderAt(dist, this.spy > 0.5) * exact * this.shoulderSign, this.camDt);
     const pivot = new Vector3(f.x + this.lookAhead.x, f.y - dip + this.lookAhead.y, f.z + this.lookAhead.z);
+    if (this.carS && !this.reduceMotion) {
+      const cs = Math.hypot(this.carS.vLong, this.carS.vLat), CP = CONFIG.carPhysics;
+      if (cs > CP.chaseShakeFrom) {
+        const amp = Math.min(CP.chaseShakeAmp, (cs - CP.chaseShakeFrom) * CP.chaseShakePerSpeed) * exact;
+        pivot.x += Math.sin(this.simT * 47) * amp;
+        pivot.y += Math.cos(this.simT * 63) * amp * 0.7;
+      }
+    }
     if (Math.abs(side) > 0.01) { // a wall beside the player pulls the shoulder in, so the camera never starts inside it
       const s = Math.sign(side);
       const hit = this.scene.pickWithRay(new Ray(pivot, right.scale(s), Math.abs(side) + 0.25), walls);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { carAfterHit, carAt, type CarInput, type CarState, carStep, maxSteerAt, rpmFor, shift, tireCurve, torqueAt } from "../../src/vehicles/carPhysics";
+import { carAfterHit, carAt, carBodyAngles, carChaseYaw, type CarInput, type CarState, carStep, maxSteerAt, rpmFor, shift, tireCurve, torqueAt } from "../../src/vehicles/carPhysics";
 
 const CP = CONFIG.carPhysics;
 const DT = 1 / 120;
@@ -213,5 +213,15 @@ describe("hits", () => {
     expect(along.yawRate).toBeCloseTo(CP.hitYawKeep, 9);
     const head = carAfterHit(s, 0, 0);
     expect(head.vLong).toBeCloseTo(0, 9);
+  });
+
+  it("tilts chassis pitch/roll from accelerations and swings chase camera toward a drift", () => {
+    const accel = carBodyAngles(5, 8);
+    expect(accel.pitch).toBeLessThan(0); // nose lifts under acceleration
+    expect(accel.roll).toBeGreaterThan(0); // leans left turning right
+    expect(carBodyAngles(50, 50).roll).toBe(CP.maxBodyRoll);
+    const driftYaw = carChaseYaw(0, 12, -6, 0.5); // sliding left while nose faces north
+    expect(driftYaw).toBeLessThan(0);
+    expect(carChaseYaw(0, 0.2, 1, 0)).toBe(0);
   });
 });

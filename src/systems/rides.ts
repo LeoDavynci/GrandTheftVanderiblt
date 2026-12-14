@@ -1,6 +1,6 @@
 import { Mesh, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
-import { BODY_BACK, bodyMiddle } from "../vehicles/carPhysics";
+import { BODY_BACK, bodyMiddle, carBodyAngles } from "../vehicles/carPhysics";
 import type { System } from "../core/game";
 import type { EventBus } from "../core/events";
 import type { Input } from "../core/input";
@@ -186,7 +186,7 @@ export class Rides implements System {
     return best;
   }
 
-  update(): void {
+  update(dt = 1 / 60): void {
     const w = this.walker, text = this.offer();
     if (text !== this.prompted) this.events?.emit("ridePrompt", { text: (this.prompted = text) });
     if (this.car) {
@@ -194,7 +194,9 @@ export class Rides implements System {
       if (this.input.pressed("KeyN")) this.events?.emit("honk", { x: p.x, z: p.z });
       if (drop > A.minDrop) this.events?.emit("crash", { x: p.x, z: p.z, force: Math.min(1, drop / A.fullDrop) });
       this.carSpeed = speed;
-      this.traffic!.drive(this.car, { ...p, ...bodyMiddle(p.x, p.z, p.yaw) }); // the model's wheels on the physics axles
+      const cs = w.carState;
+      const ang = cs ? carBodyAngles(cs.ax, cs.ay) : { pitch: 0, roll: 0 };
+      this.traffic!.drive(this.car, { ...p, ...bodyMiddle(p.x, p.z, p.yaw) }, cs ? { steer: cs.steer, pitch: ang.pitch, roll: ang.roll, vLong: cs.vLong, dt } : undefined); // the model's wheels on the physics axles
     } else this.carSpeed = 0;
     if (this.current) {
       const p = w.pose, c = this.current;
