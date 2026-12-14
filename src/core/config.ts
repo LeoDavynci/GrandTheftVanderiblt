@@ -445,6 +445,21 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      // Two surveyed fringetrees fell on the diagonal walk in the game map.
+      { grid: 59, u: [45.7, 46.2], w: [-10.7, -10.2] },
+      { grid: 59, u: [49.3, 49.8], w: [-13.8, -13.3] },
+      // Clock tower and buttresses misidentified as tree peaks. Keep the surveyed
+      // shade trees outside these walls and the oak on the Old Gym lawn (5633).
+      { grid: 59, u: [13.4, 19.8], w: [6.4, 23.9] },
+      { grid: 59, u: [-6, -4.3], w: [-27, -15] },
+      { grid: 59, u: [-6, -4.3], w: [8, 14] },
+      { grid: 59, u: [26, 31], w: [-34, -28] },
+      { grid: 58.9, u: [-44, -42], w: [-43, -41] },
+      // IMG_5642-44: clear the service enclosure and spurious crowns on the paved court.
+      { grid: 59, u: [-47, -40], w: [13.8, 18.8] },
+      { grid: 59, u: [-30, -23], w: [-16, 8] },
+      // The lidar peak beside the surveyed EBI ginkgo is part of the same crown.
+      { grid: 59, u: [2, 5], w: [-53, -50] },
       // Featheringill patios and the narrow walk along Jacobs Hall.
       { grid: 5.9, u: [-414.6, -408], w: [2, 23.5] },
       { grid: 5.9, u: [-411.65, -408], w: [-18.1, 2] },
@@ -501,9 +516,29 @@ export const CONFIG = {
       // Owen south forecourt (u7): one large tree in the oval mulch bed (the clearing above thins the stand hiding the south face), shrubs in the planter strips.
       [96.5, 283, 144, 18.5, 6],
       ...[289, 292, 295, 298, 301, 304].flatMap((u, i): [number, number, number, number, number][] => [[96.5, u, 126.75, 0.9 + (i % 2) * 0.3, 0.7], [96.5, u + 1.5, 128.55, 0.8 + (i % 3) * 0.2, 0.7]]),
-    ] as readonly (readonly [number, number, number, number, number])[],
+      // Estimated from the screen corner, canopy bed and arch spacing. Preserve the
+      // surveyed EBI ginkgo, small oaks, and the IMG_5640 magnolia west of Alumni.
+      // Low, dark evergreen plantings flanking the east stair in IMG_5641.
+      [59, -60.65, 26, 1.08, .77, "Ilex"], [59, -53.89, 26, 1.08, .77, "Ilex"],
+      [59, -40.6, 18.6, 3.5, 1.4, "Amelanchier"],
+      [59, -25, -13.8, 8.8, 2.3, "Quercus"],
+      // 5624: a single larger centre tree between the two end trees.
+      [58.9, -45.5, -39, 4.7, 1.7, "Quercus"],
+      // 5613: keep the two fringetrees on the garden side of the path edge.
+      [59, 47, -9.2, 4.7, 1.6, "Chionanthus"], [59, 50.2, -12.8, 4.7, 1.6, "Chionanthus"],
+      // 5615: young trees in the planting strip along the red east wing.
+      [58.9, 29, -67, 4.7, 1.55, "Prunus"],
+      [58.9, 29.1, -83.6, 4.8, 1.4, "Prunus"],
+      // 5608 and 5616: planting either side of the canopy and at the north stair.
+      [59, -26.9, -6, 1, .94, "Ilex"], [59, -27, 3.45, 1.12, .95, "Ilex"],
+      [59, 26, -21.8, 14.2, 4.1, "Acer"],
+      // 5638: evergreens behind the bronze.
+      [59, -73.1, 23.7, .76, .61, "Ilex"], [59, -74.4, 23, .68, .58, "Ilex"],
+      [59, -72.9, 25.4, .82, .63, "Ilex"],
+    ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
-    benches: [[96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239]] as readonly (readonly [number, number, number, number])[],
+    // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
+    benches: [[59, 46.45, -16, 239], [59, 46.45, -13.1, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239]] as readonly (readonly [number, number, number, number])[],
     flat: true, billboard: true,
     inventory: { // GIS tree inventory merge (tools/build/inventory.ts), DBH in inches
       matchRadius: 5, duplicateRadius: 1, maxHeightRatio: 2,
