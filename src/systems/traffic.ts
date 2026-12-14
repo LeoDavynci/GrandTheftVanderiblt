@@ -5,6 +5,7 @@ import { hillPitch } from "../player/rideFit";
 import type { System } from "../core/game";
 import { buildCarBodyMesh, buildCarWheelMesh, type CarKind } from "../world/vehicleMeshes";
 import { buildFsaeMeshes } from "../world/fsaeMesh";
+import { buildFsaeDecals } from "../world/fsaeDecals";
 import type { Junction } from "../props/junctions";
 import type { Circle } from "../props/colliders";
 import type { Road } from "../props/roadMath";
@@ -22,7 +23,6 @@ interface CarVis {
   root: TransformNode;
   body: InstancedMesh;
   layout: Layout;
-  driver: InstancedMesh | null; // drawn while someone drives (open cockpits)
   wheels: Array<{ hub: TransformNode; spinMesh: InstancedMesh; front: boolean; side: -1 | 1 }>;
   spin: number;
   steer: number;
@@ -65,11 +65,12 @@ export class Traffic implements System {
 
   private mat: StandardMaterial;
 
-  private addVis(car: Car, bodySrc: Mesh, wheelSrc: Mesh, driverSrc: Mesh | null, layout: Layout): void {
+  private addVis(car: Car, bodySrc: Mesh, wheelSrc: Mesh, decals: { body: Mesh; tire: Mesh } | null, layout: Layout): void {
     const scene = bodySrc.getScene(), root = new TransformNode("trafficCar", scene);
     const body = bodySrc.createInstance(bodySrc.name);
     body.parent = root;
     body.isPickable = false;
+    if (decals) { const d = decals.body.createInstance(decals.body.name); d.parent = body; d.isPickable = false; }
     const wheels: CarVis["wheels"] = [];
     for (const side of [-1, 1] as const) for (const z of [layout.axleF, layout.axleR]) {
       const hub = new TransformNode("wheelHub", scene);
@@ -79,18 +80,17 @@ export class Traffic implements System {
       const spinMesh = wheelSrc.createInstance(wheelSrc.name);
       spinMesh.parent = hub;
       spinMesh.isPickable = false;
+      if (decals) { const d = decals.tire.createInstance(decals.tire.name); d.parent = spinMesh; d.isPickable = false; }
       wheels.push({ hub, spinMesh, front: z > 0, side });
     }
-    let driver: InstancedMesh | null = null;
-    if (driverSrc) { driver = driverSrc.createInstance(driverSrc.name); driver.parent = body; driver.isPickable = false; driver.setEnabled(false); }
     root.setEnabled(false);
-    this.vis.set(car, { root, body, layout, driver, wheels, spin: 0, steer: 0, pitch: 0, roll: 0 });
+    this.vis.set(car, { root, body, layout, wheels, spin: 0, steer: 0, pitch: 0, roll: 0 });
   }
 
   /** The Formula SAE car, parked at (x, z) facing yaw until someone takes it for a spin. */
   parkFsae(x: number, z: number, yaw: number): Car {
-    const F = CONFIG.fsae, car = this.sim.park(x, z, yaw, F.label), m = buildFsaeMeshes(this.mat.getScene(), this.mat);
-    this.addVis(car, m.body, m.wheel, m.driver, F);
+    const F = CONFIG.fsae, car = this.sim.park(x, z, yaw, F.label, "fsae"), scene = this.mat.getScene(), m = buildFsaeMeshes(scene, this.mat);
+    this.addVis(car, m.body, m.wheel, buildFsaeDecals(scene), F);
     this.place(car);
     return car;
   }
@@ -154,7 +154,6 @@ export class Traffic implements System {
     if (v.root.isEnabled() !== c.active) v.root.setEnabled(c.active);
     if (!c.active) return;
     v.root.position.set(c.x, c.y, c.z);
-    if (v.driver && v.driver.isEnabled(false) !== c.driven) v.driver.setEnabled(c.driven);
     v.root.rotation.set(hillPitch(c.x, c.z, c.yaw, v.layout.axleF, v.layout.axleR, this.heightAt), c.yaw, 0);
     v.body.rotation.set(v.pitch, 0, v.roll);
     for (const w of v.wheels) {

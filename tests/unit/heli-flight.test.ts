@@ -2,24 +2,11 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { aboardAny, HELI_COUNT, heliIndex, padHeli } from "../../src/net/heli";
 import { parseHeliBoard, parseHeliLeave, parseServerMsg } from "../../src/net/protocol";
-import { bodyVelocity, heliTilt, liftShare, spool, steerHeading } from "../../src/vehicles/heliFlight";
+import { bodyVelocity, heliTilt, liftShare, spool } from "../../src/vehicles/heliFlight";
 
 const H = CONFIG.helicopter, F = H.flight, still = { forward: 0, right: 0 };
 
 describe("helicopter handling", () => {
-  it("turns right on D, left on A, and slower at full speed", () => {
-    let slow = { heading: 0, yawRate: 0 }, fast = { heading: 0, yawRate: 0 }, left = { heading: 0, yawRate: 0 };
-    for (let i = 0; i < 120; i++) {
-      slow = steerHeading(slow.heading, slow.yawRate, 1, 0, H.maxSpeed, 1 / 60);
-      fast = steerHeading(fast.heading, fast.yawRate, 1, H.maxSpeed, H.maxSpeed, 1 / 60);
-      left = steerHeading(left.heading, left.yawRate, -1, 0, H.maxSpeed, 1 / 60);
-    }
-    expect(slow.heading).toBeGreaterThan(fast.heading);
-    expect(fast.heading).toBeGreaterThan(0);
-    expect(left.heading).toBeCloseTo(-slow.heading);
-    expect(slow.yawRate).toBeCloseTo(F.turnRate, 1);
-  });
-
   it("reads speed along the nose and to its right", () => {
     expect(bodyVelocity(0, 10, 0).forward).toBeCloseTo(10); // north, facing north
     expect(bodyVelocity(10, 0, 0).right).toBeCloseTo(10); // east is to the right of north

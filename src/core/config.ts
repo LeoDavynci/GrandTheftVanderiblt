@@ -950,13 +950,16 @@ export const CONFIG = {
     },
     kinds: ["sedan", "hatch", "suv", "sedan", "pickup", "hatch", "van", "suv"] as const,
   },
-  // A drivable Formula SAE style car parked outside Featheringill's south atrium doors (src/world/fsaeMesh.ts). Wheelbase 1.55 m and track
-  // 1.24 m like a typical student car; wings sized inside the rulebook box (front within the tires, rear inside the rear tires, under 1.2 m).
-  // park: building grid frame (grid bearing, u, w) and yawDeg off the +w direction; colliderR covers each axle. Uses the normal car physics.
+  // A drivable Formula SAE car after the Vanderbilt Motorsports photos, parked on the lawn south of Featheringill (src/world/fsaeMesh.ts).
+  // Wheelbase 1.55 m and track 1.24 m like a typical student car. park: building grid frame (grid bearing, u, w) and yawDeg off the +w
+  // direction; colliderR covers each axle. Uses the normal car physics.
   fsae: {
-    axleF: 0.775, axleR: -0.775, wheelX: 0.62, wheelR: 0.26, frontWingSpan: 1.38, rearWingSpan: 1.0, rearWingY: 0.85, colliderR: 0.75, colliderH: 1.1,
-    body: [0.06, 0.06, 0.07] as const, accent: [0.81, 0.66, 0.38] as const, suit: [0.12, 0.12, 0.14] as const,
+    axleF: 0.775, axleR: -0.775, wheelX: 0.62, wheelR: 0.26, colliderR: 0.75, colliderH: 1.1,
+    body: [0.06, 0.06, 0.07] as const,
+    // Lettering after the team photos (src/world/fsaeDecals.ts): plain text in a generic serif, not the university's logo.
+    decals: { name: "VANDERBILT", nickname: "SHAKE AND BAKE", number: "83", tire: "RACING SLICK" },
     park: { grid: 5.9, u: -421, w: 0, yawDeg: 0 }, label: "Drive FSAE car",
+    rider: { back: 0.35, hipY: 0.24 }, // the driver's hips: meters behind the car physics point and above the ground
   },
   // Junctions of roads at least minWidth wide. Both crossing roads at signalWidth or more get lights, others stop signs.
   // Multiplayer: the game joins the shared lobby. npcBase: share of the normal crowd kept in a room, and npcStep: each other player takes this much more off, down to npcMin. dayMinutes: a game day in a room lasts this many real minutes (solo it is time.dayLengthMinutes). url is the relay server; ?mp=ws://localhost:8788/ws points the game at a local one.
@@ -976,11 +979,10 @@ export const CONFIG = {
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4,
     missile: { speed: 50, lifeSec: 3, reloadSec: 1.2, blastR: 6, puffSec: 0.5, power: 1, length: 2.4, radius: 0.18, launchSpeed: 0.3, speedUp: 0.7, windAmp: 1.6, windFreq: 9, windRamp: 0.35, trailEvery: 0.03, trailSize: 0.35, trailSec: 1.2, smokePuffs: 9, smokeSec: 2.2 } }, // left click fires along the view; it explodes on the ground and bowls over everyone within blastR // range: max meters from the player, inside the streamed radius
   helicopter: { maxSpeed: 40, boost: 1.8, verticalSpeed: 9, accel: 10, range: 1e9, minAltitude: 0.05, maxAltitude: 350, scale: 8, boardRange: 8, exitSide: 3, chaseDistance: 36, padR: 6, skidLift: 0.22, jumpOut: 2.5, rotorSpin: 40, soundGain: 0.5, padDu: -0.85, padDw: 0.83, paint: { hull: [0.75, 0.12, 0.12], stripe: [0.92, 0.92, 0.9], belly: [0.16, 0.18, 0.22] } as const,
-    // Handling (src/vehicles/heliFlight.ts). A/D turn at turnRate rad/s hovering, turnRateFast at full speed, eased at turnEase 1/s.
-    // Tilt in degrees: pitch and bank lean with body speed (per maxSpeed) and acceleration (per accel), coordinated scales the bank of a
+    // Handling (src/vehicles/heliFlight.ts). Tilt in degrees: pitch and bank lean with body speed (per maxSpeed) and acceleration (per accel), coordinated scales the bank of a
     // level turn, clamped to the max; tiltEase 1/s smooths it, velTau s smooths the velocity it is read from (also for other pilots).
     // The rotor spins up over spinUpSec and down over spinDownSec once it touches down; it lifts off once past liftAt of full speed.
-    flight: { turnRate: 1.3, turnRateFast: 0.55, turnEase: 4, pitchSpeedDeg: 14, pitchAccelDeg: 9, maxPitchDeg: 26, bankSpeedDeg: 4, bankAccelDeg: 10, coordinated: 0.9, maxBankDeg: 34,
+    flight: { pitchSpeedDeg: 14, pitchAccelDeg: 9, maxPitchDeg: 26, bankSpeedDeg: 16, bankAccelDeg: 10, coordinated: 0.9, maxBankDeg: 34,
       tiltEase: 5, velTau: 0.15, spinUpSec: 1.6, spinDownSec: 4.5, liftAt: 0.55, backShare: 0.35 }, // backShare: S backs up at this share of the forward speed
     // Rooftop pads, one helicopter each, in the relay's order (src/net/heli.ts HELI_COUNT). Zeppos sits on the tower deck (padDu, padDw);
     // the others on a flat roof block of the named building: grid u, w in its fit grid, top m above the building base, yawDeg the nose

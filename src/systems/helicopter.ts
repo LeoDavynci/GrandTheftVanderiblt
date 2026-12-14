@@ -12,7 +12,7 @@ import type { HeliPad } from "../props/heliPad";
 import type { Walker } from "../player/walker";
 import { type DroneState, stepDrone } from "./drone";
 import { board, HELI_COUNT, HELI_RESPAWN_SEC, HELI_RIDERS, leave, nearHeli, padHeli, respawn, type HeliPose, type HeliState } from "../net/heli";
-import { bodyVelocity, heliTilt, liftShare, spool, steerHeading } from "../vehicles/heliFlight";
+import { bodyVelocity, heliTilt, liftShare, spool } from "../vehicles/heliFlight";
 import type { Net } from "./net";
 
 const H = CONFIG.helicopter, F = H.flight, C = CONFIG.camera, DEG = Math.PI / 180;
@@ -53,9 +53,8 @@ interface Unit {
 }
 
 // Three helicopters on rooftop pads (CONFIG.helicopter.pads: Zeppos tower, VA Medical Center, Medical Center North), shared by the room:
-// the first to press E beside one flies it, up to three more climb in while it sits on the ground. A and D turn the nose, W and S fly
-// forward and back along it, Space up, C down, Shift fast; the mouse looks around freely and the view swings back behind the nose once
-// the mouse rests while moving, like on a bike. The body pitches and banks with how it moves (src/vehicles/heliFlight.ts). The rotor
+// the first to press E beside one flies it, up to three more climb in while it sits on the ground. The mouse turns it with the camera
+// locked behind the tail; W and S fly forward and back, A and D sideways, Space up, C down, Shift fast. Riders look around freely. The body pitches and banks with how it moves (src/vehicles/heliFlight.ts). The rotor
 // spins up before it lifts and winds down to a stop once it touches down. E on the ground climbs out; E in the air jumps out in the zip
 // pose. When the pilot leaves, the first rider takes the controls; when the last one jumps out in the air it crashes and is back on its
 // pad after a minute. The relay decides who is aboard (src/net/heli.ts); offline, and for helicopters an older relay does not know, the
@@ -67,7 +66,6 @@ export class Helicopter implements System {
   private role: "none" | "pilot" | "rider" = "none";
   private state: DroneState = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
   private heading = 0;
-  private yawRate = 0;
   private camYaw = 0;
   private camPitch = -15 * DEG;
   private mouseIdle = 0;
@@ -166,7 +164,6 @@ export class Helicopter implements System {
 
   private startPilot(from: HeliPose, fresh: boolean): void {
     this.heading = from.yaw;
-    this.yawRate = 0;
     this.state = { x: from.x, y: from.y, z: from.z, vx: from.vx, vy: from.vy, vz: from.vz };
     if (fresh) this.takeCockpit(from.yaw);
   }
@@ -318,12 +315,13 @@ export class Helicopter implements System {
     if (p) u.drawn = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
   }
 
-  /** Free look while aboard: the mouse turns the camera, which swings back behind the nose once the mouse rests while moving. */
+  /** The mouse while aboard. A pilot steers with it and the camera stays behind the tail; a rider looks around freely, the view easing back behind the nose once the mouse rests while moving. */
   private look(dt: number): void {
     const { dx, dy } = this.input.look(), S = this.walker.sensitivityScale;
     this.mouseIdle = dx || dy ? 0 : this.mouseIdle + dt;
-    this.camYaw += dx * C.sensitivity * S;
     this.camPitch = Math.min(Math.max(this.camPitch - dy * C.sensitivity * S, C.pitchMinDeg * DEG), C.pitchMaxDeg * DEG);
+    if (this.role === "pilot") { this.heading += dx * C.sensitivity * S; this.camYaw = this.heading; return; }
+    this.camYaw += dx * C.sensitivity * S;
     const u = this.cur;
     if (u) this.camYaw = recenterYaw(this.camYaw, u.drawn.yaw, Math.hypot(u.vel.x, u.vel.z), this.mouseIdle, dt);
   }
@@ -331,10 +329,8 @@ export class Helicopter implements System {
   private fly(u: Unit, dt: number): void {
     const held = (c: string) => (this.input.held(c) ? 1 : 0);
     const grounded = this.groundedAt(u, this.state), lift = liftShare(u.rotor), free = grounded ? lift : 1; // a resting helicopter waits for its rotor
-    const turn = (held("KeyD") - held("KeyA")) * free, speed = Math.hypot(this.state.vx, this.state.vz);
-    ({ heading: this.heading, yawRate: this.yawRate } = steerHeading(this.heading, this.yawRate, turn, speed, H.maxSpeed, dt));
     const up = held("Space") - held("KeyC");
-    const keys = { forward: (held("KeyW") - held("KeyS") * F.backShare) * free, strafe: 0, up: up > 0 ? up * lift : up, boost: this.input.held("ShiftLeft") };
+    const keys = { forward: (held("KeyW") - held("KeyS") * F.backShare) * free, strafe: (held("KeyD") - held("KeyA")) * free, up: up > 0 ? up * lift : up, boost: this.input.held("ShiftLeft") };
     const s = this.state = stepDrone(this.state, this.heading, keys, dt, this.ground(u, this.state.x, this.state.z), this.state, H);
     u.drawn = { x: s.x, y: s.y, z: s.z, yaw: this.heading };
   }

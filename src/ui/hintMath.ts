@@ -22,7 +22,7 @@ const FLY: readonly Hint[] = [["W A S D", "Fly"], ["Space", "Up"], ["C", "Down"]
 /** First match wins: the most specific thing the player is doing. `label` turns a key code into its name. */
 export function hintsFor(c: HintCtx, label: (code: string) => string): Hint[] {
   if (c.drone) return [...FLY, ["Click", "Missile"], ["P", "Land the drone"]];
-  if (c.heli === "pilot") return [["W S", "Forward, back"], ["A D", "Turn"], ["Space", "Spin up, climb"], ["C", "Down"], ["Shift", "Fast"], ["Mouse", "Look around"], ["E", "Climb out, or jump in the air"]];
+  if (c.heli === "pilot") return [["W A S D", "Fly"], ["Mouse", "Turn"], ["Space", "Spin up, climb"], ["C", "Down"], ["Shift", "Fast"], ["E", "Climb out, or jump in the air"]];
   if (c.heli === "rider") return [["E", "Climb out, or jump in the air"], ["Mouse", "Look around"]];
   if (c.squirrel) return [...SQUIRREL];
   if (c.seated) return [["E", "Get off"], ["Mouse", "Look around"]];

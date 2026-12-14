@@ -32,10 +32,9 @@ describe("parked FSAE car", () => {
     expect(Math.hypot(Math.sin(s.yaw) - dx, Math.cos(s.yaw) - dz)).toBeLessThan(1e-9);
   });
 
-  it("keeps its wings inside the rulebook box", () => {
+  it("has at least the rulebook wheelbase, and seats the driver behind the physics point", () => {
     const F = CONFIG.fsae;
-    expect(F.axleF - F.axleR).toBeGreaterThanOrEqual(1.525); // minimum wheelbase
-    expect(F.rearWingSpan / 2).toBeLessThan(F.wheelX - 0.1); // inside the rear tires
-    expect(F.frontWingSpan / 2).toBeLessThanOrEqual(F.wheelX + 0.1); // inside the outer tire faces
+    expect(F.axleF - F.axleR).toBeGreaterThanOrEqual(1.525);
+    expect(F.rider.back).toBeGreaterThan(0);
   });
 });

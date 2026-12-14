@@ -184,6 +184,8 @@ export class Walker implements System {
   private avatarYaw = 0;
   /** Set while aboard the helicopter: the facing the others see, since the body itself does not turn. */
   heliYaw: number | null = null;
+  /** Set while driving a car with an open cockpit (the FSAE car): the avatar shows, seated this far back of the driving point, hips this high. */
+  carRider: { back: number; hipY: number } | null = null;
   private phase = 0;
   private gait = { speed: 0, accel: 0, yawRate: 0, idleT: 0, landT: Infinity, landVy: 0, airVy: 0, kind: "", blendT: 0 }; // smoothed inputs for the pose, and its last branch
   crank = 0; // pedal angle on a bike
@@ -548,7 +550,7 @@ export class Walker implements System {
       if (Math.abs(side) > 1) this.webTilt = side > 0 ? -1 : 1;
     }
     const state: AvatarState = {
-      mountedStrike: this.mountedAction, emote: this.emote, seat: this.furniture?.seat.kind, seatHeight: this.furniture?.seat.height,
+      mountedStrike: this.mountedAction, emote: this.emote, seat: this.furniture?.seat.kind ?? (this.carRider && this.ride ? "racecar" : undefined), seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
       mode: this.mode, speed: hs, grounded: this.grounded || this.wallRunning, vy: this.vy, slide: this.slideT > 0 || this.chargeT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined, // crouch while charging
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,
@@ -565,6 +567,11 @@ export class Walker implements System {
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.setRiding(!!this.ride);
     this.avatar.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw);
+    if (this.carRider && this.ride) { // in the seat, behind the point the car physics drives
+      const b = this.carRider.back;
+      this.avatar.root.position.x -= Math.sin(this.avatarYaw) * b;
+      this.avatar.root.position.z -= Math.cos(this.avatarYaw) * b;
+    }
     let pitch = 0;
     if (this.ride && !this.ride.seated) {
       const rm = CONFIG.rideModel[this.ride === CONFIG.bike ? "bike" : "scooter"];
@@ -1261,6 +1268,7 @@ export class Walker implements System {
 
   dismount(): void {
     this.mountedAction = undefined;
+    this.carRider = null;
     const car = this.carS;
     this.ride = null;
     this.carS = null;
@@ -1709,7 +1717,7 @@ export class Walker implements System {
     this.camera.position.copyFrom(pivot.subtract(look.scale(dist)));
     this.camera.fov = 2 * Math.atan(Math.tan((fov * DEG) / 2) / (1 + (this.spyMag - 1) * this.spy));
     // Hide the avatar once the camera is inside it, so it never fills the screen.
-    this.avatar.setVisible(!this.squirrel && !this.ride?.seated && dist > S.radius + 0.3);
+    this.avatar.setVisible(!this.squirrel && (!this.ride?.seated || (!!this.carRider && !this.seatFollow)) && dist > S.radius + 0.3);
     this.squirrel?.setVisible(dist > Q.radius + 0.3);
     if (Math.abs(this.camRoll) > 1e-4) {
       this.camera.upVector.set(right.x * Math.sin(this.camRoll), Math.cos(this.camRoll), right.z * Math.sin(this.camRoll));

@@ -17,6 +17,7 @@ export interface SimCar {
   driven: boolean; waited: number; passed: Junction | null; speed: number; stopped: number; offX: number; offZ: number;
   pinned?: boolean; // a parked special: never recycled or sent into traffic, stays where it was last left
   label?: string; // what E says beside it, instead of the usual car prompt
+  special?: "fsae"; // a one-off model the player sits in view in
 }
 
 export class TrafficSim {
@@ -89,8 +90,8 @@ export class TrafficSim {
   leave(car: SimCar): void { car.driven = false; }
 
   /** Add a parked car that stays put until a player drives it somewhere else. */
-  park(x: number, z: number, yaw: number, label?: string): SimCar {
-    const car: SimCar = { active: true, x, y: this.heightAt(x, z), z, yaw, spot: null, driven: false, waited: 0, passed: null, speed: 0, stopped: 0, offX: 0, offZ: 0, pinned: true, label };
+  park(x: number, z: number, yaw: number, label?: string, special?: SimCar["special"]): SimCar {
+    const car: SimCar = { active: true, x, y: this.heightAt(x, z), z, yaw, spot: null, driven: false, waited: 0, passed: null, speed: 0, stopped: 0, offX: 0, offZ: 0, pinned: true, label, special };
     this.cars.push(car);
     return car;
   }
