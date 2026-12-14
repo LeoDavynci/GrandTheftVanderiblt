@@ -518,9 +518,9 @@ All numbers are start values and live in `src/core/config.ts`.
 | Squirrel | Tree climb speed, eye height | 3 m/s on any trunk, 0.25 m |
 | Drone | Max speed, vertical speed, max altitude | 14 m/s, 5 m/s, 120 m above ground |
 | Drone | Collision | Sphere radius 0.4 m against buildings, trees, and ground |
-| Cameras | Third person distance | Student 3.0 m, squirrel 1.8 m, scooter 4.5 m, drone 6.0 m |
-| Cameras | Pitch limits, field of view | -60 to +70 degrees, 70 (third) and 80 (first) |
-| Cameras | Behavior | Raycast to stop camera clipping through walls, 0.2 s blend when toggling view, head bob off by default |
+| Cameras | Third person distance | Student 3.8 m, squirrel 1.8 m, scooter 4.5 m, drone 6.0 m |
+| Cameras | Pitch limits, field of view | -60 to +70 degrees, 62 (third) and 80 (first) |
+| Cameras | Behavior | Trailing spring arm, right or left shoulder offset (U swaps), wall snap-in with smooth ease-out, auto-recenter on rides, 0.2 s view blend, reduce-motion toggle |
 
 **Time.** One full day cycle takes 24 real minutes. The game starts at about 4 PM for golden hour. The sun position drives lighting, and a time slider is in the debug menu.
 

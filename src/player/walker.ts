@@ -24,7 +24,7 @@ import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 import { dollyScale, SpeedFov, widenedFov } from "./speedFov";
-import { CameraFollow, shoulderAt } from "./cameraRig";
+import { CameraFollow, recenterYaw, shoulderAt } from "./cameraRig";
 import { FixedStep, lerpAngle } from "./fixedStep";
 import { type AnchorCand, fanRay, fanSize, pickAnchor, swingHeading } from "./swingAnchor";
 
@@ -162,6 +162,8 @@ export class Walker implements System {
   private speedFov = new SpeedFov(C.speedFov);
   private chaseFov = new SpeedFov(C.speedFov); // for the drone and helicopter chase cameras
   private camRig = new CameraFollow(); // trailing follow point, shoulder offset and wall easing
+  private shoulderSign: 1 | -1 = 1;
+  private mouseIdleT = 0;
   private camDt = 0; // this frame's dt while placeCamera runs from update; 0 for out of band placements
   private speedExtra = 0; // eased extra degrees this frame
   snowPickupLook: () => boolean = () => false;
@@ -306,8 +308,10 @@ export class Walker implements System {
       this.endFun();
     }
     if (this.input.pressed("KeyV")) this.firstPerson = !this.firstPerson;
+    if (this.input.pressed(C.rig.shoulderKey)) this.shoulderSign = this.shoulderSign > 0 ? -1 : 1;
     this.blend = stepBlend(this.blend, this.firstPerson ? 1 : 0, dt, C.blendSec);
     const { dx, dy } = this.input.look();
+    this.mouseIdleT = dx !== 0 || dy !== 0 ? 0 : this.mouseIdleT + dt;
     const spying = this.input.held("KeyC") && !this.flying; // C is also fly down, so zoom waits until you land
     this.spy = stepBlend(this.spy, spying ? 1 : 0, dt, C.spy.sec);
     const wheel = this.input.scroll();
@@ -341,6 +345,9 @@ export class Walker implements System {
       this.emote.elapsed += dt;
       if (!this.canSit || this.punchT > 0 || Math.hypot(this.vx, this.vz) > A.idleBelow
         || this.emote.elapsed >= CONFIG.emotes.duration[this.emote.kind]) this.emote = undefined;
+    }
+    if (this.ride && !this.firstPerson && !this.seatFollow && !this.fixedView) {
+      this.yaw = recenterYaw(this.yaw, this.heading, Math.abs(this.rideV), this.mouseIdleT, dt);
     }
     this.updateAvatar(dt);
     this.drawRope();
@@ -1538,11 +1545,12 @@ export class Walker implements System {
     const f = this.camRig.follow(head, this.camDt, exact);
     const dip = this.reduceMotion ? 0 : landDip(this.simT - this.landAt, this.landSpeed) * exact;
     const right = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-    let side = this.camRig.shoulder(this.ride?.seated ? 0 : shoulderAt(dist, this.spy > 0.5) * exact, this.camDt);
+    let side = this.camRig.shoulder(this.ride?.seated ? 0 : shoulderAt(dist, this.spy > 0.5) * exact * this.shoulderSign, this.camDt);
     const pivot = new Vector3(f.x, f.y - dip, f.z);
-    if (side > 0.01) { // a wall on the right pulls the shoulder in, so the camera never starts inside it
-      const hit = this.scene.pickWithRay(new Ray(pivot, right, side + 0.25), walls);
-      if (hit?.hit && Number.isFinite(hit.distance)) side = Math.max(0, hit.distance - 0.25);
+    if (Math.abs(side) > 0.01) { // a wall beside the player pulls the shoulder in, so the camera never starts inside it
+      const s = Math.sign(side);
+      const hit = this.scene.pickWithRay(new Ray(pivot, right.scale(s), Math.abs(side) + 0.25), walls);
+      if (hit?.hit && Number.isFinite(hit.distance)) side = s * Math.max(0, hit.distance - 0.25);
       pivot.addInPlace(right.scale(side));
     }
     // Pull the camera in front of any wall between the pivot and where it wants to be, straight in, easing back out.

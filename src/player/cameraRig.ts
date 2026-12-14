@@ -29,6 +29,13 @@ export function shoulderAt(dist: number, aiming: boolean): number {
   return (aiming ? R.shoulderAim : R.shoulder) * Math.min(1, Math.max(0, dist / R.shoulderFullDist));
 }
 
+/** Auto-recenter camera yaw behind a moving ride once the player stops moving the mouse. */
+export function recenterYaw(yaw: number, heading: number, speed: number, mouseIdleSec: number, dt: number): number {
+  if (dt <= 0 || mouseIdleSec < R.recenterDelay || speed < R.recenterMinSpeed) return yaw;
+  const diff = Math.atan2(Math.sin(heading - yaw), Math.cos(heading - yaw));
+  return yaw + diff * (1 - Math.exp(-R.recenterRate * dt));
+}
+
 /**
  * The trailing point the camera orbits, and the camera distance eased against walls. `weight` 0..1 scales the lag (0 in first
  * person and while zoomed in, so aiming stays exact). A jump further than a frame's motion could explain is a cut: snap.

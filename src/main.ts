@@ -240,6 +240,7 @@ applyFrame();
 walker.sensitivityScale = save.settings.sensitivity;
 walker.fovDeg = save.settings.fov ?? CONFIG.camera.fovThirdDeg;
 walker.speedFovOn = save.settings.speedFov !== false; // on unless turned off in the settings
+walker.reduceMotion = save.settings.reduceMotion === true;
 walker.setFirstPerson(save.settings.firstPerson, true);
 walker.setFun(funSettings(save));
 game.events.on("pauseChanged", (p) => { if (!p.paused) input.clearTaps(); });
@@ -248,7 +249,7 @@ const setRenderDistance = (chunks: number): void => { // fog ends inside the str
   lighting.fogMul = chunks / CONFIG.streaming.loadRadiusChunks;
 };
 setRenderDistance(save.settings.renderDistance ?? CONFIG.streaming.loadRadiusChunks);
-game.events.on("settingsChanged", (s) => { setRenderDistance(s.renderDistance ?? CONFIG.streaming.loadRadiusChunks); walker.setFun(s.fun ?? funSettings(save)); walker.sensitivityScale = s.sensitivity; walker.fovDeg = s.fov ?? CONFIG.camera.fovThirdDeg; walker.speedFovOn = s.speedFov !== false; applyFrame(); });
+game.events.on("settingsChanged", (s) => { setRenderDistance(s.renderDistance ?? CONFIG.streaming.loadRadiusChunks); walker.setFun(s.fun ?? funSettings(save)); walker.sensitivityScale = s.sensitivity; walker.fovDeg = s.fov ?? CONFIG.camera.fovThirdDeg; walker.speedFovOn = s.speedFov !== false; walker.reduceMotion = s.reduceMotion === true; applyFrame(); });
 game.events.emit("modeChanged", { mode: "student" });
 const progress = (done: number): void => game.events.emit("loadProgress", { done, total: 3 });
 progress(0);

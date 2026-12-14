@@ -931,7 +931,8 @@ export const CONFIG = {
     // than maxLag m. A jump over cutMin + cutSpeed * dt m is a cut and snaps. shoulder m to the right (shoulderAim while zoomed in),
     // full from shoulderFullDist m of camera distance, eased at shoulderRate 1/s. Walls pull the camera straight in and it eases back
     // out at wallOutRate 1/s.
-    rig: { rateAcross: 14, rateUp: 8, maxLag: 2.5, cutMin: 4, cutSpeed: 150, shoulder: 0.55, shoulderAim: 0.75, shoulderFullDist: 4, shoulderRate: 8, wallOutRate: 4 },
+    rig: { rateAcross: 14, rateUp: 8, maxLag: 2.5, cutMin: 4, cutSpeed: 150, shoulder: 0.55, shoulderAim: 0.75, shoulderFullDist: 4, shoulderRate: 8, wallOutRate: 4,
+      shoulderKey: "KeyU", recenterDelay: 0.65, recenterMinSpeed: 1.5, recenterRate: 2.8 },
     spy: { mag: 4, min: 2, max: 12, sec: 0.18, wheel: 0.0015 }, zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 3.8, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 62, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 ,
     // Speed field of view: wider with speed, the camera easing in a little as it widens (a gentle dolly zoom). See src/player/speedFov.ts.
     // Sprint (8.25 m/s) adds about 7 degrees, a bike about 10, a car at full speed about 22. squirrelMul: a squirrel's run counts this many times over.

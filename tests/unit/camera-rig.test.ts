@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { CameraFollow, followAxis, shoulderAt } from "../../src/player/cameraRig";
+import { CameraFollow, followAxis, recenterYaw, shoulderAt } from "../../src/player/cameraRig";
 
 const R = CONFIG.camera.rig;
 
@@ -72,5 +72,13 @@ describe("camera rig", () => {
     const out = f.distance(3, 1 / 60);
     expect(out).toBeGreaterThan(1);
     expect(out).toBeLessThan(1.2); // gently out
+  });
+
+  it("auto-recenters yaw behind a moving ride after mouse idle", () => {
+    expect(recenterYaw(0, 1, 5, 0.1, 1 / 60)).toBe(0); // mouse moved recently
+    expect(recenterYaw(0, 1, 0.5, 2, 1 / 60)).toBe(0); // ride nearly stopped
+    let y = -Math.PI * 0.9;
+    for (let i = 0; i < 120; i++) y = recenterYaw(y, Math.PI * 0.9, 8, 1, 1 / 60); // shortest wrap across +/-pi
+    expect(Math.cos(y - Math.PI * 0.9)).toBeCloseTo(1, 2);
   });
 });
