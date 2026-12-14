@@ -1,6 +1,8 @@
 // The shared helicopter: who is flying it, who rides along, and where it rests. Pure rules, no engine imports, used by the relay
 // (the real thing) and by the game when offline (a room of one). The relay only decides; each client draws and simulates the motion.
 
+/** Helicopters in a room, one per rooftop pad (CONFIG.helicopter.pads, same order). */
+export const HELI_COUNT = 3;
 /** Passengers besides the pilot, so four aboard. */
 export const HELI_RIDERS = 3;
 /** Seconds a crashed helicopter lies where it fell before it is back on its pad. */
@@ -15,6 +17,12 @@ export interface HeliState { phase: "parked" | "flying" | "wreck"; pilot: number
 export const padHeli = (): HeliState => ({ phase: "parked", pilot: 0, riders: [], at: null });
 
 export const aboard = (s: HeliState, id: number): boolean => s.pilot === id || s.riders.includes(id);
+
+/** Which helicopter this player is in, or -1. */
+export const aboardAny = (all: readonly HeliState[], id: number): number => all.findIndex((s) => aboard(s, id));
+
+/** A message's helicopter index: an integer below HELI_COUNT, 0 when missing (clients and relays from before there were several). */
+export const heliIndex = (raw: unknown): number | null => (raw === undefined ? 0 : Number.isInteger(raw) && (raw as number) >= 0 && (raw as number) < HELI_COUNT ? (raw as number) : null);
 
 /** Someone climbs in: the first aboard flies, the next three ride. Null when it is crashed, full, or they are already in. */
 export function board(s: HeliState, id: number): HeliState | null {

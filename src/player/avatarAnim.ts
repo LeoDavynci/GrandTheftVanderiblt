@@ -62,7 +62,7 @@ export type FlipKind = 0 | 1 | 2 | 3;
 
 export type HandsKind = "look" | "call" | "wave" | "cover" | "umbrella";
 
-export type SeatKind = "bench" | "chair" | "ground";
+export type SeatKind = "bench" | "chair" | "ground" | "racecar";
 
 /** Per-person walking style: multipliers on stride, arm swing, swing lift and hip sway; slouch, extra elbow bend and arm splay in radians. */
 export interface GaitStyle { stride: number; arms: number; lift: number; slouch: number; elbow: number; out: number; sway: number }
@@ -174,12 +174,20 @@ const envelope = (t: number, len: number, edge: number): number => (t < 0 || t >
 
 /** Pure: sitting. Hips drop to the seat, thighs reach forward, feet as far ahead as the seat allows (on the grass the legs stretch out and the arms prop behind). */
 function seatPose(p: AvatarPose, s: AvatarState): AvatarPose {
+  if (s.seat === "racecar") return racecarPose(p, s);
   const kind = s.seat!, grass = kind === "ground", hipY = s.seatHeight === undefined ? (grass ? 0.12 : kind === "chair" ? 0.4 : 0.46) : s.seatHeight / (s.scale ?? 1);
   const leg = reach(grass ? 0.72 : 0.4, hipY - (grass ? 0.04 : 0) - B.ankle, B.thigh, B.shin, false);
   const seed = s.seed ?? 0, sway = Math.sin(s.time * 0.5 + seed) * 0.25;
   return { ...p, drop: hipY - B.hipY, legL: leg.angle, legR: leg.angle, kneeL: leg.bend, kneeR: leg.bend, flat: 1,
     armL: grass ? -0.5 : 0.5, armR: grass ? -0.5 : 0.5, elbowL: grass ? 0.1 : 1.1, elbowR: grass ? 0.1 : 1.1, armOut: grass ? 0.25 : 0,
     lean: grass ? -0.12 : 0.06, look: sway, nod: 0.05 };
+}
+
+/** Pure: strapped into an open wheel race car: reclined, legs straight out ahead at hip height, both hands forward on the wheel. */
+function racecarPose(p: AvatarPose, s: AvatarState): AvatarPose {
+  const hipY = (s.seatHeight ?? 0.25) / (s.scale ?? 1), leg = reach(0.9, Math.max(0.02, hipY - B.ankle - 0.12), B.thigh, B.shin, false);
+  return { ...p, drop: hipY - B.hipY, legL: leg.angle, legR: leg.angle, kneeL: leg.bend, kneeR: leg.bend, flat: 1, legIn: 0,
+    armL: 0.75, armR: 0.75, elbowL: 0.55, elbowR: 0.55, armOut: 0.02, outR: 0, lean: -0.32, look: 0, nod: -0.15, twist: 0, tilt: 0, bank: 0 };
 }
 
 /** Pure: arms up for a volleyball hit or a catch, a sidearm swing for a throw. */

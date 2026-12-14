@@ -148,7 +148,7 @@ export class AmbientLife implements System {
   private updateLeaves(dt: number): void {
     const p = this.player();
     const inReach = (x: number, z: number) => Math.hypot(x - p.x, z - p.z) <= A.leafRadius;
-    const pool = this.near.filter((t) => Math.hypot(t.x - p.x, t.z - p.z) <= A.leafRadius + t.crownRadius); // any crown reaching into range
+    const pool = this.near.filter((t) => Math.hypot(t.x - p.x, t.z - p.z) <= A.leafRadius + t.crownRadius); // any leafy crown reaching into range
     const spawn = (stagger: boolean): Leaf | null => {
       const tree = pool[Math.floor(this.rng() * pool.length)];
       const leaf = tree ? spawnLeaf(tree, this.heightAt(tree.x, tree.z), this.rng, stagger ? this.rng() : 1) : null;

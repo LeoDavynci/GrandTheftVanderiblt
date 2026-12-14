@@ -8,7 +8,7 @@ import type { Look } from "../player/character";
 import type { Walker } from "../player/walker";
 import { fetchStatus, isFull } from "../net/lobby";
 import { hasRoom, seatSpot } from "../net/seat";
-import { aboard, padHeli, type HeliPose, type HeliState } from "../net/heli";
+import { aboardAny, HELI_COUNT, padHeli, type HeliPose, type HeliState } from "../net/heli";
 import { decodeRelayed, encodePose, parseServerMsg, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
 import { RemoteKit, RemotePlayer } from "./remotePlayer";
 
@@ -29,9 +29,11 @@ export class Net implements System {
   /** Someone in the room said something. */
   onChat: (name: string, text: string) => void = () => {};
   onSnowThrow: (shot: SnowThrown) => void = () => {};
-  /** The shared helicopter changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
-  onHeli: (state: HeliState, take: number) => void = () => {};
-  heli: HeliState = padHeli();
+  /** Shared helicopter h changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
+  onHeli: (h: number, state: HeliState, take: number) => void = () => {};
+  helis: HeliState[] = Array.from({ length: HELI_COUNT }, padHeli);
+  /** How many helicopters the relay keeps: 1 for a relay from before there were several, until it names one by index. The rest fly by local rules. */
+  sharedHelis = 1;
   private ws: WebSocket | null = null;
   private connection: LobbyState = "connecting";
   private quotaUntil = 0;
@@ -55,12 +57,14 @@ export class Net implements System {
   /** Where another player is drawn now (feet), for the helicopter to follow its pilot. */
   poseOf(id: number): { x: number; y: number; z: number; yaw: number } | null { return this.remotes.get(id)?.shown ?? null; }
   nameOf(id: number): string { return this.remotes.get(id)?.name ?? "someone"; }
-  heliBoard(): void { if (this.online) this.ws!.send(JSON.stringify({ t: "hboard" })); }
-  heliLeave(grounded: boolean, at: HeliPose | null): void { if (this.online) this.ws!.send(JSON.stringify({ t: "hleave", grounded, at })); }
-  private setHeli(state: HeliState, take: number): void {
-    this.heli = state;
-    for (const [id, r] of this.remotes) r.hidden = aboard(state, id); // they are inside it
-    this.onHeli(state, take);
+  /** Whether the relay decides who flies helicopter h. */
+  sharesHeli(h: number): boolean { return this.online && h < this.sharedHelis; }
+  heliBoard(h: number): void { if (this.sharesHeli(h)) this.ws!.send(JSON.stringify(h ? { t: "hboard", h } : { t: "hboard" })); }
+  heliLeave(h: number, grounded: boolean, at: HeliPose | null): void { if (this.sharesHeli(h)) this.ws!.send(JSON.stringify(h ? { t: "hleave", h, grounded, at } : { t: "hleave", grounded, at })); }
+  private setHeli(h: number, state: HeliState, take: number): void {
+    this.helis[h] = state;
+    for (const [id, r] of this.remotes) r.hidden = aboardAny(this.helis, id) >= 0; // they are inside one
+    this.onHeli(h, state, take);
   }
   get lobbyState(): LobbyState { return this.connection; }
   get online(): boolean { return this.ws?.readyState === WebSocket.OPEN; }
@@ -310,7 +314,7 @@ export class Net implements System {
     const m = parseServerMsg(data);
     if (!m) return;
     if (m.t === "seat") { this.seated(m.id, m.on); return; }
-    if (m.t === "heli") { this.setHeli(m.state, m.take); return; }
+    if (m.t === "heli") { if (m.h !== undefined) this.sharedHelis = HELI_COUNT; this.setHeli(m.h ?? 0, m.state, m.take); return; }
     if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
     if (m.t === "say") { if (m.id !== this.selfId) this.onChat(m.name, m.text); return; }
     if (m.t === "hit") { this.onHit(m.yaw, m.move); return; }
@@ -320,7 +324,7 @@ export class Net implements System {
     this.remove(m.id); // a join for someone we know is a new look
     this.kit ??= new RemoteKit(this.scene);
     const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z) => this.heightAt(x, z));
-    rp.hidden = aboard(this.heli, m.id);
+    rp.hidden = aboardAny(this.helis, m.id) >= 0;
     const d = this.seats.get(m.id);
     if (d) rp.anchor = () => this.rideOf(d); // they were already riding along when we arrived
     this.remotes.set(m.id, rp);
@@ -341,7 +345,8 @@ export class Net implements System {
     this.social = false;
     this.selfId = 0;
     this.seats.clear();
-    if (this.heli.phase !== "parked" || this.heli.pilot) this.setHeli(padHeli(), 0); // the room is gone: the helicopter is back to its own
+    this.sharedHelis = 1;
+    this.helis.forEach((s, h) => { if (s.phase !== "parked" || s.pilot) this.setHeli(h, padHeli(), 0); }); // the room is gone: the helicopters are back to their own
     this.walker.leaveSeat();
     for (const r of this.remotes.values()) r.dispose();
     this.remotes.clear();

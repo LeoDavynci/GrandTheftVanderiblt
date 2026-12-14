@@ -130,6 +130,7 @@ export class Rides implements System {
     this.traffic!.take(car);
     w.placeAt(car.x + Math.sin(car.yaw) * BODY_BACK, car.y, car.z + Math.cos(car.yaw) * BODY_BACK, car.yaw); // the center of mass, ahead of the model's middle
     w.mount(CONFIG.car);
+    w.carRider = car.special === "fsae" ? CONFIG.fsae.rider : null; // open cockpit: we sit in view
   }
 
   get driving(): boolean { return this.car !== null || this.current !== null; }
@@ -189,7 +190,7 @@ export class Rides implements System {
     const rider = this.riders?.near(p.x, p.z, R.mountRange, p.y);
     if (rider) return `Hijack ${rider.kind}`;
     const car = this.traffic?.nearest(p.x, p.z, T.enterRange, p.y);
-    return car ? (car.spot ? "Hijack car" : "Drive car") : this.seats?.offer() ?? "";
+    return car ? (car.label ?? (car.spot ? "Hijack car" : "Drive car")) : this.seats?.offer() ?? "";
   }
 
   private nearestRide(p: { x: number; y: number; z: number }): Ride | null {

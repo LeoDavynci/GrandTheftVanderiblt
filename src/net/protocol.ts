@@ -1,7 +1,7 @@
 import type { V3 } from "../modes/snow";
 import { MOUNTED_KICK, MOUNTED_STRIKES, type MountedStrike } from "../player/mountedStrike";
 import { EMOTES, type Emote } from "../player/emotes";
-import type { HeliPose, HeliState } from "./heli";
+import { heliIndex, type HeliPose, type HeliState } from "./heli";
 // Wire format shared by the game and the multiplayer server. No engine imports. Units are meters and seconds.
 // Poses are binary and sent about 10 times a second; everything else is a small JSON message.
 
@@ -135,8 +135,9 @@ export interface Hit { t: "hit"; from: number; yaw: number; move: number }
 export interface Seat { t: "seat"; id: number; on: number }
 /** A chat line. Client to server it is just the text; the server adds who said it. Nothing is stored: the room only relays it. */
 export interface Say { t: "say"; id: number; name: string; text: string }
-/** The shared helicopter after any change (and to everyone who joins). `take` is the rider who now flies after the pilot left, 0 otherwise; `state.at` then carries the pose to continue from. */
-export interface Heli { t: "heli"; state: HeliState; take: number }
+/** A shared helicopter after any change (and each one to everyone who joins). `h` is which (src/net/heli.ts HELI_COUNT); a relay that leaves it out
+ * only knows one. `take` is the rider who now flies after the pilot left, 0 otherwise; `state.at` then carries the pose to continue from. */
+export interface Heli { t: "heli"; h?: number; state: HeliState; take: number }
 export interface SnowThrow { t: "snow"; origin: V3; direction: V3 }
 export interface SnowThrown extends SnowThrow { id: number }
 export const SNOW_RELAY_MIN_MS = 250;
@@ -184,13 +185,20 @@ export function cleanHeliPose(raw: unknown): HeliPose | null {
   const m = raw as Partial<HeliPose> | null;
   return m && [m.x, m.y, m.z, m.yaw, m.vx, m.vy, m.vz].every(finite) ? { x: m.x!, y: m.y!, z: m.z!, yaw: m.yaw!, vx: m.vx!, vy: m.vy!, vz: m.vz! } : null;
 }
-/** Client to server: climb into the helicopter. */
-export const parseHeliBoard = (text: string): boolean => { try { return (JSON.parse(text) as { t?: unknown }).t === "hboard"; } catch { return false; } };
-/** Client to server: get out, with whether it is on the ground and where it is (a pilot's pose, which a rider taking over continues from). */
-export function parseHeliLeave(text: string): { grounded: boolean; at: HeliPose | null } | null {
+/** Client to server: climb into helicopter h (0 when left out). */
+export function parseHeliBoard(text: string): { h: number } | null {
   try {
-    const m = JSON.parse(text) as { t?: unknown; grounded?: unknown; at?: unknown };
-    return m && m.t === "hleave" ? { grounded: m.grounded === true, at: cleanHeliPose(m.at) } : null;
+    const m = JSON.parse(text) as { t?: unknown; h?: unknown };
+    const h = m && m.t === "hboard" ? heliIndex(m.h) : null;
+    return h === null ? null : { h };
+  } catch { return null; }
+}
+/** Client to server: get out, with whether it is on the ground and where it is (a pilot's pose, which a rider taking over continues from). */
+export function parseHeliLeave(text: string): { h: number; grounded: boolean; at: HeliPose | null } | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; h?: unknown; grounded?: unknown; at?: unknown };
+    const h = m && m.t === "hleave" ? heliIndex(m.h) : null;
+    return h === null ? null : { h, grounded: m.grounded === true, at: cleanHeliPose(m.at) };
   } catch { return null; }
 }
 function cleanHeliState(raw: unknown): HeliState | null {
@@ -241,7 +249,10 @@ export function parseServerMsg(text: string): ServerMsg | null {
   try {
     const m = JSON.parse(text) as Record<string, unknown>;
     if (m.t === "hit") return typeof m.from === "number" && Number.isFinite(m.yaw) && Number.isInteger(m.move) && (m.move as number) >= 0 && (m.move as number) < HIT_MOVES ? { t: "hit", from: m.from, yaw: m.yaw as number, move: m.move as number } : null;
-    if (m.t === "heli") { const state = cleanHeliState(m.state); return state && Number.isInteger(m.take) ? { t: "heli", state, take: m.take as number } : null; }
+    if (m.t === "heli") {
+      const state = cleanHeliState(m.state), h = heliIndex(m.h);
+      return state && h !== null && Number.isInteger(m.take) ? { t: "heli", ...(m.h === undefined ? {} : { h }), state, take: m.take as number } : null;
+    }
     if (typeof m.id !== "number") return null;
     if (m.t === "snow") { const shot = snowThrow(m); return shot && { ...shot, id: m.id }; }
     if (m.t === "say") { const text = cleanSay(m.text); return text ? { t: "say", id: m.id, name: cleanName(m.name), text } : null; }

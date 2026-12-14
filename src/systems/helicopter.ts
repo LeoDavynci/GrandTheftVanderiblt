@@ -1,6 +1,9 @@
 import { isTabAudioActive, watchTabAudio } from "../core/audioFocus";
 import { mixLevel } from "../core/mixer";
-import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import { type Scene, TransformNode, Vector3 } from "@babylonjs/core";
+import { vertexColorMaterial } from "../player/avatar";
+import { recenterYaw } from "../player/cameraRig";
+import { buildHeliMeshes, HELI_ROTOR_AT, HELI_TAIL_AT, type HeliPaint } from "../world/heliMesh";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
@@ -8,55 +11,64 @@ import type { Input } from "../core/input";
 import type { HeliPad } from "../props/heliPad";
 import type { Walker } from "../player/walker";
 import { type DroneState, stepDrone } from "./drone";
-import { board, HELI_RESPAWN_SEC, HELI_RIDERS, leave, nearHeli, padHeli, respawn, type HeliPose, type HeliState } from "../net/heli";
+import { board, HELI_COUNT, HELI_RESPAWN_SEC, HELI_RIDERS, leave, nearHeli, padHeli, respawn, type HeliPose, type HeliState } from "../net/heli";
+import { bodyVelocity, heliTilt, liftShare, spool } from "../vehicles/heliFlight";
 import type { Net } from "./net";
 
-const H = CONFIG.helicopter, C = CONFIG.camera, DEG = Math.PI / 180;
+const H = CONFIG.helicopter, F = H.flight, C = CONFIG.camera, DEG = Math.PI / 180;
 const SH = CONFIG.student.height;
 const PAD_R = H.padR; // meters from the pad where the deck counts as the ground
 
-/** The sky helicopter's shape, nose toward +z about one unit long, scaled up. */
-function build(scene: Scene): { root: TransformNode; rotor: TransformNode; tail: TransformNode } {
-  const flat = (name: string, c: [number, number, number]): StandardMaterial => { const m = new StandardMaterial(name, scene); m.diffuseColor = new Color3(...c); m.specularColor = Color3.Black(); return m; };
-  const hull = flat("playerHeliHull", [0.75, 0.12, 0.12]), dark = flat("playerHeliDark", [0.16, 0.18, 0.22]), blade = flat("playerHeliBlade", [0.3, 0.3, 0.33]);
+/** The helicopter model (src/world/heliMesh.ts), nose toward +z about one unit long, scaled up. */
+function build(scene: Scene, paint: HeliPaint, i: number): { root: TransformNode; rotor: TransformNode; tail: TransformNode } {
   const root = new TransformNode("playerHeli", scene), shell = new TransformNode("heliShell", scene); // the shell is lifted so the skids rest on the floor
   shell.parent = root; shell.position.y = H.skidLift;
-  const part = (m: Mesh, mat: StandardMaterial, parent: TransformNode, x = 0, y = 0, z = 0): Mesh => { m.material = mat; m.parent = parent; m.position.set(x, y, z); m.isPickable = false; return m; };
-  const body = part(MeshBuilder.CreateSphere("heliBody", { diameter: 1, segments: 8 }, scene), hull, shell); body.scaling.set(0.3, 0.3, 0.5);
-  part(MeshBuilder.CreateBox("heliWindow", { width: 0.2, height: 0.12, depth: 0.2 }, scene), dark, shell, 0, 0.04, 0.2);
-  part(MeshBuilder.CreateBox("heliBoom", { width: 0.06, height: 0.07, depth: 0.55 }, scene), hull, shell, 0, 0.04, -0.5);
-  part(MeshBuilder.CreateBox("heliFin", { width: 0.02, height: 0.18, depth: 0.1 }, scene), hull, shell, 0, 0.12, -0.74);
-  for (const x of [-0.12, 0.12]) part(MeshBuilder.CreateBox("heliSkid", { width: 0.02, height: 0.02, depth: 0.5 }, scene), dark, shell, x, -0.2, 0.02);
-  for (const x of [-0.12, 0.12]) for (const z of [-0.12, 0.14]) part(MeshBuilder.CreateBox("heliStrut", { width: 0.015, height: 0.12, depth: 0.015 }, scene), dark, shell, x, -0.14, z);
-  const rotor = new TransformNode("heliRotor", scene); rotor.parent = shell; rotor.position.y = 0.2;
-  for (const r of [0, Math.PI / 2]) { const b = part(MeshBuilder.CreateBox("heliBlade", { width: 1.5, height: 0.01, depth: 0.05 }, scene), blade, rotor); b.rotation.y = r; }
-  const tail = new TransformNode("heliTail", scene); tail.parent = shell; tail.position.set(0.05, 0.14, -0.76);
-  part(MeshBuilder.CreateBox("heliTailBlade", { width: 0.01, height: 0.22, depth: 0.03 }, scene), blade, tail);
+  const m = buildHeliMeshes(scene, vertexColorMaterial(scene, "playerHeli"), paint, "playerHeli" + i);
+  const rotor = new TransformNode("heliRotor", scene), tail = new TransformNode("heliTail", scene);
+  rotor.parent = tail.parent = shell;
+  rotor.position.set(...HELI_ROTOR_AT); tail.position.set(...HELI_TAIL_AT);
+  m.body.parent = shell; m.rotor.parent = rotor; m.tail.parent = tail;
   root.scaling.setAll(H.scale);
   return { root, rotor, tail };
 }
 
-/** Where it is drawn: root position (the skids' level), facing, and how far it leans into its speed. */
-interface Drawn { x: number; y: number; z: number; yaw: number; lean: number }
+/** Where it is drawn: root position (the skids' level) and facing. */
+interface Drawn { x: number; y: number; z: number; yaw: number }
 
-// One helicopter on the Zeppos tower roof, shared by the room: the first to press E beside it flies, up to three more climb in while it
-// sits on the ground. Flies like the drone: WASD, Space up, C down, Shift fast, mouse turns. E on the ground climbs out; E in the air jumps
-// out in the zip pose. When the pilot leaves, the first rider takes the controls; when the last one jumps out in the air it crashes and is
-// back on the pad after a minute. The relay decides who is aboard (src/net/heli.ts); offline the same rules run here for a room of one.
+/** One helicopter on its rooftop pad. */
+interface Unit {
+  i: number;
+  pad: HeliPad;
+  mesh: ReturnType<typeof build>;
+  model: HeliState;
+  drawn: Drawn;
+  vel: { x: number; y: number; z: number }; // smoothed, for the tilt and for a rider who jumps
+  acc: { x: number; z: number }; // smoothed
+  yawRate: number; // smoothed, rad/s
+  tilt: { pitch: number; bank: number };
+  rotor: number; // rotor speed 0..1
+  spin: number; // rotor angle
+  wreck: { vx: number; vy: number; vz: number; rest: boolean } | null;
+  wreckSec: number;
+}
+
+// Three helicopters on rooftop pads (CONFIG.helicopter.pads: Zeppos tower, VA Medical Center, Medical Center North), shared by the room:
+// the first to press E beside one flies it, up to three more climb in while it sits on the ground. The mouse turns it with the camera
+// locked behind the tail; W and S fly forward and back, A and D sideways, Space up, C down, Shift fast. Riders look around freely. The body pitches and banks with how it moves (src/vehicles/heliFlight.ts). The rotor
+// spins up before it lifts and winds down to a stop once it touches down. E on the ground climbs out; E in the air jumps out in the zip
+// pose. When the pilot leaves, the first rider takes the controls; when the last one jumps out in the air it crashes and is back on its
+// pad after a minute. The relay decides who is aboard (src/net/heli.ts); offline, and for helicopters an older relay does not know, the
+// same rules run here.
 // shortcut: no collision with buildings or trees, same as the drone, add it when flying into walls matters.
 export class Helicopter implements System {
-  private pad: HeliPad | null = null;
-  private heli: ReturnType<typeof build> | null = null;
-  private model: HeliState = padHeli();
+  private units: (Unit | null)[] = Array.from({ length: HELI_COUNT }, () => null);
+  private cur: Unit | null = null; // the one we are aboard
   private role: "none" | "pilot" | "rider" = "none";
   private state: DroneState = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
-  private yaw = 0;
-  private pitch = -15 * DEG;
-  private lean = 0;
-  private drawn: Drawn = { x: 0, y: 0, z: 0, yaw: 0, lean: 0 };
-  private vel = { x: 0, y: 0, z: 0 }; // how fast the drawn helicopter is moving, for a rider who jumps
-  private wreck: { vx: number; vy: number; vz: number; rest: boolean } | null = null;
-  private wreckSec = 0;
+  private heading = 0;
+  private camYaw = 0;
+  private camPitch = -15 * DEG;
+  private mouseIdle = 0;
   private prompted = "";
   private sound = new Audio("/assets/audio/sfx/helicopter.mp3");
   private volume: number;
@@ -75,65 +87,75 @@ export class Helicopter implements System {
 
   private syncSound(): void {
     const active = this.role !== "none" && !this.paused && this.focused;
-    this.sound.volume = active ? Math.min(1, this.volume * H.soundGain) : 0;
+    this.sound.volume = active ? Math.min(1, this.volume * H.soundGain * (0.25 + 0.75 * (this.cur?.rotor ?? 1))) : 0;
     if (active) { if (this.sound.paused) void this.sound.play().catch(() => { /* needs a gesture, E is one */ }); }
     else if (!this.sound.paused) this.sound.pause();
   }
 
-  /** Join the room's helicopter: the relay's word on who is aboard replaces the local rules. */
+  /** Join the room's helicopters: the relay's word on who is aboard replaces the local rules. */
   attach(net: Net): void {
     this.net = net;
     this.walker.hooks = (o, look, reach) => this.hook(o, look, reach);
-    net.onHeli = (state, take) => this.apply(state, take);
+    net.onHeli = (h, state, take) => { const u = this.units[h]; if (u) this.apply(u, state, take); };
   }
 
-  /** Called once the Zeppos footprint is known. */
-  setPad(pad: HeliPad): void {
-    this.pad = pad;
-    this.heli ??= build(this.scene);
-    this.apply(this.model, 0);
+  /** Called once pad i's building footprint is known. */
+  setPad(i: number, pad: HeliPad): void {
+    if (i >= HELI_COUNT || this.units[i]) return;
+    const paint = H.pads[i]?.paint ?? H.paint;
+    const u: Unit = { i, pad, mesh: build(this.scene, paint, i), model: padHeli(), drawn: { x: pad.x, y: pad.y, z: pad.z, yaw: pad.yaw }, vel: { x: 0, y: 0, z: 0 }, acc: { x: 0, z: 0 },
+      yawRate: 0, tilt: { pitch: 0, bank: 0 }, rotor: 0, spin: 0, wreck: null, wreckSec: 0 };
+    this.units[i] = u;
+    this.apply(u, this.net?.sharesHeli(i) ? this.net.helis[i]! : u.model, 0);
   }
 
   private get me(): number { return this.net?.id || 1; } // offline we are the only one, id 1
-  private get online(): boolean { return !!this.net?.online; }
+  private shared(u: Unit): boolean { return !!this.net?.sharesHeli(u.i); }
 
-  private padPose(): HeliPose { const p = this.pad!; return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, vx: 0, vy: 0, vz: 0 }; }
-  private restPose(): HeliPose { return this.model.at ?? this.padPose(); }
+  private padPose(u: Unit): HeliPose { const p = u.pad; return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, vx: 0, vy: 0, vz: 0 }; }
+  private restPose(u: Unit): HeliPose { return u.model.at ?? this.padPose(u); }
 
-  private ground(x: number, z: number): number {
-    const p = this.pad!;
-    return Math.hypot(x - p.x, z - p.z) < PAD_R ? Math.max(p.y, this.heightAt(x, z)) : this.heightAt(x, z); // the deck holds it up near the tower
+  private ground(u: Unit, x: number, z: number): number {
+    const p = u.pad;
+    return Math.hypot(x - p.x, z - p.z) < PAD_R ? Math.max(p.y, this.heightAt(x, z)) : this.heightAt(x, z); // the deck holds it up near the building
   }
 
-  /** A new word on who is aboard and what the helicopter is doing. */
-  private apply(state: HeliState, take: number): void {
-    const was = this.role, prev = this.model;
-    this.model = state;
-    if (!this.pad || !this.heli) return;
+  /** A new word on who is aboard helicopter u and what it is doing. */
+  private apply(u: Unit, state: HeliState, take: number): void {
+    const prev = u.model, mine = this.cur === u, was = mine ? this.role : "none";
+    u.model = state;
     const role = state.pilot === this.me ? "pilot" : state.riders.includes(this.me) ? "rider" : "none";
     if (state.phase === "wreck" && prev.phase !== "wreck") {
-      const p = state.at ?? this.padPose();
-      this.drawn = { x: p.x, y: p.y, z: p.z, yaw: p.yaw, lean: 0 };
-      this.wreck = { vx: p.vx, vy: p.vy, vz: p.vz, rest: false };
-      this.wreckSec = 0;
+      const p = state.at ?? this.padPose(u);
+      u.drawn = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
+      u.wreck = { vx: p.vx, vy: p.vy, vz: p.vz, rest: false };
+      u.wreckSec = 0;
       this.events.emit("toast", { title: "Helicopter down", body: `It will be back on the roof in ${HELI_RESPAWN_SEC} seconds.` });
-    } else if (state.phase !== "wreck") this.wreck = null;
+    } else if (state.phase !== "wreck") u.wreck = null;
+    if (role !== "none") this.cur = u;
     if (role === "pilot" && was !== "pilot") {
-      const from = take === this.me ? state.at ?? { ...this.drawn, vx: this.vel.x, vy: this.vel.y, vz: this.vel.z } : this.restPose(); // a handoff carries on from the pose it had
+      const from = take === this.me ? state.at ?? { ...u.drawn, vx: u.vel.x, vy: u.vel.y, vz: u.vel.z } : this.restPose(u); // a handoff carries on from the pose it had
       this.startPilot(from, was === "none");
-    } else if (role === "rider" && was !== "rider") this.startRider();
-    else if (role === "none" && was !== "none") this.release();
-    this.role = role;
-    this.syncSound();
-    if (role === "none" && state.phase !== "flying") this.parkAt(state.phase === "wreck" ? this.drawn : this.restPose());
+    } else if (role === "rider" && was !== "rider") this.startRider(u);
+    else if (role === "none" && was !== "none") this.release(u);
+    if (mine || role !== "none") {
+      this.role = role;
+      if (role === "none") this.cur = null;
+      this.syncSound();
+    }
+    if (role === "none" && state.phase !== "flying") this.parkAt(u, state.phase === "wreck" ? u.drawn : this.restPose(u));
   }
 
-  private parkAt(p: { x: number; y: number; z: number; yaw: number }): void {
-    this.drawn = { x: p.x, y: p.y, z: p.z, yaw: p.yaw, lean: 0 };
-    this.vel = { x: 0, y: 0, z: 0 };
+  private parkAt(u: Unit, p: { x: number; y: number; z: number; yaw: number }): void {
+    u.drawn = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
+    u.vel = { x: 0, y: 0, z: 0 };
+    u.acc = { x: 0, z: 0 };
   }
 
-  private takeCockpit(): void {
+  private takeCockpit(yaw: number): void {
+    this.camYaw = yaw;
+    this.camPitch = -15 * DEG;
+    this.mouseIdle = 0;
     this.walker.resetChaseView();
     this.walker.enabled = false;
     this.walker.hideAvatar(); // everyone aboard is inside; placeCamera brings the avatar back once they step out
@@ -141,46 +163,46 @@ export class Helicopter implements System {
   }
 
   private startPilot(from: HeliPose, fresh: boolean): void {
-    this.yaw = from.yaw;
+    this.heading = from.yaw;
     this.state = { x: from.x, y: from.y, z: from.z, vx: from.vx, vy: from.vy, vz: from.vz };
-    if (fresh) this.takeCockpit();
+    if (fresh) this.takeCockpit(from.yaw);
   }
 
-  private startRider(): void {
-    const p = this.drawn;
-    this.yaw = p.yaw;
-    this.takeCockpit();
-  }
+  private startRider(u: Unit): void { this.takeCockpit(u.drawn.yaw); }
 
   /** We are no longer aboard (the relay says so, or the room went away): back on our feet at the pad if we were still in. */
-  private release(): void {
+  private release(u: Unit): void {
     if (this.walker.enabled) return;
     this.sound.pause();
     this.walker.heliYaw = null;
     this.walker.enabled = true;
-    const p = this.padPose(), x = p.x + Math.cos(p.yaw) * H.exitSide, z = p.z - Math.sin(p.yaw) * H.exitSide;
-    this.walker.placeAt(x, this.ground(x, z), z, p.yaw);
+    const p = this.padPose(u), x = p.x + Math.cos(p.yaw) * H.exitSide, z = p.z - Math.sin(p.yaw) * H.exitSide;
+    this.walker.placeAt(x, this.ground(u, x, z), z, p.yaw);
     this.events.emit("modeChanged", { mode: "student" });
   }
 
-  /** The cabin of a helicopter someone else is flying, for webs: where a ray along `look` from `o` first meets it within `reach`. */
+  /** The cabin of a helicopter someone else is flying, for webs: where a ray along `look` from `o` first meets one within `reach`. */
   hook(o: Vector3, look: Vector3, reach: number): { t: number; pt: Vector3; track: () => { x: number; y: number; z: number } | null } | null {
-    const c = this.hookPoint();
-    if (!c) return null;
-    const oc = c.subtract(o), tca = Vector3.Dot(oc, look), d2 = oc.lengthSquared() - tca * tca, R = 0.45 * H.scale; // a generous ball round the cabin: it is a moving target
-    if (tca < 0 || d2 > R * R) return null;
-    const t = Math.max(0, tca - Math.sqrt(R * R - d2));
-    return t <= reach ? { t, pt: c, track: () => this.hookPoint() } : null;
+    let best: { t: number; pt: Vector3; track: () => { x: number; y: number; z: number } | null } | null = null;
+    for (const u of this.units) {
+      const c = u && this.hookPoint(u);
+      if (!u || !c) continue;
+      const oc = c.subtract(o), tca = Vector3.Dot(oc, look), d2 = oc.lengthSquared() - tca * tca, R = 0.45 * H.scale; // a generous ball round the cabin: it is a moving target
+      if (tca < 0 || d2 > R * R) continue;
+      const t = Math.max(0, tca - Math.sqrt(R * R - d2));
+      if (t <= reach && (!best || t < best.t)) best = { t, pt: c, track: () => this.hookPoint(u) };
+    }
+    return best;
   }
 
-  /** The cabin, while someone else is flying: a web can hold on to it. Null when it is parked, ours, or crashed. */
-  private hookPoint(): Vector3 | null {
-    if (this.role !== "none" || this.model.phase !== "flying" || !this.heli) return null;
-    const d = this.drawn;
+  /** The cabin, while someone else is flying it: a web can hold on to it. Null when it is parked, ours, or crashed. */
+  private hookPoint(u: Unit): Vector3 | null {
+    if (this.cur === u || u.model.phase !== "flying") return null;
+    const d = u.drawn;
     return new Vector3(d.x, d.y + H.skidLift * H.scale, d.z);
   }
 
-  /** Whether this player is flying it, riding in it, or neither. For the key hints. */
+  /** Whether this player is flying one, riding in one, or neither. For the key hints. */
   get seat(): "none" | "pilot" | "rider" { return this.role; }
 
   private canBoard(): boolean {
@@ -188,109 +210,141 @@ export class Helicopter implements System {
     return w.enabled && !w.indoors && !w.squirrel && !w.flying && !w.motion.riding && !w.seated;
   }
 
-  private groundedAt(p: { x: number; y: number; z: number }): boolean { return p.y - this.ground(p.x, p.z) < 0.5; }
+  private groundedAt(u: Unit, p: { x: number; y: number; z: number }): boolean { return p.y - this.ground(u, p.x, p.z) < 0.5; }
 
-  /** What E would do right now, and doing it. */
-  private offer(): string {
-    if (this.role !== "none") return this.groundedAt(this.drawn) ? "Climb out" : "Jump out";
-    if (!this.canBoard()) return "";
-    const m = this.model, p = m.phase === "parked" ? this.restPose() : this.drawn, b = this.walker.body.position;
-    if (m.phase === "wreck" || !nearHeli(b.x, b.z, p, H.boardRange) || Math.abs(this.walker.pose.y - p.y) > 4) return "";
-    if (m.phase === "parked") return "Fly helicopter";
-    return m.riders.length < HELI_RIDERS && this.groundedAt(this.drawn) ? `Ride with ${this.net?.nameOf(m.pilot) ?? "pilot"}` : "";
+  /** The helicopter E would board now, with what it says. */
+  private offer(): { text: string; u: Unit | null } {
+    if (this.cur && this.role !== "none") return { text: this.groundedAt(this.cur, this.cur.drawn) ? "Climb out" : "Jump out", u: this.cur };
+    if (!this.canBoard()) return { text: "", u: null };
+    const b = this.walker.body.position;
+    for (const u of this.units) {
+      if (!u) continue;
+      const m = u.model, p = m.phase === "parked" ? this.restPose(u) : u.drawn;
+      if (m.phase === "wreck" || !nearHeli(b.x, b.z, p, H.boardRange) || Math.abs(this.walker.pose.y - p.y) > 4) continue;
+      if (m.phase === "parked") return { text: "Fly helicopter", u };
+      if (m.riders.length < HELI_RIDERS && this.groundedAt(u, u.drawn)) return { text: `Ride with ${this.net?.nameOf(m.pilot) ?? "pilot"}`, u };
+    }
+    return { text: "", u: null };
   }
 
-  private requestBoard(): void {
-    if (this.online) { this.net!.heliBoard(); return; }
-    const next = board(this.model, this.me);
-    if (next) this.apply(next, 0);
+  private requestBoard(u: Unit): void {
+    if (this.shared(u)) { this.net!.heliBoard(u.i); return; }
+    const next = board(u.model, this.me);
+    if (next) this.apply(u, next, 0);
   }
 
   /** Get out: on the ground we step out the right side, in the air we jump with the helicopter's speed. */
-  private getOut(): void {
-    const d = this.drawn, grounded = this.groundedAt(d), pilot = this.role === "pilot";
+  private getOut(u: Unit): void {
+    const d = u.drawn, grounded = this.groundedAt(u, d), pilot = this.role === "pilot";
     const side = grounded ? H.exitSide : H.jumpOut, x = d.x + Math.cos(d.yaw) * side, z = d.z - Math.sin(d.yaw) * side;
-    const at: HeliPose = { x: d.x, y: d.y, z: d.z, yaw: d.yaw, vx: this.vel.x, vy: this.vel.y, vz: this.vel.z };
+    const at: HeliPose = { x: d.x, y: d.y, z: d.z, yaw: d.yaw, vx: u.vel.x, vy: u.vel.y, vz: u.vel.z };
     this.sound.pause();
     this.walker.heliYaw = null;
     this.walker.enabled = true;
-    this.walker.placeAt(x, grounded ? this.ground(x, z) : d.y, z, d.yaw);
+    this.walker.placeAt(x, grounded ? this.ground(u, x, z) : d.y, z, d.yaw);
     if (!grounded) this.walker.leap(at.vx, at.vy, at.vz);
     this.events.emit("modeChanged", { mode: "student" });
     this.role = "none";
-    if (this.online) { this.net!.heliLeave(grounded, pilot ? at : null); return; }
-    const r = leave(this.model, this.me, grounded, pilot ? at : null);
-    this.apply(r.state, r.takeover);
+    this.cur = null;
+    if (this.shared(u)) { this.net!.heliLeave(u.i, grounded, pilot ? at : null); return; }
+    const r = leave(u.model, this.me, grounded, pilot ? at : null);
+    this.apply(u, r.state, r.takeover);
   }
 
   update(dt: number): void {
-    if (!this.pad || !this.heli) return;
-    const h = this.heli, m = this.model;
-    if (!this.online && m.phase === "wreck" && (this.wreckSec += dt) >= HELI_RESPAWN_SEC) this.apply(respawn(m), 0); // offline, the relay is us
-    const text = this.walker.sitting ? "" : this.offer(), aboard = this.role !== "none";
-    if (text !== this.prompted) { this.prompted = text; this.events.emit(aboard ? "aboardTip" : "ridePrompt", { text }); if (aboard) this.events.emit("ridePrompt", { text: "" }); else this.events.emit("aboardTip", { text: "" }); } // boarding offers sit mid screen, the way out is a corner tip
-    if (text && this.input.pressed("KeyE")) { if (this.role === "none") this.requestBoard(); else this.getOut(); }
-    if (this.role === "pilot") this.fly(dt);
-    else if (this.role === "rider") this.followPilot(dt);
-    else if (m.phase === "flying") this.followPilot(dt);
-    else if (m.phase === "wreck") this.crash(dt);
-    else this.parkAt(this.restPose());
-    const d = this.drawn, grounded = this.groundedAt(d), spin = m.phase === "flying" ? (grounded ? 0.3 : 1) : 0; // rotors idle on the ground, stop when parked
-    h.root.position.set(d.x, d.y, d.z);
-    h.root.rotation.set(d.lean, d.yaw, this.wreck?.rest ? 0.45 : 0);
-    h.rotor.rotation.y += H.rotorSpin * spin * dt; h.tail.rotation.x += H.rotorSpin * 1.6 * spin * dt;
+    const o = this.walker.sitting ? { text: "", u: null } : this.offer(), aboard = this.role !== "none";
+    if (o.text !== this.prompted) { this.prompted = o.text; this.events.emit(aboard ? "aboardTip" : "ridePrompt", { text: o.text }); if (aboard) this.events.emit("ridePrompt", { text: "" }); else this.events.emit("aboardTip", { text: "" }); } // boarding offers sit mid screen, the way out is a corner tip
+    if (o.text && o.u && this.input.pressed("KeyE")) { if (this.role === "none") this.requestBoard(o.u); else this.getOut(o.u); }
+    if (this.role !== "none") this.look(dt);
+    for (const u of this.units) if (u) this.step(u, dt);
+    if (this.role !== "none") this.syncSound();
+  }
+
+  private step(u: Unit, dt: number): void {
+    const m = u.model;
+    if (!this.shared(u) && m.phase === "wreck" && (u.wreckSec += dt) >= HELI_RESPAWN_SEC) this.apply(u, respawn(m), 0); // offline, the relay is us
+    const before = { ...u.drawn };
+    const mine = this.cur === u;
+    if (mine && this.role === "pilot") this.fly(u, dt);
+    else if (m.phase === "flying") this.followPilot(u);
+    else if (m.phase === "wreck") this.crash(u, dt);
+    else this.parkAt(u, this.restPose(u));
+    if (mine) this.aboard(u, dt);
+    this.motion(u, before, dt);
+    const d = u.drawn, grounded = this.groundedAt(u, d);
+    const climbing = mine && this.role === "pilot" && this.input.held("Space");
+    u.rotor = spool(u.rotor, m.phase === "flying" && (!grounded || climbing), dt); // winds down once it sits on the ground, even with people aboard
+    u.spin += H.rotorSpin * u.rotor * dt;
+    const r = u.mesh;
+    r.root.position.set(d.x, d.y, d.z);
+    r.root.rotation.set(u.tilt.pitch, d.yaw, u.wreck?.rest ? 0.45 : -u.tilt.bank); // bank positive is right side down, which is negative roll
+    r.rotor.rotation.y = u.spin; r.tail.rotation.x = u.spin * 1.6;
+  }
+
+  /** Smoothed velocity, acceleration and turn rate from how the drawn helicopter moved, and the tilt they give. Same for every helicopter, so everyone sees the lean. */
+  private motion(u: Unit, before: Drawn, dt: number): void {
+    if (dt <= 0) return;
+    const d = u.drawn, k = 1 - Math.exp(-dt / F.velTau);
+    const vx = (d.x - before.x) / dt, vy = (d.y - before.y) / dt, vz = (d.z - before.z) / dt;
+    if (Math.hypot(vx, vz) > H.maxSpeed * H.boost * 3) { u.vel = { x: 0, y: 0, z: 0 }; u.acc = { x: 0, z: 0 }; return; } // a jump (respawn, handoff), not flight
+    const ax = (vx - u.vel.x) / dt, az = (vz - u.vel.z) / dt;
+    u.acc = { x: u.acc.x + (ax - u.acc.x) * k, z: u.acc.z + (az - u.acc.z) * k };
+    u.vel = { x: u.vel.x + (vx - u.vel.x) * k, y: u.vel.y + (vy - u.vel.y) * k, z: u.vel.z + (vz - u.vel.z) * k };
+    const turned = Math.atan2(Math.sin(d.yaw - before.yaw), Math.cos(d.yaw - before.yaw)) / dt;
+    u.yawRate += (turned - u.yawRate) * k;
+    const grounded = this.groundedAt(u, d) || u.model.phase !== "flying";
+    const want = grounded ? { pitch: 0, bank: 0 } : heliTilt(bodyVelocity(u.vel.x, u.vel.z, d.yaw), bodyVelocity(u.acc.x, u.acc.z, d.yaw), u.yawRate, H.maxSpeed, H.accel);
+    const e = 1 - Math.exp(-F.tiltEase * dt);
+    u.tilt = { pitch: u.tilt.pitch + (want.pitch - u.tilt.pitch) * e, bank: u.tilt.bank + (want.bank - u.tilt.bank) * e };
   }
 
   /** A crashed helicopter drops and lies where it lands. */
-  private crash(dt: number): void {
-    const w = this.wreck;
+  private crash(u: Unit, dt: number): void {
+    const w = u.wreck;
     if (!w || w.rest) return;
-    const d = this.drawn;
+    const d = u.drawn;
     w.vy -= 25 * dt;
     d.x += w.vx * dt; d.y += w.vy * dt; d.z += w.vz * dt;
-    const g = this.ground(d.x, d.z);
+    const g = this.ground(u, d.x, d.z);
     if (d.y <= g) { d.y = g; w.rest = true; w.vx = w.vy = w.vz = 0; }
   }
 
   /** Riders, and everyone else watching, draw it where the pilot is. */
-  private followPilot(dt: number): void {
-    const p = this.net?.poseOf(this.model.pilot);
-    if (!p) return;
-    const d = this.drawn, k = Math.max(dt, 1e-3);
-    this.vel = { x: (p.x - d.x) / k, y: (p.y - d.y) / k, z: (p.z - d.z) / k };
-    this.drawn = { x: p.x, y: p.y, z: p.z, yaw: p.yaw, lean: 0 };
-    if (this.role === "rider") this.aboard(dt, this.drawn);
+  private followPilot(u: Unit): void {
+    const p = this.net?.poseOf(u.model.pilot);
+    if (p) u.drawn = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
   }
 
-  private fly(dt: number): void {
-    const h = this.heli!;
+  /** The mouse while aboard. A pilot steers with it and the camera stays behind the tail; a rider looks around freely, the view easing back behind the nose once the mouse rests while moving. */
+  private look(dt: number): void {
     const { dx, dy } = this.input.look(), S = this.walker.sensitivityScale;
-    this.yaw += dx * C.sensitivity * S;
-    this.pitch = Math.min(Math.max(this.pitch - dy * C.sensitivity * S, C.pitchMinDeg * DEG), C.pitchMaxDeg * DEG);
+    this.mouseIdle = dx || dy ? 0 : this.mouseIdle + dt;
+    this.camPitch = Math.min(Math.max(this.camPitch - dy * C.sensitivity * S, C.pitchMinDeg * DEG), C.pitchMaxDeg * DEG);
+    if (this.role === "pilot") { this.heading += dx * C.sensitivity * S; this.camYaw = this.heading; return; }
+    this.camYaw += dx * C.sensitivity * S;
+    const u = this.cur;
+    if (u) this.camYaw = recenterYaw(this.camYaw, u.drawn.yaw, Math.hypot(u.vel.x, u.vel.z), this.mouseIdle, dt);
+  }
+
+  private fly(u: Unit, dt: number): void {
     const held = (c: string) => (this.input.held(c) ? 1 : 0);
-    const keys = { forward: held("KeyW") - held("KeyS"), strafe: held("KeyD") - held("KeyA"), up: held("Space") - held("KeyC"), boost: this.input.held("ShiftLeft") };
-    const s = this.state = stepDrone(this.state, this.yaw, keys, dt, this.ground(this.state.x, this.state.z), this.state, H);
-    this.lean += ((Math.hypot(s.vx, s.vz) / H.maxSpeed) * H.lean - this.lean) * Math.min(1, dt * 6);
-    this.vel = { x: s.vx, y: s.vy, z: s.vz };
-    this.drawn = { x: s.x, y: s.y, z: s.z, yaw: this.yaw, lean: this.lean };
-    this.aboard(dt, this.drawn, h);
+    const grounded = this.groundedAt(u, this.state), lift = liftShare(u.rotor), free = grounded ? lift : 1; // a resting helicopter waits for its rotor
+    const up = held("Space") - held("KeyC");
+    const keys = { forward: (held("KeyW") - held("KeyS") * F.backShare) * free, strafe: (held("KeyD") - held("KeyA")) * free, up: up > 0 ? up * lift : up, boost: this.input.held("ShiftLeft") };
+    const s = this.state = stepDrone(this.state, this.heading, keys, dt, this.ground(u, this.state.x, this.state.z), this.state, H);
+    u.drawn = { x: s.x, y: s.y, z: s.z, yaw: this.heading };
   }
 
   /** Whoever is aboard: the body rides along (chunks stream, the others see us at the helicopter) and the camera chases it. */
-  private aboard(dt: number, d: Drawn, h = this.heli!): void {
-    if (this.role === "rider") { // a rider looks around with the mouse while the pilot steers
-      const { dx, dy } = this.input.look(), S = this.walker.sensitivityScale;
-      this.yaw += dx * C.sensitivity * S;
-      this.pitch = Math.min(Math.max(this.pitch - dy * C.sensitivity * S, C.pitchMinDeg * DEG), C.pitchMaxDeg * DEG);
-    }
+  private aboard(u: Unit, dt: number): void {
+    const d = u.drawn;
     this.walker.heliYaw = d.yaw;
     this.walker.body.position.set(d.x, d.y + SH / 2, d.z); // feet at the skids, so the others read the same height
-    const cp = Math.cos(this.pitch), look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
+    const cp = Math.cos(this.camPitch), look = new Vector3(Math.sin(this.camYaw) * cp, Math.sin(this.camPitch), Math.cos(this.camYaw) * cp);
     const cam = this.walker.camera, at = new Vector3(d.x, d.y, d.z);
     cam.position.copyFrom(at.subtract(look.scale(H.chaseDistance * this.walker.chaseView(d.x, d.y, d.z, dt))));
     cam.position.y = Math.max(cam.position.y, this.heightAt(cam.position.x, cam.position.z) + 0.5);
     cam.setTarget(at.add(new Vector3(0, 0.2 * H.scale, 0))); // look at the cabin, not the skids
-    void h;
   }
 
   dispose(): void {

@@ -7,6 +7,7 @@ const F = CONFIG.foliage;
 const K = CONFIG.trees.clumps;
 const A = K.atlas;
 const P = CONFIG.trees.proxy;
+const T = CONFIG.trees;
 const bundleVaryings = "varying vec3 vBundleUv; varying vec2 vProxyUv;";
 const glslVec3 = (components: readonly [number, number, number]) => `vec3(${components.map(x => x.toFixed(2)).join(", ")})`;
 
@@ -150,6 +151,15 @@ class WindPlugin extends MaterialPluginBase {
             scale = mix(scale, max(scale, edgeCap), smoothstep(${F.shrinkEdgeStart.toFixed(2)}, ${F.shrinkEdgeFull.toFixed(2)}, edge));
           }
           float bs = radius * scale;
+          #ifdef INSTANCESCOLOR
+          // Thin crowns: instance alpha is the share of clumps a tree keeps. Big clumps deep in the crown go first and small outer ones
+          // stay, mixed with a hash of each clump's cell in the unit tree so the thinning comes in patches.
+          vec3 clumpMid = positionUpdated - vec3(bo * color.a, 0.0);
+          float patchy = fract(sin(dot(floor(clumpMid * ${T.leafCell.toFixed(2)}), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          float bigness = clamp((color.a - ${K.sizeRange[0].toFixed(3)}) / ${(K.sizeRange[1] * (1 + K.barkFillBoost) - K.sizeRange[0]).toFixed(3)}, 0.0, 1.0);
+          float depthIn = 1.0 - clamp(length(vec3(clumpMid.x / ${T.thinInner.radius.toFixed(2)}, (clumpMid.y - ${T.thinFar.centerY.toFixed(3)}) / ${T.thinInner.halfHeight.toFixed(2)}, clumpMid.z / ${T.thinInner.radius.toFixed(2)})), 0.0, 1.0);
+          bs *= step(mix(patchy, 0.5 * bigness + 0.5 * depthIn, ${T.innerWeight.toFixed(2)}), instanceColor.a);
+          #endif
           vec3 rightW = vec3(view[0][0], view[1][0], view[2][0]);
           vec3 upW = vec3(view[0][1], view[1][1], view[2][1]);
           vec3 frontW = -vec3(view[0][2], view[1][2], view[2][2]);
@@ -159,6 +169,13 @@ class WindPlugin extends MaterialPluginBase {
           wh -= bo.y * color.a;
 
         }
+        #ifdef INSTANCESCOLOR
+        else if (color.a < 0.99 && instanceColor.a < 0.999) {
+          // Far solid crowns of thin trees shrink toward the crown middle.
+          vec3 crownMid = vec3(0.0, ${T.thinFar.centerY.toFixed(3)}, 0.0);
+          worldPos = finalWorld * vec4(crownMid + (positionUpdated - crownMid) * mix(${T.thinFar.minScale.toFixed(3)}, 1.0, instanceColor.a), 1.0);
+        }
+        #endif
         float wk = clamp((wh - ${F.windStart.toFixed(3)}) / ${(F.windFull - F.windStart).toFixed(3)}, 0.0, 1.0);
         float wf = wk * wk * (3.0 - 2.0 * wk) * ${F.windAmp.toFixed(4)} * length(finalWorld[1].xyz);
         float wp = finalWorld[3].x * 0.37 + finalWorld[3].z * 0.53;

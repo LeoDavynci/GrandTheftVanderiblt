@@ -51,7 +51,8 @@ import { Drone } from "./systems/drone";
 import { SquirrelActions } from "./player/squirrelActions";
 import { loadGoldenSquirrels } from "./systems/goldenSquirrels";
 import { Helicopter } from "./systems/helicopter";
-import { zepposHeliPad } from "./props/heliPad";
+import { roofHeliPad, zepposHeliPad } from "./props/heliPad";
+import { fsaeParkSpot } from "./props/fsaePark";
 import { DebugOverlay } from "./ui/debugOverlay";
 import { loadBuildingChunks } from "./world/buildings";
 import { terrainSurfaceAt } from "./world/buildingFacadeGrade";
@@ -291,7 +292,7 @@ async function prepareWorld(): Promise<void> {
   let blocked = (_x: number, _z: number, _y: number) => false;
   let fittedFloorAt = (_x: number, _z: number) => -Infinity;
   const [buildings, paths, lamps, props, trees, grass, ambient, map, squirrels] = await Promise.all([
-    startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => { discovery.setBuildings(b); const z = b.find((x) => x.name === "Nicolas S. Zeppos College"); if (z) helicopter.setPad(zepposHeliPad(z.footprint, groundAt)); }, (key, doors) => buildingAccess.setChunk(key, doors),
+    startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => { discovery.setBuildings(b); CONFIG.helicopter.pads.forEach((p, i) => { const f = b.find((x) => x.name === p.building); if (f) helicopter.setPad(i, "grid" in p ? roofHeliPad(f.footprint, groundAt, p) : zepposHeliPad(f.footprint, groundAt)); }); }, (key, doors) => buildingAccess.setChunk(key, doors),
       (obstacles, surfaces) => { blocked = obstacles; fittedFloorAt = surfaces; })),
     startupAsset("paths", () => loadPathChunks(scene, heightAt)),
     startupAsset("lamps", () => loadLamps(scene, heightAt, colliders)),
@@ -388,6 +389,8 @@ async function prepareWorld(): Promise<void> {
     return !terrain || terrain.available.has(chunkKey(cx, cz));
   }, junctions, () => signals.time));
   colliders.addDynamic(traffic.colliderSource);
+  const fsae = fsaeParkSpot();
+  traffic.parkFsae(fsae.x, fsae.z, fsae.yaw);
   game.add({ update: () => { traffic.speedMul = 1 - CONFIG.weather.snow.carSlow * weather.snowAmount; } });
   traffic.onHonk = (x, z) => game.events.emit("honk", { x, z });
   crowd.playerUsesChair = (x, y, z) => {

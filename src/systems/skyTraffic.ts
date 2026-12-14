@@ -7,6 +7,7 @@ import type { System } from "../core/game";
 import { mulberry32 } from "../props/ambientMath";
 import { writeMatrix } from "../props/instanceLod";
 import { skyState } from "../world/sky";
+import { buildHeliMeshes, HELI_ROTOR_AT, HELI_TAIL_AT } from "../world/heliMesh";
 import { along, between, crossing, earshot, headingYaw, vFormation, type Crossing } from "./skyTrafficMath";
 
 const K = CONFIG.skyTraffic;
@@ -61,17 +62,13 @@ export class SkyTraffic implements System {
     bird.thinInstanceSetBuffer("matrix", this.birdBuf, 16, false);
     bird.thinInstanceCount = 0;
     this.birdMesh = tag(bird);
-    // Helicopter, nose toward +z, about one unit long: a dark body, tail boom with a fin, skids, a spinning main rotor and tail rotor.
-    const hm = flat(scene, "skyHeliMat", [0.16, 0.18, 0.22]), rm = flat(scene, "skyRotorMat", [0.3, 0.3, 0.33]);
+    // Helicopter: the same model as the flyable one (src/world/heliMesh.ts) in its own paint, unlit like the rest of the sky.
+    const hm = flat(scene, "skyHeliMat", [1, 1, 1]); hm.diffuseColor = Color3.Black();
     this.heliNode = new TransformNode("sky_heli", scene);
-    const body = MeshBuilder.CreateSphere("sky_heliBody", { diameter: 1, segments: 8 }, scene); body.scaling.set(0.3, 0.3, 0.5); body.material = hm; tag(body, this.heliNode);
-    const boom = MeshBuilder.CreateBox("sky_heliBoom", { width: 0.06, height: 0.07, depth: 0.55 }, scene); boom.position.set(0, 0.04, -0.5); boom.material = hm; tag(boom, this.heliNode);
-    const fin = MeshBuilder.CreateBox("sky_heliFin", { width: 0.02, height: 0.18, depth: 0.1 }, scene); fin.position.set(0, 0.12, -0.74); fin.material = hm; tag(fin, this.heliNode);
-    for (const x of [-0.12, 0.12]) { const sk = MeshBuilder.CreateBox("sky_heliSkid", { width: 0.02, height: 0.02, depth: 0.5 }, scene); sk.position.set(x, -0.2, 0.02); sk.material = hm; tag(sk, this.heliNode); }
-    this.rotor = new TransformNode("sky_heliRotor", scene); this.rotor.parent = this.heliNode; this.rotor.position.y = 0.2;
-    for (const r of [0, Math.PI / 2]) { const b = MeshBuilder.CreateBox("sky_heliBlade", { width: 1.5, height: 0.01, depth: 0.05 }, scene); b.rotation.y = r; b.material = rm; tag(b, this.rotor); }
-    this.tailRotor = new TransformNode("sky_heliTail", scene); this.tailRotor.parent = this.heliNode; this.tailRotor.position.set(0.05, 0.14, -0.76);
-    const tb = MeshBuilder.CreateBox("sky_heliTailBlade", { width: 0.01, height: 0.22, depth: 0.03 }, scene); tb.material = rm; tag(tb, this.tailRotor);
+    const hp = buildHeliMeshes(scene, hm, K.heli.paint, "sky_heli");
+    tag(hp.body, this.heliNode);
+    this.rotor = new TransformNode("sky_heliRotor", scene); this.rotor.parent = this.heliNode; this.rotor.position.set(...HELI_ROTOR_AT); tag(hp.rotor, this.rotor);
+    this.tailRotor = new TransformNode("sky_heliTail", scene); this.tailRotor.parent = this.heliNode; this.tailRotor.position.set(...HELI_TAIL_AT); tag(hp.tail, this.tailRotor);
     this.heliNode.setEnabled(false);
     // Plane: a small airliner, nose toward +z, one unit long, with a long thin contrail behind it.
     this.planeMat = flat(scene, "skyPlaneMat", [0.92, 0.93, 0.95]);
