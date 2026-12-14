@@ -9,11 +9,11 @@ import { keyLabel } from "../core/input";
 import { hintId, hintsFor, type Hint, type HintCtx } from "./hintMath";
 import { Minimap, type MapPose } from "./mapView";
 
-export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number; hintCtx?: () => HintCtx }
+export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number; hintCtx?: () => HintCtx; online?: () => number | null }
 
 // Bottom right key hints follow the situation (on foot, indoors, riding, flying, fun mode): see hintMath.ts. Shown unless turned off in settings.
 
-// In-game HUD: minimap and place name top left, clock and weather top center, fps and settings button top right, door prompt screen center.
+// In-game HUD: minimap and place name top left, clock, weather and player count top center, fps and settings button top right, door prompt screen center.
 // Reactive: it listens to the event bus and only polls the small getters it is handed.
 export class Hud implements System {
   readonly runWhenPaused = true;
@@ -21,6 +21,7 @@ export class Hud implements System {
   readonly minimap: Minimap;
   private readonly clock = el("div", "u-clock");
   private readonly weather = el("div", "u-clock-sub");
+  private readonly online = el("div", "u-clock-sub u-online-count");
   private readonly status = el("div", "u-pill-note");
   private readonly ring = el("div", "u-ring");
   private readonly toast = el("div", "u-panel u-abs u-toast out");
@@ -45,7 +46,8 @@ export class Hud implements System {
     this.root.prepend(this.scope);
     this.minimap = new Minimap(this.root, opts.pose, () => opts.settings.northUp ?? false);
     const top = el("div", "u-top", "", this.root);
-    top.append(this.clock, this.weather);
+    this.online.hidden = true;
+    top.append(this.clock, this.weather, this.online);
     this.status.hidden = true;
     this.root.appendChild(this.status);
     const right = el("div", "u-topright", "", this.root);
@@ -155,9 +157,15 @@ export class Hud implements System {
     this.scope.style.opacity = String(this.opts.zoom?.() ?? 0);
     const now = performance.now(), ms = now - this.lastFrameAt; // real time between drawn frames: the game's dt is smoothed
     this.lastFrameAt = now;
-    if (ms > 0 && ms < 1000) { this.fpsAvg += (1000 / ms - this.fpsAvg) * 0.05; if (!this.fps.hidden) this.fps.textContent = `${Math.round(this.fpsAvg)} fps · ${ms.toFixed(1)} ms`; }
+    if (ms > 0 && ms < 1000) { this.fpsAvg += (1000 / ms - this.fpsAvg) * 0.05; if (!this.fps.hidden) this.fps.textContent = `${Math.round(this.fpsAvg)} fps`; }
     if ((this.hintT -= dt) <= 0) { this.hintT = 0.25; this.refreshHints(); }
-    if ((this.weatherT -= dt) <= 0) { this.weatherT = 1; this.weather.textContent = this.opts.weather().toUpperCase(); }
+    if ((this.weatherT -= dt) <= 0) {
+      this.weatherT = 1;
+      this.weather.textContent = this.opts.weather().toUpperCase();
+      const count = this.opts.online?.() ?? null; // null when not in a room, so no count to show
+      this.online.hidden = count === null;
+      if (count !== null) this.online.textContent = `${count} ONLINE`;
+    }
     if (this.toastLeft > 0 && (this.toastLeft -= dt) <= 0) this.toast.classList.add("out");
   }
 
