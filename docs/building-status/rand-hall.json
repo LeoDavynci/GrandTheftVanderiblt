@@ -13,6 +13,16 @@
         "Dec 15: feat/rand-patio, patio paving and deck tones from photos, fixes applied, not re-scored",
         "Dec 15: feat/rand-patio, Fleming Yard, east entrances, post office and service court, fixes applied, not re-scored"
       ]
+    },
+    {
+      "name": "Sarratt Student Center",
+      "buildings": [
+        "way/1465205624"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 15: feat/rand-patio, service tower, west stair and courtyard entrances, fixes applied, not re-scored"
+      ]
     }
   ]
 }

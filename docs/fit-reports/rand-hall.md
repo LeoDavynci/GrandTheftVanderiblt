@@ -77,6 +77,10 @@ Photos 0610 through 0620 and 0662 through 0665 informed the brick forecourt, tre
 
 Photos 0621 through 0638 informed the east storefronts and brick stairs, lower lobby, post office, dining wing windows and service court. The terrain cuts follow the stairs into the two recessed entrances. A regression test checks the finished surfaces at all five Rand doors and all 46 seats. It walks the boardwalk, stair and ramp route and both recessed stairways against the building collision geometry.
 
+## Sarratt exterior walk, Dec 15, 2026
+
+Photos 0634 through 0661 informed the service tower louvers and window bands, west stair and center rail, storefronts, north canopy, lights and courtyard benches. The new doors use the existing entrance system. The photo walk ends at the shared boardwalk. The west stair widths, tower cladding and overhang depths are estimates.
+
 ## Still open
 
 - Camera positions and dimensions are approximate. The views sample the walk and do not reproduce every lens angle.

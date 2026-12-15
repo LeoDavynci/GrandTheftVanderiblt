@@ -477,6 +477,8 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      // Keep the tree at the planted edge of the west steps instead of in the brick approach.
+      { grid: 58.8, u: [-183.2, -182], w: [118.7, 120] },
       // Fleming Yard stair and the dining terrace.
       { grid: 58.8, u: [-102, -98], w: [109, 114] },
       // Zerfoss lawn: a lidar tree sat on the sculpture.
@@ -508,6 +510,7 @@ export const CONFIG = {
     planted: [
       // The tall stand in the middle patio bed.
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
+      [58.8, -184, 110, 15, 4.2],
       // December photos 0614 and 0663, inside the boardwalk bends.
       [58.8, -126.3, 102.25, 16, 4.5], [58.8, -124.8, 101.7, 13, 3.4],
       [58.8, -117.2, 97, 15, 4.1], [58.8, -100.4, 115.3, 11, 2.8],

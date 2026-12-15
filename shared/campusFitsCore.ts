@@ -1,5 +1,5 @@
 import { randPatio } from "./randPatio";
-import { randExterior } from "./randExterior";
+import { randExterior, sarrattExterior } from "./randExterior";
 import type { FeatureWindow, Massing, Slab, Stair, Volume } from "./buildingSpecs";
 
 const flat = (u: Volume["u"], w: Volume["w"], eave: number, y0?: number): Volume =>
@@ -425,13 +425,13 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
     volumes: [
       { ...flat([-206.2, -187], [135, 152.9], 10.6), facade: "brick_student_center", bands: [], roofColor: "membrane" },
       flat([-187, -181], [135, 154.4], 12.8),
-      flat([-181, -175], [126, 155], 12.8),
+      { ...flat([-181, -175], [126, 155], 12.8), facade: "brick_student_center", bands: [] },
       flat([-175, -172], [122.6, 155], 12.8),
       flat([-176.7, -171.8], [101.5, 111.2], 14.3),
-      flat([-173.1, -160.9], [87.5, 92.3], 14.3),
-      flat([-172.5, -161], [92.3, 101.5], 14.3),
+      { ...flat([-173.1, -160.9], [87.5, 92.3], 14.3), facade: "brick_student_center", bands: [] },
+      { ...flat([-172.5, -161], [92.3, 101.5], 14.3), facade: "brick_student_center", bands: [] },
       { ...flat([-171.8, -152], [92.3, 111.5], 14.3), facade: "brick_student_center", bands: [], roofColor: "membrane" },
-      flat([-171.8, -152], [111.5, 125.1], 15.7),
+      { ...flat([-171.8, -152], [111.5, 125.1], 15.7), facade: "brick_student_center", bands: [] },
       { ...flat([-172, -162], [101.5, 110.9], 18.6, 14.3), solidWall: "towerConcrete", roofColor: "slate" },
       { ...flat([-152, -137.1], [110.9, 124.9], 14.7), facade: "brick_student_center", bands: [], roofColor: "membrane" },
       // The entrance plan shows a short masonry return and a pier in front of the recessed wall.
@@ -447,11 +447,12 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
       flat([-172, -167.3], [136.8, 154.3], 13),
       flat([-167.3, -162.7], [141.1, 154.3], 13.2),
       flat([-162.7, -144.1], [136.8, 146.5], 13.8),
-      flat([-162.2, -144.1], [146.5, 161.8], 18.4),
+      { ...flat([-162.2, -144.1], [146.5, 161.8], 18.4), facade: "brick_student_center", bands: [] },
       flat([-144.1, -141.45], [128.9, 143], 13.4),
       flat([-144.1, -141.05], [143, 160], 9.8),
     ],
     slabs: [
+      ...sarrattExterior.slabs,
       { u: [-152.12, -151.49], w: [92.65, 105.65], y0: 8.55, h: 0.87, tone: "towerConcrete" },
       { u: [-152.12, -151.49], w: [92.65, 105.65], y0: 13.42, h: 0.65, tone: "towerConcrete" },
       { u: [-151.95, -137.1], w: [110.4, 111.02], y0: 8.55, h: 0.87, tone: "towerConcrete" },
@@ -460,6 +461,7 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
       { u: [-146.4, -139.0], w: [110.48, 110.9], y0: 6.9, h: 0.07, tone: "iron" },
     ],
     featureWindows: [
+      ...sarrattExterior.featureWindows,
       ...[95.75, 102].flatMap(w => [5.25, 9.78].map(y => ({
         u: -152, w, y, width: 4.95, height: 2.61, columns: 3, transomFraction: 0.76, clearGlass: true,
       }))),
@@ -472,12 +474,17 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
         columns: 2, transomFraction: 0.78, clearGlass: true,
       })),
     ],
+    stairs: sarrattExterior.stairs,
+    signs: sarrattExterior.signs,
+    fences: sarrattExterior.fences,
     doors: [
       { u: -181, w: 133.25, y: 1.97, width: 1.8, height: 2.6, flip: true, glazed: true },
       { u: -176.4, w: 155, axis: "w", y: 1.57, width: 2.35, height: 2.45, glazed: true },
       { u: -142.7, w: 110.9, axis: "w", flip: true, y: 3.83, width: 1.30, height: 2.97, glazed: true, storefront: true },
+      ...sarrattExterior.doors,
     ],
     pavements: [
+      ...sarrattExterior.pavements,
       // Diagonal walk visible from Alumni Lawn to the yard through the winter canopy.
       { points: [[-149.6, 74.7], [-145.7, 74.5], [-144.3, 77.6], [-140.4, 86.2],
         [-138.2, 93.5], [-135.7, 97.8], [-135.35, 104.15], [-143.4, 103.85],

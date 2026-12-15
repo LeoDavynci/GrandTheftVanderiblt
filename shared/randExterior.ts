@@ -105,3 +105,99 @@ export const randExterior: Exterior = {
     { points: [[-135.16, 196.8], [-131.24, 196.8], [-131.24, 198.22], [-135.16, 198.22]], foundation: true, y: 1.27, tone: "patio" },
   ],
 };
+
+export const sarrattExterior: Exterior = {
+  slabs: [
+    // 0634 to 0642. The raised mechanical room has louver panels on the two visible faces.
+    box([-162.65, -143.65], [146.3, 162.25], 13.58, 0.43, aggregate),
+    box([-162.27, -144.03], [146.44, 161.87], 14.01, 4.49, "stadiumTan"),
+    ...[-159.8, -150.22].flatMap(u => [
+      box([u, u + 3.66], [161.87, 161.96], 14.74, 2.87, "iron"),
+      ...Array.from({ length: 9 }, (_, i) =>
+        box([u, u + 3.66], [161.96, 162.01], 14.89 + i * 0.3, 0.065, "slate")),
+    ]),
+    box([-162.36, -162.27], [152.34, 157.08], 14.74, 2.87, "iron"),
+    box([-162.55, -144.1], [161.8, 162.17], 9.5, 0.46, aggregate),
+    box([-162.55, -162.2], [154.3, 161.8], 9.5, 0.46, aggregate),
+    ...[-161.9, -157.5, -153.1, -148.7, -144.3].map(u =>
+      box([u, u + 0.2], [161.8, 162.16], 9.96, 3.62, "towerConcrete")),
+    box([-180.93, -174.98], [155, 156.57], 4.26, 0.69, aggregate),
+    box([-181, -179.35], [155, 156.55], 1.28, 2.98, "brick"),
+    box([-171.25, -168.35], [154.3, 154.43], 4.2, 0.79, "iron"),
+    ...[4.29, 4.47, 4.65, 4.83].map(y => box([-171.23, -168.37], [154.43, 154.49], y, 0.07, "slate")),
+    box([-204.69, -201.18], [152.9, 153.08], 0.14, 3.48, "door"),
+    box([-204.9, -200.96], [152.9, 153.55], 3.62, 0.23, aggregate),
+    // 0644 to 0651. Tall divided glass below the lower hood and a broad flight to the upper lobby.
+    box([-183.47, -181], [131.46, 134.98], 7.67, 0.92, aggregate),
+    box([-175.68, -171.79], [112.01, 122.6], 7.16, 1.28, aggregate),
+    box([-175.69, -171.79], [112.01, 122.6], 7.11, 0.05, "door"),
+    ...[113.24, 115.24, 117.24, 119.24, 121.24].map(w =>
+      box([-175.05, -174.79], [w, w + 0.26], 7.06, 0.05, "white")),
+    ...[113.43, 121.17].flatMap(w => [
+      box([-176.86, -175.87], [w, w + 0.96], 1.84, 1.61, "iron"),
+      box([-176.98, -175.75], [w - 0.12, w + 1.08], 3.45, 0.16, "slate"),
+      box([-176.89, -175.84], [w, w + 0.96], 3.61, 0.49, "ivy"),
+    ]),
+    // 0652 to 0658. Projecting aggregate panels, glazed slot and deep north overhang.
+    box([-174.77, -172.48], [92.43, 101.32], 6.69, 1.65, aggregate),
+    box([-175.28, -172.48], [92.43, 101.32], 10.47, 1.13, aggregate),
+    box([-172.71, -161.05], [84.27, 87.51], 9.91, 1.29, aggregate),
+    ...[-171.88, -169.62, -167.36, -165.1, -162.84].map(u =>
+      box([u, u + 0.28], [84.79, 85.07], 9.85, 0.06, "white")),
+    ...[-171.3, -165.19].map(u => box([u, u + 0.86], [85.23, 86.47], 2.85, 7.06, "brick")),
+    // 0658 to 0661. Canopy over the recessed yard entrance, metal brow and upper glazing.
+    box([-146.65, -138.69], [107.36, 110.92], 7.22, 0.39, "garlandMetal"),
+    box([-146.65, -138.69], [107.32, 107.41], 7.61, 0.18, "limestone"),
+    box([-146.68, -138.65], [106.61, 110.91], 13.66, 0.34, aggregate),
+    ...[-146.47, -144.05, -141.63, -139.21].map(u =>
+      box([u, u + 0.13], [110.34, 110.53], 7.61, 0.94, "garlandMetal")),
+    ...[108.09, 109].map(w => ({
+      ...box([-146.29, -144.33], [w, w + 0.45], 4.22, 0.12, "door"), sit: { face: "+w" as const },
+    })),
+    ...[-146.22, -144.55].flatMap(u => [108.09, 109].map(w =>
+      box([u, u + 0.14], [w, w + 0.45], 3.68, 0.54, "iron"))),
+  ],
+  featureWindows: [
+    ...[-159.63, -155.23, -150.83, -146.43].flatMap(u =>
+      [6.01, 10.09].map((y): FeatureWindow => ({
+        ...glass, axis: "w", u, w: 161.8, y, width: y > 10 ? 4.04 : 2.61,
+        height: y > 10 ? 3.21 : 1.73, columns: 3,
+      }))),
+    ...[6.01, 10.09].map((y): FeatureWindow => ({
+      ...glass, u: -162.2, flip: true, w: 158.09, y, width: 6.66, height: y > 10 ? 3.21 : 1.73, columns: 5,
+    })),
+    { ...glass, u: -181, flip: true, w: 133.25, y: 4.87, width: 3.03, height: 2.7, columns: 4 },
+    ...[139, 144.5, 150].map((w): FeatureWindow => ({
+      ...glass, u: -181, flip: true, w, y: 8.8, width: 3.25, height: 1.24, columns: 3,
+    })),
+    ...[114.27, 120.33].map((w): FeatureWindow => ({
+      ...glass, u: -171.8, flip: true, w, y: 4.09, width: 2.76, height: 2.79, columns: 2,
+    })),
+    { ...glass, u: -172.5, flip: true, w: 96.82, y: 8.36, width: 8.3, height: 2.02, columns: 8 },
+    { ...glass, u: -172.5, flip: true, w: 98.14, y: 3.33, width: 5.48, height: 2.81, columns: 5 },
+    { ...glass, u: -168.1, w: 87.5, axis: "w", flip: true, y: 3.37, width: 4.54, height: 6.21, columns: 4 },
+    { ...glass, u: -171.8, flip: true, w: 117.3, y: 8.6, width: 9.2, height: 2.9, columns: 8 },
+    { ...glass, u: -141.44, w: 110.9, axis: "w", flip: true, y: 12.55, width: 5.83, height: 1.06, columns: 4 },
+  ],
+  doors: [
+    { u: -171.8, flip: true, w: 117.3, y: 4.02, width: 3.04, height: 2.95, glazed: true, storefront: "ivory" },
+    { u: -172.5, flip: true, w: 93.77, y: 3.04, width: 1.6, height: 2.62, glazed: true },
+    { u: -163.2, w: 87.5, axis: "w", flip: true, y: 3.17, width: 1.64, height: 2.66, glazed: true },
+  ],
+  stairs: [
+    { u: -171.8, w: 117.3, flip: true, width: 6, y0: 2.24, rise: 1.78, risers: 11, rails: true, tread: 0.35,
+      brickCheeks: true, cheekHeight: 0.21, cheekWidth: 0.32, tone: "patio" },
+  ],
+  signs: [
+    { ...lettering, u: -181.08, w: 129.25, flip: true, y0: 5.21, width: 3.34, height: 0.58 },
+    { u: -142.7, w: 107.3, axis: "w", flip: true, y0: 7.3, width: 1.28, height: 0.26, text: "SARRATT", bg: "#453e38", fg: "#ffffff" },
+  ],
+  fences: [
+    { points: [[-173.8, 117.3], [-177.3, 117.3]], y: [4.02, 2.24], pitch: 1.2, height: 0.89, tone: "iron" },
+  ],
+  pavements: [
+    { points: [[-191.4, 126], [-181, 126], [-181, 135], [-191.4, 135]], tone: "terraceBrick" },
+    { points: [[-186, 126], [-186, 111.3], [-175.4, 111.3], [-175.4, 126]], tone: "redBrick" },
+    { points: [[-173.1, 87.5], [-173.1, 83.31], [-157.85, 83.31], [-157.85, 92.3], [-160.9, 92.3], [-160.9, 87.5]], tone: "terraceBrick" },
+  ],
+};
