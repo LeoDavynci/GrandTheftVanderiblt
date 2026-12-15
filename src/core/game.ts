@@ -1,7 +1,7 @@
 import { Engine, Scene } from "@babylonjs/core";
 import { CONFIG } from "./config";
 import { EventBus } from "./events";
-import { paceFrame, smoothDt } from "./frameTime";
+import { effectiveCap, paceFrame, smoothDt } from "./frameTime";
 
 // A System is one feature (player, chunks, npc, audio...). Game calls update(dt) in registration order.
 export interface System {
@@ -20,6 +20,8 @@ export class Game {
   fpsCap: number = CONFIG.frame.capFps;
   /** Real milliseconds between the last two drawn frames (the game itself gets a smoothed step). */
   frameMs = 0;
+  /** The tab is hidden or the window lost focus: draw at CONFIG.frame.idleFps so an idle game costs almost nothing. */
+  idle = document.hidden;
   /** Total ms per system since last reset. Only filled while the F3 overlay is open. */
   profile: Record<string, number> | null = null;
 
@@ -31,6 +33,9 @@ export class Game {
     if (import.meta.env.DEV) (window as unknown as { scene: Scene }).scene = this.scene; // console debugging on localhost only
     this.scene.skipPointerMovePicking = true; // nothing reacts to hover, and looking around would raycast on every mouse move
     window.addEventListener("resize", () => this.engine.resize());
+    window.addEventListener("blur", () => { this.idle = true; });
+    window.addEventListener("focus", () => { this.idle = document.hidden; });
+    document.addEventListener("visibilitychange", () => { this.idle = document.hidden; });
     this.events.on("pauseChanged", ({ paused }) => { this.paused = paused; });
   }
 
@@ -63,7 +68,7 @@ export class Game {
   start(): void {
     let slot = performance.now(), drawn = slot, dt = 0;
     this.engine.runRenderLoop(() => {
-      const now = performance.now(), next = paceFrame(now, slot, this.fpsCap);
+      const now = performance.now(), next = paceFrame(now, slot, effectiveCap(this.fpsCap, this.idle));
       if (next === null) return; // early for the cap: skip, the last frame stays on screen
       slot = next;
       this.frameMs = now - drawn; drawn = now;

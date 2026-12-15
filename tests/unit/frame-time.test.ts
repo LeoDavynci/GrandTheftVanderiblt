@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { paceFrame, smoothDt } from "../../src/core/frameTime";
+import { effectiveCap, paceFrame, smoothDt } from "../../src/core/frameTime";
 
 describe("smoothed time step", () => {
   it("averages out frame timing wobble but keeps the average rate", () => {
@@ -30,5 +30,20 @@ describe("frame cap pacing", () => {
     expect(Math.abs(drawn(144, 0) - 144)).toBeLessThanOrEqual(1);
     expect(paceFrame(1000, 0, 60)).toBe(1000);
     expect(paceFrame(1016, 1000, 60)).not.toBeNull();
+  });
+});
+
+describe("idle frame cap", () => {
+  it("draws at idleFps while the window is not in use, never faster than the player's own cap", () => {
+    const idle = CONFIG.frame.idleFps;
+    expect(effectiveCap(0, true)).toBe(idle);
+    expect(effectiveCap(60, true)).toBe(idle);
+    expect(effectiveCap(2, true)).toBe(2);
+    expect(effectiveCap(60, false)).toBe(60);
+    expect(effectiveCap(0, false)).toBe(0);
+  });
+  it("a 5 fps cap skips frames between its slots", () => {
+    expect(paceFrame(100, 0, 5)).toBeNull();
+    expect(paceFrame(205, 0, 5)).not.toBeNull();
   });
 });
