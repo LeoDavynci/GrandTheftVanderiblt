@@ -904,6 +904,8 @@ export const CONFIG = {
   // Frame loop (core/frameTime.ts). capFps: default frame cap, 0 uncapped (players pick 30, 60 or uncapped in settings). maxDt: longest
   // step in seconds. smoothRate: share of the way the step moves toward each frame's measured time. jumpFrac: a change bigger than
   // this share of the step is taken at once. paceSlackMs: a frame this early still counts as on time.
+  // Saves the view without the HUD. revokeMs: how long the download link stays alive.
+  screenshot: { key: "KeyI", filePrefix: "vanderbilt", revokeMs: 10_000 },
   frame: { capFps: 0, capChoices: [30, 60, 0] as const, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
   quality: {
     tiers: {
