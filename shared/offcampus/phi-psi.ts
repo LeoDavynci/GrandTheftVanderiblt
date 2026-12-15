@@ -131,6 +131,59 @@ box(-318.95, -318.84, -28.4, -22, patio, 5.77, glass);
 box(-319, -317.35, -28.6, -21.85, 5.77, 6.04, steel);
 for (const w of [-28.4, -26.8, -25.2, -23.6, -22]) box(-318.85, -318.74, w, w + 0.09, patio, 5.77, steel);
 
+// Furniture coordinates are relative to the patio surface.
+function furnishing(u: number, w: number, y: number, width: number, depth: number, height: number, tone: SlabTone) {
+  box(u - width / 2, u + width / 2, w - depth / 2, w + depth / 2, patio + y, patio + y + height, tone);
+}
+
+// Folding pong table with two ten-cup racks and a white perimeter stripe.
+const tableU = -313.7, tableW = -24.7;
+furnishing(tableU, tableW, 0.72, 2.48, 0.91, 0.06, "recWhite");
+furnishing(tableU, tableW, 0.78, 2.42, 0.85, 0.012, "stripAwning");
+furnishing(tableU, tableW, 0.792, 0.028, 0.85, 0.004, "recWhite");
+for (const side of [-1, 1]) {
+  const legU = tableU + side * 0.88;
+  for (const offset of [-0.34, 0.34]) furnishing(legU, tableW + offset, 0, 0.05, 0.05, 0.72, steel);
+  furnishing(legU, tableW, 0.16, 0.045, 0.7, 0.04, steel);
+  for (let row = 0; row < 4; row++) {
+    const u = tableU + side * (1.09 - row * 0.108);
+    for (let i = 0; i < 4 - row; i++) {
+      const w = tableW + (i - (3 - row) / 2) * 0.119;
+      furnishing(u, w, 0.792, 0.09, 0.09, 0.119, "garlandCoral");
+      furnishing(u, w, 0.911, 0.1, 0.1, 0.013, "white");
+      furnishing(u, w, 0.924, 0.079, 0.079, 0.003, "garlandCoralDeep");
+    }
+  }
+}
+
+// Two groups of slatted chairs face each other across low timber tables.
+function chair(u: number, w: number, back: number, color: SlabTone) {
+  furnishing(u, w, 0.42, 0.58, 0.54, 0.075, color);
+  for (const side of [-1, 1]) {
+    for (const end of [-1, 1]) furnishing(u + side * 0.25, w + end * 0.21, 0, 0.06, 0.06, 0.64, steel);
+    furnishing(u + side * 0.26, w, 0.64, 0.085, 0.62, 0.055, color);
+  }
+  for (let i = -2; i <= 2; i++) furnishing(u + i * 0.108, w + back * 0.25, 0.49, 0.09, 0.06, 0.52 - Math.abs(i) * 0.032, color);
+}
+for (const [u, w] of [[-314, -28.65], [-310.3, -27.6]] as const) {
+  for (const side of [-1, 1]) {
+    chair(u - 0.5, w + side, side, "recTeal");
+    chair(u + 0.5, w + side, side, "blairBuff");
+    furnishing(u + side * 0.52, w, 0, 0.08, 0.55, 0.4, steel);
+  }
+  furnishing(u, w, 0.4, 1.45, 0.65, 0.07, "stripDeck");
+}
+
+// Cooler with a white lid and handles, and a pair of speakers facing the gate.
+furnishing(-311.6, -23.65, 0, 0.84, 0.48, 0.43, "stripAwning");
+furnishing(-311.6, -23.65, 0.43, 0.88, 0.51, 0.09, "white");
+for (const side of [-1, 1]) {
+  furnishing(-311.6 + side * 0.43, -23.65, 0.29, 0.06, 0.26, 0.055, "white");
+  const w = -25.1 + side * 3.65;
+  furnishing(-318.2, w, 0, 0.5, 0.58, 1.08, steel);
+  for (const y of [0.14, 0.61]) furnishing(-317.94, w, y, 0.035, 0.39, 0.34, "olinShade");
+}
+
 // Rear openings follow the rising grade. A narrow fascia runs above the recessed frames.
 box(-342, -319, -33.33, -33, 6.18, 6.45, steel);
 for (const u of [-339.5, -335, -330.5, -326, -321.5]) {
@@ -166,8 +219,7 @@ export const PHI_PSI = {
       { foot: patio, tone: "blairBuff", points: [[-317, -26, 5.95], [-308, -24, 6.38], [-311, -30, 6.1]] },
     ],
     patioTables: [
-      { u: -314, w: -28, y: patio, tone: "iron" },
-      { u: -311, w: -25, y: patio, tone: "iron" },
+      { u: -310, w: -18.45, y: patio, tone: "iron" },
       { u: -315, w: -19, y: patio, tone: "iron", shade: "umbrellaGreen" },
     ],
     shrubs: [

@@ -21,6 +21,8 @@ export const GREEK_VANDY_VIEWS: View[] = [
   { name: "fit-greek-vandy-pkp-rear", pos: [-305.98, 2.4, -135.53], target: [-300.47, 2.6, -142.72] },
   { name: "fit-greek-vandy-pkp-court", pos: [-310.35, 10, -170.87], target: [-311.15, 0.7, -157.92] },
   { name: "fit-greek-vandy-pkp-patio", pos: [-267.54, 7.8, -145.04], target: [-280.41, 1.5, -141.12] },
+  { name: "fit-greek-vandy-pkp-pong", pos: [-280.01, 2.56, -144.09], target: [-281.65, 1.24, -140.24] },
+  { name: "fit-greek-vandy-pkp-chairs", pos: [-285.5, 2.35, -141.39], target: [-282.07, 1.34, -136.82] },
   pano("trid-front", 36.1469666, -86.8057624, 59),
   pano("trid-northwest", 36.1471221, -86.8058747, 110),
   pano("trid-rear", 36.1473073, -86.8051639, 239),
