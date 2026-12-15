@@ -16,7 +16,7 @@ export type Step =
   | { kind: "mount"; vehicle: Vehicle } // the rider gets on
   | { kind: "launch" } // the drone lifts off and the camera goes to it
   | { kind: "land" } // the camera comes back and the drone sets down
-  | { kind: "web"; on: boolean }; // the web shooter flourish as swing turns on or off
+  | { kind: "web"; on: boolean }; // the jump and spin as swing turns on or off
 
 export const isVehicle = (m: ModeId): m is Vehicle => m === "bike" || m === "scooter" || m === "car";
 
@@ -114,8 +114,31 @@ export function launchState(p: number, lift: number = X.liftHeight): { spin: num
 /** Drone landing is the launch played backwards. */
 export function landState(p: number, lift: number = X.liftHeight): { spin: number; height: number } { return launchState(1 - clamp01(p), lift); }
 
-/** Yaw offset in radians of the web flourish spin: turns once (or X.webSpins times), easing in and out. Switching off spins the other way. */
+/** Yaw offset in radians of the swing flourish spin: turns once (or X.webSpins times), easing in and out. Switching off spins the other way. */
 export const webSpinYaw = (p: number, on: boolean): number => (on ? 1 : -1) * Math.PI * 2 * X.webSpins * smooth(p);
 
-/** How far the web strand has shot out and how visible it still is, both 0..1. */
-export function webStrand(p: number): { grow: number; fade: number } { return { grow: smoothBetween(0, 0.4, p), fade: 1 - smoothBetween(0.55, 1, p) }; }
+
+/** Drone throw (p 0..1 through the launch): where the drone is in its life. "pocket" it is not out yet, "hand" it is held, "air" it is thrown, then it rests, lifts and the camera zooms. */
+const T = X.droneThrow;
+export type ThrowPhase = "pocket" | "hand" | "air" | "lift" | "zoom";
+export function throwPhase(p: number): ThrowPhase {
+  if (p < T.throwEnd * 0.3) return "pocket";
+  if (p < T.release) return "hand";
+  if (p < T.landAt) return "air";
+  return p < T.zoomFrom ? "lift" : "zoom";
+}
+
+/** How far through the throw arm animation the player is, 0..1 (done at 1 and after). */
+export const throwArm = (p: number): number => clamp01(p / T.throwEnd);
+
+/** The thrown drone, p through the air phase (0 at release, 1 at landing): 0..1 along the path, the loft above the straight line (m), the tumble angle (rad) and its scale (share of full size). */
+export function throwFlight(u: number): { along: number; loft: number; tumble: number; scale: number } {
+  const k = clamp01(u);
+  return { along: k, loft: 4 * T.arc * k * (1 - k), tumble: (1 - k) * Math.PI * 2 * T.tumbles, scale: lerp(T.startScale, 1, easeOutBack(k)) };
+}
+
+/** Progress of the camera flying to the drone, 0 before the zoom and 1 when it has arrived. */
+export const zoomK = (p: number): number => smoothBetween(T.zoomFrom, 1, p);
+
+/** The share of full launch progress that the lift (props spinning up, rising) sees, so launchState keeps its own 0..1 shape. */
+export const liftP = (p: number): number => clamp01((p - T.landAt) / (T.zoomFrom - T.landAt));

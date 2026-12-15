@@ -8,7 +8,7 @@ import type { Drone } from "./drone";
 import type { Left, Rides, Staged } from "./rides";
 import type { TransitionFx } from "./transitionFx";
 import {
-  advanceRun, dropOffset, hopArc, morphScale, popScale, smooth, startRun, stepSec, transitionPlan, webSpinYaw, webStrand, type Run, type Step, type Vehicle,
+  advanceRun, dropOffset, hopArc, morphScale, popScale, smooth, startRun, stepSec, transitionPlan, webSpinYaw, type Run, type Step, type Vehicle,
 } from "./transitionPlan";
 
 const X = CONFIG.transition;
@@ -89,11 +89,10 @@ export class ModeTransition {
     return false;
   }
 
-  /** Stop here, leaving the player as they are: put away a ride that was never boarded, give back scales, drop the web. */
+  /** Stop here, leaving the player as they are: put away a ride that was never boarded, give back scales. */
   abort(why: string): void {
     const w = this.d.walker;
     if (this.staged) { this.d.rides.unstage(); this.staged = null; }
-    this.d.fx.web(null, null);
     if (w.squirrel && this.squirrelBase) w.squirrel.root.scaling.copyFrom(this.squirrelBase); // never left squashed
     this.run = { index: this.steps.length, t: 0, begun: false };
     this.to = null;
@@ -179,7 +178,8 @@ export class ModeTransition {
       case "vanish": break;
       case "launch": {
         const at = this.d.drone()?.rest;
-        if (at && p >= 0.3) this.once("dust", () => fx.puff(at.x, at.y + 0.1, at.z, 1.1));
+        if (at && p >= X.droneThrow.landAt) this.once("dust", () => fx.puff(at.x, at.y + 0.1, at.z, 1.1)); // where the thrown drone lands
+        if (at && p >= X.droneThrow.gogglesAt) this.once("goggles", () => fx.sparkle(w.pose.x, w.pose.y + 0.8, w.pose.z, 0.7));
         break;
       }
       case "land": {
@@ -196,8 +196,7 @@ export class ModeTransition {
       case "morph": if (!this.committed) this.commitMorph(step.to); break; // the last tick already set the new body to its full size
       case "spawn": this.restStaged(); break;
       case "mount": if (!this.committed) return this.commitMount(); break;
-      case "web": this.d.fx.web(null, null); break;
-      case "launch": case "land": case "dismount": case "vanish": break;
+      case "launch": case "land": case "dismount": case "vanish": case "web": break;
     }
   }
 
@@ -287,15 +286,14 @@ export class ModeTransition {
     return true;
   }
 
-  // ---- web shooter ----
+  // ---- swing mode on or off: the player jumps up and spins once, no web ----
 
   private tickWeb(on: boolean, p: number): void {
-    const w = this.d.walker, fx = this.d.fx, a = w.avatarView;
-    if (w.enabled) a.root.rotation.y += webSpinYaw(p, on); // a full turn, flicking a strand out as it goes round
-    const hand = a.handPos(1), yaw = a.root.rotation.y;
-    this.once("spark", () => { if (hand) fx.sparkle(hand.x, hand.y, hand.z, 0.8); });
-    const k = webStrand(p);
-    fx.web(hand, new Vector3(Math.sin(yaw) * 0.94, 0.34, Math.cos(yaw) * 0.94), k.grow, k.fade);
+    const w = this.d.walker;
+    if (!w.enabled) return;
+    const root = w.avatarView.root;
+    root.rotation.y += webSpinYaw(p, on);
+    root.position.y += hopArc(p, X.swingHop);
   }
 
   // ---- a ride left behind shrinks away in a poof ----

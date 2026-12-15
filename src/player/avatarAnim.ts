@@ -58,6 +58,7 @@ export interface AvatarState {
   cup?: boolean; // holding a cup: the left elbow stays at a right angle with the forearm level
   pilot?: boolean; // flying a drone: standing with the radio at the chest, watching it
   pilotUp?: number; // radians the head tips up toward the drone; omitted holds the least (CONFIG.droneNet.nod)
+  throwP?: number | null; // 0..1 through taking a drone out of a pocket and throwing it
 }
 
 /** 0 front flip, 1 back flip, 2 side flip to the left, 3 side flip to the right. */
@@ -200,6 +201,21 @@ function pilotPose(p: AvatarPose, s: AvatarState): AvatarPose {
   return { ...p, armL: Q.arm, armR: Q.arm, elbowL: Q.elbow, elbowR: Q.elbow, armOut: Q.armOut, outR: 0, lean: Q.lean + sway, legIn: Q.legIn, flat: 1, hipX: sway * 0.5, nod: -Math.min(P.nodMax, Math.max(P.nod, s.pilotUp ?? 0)) };
 }
 
+/** Keys of the drone throw, right arm only: [time, arm swing, elbow, out, lean, twist]. Out of the pocket at the hip, up in front of the chest, wound back, thrown, followed through. */
+const THROW_KEYS: readonly (readonly [number, number, number, number, number, number])[] = [
+  [0, 0, 0.3, 0, 0, 0], [0.2, -0.55, 0.9, 0.12, 0.02, 0.05], [0.4, 0.9, 1.9, 0.1, 0.03, 0.1], [0.55, -1.1, 0.9, 0.1, -0.04, 0.35], [0.7, 2.1, 0.15, 0.05, 0.1, -0.35], [0.85, 1.6, 0.3, 0.05, 0.06, -0.15], [1, 0.7, 1.2, 0, 0.02, 0],
+];
+
+/** Pure: the right arm taking something out of a pocket and throwing it forward, easing through THROW_KEYS. */
+export function throwPose(p: AvatarPose, t: number): AvatarPose {
+  const q = clamp01(t);
+  let i = 1;
+  while (i < THROW_KEYS.length - 1 && q > THROW_KEYS[i]![0]) i++;
+  const a = THROW_KEYS[i - 1]!, b = THROW_KEYS[i]!, k = smoothstep01((q - a[0]) / (b[0] - a[0]));
+  const at = (n: 1 | 2 | 3 | 4 | 5): number => a[n] + (b[n] - a[n]) * k;
+  return { ...p, armR: at(1), elbowR: at(2), outR: at(3), lean: p.lean + at(4), twist: p.twist + at(5) };
+}
+
 /** Pure: arms up for a volleyball hit or a catch, a sidearm swing for a throw. */
 function playPose(p: AvatarPose, s: AvatarState): AvatarPose {
   const { kind, k } = s.play!;
@@ -292,6 +308,7 @@ export function avatarPose(s: AvatarState): AvatarPose {
   if (s.emote) p = emotePose(p, s.emote);
   if (s.mountedStrike && s.ride) p = mountedStrikePose(p, s.mountedStrike);
   if (s.play) p = playPose(p, s);
+  if (s.throwP != null) p = throwPose(p, s.throwP);
   if (s.cup && !s.ride) p = { ...p, armL: 0.15, elbowL: Math.PI / 2, armOut: 0.03 };
   if (s.sip) p = { ...p, armL: lerp(p.armL, 1.9, s.sip), elbowL: lerp(p.elbowL, 2.3, s.sip), nod: p.nod - 0.1 * s.sip };
   if (s.glance) p = { ...p, look: p.look + s.glance };

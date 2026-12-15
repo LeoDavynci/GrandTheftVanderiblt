@@ -7,7 +7,7 @@ import type { RouteView } from "../systems/route";
 import { el } from "./dom";
 import { MapContext } from "./mapContext";
 import { strokeRoute } from "./routeDraw";
-import { boundsOfChunks, centroid, minimapOffset, nearestNamed, playerColor, snapPlace, squircleEdge, squirclePoints, stepZoom, worldToMap, type Bounds, type Named, type OtherPlayer, type SnapPlace } from "./mapMath";
+import { boundsOfChunks, centroid, minimapOffset, nearestNamed, playerColor, snapPlace, rrectEdge, stepZoom, worldToMap, type Bounds, type Named, type OtherPlayer, type SnapPlace } from "./mapMath";
 
 type Pt = readonly [number, number];
 const U = CONFIG.ui;
@@ -122,7 +122,8 @@ export class MapData {
   }
 }
 
-export interface MapPose { x: number; z: number; yaw: number }
+/** yaw: which way the player faces. camYaw: which way the camera looks, which turns the heading-up minimap. */
+export interface MapPose { x: number; z: number; yaw: number; camYaw: number }
 
 const WAYPOINT_COLOR = "#ffc933";
 const ZOOM_KEY = "minimapZoom";
@@ -134,7 +135,7 @@ function loadZoom(): number {
   return 1;
 }
 
-// Squircle HUD minimap with a place label. Heading up unless north-up is on. = and - zoom it (see systems/minimapZoom.ts).
+// Rounded square HUD minimap with a place label. Heading up unless north-up is on. = and - zoom it (see systems/minimapZoom.ts).
 export class Minimap implements System {
   readonly runWhenPaused = true;
   private readonly box: HTMLElement;
@@ -144,7 +145,7 @@ export class Minimap implements System {
   private readonly sub = el("div", "u-mini-sub", "Central Campus");
   private readonly north: HTMLElement;
   private readonly shape: Path2D;
-  private readonly inset: number; // squircle radius as a fraction of the canvas half size, leaving room for the border
+  private readonly inset: number; // half size of the shape as a fraction of the canvas half size, leaving room for the border
   private data: MapData | null = null;
   private zoomLevel = loadZoom();
   private readonly dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -152,7 +153,7 @@ export class Minimap implements System {
   others: () => readonly OtherPlayer[] = () => [];
   /** The active waypoint, drawn as an amber diamond (on the rim when it is out of range). */
   waypoint: () => { x: number; z: number } | null = () => null;
-  /** The golden route line to the waypoint, clipped to the squircle. */
+  /** The golden route line to the waypoint, clipped to the minimap shape. */
   route: () => RouteView | null = () => null;
 
   constructor(parent: HTMLElement, private pose: () => MapPose, private northUp: () => boolean) {
@@ -167,8 +168,8 @@ export class Minimap implements System {
     const W = this.cv.width, R = W / 2;
     this.inset = 1 - (W * 0.03) / R; // the border is 3% of the width; keep the whole stroke on the canvas
     this.shape = new Path2D();
-    squirclePoints(U.minimapSquircleN, 96).forEach(([x, y], i) => { const X = R + x * R * this.inset, Y = R + y * R * this.inset; i ? this.shape.lineTo(X, Y) : this.shape.moveTo(X, Y); });
-    this.shape.closePath();
+    const half = R * this.inset;
+    this.shape.roundRect(R - half, R - half, half * 2, half * 2, half * U.minimapCorner);
   }
 
   setData(d: MapData | null): void { this.data = d; }
@@ -185,9 +186,9 @@ export class Minimap implements System {
   update(): void {
     const d = this.data;
     if (!d) return;
-    const p = this.pose(), g = this.cv.getContext("2d")!, W = this.cv.width, R = W / 2, Rs = R * this.inset, n = U.minimapSquircleN;
+    const p = this.pose(), g = this.cv.getContext("2d")!, W = this.cv.width, R = W / 2, Rs = R * this.inset, corner = U.minimapCorner;
     const radiusM = (U.minimapRadiusM * U.minimapScale) / this.zoomLevel; // meters from the center to the middle of an edge
-    const rot = this.northUp() ? 0 : -p.yaw, z = Rs / radiusM, k = z / d.pxPerM;
+    const rot = this.northUp() ? 0 : -p.camYaw, z = Rs / radiusM, k = z / d.pxPerM;
     const [mx, my] = worldToMap(d.bounds, d.pxPerM, p.x, p.z);
     g.clearRect(0, 0, W, W);
     g.save();
@@ -196,11 +197,11 @@ export class Minimap implements System {
     g.translate(R, R); g.rotate(rot); g.scale(k, k);
     g.drawImage(d.canvas, -mx, -my);
     const rt = this.route();
-    if (rt) strokeRoute(g, rt.pts, (x, zz) => worldToMap(d.bounds, d.pxPerM, x, zz), (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, U.route.color, U.route.outline);
+    if (rt) strokeRoute(g, rt.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, U.route.color, U.route.outline);
     g.restore();
     const wp = this.waypoint();
     const mark = (dx: number, dz: number, draw: (r: number) => void, size: number) => {
-      const m = minimapOffset(dx, dz, rot, radiusM, n), r = W * (m.far ? size * 0.75 : size), at = Rs - r - W * 0.01;
+      const m = minimapOffset(dx, dz, rot, radiusM, corner), r = W * (m.far ? size * 0.75 : size), at = Rs - r - W * 0.01;
       g.save(); g.translate(R + m.x * at, R + m.y * at); draw(r); g.restore();
     };
     for (const o of this.others()) {
@@ -213,13 +214,13 @@ export class Minimap implements System {
       }, 0.05);
     }
     // Player arrow: always at the center, pointing up in heading-up mode.
-    g.save(); g.translate(R, R); g.rotate(this.northUp() ? p.yaw : 0);
+    g.save(); g.translate(R, R); g.rotate(this.northUp() ? p.yaw : p.yaw - p.camYaw); // the map turns with the camera, so the arrow shows how far you face from it
     g.fillStyle = "#fff"; g.strokeStyle = "#3b3a36"; g.lineWidth = W * 0.012;
     g.beginPath(); g.moveTo(0, -W * 0.06); g.lineTo(W * 0.04, W * 0.045); g.lineTo(0, W * 0.025); g.lineTo(-W * 0.04, W * 0.045); g.closePath(); g.fill(); g.stroke();
     g.restore();
     g.lineWidth = W * 0.03; g.strokeStyle = "rgba(255,255,255,.55)"; g.stroke(this.shape);
     // The N rides the border where north points.
-    const e = squircleEdge(Math.sin(rot), -Math.cos(rot), n);
+    const e = rrectEdge(Math.sin(rot), -Math.cos(rot), corner);
     this.north.style.left = `${50 + e.x * this.inset * 50}%`; this.north.style.top = `${50 + e.y * this.inset * 50}%`;
     const name = (d.nameAt(p.x, p.z) ?? "Campus").toUpperCase();
     if (this.title.textContent !== name) this.title.textContent = name;
