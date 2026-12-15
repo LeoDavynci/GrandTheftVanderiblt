@@ -412,6 +412,9 @@ async function prepareWorld(): Promise<void> {
     return !j || lightFor(j, Math.atan2(to.x - from.x, to.z - from.z), signals.time) === "green"; // walk with the parallel traffic
   }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) }));
   colliders.addDynamic(crowd.colliderSource);
+  game.events.on("honk", ({ x, z }) => crowd.stimulate({ kind: "honk", x, z, strength: 0.6 }));
+  game.events.on("crash", ({ x, z, force }) => crowd.stimulate({ kind: "crash", x, z, strength: force }));
+  game.events.on("scrape", ({ x, z, force }) => crowd.stimulate({ kind: "scrape", x, z, strength: force }));
   const P = CONFIG.avatar;
   const actions = new SquirrelActions();
   game.add({ update(dt) {

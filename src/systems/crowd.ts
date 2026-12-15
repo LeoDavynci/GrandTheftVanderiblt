@@ -11,6 +11,7 @@ import { advancePhase, avatarPose, gaitStyle,  smoothYaw, strideLen, type GaitSt
 import {
   findChatPairs, separationPush, sidestepTarget,
 } from "../props/crowdMath";
+import { glanceToward, planReactions, type Listener, type Planned, type Stimulus } from "../npc/attentionMath";
 import { advance, lanePose, type RoadNet, type Spot } from "../props/roadMath";
 import { mulberry32 } from "../props/ambientMath";
 import { dayPhase, goalWeights, pickWeighted, type Phase } from "../props/campusSchedule";
@@ -22,6 +23,7 @@ import { buildGraph, nearestNode, nodesWithin, shortestPath, type Graph } from "
 import type { BuildingEntrance } from "../world/buildingEntrances";
 
 const K = CONFIG.crowd;
+const ATT = K.attention;
 const MAX_GRADE = Math.tan(CONFIG.student.slopeLimitDeg * Math.PI / 180);
 type HeightAt = (x: number, z: number) => number;
 const FAR = -1000; // dead slots park below the world at zero scale
@@ -87,7 +89,8 @@ interface LawnRT { poly: readonly Pt2[]; cx: number; cz: number; games: readonly
 interface Door { x: number; z: number; building: string; name: string; kinds: { kind: PlaceKind; weight: number }[] }
 
 interface Student {
-  phone: 0 | 1 | 2 | 3; phoneT: number; watch: number; watchX: number; watchZ: number; wave: number; glance: number; // phone (1 looking, 2 on a call, 3 stopped to check), seconds left, watching a fight, waving hello, head turn
+  phone: 0 | 1 | 2 | 3; phoneT: number; watch: number; watchX: number; watchZ: number; wave: number; glance: number;
+  react: (Planned & { x: number; z: number }) | null; lookT: number; lookX: number; lookZ: number; // a reaction waiting out its delay, and where the head is turned for lookT seconds // phone (1 looking, 2 on a call, 3 stopped to check), seconds left, watching a fight, waving hello, head turn
   post: { act: Act; x: number; z: number } | null; jumpY: number; jumpVy: number; // where they were sitting or playing when knocked down, to go back to; a catcher's leap
   act: Act | null; ride: RideKind | null; rideIdx: number; rolled: number; // what they are doing in place, the bike or scooter under them and how far it has rolled
   path: number[]; pi: number; dest: Dest | null; origin: string; fade: number; fadeDir: number; stuck: number; // sidewalk nodes to walk, next one, the goal, building left, 0..1 size while appearing or going in, +1 or -1, seconds blocked
@@ -174,7 +177,7 @@ export class Crowd implements System {
     });
     walks?.lines.forEach((l, road) => { for (let s = 3; s < l.length; s += 6) this.starts.push({ road, s, dir: 1 }); });
     this.st = Array.from({ length: K.count }, () => ({
-      phone: 0, phoneT: 0, watch: 0, watchX: 0, watchZ: 0, wave: 0, glance: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: "", fade: 1, fadeDir: 0, stuck: 0,
+      phone: 0, phoneT: 0, watch: 0, watchX: 0, watchZ: 0, wave: 0, glance: 0, react: null, lookT: 0, lookX: 0, lookZ: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: "", fade: 1, fadeDir: 0, stuck: 0,
       home: null, homing: false, live: false, heading: 0, roam: 0, speed: 0, run: 0, pace: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
       cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, grab: 0, door: 0, rest: 0, style: gaitStyle(0),
     }));
@@ -197,9 +200,9 @@ export class Crowd implements System {
   };
 
   /** Counts for the report and the debug overlay. */
-  get stats(): { live: number; triangles: number; drawCalls: number } {
+  get stats(): { live: number; triangles: number; drawCalls: number; reacting: number } {
     const parts = this.parts;
-    return { live: this.liveFlags.filter(Boolean).length, triangles: parts.reduce((n, { mesh }) => n + (mesh.getTotalIndices() / 3) * mesh.thinInstanceCount, 0), drawCalls: parts.length };
+    return { live: this.liveFlags.filter(Boolean).length, reacting: this.st.filter((q) => q.live && (q.lookT > 0 || q.watch > 0 || q.react)).length, triangles: parts.reduce((n, { mesh }) => n + (mesh.getTotalIndices() / 3) * mesh.thinInstanceCount, 0), drawCalls: parts.length };
   }
 
   private nearest(x: number, z: number, allow: (dx: number, dz: number, d: number, i: number) => boolean, reach: number = CONFIG.avatar.punch.reach): number {
@@ -219,6 +222,24 @@ export class Crowd implements System {
   }
 
   private startledUntil = new Map<number, number>();
+  private lastStim = new Map<string, number>();
+
+  /** Something happened at (x, z): people nearby look, or stop and watch, and neighbors copy anyone who stopped. skip is someone who is not a bystander (the one who was hit). */
+  stimulate(stim: Stimulus, skip = -1): void {
+    if (this.time - (this.lastStim.get(stim.kind) ?? -Infinity) < ATT.kinds[stim.kind].cooldown) return;
+    this.lastStim.set(stim.kind, this.time);
+    const who: Listener[] = [];
+    this.st.forEach((q, k) => { if (k !== skip && q.live && q.fade > 0 && !q.act && !q.ride && q.ko < 0 && q.chase <= 0 && q.watch <= 0 && q.lookT <= 0 && !q.react) who.push({ i: k, x: q.x, z: q.z }); });
+    for (const p of planReactions(stim, who, ATT, this.rng)) this.st[p.i]!.react = { ...p, x: stim.x, z: stim.z };
+  }
+
+  /** The delay is up: turn the head toward the spot, or stop and face it, if they are still free to. */
+  private beginReaction(s: Student, r: Planned & { x: number; z: number }): void {
+    s.react = null;
+    if (!s.live || s.ko >= 0 || s.chase > 0 || s.act || s.ride) return;
+    if (r.reaction === "stop") { s.watch = r.sec; s.watchX = r.x; s.watchZ = r.z; }
+    s.lookT = r.sec; s.lookX = r.x; s.lookZ = r.z;
+  }
 
   bite(x: number, y: number, z: number): boolean {
     const q = CONFIG.squirrelActions;
@@ -229,6 +250,7 @@ export class Crowd implements System {
     });
     if (i < 0) return false;
     this.startledUntil.set(i, this.time + q.startleSec);
+    this.stimulate({ kind: "bite", x, z, strength: 0.5 }, i);
     return true;
   }
 
@@ -282,7 +304,7 @@ export class Crowd implements System {
   private knockDown(i: number, move: number, yaw: number, power: number): void {
     const s = this.st[i]!, v = launch(move, yaw);
     if (s.partner >= 0) this.endChat(i);
-    this.st.forEach((q, k) => { if (k !== i && q.live && !q.act && !q.ride && q.ko < 0 && q.chase <= 0 && q.watch <= 0 && Math.hypot(q.x - s.x, q.z - s.z) < K.notice.watchRange) { q.watch = K.notice.watchSec[0] + this.rng() * (K.notice.watchSec[1] - K.notice.watchSec[0]); q.watchX = s.x; q.watchZ = s.z; } });
+    this.stimulate({ kind: "bop", x: s.x, z: s.z, strength: 1 }, i); // bystanders look, or stop to watch
     if (s.act && s.act.kind !== "talk") { s.post = { act: s.act, x: s.x, z: s.z }; s.act = null; s.jumpY = 0; } else this.breakAct(s); // a sitter or player gets up to chase, then goes back
     Object.assign(s, { homing: false, ko: 0, rest: restFor(s.pace), move, vx: v.x * power, vz: v.z * power, chase: 0, swing: 0, grab: 0, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the hit, so falls away
   }
@@ -331,7 +353,7 @@ export class Crowd implements System {
     Object.assign(student, {
       live: true, home: null, homing: false, pace, speed: K.speedMin + pace * (K.speedMax - K.speedMin), run: C.speedMin + pace * (C.speedMax - C.speedMin), yaw: student.heading, phase: this.rng() * 2 * Math.PI,
       x, z, spot, offX: 0, offZ: 0, cur: 0, idle: 0, wait: false, ko: -1, chase: 0, swing: 0, grab: 0, scale: heightScale(this.looks[i]!) * (1 + (this.rng() * 2 - 1) * K.heightVar), chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
-      phone: 0, phoneT: 0, watch: 0, wave: 0, glance: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: door?.building ?? "", fade: 1, fadeDir: 0, stuck: 0,
+      phone: 0, phoneT: 0, watch: 0, wave: 0, glance: 0, react: null, lookT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: door?.building ?? "", fade: 1, fadeDir: 0, stuck: 0,
     });
     if (ph && this.graph) this.assign(i);
   }
@@ -626,6 +648,8 @@ export class Crowd implements System {
 
   private step(s: Student, i: number, dt: number, p: { x: number; z: number }): void {
     s.cool = Math.max(0, s.cool - dt);
+    if (s.react && (s.react.delay -= dt) <= 0) this.beginReaction(s, s.react);
+    if (s.lookT > 0) s.lookT -= dt;
     if (s.ko >= 0) { // flying, then lying there, then getting up angry
       const flying = knockAt(s.move, s.ko, s.rest).q < 1;
       s.ko += dt;
@@ -671,7 +695,8 @@ export class Crowd implements System {
     if (s.phone === 3) hold = true; // stopped to check it
     s.wave = Math.max(0, s.wave - dt);
     const fast = Math.hypot(this.vel.x, this.vel.z) > K.notice.speed && Math.hypot(p.x - s.x, p.z - s.z) < K.notice.range;
-    s.glance += ((fast ? Math.max(-K.notice.turn, Math.min(K.notice.turn, Math.atan2(Math.sin(Math.atan2(p.x - s.x, p.z - s.z) - s.yaw), Math.cos(Math.atan2(p.x - s.x, p.z - s.z) - s.yaw)))) * 0.8 : 0) - s.glance) * Math.min(1, dt * 5); // heads turn to a player or ride tearing past
+    const gazeAtPlayer = fast, gazeAtSpot = !fast && s.lookT > 0;
+    s.glance += ((gazeAtPlayer ? glanceToward(s.yaw, s.x, s.z, p.x, p.z, K.notice.turn) * 0.8 : gazeAtSpot ? glanceToward(s.yaw, s.x, s.z, s.lookX, s.lookZ, K.notice.turn) * 0.8 : 0) - s.glance) * Math.min(1, dt * 5); // heads turn to a player or ride tearing past, or to where something just happened
     s.wait = hold && s.chat <= 0;
     // Ease into the pace and brake at a curb or a chat; the gait follows the eased pace, so the feet stay planted through both.
     s.cur = hold ? Math.max(0, s.cur - K.decel * dt) : Math.min(s.speed * (1 + K.rain.slow * Math.min(1, this.rain())) * (1 - K.snow.slow * Math.min(1, this.snow())), s.cur + K.accel * dt);
