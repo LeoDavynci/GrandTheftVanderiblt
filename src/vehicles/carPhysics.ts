@@ -2,6 +2,7 @@
 // and throttle, a friction circle per axle, a handbrake that frees the rear, speed sensitive steering, and an automatic gearbox.
 // Pure math in the car's own frame. Units: meters, seconds, newtons, radians. Heading 0 faces north (+z), positive turns clockwise.
 import { CONFIG } from "../core/config";
+import { climbPull } from "./slope";
 
 const CP = CONFIG.carPhysics;
 
@@ -21,7 +22,8 @@ export interface CarState {
   skidR: number;
 }
 
-export interface CarInput { throttle: number; brake: number; steer: number; handbrake: boolean; grip: number } // throttle and brake 0 to 1, steer -1 left to 1 right, grip a surface multiplier
+// throttle and brake 0 to 1, steer -1 left to 1 right, grip a surface multiplier, hill and camber gravity's pull forward and to the right (m/s^2)
+export interface CarInput { throttle: number; brake: number; steer: number; handbrake: boolean; grip: number; hill?: number; camber?: number }
 
 export function carAt(heading: number, speed = 0): CarState {
   return { heading, vLong: speed, vLat: 0, yawRate: 0, steer: 0, gear: 1, rpm: CP.idleRpm, ax: 0, ay: 0, slipF: 0, slipR: 0, skidF: 0, skidR: 0 };
@@ -137,7 +139,8 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
       const capTc = CP.tractionControl * mu * CP.rearGrip * Math.max(0, m * g * CP.cgToFront / L + shiftN);
       fxR = Math.max(-capTc, Math.min(capTc, fxR));
     }
-    if (thr === 0 && Math.abs(s.vLong) > CP.lowSpeed) fxR -= dirSign * CP.engineBrake; // lifting off slows the car
+    const hill = climbPull(input.hill ?? 0, thr > 0 ? (s.gear === 0 ? -1 : 1) : 0);
+    if (thr === 0 && Math.abs(s.vLong) > CP.lowSpeed && s.vLong * hill <= 0) fxR -= dirSign * CP.engineBrake; // lifting off slows the car, but not down a hill
     if (brk > 0 && Math.abs(s.vLong) > 0.05) { fxF -= dirSign * CP.brakeForce * CP.brakeFront * brk; fxR -= dirSign * CP.brakeForce * (1 - CP.brakeFront) * brk; }
     if (input.handbrake && thr === 0 && Math.abs(s.vLong) > 0.05) fxR -= dirSign * CP.handbrakeForce;
     // Each axle can only push as hard as its grip allows; the rest is wheelspin or a locked wheel.
@@ -173,8 +176,8 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
       const rGrip = mu * g / speed, rKin = Math.max(-rGrip, Math.min(rGrip, s.vLong * Math.tan(s.steer) / L));
       yawAcc += CP.stability * (rKin - s.yawRate);
     }
-    let vLong = s.vLong + (ax + s.yawRate * s.vLat) * h;
-    let vLat = s.vLat + (ay - s.yawRate * s.vLong) * h;
+    let vLong = s.vLong + (ax + hill + s.yawRate * s.vLat) * h;
+    let vLat = s.vLat + (ay + (input.camber ?? 0) - s.yawRate * s.vLong) * h;
     let yawRate = s.yawRate + yawAcc * h;
     // Donut and drift hold, an arcade cheat that replaces the tires while Space and W are held: the car keeps the speed it came
     // in with (building up to donutSpeed from slower), its path turns at the donut rate the steer key asks for, and the body
@@ -191,8 +194,9 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
       s.rpm = Math.max(s.rpm, Math.min(CP.shiftUpRpm - CP.donutRevsBelow, rpmFor(keep * CP.donutRevs, s.gear))); // the rear wheels spin faster than the car moves
     }
     if (brk > 0 && Math.sign(vLong) !== Math.sign(s.vLong) && s.vLong !== 0) vLong = 0; // brakes stop the car, they do not back it up
+    if (input.handbrake && thr === 0 && Math.abs(vLong) < CONFIG.hills.holdSpeed) vLong = 0; // and the handbrake holds it on a hill
     if (input.handbrake && thr === 0 && Math.sign(vLong) !== Math.sign(s.vLong) && s.vLong !== 0) vLong = 0;
-    if (thr === 0 && brk === 0 && Math.hypot(vLong, vLat) < 0.05) vLong = 0; // rolling resistance settles a crawl to a stop
+    if (thr === 0 && brk === 0 && hill === 0 && Math.hypot(vLong, vLat) < 0.05) vLong = 0; // rolling resistance settles a crawl to a stop
 
     // At a crawl, roll like a toy: no sideways slip, the turn follows the wheels. Not with a loose rear, or a donut could never start.
     // Total speed, not forward speed: a car spinning through sideways has no forward speed for a moment but is far from a crawl.
@@ -213,6 +217,16 @@ export function carStep(s0: CarState, input: CarInput, dt: number): { s: CarStat
   }
   const f = { x: Math.sin(s.heading), z: Math.cos(s.heading) }, r = { x: Math.cos(s.heading), z: -Math.sin(s.heading) };
   return { s, vx: f.x * s.vLong + r.x * s.vLat, vz: f.z * s.vLong + r.z * s.vLat };
+}
+
+/** One step with the wheels off the ground: the car keeps its path, turns only as it was spinning (the steer keys add a little),
+ * and no tire, brake or engine force acts. It lands pointing wherever it has turned to, and the tires sort that out. */
+export function carAir(s0: CarState, steer: number, dt: number): { s: CarState; vx: number; vz: number } {
+  const A = CONFIG.airtime, h0 = s0.heading;
+  const vx = Math.sin(h0) * s0.vLong + Math.cos(h0) * s0.vLat, vz = Math.cos(h0) * s0.vLong - Math.sin(h0) * s0.vLat;
+  const yawRate = Math.max(-A.airYawMax, Math.min(A.airYawMax, s0.yawRate * Math.exp(-A.airYawDamp * dt) + steer * A.airSteer * dt));
+  const heading = h0 + yawRate * dt, sn = Math.sin(heading), cs = Math.cos(heading);
+  return { s: { ...s0, heading, yawRate, vLong: vx * sn + vz * cs, vLat: vx * cs - vz * sn, ax: 0, ay: 0, slipF: 0, slipR: 0, skidF: 0, skidR: 0 }, vx, vz };
 }
 
 /** After a collision: the body only got as far as (vx, vz) in world terms. Keep that, minus a scrape, as the car's new velocity. */

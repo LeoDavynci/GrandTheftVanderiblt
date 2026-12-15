@@ -28,3 +28,21 @@
 - C210 follows the user's photo: maple tables for two facing a screen on the west wall, mustard east wall with tall maple panels, a raised coffer with linear pendants, roller shades.
 - BuildingAccess now accepts extra light groups (InteriorBuild.layers). Each group's lights only reach its own meshes, so each floor gets its own ten lights.
 - Service rooms (kitchen back of house, restrooms, stairs C100S15, C100S17, C200S2, elevators, closets) are sealed doors.
+
+## 2026-12-15 Vehicle jumps, stunt ramps and the shared FSAE car
+- Asked for directly by the user. Neither jumps nor ramps are in the PRD. The user chose "arcade boost plus stunt ramps" over pure physics.
+- Cars, bikes and scooters keep the climb rate of the ground and fly when it falls away faster than gravity (src/vehicles/airtime.ts). Vehicle gravity is 13 m/s2 and a take off gets 1.35 times its climb speed (CONFIG.airtime; launchBoost 1 is pure physics).
+- No ramps on campus (the user's rule). All five sit in Centennial Park, across West End Avenue (CONFIG.ramps). They are a surface calculated in code, not collision meshes, because the car reads a mesh slope as partly hitting a wall. Students on foot can walk up them; the crowd ignores them.
+- There is one FSAE car per multiplayer room. The relay follows it from its driver's poses and tells everyone where it was left. It has one seat.
+
+## 2026-12-15 Sit anywhere and the eight-emote wheel
+
+- Every drawn chair, sofa, toilet, patio chair, bench, lounger and bleacher is a seat. Outdoor ones come from the building data: patio tables seat themselves, and a slab becomes a bench by adding `sit` (which way the sitter faces).
+- The FirstBank Stadium bowl has no modeled chairs (painted stripes on tall concrete steps), so it has no seats.
+- The emote wheel is a ring of eight with a see-through middle. New emotes go on the end of `EMOTES`; network codes of older ones never move.
+
+## 2026-12-15 Hills pull vehicles
+
+- Asked for directly by the user: cars barely rolled downhill. Slopes now pull cars, bikes and scooters (src/vehicles/slope.ts), with gravity at 14 m/s2 so it feels quick (CONFIG.hills).
+- A hill holds back someone on the throttle by at most 3 m/s2, so every bank on campus can still be driven up.
+- A coasting car rolls until something stops it. The handbrake holds it on a slope.

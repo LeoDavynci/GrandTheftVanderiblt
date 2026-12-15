@@ -18,7 +18,12 @@ export interface SimCar {
   pinned?: boolean; // a parked special: never recycled or sent into traffic, stays where it was last left
   label?: string; // what E says beside it, instead of the usual car prompt
   special?: "fsae"; // a one-off model the player sits in view in
+  home?: CarSpot; // where a parked special started
+  away?: boolean; // another player in the room is driving it
+  rest?: CarSpot; // where the room says it was left, applied once they are out
 }
+
+export interface CarSpot { x: number; z: number; yaw: number }
 
 export class TrafficSim {
   /** Cruising speed multiplier: cars take it slowly in snow. */
@@ -44,7 +49,7 @@ export class TrafficSim {
   nearest(x: number, z: number, range: number, y?: number, heightTol: number = CONFIG.rides.verticalReach): SimCar | null {
     let best: SimCar | null = null, bestD = range;
     for (const c of this.cars) {
-      if (!c.active) continue;
+      if (!c.active || c.away) continue;
       if (y !== undefined && Math.abs(c.y - y) > heightTol) continue;
       const d = Math.hypot(c.x - x, c.z - z);
       if (d < bestD) { best = c; bestD = d; }
@@ -80,6 +85,7 @@ export class TrafficSim {
     if (car.spot) this.onEject(car.x - Math.cos(car.yaw) * T.exitSide, car.z + Math.sin(car.yaw) * T.exitSide, car); // out of the left door
     car.driven = true;
     car.spot = null;
+    car.rest = undefined; // we are moving it now
   }
 
   /** A driven car follows its player. */
@@ -89,9 +95,30 @@ export class TrafficSim {
 
   leave(car: SimCar): void { car.driven = false; }
 
+  /** Another player's drive of a parked special: it follows them, or, given null, stays where they got out. */
+  follow(car: SimCar, p: { x: number; y: number; z: number; yaw: number } | null): void {
+    if (p) {
+      if (car.driven && !car.away) return; // we are at the wheel
+      car.away = car.driven = true;
+      this.drive(car, p);
+    } else if (car.away) {
+      car.away = car.driven = false;
+      if (car.rest) Object.assign(car, car.rest);
+      car.rest = undefined;
+    }
+  }
+
+  /** The room says where a parked special was left (null: where it started). */
+  restAt(car: SimCar, at: CarSpot | null): void {
+    const spot = at ?? car.home;
+    if (!spot || (car.driven && !car.away)) return;
+    if (car.away) car.rest = { ...spot }; // they are still drawn driving it, a moment behind
+    else Object.assign(car, spot);
+  }
+
   /** Add a parked car that stays put until a player drives it somewhere else. */
   park(x: number, z: number, yaw: number, label?: string, special?: SimCar["special"]): SimCar {
-    const car: SimCar = { active: true, x, y: this.heightAt(x, z), z, yaw, spot: null, driven: false, waited: 0, passed: null, speed: 0, stopped: 0, offX: 0, offZ: 0, pinned: true, label, special };
+    const car: SimCar = { active: true, x, y: this.heightAt(x, z), z, yaw, spot: null, driven: false, waited: 0, passed: null, speed: 0, stopped: 0, offX: 0, offZ: 0, pinned: true, label, special, home: { x, z, yaw } };
     this.cars.push(car);
     return car;
   }

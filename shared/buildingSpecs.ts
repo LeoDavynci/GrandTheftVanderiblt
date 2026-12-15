@@ -74,7 +74,10 @@ export type SlabTone = "teal" | "terracotta" | "alumniBrick" | "iron" | "patio" 
 export interface SpiralStair { u: number; w: number; inner: number; outer: number; top: number; from: number; sweep: number; drum?: false; smoothCheek?: true; innerCheek?: true } // drum false: an open curved flight with no central drum; smoothCheek: one sloped outer wall instead of per-step parapets; innerCheek: a matching wall on the inner edge
 // onGround (opt-in, Garland rock garden): the box stands on the terrain at its centre instead of rising to the building base.
 // rise (opt-in with onGround, Recreation Center fields): the box floats this far above the terrain at its centre (crossbars, rails, lamp heads).
-export interface Slab { ashlar?: true; onGround?: true; rise?: number; u: [number, number]; w: [number, number]; y0?: number; h: number; turn?: number; brick?: boolean; tone?: SlabTone; cap?: boolean; capTone?: SlabTone; facadeGrade?: boolean; foundation?: true; faceW?: -1 | 1; facade?: string; checker?: { tone: SlabTone; nu: number; nw: number } }
+/** A slab people can sit on. face is the way the sitter looks in the slab's own (turned) frame; seats run along the other axis.
+ *  height is the seat above the sitter's feet: by default the slab's own height on the ground, or a chair's for a raised slab. */
+export interface SlabSeat { face: "+u" | "-u" | "+w" | "-w"; height?: number }
+export interface Slab { sit?: SlabSeat; ashlar?: true; onGround?: true; rise?: number; u: [number, number]; w: [number, number]; y0?: number; h: number; turn?: number; brick?: boolean; tone?: SlabTone; cap?: boolean; capTone?: SlabTone; facadeGrade?: boolean; foundation?: true; faceW?: -1 | 1; facade?: string; checker?: { tone: SlabTone; nu: number; nw: number } }
 // Entrance stair faces +u by default. Axis "w" faces +w, and flip reverses it. Rise is the total climb.
 // Bare drops the side walls, for a flight whose landing another flight turns off. Risers fixes the step count of a fitted (y0) flight.
 // y0 sets the foot above the building base when the flight meets a fitted landing. Trim adds newels and rails.

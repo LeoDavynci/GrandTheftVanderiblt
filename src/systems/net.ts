@@ -9,11 +9,18 @@ import type { Walker } from "../player/walker";
 import { fetchStatus, isFull } from "../net/lobby";
 import { hasRoom, seatSpot } from "../net/seat";
 import { aboardAny, HELI_COUNT, padHeli, type HeliPose, type HeliState } from "../net/heli";
-import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
+import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type FsaeRest, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
 import { RemoteKit, RemotePlayer } from "./remotePlayer";
 
 const N = CONFIG.net;
 export type LobbyState = "connecting" | "online" | "full" | "unavailable" | "quota";
+/** What the net needs to do with the FSAE car. */
+export interface FsaeHooks {
+  mine(): boolean; // whether we are the one driving it
+  yield(): void; // get out: someone else has it
+  follow(p: { x: number; y: number; z: number; yaw: number; speed: number; vy: number; grounded: boolean } | null, dt: number): void;
+  rest(at: FsaeRest | null): void;
+}
 export interface NetOptions { url: string; name: string; look?: Look }
 
 // Multiplayer client: sends our pose at a rate based on room occupancy, draws everyone else in the room. Idle until join() is called.
@@ -32,6 +39,13 @@ export class Net implements System {
   /** Shared helicopter h changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
   onHeli: (h: number, state: HeliState, take: number) => void = () => {};
   helis: HeliState[] = Array.from({ length: HELI_COUNT }, padHeli);
+  private fsaeHooks: FsaeHooks | null = null;
+  private fsaeRest: FsaeRest | null | undefined; // the last word from the room, kept in case the car is not built yet
+  /** The one FSAE car, shared by the room. */
+  set fsae(hooks: FsaeHooks) {
+    this.fsaeHooks = hooks;
+    if (this.fsaeRest !== undefined) hooks.rest(this.fsaeRest);
+  }
   /** How many helicopters the relay keeps: 1 for a relay from before there were several, until it names one by index. The rest fly by local rules. */
   sharedHelis = 1;
   private ws: WebSocket | null = null;
@@ -152,7 +166,7 @@ export class Net implements System {
     let best = 0, near: number = CONFIG.rides.mountRange;
     for (const [id, r] of this.remotes) {
       const s = r.shown;
-      if (!s || !s.ride || this.seats.has(id) || !hasRoom(s.ride, this.seatedWith(id))) continue;
+      if (!s || !s.ride || s.fsae || this.seats.has(id) || !hasRoom(s.ride, this.seatedWith(id))) continue;
       const d = Math.hypot(s.x - p.x, s.z - p.z);
       if (d < near && Math.abs(s.y - p.y) < 2) { best = id; near = d; }
     }
@@ -322,6 +336,7 @@ export class Net implements System {
     const m = parseServerMsg(data);
     if (!m) return;
     if (m.t === "seat") { this.seated(m.id, m.on); return; }
+    if (m.t === "fsae") { this.fsaeHooks?.rest((this.fsaeRest = m.at)); return; }
     if (m.t === "heli") { if (m.h !== undefined) this.sharedHelis = HELI_COUNT; this.setHeli(m.h ?? 0, m.state, m.take); return; }
     if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
     if (m.t === "say") { if (m.id !== this.selfId) this.onChat(m.name, m.text); return; }
@@ -352,6 +367,8 @@ export class Net implements System {
   private clear(): void {
     this.social = false;
     this.selfId = 0;
+    this.fsaeRest = undefined;
+    this.fsaeHooks?.follow(null, 0);
     this.seats.clear();
     this.sharedHelis = 1;
     this.helis.forEach((s, h) => { if (s.phase !== "parked" || s.pilot) this.setHeli(h, padHeli(), 0); }); // the room is gone: the helicopters are back to their own
@@ -367,10 +384,13 @@ export class Net implements System {
     const sendInterval = 1 / sendHz;
     const delayMs = N.delayMs + (sendInterval - 1 / N.sendHz) * 1000;
     for (const r of this.remotes.values()) r.update(dt, now, delayMs);
+    this.shareFsae(dt);
     if (!this.online) return;
     this.sendT += dt;
     const p = this.walker.pose, s = this.walker.netState, pose: NetPose = { x: p.x, y: p.y, z: p.z, ...s };
+    if (s.ride === 3 && this.fsaeHooks?.mine()) pose.fsae = true;
     if (!this.social) {
+      pose.fsae = undefined;
       pose.seatHeight = undefined;
       pose.emote = undefined;
       pose.mountedStrike = undefined;
@@ -380,6 +400,16 @@ export class Net implements System {
     this.lastFlags = flags;
     this.sendT = this.sendT >= sendInterval ? this.sendT - sendInterval : 0;
     this.ws!.send(encodePose(pose));
+  }
+
+  /** Move our copy of the FSAE car with whoever else is driving it. Two who climbed in at once: the lower id keeps it. */
+  private shareFsae(dt: number): void {
+    const hooks = this.fsaeHooks;
+    if (!hooks) return;
+    let driver: RemotePlayer | null = null;
+    for (const r of this.remotes.values()) if (r.shown?.fsae && (!driver || r.id < driver.id)) driver = r;
+    if (driver && hooks.mine() && driver.id < this.selfId) hooks.yield();
+    hooks.follow(driver?.shown ?? null, dt);
   }
 
   dispose(): void { this.leave(); }

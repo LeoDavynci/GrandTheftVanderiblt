@@ -964,6 +964,33 @@ export const CONFIG = {
     { kind: "scooter", dx: 6, dz: 0 }, { kind: "scooter", dx: 7.2, dz: 0 }, { kind: "scooter", dx: 8.4, dz: 0 },
     { kind: "bike", dx: -6, dz: 0 }, { kind: "bike", dx: -7.2, dz: 0 }, { kind: "bike", dx: -8.4, dz: 0 },
   ] as ReadonlyArray<{ kind: "scooter" | "bike"; dx: number; dz: number }> },
+  // Slopes under cars, bikes and scooters (src/vehicles/slope.ts). gravity is a bit over real so rolling downhill feels quick.
+  // deadGrade ignores lawn bumps, maxGrade caps cliff faces, climbCap is the most a hill holds back someone on the throttle.
+  // rideTop is how far past their own top speed bikes and scooters can roll, contact how near the ground the wheels must be, and
+  // restSlack the extra gap under a vehicle leaning on a bank that still gets drawn down onto the ground, restMax the most it is
+  // ever drawn down.
+  hills: { gravity: 14, deadGrade: 0.035, maxGrade: 1.2, climbCap: 3, rideTop: 2.2, contact: 0.8, holdSpeed: 1, restSlack: 0.3, restMax: 2 },
+  // Cars, bikes and scooters leaving the ground (src/vehicles/airtime.ts). gravity m/s2 is lighter than on foot for hang time.
+  // launchBoost multiplies the climb speed above minLaunch m/s at take off: 1 is pure physics. The wheels count as off the ground
+  // after liftOffSec without contact. maxSlope is the steepest climb a vehicle can carry into the air (rise over run).
+  airtime: {
+    gravity: 13, terminal: 30, launchBoost: 1.35, minLaunch: 1, liftOffSec: 0.12, climbSmoothSec: 0.05, maxSlope: 0.6, maxDrop: 1.2,
+    maxPitch: 0.55, pitchMinSpeed: 4, pitchRate: 10, // nose angle limit rad, and how fast it eases to the ground or the flight path
+    airSteer: 1.2, airYawDamp: 0.5, airYawMax: 1.6, // turning in the air: rad/s2 from the steer keys, damping 1/s, cap rad/s
+    softLanding: 5, landLossPerSpeed: 0.015, landLossMax: 0.25, // a touchdown faster than softLanding m/s costs forward speed
+    thudSpeed: 4, thudFullSpeed: 14, squat: 0.5, // landing sound from thudSpeed, full at thudFullSpeed; car body squat as a share of the camera dip
+    rampStep: 0.6, // the most a ramp can raise anything in one physics step; a taller face is a wall
+  },
+  // Stunt ramps (src/vehicles/ramps.ts, drawn by src/world/rampMesh.ts): foot middle x east, z north; yaw is the way up, 0 north.
+  // Never on campus: these are all in Centennial Park, across West End Avenue.
+  ramps: [
+    { x: -770, z: 84, yaw: 0, length: 9, width: 5.5, height: 2.6 },
+    { x: -758, z: -114, yaw: 1.571, length: 9, width: 5.5, height: 2.6 },
+    { x: -716, z: 54, yaw: 5.498, length: 6, width: 4.5, height: 1.8 },
+    { x: -788, z: 72, yaw: 0, length: 3.5, width: 3, height: 1.1 }, // bike sized, beside the first
+    { x: -626, z: -120, yaw: 1.571, length: 3.5, width: 3, height: 1.1 }, // bike sized
+  ] as ReadonlyArray<{ x: number; z: number; yaw: number; length: number; width: number; height: number }>,
+  rampLook: { segments: 8, skin: 0.02, sink: 0.1, plank: [0.62, 0.45, 0.26], plankDark: [0.55, 0.39, 0.22], side: [0.3, 0.22, 0.14], lip: [0.95, 0.45, 0.08] } as const,
   // The player's car physics (src/vehicles/carPhysics.ts). Mass kg, inertia kg m^2, lengths m, forces N, rpm, angles rad.
   carPhysics: {
     mass: 1300, inertia: 2000, cgToFront: 1.2, cgToRear: 1.5, cgHeight: 0.55, substeps: 4,
@@ -1057,13 +1084,20 @@ export const CONFIG = {
   // Multiplayer: the game joins the shared lobby. npcBase: share of the normal crowd kept in a room, and npcStep: each other player takes this much more off, down to npcMin. dayMinutes: a game day in a room lasts this many real minutes (solo it is time.dayLengthMinutes). url is the relay server; ?mp=ws://localhost:8788/ws points the game at a local one.
   emotes: {
     key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.18,
-    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4 },
+    wheel: { inner: 78, outer: 160, margin: 6, gap: 0.035 }, // ring radii in the drawing's own units; the middle stays see-through
+    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5 },
     wave: { arm: 2.5, elbow: 0.6, swing: 0.35, out: 0.25, rate: 14 },
     clap: { arm: 1.25, elbow: 1.15, open: 0.45, close: -0.18, rate: 16 },
     cheer: { arm: 2.7, swing: 0.35, elbow: 0.45, out: 0.3, rate: 10 },
     dance: { arm: 1.25, swing: 0.85, elbow: 1.15, out: 0.35, twist: 0.35, hip: 0.12, drop: 0.07, knee: 0.28, rate: 9 },
+    point: { arm: 1.57, jab: 0.08, elbow: 0.05, lean: 0.08, rate: 7 },
+    laugh: { arm: 0.4, elbow: 1.55, in: -0.12, lean: -0.12, rock: 0.2, nod: -0.3, bounce: 0.04, knee: 0.18, rate: 15, rockRate: 3.2 },
+    // All fours: thighs upright on the knees, the back tipped pitch radians forward, hands planted under the shoulders.
+    crawl: { pitch: 1.3, drop: -0.36, shiftZ: -0.22, knee: 1.57, elbow: 0.08, nod: -1.05, step: 0.16, rate: 4, ease: 0.5 },
+    // 6-7: forearms out, one hand going up as the other comes down.
+    sixSeven: { arm: 0.35, swing: 0.28, elbow: 1.5, bend: 0.5, out: 0.14, rate: 10 },
   },
-  furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, sightHeight: 1.05 },
+  furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   net: { url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2, tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
   junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25,
@@ -1380,6 +1414,8 @@ export const CONFIG = {
         [2.5, 3.56, 0.1, 0.66, 0.72, 0.04, "deskTop", 1], [2.5, 2.54, 0.1, 0.66, 0, 0.72, "wood", 1], [3.52, 3.56, 0.1, 0.66, 0, 0.72, "wood", 1],
         [1.9, 2.34, 0.22, 0.64, 0.44, 0.04, "chair", 0], [1.86, 1.9, 0.22, 0.64, 0.44, 0.45, "chair", 0],
       ],
+      // Where you can sit, in the same coordinates as the items: [a, b, facing a, facing b, height, kind]
+      seats: [[2.12, 0.43, 1, 0, 0.48, "chair"]],
     },
     // Lodge-local meters, a and b: [a0, a1, b0, b1, base, height, color, solid]
     living: [
@@ -1394,6 +1430,11 @@ export const CONFIG = {
       [5.0, 5.05, 8.35, 8.4, 0, 0.72, "metal", 0], [6.0, 6.05, 8.35, 8.4, 0, 0.72, "metal", 0],
       [4.45, 4.9, 7.9, 8.3, 0, 0.45, "chair", 1], [4.45, 4.5, 7.9, 8.3, 0.45, 0.4, "chair", 0],
     ],
+    // Sofa (two places), the two armchairs and the dining chair: [a, b, facing a, facing b, height, kind]
+    livingSeats: [[2.95, 9.68, 0, -1, 0.45, "chair"], [3.9, 9.68, 0, -1, 0.45, "chair"],
+      [2.45, 8.9, 1, 0, 0.45, "chair"], [4.95, 8.9, -1, 0, 0.45, "chair"], [4.7, 8.1, 1, 0, 0.45, "chair"]],
+    // The toilet on each floor, facing away from its tank.
+    bathSeats: [[3.825, 3.0, 0, 1, 0.42, "toilet"]],
     // The hall's north dead end holds the fridge; the alcove beside the hall holds the counters, sink and stove.
     kitchen: [
       [0.25, 0.97, 5.85, 6.5, 0, 1.75, "fridge", 1], [0.25, 0.97, 5.82, 5.85, 0.55, 0.03, "steel", 0],

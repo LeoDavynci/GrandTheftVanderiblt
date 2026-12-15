@@ -11,6 +11,8 @@ import { addBellTower, addEntranceStair, addGothicTower, addMansard, addPorch, s
 import { addEntranceCanopy, addLoadingDock, addSitedEntranceDoor, addSteeple, doorPlan } from "./buildingParts3";
 import type { Massing } from "../../shared/buildingSpecs";
 import { addSculpture } from "./buildingSculpture";
+import type { FurnitureSeat } from "../props/furnitureSeats";
+import { massingSeats } from "./outdoorSeats";
 import { addHipRoof, addMassing, volumePlan, volumeRing, volumeWallSlope } from "./buildingMassing";
 import { entranceApproach, entranceWallContains, planBuildingEntrances, type BuildingEntrance, type EntranceWall } from "./buildingEntrances";
 import { addSitedWalls, facadeGround } from "./buildingFacadeGrade";
@@ -233,7 +235,7 @@ export function mergeShadowData(parts: readonly Pick<MeshData, "positions" | "no
 // Fetches buildings.json once, hands the full list to onData, and returns a streamed layer. Null if the file is missing.
 export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onData?: (b: BuildingJson[]) => void,
   onEntrances?: (chunk: string, entrances: BuildingEntrance[]) => void,
-  onWalkability?: (blocked: NeighborAt, surfaces: HeightAt) => void): Promise<ChunkLayer | null> {
+  onWalkability?: (blocked: NeighborAt, surfaces: HeightAt, seats: FurnitureSeat[]) => void): Promise<ChunkLayer | null> {
   let data: BuildingJson[];
   let rawBuildings = "";
   try {
@@ -252,7 +254,10 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   const chunkCache = new BuildingChunkCache();
   const cachedChunks = await chunkCache.loadAll(ver);
   const neighborAt = entranceObstacles(data, specs, heightAt);
-  onWalkability?.(neighborAt, buildingWalkSurfaces(data, specs, heightAt));
+  onWalkability?.(neighborAt, buildingWalkSurfaces(data, specs, heightAt), data.flatMap((b) => {
+    const mass = specs.get(b.id)?.massing;
+    return mass ? massingSeats(mass, buildingBase(b.footprint, heightAt).baseY, heightAt) : [];
+  }));
   const facades = new FacadeMaterials(scene);
   const roofMat = new StandardMaterial("roofs", scene);
   roofMat.specularColor = new Color3(0, 0, 0);

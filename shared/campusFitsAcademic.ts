@@ -224,7 +224,7 @@ const nurCourtAtGrade: Slab[] = [
   ...[245.4, 246.35].map((w): Slab => ({ u: [-363.4, -362.75], w: [w, w + 0.85], y0: 0, h: 1.15, tone: "door" })),
   // Two benches facing the lawn.
   ...[-348, -336].flatMap((u): Slab[] => [
-    { u: [u, u + 2], w: [241.4, 241.9], y0: 0.7, h: 0.1, tone: "stone" },
+    { u: [u, u + 2], w: [241.4, 241.9], y0: 0.7, h: 0.1, tone: "stone", sit: { face: "-w" } },
     { u: [u, u + 2], w: [241.9, 242], y0: 0.9, h: 0.5, tone: "stone" },
     { u: [u + 0.15, u + 1.85], w: [241.45, 241.85], h: 0.5, tone: "iron" },
   ]),
@@ -271,13 +271,13 @@ const plazaWall = (from: number, to: number): Slab[] => Array.from({ length: Mat
   const b = from + 4 * i + 2, [u, w] = plazaAt(10.5, b), half = (10.5 * 4 * Math.PI) / 360 + 0.03;
   return [
     { u: [u - 0.22, u + 0.22], w: [w - half, w + half], h: 0.55, turn: b, brick: true, tone: "brick" },
-    { u: [u - 0.3, u + 0.3], w: [w - half - 0.02, w + half + 0.02], y0: plazaGround(u, w) + 0.55, h: 0.15, turn: b, tone: "towerConcrete" },
+    { u: [u - 0.3, u + 0.3], w: [w - half - 0.02, w + half + 0.02], y0: plazaGround(u, w) + 0.55, h: 0.15, turn: b, tone: "towerConcrete", sit: { face: "-u", height: 0.7 } },
   ];
 }).flat();
 const plazaBench = (b: number): Slab[] => {
   const [u, w] = plazaAt(9, b);
   return [
-    { u: [u - 0.3, u + 0.3], w: [w - 1, w + 1], h: 0.45, turn: b, tone: "stone" },
+    { u: [u - 0.3, u + 0.3], w: [w - 1, w + 1], h: 0.45, turn: b, tone: "stone", sit: { face: "-u" } },
     { u: [u - 0.2, u + 0.2], w: [w - 0.85, w + 0.85], h: 0.38, turn: b, tone: "iron" },
   ];
 };
@@ -694,14 +694,14 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       { u: [-349.1, -338.5], w: [171.8, 180.6], y0: -3.1, h: 0.14, tone: "mulch" },
       { u: [-357, -353.4], w: [172, 180.6], y0: -3.1, h: 0.14, tone: "mulch" },
       ...[-348.8, -344.8].flatMap((u): Slab[] => [
-        { u: [u, u + 3], w: [181.4, 182], y0: -2.65, h: 0.15, tone: "limestone" }, // seat, 0.45 above the court floor
+        { u: [u, u + 3], w: [181.4, 182], y0: -2.65, h: 0.15, tone: "limestone", sit: { face: "-w", height: 0.55 } }, // seat, 0.45 above the court floor
         { u: [u + 0.35, u + 0.65], w: [181.5, 181.9], y0: -3.1, h: 0.45, tone: "stone" },
         { u: [u + 2.35, u + 2.65], w: [181.5, 181.9], y0: -3.1, h: 0.45, tone: "stone" },
       ]),
       // Slatted benches with backs around the tree bed.
       ...[[-363.8, 162, 1], [-363.8, 168, 1], [-366.5, 172.8, 0], [-369.5, 166.3, 1]].flatMap(([u, w, alongW]): Slab[] => alongW
-        ? [{ u: [u! - 0.3, u! + 0.2], w: [w! - 1, w! + 1], y0: 1.7, h: 0.12, tone: "stone" }, { u: [u! + 0.2, u! + 0.3], w: [w! - 1, w! + 1], y0: 1.9, h: 0.5, tone: "stone" }, { u: [u! - 0.2, u! + 0.2], w: [w! - 0.9, w! + 0.9], y0: 1.2, h: 0.5, tone: "iron" }]
-        : [{ u: [u! - 1, u! + 1], w: [w! - 0.3, w! + 0.2], y0: 1.7, h: 0.12, tone: "stone" }, { u: [u! - 1, u! + 1], w: [w! + 0.2, w! + 0.3], y0: 1.9, h: 0.5, tone: "stone" }, { u: [u! - 0.9, u! + 0.9], w: [w! - 0.2, w! + 0.2], y0: 1.2, h: 0.5, tone: "iron" }]),
+        ? [{ u: [u! - 0.3, u! + 0.2], w: [w! - 1, w! + 1], y0: 1.7, h: 0.12, tone: "stone", sit: { face: "-u", height: 0.55 } }, { u: [u! + 0.2, u! + 0.3], w: [w! - 1, w! + 1], y0: 1.9, h: 0.5, tone: "stone" }, { u: [u! - 0.2, u! + 0.2], w: [w! - 0.9, w! + 0.9], y0: 1.2, h: 0.5, tone: "iron" }]
+        : [{ u: [u! - 1, u! + 1], w: [w! - 0.3, w! + 0.2], y0: 1.7, h: 0.12, tone: "stone", sit: { face: "-w", height: 0.55 } }, { u: [u! - 1, u! + 1], w: [w! + 0.2, w! + 0.3], y0: 1.9, h: 0.5, tone: "stone" }, { u: [u! - 0.9, u! + 0.9], w: [w! - 0.2, w! + 0.2], y0: 1.2, h: 0.5, tone: "iron" }]),
       // Lamp posts (estimates from user-courtyard-photo).
       ...[[-368, 158.5], [-335, 157], [-364.5, 176]].flatMap(([u, w]): Slab[] => [
         { u: [u! - 0.08, u! + 0.08], w: [w! - 0.08, w! + 0.08], y0: 1.3, h: 3.6, tone: "iron" },

@@ -13,7 +13,13 @@ export const RELAYED_WEB_BYTES = 34;
 const ACTION_BYTES = 2; // seat height in centimeters, then an animation code (zero means none)
 // Animation codes after the emotes and mounted strikes carry a squirrel's build and whether it is climbing: build * 2 + climb.
 // The relay never reads this byte, and older clients ignore codes they do not know.
-const SQUIRREL_ACTION = EMOTES.length + MOUNTED_STRIKES.length, SQUIRREL_CODES = 64;
+// The first four emotes sit ahead of the mounted strikes; later ones follow the FSAE code, so no code older clients know ever moved.
+const FIRST_EMOTES = 4;
+const SQUIRREL_ACTION = FIRST_EMOTES + MOUNTED_STRIKES.length, SQUIRREL_CODES = 64;
+const FSAE_ACTION = SQUIRREL_ACTION + SQUIRREL_CODES; // a car pose whose car is the one Formula SAE car
+const emoteAction = (i: number): number => (i < FIRST_EMOTES ? i : FSAE_ACTION + 1 + i - FIRST_EMOTES);
+const emoteOf = (action: number): Emote | undefined =>
+  action < FIRST_EMOTES ? EMOTES[action] : action > FSAE_ACTION ? EMOTES[FIRST_EMOTES + action - FSAE_ACTION - 1] : undefined;
 const poseSize = (bytes: number): boolean =>
   bytes === POSE_BYTES || bytes === WEB_BYTES || bytes === POSE_BYTES + ACTION_BYTES || bytes === WEB_BYTES + ACTION_BYTES;
 
@@ -32,6 +38,7 @@ export interface NetPose {
   skid?: NetSkid; // in a car: which axles are sliding, for skid marks and smoke
   squirrelBuild?: number; // playing as a squirrel: which build (SQUIRREL_BUILDS index)
   climb?: boolean; // a squirrel clinging to a trunk or wall
+  fsae?: boolean; // in a car, and it is the FSAE car
 }
 
 /** In a car the on-foot slide and glide bits are free, so they carry the rear and front skid. No new bytes: the server is unchanged. */
@@ -54,11 +61,13 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 export function encodePose(p: NetPose): ArrayBuffer {
   const roll = p.roll ?? null, base = p.web || roll !== null ? WEB_BYTES : POSE_BYTES;
   const squirrel = p.squirrel && p.squirrelBuild !== undefined ? clamp(Math.round(p.squirrelBuild), 0, SQUIRREL_CODES / 2 - 1) * 2 + +!!p.climb : -1;
-  const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike || squirrel >= 0 ? ACTION_BYTES : 0)));
+  const fsae = p.ride === 3 && !!p.fsae;
+  const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike || squirrel >= 0 || fsae ? ACTION_BYTES : 0)));
   if (p.seatHeight) b.setUint8(base, Math.round(clamp(p.seatHeight * 100, 1, 255)));
   if (squirrel >= 0) b.setUint8(base + 1, SQUIRREL_ACTION + squirrel + 1);
-  else if (p.mountedStrike) b.setUint8(base + 1, EMOTES.length + MOUNTED_STRIKES.indexOf(p.mountedStrike) + 1);
-  else if (p.emote) b.setUint8(base + 1, EMOTES.indexOf(p.emote) + 1);
+  else if (fsae) b.setUint8(base + 1, FSAE_ACTION + 1);
+  else if (p.mountedStrike) b.setUint8(base + 1, FIRST_EMOTES + MOUNTED_STRIKES.indexOf(p.mountedStrike) + 1);
+  else if (p.emote) b.setUint8(base + 1, emoteAction(EMOTES.indexOf(p.emote)) + 1);
   if (base === WEB_BYTES) {
     const w = p.web, extra = roll !== null ? roll | 4 : w?.zip ? ZIP_BITS[w.zip] : 0;
     b.setUint8(20, (w ? w.mode | (w.hand << 2) | (+(w.tilt < 0) << 3) : 0) | (extra << 4));
@@ -89,12 +98,13 @@ function readPose(b: DataView, at: number): NetPose | null {
     const height = b.getUint8(at + base);
     if (height) p.seatHeight = height / 100;
     const action = b.getUint8(at + base + 1) - 1;
-    const emote = EMOTES[action];
+    const emote = emoteOf(action);
     if (emote) p.emote = emote;
-    const mounted = MOUNTED_STRIKES[action - EMOTES.length];
+    const mounted = MOUNTED_STRIKES[action - FIRST_EMOTES];
     if (mounted && (p.ride === 1 || p.ride === 2)) p.mountedStrike = mounted;
     const sq = action - SQUIRREL_ACTION;
     if (p.squirrel && sq >= 0 && sq < SQUIRREL_CODES) { p.squirrelBuild = sq >> 1; p.climb = !!(sq & 1); }
+    if (p.ride === 3 && action === FSAE_ACTION) p.fsae = true;
   }
   if (base === WEB_BYTES) {
     const w = b.getUint8(at + 20), mode = w & 3, rolling = !!(w & 64), low = (w >> 4) & 3;
@@ -147,10 +157,14 @@ export interface Say { t: "say"; id: number; name: string; text: string }
 /** A shared helicopter after any change (and each one to everyone who joins). `h` is which (src/net/heli.ts HELI_COUNT); a relay that leaves it out
  * only knows one. `take` is the rider who now flies after the pilot left, 0 otherwise; `state.at` then carries the pose to continue from. */
 export interface Heli { t: "heli"; h?: number; state: HeliState; take: number }
+/** Where the one FSAE car was left: the driver's spot (the car's center of mass) and facing. at null: still where it started.
+ * Sent to everyone who joins, and to the whole room when its driver gets out or drops. */
+export interface FsaeRest { x: number; z: number; yaw: number }
+export interface Fsae { t: "fsae"; at: FsaeRest | null }
 export interface SnowThrow { t: "snow"; origin: V3; direction: V3 }
 export interface SnowThrown extends SnowThrow { id: number }
 export const SNOW_RELAY_MIN_MS = 250;
-export type ServerMsg = Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown;
+export type ServerMsg = Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -263,6 +277,11 @@ export function parseServerMsg(text: string): ServerMsg | null {
     if (m.t === "heli") {
       const state = cleanHeliState(m.state), h = heliIndex(m.h);
       return state && h !== null && Number.isInteger(m.take) ? { t: "heli", ...(m.h === undefined ? {} : { h }), state, take: m.take as number } : null;
+    }
+    if (m.t === "fsae") {
+      const at = m.at as Partial<FsaeRest> | null;
+      if (at === null) return { t: "fsae", at };
+      return at && finite(at.x) && finite(at.z) && finite(at.yaw) ? { t: "fsae", at: { x: at.x, z: at.z, yaw: at.yaw } } : null;
     }
     if (typeof m.id !== "number") return null;
     if (m.t === "snow") { const shot = snowThrow(m); return shot && { ...shot, id: m.id }; }

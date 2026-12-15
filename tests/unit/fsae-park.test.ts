@@ -26,6 +26,32 @@ describe("parked FSAE car", () => {
     expect(car).toMatchObject({ x: 5, z: 40, yaw: 1, active: true });
   });
 
+  it("follows another player's drive, can not be taken from them, and stays where the room says", () => {
+    const sim = new TrafficSim([road], () => 0, () => true, [], () => 0, 0);
+    const car = sim.park(0, 0, 0, "Drive FSAE car", "fsae");
+    sim.follow(car, { x: 5, y: 1, z: 40, yaw: 1 });
+    expect(car).toMatchObject({ x: 5, y: 1, z: 40, away: true, driven: true });
+    expect(sim.nearest(5, 40, 3)).toBeNull();
+    sim.restAt(car, { x: 6, z: 41, yaw: 1.2 }); // arrives while they are still drawn driving
+    expect(car).toMatchObject({ x: 5, z: 40 });
+    sim.follow(car, null);
+    expect(car).toMatchObject({ x: 6, z: 41, yaw: 1.2, away: false, driven: false });
+    expect(sim.nearest(6, 41, 3)).toBe(car);
+    sim.restAt(car, null); // a fresh room: back where it started
+    expect(car).toMatchObject({ x: 0, z: 0, yaw: 0 });
+  });
+
+  it("ignores the room while we are driving it", () => {
+    const sim = new TrafficSim([road], () => 0, () => true, [], () => 0, 0);
+    const car = sim.park(0, 0, 0, "Drive FSAE car", "fsae");
+    sim.take(car);
+    sim.drive(car, { x: 9, y: 0, z: 9, yaw: 0 });
+    sim.follow(car, { x: 50, y: 0, z: 50, yaw: 0 });
+    sim.restAt(car, null);
+    sim.follow(car, null);
+    expect(car).toMatchObject({ x: 9, z: 9, driven: true });
+  });
+
   it("parks south of Featheringill's south doors, lined up with the front", () => {
     const P = CONFIG.fsae.park, s = fsaeParkSpot(), [dx, dz] = gridPoint(P.grid, 0, 1);
     expect(P.u).toBeLessThan(-414); // on the lawn, clear of the bowed south patio

@@ -16,13 +16,16 @@ import { jumpSpeed, moveDir } from "./math";
 import { airStep, cutJump, fallStep, landDip } from "./jumpPhysics";
 import { approachVel, groundStep, paceSpeed } from "./locomotion";
 import type { NetRoll, NetSkid, NetWeb } from "../net/protocol";
-import { carAfterHit, carAt, carChaseYaw, carStep, type CarState } from "../vehicles/carPhysics";
+import { carAfterHit, carAir, carAt, carChaseYaw, carStep, type CarState } from "../vehicles/carPhysics";
+import { airAfter, airFall, airHop, airNew, landKeep, movingPitch } from "../vehicles/airtime";
+import { rampContact } from "../vehicles/ramps";
 import { canStartSlide, slideStep, type SlopeNormal } from "./slide";
 import { classifyLedge, vaultPos } from "./mantle";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
 import { hillPitch } from "./rideFit";
+import { climbPull, gradeAlong, hillPull, wheelY } from "../vehicles/slope";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 import { dollyScale, SpeedFov, stateFovExtra, swingCamRollRad, swingPullBack, widenedFov } from "./speedFov";
 import { CameraFollow, ease, recenterYaw, shoulderAt } from "./cameraRig";
@@ -57,7 +60,8 @@ export class Walker implements System {
   private squirrelBuild = 0; // which SQUIRREL_BUILDS entry, sent to the other players
   private squirrelStunT = 0; // seconds left tumbling after being hit as a squirrel: no steering
   paved: (x: number, z: number) => number = () => -Infinity; // drawn pavement height, see roadSurface.pavedTop
-  rideHeightAt: (x: number, z: number) => number = () => 0; // ground surface height under vehicles, for hill pitch
+  rideHeightAt: (x: number, z: number) => number = () => 0; // ground surface height under vehicles, ramps included, for hill pitch
+  terrainAt: (x: number, z: number) => number = () => 0; // the same without the ramps, for standing on them
   private orbit = { yaw: 0, tip: 0, dist: 1, panX: 0, panY: 0 };
   private trunk: { x: number; z: number; ground: number; perch: number } | null = null; // being climbed
   private regrabT = 0;
@@ -68,6 +72,8 @@ export class Walker implements System {
   private vz = 0;
   private vy = 0;
   private grounded = false;
+  private air = airNew(); // the ride's vertical motion
+  private ridePitch = 0;
   /** 0 to 1: how far the hold-C binocular zoom has eased in. */
   spy = 0;
   private spyMag: number = CONFIG.camera.spy.mag;
@@ -556,7 +562,7 @@ export class Walker implements System {
     this.zipPoseT = this.grounded || this.wallRunning || this.mode !== "walk" ? 0 : tick(this.zipPoseT, dt); // superman until we land (or grab a wall or ledge)
     this.zipFlyT += dt;
     // Landed flat after a web, or from high up: roll out of it.
-    if (this.grounded && !this.wasGrounded && (this.webAir || g.landVy < -CONFIG.jump.hardLandSpeed) && this.flatBelow()) { this.rollT = this.rollDur = A.tumble.sec; this.flipKind = 0; }
+    if (this.grounded && !this.wasGrounded && !this.ride && (this.webAir || g.landVy < -CONFIG.jump.hardLandSpeed) && this.flatBelow()) { this.rollT = this.rollDur = A.tumble.sec; this.flipKind = 0; }
     if (this.grounded) this.webAir = false;
     this.wasGrounded = this.grounded;
     this.rollT = tick(this.rollT, dt);
@@ -571,7 +577,7 @@ export class Walker implements System {
       if (Math.abs(side) > 1) this.webTilt = side > 0 ? -1 : 1;
     }
     const state: AvatarState = {
-      mountedStrike: this.mountedAction, emote: this.emote, seat: this.furniture?.seat.kind ?? (this.carRider && this.ride ? "racecar" : undefined), seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
+      mountedStrike: this.mountedAction, emote: this.emote, seat: this.furniture ? (this.furniture.seat.kind === "bench" ? "bench" : "chair") : this.carRider && this.ride ? "racecar" : undefined, seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
       mode: this.mode, speed: hs, grounded: this.grounded || this.wallRunning, vy: this.vy, slide: this.slideT > 0 || this.chargeT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined, // crouch while charging
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,
@@ -593,12 +599,13 @@ export class Walker implements System {
       this.avatar.root.position.x -= Math.sin(this.avatarYaw) * b;
       this.avatar.root.position.z -= Math.cos(this.avatarYaw) * b;
     }
-    let pitch = 0;
-    if (this.ride && !this.ride.seated) {
-      const rm = CONFIG.rideModel[this.ride === CONFIG.bike ? "bike" : "scooter"];
-      pitch = hillPitch(this.body.position.x, this.body.position.z, this.avatarYaw, rm.frontZ, rm.rearZ, this.rideHeightAt);
+    if (this.ride) {
+      const car = this.ride === CONFIG.car, rm = CONFIG.rideModel[this.ride === CONFIG.bike ? "bike" : "scooter"];
+      const want = movingPitch(this.air.vy, this.rideV, this.air.airborne)
+        ?? hillPitch(this.body.position.x, this.body.position.z, this.avatarYaw, car ? CONFIG.traffic.axle : rm.frontZ, car ? -CONFIG.traffic.axle : rm.rearZ, this.rideHeightAt);
+      this.ridePitch += (want - this.ridePitch) * (1 - Math.exp(-CONFIG.airtime.pitchRate * dt));
     }
-    this.avatar.root.rotation.x = pitch;
+    this.avatar.root.rotation.x = this.ride && (!this.ride.seated || this.carRider) ? this.ridePitch : 0;
     this.avatar.root.rotation.z += this.lean; // rolls about the ground, with the ride under it, on top of the pose's turn bank
   }
 
@@ -1140,16 +1147,13 @@ export class Walker implements System {
         }
       }
     }
+    this.pushOffProps();
+    const onRamp = !disp && !this.squirrel && this.onRamp(bx, bz, before - S.height / 2);
     const moved = this.body.position.y - before;
-    if (this.colliders) { // thin-instanced props and the crowd are not meshes, so resolve via collide() to never push into a wall
-      const px = this.body.position.x, pz = this.body.position.z;
-      const r = this.colliders.resolve(px, pz, this.squirrel ? Q.radius : this.ride?.radius ?? S.radius, this.feetY());
-      if (r.x !== px || r.z !== pz) this.collide(new Vector3(r.x - px, 0, r.z - pz));
-    }
     const movedH = Math.hypot(this.body.position.x - bx, this.body.position.z - bz);
     this.wallBlocked = wantH > 1e-4 && movedH < wantH * 0.85;
     // Babylon discards tiny moves even in midair. Only an actual collision can stop vertical velocity.
-    const hit = this.collided && d.y < 0 && moved > d.y + 1e-4;
+    const hit = onRamp || (this.collided && d.y < 0 && moved > d.y + 1e-4);
     this.groundT = hit ? 0 : this.groundT + dt;
     // At high frame rates one frame of gravity is under the collision skin, so contact reports every other frame. Hold grounded through that gap so the pose does not flicker.
     this.grounded = hit || (this.grounded && this.vy <= 0 && this.groundT < M.groundGraceSec);
@@ -1161,12 +1165,59 @@ export class Walker implements System {
   }
 
 
+  private pushOffProps(): void {
+    if (!this.colliders) return; // thin-instanced props and the crowd are not meshes, so resolve via collide() to never push into a wall
+    const px = this.body.position.x, pz = this.body.position.z;
+    const r = this.colliders.resolve(px, pz, this.squirrel ? Q.radius : this.ride?.radius ?? S.radius, this.feetY());
+    if (r.x !== px || r.z !== pz) this.collide(new Vector3(r.x - px, 0, r.z - pz));
+  }
+
+  /** Stand on a stunt ramp, or stop at its tall face. True when the ramp holds us up. */
+  private onRamp(prevX: number, prevZ: number, prevFeet: number): boolean {
+    const p = this.body.position, c = rampContact(CONFIG.ramps, this.terrainAt, p.x, p.z, this.feetY(), prevFeet);
+    if (c.kind === "block") { p.x = prevX; p.z = prevZ; }
+    if (c.kind !== "lift") return false;
+    p.y = c.y + S.height / 2;
+    return true;
+  }
+
+  /** Move a car, bike or scooter: it follows the ground, and leaves it when the ground falls away (vehicles/airtime). */
+  private moveRide(dt: number): void {
+    this.air = airFall(this.air, dt);
+    // On its wheels a ride is pressed down harder than its own vertical speed. Without that, Babylon reports contact only every few
+    // frames and each report eats a centimeter of the way forward, which the car takes for hitting something and crawls.
+    const press = this.air.airborne ? 0 : S.gravity * dt * dt;
+    const p = this.body.position, bx = p.x, bz = p.z, before = p.y, d = new Vector3(this.vx * dt, this.air.vy * dt - press, this.vz * dt);
+    this.collided = false;
+    this.collide(d);
+    this.pushOffProps();
+    const onRamp = this.onRamp(bx, bz, before - S.height / 2), rise = p.y - before;
+    if (!onRamp && this.collided && d.y > 0 && rise < d.y - 1e-4) this.air = { ...this.air, vy: 0, climb: 0 }; // bumped from above
+    this.air = airAfter(this.air, onRamp || (this.collided && rise > d.y + 1e-4), rise, Math.hypot(this.vx, this.vz), dt);
+    this.grounded = !this.air.airborne;
+    this.vy = this.air.vy;
+    this.wallBlocked = false;
+    const hit = this.air.landed;
+    if (hit <= 0) return;
+    this.landSpeed = hit; this.landAt = this.simT;
+    Object.assign(this.landing, { n: this.landing.n + 1, x: p.x, y: this.feetY(), z: p.z, speed: hit });
+    this.rideV *= landKeep(hit);
+    if (this.carS) this.carS = { ...this.carS, vLong: this.carS.vLong * landKeep(hit), vLat: this.carS.vLat * landKeep(hit) };
+  }
+
+  /** Whether the ride is off the ground, and how far the car body is squatting after a landing (m). */
+  get airborne(): boolean { return this.ride !== null && this.air.airborne; }
+  get squat(): number { return landDip(this.simT - this.landAt, this.landSpeed) * CONFIG.airtime.squat; }
+  /** The ride's nose angle: along the ground on its wheels, along the flight path in the air. */
+  get pitchOfRide(): number { return this.ridePitch; }
+
   /** Put the player on solid ground at (x, feetY, z) with no momentum. */
   rescue(x: number, feetY: number, z: number): void {
     this.furniture = null;
     this.emote = undefined;
     this.body.position.set(x, feetY + S.height / 2, z);
     this.vx = this.vy = this.vz = this.rideV = 0;
+    this.air = airNew();
     this.speedFov.reset(); // a jump in place is not motion
     this.camRig.reset(); // nor something for the camera to trail
     this.camWallMemo = null;
@@ -1213,7 +1264,7 @@ export class Walker implements System {
   }
 
   playEmote(kind: Emote): void {
-    if (!this.canSit || this.punchT > 0 || this.emote?.kind === kind || (kind === "dance" && this.sitting)) return;
+    if (!this.canSit || this.punchT > 0 || this.emote?.kind === kind || ((kind === "dance" || kind === "crawl") && this.sitting)) return;
     this.emote = { kind, elapsed: 0 };
   }
 
@@ -1276,6 +1327,8 @@ export class Walker implements System {
     this.stand();
     this.ride = spec;
     this.heading = this.yaw;
+    this.air = airNew();
+    this.ridePitch = 0;
     // shortcut: a car collides as one circle narrower than it is long, so the nose can clip walls. Use two circles if it shows.
     this.body.ellipsoid.x = this.body.ellipsoid.z = spec.radius ?? S.radius;
     this.endFun();
@@ -1327,7 +1380,7 @@ export class Walker implements System {
 
   /** Feet position and heading, for the ride mesh to follow. */
   get pose(): { x: number; y: number; z: number; yaw: number } {
-    return { x: this.body.position.x, y: this.feetY(), z: this.body.position.z, yaw: this.ride ? this.drawnHeading : this.yaw };
+    return { x: this.body.position.x, y: this.ride ? this.rideFeetY() : this.feetY(), z: this.body.position.z, yaw: this.ride ? this.drawnHeading : this.yaw };
   }
 
   /** Turn into a squirrel of the given build, or back into the student with null. */
@@ -1408,7 +1461,9 @@ export class Walker implements System {
     const i = this.input, steerIn = +i.held("KeyD") - +i.held("KeyA");
     if (!this.carS) this.carS = carAt(this.heading, this.rideV);
     const before = this.carS.heading, p = this.body.position;
-    const res = carStep(this.carS, { throttle: +i.held("KeyW"), brake: +i.held("KeyS"), steer: steerIn, handbrake: i.held("Space"), grip: this.surfaceGrip(p.x, p.z) }, dt);
+    const res = this.air.airborne ? carAir(this.carS, steerIn, dt)
+      : carStep(this.carS, { throttle: +i.held("KeyW"), brake: +i.held("KeyS"), steer: steerIn, handbrake: i.held("Space"), grip: this.surfaceGrip(p.x, p.z),
+        hill: this.hillAt(this.carS.heading, CONFIG.traffic.axle), camber: this.hillAt(this.carS.heading + Math.PI / 2, CONFIG.traffic.axle) }, dt);
     this.carS = res.s;
     this.heading = res.s.heading;
     if (this.firstPerson) this.yaw += res.s.heading - before; // seen from the seat the view turns with the car
@@ -1417,15 +1472,23 @@ export class Walker implements System {
     this.lean = 0;
     this.vx = res.vx; this.vz = res.vz;
     const speed = Math.hypot(res.vx, res.vz);
-    if (speed > CONFIG.avatar.ram.minSpeed) this.onRam(p.x, p.z, Math.atan2(res.vx, res.vz), speed); // before moving, so the car does not stop against them
+    if (speed > CONFIG.avatar.ram.minSpeed && !this.air.airborne) this.onRam(p.x, p.z, Math.atan2(res.vx, res.vz), speed); // before moving, so the car does not stop against them
     const x0 = p.x, z0 = p.z;
-    this.move(dt);
+    this.moveRide(dt);
     // Only at speed: creeping away from a stop, a prop circle pushing back every frame must not pin the car.
     const gx = (p.x - x0) / dt, gz = (p.z - z0) / dt, lost = Math.hypot(gx - res.vx, gz - res.vz);
     if (speed > (CONFIG.car.stallMin ?? 0) && lost > Math.max(0.5, speed * 0.1)) {
       this.carS = carAfterHit(this.carS, gx, gz);
       this.carScrape = Math.max(this.carScrape, Math.min(1, lost / Math.max(speed, 4)));
     }
+  }
+
+  /** Gravity's pull on the ride along a bearing: none unless its wheels are on the ground (a deck or bridge above a slope is flat). */
+  private hillAt(yaw: number, half: number): number {
+    const p = this.body.position;
+    // A wide vehicle rests on the uphill side of its body, so on a steep bank its middle stands well clear of the ground.
+    if (Math.abs(this.feetY() - this.rideHeightAt(p.x, p.z)) > CONFIG.hills.contact + (this.ride?.radius ?? 0)) return 0;
+    return hillPull(gradeAlong(this.rideHeightAt, p.x, p.z, yaw, half));
   }
 
   /** Road or grass grip under (x, z), lowered by snow on the ground. */
@@ -1442,19 +1505,24 @@ export class Walker implements System {
     this.buffer = i.held("Space") ? M.jumpBufferSec : tick(this.buffer, dt); // hold Space to keep hopping
     this.steer += (+i.held("KeyD") - +i.held("KeyA") - this.steer) * (1 - Math.exp(-CONFIG.rides.steerRate * dt));
     this.lean = r.seated ? 0 : -this.steer * CONFIG.rides.leanAngle * Math.max(0, Math.min(this.rideV / 3, 1)); // upright when standing still
+    const flying = this.air.airborne;
     const turned = rideTurn(this.rideV, +i.held("KeyD") - +i.held("KeyA"), r, dt);
     this.heading += turned;
     if (this.firstPerson) this.yaw += turned; // seen from the seat the view turns with the ride; in third person only the mouse moves it
-    this.rideV = rideSpeed(this.rideV, +i.held("KeyW") - +i.held("KeyS"), r, dt);
-    this.vx = Math.sin(this.heading) * this.rideV;
-    this.vz = Math.cos(this.heading) * this.rideV;
+    if (!flying) { // in the air the path is set: the bars still turn, and it lands going where it points
+      const drive = +i.held("KeyW") - +i.held("KeyS"), top = r.maxSpeed * CONFIG.hills.rideTop;
+      const hill = climbPull(this.hillAt(this.heading, CONFIG.rideModel.bike.frontZ), drive);
+      this.rideV = Math.max(-top, Math.min(top, rideSpeed(this.rideV, drive, r, dt) + hill * dt));
+      this.vx = Math.sin(this.heading) * this.rideV;
+      this.vz = Math.cos(this.heading) * this.rideV;
+    }
     if (r.hopHeight > 0 && canJump(this.buffer, this.coyote)) {
-      this.vy = jumpSpeed(r.hopHeight, S.gravity);
+      this.air = airHop(this.air, jumpSpeed(r.hopHeight, CONFIG.airtime.gravity));
       this.buffer = 0;
       this.coyote = 0;
       this.grounded = false;
     }
-    this.move(dt);
+    this.moveRide(dt);
     // Hitting something head on stops the ride.
     const wanted = Math.abs(this.rideV * dt);
     // Only at speed: creeping away from a stop, a prop circle pushing back every frame must not zero the speed and pin the car.
@@ -1481,8 +1549,9 @@ export class Walker implements System {
 
   /** Where to draw the feet: on the pavement when standing on it, since only the ground below it collides. */
   private shownFeetY(): number {
+    if (this.ride) return this.rideFeetY();
     const feet = this.feetY(), p = this.body.position, nominal = this.paved(p.x, p.z);
-    if (!this.grounded || this.ride || nominal === -Infinity) return feet;
+    if (!this.grounded || nominal === -Infinity) return feet;
     // ribbons run straight between their points and can ride above the nominal height, so measure the drawn one
     const hit = this.scene.pickWithRay(new Ray(new Vector3(p.x, feet + S.stepHeight, p.z), Vector3.Down(), S.stepHeight * 2), (m) => m.name.startsWith("paths_"));
     const top = hit?.pickedPoint?.y ?? nominal;
@@ -1491,6 +1560,12 @@ export class Walker implements System {
 
   private feetY(): number {
     return this.body.position.y - S.height / 2;
+  }
+
+  /** The bottom of the wheels, for drawing and for other players. */
+  private rideFeetY(): number {
+    const p = this.body.position;
+    return this.air.airborne ? this.feetY() : wheelY(this.rideHeightAt, p.x, p.z, this.feetY(), this.body.ellipsoid.x, this.body.ellipsoid.y);
   }
 
   /** Height of the first collidable surface straight below (x, fromY, z), or null. */

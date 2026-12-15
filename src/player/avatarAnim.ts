@@ -212,7 +212,7 @@ function handsPose(p: AvatarPose, s: AvatarState): AvatarPose {
 
 function emotePose(p: AvatarPose, action: PlayingEmote): AvatarPose {
   const E = CONFIG.emotes;
-  const k = envelope(action.elapsed, E.duration[action.kind], E.easeSec);
+  const k = envelope(action.elapsed, E.duration[action.kind], action.kind === "crawl" ? E.crawl.ease : E.easeSec);
   if (!k) return p;
   switch (action.kind) {
     case "wave": {
@@ -230,6 +230,27 @@ function emotePose(p: AvatarPose, action: PlayingEmote): AvatarPose {
     case "dance": {
       const d = E.dance, sway = Math.sin(action.elapsed * d.rate);
       return { ...p, armL: lerp(p.armL, d.arm + sway * d.swing, k), armR: lerp(p.armR, d.arm - sway * d.swing, k), elbowL: lerp(p.elbowL, d.elbow, k), elbowR: lerp(p.elbowR, d.elbow, k), armOut: lerp(p.armOut, d.out, k), twist: p.twist + d.twist * sway * k, hipX: p.hipX + d.hip * sway * k, drop: p.drop - d.drop * Math.abs(sway) * k, kneeL: p.kneeL + d.knee * Math.max(sway, 0) * k, kneeR: p.kneeR + d.knee * Math.max(-sway, 0) * k };
+    }
+    case "point": {
+      const q = E.point;
+      return { ...p, armR: lerp(p.armR, q.arm + Math.max(0, Math.sin(action.elapsed * q.rate)) * q.jab, k), elbowR: lerp(p.elbowR, q.elbow, k), outR: lerp(p.outR, -p.armOut, k), lean: lerp(p.lean, q.lean, k) };
+    }
+    case "laugh": {
+      const l = E.laugh, shake = Math.abs(Math.sin(action.elapsed * l.rate)), rock = Math.sin(action.elapsed * l.rockRate);
+      return { ...p, armL: lerp(p.armL, l.arm, k), armR: lerp(p.armR, l.arm, k), elbowL: lerp(p.elbowL, l.elbow, k), elbowR: lerp(p.elbowR, l.elbow, k), armOut: lerp(p.armOut, l.in, k),
+        lean: lerp(p.lean, l.lean + l.rock * rock, k), nod: p.nod + (l.nod - l.rock * rock) * k, drop: p.drop - l.bounce * shake * k, kneeL: p.kneeL + l.knee * shake * k, kneeR: p.kneeR + l.knee * shake * k };
+    }
+    case "crawl": {
+      const c = E.crawl, step = Math.sin(action.elapsed * c.rate) * c.step;
+      return { ...p, pitch: lerp(p.pitch, c.pitch, k), drop: lerp(p.drop, c.drop, k), shiftZ: lerp(p.shiftZ, c.shiftZ, k), lean: lerp(p.lean, 0, k), flat: lerp(p.flat, 0, k),
+        legL: lerp(p.legL, c.pitch - step, k), legR: lerp(p.legR, c.pitch + step, k), kneeL: lerp(p.kneeL, c.knee, k), kneeR: lerp(p.kneeR, c.knee, k),
+        armL: lerp(p.armL, c.pitch + step, k), armR: lerp(p.armR, c.pitch - step, k), elbowL: lerp(p.elbowL, c.elbow, k), elbowR: lerp(p.elbowR, c.elbow, k),
+        armOut: lerp(p.armOut, 0, k), nod: lerp(p.nod, c.nod, k) };
+    }
+    case "sixSeven": {
+      const q = E.sixSeven, s = Math.sin(action.elapsed * q.rate);
+      return { ...p, armL: lerp(p.armL, q.arm + s * q.swing, k), armR: lerp(p.armR, q.arm - s * q.swing, k), elbowL: lerp(p.elbowL, q.elbow + s * q.bend, k), elbowR: lerp(p.elbowR, q.elbow - s * q.bend, k),
+        armOut: lerp(p.armOut, q.out, k), outR: lerp(p.outR, 0, k) };
     }
   }
 }

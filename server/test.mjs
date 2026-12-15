@@ -109,5 +109,24 @@ crowd[0].ws.close(); await wait(300);
 check((await status(full)).online === 15, "a seat frees up when someone leaves");
 const noRoom = await fetch(`${base.replace(/^ws/, "http").replace(/\/ws$/, "/status")}`);
 check(noRoom.status === 400 && noRoom.headers.get("access-control-allow-origin") === "*", "status without a room is a 400, and answers cross-origin");
+// The one FSAE car: the room remembers where it is.
+const lot = "fsae" + Date.now(), lastFsae = (c) => c.fsae.at(-1);
+const listen = async (name) => { const c = await open(name, lot); c.fsae = []; c.ws.addEventListener("message", (e) => { if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "fsae") c.fsae.push(m); } }); c.ws.send(JSON.stringify({ t: "hi", name, look: null, social: true })); return c; };
+const e1 = await listen("E"), e2 = await listen("F"); await wait(300);
+const fsaePose = (x, ride, code) => { const b = new DataView(new ArrayBuffer(22)); b.setUint8(0, 1); b.setFloat32(1, x); b.setFloat32(9, 7); b.setFloat32(13, 1); b.setUint8(19, 1 | (ride << 4)); b.setUint8(21, code); return b.buffer; };
+const FSAE_CODE = 4 + 4 + 64 + 1; // emotes, mounted strikes, squirrel codes
+e1.ws.send(fsaePose(30, 3, FSAE_CODE)); await wait(200);
+e1.ws.send(fsaePose(40, 3, FSAE_CODE)); await wait(200);
+const seatsBefore = e2.seats.length;
+board(e2, e1.id); await wait(200);
+check(e2.seats.length === seatsBefore, "nobody can ride along in the FSAE car");
+e1.ws.send(fsaePose(41, 0, 0)); await wait(300);
+check(lastFsae(e2)?.at?.x === 40 && lastFsae(e2).at.z === 7 && lastFsae(e1)?.at?.x === 40, "getting out tells everyone where the FSAE car was left");
+e2.ws.send(fsaePose(50, 3, FSAE_CODE)); await wait(200);
+e2.ws.close(); await wait(300);
+check(lastFsae(e1)?.at?.x === 50, "a driver who drops leaves the FSAE car where it was last seen");
+const e3 = await listen("G"); await wait(300);
+check(lastFsae(e3)?.at?.x === 50, "a late joiner is told where the FSAE car is");
+e1.ws.close(); e3.ws.close();
 b.ws.close(); late.ws.close(); crowd.forEach((c) => c.ws.close());
 process.exit(ok ? 0 : 1);

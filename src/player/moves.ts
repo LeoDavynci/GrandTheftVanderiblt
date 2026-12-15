@@ -44,7 +44,7 @@ export interface RideSpec { maxSpeed: number; accel: number; brake: number; turn
 export function rideSpeed(speed: number, throttle: number, spec: RideSpec, dt: number): number {
   if (speed < 0) return throttle < 0 ? Math.max(speed - spec.accel * dt, -(spec.reverse ?? 0)) : Math.min(speed + (throttle > 0 ? spec.brake : spec.drag) * dt, 0);
   if (throttle < 0 && speed === 0 && spec.reverse) return -spec.accel * dt;
-  if (throttle > 0) return Math.min(speed + spec.accel * dt, spec.maxSpeed);
+  if (throttle > 0) return Math.min(speed + spec.accel * dt, Math.max(spec.maxSpeed, speed - spec.drag * dt)); // faster than that only downhill, and it eases off
   const decel = throttle < 0 ? spec.brake : spec.drag;
   return Math.max(speed - decel * dt, 0);
 }
