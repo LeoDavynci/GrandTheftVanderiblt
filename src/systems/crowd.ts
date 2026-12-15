@@ -11,7 +11,8 @@ import { advancePhase, avatarPose, gaitStyle,  smoothYaw, strideLen, type GaitSt
 import {
   findChatPairs, separationPush, sidestepTarget,
 } from "../props/crowdMath";
-import { glanceToward, planReactions, type Listener, type Planned, type Stimulus } from "../npc/attentionMath";
+import { glanceToward, planReactions, type Listener, type Planned, type Stimulus, type StimulusKind } from "../npc/attentionMath";
+import type { BarkKind } from "../npc/barkLines";
 import { advance, lanePose, type RoadNet, type Spot } from "../props/roadMath";
 import { mulberry32 } from "../props/ambientMath";
 import { dayPhase, goalWeights, pickWeighted, type Phase } from "../props/campusSchedule";
@@ -88,9 +89,12 @@ interface LawnRT { poly: readonly Pt2[]; cx: number; cz: number; games: readonly
 /** A door students come out of and go into, with the spot just outside it. */
 interface Door { x: number; z: number; building: string; name: string; kinds: { kind: PlaceKind; weight: number }[] }
 
+/** A reaction waiting out its delay: what happened, where, and what the person will do about it. */
+interface Pending extends Planned { x: number; z: number; kind: StimulusKind }
+
 interface Student {
   phone: 0 | 1 | 2 | 3; phoneT: number; watch: number; watchX: number; watchZ: number; wave: number; glance: number;
-  react: (Planned & { x: number; z: number }) | null; lookT: number; lookX: number; lookZ: number; // a reaction waiting out its delay, and where the head is turned for lookT seconds // phone (1 looking, 2 on a call, 3 stopped to check), seconds left, watching a fight, waving hello, head turn
+  react: Pending | null; lookT: number; lookX: number; lookZ: number; // a reaction waiting out its delay, and where the head is turned for lookT seconds // phone (1 looking, 2 on a call, 3 stopped to check), seconds left, watching a fight, waving hello, head turn
   post: { act: Act; x: number; z: number } | null; jumpY: number; jumpVy: number; // where they were sitting or playing when knocked down, to go back to; a catcher's leap
   act: Act | null; ride: RideKind | null; rideIdx: number; rolled: number; // what they are doing in place, the bike or scooter under them and how far it has rolled
   path: number[]; pi: number; dest: Dest | null; origin: string; fade: number; fadeDir: number; stuck: number; // sidewalk nodes to walk, next one, the goal, building left, 0..1 size while appearing or going in, +1 or -1, seconds blocked
@@ -230,16 +234,29 @@ export class Crowd implements System {
     this.lastStim.set(stim.kind, this.time);
     const who: Listener[] = [];
     this.st.forEach((q, k) => { if (k !== skip && q.live && q.fade > 0 && !q.act && !q.ride && q.ko < 0 && q.chase <= 0 && q.watch <= 0 && q.lookT <= 0 && !q.react) who.push({ i: k, x: q.x, z: q.z }); });
-    for (const p of planReactions(stim, who, ATT, this.rng)) this.st[p.i]!.react = { ...p, x: stim.x, z: stim.z };
+    for (const p of planReactions(stim, who, ATT, this.rng)) this.st[p.i]!.react = { ...p, x: stim.x, z: stim.z, kind: stim.kind };
   }
 
   /** The delay is up: turn the head toward the spot, or stop and face it, if they are still free to. */
-  private beginReaction(s: Student, r: Planned & { x: number; z: number }): void {
+  private beginReaction(i: number, s: Student, r: Pending): void {
     s.react = null;
     if (!s.live || s.ko >= 0 || s.chase > 0 || s.act || s.ride) return;
     if (r.reaction === "stop") { s.watch = r.sec; s.watchX = r.x; s.watchZ = r.z; }
     s.lookT = r.sec; s.lookX = r.x; s.lookZ = r.z;
+    if (this.rng() < K.barks.odds[r.reaction]) this.onSpeak(i, r.kind);
   }
+
+  /** Person i says something fitting kind. The barks system draws it. */
+  onSpeak: (i: number, kind: BarkKind) => void = () => {};
+
+  /** Puts person i's head in out and says whether they are on the map. */
+  headAt = (i: number, out: { x: number; y: number; z: number }): boolean => {
+    const s = this.st[i];
+    if (!s?.live) return false;
+    const x = s.x + s.offX, z = s.z + s.offZ;
+    out.x = x; out.z = z; out.y = this.floorAt(x, z) + K.barks.head * s.scale;
+    return true;
+  };
 
   bite(x: number, y: number, z: number): boolean {
     const q = CONFIG.squirrelActions;
@@ -648,7 +665,7 @@ export class Crowd implements System {
 
   private step(s: Student, i: number, dt: number, p: { x: number; z: number }): void {
     s.cool = Math.max(0, s.cool - dt);
-    if (s.react && (s.react.delay -= dt) <= 0) this.beginReaction(s, s.react);
+    if (s.react && (s.react.delay -= dt) <= 0) this.beginReaction(i, s, s.react);
     if (s.lookT > 0) s.lookT -= dt;
     if (s.ko >= 0) { // flying, then lying there, then getting up angry
       const flying = knockAt(s.move, s.ko, s.rest).q < 1;
