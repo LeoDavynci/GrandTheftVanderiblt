@@ -7,7 +7,6 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { keyLabel } from "../core/input";
 import { defaultFun, funSettings, writeSave, type FunSettings, type FunToy, type SaveData } from "../core/save";
-import { SQUIRREL_BUILDS } from "../world/squirrelMesh";
 import { defaultLook, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
 import { resolveTier } from "../systems/quality";
 import { TIERS, type Tier } from "../systems/qualityMath";
@@ -18,8 +17,10 @@ import { NAME_MAX, tidyName } from "../net/protocol";
 import type { OtherPlayer } from "./mapMath";
 import { buildWorldMap, type MapData, type MapPick, type MapPose } from "./mapView";
 import { buildRoster, fillRoster } from "./online";
+import { buildGuide, type GuideView } from "./howToPlay";
+import { guideSteps } from "./howToPlayData";
 
-type Screen = "none" | "title" | "name" | "connecting" | "settings" | "map" | "character" | "log" | "credits";
+type Screen = "none" | "title" | "name" | "connecting" | "settings" | "map" | "character" | "log" | "credits" | "howto";
 type Tab = "controls" | "fun" | "graphics" | "sound" | "world";
 const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["fun", "FUN MODE"], ["graphics", "GRAPHICS"], ["sound", "SOUND"], ["world", "WORLD"]];
 
@@ -79,6 +80,7 @@ export class Menus implements System {
   private fading = false;
   private displayedConnection: LobbyState | null = null;
   private joiningFromTitle = false;
+  private guide: GuideView | null = null;
 
   constructor(private readonly events: EventBus, private readonly save: SaveData, private readonly canvas: HTMLCanvasElement, private readonly host: MenuHost) {
     events.on("fade", ({ on }) => { this.fading = on; });
@@ -118,6 +120,7 @@ export class Menus implements System {
     window.addEventListener("keydown", (e) => {
       if (e.repeat || this.screen === "title" || this.screen === "connecting" || (this.inTitle && this.screen === "none")) return;
       if (e.code === "Escape" && performance.now() - this.lockOpenedAt < 100) return; // same Esc press already handled
+      if (this.screen === "howto" && (e.code === "ArrowRight" || e.code === "ArrowLeft")) { this.guide?.go(e.code === "ArrowRight" ? 1 : -1); return; }
       let next: Screen | null = null;
       if (e.code === "Escape") next = this.screen === "name" ? "title" : this.screen === "none" ? "settings" : this.screen === "settings" ? "none" : this.back;
       else if (this.inTitle) return; // L and M only work in the world
@@ -144,7 +147,7 @@ export class Menus implements System {
       this.host.front(false);
       if (next === "title") this.host.backdrop(true); // and the title's camera tour picks up again
     }
-    const sub = (x: Screen) => x === "map" || x === "character" || x === "log" || x === "credits";
+    const sub = (x: Screen) => x === "map" || x === "character" || x === "log" || x === "credits" || x === "howto";
     if (sub(next) && !sub(this.screen)) this.back = this.inTitle ? "title" : "settings"; // remember where Back goes
     if (next !== "none" && document.pointerLockElement) document.exitPointerLock(); // M and L do not release the lock like Esc does, so the cursor stayed hidden
     this.screen = next;
@@ -202,6 +205,7 @@ export class Menus implements System {
     if (s === "settings") return this.settingsPanel();
     if (s === "map") return this.mapScreen();
     if (s === "character") return this.characterScreen();
+    if (s === "howto") return this.howToPlayScreen();
     const card = el("div", s === "log" ? "u-panel u-card u-logcard" : "u-panel u-card");
     if (s === "log") {
       const list = allLandmarks();
@@ -237,10 +241,16 @@ export class Menus implements System {
       setTimeout(() => { if (play.isConnected) void refreshCount(); }, CONFIG.net.statusPollSec * 1000);
     };
     void refreshCount();
-    this.btn(menu, "PLAY AS SQUIRREL", () => { this.host.squirrel(Math.floor(Math.random() * SQUIRREL_BUILDS.length)); this.play(); });
+    this.btn(menu, "HOW TO PLAY", () => this.show("howto"));
     this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
+  }
+
+  private howToPlayScreen(): HTMLElement {
+    const k = funSettings(this.save).keys, d = CONFIG.funMode.keys, name = (code: string | null, fallback: string) => (code ? keyLabel(code) : `${keyLabel(fallback)}?`);
+    this.guide = buildGuide(guideSteps({ swing: name(k.swing, d.swing), glider: name(k.glider, d.glider), dive: name(k.dive, d.dive), map: keyLabel("KeyM") }), { onClose: () => this.show(this.back) });
+    return this.guide.root;
   }
 
   private nameScreen(): HTMLElement {
