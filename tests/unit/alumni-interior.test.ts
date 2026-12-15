@@ -14,7 +14,7 @@ const portal = (id: string) => PLAN.portals.find((p) => p.id === id)!;
 const center = (r: AlumniRect): P => [(r.u[0] + r.u[1]) / 2, (r.w[0] + r.w[1]) / 2];
 const spawnOf = (id: string): P => [portal(id).spawnU, portal(id).spawnW];
 
-function blockedAt(blockers: readonly AlumniRect[], [u, w]: P, r = R): AlumniRect | undefined {
+function blockedAt(blockers: readonly AlumniRect[], [u, w]: P, r: number = R): AlumniRect | undefined {
   return blockers.find((b) => u + r > b.u[0] && u - r < b.u[1] && w + r > b.w[0] && w - r < b.w[1]);
 }
 
@@ -45,7 +45,7 @@ describe("Alumni Hall level 1 interior", () => {
     expect(area / (1791 * 0.0929)).toBeLessThan(1.1);
 
     const built = buildAlumniInterior();
-    const tris = (built.solid.indices.length + built.detail.indices.length + built.glass.indices.length + built.glow.indices.length) / 3;
+    const tris = (built.solid.indices.length + built.detail.indices.length + built.glass.indices.length + built.glow.indices.length + built.shutter!.mesh.indices.length) / 3;
     expect(tris).toBeGreaterThan(5000);
     expect(tris).toBeLessThan(50000);
     expect(built.lights.length).toBeLessThanOrEqual(10);
@@ -72,6 +72,10 @@ describe("Alumni Hall level 1 interior", () => {
     const gradDoor = center(PLAN.openDoors.find((d) => d.u[0] < isl.u[0] && d.w[0] > 14)!);
     const west = zone("hallWest"), east = zone("hallEast"), lounge = zone("lounge"), grad = zone("grad");
     const routes: Record<string, P[]> = {
+      "bistro between chair rows and out beside the display": [
+        [center(isl)[0], isl.w[1] + 0.4], [center(isl)[0], isl.w[0] + 2.14],
+        [isl.u[1] + 0.9, isl.w[0] + 2.14], [northAisle, isl.w[1] + 0.4],
+      ],
       "west lawn door to lounge": [spawnOf("lawnWest"), [loungeA[0], west.w[0] + 1.5], loungeA, [loungeA[0], lounge.w[1] - 1.2]],
       "lounge second door": [[loungeB[0], lounge.w[1] - 1.2], loungeB, [loungeB[0], west.w[0] + 1.5]],
       "lounge west door to center": [spawnOf("loungeWest"), [spawnOf("loungeWest")[0], lounge.w[1] - 1.2]],
@@ -83,6 +87,35 @@ describe("Alumni Hall level 1 interior", () => {
       "east hall into the graduate school": [spawnOf("lawnEast"), [gradDoor[0], east.w[1] - 1.0], gradDoor, [gradDoor[0], grad.w[0] + 1.0]],
     };
     for (const [name, route] of Object.entries(routes)) expect(firstBlock(blockers, route), name).toBeUndefined();
+  });
+
+  it("encloses the glass-side cafe corner and keeps the viewing window glazed", () => {
+    const { boothIsland: island } = PLAN.features;
+    const blockers = alumniBlockers();
+    expect(blockedAt(blockers, [island.u[0] + 0.06, island.w[0] + 1.35], 0.02)).toBeDefined();
+    expect(blockedAt(blockers, [island.u[1] - 0.26, island.w[0] + 0.21], 0.02)).toBeDefined();
+    const window = PLAN.passes.find(r => r.w[1] - r.w[0] > 1)!;
+    const [x, z] = gridPoint(PLAN.grid, ...center(window));
+    const clear = buildAlumniInterior().clear!.positions;
+    expect(clear.some((v, i) => i % 3 === 0 && Math.hypot(v - x, clear[i + 2]! - z) < 1.26)).toBe(true);
+  });
+
+  it("opens the serving hatch from the booth aisle only and lifts it clear of the counter", () => {
+    const { target, lift, mesh } = buildAlumniInterior().shutter!;
+    const pass = PLAN.passes.find(r => r.u[1] - r.u[0] > 1)!;
+    const [u, w] = center(pass);
+    const near = (offset: number, y = Number(A.elevation)) => {
+      const [x, z] = gridPoint(PLAN.grid, u, w + offset);
+      return walkingDoor([target], { x, y, z });
+    };
+    expect(near(-1)).toBe(target);
+    expect(near(1)).toBeUndefined();
+    expect(near(-3)).toBeUndefined();
+    expect(near(-1, A.elevation + A.levels["2"])).toBeUndefined();
+    const heights = mesh.positions.filter((_, i) => i % 3 === 1);
+    expect(Math.min(...heights)).toBeCloseTo(pass.sill);
+    expect(Math.max(...heights)).toBeCloseTo(pass.head);
+    expect(Math.min(...heights) + lift).toBeCloseTo(pass.head);
   });
 
   it("drops the player inside the door nearest the one used outside and lets them leave", () => {

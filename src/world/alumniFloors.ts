@@ -5,7 +5,7 @@ import { CONFIG } from "../core/config";
 import { emptyMesh, type MeshData, tri, vert } from "./buildingGeometry";
 import { addCylinder } from "./buildingParts";
 import { addElevator, type ElevatorStopMeshes } from "./elevatorPart";
-import { uwAngledSpan, uwBox, type InteriorElevator, type InteriorStorey } from "./interiorParts";
+import { addBeam, addPolygon, uwAngledSpan, uwBox, uwTurnedBox, type GridPoint3, type InteriorElevator, type InteriorStorey } from "./interiorParts";
 
 // Alumni Hall above and below level 1: floor shells from the plans, the stairs and the elevator doors.
 
@@ -168,6 +168,20 @@ export function buildStairs(walk: MeshData, detail: MeshData, solid: MeshData): 
       uwBox(solid, A.grid, u[0], u[1], w[0], w[1], y, h - 0.07, color("iron"));
     }
   };
+  // S2: wire screen around the center of the open well, inside the handrails.
+  const stair = A.stairs.find(s => s.id === "S2");
+  if (stair && "flight" in stair) {
+    const a = stair.across[0] + stair.flight + 0.1, b = stair.across[1] - stair.flight - 0.1;
+    for (const side of [a, b]) for (let i = 0; i <= 19; i++) {
+      const w = stair.turn + 0.11 + i * 0.12;
+      uwBox(detail, A.grid, side - 0.01, side + 0.01, w - 0.01, w + 0.01, L.B, L["3"] - L.B, color("steel", 0.58));
+    }
+    for (let row = 0; row < 29; row++) for (let col = 0; col < 5; col++) {
+      const u = stair.across[0] + 0.71 * (col - row % 2 / 2);
+      const low = Math.max(u, stair.across[0]), high = Math.min(u + 0.7, stair.across[1]);
+      if (high - low > 0.02) uwBox(detail, A.grid, low, high, stair.end - 0.08, stair.end, L.B + row * 0.45, 0.439, color("stoneWall", 0.68 + 0.15 * Math.sin(row + col * 41)));
+    }
+  }
   for (const s of A.stairs) {
     if ("flight" in s) uStair(walk, detail, solid, guard, guards, s);
     else flight(walk, detail, s, s.entry, L[s.floors[0]!], s.end, L[s.floors[1]!], s.across);
@@ -202,26 +216,153 @@ function lectureRows(detail: MeshData, y: number, seats: FurnitureSeat[]): void 
   }
 }
 
-/** Level 2 as the owner's walkthrough shows it: chandeliers and fireplaces in hall 202, a lectern in each big room. */
-function secondFloorFittings(solid: MeshData, detail: MeshData, glow: MeshData, y: number, ceiling: number): void {
-  const box = (m: MeshData, u: number, w: number, du: number, dw: number, base: number, h: number, c: number[]): void =>
-    uwBox(m, A.grid, u - du / 2, u + du / 2, w - dw / 2, w + dw / 2, base, h, c);
-  const { u, chandeliers, fireplaces, lecterns } = A.second;
-  for (const w of chandeliers) {
-    const [x, z] = gridPoint(A.grid, u, w);
-    const hang = y + ceiling - 0.9;
-    addCylinder(detail, x, hang, z, 0.7, 0.08, 14, color("iron"));
-    addCylinder(detail, x, hang, z, 0.03, 0.9, 6, color("iron"));
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      addCylinder(glow, x + Math.cos(a) * 0.7, hang + 0.08, z + Math.sin(a) * 0.7, 0.07, 0.22, 6, [...A.glow.candle, 1]);
+// Photos 5673, 5675 and 5677. The lecture rows belong to the opposite wing.
+// Keep a clear central aisle between the two banks of movable tables.
+function secondFloorFittings(solid: MeshData, detail: MeshData, glow: MeshData, seats: FurnitureSeat[], y: number, ceiling: number): void {
+  const { u, chandeliers, fireplaces, tables, vault } = A.second;
+  const oak = color("oakTrim"), walnut = color("oakPanel", 0.7), metal = color("iron", 0.75);
+  const lamp = [...A.glow.panel, 1], cream = color("plaster");
+  const box = (m: MeshData, a: number, b: number, du: number, dw: number, base: number, h: number, c: number[]): void =>
+    uwBox(m, A.grid, a - du / 2, a + du / 2, b - dw / 2, b + dw / 2, y + base, h, c);
+  const beam = (a: GridPoint3, b: GridPoint3, width: number, depth: number, c: number[]) =>
+    addBeam(detail, A.grid, [a[0], a[1], y + a[2]], [b[0], b[1], y + b[2]], width, depth, c);
+
+  function banquet(a: number, b: number, count: number): void {
+    const [x, z] = gridPoint(A.grid, a, b);
+    const r = A.second.tableRadius;
+    addCylinder(solid, x, y + 0.715, z, r, 0.045, 24, color("stoneBorder"));
+    for (const i of [-1, 1]) for (const j of [-1, 1]) box(solid, a + i * 0.41, b + j * 0.41, 0.045, 0.045, 0, 0.715, metal);
+    // Low contrast grey laminate, with a narrow exposed edge.
+    for (let i = 0; i < 24; i++) {
+      const point = (k: number, radius: number): GridPoint3 => [a + radius * Math.cos(k * Math.PI / 12), b + radius * Math.sin(k * Math.PI / 12), y + 0.762];
+      const tint = 0.92 + Math.sin(i * 71 + a) * 0.022;
+      addPolygon(detail, A.grid, [point(i, r), point(i + 1, r), point(i + 1, 0.46), point(i, 0.46)], color("stoneWall", tint));
+      addPolygon(detail, A.grid, [point(i, 0.46), point(i + 1, 0.46), point(i, 0)], color("stoneWall", 1.845 - tint));
+    }
+    for (let i = 0; i < count; i++) {
+      const turn = 360 * i / count, rad = turn * Math.PI / 180, ca = Math.cos(rad), sa = Math.sin(rad);
+      const at = (out: number, side: number): Span => [a + out * ca - side * sa, b + out * sa + side * ca];
+      const h = CONFIG.furniture.chairHeight, distance = r + 0.29;
+      const seat = at(distance, 0);
+      seats.push(gridSeat(A.grid, ...seat, y, -ca, -sa, h));
+      uwTurnedBox(detail, A.grid, ...seat, 0.43, 0.47, turn, y + h - 0.066, 0.066, color("fabric", 1.38));
+      uwTurnedBox(detail, A.grid, ...at(distance + 0.23, 0), 0.039, 0.48, turn, y + 0.66, 0.19, walnut);
+      for (const side of [-0.19, 0.19]) {
+        beam([...at(distance - 0.2, side), 0], [...at(distance - 0.17, side), h], 0.036, 0.036, metal);
+        beam([...at(distance + 0.16, side), 0], [...at(distance + 0.23, side), 0.8], 0.036, 0.036, metal);
+      }
     }
   }
-  for (const w of fireplaces) {
-    box(solid, u, w, 2.2, 0.4, y, 1.5, color("limestone"));
-    box(detail, u, w, 1.1, 0.44, y + 0.1, 0.9, color("firebox"));
+  for (const [a, b, n] of tables) banquet(a, b, n);
+  for (const [a, b] of A.second.buffets) {
+    box(solid, a, b, 0.77, 2.38, 0.72, 0.052, color("ceilingTile"));
+    for (const i of [-1, 1]) for (const j of [-1, 1]) box(solid, a + i * 0.31, b + j * 1.08, 0.045, 0.045, 0, 0.72, metal);
   }
-  for (const [lu, lw] of lecterns) box(solid, lu, lw, 0.6, 0.5, y, 1.15, color("oakTrim"));
+
+  function pendant(a: number, b: number, height: number, drop: number, drum: boolean): void {
+    const h = height - drop, n = drum ? 12 : 6;
+    beam([a, b, height], [a, b, h + 0.47], 0.044, 0.044, metal);
+    const rim = (i: number, z: number): GridPoint3 => [a + 0.68 * Math.cos(2 * Math.PI * i / n), b + 0.68 * Math.sin(2 * Math.PI * i / n), z];
+    for (let i = 0; i < n; i++) {
+      if (!drum || i % 3 === 0) beam([a, b, h + 0.52], rim(i, h), 0.043, 0.043, metal);
+      beam(rim(i, h), rim(i + 1, h), 0.046, 0.064, metal);
+      const [lu, lw] = rim(i, h);
+      const [x, z] = gridPoint(A.grid, lu, lw);
+      addCylinder(glow, x, y + h - 0.18, z, drum ? 0.109 : 0.08, 0.34, 8, drum ? lamp : [...A.glow.drum, 1]);
+      addCylinder(detail, x, y + h + 0.16, z, 0.105, 0.06, 8, metal);
+    }
+  }
+
+  // Great Hall 202: raised interlocking plaster ribs, timber rails, and the two hearths.
+  for (const w of chandeliers) pendant(u, w, ceiling, 1.08, false);
+  for (const w of fireplaces) {
+    const sign = w < 0 ? 1 : -1;
+    box(solid, u, w, 2.35, 0.42, 0, 1.48, color("limestone"));
+    box(detail, u, w + sign * 0.22, 1.45, 0.04, 0.12, 1.01, color("firebox"));
+    box(detail, u, w, 2.62, 0.61, 1.48, 0.14, color("limestone", 1.12));
+    box(detail, u, w, 2.45, 0.34, 1.62, 2.56, color("stoneTile"));
+  }
+  for (const side of [-1, 1]) {
+    box(detail, u + side * 3.44, -0.65, 0.12, 19.1, ceiling - 0.13, 0.13, cream);
+    for (let i = 0; i < 20; i++) {
+      const w = -9.7 + i * 0.96;
+      uwAngledSpan(detail, A.grid, [u, w], [u + side * 4.32, w + 0.83], 0.024, y, 0.005, color("herringboneDark"));
+    }
+  }
+  for (let i = 0; i < 8; i++) for (let j = -1; j <= 1; j++) {
+    const w = -8.91 + 2.34 * i, a = u + j * 2.17;
+    const corner = (k: number): Span => [a + 1.15 * Math.cos((k + 0.5) * Math.PI / 4), w + 1.25 * Math.sin((k + 0.5) * Math.PI / 4)];
+    for (let k = 0; k < 8; k++) uwAngledSpan(detail, A.grid, corner(k), corner(k + 1), 0.078, y + ceiling - 0.088, 0.09, cream);
+  }
+  for (const r of ALUMNI_FLOORS["2"].walls) {
+    if (!r.panel || r.w[0] < -11 || r.w[1] - r.w[0] < 0.4) continue;
+    const a = r.u[0] < u ? r.u[1] : r.u[0];
+    for (const h of [0.13, 1.04, 3.25]) box(detail, a, (r.w[0] + r.w[1]) / 2, 0.13, r.w[1] - r.w[0], h, 0.08, oak);
+    for (let w = r.w[0] + 0.1; w < r.w[1]; w += 0.66) box(detail, a, w, 0.09, 0.06, 0, 3.3, oak);
+  }
+
+  // The plaster reflects light into the coffers. The thin facing stays below the slab.
+  box(glow, u, -0.65, 8.72, 19.13, ceiling - 0.012, 0.01, color("plaster", 0.69));
+  // Tall divided lights and seats in the recessed bays.
+  for (const { a, b } of ALUMNI_FLOORS["2"].bays) {
+    const great = a[1] > -10 && a[1] < 9, east = a[1] > 14;
+    if (!great && !east) continue;
+    const along = (t: number): Span => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    for (const h of [1.27, 2.12, 3.13, 3.88]) uwAngledSpan(detail, A.grid, a, b, 0.135, y + h, 0.06, oak);
+    for (const t of [0.01, 0.255, 0.5, 0.745, 0.99]) uwAngledSpan(detail, A.grid, along(t - 0.01), along(t + 0.01), 0.13, y + 1.25, 2.7, oak);
+    if (great && Math.abs(a[0] - b[0]) < 0.01) {
+      const seatU = a[0] + Math.sign(u - a[0]) * 0.39, seatW = (a[1] + b[1]) / 2;
+      box(solid, seatU, seatW, 0.59, 2.14, 0, 0.43, walnut);
+      box(detail, seatU, seatW, 0.62, 2.16, 0.43, 0.064, color("leather"));
+      seats.push(gridSeat(A.grid, seatU, seatW, y, Math.sign(u - a[0]), 0, 0.494, "bench"));
+    }
+  }
+  // The third floor ends before room 206. Close the raised roof at both gables.
+  const [lo, hi] = vault.u, [left, right] = vault.w, ridge = (left + right) / 2;
+  const peak = ceiling + vault.rise;
+  for (const side of [left, right]) {
+    box(detail, (lo + hi) / 2, side, hi - lo, 0.19, ceiling - 0.23, 0.24, oak);
+    addPolygon(solid, A.grid, [[lo, side, y + ceiling], [hi, side, y + ceiling], [hi, ridge, y + peak], [lo, ridge, y + peak]], walnut);
+    for (let i = 1; i <= 10; i++) {
+      const t = i / 10;
+      box(detail, (lo + hi) / 2, side + (ridge - side) * t, hi - lo, 0.093, ceiling + t * vault.rise - 0.103, 0.12, oak);
+    }
+    for (let i = 0; i <= 6; i++) {
+      const a = lo + 0.14 + i * (hi - lo - 0.28) / 6;
+      beam([a, side, ceiling - 0.16], [a, ridge, peak - 0.16], 0.23, 0.26, oak);
+      box(detail, a, side, 0.24, 0.24, ceiling - 0.8, 0.67, oak);
+      beam([a, side, ceiling - 0.74], [a, side + (ridge - side) * 0.145, ceiling], 0.19, 0.19, oak);
+      box(glow, a, side + (ridge - side) * 0.54, 0.18, 0.29, ceiling + vault.rise * 0.54 - 0.315, 0.04, lamp);
+    }
+  }
+  for (const r of ALUMNI_FLOORS["2"].walls) {
+    if (r.w[0] < left - 0.3 || r.u[1] < lo || r.u[0] > hi) continue;
+    const du = r.u[1] - r.u[0], dw = r.w[1] - r.w[0];
+    box(detail, (r.u[0] + r.u[1]) / 2, (r.w[0] + r.w[1]) / 2, du + 0.036, dw + 0.036, 0, 0.14, oak);
+    box(detail, (r.u[0] + r.u[1]) / 2, (r.w[0] + r.w[1]) / 2, du + 0.046, dw + 0.046, 2.93, 0.073, oak);
+  }
+  for (const a of [lo, hi]) addPolygon(solid, A.grid, [[a, left, y + ceiling], [a, right, y + ceiling], [a, ridge, y + peak]], cream);
+  for (const a of vault.lights) pendant(a, ridge, peak, 1.61, true);
+  for (let i = 0; i < 52; i++) {
+    const width = (right - left) / 52;
+    box(detail, (hi + lo) / 2, left + width * (i + 0.5), hi - lo, width - 0.008, 0, 0.007, color("tableWood", 1.08 + 0.07 * Math.sin(i * 83)));
+  }
+  box(solid, lo + 0.11, ridge, 0.23, 5.3, 0, ceiling, cream);
+  box(detail, lo + 0.25, ridge, 0.15, 4.78, 1.08, 2.87, color("firebox"));
+  for (const sign of [-1, 1]) {
+    box(detail, lo + 0.35, ridge + 2.29 * sign, 0.09, 0.075, 1.08, 2.87, oak);
+    box(detail, lo + 0.35, ridge + 2.02 * sign, 0.09, 0.05, 1.08, 2.87, metal);
+  }
+  box(solid, lo + 0.47, ridge, 0.55, 4.45, 0, 0.49, oak);
+  for (let i = 0; i < 5; i++) box(detail, lo + 0.75, ridge - 1.72 + i * 0.86, 0.025, 0.76, 0.09, 0.31, walnut);
+  for (const r of ALUMNI_FLOORS["2"].windows) {
+    if (r.w[0] < right - 0.2) continue;
+    const a = (r.u[0] + r.u[1]) / 2, length = r.u[1] - r.u[0];
+    box(detail, a, right - 0.06, length, 0.09, 0, A.second.sill, oak);
+    box(detail, a, right - 0.09, length + 0.08, 0.16, A.second.sill - 0.05, 0.08, cream);
+    box(detail, a, right - 0.05, length, 0.08, 3.06, 0.055, walnut);
+    for (const edge of r.u) box(detail, edge, right - 0.05, 0.08, 0.09, A.second.sill, A.second.head - A.second.sill, walnut);
+  }
 }
 
 /** Basement and levels 2 to 4, one mesh set per floor so collisions only test nearby geometry. */
@@ -237,6 +378,7 @@ export function buildStoreys(): InteriorStorey[] {
     const all = boundsOf([...plan.walls, ...plan.bays.map(({ a, b }): UwRect => ({ u: [Math.min(a[0], b[0]), Math.max(a[0], b[0])], w: [Math.min(a[1], b[1]), Math.max(a[1], b[1])] }))]);
     for (const r of rectMinus(all, holesAt(id))) box(solid, r, level - A.storeySlab, A.storeySlab, color(floor));
     const above = A.stairs.filter((s) => { const f = s.floors as readonly AlumniLevel[]; const i = f.indexOf(id); return i >= 0 && i + 1 < f.length; }).map(stairWell);
+    if (id === "2") above.push(A.second.vault);
     for (const r of rectMinus(all, above)) box(solid, r, level + height, 0.04, color("ceilingTile"));
 
     const wells = wellsAt(id);
@@ -277,11 +419,11 @@ export function buildStoreys(): InteriorStorey[] {
     const seats: FurnitureSeat[] = [];
     if (id === "2") {
       lectureRows(detail, level, seats);
-      secondFloorFittings(solid, detail, glow, level, height);
+      secondFloorFittings(solid, detail, glow, seats, level, height);
     }
     const points = lights.map(([u, w]) => {
       const [x, z] = gridPoint(A.grid, u!, w!);
-      box(glow, { u: [u! - 0.3, u! + 0.3], w: [w! - 0.3, w! + 0.3] }, level + height - 0.03, 0.02, [...A.glow.panel, 1]);
+      if (id !== "2" || w < -11 || (w > 9 && w < 14)) box(glow, { u: [u! - 0.3, u! + 0.3], w: [w! - 0.3, w! + 0.3] }, level + height - 0.03, 0.02, [...A.glow.panel, 1]);
       return { x, y: A.elevation + level + height - 0.5, z, range: A.storeyLight.range, intensity: A.storeyLight.intensity };
     });
     return { id, solid, detail, glow, glass, lights: points, seats };
