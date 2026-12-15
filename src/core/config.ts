@@ -1046,6 +1046,26 @@ export const CONFIG = {
     from: 0.5, minSpeed: 2, fullSpeed: 10, rate: 18, maxPuffs: 300, lifeSec: [1, 1.8] as const, size: [0.5, 2.6] as const,
     spread: 0.8, rise: 0.6, height: 0.3, alpha: 0.45, color: [0.88, 0.88, 0.88] as const,
   },
+  // Wheel trails for the player's bike, scooter and car (src/systems/wheelTrails.ts, math in src/vehicles/wheelTrailMath.ts).
+  // snow: in snow every wheel lays a faint dark strip; none below minCover of ground snow, alpha scales with the cover. A quad every
+  // minStep m, width m wide per ride, lift m over the ground (the road, walk and plaza ribbons stand up to 8 cm proud of the terrain), up to maxQuads in a ring (one draw call), each gone lifeSec after it
+  // was laid. minSpeed m/s: slower than that lays nothing. maxGap: a jump farther than this starts a new strip. maxStep: a wheel
+  // more than this off the terrain (bridge, deck) marks at the ride's own height. fadeHz: how often the fade is redrawn.
+  // splash: rain spray behind the wheels. Needs rain of at least minRain (0..1); puffs a second per wheel by fullSpeed m/s (none
+  // under minSpeed), drops live lifeSec (min, max) s, are size (min, max) m across, flick back by back and up by up m/s (both
+  // scale with speed up to fullSpeed), spread m/s sideways, fall at gravity m/s2, start height m above the ground.
+  wheelTrails: {
+    snow: {
+      minCover: 0.1, minSpeed: 0.4, lifeSec: 5, maxQuads: 2400, minStep: 0.4, maxGap: 3, lift: 0.1, maxStep: 0.5,
+      alpha: 0.42, color: [0.3, 0.36, 0.5] as const, fadeHz: 20, zUnits: 60,
+      width: { scooter: 0.07, bike: 0.1, car: 0.22 },
+    },
+    splash: {
+      minRain: 0.25, minSpeed: 1.5, fullSpeed: 12, max: 260, lifeSec: [0.3, 0.55] as const, size: [0.07, 0.15] as const,
+      back: [1, 4] as const, up: [1.2, 2.8] as const, spread: 1.1, gravity: 9.8, height: 0.04, alpha: 0.8, color: [0.82, 0.92, 1] as const,
+      rate: { scooter: 26, bike: 38, car: 46 },
+    },
+  },
   // Round speedometer while driving a car (src/ui/speedometer.ts). mph per m/s. The needle reads 0 to maxMph, ticks every minorMph
   // and numbers every labelMph; the outer rpm ring runs to maxRpm, red past carPhysics.shiftUpRpm. The scale starts at startDeg
   // (SVG degrees, clockwise from +x) and sweeps sweepDeg; ringR and tickR are radii in a 200 unit dial.

@@ -29,6 +29,7 @@ import { PlayerAudio } from "./systems/playerAudio";
 import { SkidMarks, skidCarOf, type SkidCar } from "./vehicles/skidMarks";
 import { LandingDust } from "./player/landingDust";
 import { TireSmoke } from "./vehicles/tireSmoke";
+import { WheelTrails } from "./systems/wheelTrails";
 import { Speedometer } from "./ui/speedometer";
 import { SkyTraffic } from "./systems/skyTraffic";
 import { Weather } from "./systems/weather";
@@ -466,6 +467,7 @@ async function prepareWorld(): Promise<void> {
   rides.riders = { near: (x, z, range, y) => crowd.riderNear(x, z, range, y), unseat: (i) => crowd.unseat(i) };
   crowd.carSpeed = () => walker.motion.hs;
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
+  game.add(new WheelTrails(scene, walker, { snowCover: () => weather.groundSnowCover, rain: () => weather.rainAmount, rideKind: () => rides.rideKind, fsae: () => rides.drivingFsae, heightAt: driveSurface })); // snow tracks and rain spray behind the wheels
   game.add(new ModeSwitch(game.events, input, walker, rides, () => drone)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
   task("crowd", "done");
   for (const system of [lamps?.system, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
