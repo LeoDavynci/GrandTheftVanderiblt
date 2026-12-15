@@ -151,7 +151,7 @@ export class Rides implements System {
     const w = this.walker, p = w.pose, d = R.callDistance;
     if (this.stagedRide || this.stagedCar || this.driving) return null;
     let ride = kind === "bike" ? this.mine : this.myScooter;
-    if (ride === this.current) return null;
+    if (ride && ride === this.current) return null;
     if (!ride) { ride = this.myScooter = { ...this.build(this.scene, kind, this.mat), kind, spin: 0, x: 0, z: 0, y: 0, spawned: true }; this.rides.push(ride); }
     const x = p.x + Math.sin(p.yaw) * d, z = p.z + Math.cos(p.yaw) * d;
     Object.assign(ride, { x, z, y: this.heightAt(x, z), spawned: true });
