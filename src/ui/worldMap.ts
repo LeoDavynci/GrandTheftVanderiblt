@@ -54,12 +54,11 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
 
   // ---- overlay: top right column (close, legend, then the online list, which Menus adds), place name and scale bottom left, keys and the waypoint button bottom right
   const side = el("div", "u-map-side", "", wrap);
-  const top = el("div", "u-map-closerow", "", side);
-  const close = el("button", "u-btn u-map-close", "CLOSE", top);
+  const close = el("button", "u-btn u-map-close", "CLOSE", side);
+  close.setAttribute("aria-label", "Close the map");
+  const xi = el("span", "u-map-xi", "\u2715", close); // the cross sits in the same button as the word
+  xi.setAttribute("aria-hidden", "true");
   close.onclick = () => host.close();
-  const x = el("button", "u-btn u-map-x", "\u2715", top);
-  x.setAttribute("aria-label", "Close the map");
-  x.onclick = () => host.close();
   const key = el("div", "u-map-key u-panel", "", side);
   el("div", "u-lbl u-map-title", "Campus map", key);
   const legend = el("div", "u-map-legend", "", key);
@@ -71,7 +70,6 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   hint(hints, "Drag or arrows", "pan"); hint(hints, "Wheel or + -", "zoom"); hint(hints, "Click", "select a place"); hint(hints, keyLabel("KeyM"), "close");
   const note = el("div", "u-map-note", "", foot);
   const act = el("button", "u-btn primary u-map-act", "", foot);
-  el("kbd", "", "Enter", act);
   const actText = el("span", "", "SET WAYPOINT", act);
 
   // ---- view state

@@ -156,6 +156,7 @@ export class Menus implements System {
       this.host.front(false);
       if (next === "title") this.host.backdrop(true); // and the title's camera tour picks up again
     }
+    if (this.screen === "map" && next !== "map") this.fadeOutMap(); // the map fades away on its own copy while the next screen takes over at once
     const sub = (x: Screen) => x === "map" || x === "character" || x === "log" || x === "credits" || x === "howto";
     if (sub(next) && !sub(this.screen)) this.back = this.inTitle ? "title" : next === "map" && this.screen === "none" ? "none" : "settings"; // remember where Back goes; M from the world closes straight back to the game
     if (next !== "none" && document.pointerLockElement) document.exitPointerLock(); // M and L do not release the lock like Esc does, so the cursor stayed hidden
@@ -167,6 +168,15 @@ export class Menus implements System {
     if (next !== "none") this.root.appendChild(this.build(next));
     this.events.emit("screenChanged", { screen: next });
     if (was !== this.paused) this.events.emit("pauseChanged", { paused: this.paused });
+  }
+
+  /** Move the open map into a throwaway layer that fades out and removes itself. */
+  private fadeOutMap(): void {
+    const view = this.root.firstElementChild;
+    if (!view || !this.root.parentElement) return;
+    const ghost = el("div", "u-screen s-map u-fadeout", "", this.root.parentElement);
+    ghost.appendChild(view);
+    setTimeout(() => ghost.remove(), 260);
   }
 
   private resume(): void {

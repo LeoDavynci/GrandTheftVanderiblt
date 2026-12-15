@@ -55,11 +55,11 @@ export function centroid(poly: readonly (readonly [number, number])[]): { x: num
 
 export interface OtherPlayer { id: number; name: string; x: number; z: number }
 
-/** Where a point shows on the minimap of radius radiusM turned by rot: offset in the unit squircle of exponent n (x right, y down, 1 is the rim; n 2 is a circle), pinned to the rim with `far` set when it is out of range. */
-export function minimapOffset(dx: number, dz: number, rot: number, radiusM: number, n = 2): { x: number; y: number; far: boolean } {
+/** Where a point shows on the minimap of radius radiusM turned by rot: offset in the unit rounded square with corner radius `corner` (x right, y down, 1 is the rim; corner 1 is a circle), pinned to the rim with `far` set when it is out of range. */
+export function minimapOffset(dx: number, dz: number, rot: number, radiusM: number, corner = 1): { x: number; y: number; far: boolean } {
   const px = dx / radiusM, py = -dz / radiusM, c = Math.cos(rot), s = Math.sin(rot);
   const x = px * c - py * s, y = px * s + py * c;
-  return inSquircle(x, y, n) ? { x, y, far: false } : { ...squircleEdge(x, y, n), far: true };
+  return inRRect(x, y, corner) ? { x, y, far: false } : { ...rrectEdge(x, y, corner), far: true };
 }
 
 /** A steady colour per player id, so a dot on the map is the same one every time. */
@@ -73,15 +73,27 @@ export function squircleEdge(dx: number, dy: number, n: number): { x: number; y:
   return d === 0 ? { x: 0, y: -1 } : { x: dx / d, y: dy / d };
 }
 
-/** `steps` points around the unit squircle, clockwise from the top (x right, y down). */
-export function squirclePoints(n: number, steps: number): [number, number][] {
-  const out: [number, number][] = [];
-  for (let i = 0; i < steps; i++) { const a = (i / steps) * Math.PI * 2, e = squircleEdge(Math.sin(a), -Math.cos(a), n); out.push([e.x, e.y]); }
-  return out;
+// ---- Rounded square shape of the HUD minimap: the unit square with corners rounded to radius `corner` (1 is a circle, 0 a plain square). ----
+
+/** True when (x, y) is inside the unit rounded square. */
+export function inRRect(x: number, y: number, corner: number): boolean {
+  const ax = Math.abs(x), ay = Math.abs(y), a = 1 - corner;
+  if (ax > 1 || ay > 1) return false;
+  return ax <= a || ay <= a || Math.hypot(ax - a, ay - a) <= corner;
 }
 
-/** True when (x, y) is inside the unit squircle. */
-export const inSquircle = (x: number, y: number, n: number): boolean => Math.abs(x) ** n + Math.abs(y) ** n <= 1;
+/** Where a ray from the center along (dx, dy) leaves the unit rounded square. */
+export function rrectEdge(dx: number, dy: number, corner: number): { x: number; y: number } {
+  const m = Math.max(Math.abs(dx), Math.abs(dy));
+  if (m === 0) return { x: 0, y: -1 };
+  const a = 1 - corner;
+  let t = 1 / m;
+  if (Math.abs(dx) * t > a && Math.abs(dy) * t > a) { // the ray meets the square in a corner zone: it leaves through the corner arc instead
+    const cx = Math.sign(dx) * a, cy = Math.sign(dy) * a, d2 = dx * dx + dy * dy, b = dx * cx + dy * cy;
+    t = (b + Math.sqrt(Math.max(0, b * b - d2 * (cx * cx + cy * cy - corner * corner)))) / d2;
+  }
+  return { x: dx * t, y: dy * t };
+}
 
 /** One step of the minimap zoom: dir +1 zooms in, -1 out, clamped to [min, max]. Zoom 1 shows the base radius. */
 export function stepZoom(zoom: number, dir: 1 | -1, step: number, min: number, max: number): number {
