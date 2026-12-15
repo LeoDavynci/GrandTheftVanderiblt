@@ -220,7 +220,7 @@ game.add({ // K: reset when stuck, to the closest open ground, or the inside of 
     walker.placeAt(spot.x, groundAt(spot.x, spot.z) + 0.3, spot.z, walker.pose.yaw);
   },
 });
-game.add(new Screenshot(scene, input, game.events));
+new Screenshot(scene, input, game.events);
 const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
 if (CONFIG.features.soloModes) game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
 const time = game.add(new TimeOfDay(game.events, save.timeOfDay));

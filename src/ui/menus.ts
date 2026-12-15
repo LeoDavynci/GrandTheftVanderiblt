@@ -46,7 +46,7 @@ const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])
   ["Bike and scooter", [["Slap toward the camera side", "Left click"], ["Kick toward the camera side", "Right click"]]],
   ["Social", [["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
   ["Get around", [["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["Missile (in drone)", "Left click"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
-  ["World", [["Open map", "M"], ["Landmark log", "L"], ["Screenshot (without the HUD)", keyLabel(CONFIG.screenshot.key)]]],
+  ["World", [["Open map", "M"], ["Landmark log", "L"], ["Copy a screenshot (without the HUD)", keyLabel(CONFIG.screenshot.key)]]],
 ];
 
 // Order, copy, and whether each toy has a rebindable key. Ledge grab ignores the master switch.
