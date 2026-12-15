@@ -10,6 +10,7 @@ import { addChimney, addClockTower, addColonnade, addDomeOnDrum, addMechanical, 
 import { addBellTower, addEntranceStair, addGothicTower, addMansard, addPorch, stairProfile } from "./buildingParts2";
 import { addEntranceCanopy, addLoadingDock, addSitedEntranceDoor, addSteeple, doorPlan } from "./buildingParts3";
 import type { Massing } from "../../shared/buildingSpecs";
+import { addSculpture } from "./buildingSculpture";
 import { addHipRoof, addMassing, volumePlan, volumeRing, volumeWallSlope } from "./buildingMassing";
 import { entranceApproach, entranceWallContains, planBuildingEntrances, type BuildingEntrance, type EntranceWall } from "./buildingEntrances";
 import { addSitedWalls, facadeGround } from "./buildingFacadeGrade";
@@ -175,6 +176,8 @@ export function appendBuildingShadow(shadow: MeshData, b: BuildingJson, spec: Sp
       else if (v.roof === "hip") addHipRoof(shadow, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, F.roofFlat);
       else addFlatRoof(shadow, ring, [], eaveY, F.roofFlat, earcut, slope);
     }
+    // Without a cast shadow a lawn sculpture looks like it floats.
+    for (const sculpture of mass.sculptures ?? []) addSculpture(shadow, mass.grid, sculpture, heightAt);
     if (mass.shellHeight === undefined) return;
   }
   const shellHeight = mass?.shellHeight;

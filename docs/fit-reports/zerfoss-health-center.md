@@ -93,10 +93,13 @@ Round 2 applied ranked fixes 1 to 9 (some at adjusted positions) and was not re-
 
 - Trees: the bare tree on the north-west lawn (fix 10) and the large trees near the lane are still absent. Trees come from `trees.json`, not the building massing, and clean renders hide them.
 - The north face renders much darker than the photo, brick mortar does not read and the glazing is flat. These are shared lighting and texture behaviour, not changed here.
-- The lawn sculpture body is still a plain box.
 - The west walk bends more than in the photo (mapped path).
 - A bench-like object stands on the new north sidewalk by the curb, west of the door. It was there before round 2 and does not come from this fit; its source was not identified.
 - North-east fence, blue sign and stair foot paving are placed from one Street View frame each, so positions are estimates. `sv-northwest.png` and `sv-northeast.png` still have no paired render, and the `photo1` view does not reach down to the yellow curb.
 - Roof plant: the duct elbows are small boxes. The 3 by 4 m cabinet in fix 2 was not added because the top view does not show one.
 - Courtyard side, south-east wing and south face are still estimates that no photo confirms.
 - Medical Center North: the 18 m volume next to the courtyard now follows the OSM outline (two boxes in `shared/medicalCenterNorthQuad.ts`). It was checked only from temporary Zerfoss cameras, not with the Medical Center North views.
+
+## Refine, 2026-12-15: lawn sculpture
+
+Fixes applied from the user's four reference photos, not re-scored. The box and three flat beams are now four round bars (a three-leg tripod and one arm raised toward the corner where this building meets the Round Wing) with a moulded stone collar over the joint, and the sculpture casts a shadow. A tree that the lidar data put on top of it is cleared. Bar sizes and angles are photo estimates, and the sculpture was not moved.

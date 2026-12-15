@@ -184,16 +184,15 @@ export const ZERFOSS_HEALTH_CENTER: Massing = {
     { u: [-450.4, -450.3], w: [123.1, 123.8], h: 0.85, onGround: true, tone: "iron" },
     { u: [-450.6, -449.9], w: [120.5, 121.9], h: 0.15, onGround: true, tone: "iron" },
     { u: [-449.72, -449.66], w: [132.8, 133.4], h: 0.45, rise: 0.6, onGround: true, tone: "signBlue" },
-    // Lawn sculpture body, under the leaning beams in ramps (estimate).
-    { u: [-461.5, -460.5], w: [88.8, 89.8], y0: 3.2, h: 1.1, tone: "stadiumTan" },
     ...lamp(-471.3, 86), ...lamp(-468.3, 99.5), ...lamp(-468, 104),
   ],
-  // The red-brown lawn sculpture: a long beam reaching up to the south and two short legs.
-  ramps: [
-    { u: [-463.4, -460.8], w: [89, 89.6], y: [7.2, 4], tone: "zerfossRust", canopyThickness: 0.55 },
-    { u: [-460.8, -459.7], w: [88.5, 89], y: [4, 2.2], tone: "zerfossRust", canopyThickness: 0.5 },
-    { u: [-462.3, -461.2], w: [89.6, 90.1], y: [2.2, 4], tone: "zerfossRust", canopyThickness: 0.5 },
-  ],
+  // The lawn sculpture from user photos: three legs in a tripod, a fourth arm up toward where this building meets the
+  // Round Wing, and a moulded collar over the joint. Sizes are photo estimates.
+  sculptures: [{
+    at: [-461.2, 89.4], joint: 1.7, radius: 0.37, tone: "zerfossRust",
+    bars: [{ az: 340, pitch: -40 }, { az: 220, pitch: -40 }, { az: 100, pitch: -40 }, { az: 135, pitch: 60, length: 2.9 }],
+    collar: { radius: 0.6, endRadius: 0.44, length: 1.05, tone: "zerfossStone" },
+  }],
   stairs: [
     // West entrance: a wide landing and two low steps down to the walk.
     { u: WEST_DOOR, w: WEST.at - PROUD, axis: "w", flip: true, width: 4.4, minW: 4.4, y0: 3.15, rise: 0.45, risers: 3, rails: true, bare: true, tone: "patio" },
