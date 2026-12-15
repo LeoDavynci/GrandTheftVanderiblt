@@ -7,11 +7,11 @@ import { heightScale, randomLook, type Look } from "../player/character";
 import { knockAt, launch, ragdollPose, restFor } from "../player/knock";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
-import { advancePhase, avatarPose, gaitStyle,  smoothYaw, strideLen, type GaitStyle, type RideKind, type HandsKind } from "../player/avatarAnim";
+import { advancePhase, avatarPose, gaitStyle,  smoothYaw, strideLen, type AvatarPose, type GaitStyle, type RideKind, type HandsKind } from "../player/avatarAnim";
 import { sidestepTarget } from "../props/crowdMath";
 import { glanceToward, planReactions, type Listener, type Planned, type Stimulus, type StimulusKind } from "../npc/attentionMath";
 import type { BarkKind } from "../npc/barkLines";
-import { pickGaze } from "../npc/gazeMath";
+import { gazePitch, pickGaze } from "../npc/gazeMath";
 import { facingScale, hurryMul, paceDrift } from "../npc/motionMath";
 import { SpatialGrid } from "../npc/grid";
 import { berthPush, grudgeRadius } from "../npc/memoryMath";
@@ -98,7 +98,7 @@ interface Pending extends Planned { x: number; z: number; kind: StimulusKind }
 interface Student {
   phone: 0 | 1 | 2 | 3; phoneT: number; watch: number; watchX: number; watchZ: number; wave: number; glance: number;
   react: Pending | null; lookT: number; lookX: number; lookZ: number; // a reaction waiting out its delay, and where the head is turned for lookT seconds
-  grudge: number; grudgeSaid: boolean; lookWho: number; gazeIn: number; again: number; againT: number; // who the head follows (-1 the spot above, -2 the player, 0 and up a person), seconds to the next idle glance, a double-take still owed (its length) and the wait before it // phone (1 looking, 2 on a call, 3 stopped to check), seconds left, watching a fight, waving hello, head turn
+  lane: number; gazeNod: number; grudge: number; grudgeSaid: boolean; lookWho: number; gazeIn: number; again: number; againT: number; // who the head follows (-1 the spot above, -2 the player, 0 and up a person), seconds to the next idle glance, a double-take still owed (its length) and the wait before it // phone (1 looking, 2 on a call, 3 stopped to check), seconds left, watching a fight, waving hello, head turn
   post: { act: Act; x: number; z: number } | null; jumpY: number; jumpVy: number; // where they were sitting or playing when knocked down, to go back to; a catcher's leap
   act: Act | null; ride: RideKind | null; rideIdx: number; rolled: number; // what they are doing in place, the bike or scooter under them and how far it has rolled
   path: number[]; pi: number; dest: Dest | null; origin: string; fade: number; fadeDir: number; stuck: number; // sidewalk nodes to walk, next one, the goal, building left, 0..1 size while appearing or going in, +1 or -1, seconds blocked
@@ -192,7 +192,7 @@ export class Crowd implements System {
     });
     walks?.lines.forEach((l, road) => { for (let s = 3; s < l.length; s += 6) this.starts.push({ road, s, dir: 1 }); });
     this.st = Array.from({ length: K.count }, () => ({
-      phone: 0, phoneT: 0, watch: 0, watchX: 0, watchZ: 0, wave: 0, glance: 0, react: null, lookT: 0, lookX: 0, lookZ: 0, grudge: 0, grudgeSaid: false, lookWho: -1, gazeIn: 0, again: 0, againT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: "", fade: 1, fadeDir: 0, stuck: 0,
+      phone: 0, phoneT: 0, watch: 0, watchX: 0, watchZ: 0, wave: 0, glance: 0, react: null, lookT: 0, lookX: 0, lookZ: 0, lane: 0, gazeNod: 0, grudge: 0, grudgeSaid: false, lookWho: -1, gazeIn: 0, again: 0, againT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: "", fade: 1, fadeDir: 0, stuck: 0,
       home: null, homing: false, live: false, heading: 0, roam: 0, speed: 0, run: 0, pace: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
       cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, grab: 0, door: 0, rest: 0, style: gaitStyle(0),
     }));
@@ -240,6 +240,8 @@ export class Crowd implements System {
   private lastStim = new Map<string, number>();
   /** True while the player is doing something worth staring at, like playing a squirrel or flying: people look longer and do a double-take. */
   playerOdd: () => boolean = () => false;
+  /** Height of the player's eyes (or, as a squirrel, their back) above sea level, so heads can tip down at a squirrel and up at someone in a tree. -Infinity when unknown. */
+  playerEye: () => number = () => -Infinity;
 
   /** Something happened at (x, z): people nearby look, or stop and watch, and neighbors copy anyone who stopped. skip is someone who is not a bystander (the one who was hit). */
   stimulate(stim: Stimulus, skip = -1): void {
@@ -261,6 +263,9 @@ export class Crowd implements System {
 
   /** Person i says something fitting kind. The barks system draws it. */
   onSpeak: (i: number, kind: BarkKind) => void = () => {};
+
+  /** The pose with the head tipped nod radians (positive down). */
+  private nodded(p: AvatarPose, nod: number): AvatarPose { if (nod) p.nod += nod; return p; }
 
   /** Puts person i's head in out and says whether they are on the map. */
   headAt = (i: number, out: { x: number; y: number; z: number }): boolean => {
@@ -384,7 +389,7 @@ export class Crowd implements System {
     Object.assign(student, {
       live: true, home: null, homing: false, pace, speed: K.speedMin + pace * (K.speedMax - K.speedMin), run: C.speedMin + pace * (C.speedMax - C.speedMin), yaw: student.heading, phase: this.rng() * 2 * Math.PI,
       x, z, spot, offX: 0, offZ: 0, cur: 0, idle: 0, wait: false, ko: -1, chase: 0, swing: 0, grab: 0, scale: heightScale(this.looks[i]!) * (1 + (this.rng() * 2 - 1) * K.heightVar), chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
-      phone: 0, phoneT: 0, watch: 0, wave: 0, glance: 0, react: null, lookT: 0, grudge: 0, grudgeSaid: false, lookWho: -1, gazeIn: K.gaze.every[0] + this.rng() * (K.gaze.every[1] - K.gaze.every[0]), again: 0, againT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: door?.building ?? "", fade: 1, fadeDir: 0, stuck: 0,
+      phone: 0, phoneT: 0, watch: 0, wave: 0, glance: 0, react: null, lookT: 0, lane: -0.4 + this.rng() * 1.4, gazeNod: 0, grudge: 0, grudgeSaid: false, lookWho: -1, gazeIn: K.gaze.every[0] + this.rng() * (K.gaze.every[1] - K.gaze.every[0]), again: 0, againT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: door?.building ?? "", fade: 1, fadeDir: 0, stuck: 0,
     });
     if (ph && this.graph) this.assign(i);
   }
@@ -540,18 +545,32 @@ export class Crowd implements System {
   private spawnParty(i: number, ph: Phase): boolean {
     const dead = this.st.map((_q, k) => k).filter((k) => k !== i && !this.st[k]!.live), n = Math.min(this.rng() < K.party.three ? 3 : 2, dead.length + 1);
     const w = goalWeights(this.hour()), door = this.doorList[pickWeighted(this.doorList.map((d) => d.kinds.reduce((a, k) => a + k.weight * w[k.kind], 0)), this.rng())];
-    if (n < 2 || !door) return false;
+    if (n < 2 || !door || this.isBad(door.x, door.z)) return false;
     this.place(i, door.x, door.z, null, door, ph);
     const lead = this.st[i]!;
     if (!lead.dest) return false;
     if (lead.dest.seat >= 0) return true; // heading for a bench: alone
     if (lead.ride) { lead.ride = null; lead.speed = K.speedMin + lead.pace * (K.speedMax - K.speedMin); } // friends walk together
     for (let k = 1; k < n; k++) {
-      const idx = dead[k - 1]!, m = this.st[idx]!, side = k % 2 ? 1 : -1, x = door.x + side * 0.9, z = door.z;
+      const idx = dead[k - 1]!, m = this.st[idx]!, side = k % 2 ? 1 : -1, x = door.x + side * 1.2, z = door.z;
       this.place(idx, this.walkable(x, z, this.floorAt(x, z)) ? x : door.x, z, null, door, null);
       Object.assign(m, { path: [...lead.path], pi: 0, dest: lead.dest, speed: lead.speed, spot: null });
     }
     return true;
+  }
+
+  private bad: { x: number; z: number }[] = [];
+  /** Remembers a place where a walker could not move, so arrivals are not put there again. */
+  private markBad(x: number, z: number): void {
+    if (this.bad.some((b) => Math.hypot(b.x - x, b.z - z) < K.badSpot.radius / 2)) return;
+    this.bad.push({ x, z });
+    if (this.bad.length > K.badSpot.max) this.bad.shift();
+  }
+  private isBad(x: number, z: number): boolean { return this.bad.some((b) => Math.hypot(b.x - x, b.z - z) < K.badSpot.radius); }
+
+  /** Whether anyone but person skip is standing within r of (x, z). */
+  private crowded(x: number, z: number, r: number, skip: number): boolean {
+    return this.st.some((q, k) => k !== skip && q.live && Math.hypot(q.x + q.offX - x, q.z + q.offZ - z) < r);
   }
 
   private spawn(i: number, p: { x: number; z: number }, ph: Phase | null = null): void {
@@ -568,7 +587,7 @@ export class Crowd implements System {
     if (ph && this.doorList.length && this.rng() < CONFIG.schedule.doorShare.base + CONFIG.schedule.doorShare.rush * ph.rush + CONFIG.schedule.doorShare.meal * ph.meal) {
       const w = goalWeights(this.hour());
       const door = this.doorList[pickWeighted(this.doorList.map((d) => d.kinds.reduce((a, k) => a + k.weight * w[k.kind], 0)), this.rng())];
-      if (door) return this.place(i, door.x, door.z, null, door, ph);
+      if (door && !this.crowded(door.x, door.z, K.doorGap, i) && !this.isBad(door.x, door.z)) return this.place(i, door.x, door.z, null, door, ph); // a busy doorway waits: they walk in from out of sight instead of stacking up
     }
     for (let tries = 0; tries < K.spawnAttempts; tries++) {
       const angle = this.rng() * 2 * Math.PI;
@@ -582,7 +601,7 @@ export class Crowd implements System {
         if (d < K.spawnMin || d > K.range) continue;
         x = q.x; z = q.z;
       }
-      if (!this.walkable(x, z, this.floorAt(x, z))) continue;
+      if (!this.walkable(x, z, this.floorAt(x, z)) || this.crowded(x, z, K.spawnGap, i) || this.isBad(x, z)) continue;
       return this.place(i, x, z, spot, null, ph);
     }
   }
@@ -704,7 +723,8 @@ export class Crowd implements System {
     if (this.playerPunching() && Math.hypot(s.x + s.offX - p.x, s.z + s.offZ - p.z) < CONFIG.avatar.punch.reach) { s.moving = s.cur = 0; return; }
     s.gazeIn -= dt;
     if (s.gazeIn <= 0) { // an idle glance: not while busy with a phone, a chat, a game or a ride
-      s.gazeIn = K.gaze.every[0] + this.rng() * (K.gaze.every[1] - K.gaze.every[0]);
+      const oddNear = this.playerOdd() && Math.hypot(p.x - s.x, p.z - s.z) < K.gaze.range;
+      s.gazeIn = (K.gaze.every[0] + this.rng() * (K.gaze.every[1] - K.gaze.every[0])) * (oddNear ? K.gaze.oddEvery : 1);
       if (s.lookT <= 0 && s.againT <= 0 && s.watch <= 0 && s.chat <= 0 && !s.phone && !s.ride && !s.act && !s.homing) {
         const mate = s.dest ? this.st.findIndex((q, j) => j !== i && q.live && q.dest === s.dest) : -1;
         const g = pickGaze(i, this.xs, this.zs, this.liveFlags, s.yaw, p, this.playerOdd(), mate, K.gaze, this.rng);
@@ -726,13 +746,17 @@ export class Crowd implements System {
       s.chat -= dt;
       s.chatT += dt;
       const o = this.st[s.partner];
-      if (o) s.yaw = smoothYaw(s.yaw, Math.atan2(o.x - s.x, o.z - s.z), dt);
+      let step = false;
+      if (o) {
+        s.yaw = smoothYaw(s.yaw, Math.atan2(o.x - s.x, o.z - s.z), dt);
+        if (Math.hypot(o.x - s.x, o.z - s.z) > K.chat.gap + 0.1) { s.heading = Math.atan2(o.x - s.x, o.z - s.z); step = true; } // too far apart to talk: both step in
+      }
       if (s.chat <= 0) this.endChat(i);
-      hold = true; // brake to a stop beside the partner
+      hold = !step; // otherwise brake to a stop beside the partner
     } else {
       s.roam -= dt;
       if (s.watch > 0) { s.watch -= dt; s.yaw = smoothYaw(s.yaw, Math.atan2(s.watchX - s.x, s.watchZ - s.z), dt); hold = true; } // stopped to watch a fight
-      else if (s.dest && this.graph) hold = this.follow(s, dt);
+      else if (s.dest && this.graph) hold = this.follow(s);
       else if (this.walks && s.spot) { // head for the next point on the sidewalk, waiting at the curb for the light
         let q = lanePose(this.walks, s.spot);
         if (Math.hypot(q.x - s.x, q.z - s.z) < 0.8) { s.spot = advance(this.walks, s.spot, 1.2, this.rng); q = lanePose(this.walks, s.spot); }
@@ -752,27 +776,36 @@ export class Crowd implements System {
       else { gx = s.lookX; gz = s.lookZ; gaze = true; }
     }
     s.glance += ((gaze ? glanceToward(s.yaw, s.x, s.z, gx, gz, K.notice.turn) * 0.8 : 0) - s.glance) * Math.min(1, dt * 5); // heads turn to a player or ride tearing past, or to where something just happened
+    let nodTo = 0; // and tip the head down at something low (a squirrel) or up at something high
+    if (gaze) {
+      const tgtY = fast || s.lookWho === -2 ? this.playerEye() : s.lookWho === -1 ? this.floorAt(gx, gz) + 0.9 : -Infinity;
+      if (Number.isFinite(tgtY)) nodTo = gazePitch(this.floorAt(s.x, s.z) + K.gaze.head * s.scale, tgtY, Math.hypot(gx - s.x, gz - s.z), K.gaze.maxDown, K.gaze.maxUp);
+    }
+    s.gazeNod += (nodTo - s.gazeNod) * Math.min(1, dt * 5);
     s.wait = hold && s.chat <= 0;
     // Ease into the pace and brake at a curb or a chat; the gait follows the eased pace, so the feet stay planted through both.
     const face = facingScale(s.heading - s.yaw, K.motion.facing); // facing off their way: slow down, or stand and turn first
-    const want = hold ? 0 : s.speed * (1 + K.rain.slow * Math.min(1, this.rain())) * (1 - K.snow.slow * Math.min(1, this.snow())) * face
+    const want = hold ? 0 : s.speed * (s.chat > 0 ? K.chat.approach : 1) * (1 + K.rain.slow * Math.min(1, this.rain())) * (1 - K.snow.slow * Math.min(1, this.snow())) * face
       * (s.ride ? 1 : paceDrift(this.time, s.dest ? s.dest.x * 0.173 + s.dest.z * 0.311 : i * 1.7, K.motion.drift.amp, K.motion.drift.hz)) // walkers sharing a goal share a wobble, so friends keep step
       * (s.dest && !s.ride ? hurryMul(this.phase.rush, K.motion.hurry, 0.5 + 0.5 * s.pace) : 1);
     s.cur = s.cur > want ? Math.max(want, s.cur - K.decel * dt) : Math.min(want, s.cur + K.accel * dt);
     if (!hold && s.cur < 0.05 && s.chat <= 0 && face < 1) s.yaw = smoothYaw(s.yaw, s.heading, dt); // pivot on the spot
     if (s.cur > 0) {
-      const distance = s.cur * dt, hd = s.dest ? this.around(s) : s.heading;
+      const distance = s.cur * dt, hd = s.dest && s.chat <= 0 ? this.around(s) : s.heading;
       const x = s.x + Math.sin(hd) * distance, z = s.z + Math.cos(hd) * distance;
       const y = this.floorAt(x, z);
       if (this.canCross(s, x, z, y0, y, distance) && this.walkable(x, z, y)) {
         s.x = x; s.z = z;
         y0 = y;
+        s.stuck = Math.max(0, s.stuck - dt * 2); // moving again: the blockage was brief
         if (s.chat <= 0) s.yaw = smoothYaw(s.yaw, hd, dt);
         moving = s.cur;
+      } else if (s.chat > 0) {
+        s.cur = 0; // blocked on the way to their partner: talk from here
       } else if (s.dest) {
         s.cur = 0;
         s.stuck += dt;
-        if (s.stuck > CONFIG.schedule.stuckSec && !s.fadeDir) s.fadeDir = -1; // boxed in: just go inside
+        if (s.stuck > CONFIG.schedule.stuckSec && !s.fadeDir) { s.fadeDir = -1; this.markBad(s.x, s.z); } // boxed in: just go inside, and nobody starts from here again
       } else if (s.spot) {
         s.cur = 0;
         s.spot = { ...s.spot, dir: s.spot.dir > 0 ? -1 : 1 }; // something in the way: go back
@@ -792,14 +825,22 @@ export class Crowd implements System {
     if (s.grudge > 0) { berthPush(s.x + s.offX, s.z + s.offZ, p.x, p.z, grudgeRadius(s.grudge, K.memory.sec, K.memory.range), K.memory.berth, this.wary); this.keep.x += this.wary.x; this.keep.z += this.wary.z; } // wary of the player: give them room
     const side = sidestepTarget(s.x + s.offX, s.z + s.offZ, p.x, p.z, this.vel.x, this.vel.z, K.sidestep.radius, K.sidestep.minSpeed, K.sidestep.offset);
     let tx = sep.x * K.sepStrength + side.x + this.keep.x, tz = sep.z * K.sepStrength + side.z + this.keep.z;
+    if (moving > 0.5 && s.chat <= 0) { tx += Math.cos(s.yaw) * s.lane * K.lane; tz -= Math.sin(s.yaw) * s.lane * K.lane; } // each walker keeps their own side of the walk, so a crowd spreads across it instead of single file
     const m = Math.hypot(tx, tz);
     if (m > K.offsetMax) { tx *= K.offsetMax / m; tz *= K.offsetMax / m; }
     const k = Math.min(1, dt * K.offsetRate);
-    const offX = s.offX + (tx - s.offX) * k, offZ = s.offZ + (tz - s.offZ) * k;
+    let ox = (tx - s.offX) * k, oz = (tz - s.offZ) * k;
+    const om = Math.hypot(ox, oz), slide = K.slide * dt;
+    if (om > slide) { ox *= slide / om; oz *= slide / om; } // drift sideways at a walking pace at most, so no one skates
+    const offX = s.offX + ox, offZ = s.offZ + oz;
     const x = s.x + offX, z = s.z + offZ;
     const y = offX || offZ ? this.floorAt(x, z) : y0;
     const safe = this.canCross(s, x, z, y0, y, Math.hypot(offX, offZ)) && this.walkable(x, z, y);
-    s.offX = safe ? offX : 0; s.offZ = safe ? offZ : 0;
+    if (safe) { s.offX = offX; s.offZ = offZ; } else { // a wall or a curb: ease back toward the route if that spot is open, else snap to it
+      const f = 1 - Math.min(1, dt * 8), bx = s.offX * f, bz = s.offZ * f, by = this.floorAt(s.x + bx, s.z + bz);
+      const ok = (bx || bz) && this.canCross(s, s.x + bx, s.z + bz, y0, by, Math.hypot(bx, bz)) && this.walkable(s.x + bx, s.z + bz, by);
+      s.offX = ok ? bx : 0; s.offZ = ok ? bz : 0;
+    }
     s.phase = advancePhase(s.phase, moving, dt, s.ride ? CONFIG.rideModel.bike.metersPerCrank : strideLen(moving, s.style.stride)); // a rider's phase is the crank angle
     s.rolled += moving * dt;
     s.moving = moving;
@@ -966,7 +1007,7 @@ export class Crowd implements System {
   }
 
   /** Walks the route node by node, then to the door. Returns true to hold still (at a curb, or while stepping inside). */
-  private follow(s: Student, dt: number): boolean {
+  private follow(s: Student): boolean {
     const g = this.graph!;
     while (s.pi < s.path.length && Math.hypot(g.xs[s.path[s.pi]!]! - s.x, g.zs[s.path[s.pi]!]! - s.z) < 1) s.pi++;
     if (s.ride && s.pi >= s.path.length) { s.ride = null; s.speed = K.speedMin + s.pace * (K.speedMax - K.speedMin); } // park the bike before the last stretch to the door
@@ -987,7 +1028,6 @@ export class Crowd implements System {
     }
     if (s.fadeDir < 0) return true;
     s.heading = Math.atan2(tx - s.x, tz - s.z);
-    s.stuck = Math.max(0, s.stuck - dt);
     return !this.mayCross(s, { x: tx, z: tz });
   }
 
@@ -1069,10 +1109,10 @@ export class Crowd implements System {
       const phone = s.phone === 2 ? "call" : s.phone ? "look" : seat === "bench" && rand01(K.seed + 5, i) < K.phone.seated ? "look" : null; // some sitters are on a phone
       hands = s.wave > 0 ? "wave" : brolly ? "umbrella" : covered ? "cover" : phone;
       const k = sport && ev ? (a!.slot === ev.from && a!.kind === "throw" && this.time < ev.t0 ? 0.25 : a!.slot === ev.from ? Math.sin(Math.PI * Math.min(1, Math.max(0, (this.time - ev.t0) / hit))) : a!.slot === ev.to ? Math.min(1, Math.max(0, 1 - (ev.t0 + ev.dur - this.time) / hit)) : 0) : 0;
-      rig.apply(s.ko >= 0 ? ragdollPose(s.move, s.ko, s.rest) : avatarPose({ mode: "walk", speed: s.moving, grounded: s.jumpY <= 0.01, vy: s.jumpVy, slide: false, ride: s.ride, seat, hands, glance: s.glance, cup: this.looks[i]!.cup > 0 && !covered, sip: this.looks[i]!.cup && !covered && s.moving < 2.5 ? Math.max(0, Math.sin(Math.PI * (((this.time + i * 3.1) % (9 + (i % 5))) / 1.6))) * (((this.time + i * 3.1) % (9 + (i % 5))) < 1.6 ? 1 : 0) : 0, play: sport ? { kind: sport, k } : null, phase: s.phase, time: this.time + i, climbT: 0,
+      rig.apply(s.ko >= 0 ? ragdollPose(s.move, s.ko, s.rest) : this.nodded(avatarPose({ mode: "walk", speed: s.moving, grounded: s.jumpY <= 0.01, vy: s.jumpVy, slide: false, ride: s.ride, seat, hands, glance: s.glance, cup: this.looks[i]!.cup > 0 && !covered, sip: this.looks[i]!.cup && !covered && s.moving < 2.5 ? Math.max(0, Math.sin(Math.PI * (((this.time + i * 3.1) % (9 + (i % 5))) / 1.6))) * (((this.time + i * 3.1) % (9 + (i % 5))) < 1.6 ? 1 : 0) : 0, play: sport ? { kind: sport, k } : null, phase: s.phase, time: this.time + i, climbT: 0,
         stride: strideLen(s.moving, s.style.stride), scale: s.scale, style: s.style, accel: s.acc, yawRate: s.yawRate, idleT: s.idle, wait: s.wait, seed: i,
         punchP: s.swing > 0 ? 1 - s.swing / CONFIG.avatar.punch.sec : null, punchMove: s.move,
-        chat: a?.kind === "talk" && g ? { talk: g.tour ? a.slot === 0 : turn % g.n === a.slot, t: s.chatT - turn * CONFIG.avatar.chat.turnSec } : s.chat > 0 ? { talk: (turn + (i < s.partner ? 0 : 1)) % 2 === 0, t: s.chatT - turn * CONFIG.avatar.chat.turnSec } : null }));
+        chat: a?.kind === "talk" && g ? { talk: g.tour ? a.slot === 0 : turn % g.n === a.slot, t: s.chatT - turn * CONFIG.avatar.chat.turnSec } : s.chat > 0 ? { talk: (turn + (i < s.partner ? 0 : 1)) % 2 === 0, t: s.chatT - turn * CONFIG.avatar.chat.turnSec } : null }), s.gazeNod));
     } else {
       rig.root.scaling.setAll(0);
       rig.root.position.y = FAR;

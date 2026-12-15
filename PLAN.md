@@ -25,6 +25,7 @@ Makes the crowd react and move like people. Barks are text only. NPC-only code l
 - N4 Motion polish, #125: pivot before setting off, pace drift (friends keep step), hurry at class change. Idle fidgets and start/stop lean already existed in avatarAnim, so they were left alone.
 - N5 Flow and spatial grid, #126: grid replaces the O(n^2) neighbor loops (tested identical to the old ones), plus keep-right for oncoming walkers.
 - N6 Grudge memory, #127: a person you knock down stays wary for 3 minutes (stares, says a line, gives room). It is forgotten when they are recycled out of range.
+- Follow-up after playtest: heads now tip down at a squirrel (and up at someone in a tree) and an odd player is noticed from any side within 5 m; walkers keep more personal space (1.4 m), each keeps a lane, drift sideways at a walking pace and arrive with a gap; chat partners step in to about 1.5 m; the "give up when stuck" timer finally works (it cancelled itself) and nobody respawns where a walker could not move.
 
 ## Status
 Approved 2026-12-04. M1, M2a, M2b, M3 merged; user playtest pending.

@@ -852,9 +852,12 @@ export const CONFIG = {
   crowd: {
     count: 80, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // meters from the player
     speedMin: 1, speedMax: 2.6, heightVar: 0.02, roamMinSec: 5, roamMaxSec: 15, spawnAttempts: 8,
-    sepRadius: 0.9, sepStrength: 1.2, offsetMax: 1.4, offsetRate: 4, // separation push and its smoothing, meters and 1/s
+    sepRadius: 1.4, sepStrength: 1.6, offsetMax: 1.8, offsetRate: 4, // separation push (personal space) and its smoothing, meters and 1/s
+    // Spreading out: slide is the fastest a person drifts sideways to make room (m/s, so they do not skate), lane how far to either side of the route a walker likes to keep (m, each person has their own,
+    // mostly on the right), doorGap and spawnGap how clear of other people a new arrival's spot must be (m)
+    slide: 1.4, lane: 0.7, doorGap: 1.5, spawnGap: 2, badSpot: { radius: 3, max: 32 },
     sidestep: { radius: 7, minSpeed: 3.5, offset: 1.6 }, // step aside when the player or a ride comes at speed
-    chat: { dist: 2.2, chancePerSec: 0.25, minSec: 4, maxSec: 9, cooldownSec: 15 },
+    chat: { dist: 2.2, chancePerSec: 0.25, minSec: 4, maxSec: 9, cooldownSec: 15, gap: 1.5, approach: 0.35 }, // gap: how close partners stand to talk (meters; they step in from dist at approach times their pace)
     // Per-student variety, uniform in each [min, max]: stride, arm swing and swing lift multipliers, slouch (rad), extra elbow bend (rad),
     // extra arm splay (rad) and hip sway multiplier. Hashed from the slot index so it does not use up the spawn random stream.
     style: { stride: [0.9, 1.1], arms: [0.55, 1.4], lift: [0.7, 1.4], slouch: [-0.04, 0.12], elbow: [0, 0.3], out: [0, 0.06], sway: [0.5, 2.2] },
@@ -877,7 +880,8 @@ export const CONFIG = {
     motion: { drift: { amp: 0.12, hz: 0.06 }, hurry: 0.35, facing: 0.9 },
     // Gaze: every few seconds a person glances at something (head only, the body keeps walking). Chances are weights against "nothing". cone is how far in front, as the cosine of the angle (0 is the front half),
     // mateRange the distance a walking companion still counts. An odd player (a squirrel, or flying) is far likelier to be stared at, and earns a double-take: look, away for againDelay, look again.
-    gaze: { every: [3, 8] as const, range: 12, cone: 0, passRange: 5, passCone: 0.3, mateRange: 5, playerNear: 1.5, playerOdd: 7, passer: 0.8, mate: 2, none: 4, sec: [1, 2.2] as const, againOdds: 0.6, againDelay: 0.7 },
+    gaze: { every: [3, 8] as const, range: 12, cone: 0, passRange: 5, passCone: 0.3, mateRange: 5, playerNear: 1.5, playerOdd: 14, passer: 0.8, mate: 2, none: 4, sec: [1, 2.2] as const, againOdds: 0.6, againDelay: 0.7,
+      oddNear: 5, oddEvery: 0.3, oddSecMul: 1.6, head: 1.65, maxDown: 0.8, maxUp: 0.5 }, // an odd player within oddNear is noticed from any side, glances come oddEvery as far apart and last oddSecMul as long; head: eye height (m) for tipping the head down or up at what they look at, with the most it tips
     // Barks: one-liners over people's heads (text only). A pool of plates shares one atlas. life/fade in seconds, rise m/s, lift m above the head, head m above the floor for a person of average height,
     // maxDist: farther than this no bark shows, gap: seconds between barks anywhere, odds: chance a person who stops or just looks says something, plate width in meters grows by grow per meter past growFrom.
     barks: { pool: 6, life: 2.8, fadeIn: 0.15, fadeOut: 0.6, rise: 0.2, lift: 0.3, head: 1.8, maxDist: 26, gap: 0.35, odds: { stop: 0.7, look: 0.15 }, cols: 2, cellW: 512, cellH: 96, font: 56, width: 2.4, growFrom: 8, grow: 0.07 },
@@ -912,7 +916,7 @@ export const CONFIG = {
     doorRange: 85, mealBoostRange: 110, // meters: doors that can empty or fill, and how near a dining hall lifts the whole crowd
     spawnEvery: 0.25, rushEvery: 0.06, // seconds between arrivals, ordinary and at a class change
     doorShare: { base: 0.15, rush: 0.75, meal: 0.35 }, // chance a new student comes out of a door instead of walking in from out of sight
-    enterReach: 0.9, fadeSec: 0.4, stuckSec: 8, // meters from the door point where they go inside, fade time, give-up time on a path
+    enterReach: 0.9, fadeSec: 0.4, stuckSec: 3, // meters from the door point where they go inside, fade time, give-up time on a path (a walker who cannot move for this long goes inside, and nobody arrives within badSpot.radius of that spot again)
     bridge: 3.5, // meters: sidewalk ends this close count as joined
   },
   goldenSquirrels: { count: 15, seed: 4242, minSepM: 90, maxFromOriginM: 800, offset: 1, grabM: 2.5, hintM: 30, scale: 1, roamM: 8, freezeM: 4 }, // hidden at the foot of trees at least minSep apart, within maxFromOrigin of Kirkland; grabM to collect, hintM for the glint toast; they wander like ambient squirrels within roamM of their tree and freeze when you come within freezeM, never fleeing

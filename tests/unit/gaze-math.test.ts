@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { mulberry32 } from "../../src/props/ambientMath";
-import { pickGaze, type GazeCfg } from "../../src/npc/gazeMath";
+import { gazePitch, pickGaze, type GazeCfg } from "../../src/npc/gazeMath";
 
 const cfg: GazeCfg = CONFIG.crowd.gaze;
 const me = 0; // person 0 stands at the origin facing north (yaw 0)
@@ -40,10 +40,12 @@ describe("idle gaze", () => {
     expect(count(true)).toBeGreaterThan(count(false) * 2);
   });
 
-  it("does not look at a player behind them or out of range", () => {
+  it("does not look at a player behind them or out of range, unless something odd is right beside them", () => {
     const w = ring([]);
-    expect(pickGaze(me, w.xs, w.zs, w.live, 0, { x: 0, z: -4 }, true, -1, cfg, () => 0.999)).toBeNull();
+    expect(pickGaze(me, w.xs, w.zs, w.live, 0, { x: 0, z: -4 }, false, -1, cfg, () => 0.999)).toBeNull();
+    expect(pickGaze(me, w.xs, w.zs, w.live, 0, { x: 0, z: -(cfg.oddNear + 2) }, true, -1, cfg, () => 0.999)).toBeNull();
     expect(pickGaze(me, w.xs, w.zs, w.live, 0, { x: 0, z: cfg.range + 1 }, true, -1, cfg, () => 0.999)).toBeNull();
+    expect(pickGaze(me, w.xs, w.zs, w.live, 0, { x: 0, z: -4 }, true, -1, cfg, () => 0.999)?.who).toBe(-2); // a squirrel at their heels
   });
 
   it("a companion is picked even when beside or behind", () => {
@@ -57,8 +59,21 @@ describe("idle gaze", () => {
     const rolls = [0.999, 0.5, 0.1]; let n = 0; // pick the last candidate, a middling length, a lucky double-take roll
     const odd = pickGaze(me, w.xs, w.zs, w.live, 0, player, true, -1, cfg, () => rolls[n++]!)!;
     expect(odd.who).toBe(-2); expect(odd.again).toBe(true);
-    expect(odd.sec).toBeGreaterThanOrEqual(cfg.sec[0]); expect(odd.sec).toBeLessThanOrEqual(cfg.sec[1]);
+    expect(odd.sec).toBeGreaterThanOrEqual(cfg.sec[0] * cfg.oddSecMul); expect(odd.sec).toBeLessThanOrEqual(cfg.sec[1] * cfg.oddSecMul); // an odd stare lasts longer
     n = 0;
     expect(pickGaze(me, w.xs, w.zs, w.live, 0, player, false, -1, cfg, () => rolls[n++]!)!.again).toBe(false);
+  });
+});
+
+describe("head pitch", () => {
+  it("tips down at something low, up at something high, level at eye height", () => {
+    expect(gazePitch(1.65, 0.2, 2, 0.8, 0.5)).toBeGreaterThan(0.5); // a squirrel two meters away
+    expect(gazePitch(1.65, 6, 5, 0.8, 0.5)).toBeLessThan(0); // someone up a tree
+    expect(gazePitch(1.65, 1.65, 5, 0.8, 0.5)).toBe(0);
+  });
+  it("tips more the closer the low thing is, within the limits", () => {
+    expect(gazePitch(1.65, 0.2, 1, 0.8, 0.5)).toBeGreaterThan(gazePitch(1.65, 0.2, 6, 0.8, 0.5));
+    expect(gazePitch(1.65, 0.2, 0, 0.8, 0.5)).toBe(0.8);
+    expect(gazePitch(1.65, 50, 1, 0.8, 0.5)).toBe(-0.5);
   });
 });
