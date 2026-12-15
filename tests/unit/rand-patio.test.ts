@@ -58,7 +58,7 @@ const { base, massing, ground, floor, doors, building, spec } = randSite();
 
 it("keeps the lower Rand doors clear of the surrounding slope", () => {
   expect(spec.massing).toEqual(massing);
-  expect(doors).toHaveLength(7);
+  expect(doors).toHaveLength(8);
   for (const door of doors) {
     const x = door.x + door.nx * 0.9, z = door.z + door.nz * 0.9;
     expect(Math.max(floor(x, z), ground(x, z))).toBeCloseTo(door.y, 2);
@@ -139,7 +139,12 @@ it("traverses the boardwalk, patio ramp and both lower stairways with building c
       [[-97, 114.8], [-102.6, 114.8], [-102.8, 118.3], [-100.7, 118.6], [-100.7, 130.8], [-97.6, 130.8]],
       [[-97.5, 114.8], [-104, 113.5], [-108, 110]],
       [[-136.6, 201.7], [-136.6, 195.65]],
-      [[-105.4, 190], [-110.4, 190]],
+      [[-101.5, 189.2], [-110.4, 189.2]],
+      // From the dining terrace past the glazing, up to the north entrance, then along the side to the south corner.
+      [[-104, 113], [-103, 118], [-103.8, 130], [-104.2, 138.6], [-107.9, 139], [-103, 139], [-98.8, 139.5], [-98.4, 158], [-98.2, 175], [-98.2, 187]],
+      // Up the corner steps from the junction, then the porch and the side door.
+      [[-98, 133.4], [-98, 139]], [[-98.2, 133.4], [-101.8, 134.2]],
+      [[-98, 163.8], [-102.2, 163.8]], [[-98.4, 181.7], [-102, 181.7]],
       [[-113, 86], [-119.8, 86], [-119.9, 88.3], [-119.2, 91], [-119.9, 93.5], [-121.2, 96]],
     ];
     for (const route of routes) {

@@ -1,4 +1,5 @@
 import { onSurvey } from "./footprintShift";
+import { randEast } from "./randEast";
 import { randPatio } from "./randPatio";
 import { randWing } from "./randWing";
 import { randExterior, sarrattExterior } from "./randExterior";
@@ -330,12 +331,7 @@ const randBuilding = onSurvey({
     flat([-138.7, -118.7], [168, 169.7], 12.6),
     flat([-135.9, -118.7], [169.7, 181.9], 12.6),
     { ...flat([-141.5, -108], [181.9, 196.8], 12.6), facade: "brick_student_center", bands: [] },
-    flat([-118.7, -101.7], [128.8, 149], 12.1),
     flat([-118.7, -105.6], [149, 181.9], 12.5),
-    flat([-105.6, -102.5], [149, 171.5], 8.4),
-    flat([-105.6, -102.5], [171.5, 174], 12.5),
-    flat([-105.6, -99.6], [174, 181.9], 12.6),
-    { ...flat([-108, -99.6], [181.9, 190.3], 12.6), facade: "brick_student_center", bands: [] },
     { ...flat([-117.7, -114.2], [128.6, 133.1], 17.1, 12.1), solidWall: "towerConcrete", roofColor: "slate" },
     { u: [-124.8, -122.4], w: [179.2, 181.4], y0: 12.5, eave: 12.75, roof: "hip", ridge: 0.65, ridgeAlong: "u", solidWall: "towerConcrete", glazedHip: true },
     { u: [-120.2, -117.8], w: [179.2, 181.4], y0: 12.5, eave: 12.75, roof: "hip", ridge: 0.65, ridgeAlong: "u", solidWall: "towerConcrete", glazedHip: true },
@@ -343,7 +339,6 @@ const randBuilding = onSurvey({
   slabs: [
     ...randWing.slabs,
     ...randExterior.slabs,
-    { u: [-101.82, -101.51], w: [128.8, 142], y0: 7.72, h: 0.72, tone: "stone" },
   ],
   pavements: [
     ...randExterior.pavements,
@@ -359,8 +354,6 @@ const randBuilding = onSurvey({
   ],
   stairs: [
     ...randExterior.stairs,
-    { u: -99.6, w: 140, axis: "w", width: 4.1, y0: 3.78, rise: 0.47, tone: "alumniBrick", rails: true, brickCheeks: true, cheekHeight: 0.12, cheekWidth: 0.17, tread: 0.33 },
-    { u: -97.55, w: 136.6, width: 5.8, y0: 3.47, rise: 0.78, tone: "alumniBrick", rails: true, brickCheeks: true, cheekHeight: 0.14, cheekWidth: 0.23, tread: 0.33 },
   ],
   signs: [
     { u: -106.4, w: 116.36, flip: true, axis: "w", y0: 7.55, text: "SARRATT RAND", width: 3.24, height: 0.43, bg: "#874f40", fg: "#201c19" },
@@ -370,11 +363,8 @@ const randBuilding = onSurvey({
   featureWindows: [
     ...randWing.windows,
     ...randExterior.featureWindows,
-    { u: -101.7, w: 138.6, y: 8.5, width: 18.2, height: 2.3, columns: 13, depth: 0.06 },
-    { u: -101.7, w: 130.7, y: 4.5, width: 3.2, height: 3.1, columns: 2, depth: 0.06 },
   ],
   doors: [
-    { u: -101.7, w: 138.5, y: 4.25, width: 2.5, height: 2.65, glazed: true },
     ...randWing.doors,
     ...randExterior.doors,
   ],
@@ -396,31 +386,38 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
   "way/1465205768": { // Rand Hall
     ...randBuilding,
     grid: 58.8,
+    volumes: [...randBuilding.volumes, ...randEast.volumes],
     slabs: [
       ...randPatio.slabs,
       ...randBuilding.slabs,
+      ...randEast.slabs,
       // Level ground beside the east glazing, under the aggregate.
       { u: [-106, -101.95], w: [114.7, 131.75], y0: 2.75, h: 1.45, tone: "cobble2", facadeGrade: true },
-      { u: [-105.2, -100.95], w: [131.75, 138], y0: 2.75, h: 1.45, tone: "cobble2", facadeGrade: true },
     ],
-    ramps: randPatio.ramps,
+    ramps: [...randPatio.ramps, ...randEast.ramps],
     pavements: [
       ...randPatio.courts,
+      ...randEast.courts,
       ...randBuilding.pavements,
       // Connect the wall-side concrete to the campus sidewalk and wrap the dining wing.
-      { points: [[-105.1, 140.7], [-96.4, 143.2], [-96.25, 173.6], [-95.4, 191.9], [-91.75, 194.5],
+      { points: [[-95.6, 187.9], [-95.4, 191.9], [-91.75, 194.5],
         [-122.8, 206.51], [-126.43, 204.14], [-150.6, 194.75], [-144.6, 194.45], [-111.2, 194.5],
-        [-110.95, 187.95], [-103.15, 187.9], [-103.25, 172.2], [-106.15, 171.45], [-106.2, 146.8], [-105.4, 146.8]], tone: "patio" },
+        [-111.1, 191.4], [-102.6, 191.4], [-102.6, 188]], tone: "patio" },
       { points: [[-99.2, 117.4], [-98.4, 115.8], [-95.8, 115.8], [-94.2, 117], [-93.3, 119.2], [-92.9, 126],
         [-90.6, 128.05], [-87.8, 127.85], [-86.35, 129.05], [-85.85, 131.9], [-87.55, 132.65], [-88.2, 131.1],
         [-89.91, 131.1], [-90.15, 132.15], [-92.45, 132.4], [-92.7, 137.2],
-        [-93.4, 139.8], [-96.4, 143.2], [-100.9, 141], [-100.9, 132.3], [-98.5, 132.2], [-98.5, 129.8], [-99.2, 129.8]], tone: "cobble2" },
+        [-96.4, 137], [-100.4, 136.5], [-100.4, 132.2], [-98.5, 132.2], [-98.5, 129.8], [-99.2, 129.8]], tone: "cobble2" },
     ],
     stairs: [
       ...randPatio.stairs,
+      ...randEast.stairs,
       ...randBuilding.stairs,
       { u: -90.35, w: 129.6, width: 2.7, y0: 2.5, rise: 0.54, tone: "patio", cheekHeight: 0.24, cheekWidth: 0.17, tread: 0.31 },
     ],
+    featureWindows: [...randBuilding.featureWindows, ...randEast.windows],
+    doors: [...randBuilding.doors, ...randEast.doors],
+    signs: [...randBuilding.signs, ...randEast.signs],
+    fences: [...randBuilding.fences, ...randEast.fences],
     patioTables: randPatio.tables,
     beams: randPatio.beams,
     shrubs: randPatio.shrubs,

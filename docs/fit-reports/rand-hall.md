@@ -104,9 +104,26 @@ The level 2 floor plan supplied by the user sets the dining terrace. It was scal
 
 Tests walk the west steps to the lobby doors, and the east stair around the corner and down the walkway ramp to the path.
 
+## East side floor plan, Dec 15, 2026
+
+A second sheet of the level 2 plan covers the side facing the Neely path. It shares the wing corner and east stair with the yard sheet, which sets its scale at 61.4 mm per pixel. The stated area of room 237 (2,588 sq ft) agrees within about 1 percent. `shared/randEast.ts` holds the result and replaces the earlier estimates from the photos.
+
+- The dining terrace continues level around the corner to the north entrance, now set back 2.8 m under the upper floor (0622, 0623).
+- L-shaped corner steps lead down to the path junction, between the ramp's end wall and a brick pier.
+- The one storey glass room projects 4.9 m, with four bays, a roof terrace and a railing.
+- The lobby sits behind a porch with a brick column, three steps and a planter (0624, 0625).
+- An ivy bed, a side door on two steps and the sunken stair at the south corner follow (0626, 0628).
+- A long planter wall lines the far side of the walkway (0627).
+
+OSM puts a path junction on the corner steps. `tools/build/pathCorrections.ts` moves it 2.7 m onto the paving below them and runs the walk up the steps beside the building.
+
+Tests walk from the dining terrace to the north entrance and on to the south corner, and up the corner steps, the porch, the side door and the sunken stair.
+
 ## Still open
 
-- The plan covers level 2 near the yard only. The rest of both buildings moved without being remeasured. The recess beside the doors is drawn as a window, and the curved line near the doors on the plan is not modeled because its meaning is unclear.
+- The two sheets cover level 2 along the yard and the east side. The south front, service court and all of Sarratt moved without being remeasured. The recess beside the dining doors is drawn as a window.
+- The walkway slopes down 0.47 m from the terrace to the lobby. That grade is estimated from the step counts in 0624 and 0626. The plan does not give it.
+- The porch has four single doors on the plan. The model uses two double doors in the same wall.
 - Heights are not on the plan. Step counts, wall heights and the ramp grade come from photos and terrain.
 - Camera positions and dimensions are approximate. The views sample the walk and do not reproduce every lens angle.
 - The boardwalk bends, furnishings, planting and two sculptures are simplified. Pavers and boards use procedural colors. The tree canopy hides the exact boardwalk radius and support spacing. The deck and planter grades are fitted estimates.

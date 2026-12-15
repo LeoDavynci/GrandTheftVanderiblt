@@ -43,8 +43,8 @@ const courts: Pavement[] = [
     [planU(372), planW(352)], [planU(637), planW(352)], [planU(637), planW(402)], [planU(1167), planW(402)],
     [planU(1167), 101.15], [-111.5, 101.15], [-111.5, 98.4], [-100.7, 98.4], [-100.7, planW(565)],
     [planU(1829), planW(565)], [planU(1829), planW(765)], [planU(1857), planW(765)],
-    [planU(1857), planW(857)], [planU(1772), planW(857)], [planU(1772), 131.75],
-    [-100.95, 131.75], [-100.95, 138], [-105.3, 138], [-105.3, 126.8], [-106, 126.8], [-106, 114.8], [-140.45, 114.8]], 4.25, "aggregate"),
+    [planU(1857), planW(857)], [planU(1772), planW(857)], [planU(1772), 132.03],
+    [-106, 132.03], [-106, 114.8], [-140.45, 114.8]], 4.25, "aggregate"),
   // Foot of the west steps and the ramp, open to the diagonal walk across the lawn.
   court([[planU(372), 100.35], [-129, 100.35], [-129, 101.2], [-128, 101.2], [-128, 104.1], [planU(637), 104.1],
     [planU(637), planW(276) + 0.1], [planU(372), planW(276) + 0.1]], 3.36, "aggregate"),
@@ -52,7 +52,7 @@ const courts: Pavement[] = [
   { foundation: true, y: 4.44, tone: "lawn", points: lobbyPlanter },
   { y: 4.46, tone: "mulch", points: lobbyPlanter },
   // The east walkway ramp turns out to the path below its end wall.
-  court([[planU(1792), 129.9], [-98.6, 129.9], [-98.6, 131.75], [planU(1792), 131.75]], 3.66, "aggregate"),
+  court([[planU(1792), 129.9], [planU(1900), 129.9], [planU(1900), 131.75], [planU(1792), 131.75]], 3.66, "aggregate"),
   // Leaf litter covers the whole grove, including the bed below the cantilever (0610, 0662, 0665).
   { points: [[-128, 89], [-123, 85.6], [-121.2, 85], [-119.6, 85], [-119.4, 87.2], [-115.2, 87.2], [-111.6, 93.4], [-111.5, 98.4],
     [-111.5, 101], [-128, 101], [-135, 100.1], [-135, 94]], tone: "mulch" },
@@ -82,7 +82,7 @@ ring([1802, 1907], [387, 565], [1827, 1880, 414, 537], 4.78);
 wall([planU(1798), planU(1900)], [planW(745), planW(765)], 4.78);
 wall([planU(1857), planU(1900)], [planW(765), 129.9], 4.78);
 wall([planU(1772), planU(1792)], [planW(857), 131.75], 4.72);
-wall([planU(1772), -98.6], [131.75, 132.1], 4.72);
+wall([planU(1772), planU(1900)], [131.65, 132.03], 4.72);
 // Exposed joists and supports under the cantilever facing the brick plaza.
 for (const [u, w, top] of [
   [-112, 93.55, 3.74], [-115, 93.55, 3.74], [-118, 94.6, 3.58], [-121.8, 92.6, 3.58],

@@ -516,6 +516,8 @@ export const CONFIG = {
       // December photos 0614 and 0663, inside the boardwalk bends.
       [58.8, -128.1, 95, 16, 4.5], [58.8, -127, 96.6, 13, 3.4],
       [58.8, -117.2, 89, 15, 4.1], [58.8, -121.5, 106.3, 11, 2.8],
+      // Magnolia in the planter at the end of the lobby steps (0625).
+      [58.8, -100.3, 173.25, 5, 1.6],
       // Small tree in the bed beside the court.
       [5.5, -367, 177.5, 6, 2],
       // Keep the surveyed shade tree just outside Featheringill's south seating wall.
@@ -1252,12 +1254,12 @@ export const CONFIG = {
       { grid: 58.8, u: [-127.5, -103], w: [105.9, 116], y: 5.45 },
       { grid: 58.8, u: [-136, -127.5], w: [101, 116], y: 4.7 },
       { grid: 58.8, u: [-110, -101], w: [112, 143], y: 5.65 },
-      { grid: 58.8, u: [-107, -98], w: [174, 185], y: 5.6 },
+      { grid: 58.8, u: [-104, -95], w: [141.5, 187.5], y: 5.2 },
       { grid: 58.8, u: [-104, -98.8], w: [115, 133], y: 4.95 },
       // Blend the court entrance into the continuous north-south pedestrian path.
       { grid: 58.8, u: [-115, -96], w: [75, 93], y: 4.15, y1: 4.05 },
       { grid: 58.8, u: [-139.7, -133.5], w: [193.2, 199.4], y: 2.65, paved: true },
-      { grid: 58.8, u: [-112.6, -107.1], w: [187.2, 192.3], y: 3.65, paved: true },
+      { grid: 58.8, u: [-112.6, -102.9], w: [186.6, 191.8], y: 3.65, paved: true },
       // Owen north walk (u8) in the old hall frame (grid 59.9): flat landings and ramps under the flights, see OWEN in shared/campusFitsCore.ts.
       // Parking lot between the Ben Schulman Center and the Student Life Center: one flat plane like the real asphalt, falling
       // 2 percent to the east so the Quad Market and Student Life Center corners keep their base height. It stops at the tree

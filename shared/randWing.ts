@@ -62,7 +62,7 @@ const corner = { u: -101, depth: 0.06, transomFraction: 0.7, clearGlass: true } 
 const face = -102.5;
 windows.push(
   { ...corner, w: 118.05, y: 7.3, width: 1.6, height: 4.2, columns: 1 },
-  ...([[121.1, 7.75, 3, 3.85], [121.1, 4.45, 3, 3], [125.95, 4.55, 4.5, 2.6], [126, 8.5, 4.6, 2.75]] as const).map(
+  ...([[121.45, 7.75, 3.9, 3.85], [121.45, 4.45, 3.9, 3], [126.5, 4.55, 4.1, 2.6], [126.5, 8.5, 4.1, 2.75]] as const).map(
     ([w, y, width, height]): FeatureWindow => ({ ...corner, u: face, w, y, width, height, columns: 3 })),
 );
 box([-101, -100.88], [116.95, 119.1], 5.12, 1.72, "woodOrange");
@@ -70,9 +70,9 @@ for (let i = 0; i < 7; i++) box([-100.88, -100.86], [116.95, 119.1], 5.29 + i * 
 box([-102.45, -101.5], [119.25, 119.31], 4.25, 2.15, "door");
 box([-101.02, -100.8], [116.34, 119.25], 7.1, 0.12, "towerConcrete");
 for (const w of [116.95, 119.12]) box([-101.02, -100.8], [w - 0.13, w + 0.13], 7.22, 4.62, "towerConcrete");
-box([face - 0.1, -101.6], [122.75, 123.3], 4.25, 4.05, "towerConcrete");
-box([face - 0.1, -101.6], [122.75, 128.8], 7.3, 1, "towerConcrete");
-for (const w of [119.45, 122.75, 123.4, 128.5]) box([face - 0.02, face + 0.2], [w - 0.13, w + 0.13], 8.3, 3.54, "towerConcrete");
+box([face - 0.1, -101.6], [123.64, 124.25], 4.25, 4.05, "towerConcrete");
+box([face - 0.1, -101.6], [123.64, 128.8], 7.3, 1, "towerConcrete");
+for (const w of [119.45, 123.65, 124.2, 128.65]) box([face - 0.02, face + 0.2], [w - 0.13, w + 0.13], 8.3, 3.54, "towerConcrete");
 box([face - 0.1, -100.7], [116, 128.8], 11.84, 0.38, "towerConcrete");
 box([-135.92, -101], [116, 116.72], 11.84, 0.38, "towerConcrete");
 
