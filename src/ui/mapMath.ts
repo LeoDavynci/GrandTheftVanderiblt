@@ -195,6 +195,9 @@ export const formatMeters = (m: number): string => (m >= 1000 ? `${+(m / 1000).t
 
 // ---- Which way the player faces ----
 
+/** Heading (radians, 0 north, clockwise) of a camera that looks along (fx, fz) on the ground. The heading-up minimap turns with this, so it follows where you look. */
+export const cameraYaw = (fx: number, fz: number): number => Math.atan2(fx, fz);
+
 /** The heading the map arrow shows: the helicopter's heading when aboard one, else the ride's heading (bike, scooter, car), else the avatar's facing. Never the camera, which turns on its own. */
 export const facingYaw = (s: { heli: number | null; ride: number | null; avatar: number }): number => s.heli ?? s.ride ?? s.avatar;
 

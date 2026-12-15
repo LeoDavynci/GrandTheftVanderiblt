@@ -8,10 +8,13 @@ import { approach, moveDir } from "../player/math";
 import type { Walker } from "../player/walker";
 import { DroneHud, droneReadout } from "../ui/droneHud";
 import { assembleDrone, buildDroneSources, type DroneSources } from "../world/droneMesh";
-import { landState, launchState } from "./transitionPlan";
+import { DroneGear, buildDroneGear, type DroneGearSources } from "../player/droneGear";
+import { landState, launchState, liftP, throwArm, throwFlight, throwPhase, zoomK } from "./transitionPlan";
+import { pilotGaze } from "./remoteDroneMath";
 
 const D = CONFIG.drone;
 const X = CONFIG.transition;
+const T = X.droneThrow;
 const C = CONFIG.camera;
 const DEG = Math.PI / 180;
 
@@ -64,6 +67,9 @@ export class Drone implements System {
   private tilt: TransformNode | null = null; // lean about the body center
   private props: TransformNode[] = [];
   private src: DroneSources | null = null;
+  private gearSrc: DroneGearSources | null = null;
+  private gear: DroneGear | null = null; // the goggles and radio the pilot wears, from the throw until the drone is put away
+  private handAt = new Vector3(); // where the drone sits in the hand, until it is thrown
   private lean = { pitch: 0, roll: 0 };
   private state: DroneState = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
   private yaw = 0;
@@ -86,6 +92,8 @@ export class Drone implements System {
     const held = (c: string) => (this.input.held(c) ? 1 : 0);
     const keys = { forward: held("KeyW") - held("KeyS"), strafe: held("KeyD") - held("KeyA"), up: held("Space") - held("KeyC"), boost: this.input.held("ShiftLeft") };
     const p = this.walker.body.position;
+    const act = this.walker.droneAct;
+    if (act) { act.at = { x: this.state.x, z: this.state.z }; act.gaze = pilotGaze({ x: p.x, y: p.y, z: p.z }, { x: this.state.x, y: this.state.y, z: this.state.z, yaw: this.yaw }); }
     const s = this.state = stepDrone(this.state, this.yaw, keys, dt, this.heightAt(this.state.x, this.state.z), p);
     m.position.set(s.x, s.y, s.z);
     this.flightSec += dt;
@@ -120,22 +128,52 @@ export class Drone implements System {
     this.mesh = this.build();
     this.mesh.position.set(x, p.y, z);
     this.mesh.rotation.y = this.yaw;
+    this.mesh.setEnabled(false); // it is in the player's pocket
+    this.gearSrc ??= buildDroneGear(this.scene);
+    this.gear = new DroneGear(this.gearSrc, this.walker.avatarView);
+    this.gear.setVisible(false);
+    this.walker.droneAct = { throwP: 0, pilot: false, at: { x, z }, gaze: 0 };
     this.phase = "launch";
     this.phaseT = 0;
     this.propSpeed = 0;
   }
 
-  /** Props spin up, then it rises; at the top the camera goes to it and it is yours to fly. */
+  /** The player takes the drone out of a pocket and throws it: it grows as it flies and lands ahead, the props spin up and it lifts off, then the camera flies in to it. */
   private updateLaunch(dt: number): void {
-    const m = this.mesh;
-    if (!m) { this.phase = "off"; return; }
+    const m = this.mesh, act = this.walker.droneAct;
+    if (!m || !this.tilt) { this.phase = "off"; return; }
     this.phaseT += dt;
-    const p = Math.min(1, this.phaseT / X.droneLaunchSec), s = launchState(p);
-    m.position.set(this.restAt.x, this.restAt.y + s.height, this.restAt.z);
-    this.propSpeed = s.spin;
+    const p = Math.min(1, this.phaseT / X.droneLaunchSec), ph = throwPhase(p), S = D.scale;
+    if (act) { act.throwP = p < T.throwEnd ? throwArm(p) : null; act.pilot = p >= T.throwEnd; }
+    if (p >= T.gogglesAt) this.gear?.setVisible(true);
+    const ground = new Vector3(this.restAt.x, this.restAt.y, this.restAt.z);
+    this.tilt.rotation.set(0, 0, 0);
+    if (ph === "pocket") m.setEnabled(false);
+    else if (ph === "hand") {
+      m.setEnabled(true);
+      this.handAt.copyFrom(this.walker.avatarView.handPos(1) ?? ground.add(new Vector3(0, 1, 0)));
+      m.position.copyFrom(this.handAt);
+      m.scaling.setAll(S * T.startScale);
+      this.propSpeed = 0;
+    } else if (ph === "air") {
+      m.setEnabled(true);
+      const f = throwFlight((p - T.release) / (T.landAt - T.release));
+      m.position.copyFrom(Vector3.Lerp(this.handAt, ground, f.along)).addInPlace(new Vector3(0, f.loft, 0));
+      m.scaling.setAll(S * f.scale);
+      this.tilt.rotation.x = f.tumble;
+      this.propSpeed = 0;
+    } else {
+      m.setEnabled(true);
+      m.scaling.setAll(S);
+      const s = launchState(liftP(p));
+      m.position.set(ground.x, ground.y + s.height, ground.z);
+      this.propSpeed = s.spin;
+    }
     this.spinProps(dt);
+    if (ph === "zoom") this.zoomCamera(m.position, zoomK(p), dt);
     if (p < 1) return;
-    this.state = { x: this.restAt.x, y: Math.max(this.restAt.y + s.height, this.heightAt(this.restAt.x, this.restAt.z) + D.minAltitude), z: this.restAt.z, vx: 0, vy: 0, vz: 0 };
+    const lifted = launchState(1);
+    this.state = { x: this.restAt.x, y: Math.max(this.restAt.y + lifted.height, this.heightAt(this.restAt.x, this.restAt.z) + D.minAltitude), z: this.restAt.z, vx: 0, vy: 0, vz: 0 };
     this.phase = "fly";
     this.flightSec = 0;
     this.lostSec = 0;
@@ -143,7 +181,20 @@ export class Drone implements System {
     (this.hud ??= new DroneHud()).show(true);
     this.walker.resetChaseView();
     this.walker.enabled = false;
+    if (act) { act.throwP = null; act.pilot = true; }
     this.events.emit("modeChanged", { mode: "drone" });
+  }
+
+  /** The camera flies from where it is on the player to the chase view behind the drone, with a short push in of the field of view on the way. */
+  private zoomCamera(at: Vector3, k: number, dt: number): void {
+    void dt;
+    const cam = this.walker.camera, from = cam.position.clone(), aim = from.add(cam.getForwardRay(1).direction.scale(10));
+    const cp = Math.cos(this.pitch), look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
+    const goal = at.subtract(look.scale(C.distance.drone));
+    goal.y = Math.max(goal.y, this.heightAt(goal.x, goal.z) + 0.5);
+    cam.position.copyFrom(Vector3.Lerp(from, goal, k));
+    cam.setTarget(Vector3.Lerp(aim, at, k));
+    cam.fov *= 1 - T.zoomFov * Math.sin(Math.PI * k); // the walker sets the field of view afresh every frame, so this does not pile up
   }
 
   /** The camera returns to the player now, and the drone comes down beside them, props slowing, and goes. */
@@ -156,6 +207,8 @@ export class Drone implements System {
     this.phase = "land";
     this.phaseT = 0;
     this.hud?.show(false);
+    this.gear?.setVisible(false);
+    this.walker.droneAct = null;
     this.walker.enabled = true;
     this.events.emit("modeChanged", { mode: "student" });
   }
@@ -172,6 +225,9 @@ export class Drone implements System {
   }
 
   private clear(): void {
+    this.gear?.dispose();
+    this.gear = null;
+    this.walker.droneAct = null;
     this.mesh?.dispose();
     this.mesh = this.tilt = null;
     this.props = [];

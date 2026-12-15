@@ -1202,7 +1202,7 @@ export const CONFIG = {
     minimapScale: 1.3, minimapSquircleN: 4, minimapZoom: { min: 0.5, max: 3, step: 1.25 },
     // Full map (M): start zoom as a multiple of the whole-map fit, reticle snap reach in screen pixels (capped in meters, pinned landmarks reach farther),
     // arrow key pan speed, ease speed per second, zoom per +/- press and per wheel pixel, seconds idle before the view settles on a locked place, scale bar target width, fraction of the window the whole map fills at the smallest zoom
-    map: { startZoom: 2.2, snapPx: 34, snapMaxM: 70, landmarkSnapMul: 1.6, panPxPerSec: 650, easePerSec: 9, zoomKeyStep: 1.35, wheelSens: 0.002, lockIdleSec: 0.35, scaleBarPx: 130, fitMargin: 0.92 },
+    map: { maxDpr: 1.5, startZoom: 2.2, snapPx: 34, snapMaxM: 70, landmarkSnapMul: 1.6, panPxPerSec: 650, easePerSec: 9, zoomKeyStep: 1.35, wheelSens: 0.002, lockIdleSec: 0.35, scaleBarPx: 130, fitMargin: 0.92 },
     // Waypoint: arrival radius, beacon size (it widens with distance by beaconFarWidth meters per meter, so it stays a visible bar from far away) and color, height of the distance label above the ground, edge arrow inset from the screen edge (more at the bottom, to clear the hotbar), how far outside an entrance the target sits
     waypoint: { reachM: 6, beaconHeightM: 700, beaconRadiusM: 1.4, beaconFarWidth: 0.012, beaconColor: [1, 0.78, 0.2] as const, labelHeightM: 7, edgeMarginPx: 56, edgeBottomPx: 130, entranceOffsetM: 3 },
     menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62, radiusMul: 1.5, heightMul: 1.7, lookHeightMul: 0.5, minClearanceM: 8 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view; radiusMul and heightMul pull every stop's orbit out and up to show more campus, lookHeightMul lowers the aim point (a steeper look down means less haze and more ground), minClearanceM keeps the lens above the terrain
@@ -1289,14 +1289,17 @@ export const CONFIG = {
   // Mode switch animations (src/systems/transitionPlan.ts). A press while one plays is ignored. *Sec are how long the runner waits at each step; the
   // drone steps are the same times the drone's own launch and landing take. Squash and stretch are scale factors (x and z, y); heights are meters.
   transition: {
-    morphSec: 0.5, spawnSec: 0.4, mountSec: 0.45, dismountSec: 0.32, droneLaunchSec: 0.9, droneLandSec: 0.9, webSec: 0.5, // vanishSec runs beside the next step
+    morphSec: 0.5, spawnSec: 0.4, mountSec: 0.45, dismountSec: 0.32, droneLaunchSec: 2.6, droneLandSec: 0.9, webSec: 0.7, // vanishSec runs beside the next step
     vanishSec: 0.28,
     squash: [1.35, 0.6] as const, stretch: [0.55, 1.45] as const, // the human or squirrel flattens, then stretches thin as it winks out, and the reverse coming in
     dropHeight: 3.2, carDropHeight: 4.5, bounce: 0.22, // a bike, scooter or car falls in from this high and bounces once
     mountHop: 0.32, hopOff: 0.28, // the rider's hop onto a ride and off it
     liftHeight: 1.7, spinUp: 0.4, launchAhead: 1.1, // drone launch: it is set down launchAhead m in front of the player, hovers liftHeight high before the camera goes to it, and the props reach full speed by this share of the launch
+    // Drone launch beats, as shares of droneLaunchSec: the throw pose runs to throwEnd and the drone leaves the hand at release, lands by landAt, then lifts off; the goggles go on at
+    // gogglesAt, and from zoomFrom the camera flies in to the drone. startScale: the size it has in the hand (share of full), arc: how high the throw lofts (m).
+    droneThrow: { throwEnd: 0.6, release: 0.42, landAt: 0.58, gogglesAt: 0.5, zoomFrom: 0.8, startScale: 0.22, arc: 0.9, tumbles: 1.5, zoomFov: 0.28 },
     carBeamSec: 0.22, // a car mount takes this much longer than a bike mount: the rider shrinks into the seat and out again
-    webSpins: 1, webLineLen: 3.2, // web flourish: turns of the spin, and how far the flicked web strand reaches
+    webSpins: 1, swingHop: 0.75, // swing flourish: turns of the spin and how high the player jumps (m)
     puff: { count: 14, size: [0.3, 1.0] as const, lifeSec: 0.7, color: [0.92, 0.9, 0.85] as const, alpha: 0.5, rise: 0.8, spread: 1.7 },
     sparkle: { count: 18, size: [0.12, 0.3] as const, lifeSec: 0.55, color: [1, 0.92, 0.55] as const, spread: 2.4 },
   },

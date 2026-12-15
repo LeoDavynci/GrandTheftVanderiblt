@@ -54,8 +54,12 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
 
   // ---- overlay: top right column (close, legend, then the online list, which Menus adds), place name and scale bottom left, keys and the waypoint button bottom right
   const side = el("div", "u-map-side", "", wrap);
-  const close = el("button", "u-btn u-map-close", "CLOSE", side);
+  const top = el("div", "u-map-closerow", "", side);
+  const close = el("button", "u-btn u-map-close", "CLOSE", top);
   close.onclick = () => host.close();
+  const x = el("button", "u-btn u-map-x", "\u2715", top);
+  x.setAttribute("aria-label", "Close the map");
+  x.onclick = () => host.close();
   const key = el("div", "u-map-key u-panel", "", side);
   el("div", "u-lbl u-map-title", "Campus map", key);
   const legend = el("div", "u-map-legend", "", key);
@@ -72,7 +76,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
 
   // ---- view state
   const view: MapView = { cx: 0, cz: 0, scale: 1, w: 0, h: 0 };
-  let dpr = Math.min(2, window.devicePixelRatio || 1), fit = 1, fitAll = 1, goal = 1, anchorX = 0, anchorY = 0; // fit: the play area fills the view; fitAll: the whole wider map does (the farthest you can zoom out)
+  let dpr = Math.min(M.maxDpr, window.devicePixelRatio || 1), fit = 1, fitAll = 1, goal = 1, anchorX = 0, anchorY = 0; // fit: the play area fills the view; fitAll: the whole wider map does (the farthest you can zoom out)
   let wide: MapContext | null = null, vb: Bounds = b; // the wider area behind the play area, once it has loaded, and the bounds the view may roam in
   let ease: { x: number; z: number; hold: SnapPlace | null } | null = null; // a click or a settle is sliding the view; `hold` is what the reticle stays locked on meanwhile
   let sel: SnapPlace | null = null; // the building the last click picked; the reticle only locks onto what was clicked, never on its own
@@ -89,7 +93,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const resize = (): void => {
     const w = wrap.clientWidth, h = wrap.clientHeight;
     if (w < 2 || h < 2) return;
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.min(M.maxDpr, window.devicePixelRatio || 1);
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     view.w = w; view.h = h; fit = fitScale(b, w, h, M.fitMargin); fitAll = fitScale(vb, w, h, M.fitMargin);
     if (!ready) { // first layout: open on the player at campus scale

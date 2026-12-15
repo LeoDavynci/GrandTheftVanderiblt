@@ -122,7 +122,8 @@ export class MapData {
   }
 }
 
-export interface MapPose { x: number; z: number; yaw: number }
+/** yaw: which way the player faces. camYaw: which way the camera looks, which turns the heading-up minimap. */
+export interface MapPose { x: number; z: number; yaw: number; camYaw: number }
 
 const WAYPOINT_COLOR = "#ffc933";
 const ZOOM_KEY = "minimapZoom";
@@ -187,7 +188,7 @@ export class Minimap implements System {
     if (!d) return;
     const p = this.pose(), g = this.cv.getContext("2d")!, W = this.cv.width, R = W / 2, Rs = R * this.inset, n = U.minimapSquircleN;
     const radiusM = (U.minimapRadiusM * U.minimapScale) / this.zoomLevel; // meters from the center to the middle of an edge
-    const rot = this.northUp() ? 0 : -p.yaw, z = Rs / radiusM, k = z / d.pxPerM;
+    const rot = this.northUp() ? 0 : -p.camYaw, z = Rs / radiusM, k = z / d.pxPerM;
     const [mx, my] = worldToMap(d.bounds, d.pxPerM, p.x, p.z);
     g.clearRect(0, 0, W, W);
     g.save();
@@ -196,7 +197,7 @@ export class Minimap implements System {
     g.translate(R, R); g.rotate(rot); g.scale(k, k);
     g.drawImage(d.canvas, -mx, -my);
     const rt = this.route();
-    if (rt) strokeRoute(g, rt.pts, (x, zz) => worldToMap(d.bounds, d.pxPerM, x, zz), (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, U.route.color, U.route.outline);
+    if (rt) strokeRoute(g, rt.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, U.route.color, U.route.outline);
     g.restore();
     const wp = this.waypoint();
     const mark = (dx: number, dz: number, draw: (r: number) => void, size: number) => {
@@ -213,7 +214,7 @@ export class Minimap implements System {
       }, 0.05);
     }
     // Player arrow: always at the center, pointing up in heading-up mode.
-    g.save(); g.translate(R, R); g.rotate(this.northUp() ? p.yaw : 0);
+    g.save(); g.translate(R, R); g.rotate(this.northUp() ? p.yaw : p.yaw - p.camYaw); // the map turns with the camera, so the arrow shows how far you face from it
     g.fillStyle = "#fff"; g.strokeStyle = "#3b3a36"; g.lineWidth = W * 0.012;
     g.beginPath(); g.moveTo(0, -W * 0.06); g.lineTo(W * 0.04, W * 0.045); g.lineTo(0, W * 0.025); g.lineTo(-W * 0.04, W * 0.045); g.closePath(); g.fill(); g.stroke();
     g.restore();

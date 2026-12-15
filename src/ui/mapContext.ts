@@ -11,6 +11,12 @@ const boxOf = (f: readonly number[]): Box => {
 };
 
 /** Street widths in meters by road class (street, collector, main road, highway). */
+/** Zoomed out to this many pixels per meter or less, the whole area is drawn from one picture painted once, instead of thousands of shapes every frame. */
+const CACHE_PX_PER_M = 0.5;
+
+/** Footprints per fill call. */
+const FILL_BATCH = 64;
+
 const ROAD_M = [7, 10, 14, 22] as const;
 
 /** Colors of the wider area: the same night map, a step dimmer than the campus so the play area reads as the focus. */
@@ -31,6 +37,7 @@ export class MapContext {
   private readonly railBoxes: Box[];
   /** A soft, uneven outline of the land, painted once in world space: the map multiplies the land by it so the edge fades out. */
   readonly mask: HTMLCanvasElement;
+  private cache: HTMLCanvasElement | null = null;
 
   constructor(private readonly d: MapContextJson) {
     this.bounds = d.bounds;
@@ -62,6 +69,25 @@ export class MapContext {
 
   /** Draw the part of the wider area that shows in the view. `at` maps meters to screen pixels; `s` is pixels per meter; (w, h) is the view size. */
   render(g: CanvasRenderingContext2D, at: (x: number, z: number) => [number, number], s: number, w: number, h: number, base: MapTheme, t: ContextTheme = CONTEXT_NIGHT): void {
+    if (s <= CACHE_PX_PER_M) { this.drawCached(g, at, w, h, base); return; }
+    this.drawShapes(g, at, s, w, h, base, t);
+  }
+
+  /** The whole area as one picture, drawn scaled. Painted on first use with the same shapes the zoomed in view draws. */
+  private drawCached(g: CanvasRenderingContext2D, at: (x: number, z: number) => [number, number], w: number, h: number, base: MapTheme): void {
+    const b = this.bounds;
+    if (!this.cache) {
+      const c = this.cache = document.createElement("canvas");
+      c.width = Math.round((b.maxX - b.minX) * CACHE_PX_PER_M); c.height = Math.round((b.maxZ - b.minZ) * CACHE_PX_PER_M);
+      const cg = c.getContext("2d")!;
+      this.drawShapes(cg, (x, z) => [(x - b.minX) * CACHE_PX_PER_M, (b.maxZ - z) * CACHE_PX_PER_M], CACHE_PX_PER_M, c.width, c.height, base, CONTEXT_NIGHT);
+    }
+    g.fillStyle = base.land; g.fillRect(0, 0, w, h);
+    const [x0, y0] = at(b.minX, b.maxZ), [x1, y1] = at(b.maxX, b.minZ);
+    g.imageSmoothingQuality = "high"; g.drawImage(this.cache, x0, y0, x1 - x0, y1 - y0);
+  }
+
+  private drawShapes(g: CanvasRenderingContext2D, at: (x: number, z: number) => [number, number], s: number, w: number, h: number, base: MapTheme, t: ContextTheme): void {
     const pad = 20 / s;
     // Visible world rectangle: the view corners, north-up so no rotation to account for.
     const [wx0, wz1] = invAt(at, 0, 0), [wx1, wz0] = invAt(at, w, h);
@@ -87,8 +113,9 @@ export class MapContext {
     }
     g.fillStyle = t.building;
     const minSide = 1.2 / s; // below this a footprint is under a pixel: skip it
+    let nb = 0; // one huge path is slow to fill (about 230 ms for 8000 footprints at full zoom out), so fill in small batches (about 8 ms)
     g.beginPath();
-    this.d.buildings.forEach((f, i) => { const bx = this.buildingBoxes[i]!; if (seen(bx) && (bx[1] - bx[0] > minSide || bx[3] - bx[2] > minSide)) trace(f, true); });
+    this.d.buildings.forEach((f, i) => { const bx = this.buildingBoxes[i]!; if (seen(bx) && (bx[1] - bx[0] > minSide || bx[3] - bx[2] > minSide)) { trace(f, true); if (++nb % FILL_BATCH === 0) { g.fill(); g.beginPath(); } } });
     g.fill();
   }
 

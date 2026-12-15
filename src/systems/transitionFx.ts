@@ -1,4 +1,4 @@
-import { Color3, Color4, DynamicTexture, MeshBuilder, ParticleSystem, StandardMaterial, Vector3, type Mesh, type Scene } from "@babylonjs/core";
+import { Color4, DynamicTexture, ParticleSystem, Vector3, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 
 const X = CONFIG.transition;
@@ -24,14 +24,12 @@ function burst(scene: Scene, name: string, tex: DynamicTexture | null, o: { coun
   return ps;
 }
 
-/** Puffs of dust, sparkles and a flicked web strand for the mode switch animations. Particle systems idle between bursts and cost nothing then. */
+/** Puffs of dust and sparkles for the mode switch animations. Particle systems idle between bursts and cost nothing then. */
 export class TransitionFx {
   private readonly puffs: ParticleSystem[] = [];
   private readonly sparkles: ParticleSystem[] = [];
   private nextPuff = 0;
   private nextSparkle = 0;
-  private readonly strand: Mesh;
-  private readonly strandMat: StandardMaterial;
   private readonly tex: DynamicTexture | null = null;
 
   constructor(scene: Scene) {
@@ -49,13 +47,6 @@ export class TransitionFx {
       this.puffs.push(burst(scene, "transitionPuff", this.tex, { ...X.puff, additive: false, gravity: 0.3 }));
       this.sparkles.push(burst(scene, "transitionSparkle", this.tex, { ...X.sparkle, alpha: 1, rise: 0.5, additive: true, gravity: 1.2 }));
     }
-    this.strand = MeshBuilder.CreateBox("transitionWeb", { width: 0.03, height: 0.03, depth: 1 }, scene);
-    this.strand.isPickable = false;
-    this.strand.checkCollisions = false;
-    this.strand.setEnabled(false);
-    this.strandMat = this.strand.material = new StandardMaterial("transitionWebMat", scene);
-    this.strandMat.disableLighting = true;
-    this.strandMat.emissiveColor = new Color3(0.96, 0.97, 1);
   }
 
   private fire(ps: ParticleSystem, x: number, y: number, z: number, count: number): void {
@@ -73,21 +64,8 @@ export class TransitionFx {
   /** A shower of sparkles around a point. */
   sparkle(x: number, y: number, z: number, scale = 1): void { this.fire(this.sparkles[this.nextSparkle++ % POOL]!, x, y, z, X.sparkle.count * scale); }
 
-  /** The web strand from a hand along a direction, `grow` 0..1 of its full reach and `fade` 1..0 of its brightness. Null hides it. */
-  web(from: Vector3 | null, dir: Vector3 | null, grow = 0, fade = 1): void {
-    if (!from || !dir || fade <= 0.01) { this.strand.setEnabled(false); return; }
-    const len = Math.max(0.05, X.webLineLen * grow);
-    this.strand.setEnabled(true);
-    this.strand.position.copyFrom(from).addInPlace(dir.scale(len / 2));
-    this.strand.lookAt(this.strand.position.add(dir));
-    this.strand.scaling.set(1, 1, len);
-    this.strandMat.alpha = fade;
-  }
-
   dispose(): void {
     for (const ps of [...this.puffs, ...this.sparkles]) ps.dispose();
-    this.strand.dispose();
-    this.strandMat.dispose();
     this.tex?.dispose();
   }
 }

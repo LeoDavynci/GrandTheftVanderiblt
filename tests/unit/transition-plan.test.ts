@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { SLOTS, type ModeId } from "../../src/ui/hotbarMath";
 import {
-  advanceRun, dropOffset, hopArc, isVehicle, landState, launchState, morphScale, planSec, popScale, startRun, stepSec, transitionPlan, webSpinYaw, webStrand, type Step,
+  advanceRun, dropOffset, hopArc, isVehicle, landState, launchState, morphScale, planSec, popScale, startRun, stepSec, transitionPlan, webSpinYaw, throwPhase, throwArm, throwFlight, zoomK, liftP, type Step,
 } from "../../src/systems/transitionPlan";
 
 const MODES = SLOTS.map((s) => s.id);
@@ -25,7 +25,7 @@ describe("transition plan", () => {
     expect(kinds(transitionPlan("scooter", "drone"))).toEqual(["dismount scooter", "vanish scooter", "launch"]);
     expect(kinds(transitionPlan("bike", "car"))).toEqual(["dismount bike", "vanish bike", "spawn car", "mount car"]);
   });
-  it("launches and lands the drone, and flourishes the web shooter on and off", () => {
+  it("launches and lands the drone, and jumps and spins for swing on and off", () => {
     expect(kinds(transitionPlan("walk", "drone"))).toEqual(["launch"]);
     expect(kinds(transitionPlan("drone", "walk"))).toEqual(["land"]);
     expect(kinds(transitionPlan("drone", "bike"))).toEqual(["land", "spawn bike", "mount bike"]);
@@ -55,8 +55,8 @@ describe("transition plan", () => {
       expect(planSec(plan)).toBeGreaterThan(0);
     }
   });
-  it("never takes longer than a couple of seconds", () => {
-    for (const from of MODES) for (const to of MODES) expect(planSec(transitionPlan(from, to))).toBeLessThan(2.5);
+  it("never takes longer than the drone throw plus a dismount", () => {
+    for (const from of MODES) for (const to of MODES) expect(planSec(transitionPlan(from, to))).toBeLessThan(3.5);
   });
   it("waits on each step as configured, and for no time at all on a vanish", () => {
     const T = CONFIG.transition;
@@ -150,13 +150,30 @@ describe("transition curves", () => {
     expect(webSpinYaw(1, true)).toBeCloseTo(2 * Math.PI * CONFIG.transition.webSpins);
     expect(webSpinYaw(1, false)).toBeCloseTo(-2 * Math.PI * CONFIG.transition.webSpins);
   });
-  it("shoots the web strand out and then fades it", () => {
-    expect(webStrand(0)).toEqual({ grow: 0, fade: 1 });
-    expect(webStrand(0.4).grow).toBe(1);
-    expect(webStrand(1).fade).toBe(0);
-  });
   it("covers every mode in the plan (types)", () => {
     const m: ModeId = "walk";
     expect(transitionPlan(m, "walk")).toEqual([]);
+  });
+
+  it("walks the drone through pocket, hand, air, lift and zoom in order", () => {
+    const seen: string[] = [];
+    for (let i = 0; i <= 100; i++) { const ph = throwPhase(i / 100); if (seen[seen.length - 1] !== ph) seen.push(ph); }
+    expect(seen).toEqual(["pocket", "hand", "air", "lift", "zoom"]);
+  });
+  it("finishes the throw arm by throwEnd, and flies the drone from small to full size, landing flat", () => {
+    expect(throwArm(0)).toBe(0);
+    expect(throwArm(CONFIG.transition.droneThrow.throwEnd)).toBe(1);
+    expect(throwFlight(0).scale).toBeCloseTo(CONFIG.transition.droneThrow.startScale);
+    expect(throwFlight(1).scale).toBeCloseTo(1);
+    expect(throwFlight(1).loft).toBeCloseTo(0);
+    expect(throwFlight(0.5).loft).toBeGreaterThan(0.5);
+    expect(throwFlight(1).tumble).toBeCloseTo(0);
+  });
+  it("lifts only after landing and zooms only after the lift", () => {
+    const T = CONFIG.transition.droneThrow;
+    expect(liftP(T.landAt)).toBe(0);
+    expect(liftP(T.zoomFrom)).toBe(1);
+    expect(zoomK(T.zoomFrom)).toBe(0);
+    expect(zoomK(1)).toBe(1);
   });
 });
