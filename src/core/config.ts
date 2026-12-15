@@ -762,12 +762,13 @@ export const CONFIG = {
     // on the ground by pace: the fastest walker pops straight up, the slowest takes the longest; rise is the share of it spent getting up, settle how fast the floppiness dies. drop puts the hips on the ground.
     knock: { launch: [{ fwd: 7, left: 0, up: 3.5, flips: 0 }, { fwd: 1, left: 0, up: 11, flips: 1 }, { fwd: 0.5, left: 7, up: 3.5, flips: 0 },
       { fwd: 16, left: 0, up: 6, flips: 1 }, // car bumper
-      { fwd: 3.8, left: 0, up: 2.8, flips: 0 }, { fwd: 4.5, left: 0, up: 3.2, flips: 0 }], // mounted slap and kick
+      { fwd: 3.8, left: 0, up: 2.8, flips: 0 }, { fwd: 4.5, left: 0, up: 3.2, flips: 0 }, // mounted slap and kick
+      { fwd: 6, left: 0, up: 3, flips: 0 }], // a dive out of the way of a bike or scooter
       groundMaxSec: 0.7, rise: 0.45, settle: 7, drop: 0.7, arm: 2.6, leg: 0.5 },
     // Cars: anyone within reach of the car's center on its leading side flies; slower cars (between minSpeed and fullSpeed) throw less far.
     ram: { launch: 3, minSpeed: 3, fullSpeed: 12, minPower: 0.4, reach: 2.6 },
     // Getting even: run after the player for sec seconds, swing within reach, otherwise give up.
-    chase: { sec: 5, speedMin: 5, speedMax: 10.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run; the player sprints at 8.25
+    chase: { sec: 5, speedMin: 3.5, speedMax: 6.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run, all slower than the player's sprint of 8.25 and the slowest slower than a 5.5 run
     // At the player's car (center within carReach) they need carGraceSec with it slower than carShakeSpeed to pull the driver out, then pause grabSec, and keep at least afterPullSec of chase to land the hit.
     gait: {
       walkRef: 2.0, // m/s: the pace strideWalk belongs to, where the walk starts turning into a run (independent of student.walk)
@@ -852,9 +853,12 @@ export const CONFIG = {
   crowd: {
     count: 80, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // meters from the player
     speedMin: 1, speedMax: 2.6, heightVar: 0.02, roamMinSec: 5, roamMaxSec: 15, spawnAttempts: 8,
-    sepRadius: 0.9, sepStrength: 1.2, offsetMax: 1.4, offsetRate: 4, // separation push and its smoothing, meters and 1/s
+    sepRadius: 1.4, sepStrength: 1.6, offsetMax: 1.8, offsetRate: 4, // separation push (personal space) and its smoothing, meters and 1/s
+    // Spreading out: slide is the fastest a person drifts sideways to make room (m/s, so they do not skate), lane how far to either side of the route a walker likes to keep (m, each person has their own,
+    // mostly on the right), doorGap and spawnGap how clear of other people a new arrival's spot must be (m)
+    slide: 1.4, lane: 0.7, doorGap: 1.5, spawnGap: 2, badSpot: { radius: 3, max: 32 },
     sidestep: { radius: 7, minSpeed: 3.5, offset: 1.6 }, // step aside when the player or a ride comes at speed
-    chat: { dist: 2.2, chancePerSec: 0.25, minSec: 4, maxSec: 9, cooldownSec: 15 },
+    chat: { dist: 2.2, chancePerSec: 0.25, minSec: 4, maxSec: 9, cooldownSec: 15, gap: 1.5, approach: 0.35 }, // gap: how close partners stand to talk (meters; they step in from dist at approach times their pace)
     // Per-student variety, uniform in each [min, max]: stride, arm swing and swing lift multipliers, slouch (rad), extra elbow bend (rad),
     // extra arm splay (rad) and hip sway multiplier. Hashed from the slot index so it does not use up the spawn random stream.
     style: { stride: [0.9, 1.1], arms: [0.55, 1.4], lift: [0.7, 1.4], slouch: [-0.04, 0.12], elbow: [0, 0.3], out: [0, 0.06], sway: [0.5, 2.2] },
@@ -865,7 +869,41 @@ export const CONFIG = {
     party: { chance: 0.22, nightMul: 2.5, three: 0.3 }, // friends who come out of a door together and walk to the same place
     snow: { from: 0.3, fightWeight: 6, buildWeight: 3, slow: 0.25 }, // snow level that changes the lawn games, and how often lawn spots become snowball fights and snowmen (a volleyball spot is 3 in clear weather)
     rain: { slow: 0.35, quiet: 0.6, cover: 0.6, umbrella: 0.65, from: 0.3 }, // walkers speed up by this much in rain, the crowd thins by this much, share who shelter, share of those with an umbrella (the rest cover their heads with a hand), rain level that starts it
-    notice: { speed: 4.5, range: 12, turn: 1.0, watchRange: 12, watchSec: [3, 5] as const, waveChance: 0.08, waveRange: 3.5, waveSec: 1.2, joggers: 0.22, jog: [3.4, 4.2] as const }, // heads turn to a fast player, people stop to watch a fight, wave hello, and some jog late to class
+    notice: { speed: 4.5, range: 12, turn: 1.0, waveChance: 0.08, waveRange: 3.5, waveSec: 1.2, joggers: 0.22, jog: [3.4, 4.2] as const }, // heads turn to a fast player, people wave hello, and some jog late to class
+    // Memory: someone the player knocked down stays wary for sec seconds (until they are recycled out of range). While the player is within range (shrinking as the grudge fades) they stare, say a line once per approach,
+    // and give the player berth meters of room.
+    memory: { sec: 180, range: 9, berth: 1.2 },
+    // Scared people. flee: after a hit, share of the victims who run from the player instead of chasing, for up to sec seconds or until far meters apart, at speedMul of their own run.
+    // bump: a walker the player shoves into (within reach, closing, faster than minSpeed) says a line and turns to face them for stopSec, then ignores them for cooldown.
+    // dodge: someone in the path of a bike or scooter faster than minSpeed (the path being lat meters wide and ahead meters long, as seconds of travel) runs sideways at speed for sec,
+    // or dives (knock launch number move, with a rest of restMul of a normal one) when it is closer than diveSec away.
+    flee: { share: 0.5, sec: 6, far: 28, speedMul: 0.9, look: 1.2 },
+    bump: { reach: 1.4, minSpeed: 1, closing: 0.4, stopSec: 0.9, cooldown: 5 },
+    dodge: { minSpeed: 3.5, lat: 1.5, ahead: 1.5, speed: 5.5, sec: 0.6, diveSec: 0.45, diveLat: 1.1, move: 6, restMul: 0.6, cooldown: 2.5 },
+    // Flow: neighbors are found on a grid of cell meter buckets. Walkers keep to their right: someone heading straight at them (dot of headings below oncoming), ahead within look meters and less than width off to the side,
+    // makes them edge right by up to push meters. Only walkers faster than minSpeed count.
+    grid: { cell: 4 }, flow: { look: 5, width: 1.3, oncoming: -0.5, push: 0.9, minSpeed: 0.5 },
+    // Motion: pace drifts by up to drift.amp (a fraction) at about drift.hz cycles a second; people with somewhere to be speed up by hurry (a fraction, at the height of a class change);
+    // facing is the angle (radians) off their way they can be at full pace: past it they slow, and at twice it they stand and turn first.
+    motion: { drift: { amp: 0.12, hz: 0.06 }, hurry: 0.35, facing: 0.9 },
+    // Gaze: every few seconds a person glances at something (head only, the body keeps walking). Chances are weights against "nothing". cone is how far in front, as the cosine of the angle (0 is the front half),
+    // mateRange the distance a walking companion still counts. An odd player (a squirrel, or flying) is far likelier to be stared at, and earns a double-take: look, away for againDelay, look again.
+    gaze: { every: [3, 8] as const, range: 12, cone: 0, passRange: 5, passCone: 0.3, mateRange: 5, playerNear: 1.5, playerOdd: 14, passer: 0.8, mate: 2, none: 4, sec: [1, 2.2] as const, againOdds: 0.6, againDelay: 0.7,
+      oddNear: 5, oddEvery: 0.3, oddSecMul: 1.6, head: 1.65, maxDown: 0.8, maxUp: 0.5 }, // an odd player within oddNear is noticed from any side, glances come oddEvery as far apart and last oddSecMul as long; head: eye height (m) for tipping the head down or up at what they look at, with the most it tips
+    // Barks: one-liners over people's heads (text only). A pool of plates shares one atlas. life/fade in seconds, rise m/s, lift m above the head, head m above the floor for a person of average height,
+    // maxDist: farther than this no bark shows, gap: seconds between barks anywhere, odds: chance a person who stops or just looks says something, plate width in meters grows by grow per meter past growFrom.
+    barks: { pool: 6, life: 2.8, fadeIn: 0.15, fadeOut: 0.6, rise: 0.2, lift: 0.3, head: 1.8, maxDist: 26, gap: 0.35, odds: { stop: 0.7, look: 0.15 }, cols: 2, cellW: 512, cellH: 96, font: 56, width: 2.4, growFrom: 8, grow: 0.07 },
+    // Attention: something happens at a spot (a punch, a horn, a crash, a squirrel bite) and nearby people look, or stop and watch, then neighbors copy anyone who stopped.
+    // max: most people one event can turn. edgeOdds: chance to react at the very edge of reach (1 up close). Delay in seconds is baseDelay + delayPerM per meter + up to jitter.
+    // Per kind: range (meters at full strength; weaker events reach 40% as far), stop (share who stop instead of just looking, up close), cooldown (seconds before the same kind turns heads again).
+    attention: {
+      max: 8, edgeOdds: 0.35, baseDelay: 0.15, delayPerM: 0.03, jitter: 0.35, stopSec: [3, 5] as const, lookSec: [2, 4] as const,
+      spread: { range: 5, odds: 0.5, delay: 0.6 }, // a neighbor this close to someone who stopped looks too, this much later
+      kinds: {
+        bop: { range: 12, stop: 1, cooldown: 0 }, crash: { range: 30, stop: 0.7, cooldown: 1 }, scrape: { range: 18, stop: 0.15, cooldown: 3 },
+        honk: { range: 22, stop: 0.1, cooldown: 4 }, bite: { range: 8, stop: 0.5, cooldown: 1 },
+      },
+    },
     huddle: { chance: 0.14, sizes: [0.5, 0.25, 0.15, 0.1] as const, minSec: 15, maxSec: 45, radius: 0.6, radiusPerExtra: 0.2 },
     seats: { spacing: 55, offset: 2.3, odds: 0.5, range: 100, sitMinSec: 20, sitMaxSec: 70, hangRange: 70 },
     ride: { pool: 12, chance: 0.14, minRoute: 90, banNear: 5, maxStep: 0.2, // no riding within banNear meters of steps and patios, or over a rise of maxStep in 2 m
@@ -886,7 +924,7 @@ export const CONFIG = {
     doorRange: 85, mealBoostRange: 110, // meters: doors that can empty or fill, and how near a dining hall lifts the whole crowd
     spawnEvery: 0.25, rushEvery: 0.06, // seconds between arrivals, ordinary and at a class change
     doorShare: { base: 0.15, rush: 0.75, meal: 0.35 }, // chance a new student comes out of a door instead of walking in from out of sight
-    enterReach: 0.9, fadeSec: 0.4, stuckSec: 8, // meters from the door point where they go inside, fade time, give-up time on a path
+    enterReach: 0.9, fadeSec: 0.4, stuckSec: 3, // meters from the door point where they go inside, fade time, give-up time on a path (a walker who cannot move for this long goes inside, and nobody arrives within badSpot.radius of that spot again)
     bridge: 3.5, // meters: sidewalk ends this close count as joined
   },
   goldenSquirrels: { count: 15, seed: 4242, minSepM: 90, maxFromOriginM: 800, offset: 1, grabM: 2.5, hintM: 30, scale: 1, roamM: 8, freezeM: 4 }, // hidden at the foot of trees at least minSep apart, within maxFromOrigin of Kirkland; grabM to collect, hintM for the glint toast; they wander like ambient squirrels within roamM of their tree and freeze when you come within freezeM, never fleeing

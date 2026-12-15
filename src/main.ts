@@ -71,6 +71,7 @@ import { loadAmbientLife } from "./systems/ambientLife";
 import { Furniture } from "./systems/furniture";
 import { sameSeat, type FurnitureSeat } from "./props/furnitureSeats";
 import { Crowd } from "./systems/crowd";
+import { Barks } from "./npc/barks";
 import { funSettings, loadSave } from "./core/save";
 import { Hud } from "./ui/hud";
 import { mixLevel } from "./core/mixer";
@@ -412,6 +413,15 @@ async function prepareWorld(): Promise<void> {
     return !j || lightFor(j, Math.atan2(to.x - from.x, to.z - from.z), signals.time) === "green"; // walk with the parallel traffic
   }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) }));
   colliders.addDynamic(crowd.colliderSource);
+  const barks = game.add(new Barks(scene, crowd.headAt));
+  crowd.onSpeak = (i, kind) => barks.say(i, kind);
+  crowd.playerOdd = () => walker.squirrel !== null || walker.flying;
+  crowd.playerOnWheels = () => walker.ridingTwoWheeler;
+  crowd.playerEye = () => walker.pose.y + (walker.squirrel ? 0.2 : 1.4);
+  if (import.meta.env.DEV) Object.assign(window, { barks }); // screenshot scripts trigger a bark
+  game.events.on("honk", ({ x, z }) => crowd.stimulate({ kind: "honk", x, z, strength: 0.6 }));
+  game.events.on("crash", ({ x, z, force }) => crowd.stimulate({ kind: "crash", x, z, strength: force }));
+  game.events.on("scrape", ({ x, z, force }) => crowd.stimulate({ kind: "scrape", x, z, strength: force }));
   const P = CONFIG.avatar;
   const actions = new SquirrelActions();
   game.add({ update(dt) {
