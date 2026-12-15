@@ -24,7 +24,7 @@ export interface BuildingEntrance {
   height: number;
   arch?: number;
   pointed?: boolean;
-  paint?: "green";
+  paint?: "green" | "black" | "cream";
   glazed?: boolean;
   storefront?: true | "ivory" | "green";
   painted?: true;

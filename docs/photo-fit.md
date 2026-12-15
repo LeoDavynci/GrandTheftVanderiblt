@@ -182,3 +182,9 @@ Round 1 scored 75 (rubric only). Round 2 applied the fixes and was not re-scored
 Fitted in `shared/fitBenSchulmanCenterForJewishLife.ts` with opt-in `brick_schulman_plain` and `metal_schulman` wall kinds. Sources: Google Earth 3D (imagery 2025-10-12), Street View (2023 and 2025) and one 2021 web photo, private reference only. No floor plans were read.
 
 Round 1 scored 64 (rubric only). Round 2 applied the fixes and was not re-scored. Open items are in `docs/fit-reports/ben-schulman-center.md`.
+
+## West Side Row cottages (Vanderbilt Place)
+
+Cuninggim Center, K.C. Potter Center, 2304G, Cumberland House and 2304I share one design in `shared/westSideRowKit.ts`; each `shared/fit*.ts` holds only that house's differences. Sources: Google Earth 3D (imagery 2025-10-12, mostly hidden by trees), Street View (mostly March 2026) and one web photo, private reference only. No floor plans were read.
+
+Round 1 scored 59, 71, 65, 58 and 64 (rubric only, in the order above). Round 2 applied the fixes and was not re-scored. Open items are in each house's report in `docs/fit-reports/`.

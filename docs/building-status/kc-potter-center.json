@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-15",
+  "places": [
+    {
+      "name": "K.C. Potter Center",
+      "buildings": [
+        "way/544662568"
+      ],
+      "score": 71,
+      "pushes": [
+        "Dec 15: fit/vanderbilt-place-houses, fixes applied, not re-scored"
+      ]
+    }
+  ]
+}

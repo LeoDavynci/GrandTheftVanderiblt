@@ -53,7 +53,7 @@ The Vanderbilt V is allowed: where the photos show one on a wall, add `veeSign({
 `floors` sets the storey count (overrides eave divided by floor height). `bayWidth` sets window spacing.
 `facade` gives the volume its own wall kind, `groundFacade` only its lowest storey. `solidWall` draws no windows.
 `blankFacade` and `blankGroundFacade` blank walls. `y0` raises a volume (walk-through passage). `turn` rotates it.
-`outline` replaces the box (flat roofs). `parapet`, `coping`, `battlement`, `smoothRoof`, `roofColor`, `gableTone`.
+`outline` replaces the box (flat roofs). `parapet`, `coping`, `battlement`, `smoothRoof`, `roofColor`, `gableTone`, `gableTrim` (rake width), `rakeTone`, `eaveOver` (side overhang).
 
 ## Which file draws what
 - `src/world/buildingMassing.ts`: `addMassing`, volumes, roofs, slabs, window placement.
@@ -82,6 +82,8 @@ canopy, covered walk) and keep each building's massing short.
 - Separate walkway or roof runs that overshoot their end points stack into visible double roofs.
 - Long rails or fences can cross drives and paths: check against `public/world/paths.json`.
 - Entrance rails often duplicate the rails a stair already draws.
+- A wall bay that a fitted sash or door covers falls back to the flat foundation colour unless the volume sets `blankFacade`
+  (usually the same kind as `facade`): it shows as hard edged olive patches. Stair `bare: true` drops the stepped cheek blocks.
 
 ## Views
 `tests/e2e/fitViews.ts`: `...fitViews(slug, { grid, u, w, reach, height })` gives the four corners and the top;

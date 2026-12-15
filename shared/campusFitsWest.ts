@@ -280,21 +280,4 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
   },
   ...ROTHSCHILD_FITS,
   "way/544597264": OLD_GYM_FIT,
-  // Cumberland House. The surrounding roof returns are 8 to 11 m; the isolated 66 m return is rejected.
-  "way/544662560": {
-    grid: 59.2,
-    volumes: [
-      { u: [-222.2, -210.5], w: [-55.8, -45.6], eave: 8.5, roof: "hip", ridge: 2.7, ridgeAlong: "u" },
-      { u: [-210.5, -210.1], w: [-51.8, -49.1], eave: 8.4, roof: "flat" },
-    ],
-  },
-  // Margaret Cuninggim Women's Center. The main hip is higher than the narrow rear wing.
-  "way/544662570": {
-    grid: 60.2,
-    volumes: [
-      { u: [-221, -209.4], w: [20.4, 32], eave: 8.6, roof: "hip", ridge: 2.5, ridgeAlong: "u" },
-      { u: [-218.4, -211.4], w: [32, 39], eave: 8.2, roof: "hip", ridge: 1.9, ridgeAlong: "w" },
-      { u: [-209.4, -208.5], w: [25, 28.8], eave: 8.9, roof: "flat" },
-    ],
-  },
 };

@@ -815,6 +815,8 @@ export const CONFIG = {
     dock: { bayW: 3.2, bayH: 3.0, platformH: 1.1, platformDepth: 1.2, bumper: 0.25, minWallH: 4.2, sideOffset: 0.25 },
     steeple: { minH: 3, maxH: 8, hFrac: 0.4, maxRadius: 1.5, radiusFrac: 0.3, drumFrac: 0.35, seg: 8 },
     green: [0.16, 0.29, 0.24, 1] as const,
+    // opt-in West Side Row cottage doors (shared/westSideRowKit.ts): black painted leaves and cream glazed leaves (Street View Mar 2026)
+    black: [0.07, 0.07, 0.08, 1] as const, cream: [0.86, 0.82, 0.72, 1] as const,
     wood: [0.36, 0.22, 0.12, 1] as const, glass: [0.45, 0.62, 0.7, 1] as const, steel: [0.22, 0.24, 0.27, 1] as const,
     houseDoor: [0.5, 0.18, 0.15, 1] as const, rollDoor: [0.62, 0.64, 0.66, 1] as const, bumper: [0.08, 0.08, 0.08, 1] as const,
     slab: [0.62, 0.6, 0.56, 1] as const, cap: [0.3, 0.42, 0.38, 1] as const,

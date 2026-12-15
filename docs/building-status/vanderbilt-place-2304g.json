@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-15",
+  "places": [
+    {
+      "name": "2304G Vanderbilt Place",
+      "buildings": [
+        "way/544662565"
+      ],
+      "score": 65,
+      "pushes": [
+        "Dec 15: fit/vanderbilt-place-houses, fixes applied, not re-scored"
+      ]
+    }
+  ]
+}

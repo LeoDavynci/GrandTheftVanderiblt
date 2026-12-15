@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-15",
+  "places": [
+    {
+      "name": "Margaret Cuninggim Women's Center",
+      "buildings": [
+        "way/544662570"
+      ],
+      "score": 59,
+      "pushes": [
+        "Dec 15: fit/vanderbilt-place-houses, fixes applied, not re-scored"
+      ]
+    }
+  ]
+}
