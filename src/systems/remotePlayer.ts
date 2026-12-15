@@ -16,6 +16,8 @@ import { seatSpot } from "../net/seat";
 import { buildCarMesh, buildRideMeshes } from "../world/vehicleMeshes";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { disposeTag, makeNameTag, placeTag } from "./nameTag";
+import { DroneKit, RemotePilot } from "./remoteDrone";
+import { pilotFacing, pilotGaze, turnPilot } from "./remoteDroneMath";
 
 const A = CONFIG.avatar;
 const N = CONFIG.net;
@@ -28,11 +30,14 @@ export class RemoteKit {
   readonly mat: StandardMaterial;
   readonly rides: Record<RideName, { frame: Mesh; wheel: Mesh }>;
   readonly car: Mesh;
-  constructor(scene: Scene) {
+  private droneKit: DroneKit | null = null;
+  constructor(private scene: Scene) {
     this.mat = vertexColorMaterial(scene, "remoteRides");
     this.rides = { scooter: buildRideMeshes(scene, "scooter", this.mat), bike: buildRideMeshes(scene, "bike", this.mat) };
     this.car = buildCarMesh(scene, CONFIG.traffic.colors[0]);
   }
+  /** The drone and pilot gear every remote pilot shares, built the first time someone flies. */
+  get drone(): DroneKit { return (this.droneKit ??= new DroneKit(this.scene)); }
 }
 
 // Another player: their avatar, the bike or car under them, and a name above. Drawn from snapshots about delayMs in the past.
@@ -46,6 +51,8 @@ export class RemotePlayer {
   private kind = ""; private blendT = 0;
   private ride: { code: RideCode; root: TransformNode; wheels: TransformNode[] } | null = null;
   private readonly tag: Mesh;
+  private readonly pilot: RemotePilot; // their drone, and the goggles and radio they fly it with, while they fly
+  private faceYaw = 0; private facing = false; // how a pilot is turned toward their drone; facing: faceYaw is in use
   private rope: LinesMesh | null = null; // the web line, made the first time they web
   private squirrel: { rig: SquirrelRig; build: number; y: number } | null = null; // their squirrel, while they play as one
   private webTrack = newWebTrack(); private ropeMode = 0; private ropeT = 0; // web poses and flips; rope mode and seconds in it
@@ -54,6 +61,7 @@ export class RemotePlayer {
     this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined);
     this.avatar.setVisible(false); // until the first snapshot says where
     this.tag = this.makeTag();
+    this.pilot = new RemotePilot(scene, () => kit.drone, this.avatar, id, name);
   }
 
   push(pose: NetPose, now: number): void { push(this.buf, { t: now, pose }); }
@@ -104,7 +112,8 @@ export class RemotePlayer {
     this.setRide(s.squirrel || a || fsae || this.hidden ? 0 : s.ride); // the driver's screen-mate draws the ride; a passenger only sits on it
     if (onRide) this.crank = (this.crank + (s.speed * dt) / CONFIG.rideModel.bike.metersPerCrank * TAU) % TAU;
     else this.phase = advancePhase(this.phase, s.speed, dt, strideLen(s.speed));
-    const emote = !onRide && !a && !s.squirrel && !s.down ? s.emote : undefined;
+    const piloting = !!s.drone && !onRide && !a && !s.squirrel && !s.down && !s.seatHeight; // standing there flying it: the body is parked
+    const emote = !onRide && !a && !s.squirrel && !s.down && !piloting ? s.emote : undefined;
     if (!emote) this.emote = undefined;
     else if (this.emote?.kind !== emote) this.emote = { kind: emote, elapsed: 0 };
     else this.emote.elapsed += dt;
@@ -123,6 +132,7 @@ export class RemotePlayer {
     const web = s.web ?? null;
     const rm = web && web.mode < 3 ? web.mode : 0;
     if (rm !== this.ropeMode) { this.ropeMode = rm; this.ropeT = 0; } else this.ropeT += dt;
+    if (piloting) { state.pilot = true; state.pilotUp = pilotGaze(s, s.drone!); }
     Object.assign(state, remoteWebState(this.webTrack, web, s.roll, s.x, s.y, s.z, s.speed, s.vy, dt));
     this.koT = s.down ? Math.max(0, this.koT) + dt : -1; // the victim reports being down; we play the fall from when we first see it
     this.punchT = s.punch ? Math.max(0, this.punchT) + dt : -1;
@@ -135,7 +145,15 @@ export class RemotePlayer {
     this.avatar.setGlider(s.glide);
     this.avatar.setRiding(onRide);
     const back = fsae ? CONFIG.fsae.rider.back : 0; // in the FSAE seat, behind the driving point
-    this.avatar.place(s.x - Math.sin(s.yaw) * back, s.y, s.z - Math.cos(s.yaw) * back, s.yaw);
+    let yaw = s.yaw;
+    if (piloting || this.facing) { // a pilot turns toward their drone, and back to the body's own facing once it lands
+      if (!this.facing) this.faceYaw = s.yaw;
+      this.faceYaw = turnPilot(this.faceYaw, piloting ? pilotFacing(s, s.drone!) : s.yaw, dt);
+      this.facing = piloting || Math.abs(Math.atan2(Math.sin(this.faceYaw - s.yaw), Math.cos(this.faceYaw - s.yaw))) > 0.02;
+      yaw = this.facing ? this.faceYaw : s.yaw;
+    }
+    this.avatar.place(s.x - Math.sin(s.yaw) * back, s.y, s.z - Math.cos(s.yaw) * back, yaw);
+    this.pilot.update(s.drone, dt, this.hidden, piloting);
     this.avatar.setVisible(!s.squirrel && (s.ride !== 3 || fsae) && !this.hidden); // a driver is hidden inside a closed car
     this.drawRope(web, rm);
     this.drawSquirrel(s.squirrel && !a && !this.hidden ? s : null, dt);
@@ -194,6 +212,7 @@ export class RemotePlayer {
   dispose(): void {
     this.rope?.dispose();
     this.squirrel?.rig.dispose();
+    this.pilot.dispose(); // before the avatar: the goggles and radio hang from it
     this.avatar.dispose();
     this.ride?.root.dispose(false, true);
     disposeTag(this.tag);

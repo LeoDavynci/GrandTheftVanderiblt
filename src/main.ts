@@ -359,6 +359,7 @@ async function prepareWorld(): Promise<void> {
   }));
   net.onSnowThrow = (shot) => snowballs?.receive(shot);
   drone = game.add(new Drone(scene, game.events, input, walker, groundAt));
+  net.droneSource = () => drone?.netState ?? null; // other players see it fly
   task("crowd", "start");
   await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
   const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;

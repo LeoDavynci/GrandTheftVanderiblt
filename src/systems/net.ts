@@ -9,7 +9,7 @@ import type { Walker } from "../player/walker";
 import { fetchStatus, isFull } from "../net/lobby";
 import { hasRoom, seatSpot } from "../net/seat";
 import { aboardAny, HELI_COUNT, padHeli, type HeliPose, type HeliState } from "../net/heli";
-import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type FsaeRest, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
+import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
 import { RemoteKit, RemotePlayer } from "./remotePlayer";
 
 const N = CONFIG.net;
@@ -39,6 +39,8 @@ export class Net implements System {
   /** Shared helicopter h changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
   onHeli: (h: number, state: HeliState, take: number) => void = () => {};
   helis: HeliState[] = Array.from({ length: HELI_COUNT }, padHeli);
+  /** Our drone, while we fly it: sent with our pose so the room draws it, and us piloting it. */
+  droneSource: () => NetDrone | null = () => null;
   private fsaeHooks: FsaeHooks | null = null;
   private fsaeRest: FsaeRest | null | undefined; // the last word from the room, kept in case the car is not built yet
   /** The one FSAE car, shared by the room. */
@@ -399,13 +401,18 @@ export class Net implements System {
     this.sendT += dt;
     const p = this.walker.pose, s = this.walker.netState, pose: NetPose = { x: p.x, y: p.y, z: p.z, ...s };
     if (s.ride === 3 && this.fsaeHooks?.mine()) pose.fsae = true;
+    const drone = this.droneSource();
+    if (drone) { // the body stands parked while the drone flies: no gait, no fall
+      pose.drone = drone;
+      if (!s.ride) { pose.speed = 0; pose.vy = 0; pose.grounded = true; pose.slide = pose.glide = false; }
+    }
     if (!this.social) {
       pose.fsae = undefined;
       pose.seatHeight = undefined;
       pose.emote = undefined;
       pose.mountedStrike = undefined;
     }
-    const flags = `${+s.down}${+s.punch}${s.ride}:${pose.seatHeight ?? 0}:${pose.emote ?? ""}:${pose.mountedStrike ?? ""}:${s.web?.mode ?? 0}${s.web?.hand ?? 0}${s.web?.zip ?? ""}:${s.roll ?? ""}`; // a swing or a fall is shorter than a send interval, so a change goes out at once
+    const flags = `${+s.down}${+s.punch}${s.ride}:${pose.seatHeight ?? 0}:${pose.emote ?? ""}:${pose.mountedStrike ?? ""}:${s.web?.mode ?? 0}${s.web?.hand ?? 0}${s.web?.zip ?? ""}:${s.roll ?? ""}:${drone ? 1 : 0}`; // a swing or a fall is shorter than a send interval, so a change goes out at once
     if (this.sendT < sendInterval && flags === this.lastFlags) return;
     this.lastFlags = flags;
     this.sendT = this.sendT >= sendInterval ? this.sendT - sendInterval : 0;

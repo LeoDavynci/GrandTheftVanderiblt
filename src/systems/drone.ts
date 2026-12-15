@@ -3,6 +3,7 @@ import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
+import type { NetDrone } from "../net/protocol";
 import { approach, moveDir } from "../player/math";
 import type { Walker } from "../player/walker";
 import { DroneHud, droneReadout } from "../ui/droneHud";
@@ -45,6 +46,8 @@ export function droneLean(vx: number, vz: number, yaw: number): { forward: numbe
 export class Drone implements System {
   /** True while the player is flying it. For the key hints. */
   get active(): boolean { return this.mesh !== null; }
+  /** Where the drone is while it flies, for the other players in the room. */
+  get netState(): NetDrone | null { return this.mesh ? { x: this.state.x, y: this.state.y, z: this.state.z, yaw: this.yaw } : null; }
   private mesh: TransformNode | null = null; // root: position and yaw
   private tilt: TransformNode | null = null; // lean about the body center
   private props: TransformNode[] = [];
