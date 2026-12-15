@@ -313,14 +313,14 @@ body.is-title .u-chat { display: none; }
 body.is-title .u-speedo, body.is-drone .u-speedo { display: none; }
 
 /* Mode hotbar: bottom center, seven numbered slots and a map tile. The selected slot is gold and raised. */
-.u-hotbar { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; }
+.u-hotbar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; }
 .u-hotbar-bar { display: flex; align-items: center; padding: 6px 4px; }
 .u-hotbar-side { flex: none; display: flex; align-items: center; gap: 8px; }
 .u-hotbar-side.left { padding-left: 8px; } /* the map chip makes the right side 8px wider; this keeps the gap exactly in the middle */
 .u-hotbar-gap { flex: none; width: 8px; transition: width var(--split-sec, .28s) ease; }
 /* While the speedometer is up (driving a car) the bar parts around it: slots 1 to 4 on its left, 5 to 7 and the map on its right, a gap as wide as the dial. */
 body.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-gap { width: var(--speedo-w); }
-body.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-cap { opacity: 0; } /* the name would sit on the dial */
+body.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-cap { visibility: hidden; } /* the name would sit on the dial */
 .u-slot { position: relative; width: 50px; height: 50px; display: grid; place-items: center; color: var(--fg-2); background: var(--panel); border: 1px solid var(--border-soft); border-radius: 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0, 0, 0, .3); transition: transform .14s ease, border-color .14s ease, color .14s ease, opacity .14s ease; }
 .u-slot svg { width: 27px; height: 27px; margin-top: 3px; }
 .u-slot-n { position: absolute; top: 2px; left: 5px; font-size: 10px; font-weight: 700; color: var(--warn); text-shadow: none; }
@@ -329,13 +329,15 @@ body.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-cap { opacity: 0; } /* t
 .u-map { margin-left: 8px; }
 .u-slot.nope { animation: u-nope .28s ease; }
 @keyframes u-nope { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-.u-hotbar-cap { transition: opacity var(--split-sec, .28s) ease; font-size: 11px; letter-spacing: .26em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
+.u-hotbar-cap { opacity: 0; pointer-events: none; font-size: 12px; letter-spacing: .26em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
 /* The refusal message floating above the bar (Can't switch: stand near a road...). One animation fades it in, holds and fades out. */
+.u-hotbar-cap.show { animation: u-cap 3.2s ease forwards; }
+@keyframes u-cap { 0% { opacity: 0; transform: translateY(4px); } 8% { opacity: 1; transform: translateY(0); } 40% { opacity: 1; } 100% { opacity: 0; } }
 .u-hotbar-warn { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; pointer-events: none; opacity: 0; padding: 6px 14px; font-size: 13px; letter-spacing: .04em; color: var(--fg); background: var(--panel); border: 1px solid var(--border-soft); border-radius: 10px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }
 .u-hotbar-warn.show { animation: u-warn 2.2s ease forwards; }
 @keyframes u-warn { 0% { opacity: 0; transform: translateX(-50%) translateY(6px); } 8% { opacity: 1; transform: translateX(-50%) translateY(0); } 78% { opacity: 1; } 100% { opacity: 0; } }
 body.is-touch .u-hotbar-root { display: none; }
-@media (prefers-reduced-motion: reduce) { .u-slot, .u-hotbar-gap { transition: none; } .u-slot.nope { animation: none; } .u-hotbar-warn.show { animation-name: u-warn-fade; } @keyframes u-warn-fade { 0% { opacity: 0; } 8% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } } }
+@media (prefers-reduced-motion: reduce) { .u-slot, .u-hotbar-gap { transition: none; } .u-slot.nope { animation: none; } .u-hotbar-warn.show { animation-name: u-warn-fade; } .u-hotbar-cap.show { animation-name: u-warn-fade; } @keyframes u-warn-fade { 0% { opacity: 0; } 8% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } } }
 
 /* Waypoint: the distance beside the beacon when it is on screen, an arrow with the distance on the screen edge when it is not */
 .u-wp { pointer-events: none; overflow: hidden; }

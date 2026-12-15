@@ -22,6 +22,7 @@ export class Hotbar {
     const dock = el("div", "u-hotbar", "", this.root);
     this.warning = el("div", "u-hotbar-warn", "", dock);
     this.warning.setAttribute("role", "status");
+    this.caption = el("div", "u-hotbar-cap", "", dock); // the mode name floats above the bar and fades out after each pick
     const bar = el("div", "u-hotbar-bar", "", dock);
     const left = el("div", "u-hotbar-side left", "", bar);
     el("div", "u-hotbar-gap", "", bar); // empty gap that widens to the speedometer's width while it is up
@@ -38,16 +39,21 @@ export class Hotbar {
     map.title = "Map (M)";
     el("span", "u-slot-n", keyLabel("KeyM"), map);
     map.appendChild(icon("map"));
-    this.caption = el("div", "u-hotbar-cap", "", dock);
     this.set("walk");
   }
 
-  /** Light up one slot and name it under the bar. */
+  /** Light up one slot and name it above the bar; the name fades out slowly and returns on the next pick. */
   set(mode: ModeId): void {
     if (mode === this.active) return;
+    const first = this.active === null;
     this.active = mode;
     for (const [id, node] of this.slots) node.classList.toggle("on", id === mode);
     this.caption.textContent = (SLOTS.find((s) => s.id === mode)?.name ?? "").toUpperCase();
+    if (first) return; // the opening state shows no caption
+    this.caption.style.animationDuration = `${H.captionSec}s`;
+    this.caption.classList.remove("show");
+    void this.caption.offsetWidth; // restart the animation
+    this.caption.classList.add("show");
   }
 
   /** Dim a slot that cannot be used right now (no road for the car, indoors). */

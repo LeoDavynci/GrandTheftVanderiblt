@@ -1283,7 +1283,7 @@ export const CONFIG = {
     glider: { sinkSpeed: 2.5, forwardSpeed: 14, turnAccel: 8 }, // fall rate m/s, forward m/s, turn accel m/s^2
   },
   // Mode hotbar (keys 1 to 7). carRoadM: the car slot needs a road lane this close to the player. pollSec: how often the slots re-check what is allowed.
-  hotbar: { carRoadM: 14, pollSec: 0.25, warnSec: 2.2, splitSec: 0.28 }, // warnSec: how long a refusal message floats above the bar; splitSec: the bar parting around the speedometer
+  hotbar: { carRoadM: 14, pollSec: 0.25, warnSec: 2.2, splitSec: 0.28, captionSec: 3.2 }, // captionSec: how long the mode name above the bar takes to fade out; warnSec: how long a refusal message floats above the bar; splitSec: the bar parting around the speedometer
   // Mode switch animations (src/systems/transitionPlan.ts). A press while one plays is ignored. *Sec are how long the runner waits at each step; the
   // drone steps are the same times the drone's own launch and landing take. Squash and stretch are scale factors (x and z, y); heights are meters.
   transition: {
