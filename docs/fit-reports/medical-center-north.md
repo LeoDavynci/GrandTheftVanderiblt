@@ -83,6 +83,12 @@ check of the two unscored angles: Chapman Quad wings no longer show tiled sashes
 between storeys, paler porch and oriel with side lights, lanterns, urns, third bench, sculpture plinth, side path to the west;
 roof stair moved to the south face of the tall block, with the brown roof, duct and penthouse door from the close view.
 
+## Refine (2026-12-15, not re-scored)
+User request. Round Wing: the ribbon windows now lean out at the top under their ledges on every bay but the upright stair and
+entrance strip (opt-in `canted`), five storeys instead of six as in Street View and Google Earth, tan brick spandrels, deeper
+fins and roof rim, brick base and grille raised above the ground. Trees: around this building and Zerfoss, a tree whose crown
+would poke into a wall, canopy or sail is shrunk to fit or left out (`src/props/treeWalls.ts`, 35 shrunk and 31 left out).
+
 ## Still open
 - Glass tower lettering: the dark patches low on the south face (about y 27, not the upper third) cannot be read as letters in
   any frame, so nothing was added.
@@ -94,3 +100,5 @@ roof stair moved to the south face of the tall block, with the brown roof, duct 
 - No camera among the seven for the Chapman Quad, the south lawn, the close roof view or a street view of the 21st Ave brick wings.
 - Aerial and top renders are heavily fogged, so small roof items cannot be judged from the sheets.
 - Brick and pale concrete still read darker than the photos on shaded faces.
+- Round Wing lean (0.55 m), floor lines and base heights are estimates from photos.
+- Other buildings can still have tree crowns brushing their walls: only the ids in `CONFIG.trees.crownKeepOut` are kept clear.

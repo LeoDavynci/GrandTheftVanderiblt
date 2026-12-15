@@ -2,6 +2,7 @@
 import { CONFIG } from "../core/config";
 import { gridPoint } from "../../shared/grid";
 import { addSail } from "./buildingSails";
+import { addCantedWindow } from "./buildingCantedWindows";
 import { addBoulder } from "./boulderGeometry";
 import { addGrassTuft } from "./grassTufts";
 import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
@@ -863,6 +864,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const p = featureWindowFace(mass.grid, { u: g.u, w: g.w, axis: g.axis, flip: g.flip, y: g.eave, width: g.width, height: 0 }, baseY);
     addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[g.tone ?? "garlandGableBrick"], M.tones.limestone);
   }
+  for (const win of mass.canted ?? []) addCantedWindow(roofs, mass.grid, win, baseY); // opt-in leaning ribbon windows (Round Wing)
   for (const sail of mass.sails ?? []) addSail(roofs, mass.grid, sail, baseY); // opt-in tensile shade sails (Zerfoss courtyard)
   for (const b of mass.boulders ?? []) { // opt-in landscape boulders (Garland rock garden); y lifts the base, e.g. onto a plinth
     const [x, z] = gridPoint(mass.grid, b.u, b.w);

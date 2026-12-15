@@ -5,7 +5,7 @@ import type { FeatureWindow, Massing, Slab, SlabTone, Volume } from "./buildingS
 
 export const MCN_GRID = 6.3;
 /** One part of the complex: the Massing fields it adds. */
-export type Part = Pick<Massing, "volumes" | "slabs" | "featureWindows" | "doors" | "signs" | "walks" | "finials" | "pavements" | "shrubs">;
+export type Part = Pick<Massing, "volumes" | "slabs" | "canted" | "featureWindows" | "doors" | "signs" | "walks" | "finials" | "pavements" | "shrubs">;
 
 type Span = [number, number];
 export type Face = "n" | "s" | "e" | "w";

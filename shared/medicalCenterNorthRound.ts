@@ -1,14 +1,18 @@
-// The Round Wing on the west: a 16 sided drum with concrete fins, a ribbon window and sunshade per bay and floor, the glazed
-// stair strip and entrance on the west, four cooling towers on the roof and the low glazed podium to the south. Roof heights
-// are lidar; bay count, floor lines and the facade details are estimates from Street View 2021, Google Earth 2025 and a 1979 photo.
+// The Round Wing on the west: a 16 sided drum with concrete fins, a ribbon window leaning out under a concrete ledge per bay
+// and floor, the upright glazed stair strip and entrance on the west, four cooling towers on the roof and the low glazed podium
+// to the south. Roof heights are lidar; bay count, floor lines, the lean and the facade details are estimates from Street View
+// 2021, Google Earth 2025 and a 1979 photo.
 import { box, unit, type Part } from "./medicalCenterNorthKit";
-import type { Slab, SlabTone } from "./buildingSpecs";
+import type { CantedWindow, Slab, SlabTone } from "./buildingSpecs";
 
 const CU = -491.8, CW = 95.2, R = 16.7;
 const FACETS = 16, STEP = 360 / FACETS, ROOF = 34.6;
 const APOTHEM = R * Math.cos(Math.PI / FACETS), CHORD = 2 * R * Math.sin(Math.PI / FACETS);
-/** Floor lines above the base, ground floor first. */
-const FLOORS = [13.3, 16.85, 20.4, 23.95, 27.5, 31.05];
+/** Window sills above the base, lowest first: five storeys (the ground here is about 13 above the base). */
+const SILLS = [15.2, 19.05, 22.9, 26.75, 30.6];
+/** Stair strip landings, set below the window rows as in the photos; the lowest is the door. */
+const STAIR_FLOORS = [13.3, 17.25, 21.1, 24.95, 28.8];
+const GLASS = 1.75, LEAN = 0.55, SILL_OUT = 0.06;
 /** Grid angle 0 faces north, 90 east. Facets facing the link wing have no windows; the west one is the stair strip. */
 const LINKED = [67.5, 90, 112.5], STAIR = 270;
 
@@ -28,34 +32,41 @@ const outline = Array.from({ length: FACETS }, (_, k) => at(R, k * STEP + STEP /
 function facet(k: number): Slab[] {
   const deg = k * STEP;
   const parts: Slab[] = [
-    onDrum(deg + STEP / 2, R + 0.15, 0.65, 0.5, 11.5, ROOF + 0.55 - 11.5, "mcnCream"), // fin
-    onDrum(deg, APOTHEM + 0.25, 1, CHORD + 0.45, ROOF - 0.25 + (k % 2) * 0.01, 0.45, "mcnCream"), // roof rim
+    onDrum(deg + STEP / 2, R + 0.3, 0.75, 0.5, 11.5, ROOF + 0.55 - 11.5, "mcnCream"), // fin
+    onDrum(deg, APOTHEM + 0.45, 1.3, CHORD + 0.55, ROOF - 0.25 + (k % 2) * 0.01, 0.45, "mcnCream"), // roof rim
     onDrum(deg, APOTHEM + 0.05, 0.3, CHORD + 0.1, ROOF + 0.2 + (k % 2) * 0.01, 0.35, "blairBuff"),
   ];
   if (LINKED.includes(deg)) return parts;
   if (deg === STAIR) {
-    parts.push(onDrum(deg, APOTHEM + 0.05, 0.1, 4, 13.3, 18.6, "mcnMint"));
-    for (const fl of FLOORS) {
+    parts.push(onDrum(deg, APOTHEM + 0.05, 0.1, 4, 13.3, 19.4, "mcnMint"));
+    for (const fl of STAIR_FLOORS) {
       parts.push(onDrum(deg, APOTHEM + 0.11, 0.08, 4.1, fl + 3.1, 0.22, "white"));
       if (fl > 13.3) parts.push(onDrum(deg, APOTHEM + 0.11, 0.06, 2.1, fl + 0.45, 2.45, "recGlass", -0.7));
     }
-    for (const t of [-2.05, -0.7, 0.35, 2.05]) parts.push(onDrum(deg, APOTHEM + 0.14, 0.08, 0.14, 13.3, 18.6, "white", t));
+    for (const t of [-2.05, -0.7, 0.35, 2.05]) parts.push(onDrum(deg, APOTHEM + 0.14, 0.08, 0.14, 13.3, 19.4, "white", t));
     return parts;
   }
-  const width = CHORD - 1;
-  // Brick base and louvred grille under the first ribbon windows (Street View 2021, heights estimated).
-  parts.push(onDrum(deg, APOTHEM + 0.04, 0.08, width, 10, 2.1, "brick"), onDrum(deg, APOTHEM + 0.05, 0.1, width, 12.1, 1.15, "recSlot"),
-    ...[12.35, 12.65, 12.95].map((y) => onDrum(deg, APOTHEM + 0.12, 0.06, width, y, 0.07, "towerConcrete")));
-  for (const fl of FLOORS) {
+  const width = CHORD - 0.6;
+  // Brick base and louvred grille under the lowest windows (Street View 2021, heights estimated).
+  parts.push(onDrum(deg, APOTHEM + 0.04, 0.08, width, 10, 4.4, "brick"), onDrum(deg, APOTHEM + 0.05, 0.1, width, 14.4, 0.7, "recSlot"),
+    ...[14.55, 14.85].map((y) => onDrum(deg, APOTHEM + 0.12, 0.06, width, y, 0.07, "towerConcrete")));
+  SILLS.forEach((sill, i) => {
+    const next = SILLS[i + 1] ?? ROOF - 0.25, head = sill + GLASS;
     parts.push(
-      onDrum(deg, APOTHEM + 0.03, 0.06, width, fl + 0.05, 1, k % 2 ? "mcnCream" : "paving"), // tan brick and cream spandrels alternate
-      onDrum(deg, APOTHEM + 0.05, 0.1, width, fl + 1.05, 1.65, "olinGlass"),
-      onDrum(deg, APOTHEM + 0.35, 0.7, width + 0.25, fl + 2.7, 0.2, "limestone"), // sunshade ledge
-      ...[-1.65, -0.55, 0.55, 1.65].map((t) => onDrum(deg, APOTHEM + 0.12, 0.06, 0.1, fl + 1.05, 1.65, "white", t)),
+      onDrum(deg, APOTHEM + 0.03, 0.06, width, head + 0.2, next - head - 0.2, "paving"), // tan brick spandrel above the ledge
+      onDrum(deg, APOTHEM + (SILL_OUT + LEAN + 0.22) / 2, SILL_OUT + LEAN + 0.22, width + 0.15, head, 0.2, "limestone"), // ledge over the glass
     );
-  }
+  });
   return parts;
 }
+
+/** The leaning ribbon windows: every bay but the stair strip and the side joined to the link wing. */
+const WINDOWS: CantedWindow[] = Array.from({ length: FACETS }, (_, k) => k * STEP)
+  .filter((deg) => deg !== STAIR && !LINKED.includes(deg))
+  .flatMap((facing) => {
+    const [u, w] = at(APOTHEM + SILL_OUT, facing);
+    return SILLS.map((y): CantedWindow => ({ u, w, facing, y, width: CHORD - 0.6, height: GLASS, lean: LEAN, panes: 5 }));
+  });
 
 /** One rooftop cooling tower on short steel legs, two fan rings on top. */
 function coolingTower(u: number, w: number, du: number, dw: number): Slab[] {
@@ -75,6 +86,7 @@ function coolingTower(u: number, w: number, du: number, dw: number): Slab[] {
 const PODIUM: [number, number][] = [[-501, 78.2], [-512.3, 78.2], [-512.5, 93], [-512, 98], [-510.4, 103], [-508, 107], [-501.6, 109.5], [-501, 101]];
 
 export const ROUND_WING: Part = {
+  canted: WINDOWS,
   volumes: [
     { u: [CU - R, CU + R], w: [CW - R, CW + R], outline, eave: ROOF, roof: "flat", solidWall: "mcnCream", roofColor: "membrane" },
     { u: [-512.5, -501], w: [78.2, 109.5], outline: PODIUM, eave: 15.5, roof: "flat", solidWall: "towerConcrete", roofColor: "membrane", coping: true },

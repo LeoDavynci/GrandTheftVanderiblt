@@ -39,6 +39,7 @@ can be hidden with a box in `CONFIG.ground.cover.removed`.
 | `doors` | `FittedDoor`: `arch`, `pointed`, `fanlight`, `glazed`, `iron`, `hood`, `storefront` |
 | `featureWindows` | windows the wall tile cannot do: `columns`, `mullions` (uneven bars), `arch`, `depth`, `round`, `wheel` |
 | `sails` | tensile shade sails: corner `points` with heights, masts from `foot` |
+| `canted` | ribbon windows that lean out at the top: sill middle `u`, `w`, `facing` angle, `lean`, `panes` |
 | `hoods`, `archDoors` | stone arch hoods over recessed panels, arched openings |
 | `porticos`, `loggias`, `arcade`, `passages`, `portal`, `arc` | entrances, covered walks, vaults, curved walls |
 | `parapetGables`, `dormers`, `curtainGables`, `roofStrips`, `spires`, `finials`, `dome`, `tower` | roof features |

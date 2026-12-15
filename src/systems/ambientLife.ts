@@ -11,7 +11,8 @@ import { makeGroundTest } from "../props/streetProps";
 import { inTreeClearing, plantedTrees } from "../props/treeClearings";
 import { treeHitsBuilding } from "../props/treeClearance";
 import { inPlayZone } from "../../shared/playZone";
-import { leafColor, treeSpecies } from "../world/trees";
+import { cappedTreeHeight, leafColor, treeShape, treeSpecies } from "../world/trees";
+import { fitCrowns, keepOutWalls } from "../props/treeWalls";
 import { skyState } from "../world/sky";
 import { buildAmbientMeshes } from "../world/ambientMeshes";
 
@@ -175,20 +176,21 @@ export class AmbientLife implements System {
 export async function loadAmbientLife(
   scene: Scene, heightAt: HeightAt, player: () => { x: number; z: number }, hour: () => number,
 ): Promise<AmbientLife> {
-  let trees: TreeLite[] = [], footprints: [number, number][][] = [];
+  let trees: TreeLite[] = [], buildings: { id: string; footprint: [number, number][] }[] = [];
   try {
     const res = await fetch("/world/trees.json");
     if (res.ok) trees = ((await res.json()) as { trees: TreeLite[] }).trees;
   } catch { /* no trees: squirrels just run off, no leaves */ }
   try {
     const res = await fetch("/world/buildings.json");
-    if (res.ok) footprints = ((await res.json()) as { footprint: [number, number][] }[]).map((b) => b.footprint);
+    if (res.ok) buildings = await res.json();
   } catch { /* no buildings: nothing to keep squirrels out of */ }
   // Same trees the renderer draws: broadleaf, in the play zone, clear of buildings, at the same enlarged size. Otherwise squirrels run up trees that are not there.
-  const T = CONFIG.trees;
-  trees = trees
+  const T = CONFIG.trees, footprints = buildings.map((b) => b.footprint);
+  const drawn = trees
     .filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !inTreeClearing(t.x, t.z) && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : T.buildingClearFrac))
-    .concat(plantedTrees().filter((t) => t.height >= 3))
+    .concat(plantedTrees().filter((t) => t.height >= 3));
+  trees = fitCrowns(drawn, keepOutWalls(buildings), treeShape, (t) => cappedTreeHeight(t.height) / T.sizeMul)
     .map((t) => ({ ...t, color: leafColor(t), height: t.height * T.sizeMul, crownRadius: t.crownRadius * T.sizeMul }));
   const life = new AmbientLife(scene, trees, heightAt, player, hour);
   life.setBuildings(makeGroundTest(footprints, [], 0).inBuilding);
