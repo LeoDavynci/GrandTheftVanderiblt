@@ -1,6 +1,7 @@
 // Photo-fit massing: turns a spec's volumes into walls, roofs and a tower. Pure math plus mesh writes, no Babylon.
 import { CONFIG } from "../core/config";
 import { gridPoint } from "../../shared/grid";
+import { addBeam } from "./interiorParts";
 import { addSail } from "./buildingSails";
 import { addSculpture } from "./buildingSculpture";
 import { addCantedWindow } from "./buildingCantedWindows";
@@ -780,10 +781,10 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     if (pavement.foundation) {
       const top = baseY + pavement.y;
       const color = pavement.tone === "lawn" ? [...CONFIG.terrain.color, 1] : M.tones[pavement.tone];
-      const joint = pavement.finish ? color.map((v, i) => i < 3 ? v * M.cafe.jointTint : v) : color;
+      const joint = pavement.finish === "boards" ? M.tones.deck : pavement.finish ? color.map((v, i) => i < 3 ? v * M.cafe.jointTint : v) : color;
       addFlatRoof(roofs, ring, [], top, joint, earcut);
       if (pavement.finish) addCourtFinish(roofs, mass.grid, pavement, top, earcut);
-      addWalls(roofs, ring, baseY - CONFIG.terrain.buildingSkirt, top, F.bayWidth, F.floorHeight, false, { color: pavement.skirt === "lawn" ? [...CONFIG.terrain.color, 1] : M.baseStone });
+      addWalls(roofs, ring, baseY - CONFIG.terrain.buildingSkirt, top, F.bayWidth, F.floorHeight, false, { color: pavement.finish === "boards" ? M.tones.deck : pavement.skirt === "lawn" ? [...CONFIG.terrain.color, 1] : M.baseStone });
       continue;
     }
     const elevation = pavement.y;
@@ -867,6 +868,10 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   }
   for (const win of mass.canted ?? []) addCantedWindow(roofs, mass.grid, win, baseY); // opt-in leaning ribbon windows (Round Wing)
   for (const sail of mass.sails ?? []) addSail(roofs, mass.grid, sail, baseY); // opt-in tensile shade sails (Zerfoss courtyard)
+  for (const { from, to, width, depth, tone } of mass.beams ?? []) {
+    addBeam(detailOf(roofs), mass.grid, [from[0], from[1], baseY + from[2]],
+      [to[0], to[1], baseY + to[2]], width, depth, M.tones[tone]);
+  }
   for (const sculpture of mass.sculptures ?? []) addSculpture(roofs, mass.grid, sculpture, groundAt); // opt-in lawn sculptures
   for (const b of mass.boulders ?? []) { // opt-in landscape boulders (Garland rock garden); y lifts the base, e.g. onto a plinth
     const [x, z] = gridPoint(mass.grid, b.u, b.w);
@@ -916,7 +921,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   }
   const table = M.patioTable;
   for (const seat of mass.patioTables ?? []) {
-    if (seat.shade) {
+    if (seat.cafe || seat.shade) {
       addCafeTable(roofs, mass.grid, seat, baseY + seat.y);
       continue;
     }

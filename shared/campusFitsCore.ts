@@ -1,3 +1,5 @@
+import { randPatio } from "./randPatio";
+import { randExterior } from "./randExterior";
 import type { FeatureWindow, Massing, Slab, Stair, Volume } from "./buildingSpecs";
 
 const flat = (u: Volume["u"], w: Volume["w"], eave: number, y0?: number): Volume =>
@@ -332,13 +334,13 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
       flat([-124, -118.7], [154, 168], 12.5),
       flat([-138.7, -118.7], [168, 169.7], 12.6),
       flat([-135.9, -118.7], [169.7, 181.9], 12.6),
-      flat([-141.5, -108], [181.9, 196.8], 12.6),
+      { ...flat([-141.5, -108], [181.9, 196.8], 12.6), facade: "brick_student_center", bands: [] },
       flat([-118.7, -101.7], [128.8, 149], 12.1),
       flat([-118.7, -105.6], [149, 181.9], 12.5),
       flat([-105.6, -102.5], [149, 171.5], 8.4),
       flat([-105.6, -102.5], [171.5, 174], 12.5),
       flat([-105.6, -99.6], [174, 181.9], 12.6),
-      flat([-108, -99.6], [181.9, 190.3], 12.6),
+      { ...flat([-108, -99.6], [181.9, 190.3], 12.6), facade: "brick_student_center", bands: [] },
       { ...flat([-117.7, -114.2], [128.6, 133.1], 17.1, 12.1), solidWall: "towerConcrete", roofColor: "slate" },
       { u: [-124.8, -122.4], w: [179.2, 181.4], y0: 12.5, eave: 12.75, roof: "hip", ridge: 0.65, ridgeAlong: "u", solidWall: "towerConcrete", glazedHip: true },
       { u: [-120.2, -117.8], w: [179.2, 181.4], y0: 12.5, eave: 12.75, roof: "hip", ridge: 0.65, ridgeAlong: "u", solidWall: "towerConcrete", glazedHip: true },
@@ -351,16 +353,8 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
         { u: [u - 0.13, u + 0.13], w: [116.51, 116.69], y0: 6.40, h: 0.08, tone: "white" },
       ]),
       { u: [-135.9, -101.05], w: [116.51, 116.72], y0: 7.45, h: 0.81, tone: "towerConcrete" },
-      // North plaza and the later Fleming Yard deck, with a planting break around the existing tree.
-      // Dec 15, 2026 photos: the terrace by the building is red brick pavers and the deck boards are mid gray, not near black.
-      { u: [-125.5, -102.2], w: [110.5, 116.8], y0: 3.05, h: 1.2, tone: "alumniBrick", facadeGrade: true },
-      { u: [-125.5, -102.2], w: [104.8, 110.5], y0: 3.05, h: 1.2, tone: "cobble", facadeGrade: true },
-      { u: [-125.5, -115.1], w: [100.7, 104.8], y0: 3.05, h: 1.2, tone: "cobble" },
-      { u: [-110.3, -105.5], w: [101.2, 104.8], y0: 3.05, h: 1.2, tone: "cobble" },
-      { u: [-115.1, -110.3], w: [104.5, 104.82], y0: 3.3, h: 1.24, tone: "brick" },
-      { u: [-115.1, -114.76], w: [100.7, 104.5], y0: 3.3, h: 1.24, tone: "brick" },
-      { u: [-110.64, -110.3], w: [100.7, 104.5], y0: 3.3, h: 1.24, tone: "brick" },
-      { u: [-115.1, -110.3], w: [100.7, 101.02], y0: 3.3, h: 1.24, tone: "brick" },
+      ...randPatio.slabs,
+      ...randExterior.slabs,
       { u: [-101.72, -97.55], w: [117.8, 128.8], y0: 2.75, h: 1.5, tone: "cobble2", facadeGrade: true },
       { u: [-101.72, -97.55], w: [128.8, 140], y0: 2.75, h: 1.5, tone: "cobble2", facadeGrade: true },
       { u: [-101.12, -100.82], w: [117.2, 128.8], y0: 7.72, h: 0.72, tone: "stone" },
@@ -372,10 +366,12 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
       { u: [-96.12, -95.12], w: [119.2, 119.48], y0: 3.08, h: 1.41, tone: "brick" },
     ],
     ramps: [
-      { u: [-105.5, -98.5], w: [102.7, 105], y: [4.25, 3.03], tone: "cobble" },
+      ...randPatio.ramps,
       { u: [-97.38, -95.44], w: [118.1, 132.25], axis: "w", y: [4.25, 3.38], tone: "cobble2" },
     ],
     pavements: [
+      ...randPatio.courts,
+      ...randExterior.pavements,
       // June 2019 Street View shows a flush service drive with a lighter pad against the walls.
       { points: [[-162.4, 164.55], [-162.4, 161.5], [-144.35, 161.5], [-144.35, 156.8],
         [-139, 156.8], [-138.65, 168],
@@ -389,26 +385,30 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
       { points: [[-101.7, 142.7], [-96.4, 143.2], [-96.25, 173.6], [-95.4, 191.9], [-91.75, 194.5],
         [-122.8, 206.51], [-126.43, 204.14], [-147.2, 196.75], [-141.2, 196.45], [-107.8, 196.5],
         [-107.55, 189.95], [-99.75, 189.9], [-99.85, 174.2], [-102.75, 173.45], [-102.8, 148.8], [-102, 148.8]], tone: "patio" },
-      { points: [[-105, 116.85], [-104.5, 114.9], [-102.4, 112.4], [-96, 112.4], [-94.2, 117], [-93.3, 119.2], [-92.9, 126],
+      { points: [[-105, 116.85], [-102.4, 116.1], [-97.55, 115.8], [-95.8, 115.8], [-94.2, 117], [-93.3, 119.2], [-92.9, 126],
         [-90.6, 128.05], [-87.8, 127.85], [-86.35, 129.05], [-85.85, 131.9], [-87.55, 132.65], [-88.2, 131.1],
         [-89.91, 131.1], [-90.15, 132.15], [-92.45, 132.4], [-92.7, 137.2],
         [-93.4, 139.8], [-96.4, 143.2], [-101.7, 142.7], [-101.95, 116.85]], tone: "cobble2" },
     ],
     stairs: [
-      { u: -102.2, w: 111.7, width: 3.7, y0: 3.1, rise: 1.15, tone: "brick", brickCheeks: true, cheekHeight: 0.16, cheekWidth: 0.24, tread: 0.33, rails: true },
-      { u: -99.6, w: 117.8, axis: "w", flip: true, width: 4.1, y0: 3.18, rise: 1.07, tone: "cobble2", brickCheeks: true, cheekHeight: 0.16, cheekWidth: 0.17, tread: 0.34 },
-      { u: -99.6, w: 140, axis: "w", width: 4.1, y0: 3.78, rise: 0.47, tone: "cobble2", brickCheeks: true, cheekHeight: 0.12, cheekWidth: 0.17, tread: 0.33 },
-      { u: -97.55, w: 136.6, width: 5.8, y0: 3.47, rise: 0.78, tone: "cobble2", brickCheeks: true, cheekHeight: 0.14, cheekWidth: 0.23, tread: 0.33, rails: true },
+      ...randPatio.stairs,
+      ...randExterior.stairs,
+      { u: -99.6, w: 117.8, axis: "w", flip: true, width: 4.1, y0: 3.18, rise: 1.07, tone: "alumniBrick", rails: true, brickCheeks: true, cheekHeight: 0.16, cheekWidth: 0.17, tread: 0.34 },
+      { u: -99.6, w: 140, axis: "w", width: 4.1, y0: 3.78, rise: 0.47, tone: "alumniBrick", rails: true, brickCheeks: true, cheekHeight: 0.12, cheekWidth: 0.17, tread: 0.33 },
+      { u: -97.55, w: 136.6, width: 5.8, y0: 3.47, rise: 0.78, tone: "alumniBrick", rails: true, brickCheeks: true, cheekHeight: 0.14, cheekWidth: 0.23, tread: 0.33 },
       { u: -90.35, w: 129.6, width: 2.7, y0: 2.5, rise: 0.54, tone: "patio", cheekHeight: 0.24, cheekWidth: 0.17, tread: 0.31 },
     ],
-    patioTables: [
-      { u: -121.8, w: 102.7, y: 4.25, tone: "paving" },
-      { u: -120, w: 107.1, y: 4.25, tone: "sky" },
-      { u: -114.1, w: 108.4, y: 4.25, tone: "brick" },
-      { u: -107.9, w: 103.1, y: 4.25, tone: "sky" },
+    patioTables: randPatio.tables,
+    beams: randPatio.beams,
+    shrubs: randPatio.shrubs,
+    signs: [
+      { u: -112.85, w: 116.33, flip: true, axis: "w", y0: 6.68, text: "SARRATT RAND", width: 3.24, height: 0.43, bg: "#874f40", fg: "#201c19" },
+      ...randExterior.signs,
     ],
+    fences: randExterior.fences,
     featureWindows: [
       ...randYardWindows,
+      ...randExterior.featureWindows,
       { u: -101, w: 122.8, y: 8.5, width: 10.6, height: 2.3, columns: 8, depth: 0.06 },
       { u: -101.7, w: 138.6, y: 8.5, width: 18.2, height: 2.3, columns: 13, depth: 0.06 },
       { u: -101, w: 118.5, y: 4.55, width: 1.8, height: 3.6, columns: 2, depth: 0.06 },
@@ -416,6 +416,7 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
     ],
     doors: [
       { u: -101.7, w: 138.5, y: 4.25, width: 2.5, height: 2.65, glazed: true },
+      ...randExterior.doors,
     ],
   },
 

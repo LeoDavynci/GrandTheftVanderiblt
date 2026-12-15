@@ -17,22 +17,29 @@ type Table = NonNullable<Massing["patioTables"]>[number];
 export function addCourtFinish(m: MeshData, grid: number, court: Court, top: number, earcut: Earcut): void {
   if (!court.finish) return;
   const detail = detailOf(m), start = detail.uvs.length;
-  const { size, gap, base } = C[court.finish];
+  const pattern = C[court.finish];
+  const { size, gap, base } = pattern;
+  const du = court.finish === "runningBond" ? C.runningBond.length : size;
+  const dw = court.finish === "boards" ? C.boards.length : size;
   const u0 = Math.min(...court.points.map(p => p[0])), w0 = Math.min(...court.points.map(p => p[1]));
-  const local = court.points.map(([u, w]): Pt => [u - u0, w - w0]);
-  const nu = Math.ceil(Math.max(...local.map(p => p[0])) / size);
-  const nw = Math.ceil(Math.max(...local.map(p => p[1])) / size);
+  const local = court.points.map(([u, w]): Pt => [(u - u0) / du, (w - w0) / dw]);
+  const nu = Math.ceil(Math.max(...local.map(p => p[0])));
+  const nw = Math.ceil(Math.max(...local.map(p => p[1])));
   const { band, repeat } = C.checkerBands;
-  for (let i = 0; i < nu; i++) for (let j = 0; j < nw; j++) {
-    const cell = clipPolygonToChunk(local, i, j, size);
-    if (cell.length < 3) continue;
-    const ring = cell.map(([u, w]) => gridPoint(grid,
-      u0 + u + (i + 0.5 - u / size) * gap, w0 + w + (j + 0.5 - w / size) * gap));
-    const accent = court.finish === "checkerBands" && (i + j) % 2 === 0 &&
-      (i % repeat < band || j % repeat < band);
-    const tint = 1 + ((i * 7 + j * 13) % 5 - 2) * C.tileVariation;
-    const tone = accent ? M.tones.limestone : base;
-    addFlatRoof(detail, ring, [], top + M.checkerH, tone.map((v, k) => k < 3 ? v * tint : v), earcut);
+  for (let j = 0; j < nw; j++) {
+    const shift = court.finish === "runningBond" ? (j % 2) / 2 : 0;
+    const row = shift ? local.map(([u, w]): Pt => [u - shift, w]) : local;
+    for (let i = shift ? -1 : 0; i < nu; i++) {
+      const cell = clipPolygonToChunk(row, i, j, 1);
+      if (cell.length < 3) continue;
+      const ring = cell.map(([u, w]) => gridPoint(grid,
+        u0 + (u + shift) * du + (i + 0.5 - u) * gap, w0 + w * dw + (j + 0.5 - w) * gap));
+      const accent = court.finish === "checkerBands" && (i + j) % 2 === 0 &&
+        (i % repeat < band || j % repeat < band);
+      const tint = 1 + ((i * 7 + j * 13) % 5 - 2) * C.tileVariation;
+      const tone = accent ? M.tones.limestone : base;
+      addFlatRoof(detail, ring, [], top + M.checkerH, tone.map((v, k) => k < 3 ? v * tint : v), earcut);
+    }
   }
   // The shared detail material reserves the white corner for untextured geometry.
   detail.uvs.fill(0, start);
@@ -44,6 +51,7 @@ export function addCafeTable(m: MeshData, grid: number, seat: Table, y: number):
   const [x, z] = gridPoint(grid, seat.u, seat.w);
   const detail = detailOf(m), frame = M.tones[seat.tone];
   const { height, seatHeight, backHeight } = M.patioTable;
+  const mesh = seat.cafe ? frame : C.mesh;
   const at = (angle: number, r: number, h: number, side = 0): GridPoint3 => [
     seat.u + Math.cos(angle) * r - Math.sin(angle) * side,
     seat.w + Math.sin(angle) * r + Math.cos(angle) * side, y + h,
@@ -51,12 +59,12 @@ export function addCafeTable(m: MeshData, grid: number, seat: Table, y: number):
   const bar = (a: GridPoint3, b: GridPoint3, width: number = C.tube) => addBeam(detail, grid, a, b, width, width, frame);
   addCylinder(m, x, y, z, C.pedestal, height, 8, frame);
   addCylinder(m, x, y + height, z, C.radius, C.top, 20, frame);
-  addCylinder(detail, x, y + height + C.top, z, C.radius - C.tube, M.checkerH, 20, C.mesh);
+  addCylinder(detail, x, y + height + C.top, z, C.radius - C.tube, M.checkerH, 20, mesh);
   for (let k = 0; k < 4; k++) {
     const a = k * Math.PI / 2, yaw = grid * Math.PI / 180 + a;
     const r = C.seatOffset, back = r + C.seatDepth / 2;
     const [sx, sz] = gridPoint(grid, seat.u + r * Math.cos(a), seat.w + r * Math.sin(a));
-    addBox(m, sx, y + seatHeight, sz, C.seatWidth, C.tube, C.seatDepth, yaw, C.mesh);
+    addBox(m, sx, y + seatHeight, sz, C.seatWidth, C.tube, C.seatDepth, yaw, mesh);
     for (const side of [-1, 1]) {
       const edge = side * C.seatWidth / 2;
       const ankle = at(a, r, C.foot, edge);
@@ -69,10 +77,11 @@ export function addCafeTable(m: MeshData, grid: number, seat: Table, y: number):
       seatHeight + C.backGap + t * (backHeight - C.backGap), side * C.seatWidth / 2);
     for (let i = 0; i < C.slats; i++) {
       const low = i / C.slats, high = (i + 1 - C.openFraction) / C.slats;
-      addPolygon(detail, grid, [point(low, -1), point(low, 1), point(high, 1), point(high, -1)], C.mesh);
+      addPolygon(detail, grid, [point(low, -1), point(low, 1), point(high, 1), point(high, -1)], mesh);
     }
     bar(point(1, -1), point(1, 1));
   }
+  if (!seat.shade) return;
   const peak = C.edge + C.rise;
   const cloth = seat.shade === "teal" ? C.teal : C.green;
   addCylinder(m, x, y + height, z, C.pole, peak - height + C.ventRise, 8, iron);

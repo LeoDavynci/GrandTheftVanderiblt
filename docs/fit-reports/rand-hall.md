@@ -71,10 +71,14 @@ Fifty-six geotagged iPhone photos taken on a walk around Rand and Sarratt on Dec
 
 The phone GPS did not place the cameras on the patio. The fixes sit 10 to 25 m north of the true spot and the error changes along the walk, so a single offset did not line up the photos with the renders. The patio views are starting points and the photos still need hand placement. `tests/e2e/screenshots.ts` can now render views from a JSON file (`--views=`), match a photo's field of view (`hfov`), and stand at eye height above whatever surface is underneath (`eye`) for that.
 
+## Fleming Yard and exterior walk, Dec 15, 2026
+
+Photos 0610 through 0620 and 0662 through 0665 informed the brick forecourt, tree beds, staggered pavers, stepped seating platform, curved boardwalk, aggregate apron, channel drain, railings and café furniture. The platform follows three nested curves. The plan and sightlines are estimates anchored to the dining windows, stairs, terrain and surveyed trees. The camera file now uses individual landmarks in the building grid instead of shifting every GPS fix by the same amount.
+
+Photos 0621 through 0638 informed the east storefronts and brick stairs, lower lobby, post office, dining wing windows and service court. The terrain cuts follow the stairs into the two recessed entrances. A regression test checks the finished surfaces at all five Rand doors and all 46 seats. It walks the boardwalk, stair and ramp route and both recessed stairways against the building collision geometry.
+
 ## Still open
 
-- Place each patio view by hand against landmarks in its photo, then compare the pairs again.
-- The terrace is larger than the model. The photos show a brick retaining wall and planter along its edge and a brick stair at its west end (0610), a broad stair and tree planter at its east end (0611), none of which is fitted.
-- The deck is a curved boardwalk with a raised platform and a planting break around the trees (0614, 0618, 0662 to 0665). The model has a rectangle.
-- The aggregate apron with the brick ramp wall, drain slot and handrail (0614, 0615, 0617) is not modeled as photographed.
-- Service-side glazing and footing, paving against the inset wall, and simplified roof equipment remain from the earlier rounds.
+- Camera positions and dimensions are approximate. The views sample the walk and do not reproduce every lens angle.
+- The boardwalk bends, furnishings, planting and two sculptures are simplified. Pavers and boards use procedural colors. The deck fascia is solid.
+- Service glazing, rooftop equipment and brick courses remain approximate. People, parked vehicles, temporary equipment and neighboring buildings are outside this exterior fit.

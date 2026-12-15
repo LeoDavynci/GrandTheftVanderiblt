@@ -1,23 +1,42 @@
+import { gridPoint } from "../../shared/grid";
 import type { View } from "./views";
 
-// Eye-level matches of the December 15, 2026 iPhone photos of the Fleming Yard patio, placed from each photo GPS fix, shifted by the calibrated GPS offset, and
-// compass heading (data/reference/rand/photo-index.json). Phone GPS is off by 4 to 14 m, so these are starting points: nudge
-// pos by hand against landmarks in the photo. hfov is the horizontal field of view in degrees from the 14 mm or 26 mm lens.
+// December walk, estimated from the stair ends, glazing bays and changes in grade.
+// The phone fixes drift through the building. Keep the sightlines in the fit grid.
+function view(id: string, u: number, w: number, height: number, toU: number, toW: number, aim: number, hfov = 100): View {
+  const [x, z] = gridPoint(58.8, u, w), [tx, tz] = gridPoint(58.8, toU, toW);
+  return { name: "fit-rand-photo-" + id, pos: [x, height, z], target: [tx, aim, tz], hour: 11, hfov };
+}
+
 export const RAND_PATIO_VIEWS: View[] = [
   { name: "fit-rand-photo-oblique", pos: [-70, 14, -120], target: [-40, 2, -150], hour: 12, hfov: 70 },
   { name: "fit-rand-photo-plan", pos: [-42, 50, -148], target: [-42, 0, -148.2], hour: 12 },
-  { name: "fit-rand-photo-0610", pos: [-37.2, 0, -134.7], target: [-7.57, 0, -139.39], hour: 10, hfov: 68, eye: 1.5 },
-  { name: "fit-rand-photo-0611", pos: [-36.5, 0, -136.2], target: [-11.63, 0, -152.98], hour: 10, hfov: 68, eye: 1.5 },
-  { name: "fit-rand-photo-0613", pos: [-35.7, 0, -137.4], target: [-65.54, 0, -140.54], hour: 10, hfov: 100, eye: 1.5 },
-  { name: "fit-rand-photo-0614", pos: [-28.9, 0, -150.7], target: [-58.13, 0, -157.45], hour: 10, hfov: 100, eye: 1.5 },
-  { name: "fit-rand-photo-0615", pos: [-28.9, 0, -151], target: [0.88, 0, -147.34], hour: 10, hfov: 100, eye: 1.5 },
-  { name: "fit-rand-photo-0616", pos: [-23.9, 0, -151], target: [-25.99, 0, -180.93], hour: 10, hfov: 100, eye: 1.5 },
-  { name: "fit-rand-photo-0617", pos: [-28.2, 0, -156.2], target: [-50.49, 0, -176.27], hour: 10, hfov: 100, eye: 1.5 },
-  { name: "fit-rand-photo-0618", pos: [-31.7, 0, -156.5], target: [-53.28, 0, -135.66], hour: 10, hfov: 100, eye: 1.5 },
-  { name: "fit-rand-photo-0619", pos: [-18.4, 0, -153.4], target: [-4.32, 0, -179.89], hour: 10, hfov: 68, eye: 1.5 },
-  { name: "fit-rand-photo-0620", pos: [-17.2, 0, -149.7], target: [-36.88, 0, -172.34], hour: 10, hfov: 100, eye: 1.5 },
-  { name: "fit-rand-photo-0662", pos: [-42.7, 0, -171.3], target: [-35.44, 0, -142.19], hour: 10, hfov: 68, eye: 1.5 },
-  { name: "fit-rand-photo-0663", pos: [-45.9, 0, -164.2], target: [-57.14, 0, -136.38], hour: 10, hfov: 68, eye: 1.5 },
-  { name: "fit-rand-photo-0664", pos: [-41.2, 0, -153.5], target: [-13.19, 0, -164.25], hour: 10, hfov: 100, eye: 1.5 },
-  { name: "fit-rand-photo-0665", pos: [-41.9, 0, -152.2], target: [-43.99, 0, -122.27], hour: 10, hfov: 100, eye: 1.5 },
+  view("0610", -91, 104, 2.45, -108, 105, 1.15, 69),
+  view("0611", -92, 110, 2.25, -101, 116, 1.45, 69),
+  view("0612", -96, 105, 2.12, -87, 107, 2, 69),
+  view("0613", -94, 109, 2, -97, 93, 1.4),
+  view("0614", -101.5, 110.6, 2.25, -110, 103, 0.5),
+  view("0615", -108, 112.6, 1.8, -99, 111.8, 1.3),
+  view("0616", -99, 111, 2.9, -111, 117, 3.5),
+  view("0617", -105, 110.6, 1.75, -128, 110.6, 1.1),
+  view("0618", -104, 108, 2.15, -119, 99, 1.1),
+  view("0619", -99, 119, 2.55, -99, 140, 1.9, 69),
+  view("0620", -99.5, 110, 2.25, -100, 122, 3.1),
+  view("0662", -130, 107, 1.95, -111, 104, 1, 69),
+  view("0663", -127, 97, 1.8, -114, 101, 1.6, 69),
+  view("0664", -124, 102, 2.55, -107, 106, 1),
+  view("0665", -112, 99, 2.15, -98, 99, 0.8),
+  view("0622", -87, 140, 2, -101, 135, 3),
+  view("0628", -101.9, 192, 2, -108, 192, 1),
+  view("0632", -133.2, 202.1, 2.5, -133.2, 196.8, 0.9),
+  view("0624", -93, 154, 1.9, -102, 156, 2.7),
+  view("0630", -118, 211, 2, -121, 196.8, 4.4),
+  view("0635", -152, 187, 2.4, -136, 173, 4),
+  view("0636", -155, 178, 2, -154, 151, 5),
+  view("0646", -190, 130, 2.2, -181, 133, 3.8),
+  view("0647", -187, 117, 1.9, -172, 117, 4.5),
+  view("0653", -188, 94, 2.3, -172, 96, 5),
+  view("0654", -163, 70, 2.2, -168, 87, 4.6),
+  view("0658", -137, 88, 2, -149, 110, 6),
+  view("0661", -141, 102, 2, -143, 111, 3.1),
 ];
