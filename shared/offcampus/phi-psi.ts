@@ -1,4 +1,4 @@
-import type { Override, Slab, SlabTone } from "../buildingSpecs";
+import type { Override, Slab, SlabTone, Stair } from "../buildingSpecs";
 
 // 2400E Vanderbilt Place. The lawn falls toward -u, exposing the lower
 // court. The long glass wall faces +w and steps back at the entrance.
@@ -57,27 +57,94 @@ slabs.push({ u: [-332.8, -319], w: [-21, -14.55], y0: 0, h: deck, tone: "paving"
 for (const [start, end] of [[-332.8, -330.65], [-327.35, -319]] as const) {
   slabs.push({ u: [start, end], w: [-14.6, -14.28], y0: 0, h: deck, tone: "stone", facade: "stone_kirkland_plain" });
 }
-for (const w of [-12.8, -10.9]) {
-  slabs.push({ u: [-326.9, -317], w: [w, w + 0.35], y0: 0, h: w < -12 ? 2.22 : 1.61, tone: "stone", facade: "stone_kirkland_plain" });
-}
+
 
 // Narrow ceiling panels under the main canopy.
 for (const u of [-340, -337, -334, -325, -322]) {
   box(u - 0.52, u + 0.52, -17.5, -17.08, 6.31, 6.35, "stadiumWhite");
 }
-// Dark nosings keep individual steps readable in direct sun.
-for (let i = 0; i < 11; i++) {
-  const edge = -14.55 + 2 + i * 0.36;
-  const height = deck - i * (deck - 0.92) / 11;
-  box(-330.625, -327.375, edge - 0.045, edge + 0.012, height - 0.035, height + 0.005, "olinShade");
+// Two flights share a level intermediate landing. The second flight starts
+// exactly at the foot of the first, including the engine's 2 m landing.
+const stairs: Stair[] = [];
+function flight(w: number, bottom: number, top: number, risers: number) {
+  const tread = 0.34;
+  stairs.push({ axis: "w", u: -329, w, y0: bottom, rise: top - bottom, risers,
+    width: 3.25, minW: 3.25, tread, bare: true, tone: "libraryConcrete", rails: true });
+  for (let i = 0; i < risers; i++) {
+    const edge = w + 2 + i * tread;
+    const height = top - i * (top - bottom) / risers;
+    box(-330.625, -327.375, edge - 0.045, edge + 0.012, height - 0.035, height + 0.005, "olinShade");
+  }
+  return w + 2 + (risers - 1) * tread;
+}
+const landing = flight(-14.55, 1.95, deck, 5);
+flight(landing, 0.81, 1.95, 6);
+for (const [left, right] of [[-336, -330.65], [-327.35, -317]] as const) {
+  for (const [w, height] of [[-11.45, 2.02], [-9.3, 1.53], [-7.8, 1.17]] as const) {
+    slabs.push({ u: [left, right], w: [w, w + 0.32], y0: 0, h: height, facade: "stone_kirkland_plain" });
+    box(left, right, w - 0.04, w + 0.36, height, height + 0.08, "olinShade");
+  }
+}
+
+// West court: a level 20 by 44 ft playing surface, kitchen lines, split
+// service boxes and an open mesh net with a white tape along the top.
+const court = 0.28;
+slabs.push({ u: [-353, -343.6], w: [-33, -18], y0: -0.95, h: court + 0.95,
+  tone: "recTurf", facadeGrade: true });
+box(-351.35, -345.25, -32.2, -18.8, court, court + 0.015, "recTeal");
+for (const w of [-32.2, -27.63, -23.37, -18.8]) {
+  box(-351.38, -345.22, w - 0.035, w + 0.035, court + 0.015, court + 0.025, "recWhite");
+}
+for (const u of [-351.35, -345.25]) {
+  box(u - 0.035, u + 0.035, -32.2, -18.8, court + 0.015, court + 0.025, "recWhite");
+}
+for (const [a, b] of [[-32.2, -27.63], [-23.37, -18.8]] as const) {
+  box(-348.335, -348.265, a, b, court + 0.015, court + 0.025, "recWhite");
+}
+for (const u of [-351.65, -344.95]) box(u - 0.06, u + 0.06, -25.56, -25.44, court, court + 0.97, steel);
+for (let i = 1; i < 9; i++) box(-351.65, -344.95, -25.51, -25.49, court + i / 10, court + i / 10 + 0.02, steel);
+box(-351.65, -344.95, -25.54, -25.46, court + 0.86, court + 0.92, "recWhite");
+
+// Perforated brick screen and capped piers along the rear court boundary.
+for (const u of [-353, -349.5, -346, -342.5]) {
+  box(u - 0.2, u + 0.2, -33.44, -33.04, -1, 1.94, "alumniBrick");
+  box(u - 0.24, u + 0.24, -33.48, -33, 1.94, 2.04, "stone");
+}
+box(-353, -342.5, -33.35, -33.12, -1, 0.42, "alumniBrick");
+for (let row = 0; row < 4; row++) {
+  const y = 0.42 + row * 0.24;
+  box(-353, -342.5, -33.35, -33.12, y, y + 0.09, "alumniBrick");
+  for (let i = 0; i < 30; i++) {
+    const u = -353 + i * 0.35 + (row % 2) * 0.16;
+    box(u, u + 0.17, -33.35, -33.12, y + 0.09, y + 0.24, "alumniBrick");
+  }
+}
+box(-353, -342.5, -33.38, -33.09, 1.38, 1.5, "blairDark");
+
+// The east patio meets the higher lawn. Leave an opening in the privacy screen.
+const patio = 2.76;
+slabs.push({ u: [-319, -307], w: [-32, -17], y0: 1.85, h: patio - 1.85, tone: "paving", facadeGrade: true });
+for (const [a, b] of [[-32, -22], [-19.6, -17]] as const) {
+  box(-307.12, -307.04, a, b, patio + 0.15, patio + 1.68, steel);
+}
+box(-318.95, -318.84, -28.4, -22, patio, 5.77, glass);
+box(-319, -317.35, -28.6, -21.85, 5.77, 6.04, steel);
+for (const w of [-28.4, -26.8, -25.2, -23.6, -22]) box(-318.85, -318.74, w, w + 0.09, patio, 5.77, steel);
+
+// Rear openings follow the rising grade. A narrow fascia runs above the recessed frames.
+box(-342, -319, -33.33, -33, 6.18, 6.45, steel);
+for (const u of [-339.5, -335, -330.5, -326, -321.5]) {
+  box(u - 1.32, u + 1.32, -33.12, -33, 3.66, 5.82, steel);
+  for (const offset of [-0.62, 0.62]) {
+    box(u + offset - 0.57, u + offset + 0.57, -33.15, -33.12, 3.76, 5.71, glass);
+  }
+  box(u - 1.38, u + 1.38, -33.28, -33, 3.55, 3.66, "libraryConcrete");
+  if (u < -332) box(u - 1.18, u + 1.18, -33.1, -33, 1.1, 2.6, "recGlass");
 }
 for (const [start, end] of [[-332.8, -330.65], [-327.35, -319]] as const) {
   box(start, end, -14.64, -14.24, deck - 0.06, deck + 0.04, "libraryConcrete");
 }
-for (const w of [-12.8, -10.9]) {
-  const y = w < -12 ? 2.22 : 1.61;
-  box(-326.95, -316.95, w - 0.04, w + 0.39, y - 0.05, y + 0.055, "libraryConcrete");
-}
+
 
 export const PHI_PSI = {
   family: "F9", recipe: "greek-vandy", levels: 2, floorHeight: 3.2, wall: "brick_college",
@@ -89,25 +156,42 @@ export const PHI_PSI = {
       { u: [-342, -332.8], w: [-21, -18], eave: 6.4, roof: "flat", solidWall: "stadiumTan", plainRoof: true },
     ],
     doors: [{ axis: "w", u: -329, w: -21, y: deck, width: 2.18, height: 2.68, glazed: true, storefront: true }],
-    stairs: [{ axis: "w", u: -329, w: -14.55, y0: 0.92, rise: deck - 0.92, risers: 11,
-      width: 3.25, minW: 3.25, tread: 0.36, bare: true, tone: "libraryConcrete", rails: true }],
+    stairs,
+    ramps: [
+      { u: [-359, -353], w: [-26.95, -25.05], y: [-0.81, court], tone: "libraryConcrete", foundation: true },
+      { u: [-307, -299], w: [-21.94, -19.66], y: [patio, 2.48], tone: "libraryConcrete", foundation: true },
+    ],
+    sails: [
+      { foot: patio, tone: "pergolaYellow", points: [[-317, -31, 6.4], [-309, -30, 5.8], [-313, -23, 6.2]] },
+      { foot: patio, tone: "blairBuff", points: [[-317, -26, 5.95], [-308, -24, 6.38], [-311, -30, 6.1]] },
+    ],
+    patioTables: [
+      { u: -314, w: -28, y: patio, tone: "iron" },
+      { u: -311, w: -25, y: patio, tone: "iron" },
+      { u: -315, w: -19, y: patio, tone: "iron", shade: "umbrellaGreen" },
+    ],
     shrubs: [
+      ...[-31, -29.3, -27.6, -25.9, -24.2, -22.7, -18.2].map((w) =>
+        ({ u: -306.35, w, size: [1.5, 1.85, 1.85] as [number, number, number] })),
       ...[-326, -324.7, -323.4, -322, -320.6, -319.3].map((u) =>
         ({ u, w: -13.55, size: [1.65, 1.04, 1.45] as [number, number, number] })),
       ...[-31, -29.5, -23, -21.4, -19.8].map((w) =>
         ({ u: -353.6, w, size: [1.65, 1.55, 1.7] as [number, number, number] })),
     ],
     fences: [
+      { points: [[-319, -32], [-307, -32], [-307, -22]], y: patio, height: 1.94, pitch: 0.16 },
+      { points: [[-307, -19.6], [-307, -17], [-319, -17]], y: patio, height: 1.94, pitch: 0.16 },
+      { points: [[-351.65, -25.5], [-344.95, -25.5]], y: court, height: 0.87, pitch: 0.12 },
       { points: [[-332.72, -18], [-332.72, -14.45], [-330.66, -14.45]], height: 1.05, pitch: 0.14, y: deck },
       { points: [[-327.34, -14.45], [-319, -14.45]], height: 1.05, pitch: 0.14, y: deck },
-      { points: [[-342, -33], [-353, -33], [-353, -27]], height: 2, pitch: 0.16 },
+      { points: [[-353, -33], [-353, -27]], height: 2, pitch: 0.16 },
       { points: [[-353, -25], [-353, -18], [-342, -18]], height: 2, pitch: 0.16 },
     ],
     groundPaint: [
-      { points: [[-336, -9.1], [-317, -9.1], [-317, -4], [-336, -4]], tone: "paving", layer: 1, paved: true },
-      { points: [[-353, -33], [-342, -33], [-342, -18], [-353, -18]], tone: "recTurf", layer: 1 },
+      { points: [[-336, -7.6], [-317, -7.6], [-317, -4], [-336, -4]], tone: "paving", layer: 1, paved: true },
     ],
-    signs: [{ u: -342.14, w: -20.8, flip: true, y0: 4.18, width: 1.91, height: 0.76,
+    signs: [{ u: -318.94, w: -29.97, y0: 4.36, width: 1.88, height: 0.71,
+      text: "ΦΚΨ", bg: "#e6dac2", fg: "#292524" }, { u: -342.14, w: -20.8, flip: true, y0: 4.18, width: 1.91, height: 0.76,
       text: "ΦΚΨ", bg: "#e6dac2", fg: "#292524" }],
   },
 } satisfies Override;
