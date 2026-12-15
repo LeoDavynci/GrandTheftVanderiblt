@@ -14,6 +14,7 @@ import {
 import { glanceToward, planReactions, type Listener, type Planned, type Stimulus, type StimulusKind } from "../npc/attentionMath";
 import type { BarkKind } from "../npc/barkLines";
 import { pickGaze } from "../npc/gazeMath";
+import { facingScale, hurryMul, paceDrift } from "../npc/motionMath";
 import { advance, lanePose, type RoadNet, type Spot } from "../props/roadMath";
 import { mulberry32 } from "../props/ambientMath";
 import { dayPhase, goalWeights, pickWeighted, type Phase } from "../props/campusSchedule";
@@ -735,7 +736,12 @@ export class Crowd implements System {
     s.glance += ((gaze ? glanceToward(s.yaw, s.x, s.z, gx, gz, K.notice.turn) * 0.8 : 0) - s.glance) * Math.min(1, dt * 5); // heads turn to a player or ride tearing past, or to where something just happened
     s.wait = hold && s.chat <= 0;
     // Ease into the pace and brake at a curb or a chat; the gait follows the eased pace, so the feet stay planted through both.
-    s.cur = hold ? Math.max(0, s.cur - K.decel * dt) : Math.min(s.speed * (1 + K.rain.slow * Math.min(1, this.rain())) * (1 - K.snow.slow * Math.min(1, this.snow())), s.cur + K.accel * dt);
+    const face = facingScale(s.heading - s.yaw, K.motion.facing); // facing off their way: slow down, or stand and turn first
+    const want = hold ? 0 : s.speed * (1 + K.rain.slow * Math.min(1, this.rain())) * (1 - K.snow.slow * Math.min(1, this.snow())) * face
+      * (s.ride ? 1 : paceDrift(this.time, s.dest ? s.dest.x * 0.173 + s.dest.z * 0.311 : i * 1.7, K.motion.drift.amp, K.motion.drift.hz)) // walkers sharing a goal share a wobble, so friends keep step
+      * (s.dest && !s.ride ? hurryMul(this.phase.rush, K.motion.hurry, 0.5 + 0.5 * s.pace) : 1);
+    s.cur = s.cur > want ? Math.max(want, s.cur - K.decel * dt) : Math.min(want, s.cur + K.accel * dt);
+    if (!hold && s.cur < 0.05 && s.chat <= 0 && face < 1) s.yaw = smoothYaw(s.yaw, s.heading, dt); // pivot on the spot
     if (s.cur > 0) {
       const distance = s.cur * dt, hd = s.dest ? this.around(s) : s.heading;
       const x = s.x + Math.sin(hd) * distance, z = s.z + Math.cos(hd) * distance;
