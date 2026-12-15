@@ -8,13 +8,13 @@ import { knockAt, launch, ragdollPose, restFor } from "../player/knock";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { advancePhase, avatarPose, gaitStyle,  smoothYaw, strideLen, type GaitStyle, type RideKind, type HandsKind } from "../player/avatarAnim";
-import {
-  findChatPairs, separationPush, sidestepTarget,
-} from "../props/crowdMath";
+import { sidestepTarget } from "../props/crowdMath";
 import { glanceToward, planReactions, type Listener, type Planned, type Stimulus, type StimulusKind } from "../npc/attentionMath";
 import type { BarkKind } from "../npc/barkLines";
 import { pickGaze } from "../npc/gazeMath";
 import { facingScale, hurryMul, paceDrift } from "../npc/motionMath";
+import { SpatialGrid } from "../npc/grid";
+import { findChatPairsGrid, keepRightPush, separationPushGrid } from "../npc/flowMath";
 import { advance, lanePose, type RoadNet, type Spot } from "../props/roadMath";
 import { mulberry32 } from "../props/ambientMath";
 import { dayPhase, goalWeights, pickWeighted, type Phase } from "../props/campusSchedule";
@@ -117,6 +117,12 @@ export class Crowd implements System {
   private st: Student[];
   private xs = new Float32Array(K.count);
   private zs = new Float32Array(K.count);
+  private yaws = new Float32Array(K.count);
+  private speeds = new Float32Array(K.count);
+  private grid = new SpatialGrid(K.grid.cell, K.count);
+  private near: number[] = [];
+  private push = { x: 0, z: 0 };
+  private keep = { x: 0, z: 0 };
   private liveFlags: boolean[] = new Array<boolean>(K.count).fill(false);
   private freeFlags: boolean[] = new Array<boolean>(K.count).fill(false);
   private looks: Look[];
@@ -636,11 +642,12 @@ export class Crowd implements System {
         this.spawn(i, p, this.graph ? ph : null);
         if (s.live && this.graph) { alive = this.st.reduce((n, q) => n + (q.live ? 1 : 0), 0); this.spawnCool = SC.spawnEvery + (SC.rushEvery - SC.spawnEvery) * ph.rush; }
       } else if (this.graph && s.live && alive > target + 2 && s.fadeDir === 0 && s.ko < 0 && s.chase <= 0 && Math.hypot(s.x - p.x, s.z - p.z) > K.spawnMin) { s.fadeDir = -1; alive--; } // too many: the farthest strollers drift off
-      this.xs[i] = s.x + s.offX; this.zs[i] = s.z + s.offZ; this.liveFlags[i] = s.live;
+      this.xs[i] = s.x + s.offX; this.zs[i] = s.z + s.offZ; this.liveFlags[i] = s.live; this.yaws[i] = s.yaw; this.speeds[i] = s.moving;
       this.freeFlags[i] = s.live && s.chat <= 0 && s.cool <= 0 && !s.act && !s.ride && !s.phone && s.watch <= 0 && s.wave <= 0 && !(s.dest && ph.rush > 0.3);
     });
 
-    findChatPairs(this.xs, this.zs, this.freeFlags, K.chat.dist, K.chat.chancePerSec * dt, this.rng).forEach(([a, b]) => {
+    this.grid.rebuild(this.xs, this.zs, this.liveFlags);
+    findChatPairsGrid(this.xs, this.zs, this.freeFlags, this.grid, K.chat.dist, K.chat.chancePerSec * dt, this.rng, this.near).forEach(([a, b]) => {
       const secs = K.chat.minSec + this.rng() * (K.chat.maxSec - K.chat.minSec);
       this.st[a]!.chat = this.st[b]!.chat = secs;
       this.st[a]!.chatT = this.st[b]!.chatT = 0;
@@ -768,9 +775,11 @@ export class Crowd implements System {
     s.acc += ((s.cur - cur0) / dt - s.acc) * ease;
     s.yawRate += (Math.atan2(Math.sin(s.yaw - yaw0), Math.cos(s.yaw - yaw0)) / dt - s.yawRate) * ease;
     // Keep the separation and sidestep offsets on walkable terrain.
-    const sep = separationPush(i, this.xs, this.zs, this.liveFlags, K.sepRadius);
+    const sep = this.push;
+    separationPushGrid(i, this.xs, this.zs, this.grid, K.sepRadius, this.near, sep);
+    keepRightPush(i, this.xs, this.zs, this.yaws, this.speeds, this.grid, K.flow, this.near, this.keep);
     const side = sidestepTarget(s.x + s.offX, s.z + s.offZ, p.x, p.z, this.vel.x, this.vel.z, K.sidestep.radius, K.sidestep.minSpeed, K.sidestep.offset);
-    let tx = sep.x * K.sepStrength + side.x, tz = sep.z * K.sepStrength + side.z;
+    let tx = sep.x * K.sepStrength + side.x + this.keep.x, tz = sep.z * K.sepStrength + side.z + this.keep.z;
     const m = Math.hypot(tx, tz);
     if (m > K.offsetMax) { tx *= K.offsetMax / m; tz *= K.offsetMax / m; }
     const k = Math.min(1, dt * K.offsetRate);
@@ -798,7 +807,10 @@ export class Crowd implements System {
     for (let a = 0; a < this.st.length; a++) {
       const A = this.st[a]!;
       if (!A.live || A.act || A.ride || A.wave > 0 || A.moving < 0.8 || A.phone === 2) continue;
-      for (let b = a + 1; b < this.st.length; b++) {
+      const near = this.grid.query(this.xs[a]!, this.zs[a]!, N.waveRange + 3, this.near); // offsets move people up to 1.4 m each, so look a bit wide and measure from where they walk
+      for (let k = 0; k < near; k++) {
+        const b = this.near[k]!;
+        if (b <= a) continue;
         const B = this.st[b]!;
         if (!B.live || B.act || B.ride || B.wave > 0 || B.moving < 0.8 || B.phone === 2 || Math.hypot(A.x - B.x, A.z - B.z) > N.waveRange) continue;
         if (Math.sin(A.yaw) * Math.sin(B.yaw) + Math.cos(A.yaw) * Math.cos(B.yaw) > -0.3 || this.rng() > N.waveChance) continue; // only people heading toward each other
