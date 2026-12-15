@@ -17,7 +17,6 @@ describe("funSettings", () => {
     expect(f.toys.glider).toBe(true);
     expect(f.keys.glider).toBe("KeyG");
     expect(f.keys.swing).toBe("KeyR");
-    expect(f.enabled).toBe(false);
   });
   it("explicit null key is kept", () => {
     expect(funSettings(withFun({ keys: { swing: null } })).keys.swing).toBeNull();

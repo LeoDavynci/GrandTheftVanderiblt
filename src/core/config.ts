@@ -905,7 +905,7 @@ export const CONFIG = {
   // step in seconds. smoothRate: share of the way the step moves toward each frame's measured time. jumpFrac: a change bigger than
   // this share of the step is taken at once. paceSlackMs: a frame this early still counts as on time.
   screenshot: { key: "KeyI" }, // copies the view without the HUD to the clipboard
-  frame: { capFps: 0, capChoices: [30, 60, 0] as const, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
+  frame: { capFps: 0, capChoices: [30, 60, 0] as const, idleFps: 5, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
   quality: {
     tiers: {
       mobile: { shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, crowdMul: 0.4, scaling: 1.5 }, // phones: no shadow pass, no post-process
@@ -1046,6 +1046,26 @@ export const CONFIG = {
     from: 0.5, minSpeed: 2, fullSpeed: 10, rate: 18, maxPuffs: 300, lifeSec: [1, 1.8] as const, size: [0.5, 2.6] as const,
     spread: 0.8, rise: 0.6, height: 0.3, alpha: 0.45, color: [0.88, 0.88, 0.88] as const,
   },
+  // Wheel trails for the player's bike, scooter and car (src/systems/wheelTrails.ts, math in src/vehicles/wheelTrailMath.ts).
+  // snow: in snow every wheel lays a faint dark strip; none below minCover of ground snow, alpha scales with the cover. A quad every
+  // minStep m, width m wide per ride, lift m over the ground (the road, walk and plaza ribbons stand up to 8 cm proud of the terrain), up to maxQuads in a ring (one draw call), each gone lifeSec after it
+  // was laid. minSpeed m/s: slower than that lays nothing. maxGap: a jump farther than this starts a new strip. maxStep: a wheel
+  // more than this off the terrain (bridge, deck) marks at the ride's own height. fadeHz: how often the fade is redrawn.
+  // splash: rain spray behind the wheels. Needs rain of at least minRain (0..1); puffs a second per wheel by fullSpeed m/s (none
+  // under minSpeed), drops live lifeSec (min, max) s, are size (min, max) m across, flick back by back and up by up m/s (both
+  // scale with speed up to fullSpeed), spread m/s sideways, fall at gravity m/s2, start height m above the ground.
+  wheelTrails: {
+    snow: {
+      minCover: 0.1, minSpeed: 0.4, lifeSec: 5, maxQuads: 2400, minStep: 0.4, maxGap: 3, lift: 0.1, maxStep: 0.5,
+      alpha: 0.42, color: [0.3, 0.36, 0.5] as const, fadeHz: 20, zUnits: 60,
+      width: { scooter: 0.07, bike: 0.1, car: 0.22 },
+    },
+    splash: {
+      minRain: 0.25, minSpeed: 1.5, fullSpeed: 12, max: 260, lifeSec: [0.3, 0.55] as const, size: [0.07, 0.15] as const,
+      back: [1, 4] as const, up: [1.2, 2.8] as const, spread: 1.1, gravity: 9.8, height: 0.04, alpha: 0.8, color: [0.82, 0.92, 1] as const,
+      rate: { scooter: 26, bike: 38, car: 46 },
+    },
+  },
   // Round speedometer while driving a car (src/ui/speedometer.ts). mph per m/s. The needle reads 0 to maxMph, ticks every minorMph
   // and numbers every labelMph; the outer rpm ring runs to maxRpm, red past carPhysics.shiftUpRpm. The scale starts at startDeg
   // (SVG degrees, clockwise from +x) and sweeps sweepDeg; ringR and tickR are radii in a 200 unit dial.
@@ -1103,7 +1123,13 @@ export const CONFIG = {
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25,
     dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4,
-    missile: { speed: 50, lifeSec: 3, reloadSec: 1.2, blastR: 6, puffSec: 0.5, power: 1, length: 2.4, radius: 0.18, launchSpeed: 0.3, speedUp: 0.7, windAmp: 1.6, windFreq: 9, windRamp: 0.35, trailEvery: 0.03, trailSize: 0.35, trailSec: 1.2, smokePuffs: 9, smokeSec: 2.2 } }, // left click fires along the view; it explodes on the ground and bowls over everyone within blastR // range: max meters from the player, inside the streamed radius
+    staticScale: 0.5 }, // staticScale: how much of the FPV static grain is drawn, 1 is the full amount
+  // Other players see a flying drone and its pilot (src/systems/remoteDrone.ts, src/player/droneGear.ts). The pilot stands with the radio at the chest, turns toward the
+  // drone and tips the head up to it: nod is the least head tilt (radians), nodMax the most, eyeHeight the head height the tilt is measured from, faceMin the
+  // nearest the drone may be (meters) before the pilot keeps the body's own facing, turnRate how fast they turn (1/s). Arms are radians as in avatarPose.
+  // tagLift: meters from the drone's frame to its name tag. leanTau: seconds smoothing the drone's speed (the lean is drawn from it), since it arrives a few times a second.
+  droneNet: { nod: 0.3, nodMax: 0.95, eyeHeight: 1.6, faceMin: 1.5, turnRate: 6, tagLift: 0.8, leanTau: 0.12,
+    pose: { arm: 0.0, elbow: 1.9, armOut: -0.14, lean: -0.05, legIn: 0.05, sway: 0.012, swayHz: 0.4 } },
   helicopter: { maxSpeed: 40, boost: 1.8, verticalSpeed: 9, accel: 10, range: 1e9, minAltitude: 0.05, maxAltitude: 350, scale: 8, boardRange: 8, exitSide: 3, chaseDistance: 36, padR: 6, skidLift: 0.22, jumpOut: 2.5, rotorSpin: 40, soundGain: 0.5, padDu: -0.85, padDw: 0.83, paint: { hull: [0.75, 0.12, 0.12], stripe: [0.92, 0.92, 0.9], belly: [0.16, 0.18, 0.22] } as const,
     // Handling (src/vehicles/heliFlight.ts). Tilt in degrees: pitch and bank lean with body speed (per maxSpeed) and acceleration (per accel), coordinated scales the bank of a
     // level turn, clamped to the max; tiltEase 1/s smooths it, velTau s smooths the velocity it is read from (also for other pilots).
@@ -1171,9 +1197,19 @@ export const CONFIG = {
   ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4,
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
-    minimapPx: 160, minimapRadiusM: 90, mapZoomMax: 12, mapLabelZoom: 1.4, mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
-    menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view
+    minimapPx: 160, minimapRadiusM: 90, mapZoomMax: 14, mapLabelZoom: 3.6, mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
+    // HUD minimap: size multiplier (the view grows with it, so meters per pixel do not change), squircle exponent (2 is a circle, a large one is a square), zoom limits and the factor per key press (1 shows the base radius)
+    minimapScale: 1.3, minimapSquircleN: 4, minimapZoom: { min: 0.5, max: 3, step: 1.25 },
+    // Full map (M): start zoom as a multiple of the whole-map fit, reticle snap reach in screen pixels (capped in meters, pinned landmarks reach farther),
+    // arrow key pan speed, ease speed per second, zoom per +/- press and per wheel pixel, seconds idle before the view settles on a locked place, scale bar target width, fraction of the window the whole map fills at the smallest zoom
+    map: { startZoom: 2.2, snapPx: 34, snapMaxM: 70, landmarkSnapMul: 1.6, panPxPerSec: 650, easePerSec: 9, zoomKeyStep: 1.35, wheelSens: 0.002, lockIdleSec: 0.35, scaleBarPx: 130, fitMargin: 0.92 },
+    // Waypoint: arrival radius, beacon size (it widens with distance by beaconFarWidth meters per meter, so it stays a visible bar from far away) and color, height of the distance label above the ground, edge arrow inset from the screen edge (more at the bottom, to clear the hotbar), how far outside an entrance the target sits
+    waypoint: { reachM: 6, beaconHeightM: 700, beaconRadiusM: 1.4, beaconFarWidth: 0.012, beaconColor: [1, 0.78, 0.2] as const, labelHeightM: 7, edgeMarginPx: 56, edgeBottomPx: 130, entranceOffsetM: 3 },
+    menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62, radiusMul: 1.5, heightMul: 1.7, lookHeightMul: 0.5, minClearanceM: 8 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view; radiusMul and heightMul pull every stop's orbit out and up to show more campus, lookHeightMul lowers the aim point (a steeper look down means less haze and more ground), minClearanceM keeps the lens above the terrain
+    // Waypoint route (the golden GPS line): which ways it may follow and their cost multipliers (1 or more, so a straight line is never beaten), gaps up to joinM meters between ways are bridged, the start and goal snap to a way within snapM, it re-routes when the player is more than offRouteM off the line but no more often than minRerouteSec, the line is redrawn only after the player moved trimStepM, and its look: minimap width in px, outline extra px, full map width in meters (clamped to min and max px), colors
+    route: { kinds: { road: 1.15, sidewalk: 1, steps: 1.3 } as Record<string, number>, joinM: 4, snapM: 80, offRouteM: 18, minRerouteSec: 2.5, trimStepM: 0.4, miniPx: 3, outlinePx: 1.6, fullWidthM: 3.5, fullMinPx: 3, fullMaxPx: 9, color: "#ffc933", outline: "#5a3d00", dotM: 6 },
     settingsPanelPx: 520,
+    swingTip: { fadeInSec: 0.6, holdSec: 6, fadeOutSec: 1.2, topPx: 140 }, // first-time web swing note: fade in, stay, fade out, distance from the top of the screen (px)
     touch: { deadZone: 0.25, sprintAt: 0.92, lookScale: 1.4 } }, // phone controls: stick dead zone, stick fraction that sprints, drag pixels to mouse pixels
   paths: {
     // Default widths in meters by highway tag, used when OSM has no width tag.
@@ -1206,9 +1242,8 @@ export const CONFIG = {
     ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; paved?: true }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
      buildingSkirt: 4 },
   funMode: {
-    // The swing key picks anchors by itself, the mouse swings or zips at the crosshair. dive is the charge key held in the air (charge only
-    // works on the ground). Never Ctrl: Ctrl+W closes the browser tab.
-    keys: { swing: "KeyR", swingMouse: "Mouse0", wallRun: "ShiftLeft", glider: "KeyZ", ledgeGrab: "KeyY", charge: "KeyQ" }, // doubleJump has no key, it is Space in the air
+    // The swing key picks anchors by itself, the mouse swings or zips at the crosshair. dive is its key held in the air. Never Ctrl: Ctrl+W closes the browser tab.
+    keys: { swing: "KeyR", swingMouse: "Mouse0", glider: "KeyZ", ledgeGrab: "KeyY", dive: "KeyQ" }, // doubleJump has no key, it is Space in the air
     maxSpeed: 55, // global speed cap, m/s
     swing: {
       // A held press can catch a target or the end of the cooldown for this many seconds.
@@ -1228,7 +1263,6 @@ export const CONFIG = {
       jumpUp: 7, jumpForward: 3,
       // Dive: hold the dive key in the air to fall gravityMul times harder, up to maxFall m/s, with the swing's light steering.
       dive: { gravityMul: 1.9, maxFall: 50 },
-      slamWallSec: 0.6, // after hitting a wall mid swing, wall run along it this long without the wall run key
       // Automatic anchors for the swing key. Rays fan out at each elevation and azimuth (both sides) around the heading, raysPerFrame
       // at a time while the swing key is held or the player is in the air, and hits are kept keepSec. Scoring prefers anchors
       // aheadBase + aheadPerSpeed * speed meters ahead, idealHeight above the feet, within sideMax to the side, and the other side
@@ -1247,10 +1281,24 @@ export const CONFIG = {
       zip: { catchSec: 0.16, catchDecel: 8, speed: 40, minSec: 0.22, maxSec: 1.6, aimUp: 0.3, cooldownSec: 1, flipChance: 0.15 },
       releaseFlipChance: 0.2,
     },
-    wallRun: { maxSec: 2, gravityScale: 0.15, speed: 7, kickSpeed: 8, kickUp: 9, probeDist: 0.8 }, // max run time s, gravity multiplier, run speed m/s, wall kick out m/s, kick up m/s, wall probe m
     doubleJump: { height: 1.5, count: 1, rollSec: 0.6 }, // second jump height m, extra jumps allowed
     glider: { sinkSpeed: 2.5, forwardSpeed: 14, turnAccel: 8 }, // fall rate m/s, forward m/s, turn accel m/s^2
-    charge: { maxHoldSec: 1.2, minHeight: 2, maxHeight: 9, forwardBoost: 6 }, // full charge time s, jump height range m, forward speed added m/s
+  },
+  // Mode hotbar (keys 1 to 7). carRoadM: the car slot needs a road lane this close to the player. pollSec: how often the slots re-check what is allowed.
+  hotbar: { carRoadM: 14, pollSec: 0.25, warnSec: 2.2, splitSec: 0.28, captionSec: 3.2 }, // captionSec: how long the mode name above the bar takes to fade out; warnSec: how long a refusal message floats above the bar; splitSec: the bar parting around the speedometer
+  // Mode switch animations (src/systems/transitionPlan.ts). A press while one plays is ignored. *Sec are how long the runner waits at each step; the
+  // drone steps are the same times the drone's own launch and landing take. Squash and stretch are scale factors (x and z, y); heights are meters.
+  transition: {
+    morphSec: 0.5, spawnSec: 0.4, mountSec: 0.45, dismountSec: 0.32, droneLaunchSec: 0.9, droneLandSec: 0.9, webSec: 0.5, // vanishSec runs beside the next step
+    vanishSec: 0.28,
+    squash: [1.35, 0.6] as const, stretch: [0.55, 1.45] as const, // the human or squirrel flattens, then stretches thin as it winks out, and the reverse coming in
+    dropHeight: 3.2, carDropHeight: 4.5, bounce: 0.22, // a bike, scooter or car falls in from this high and bounces once
+    mountHop: 0.32, hopOff: 0.28, // the rider's hop onto a ride and off it
+    liftHeight: 1.7, spinUp: 0.4, launchAhead: 1.1, // drone launch: it is set down launchAhead m in front of the player, hovers liftHeight high before the camera goes to it, and the props reach full speed by this share of the launch
+    carBeamSec: 0.22, // a car mount takes this much longer than a bike mount: the rider shrinks into the seat and out again
+    webSpins: 1, webLineLen: 3.2, // web flourish: turns of the spin, and how far the flicked web strand reaches
+    puff: { count: 14, size: [0.3, 1.0] as const, lifeSec: 0.7, color: [0.92, 0.9, 0.85] as const, alpha: 0.5, rise: 0.8, spread: 1.7 },
+    sparkle: { count: 18, size: [0.12, 0.3] as const, lifeSec: 0.55, color: [1, 0.92, 0.55] as const, spread: 2.4 },
   },
   save: { key: "vandy-game-save-v1", intervalSec: 30 },
   render: {

@@ -42,6 +42,7 @@ export class DroneHud {
     this.lost = el("div", "u-dh-lost", "LOST CONNECTION", this.root);
     this.lost.hidden = true;
     for (const c of ["tl", "tr", "bl", "br"]) el("div", `u-dh-corner ${c}`, "", this.root);
+    el("div", "u-dh-exit", "PRESS ESC TO LEAVE THE DRONE VIEW", this.root);
     const rec = el("div", "u-dh-rec", "", this.root); el("i", "", "", rec); el("span", "", "REC", rec);
     const cell = (cls: string, label: string): HTMLElement => { const d = el("div", `u-dh-t ${cls}`, "", this.root); return el("span", "", label, d); };
     const bat = el("div", "u-dh-t bat", "", this.root);
@@ -75,10 +76,10 @@ export class DroneHud {
     if (this.noiseT > 1 / 15) { this.noiseT = 0; this.drawNoise(level); }
   }
 
-  /** Static grain, denser and brighter as the level rises. */
+  /** Static grain, denser and brighter as the level rises, drawn at staticScale of its full strength. */
   private drawNoise(level: number): void {
     const g = this.noise.getContext("2d")!, n = this.noise.width, img = g.createImageData(n, n);
-    for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 30 + level * 225; }
+    for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = (30 + level * 225) * D.staticScale; }
     g.putImageData(img, 0, 0);
   }
 }

@@ -29,6 +29,7 @@ import { PlayerAudio } from "./systems/playerAudio";
 import { SkidMarks, skidCarOf, type SkidCar } from "./vehicles/skidMarks";
 import { LandingDust } from "./player/landingDust";
 import { TireSmoke } from "./vehicles/tireSmoke";
+import { WheelTrails } from "./systems/wheelTrails";
 import { Speedometer } from "./ui/speedometer";
 import { SkyTraffic } from "./systems/skyTraffic";
 import { Weather } from "./systems/weather";
@@ -38,6 +39,7 @@ import { loadStreetProps } from "./world/streetProps";
 import { loadCylinderInPrism } from "./world/cylinderInPrism";
 import { loadAlumniBronze } from "./world/alumniBronze";
 import { Rides } from "./systems/rides";
+import { ModeSwitch } from "./systems/modeSwitch";
 import { Traffic } from "./systems/traffic";
 import { Net } from "./systems/net";
 import { Chat } from "./ui/chat";
@@ -73,10 +75,17 @@ import { funSettings, loadSave } from "./core/save";
 import { Hud } from "./ui/hud";
 import { mixLevel } from "./core/mixer";
 import { Crosshair } from "./ui/crosshair";
+import { SwingTip } from "./systems/swingTip";
 import { TouchControls } from "./ui/touch";
 import { LoadingScreen } from "./ui/loading";
 import { Menus, type MenuHost } from "./ui/menus";
 import { Backdrop } from "./ui/backdrop";
+import { Waypoints } from "./systems/waypoint";
+import { WaypointBeacon } from "./systems/waypointBeacon";
+import { Route } from "./systems/route";
+import { MapPoser } from "./systems/mapPose";
+import { MinimapZoom } from "./systems/minimapZoom";
+import { WaypointHud } from "./ui/waypointHud";
 import { MapData } from "./ui/mapView";
 import { LandmarkDiscovery } from "./systems/landmarks";
 import { TimeOfDay } from "./systems/timeOfDay";
@@ -139,8 +148,9 @@ net.onHit = (yaw, move, from) => {
 net.onQuota = () => game.events.emit("toast", { title: "Multiplayer quota reached", body: "Solo play is available until the quota resets at midnight UTC." });
 // AmbientAudio is registered after `time` below so it can swap daytime birds for night owls.
 let drone: Drone | null = null; // built later during loading
-const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), zoom: () => walker.spy, hintCtx: () => ({
-  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter.seat, drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save),
+const mapPose = game.add(new MapPoser(() => ({ x: walker.body.position.x, z: walker.body.position.z, heliYaw: walker.heliYaw, rideYaw: walker.motion.riding ? walker.pose.yaw : null, avatarYaw: walker.netState.yaw }))); // where we are and which way we FACE (not the camera yaw), for the maps
+const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), zoom: () => walker.spy, hintCtx: () => ({
+  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter.seat, drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save), swingMode: walker.swingMode,
 }) }));
 hud.minimap.others = () => net.positions;
 let fading = false;
@@ -162,6 +172,7 @@ game.add(new EmoteWheel(
 ));
 new TouchControls(input);
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
+game.add(new SwingTip(save, () => walker.swingMode)); // first-time note about the swing and zip markers
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
 helicopter.attach(net);
 const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events, () =>
@@ -170,6 +181,14 @@ const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.ev
 if (import.meta.env.DEV) Object.assign(window, { buildingAccess }); // interior screenshots enter through it
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
 let mapInfo: ReturnType<MenuHost["map"]> = null;
+const waypoints = game.add(new Waypoints(game.events, () => walker.body.position, () => !walker.indoors)); // one waypoint, placed from the map
+hud.minimap.waypoint = () => waypoints.current;
+const route = game.add(new Route(game.events, () => walker.body.position, () => !walker.indoors)); // the golden GPS line to the waypoint
+hud.minimap.route = () => route.current;
+if (import.meta.env.DEV) Object.assign(window, { waypoints, route }); // screenshot scripts read the waypoint
+game.add(new MinimapZoom(input, hud.minimap)); // = and - zoom the minimap
+game.add(new WaypointBeacon(scene, waypoints, (x, z) => groundAt(x, z), () => !walker.indoors));
+game.add(new WaypointHud(scene, waypoints, (x, z) => groundAt(x, z), () => walker.body.position, () => !walker.indoors, game.events));
 const backdrop = game.add(new Backdrop(walker, PLAYER_SPAWN, (x, z) => groundAt(x, z)));
 let startupComplete = false;
 const startTitleTour = (): void => {
@@ -178,7 +197,7 @@ const startTitleTour = (): void => {
   backdrop.start();
 };
 let played = false;
-game.add(new Menus(game.events, save, canvas, {
+const menus = game.add(new Menus(game.events, save, canvas, {
   backdrop: (on) => {
     if (on) {
       if (startupComplete) startTitleTour();
@@ -212,15 +231,21 @@ game.add(new Menus(game.events, save, canvas, {
     game.events.emit("modeChanged", { mode: build === null ? "student" : "squirrel" });
   },
   map: () => mapInfo,
-  pose: () => walker.pose,
+  pose: () => mapPose.pose,
   others: () => net.positions,
   me: () => (net.online ? net.name : null),
   weather: { get: () => weather.forcedKind, set: (k) => weather.setWeather(k as WeatherKind | null) },
   time: { hour: () => time.hour, set: (h) => time.set(h), frozen: () => time.frozen, setFrozen: (on) => { time.frozen = on; } },
-  teleport: (x, z) => {
-    if (walker.indoors) return "Step outside first";
-    walker.placeAt(x, groundAt(x, z) + 0.3, z, walker.pose.yaw);
-    return null;
+  waypoint: {
+    get: () => waypoints.current,
+    set: (w) => waypoints.set(w),
+    clear: () => waypoints.clear(),
+    route: () => route.current,
+    entrance: (id, from) => { // the outside door of this building nearest to the player, if its chunk is loaded
+      let best: { x: number; z: number; nx: number; nz: number } | null = null, bd = Infinity;
+      for (const d of buildingAccess.doors) { const dist = Math.hypot(d.x - from.x, d.z - from.z); if (d.building === id && dist < bd) { bd = dist; best = d; } }
+      return best;
+    },
   },
 }));
 game.add({ // K: reset when stuck, to the closest open ground, or the inside of the entrance when indoors
@@ -257,7 +282,8 @@ game.events.on("indoorsChanged", ({ indoors, room }) => {
 const colliders = new Colliders();
 game.add(new SkyTraffic(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "helicopters"), () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));
 walker.colliders = colliders;
-game.add(new PlayerAudio(game.events, save.settings.volume, save.settings.mix, () => walker.motion, () => walker.body.position, colliders, () => walker.indoors, () => walker.carState));
+// The body is parked while the drone or a menu has the controls: report it as standing still so no footsteps play.
+game.add(new PlayerAudio(game.events, save.settings.volume, save.settings.mix, () => (walker.enabled ? walker.motion : { ...walker.motion, hs: 0, speed: 0, swinging: false, riding: false }), () => walker.body.position, colliders, () => walker.indoors, () => walker.carState));
 const slidingCars = (): SkidCar[] => { const s = walker.carState, mine = s ? [skidCarOf(walker.pose, s)] : []; return [...mine, ...net.cars]; }; // ours and other players'
 game.add(new SkidMarks(scene, slidingCars, rampedHeight((x, z) => terrainSurfaceAt(groundAt, x, z))));
 game.add(new TireSmoke(scene, slidingCars));
@@ -357,10 +383,12 @@ async function prepareWorld(): Promise<void> {
   }));
   net.onSnowThrow = (shot) => snowballs?.receive(shot);
   drone = game.add(new Drone(scene, game.events, input, walker, groundAt));
+  net.droneSource = () => drone?.netState ?? null; // other players see it fly
   task("crowd", "start");
   await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
   const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;
   const ways = await fetch("/world/paths.json").then((r) => r.json() as Promise<(Road & { kind: string; area?: boolean })[]>).catch(() => []);
+  route.setWays(ways);
   const roads = ways.filter((r) => r.kind === "road" && !r.area);
   const onStreet = roadTest(roads, CONFIG.traffic.minRoadWidth);
   const junctions = findJunctions(roads);
@@ -404,7 +432,6 @@ async function prepareWorld(): Promise<void> {
     }
   };
   walker.onRam = (x, z, yaw, speed) => { if (net.strike(x, walker.pose.y, z, yaw, P.ram.launch, P.ram.reach, 0) || crowd.ram(x, z, yaw, speed)) game.events.emit("bop", { slap: false }); };
-  drone.blast = (x, z, r) => crowd.blast(x, z, r);
   crowd.rain = () => weather.rainAmount;
   crowd.snow = () => weather.snowAmount;
   setCrowdScale = (scale) => { crowd.scale = scale; };
@@ -447,6 +474,9 @@ async function prepareWorld(): Promise<void> {
   rides.riders = { near: (x, z, range, y) => crowd.riderNear(x, z, range, y), unseat: (i) => crowd.unseat(i) };
   crowd.carSpeed = () => walker.motion.hs;
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
+  game.add(new WheelTrails(scene, walker, { snowCover: () => weather.groundSnowCover, rain: () => weather.rainAmount, rideKind: () => rides.rideKind, fsae: () => rides.drivingFsae, heightAt: driveSurface })); // snow tracks and rain spray behind the wheels
+  const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
+  menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing
   task("crowd", "done");
   for (const system of [lamps?.system, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
   progress(2);

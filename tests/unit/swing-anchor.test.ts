@@ -139,7 +139,7 @@ describe("walker swing key", () => {
       tower.position.set(12, 15, 50);
       for (const m of [ground, tower]) { m.checkCollisions = true; m.computeWorldMatrix(true); }
       const walker = new Walker(scene, new Input(new EventTarget() as HTMLCanvasElement), { x: 0, y: 0.05, z: 0 });
-      walker.setFun({ ...defaultFun(), enabled: true });
+      walker.setFun(defaultFun()); walker.swingMode = true;
       const key = (code: string, down: boolean) => keyboard.dispatchEvent(Object.assign(new Event(down ? "keydown" : "keyup"), { code }));
       const frame = () => { scene.incrementRenderId(); walker.update(1 / 60); };
       for (let i = 0; i < 30; i++) frame();

@@ -14,6 +14,9 @@ export function smoothDt(prev: number, raw: number): number {
   return prev + (d - prev) * F.smoothRate;
 }
 
+/** The frame cap to use: idleFps while the window is not the one in use (hidden or unfocused), else the player's cap. Never faster than the player's own cap. */
+export const effectiveCap = (userCap: number, idle: boolean): number => (idle ? (userCap > 0 ? Math.min(userCap, F.idleFps) : F.idleFps) : userCap);
+
 /**
  * Frame pacing for a cap of capFps (0 means uncapped). Given the time of this animation frame and the slot of the last drawn
  * one (ms), returns the new slot if this frame should be drawn, or null to skip it. Slots advance by whole intervals so a

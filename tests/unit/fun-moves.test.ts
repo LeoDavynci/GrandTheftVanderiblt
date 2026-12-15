@@ -1,21 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { capSpeed, chargeJumpHeight, glideVelocity, ropeConstrain, swingAnchorOk, swingPivot, swingRelease, swingRopeLen, swingStep, type V3, wallKickVelocity, wallRunVy } from "../../src/player/funMoves";
+import { capSpeed, glideVelocity, ropeConstrain, swingAnchorOk, swingPivot, swingRelease, swingRopeLen, swingStep, type V3 } from "../../src/player/funMoves";
 
 const FM = CONFIG.funMode;
 
 describe("funMoves", () => {
-  it("charge jump lerps and clamps", () => {
-    expect(chargeJumpHeight(0)).toBe(FM.charge.minHeight);
-    expect(chargeJumpHeight(-1)).toBe(FM.charge.minHeight);
-    expect(chargeJumpHeight(FM.charge.maxHoldSec)).toBe(FM.charge.maxHeight);
-    expect(chargeJumpHeight(99)).toBe(FM.charge.maxHeight);
-    expect(chargeJumpHeight(FM.charge.maxHoldSec / 2)).toBeCloseTo((FM.charge.minHeight + FM.charge.maxHeight) / 2);
-  });
-  it("wall run gravity is scaled down", () => {
-    expect(wallRunVy(0, 1)).toBeCloseTo(-CONFIG.student.gravity * FM.wallRun.gravityScale);
-    expect(wallRunVy(0, 1)).toBeGreaterThan(-CONFIG.student.gravity);
-  });
   it("glide clamps sink and steers toward yaw", () => {
     const g = glideVelocity(0, -30, 0, 0, 0.1);
     expect(g.vy).toBe(-FM.glider.sinkSpeed);
@@ -31,12 +20,6 @@ describe("funMoves", () => {
     expect(Math.hypot(c.vx, c.vz)).toBeCloseTo(10);
     expect(c.vx / c.vz).toBeCloseTo(0.75);
     expect(capSpeed(3, 4, 10)).toEqual({ vx: 3, vz: 4 });
-  });
-  it("wall kick pushes along the normal and up", () => {
-    const k = wallKickVelocity(0, -2);
-    expect(k.vz).toBeCloseTo(-FM.wallRun.kickSpeed);
-    expect(k.vx).toBeCloseTo(0);
-    expect(k.vy).toBe(FM.wallRun.kickUp);
   });
   it("rope keeps the point within length, drops outward radial velocity, keeps tangential", () => {
     const a = { x: 0, y: 10, z: 0 };

@@ -15,7 +15,7 @@ it("toggles fast player flight with two distinct Space taps and resumes gravity 
   const scene = new Scene(engine);
   try {
     const walker = new Walker(scene, input, { x: 0, y: 0, z: 0 });
-    walker.setFun({ ...defaultFun(), enabled: false }); // Fun Mode off keeps the original flight toggle (airborne in this test)
+    walker.setFun(defaultFun()); walker.swingMode = false; // Fun Mode off keeps the original flight toggle (airborne in this test)
     const key = (type: string, code: string, timeStamp: number, repeat = false) => {
       const event = Object.assign(new Event(type), { code, repeat });
       Object.defineProperty(event, "timeStamp", { value: timeStamp });
@@ -66,7 +66,7 @@ function funRig(run: (walker: Walker, key: (type: string, code: string, t: numbe
     floor.checkCollisions = true;
     floor.computeWorldMatrix(true); // no render runs here, so place the box by hand or collisions see it at the origin
     const walker = new Walker(scene, input, { x: 0, y: 0.01, z: 0 });
-    walker.setFun({ ...defaultFun(), enabled: true }); // Fun Mode is off by default
+    walker.setFun(defaultFun()); walker.swingMode = true; // swing mode is off by default
     const key = (type: string, code: string, timeStamp: number) => {
       const event = Object.assign(new Event(type), { code, repeat: false });
       Object.defineProperty(event, "timeStamp", { value: timeStamp });

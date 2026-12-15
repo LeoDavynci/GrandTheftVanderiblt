@@ -3,27 +3,26 @@ import type { Tier } from "../systems/qualityMath";
 import type { Mix } from "./mixer";
 import type { Look } from "../player/character";
 
-export type FunToy = "swing" | "wallRun" | "doubleJump" | "glider" | "ledgeGrab" | "charge";
-export interface FunSettings { enabled: boolean; toys: Record<FunToy, boolean>; keys: Record<FunToy, string | null> }
+export type FunToy = "swing" | "doubleJump" | "glider" | "ledgeGrab" | "dive";
+export interface FunSettings { toys: Record<FunToy, boolean>; keys: Record<FunToy, string | null> }
 
-const TOYS: readonly FunToy[] = ["swing", "wallRun", "doubleJump", "glider", "ledgeGrab", "charge"];
+const TOYS: readonly FunToy[] = ["swing", "doubleJump", "glider", "ledgeGrab", "dive"];
 
 export const defaultFun = (): FunSettings => {
   const k = CONFIG.funMode.keys;
   return {
-    enabled: false,
-    toys: { swing: true, wallRun: true, doubleJump: true, glider: true, ledgeGrab: true, charge: true },
-    keys: { swing: k.swing, wallRun: k.wallRun, doubleJump: null, glider: k.glider, ledgeGrab: k.ledgeGrab, charge: k.charge },
+    toys: { swing: true, doubleJump: true, glider: true, ledgeGrab: true, dive: true },
+    keys: { swing: k.swing, doubleJump: null, glider: k.glider, ledgeGrab: k.ledgeGrab, dive: k.dive },
   };
 };
 
 /**
  * Resolves a missing or partial fun block to full defaults per field. An explicit null key is kept.
- * The ledgeGrab toggle applies regardless of the master `enabled` switch; callers must not gate it on `enabled`.
+ * Fun mode itself is not a setting: the swing slot on the hotbar turns it on (Walker.swingMode). Ledge grab works in every mode.
  */
 export function funSettings(save: Pick<SaveData, "settings">): FunSettings {
   const d = defaultFun();
-  const f = save.settings.fun as Partial<{ enabled: boolean; toys: Partial<FunSettings["toys"]>; keys: Partial<FunSettings["keys"]> }> | undefined;
+  const f = save.settings.fun as Partial<{ toys: Partial<FunSettings["toys"]>; keys: Partial<FunSettings["keys"]> }> | undefined;
   if (!f) return d;
   for (const t of TOYS) {
     d.toys[t] = f.toys?.[t] ?? d.toys[t];
@@ -31,7 +30,6 @@ export function funSettings(save: Pick<SaveData, "settings">): FunSettings {
     const moved = (t === "glider" && key === "KeyX") || (t === "ledgeGrab" && key === "KeyC"); // old defaults now belong to slide and zoom
     if (key !== undefined && !moved) d.keys[t] = key;
   }
-  d.enabled = f.enabled ?? d.enabled;
   return d;
 }
 
@@ -44,6 +42,7 @@ export interface SaveData {
   goldenSquirrels?: number[]; // indexes of the hidden golden squirrels found so far
   bestRunSec?: number;
   bestSnowScore?: number;
+  swingTipSeen?: boolean; // the first-time web swing tip has been shown
   name?: string;
   look?: Look; // character screen choice, normalized on load
   settings: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; quality?: Tier; resolution?: number; fpsCap?: number; autoResolution?: boolean; renderDistance?: number; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings }; // quality unset means pick from hardware

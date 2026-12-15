@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BITE_HIT, cleanLook, cleanName, tidyName, decodePose, decodeRelayed, encodePose, LOOK_MAX_CHARS, NAME_MAX, parseHi, parseHitOut, parseServerMsg, parseSnowThrow, POSE_BYTES, RELAYED_BYTES, RELAYED_WEB_BYTES, WEB_BYTES, relayPose, type NetPose } from "../../src/net/protocol";
+import { BITE_HIT, DRONE_FLAG, DRONE_Y_MIN, DRONE_Y_STEP, cleanLook, cleanName, tidyName, decodePose, decodeRelayed, encodePose, LOOK_MAX_CHARS, NAME_MAX, parseHi, parseHitOut, parseServerMsg, parseSnowThrow, POSE_BYTES, RELAYED_BYTES, RELAYED_WEB_BYTES, WEB_BYTES, relayPose, legacyRelayedPose, type NetPose } from "../../src/net/protocol";
 import { lerpYaw, push, sample, type Snap } from "../../src/net/interp";
 
 const pose: NetPose = { x: 12.5, y: 3.25, z: -40.75, yaw: 1.5, speed: 5.5, vy: -2.5, grounded: true, slide: false, glide: true, squirrel: false, ride: 2, down: false, punch: false };
@@ -59,6 +59,70 @@ describe("net protocol", () => {
     // On foot the bits keep their meaning and there is no skid.
     expect(decodePose(encodePose({ ...pose, ride: 0, slide: true }))).toMatchObject({ slide: true });
     expect(decodePose(encodePose({ ...pose, ride: 0, slide: true }))!.skid).toBeUndefined();
+  });
+
+  it("sends a flying drone in the web pose's spare bits, so the relay and older clients need no change", () => {
+    const drone = { x: -812.375, y: 57.25, z: 1204.5, yaw: 2.5 };
+    const buf = encodePose({ ...pose, ride: 0, glide: false, drone });
+    expect(buf.byteLength).toBe(WEB_BYTES); // a size the deployed relay already passes along
+    expect(new Uint8Array(buf)[20]).toBe(DRONE_FLAG); // no web mode, no roll: an older client reads a plain pose
+    const back = decodePose(buf)!;
+    expect(back.drone).toEqual({ x: drone.x, y: drone.y, z: drone.z, yaw: expect.closeTo(drone.yaw, 3) });
+    expect(back.web).toBeUndefined();
+    expect(back.roll).toBeUndefined();
+    const relayed = decodeRelayed(relayPose(buf, 6)!)!;
+    expect(relayed.id).toBe(6);
+    expect(relayed.pose.drone).toEqual(back.drone);
+    expect(relayed.pose).toMatchObject({ x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, speed: pose.speed }); // the body fields are the pilot's, untouched
+    expect(relayPose(buf, 6)!.byteLength).toBe(RELAYED_WEB_BYTES);
+  });
+
+  it("quantizes the drone to a centimeter in height and a hundredth of a degree in heading, and clamps what does not fit", () => {
+    const at = (d: Partial<NonNullable<NetPose["drone"]>>) => decodePose(encodePose({ ...pose, drone: { x: 1, y: 10, z: 2, yaw: 0, ...d } }))!.drone!;
+    expect(Math.abs(at({ y: 57.256 }).y - 57.256)).toBeLessThanOrEqual(DRONE_Y_STEP / 2 + 1e-9);
+    expect(at({ y: -1000 }).y).toBeCloseTo(DRONE_Y_MIN);
+    expect(at({ y: 1e6 }).y).toBeCloseTo(DRONE_Y_MIN + 0xffff * DRONE_Y_STEP);
+    const turn = Math.PI * 2 / 65536;
+    for (const yaw of [0, 0.3, Math.PI, 4.7, -1, 7, -7]) {
+      const d = at({ yaw }).yaw, diff = Math.abs(Math.atan2(Math.sin(d - yaw), Math.cos(d - yaw)));
+      expect(diff).toBeLessThanOrEqual(turn / 2 + 1e-9);
+      expect(d).toBeGreaterThanOrEqual(0);
+      expect(d).toBeLessThan(Math.PI * 2);
+    }
+    expect(at({ x: 1e5, z: -1e5 })).toMatchObject({ x: 1e5, z: -1e5 }); // positions keep float precision
+  });
+
+  it("leaves the drone out for normal players, and never lets it clash with a web or a flip", () => {
+    expect(decodePose(encodePose(pose))!.drone).toBeUndefined();
+    expect("drone" in decodePose(encodePose(pose))!).toBe(false);
+    expect(encodePose(pose).byteLength).toBe(POSE_BYTES);
+    const drone = { x: 1, y: 2, z: 3, yaw: 0 };
+    const web = { mode: 1 as const, hand: 1 as const, tilt: 1 as const, ax: 4, ay: 5, az: 6 };
+    expect(decodePose(encodePose({ ...pose, web, drone }))).toMatchObject({ web });
+    expect(decodePose(encodePose({ ...pose, web, drone }))!.drone).toBeUndefined();
+    expect(decodePose(encodePose({ ...pose, roll: 2, drone }))).toMatchObject({ roll: 2 });
+    expect(decodePose(encodePose({ ...pose, roll: 2, drone }))!.drone).toBeUndefined();
+    expect(decodePose(encodePose({ ...pose, web: { ...web, mode: 3 } }))!.drone).toBeUndefined();
+    expect(decodePose(encodePose({ ...pose, drone: { ...drone, y: NaN } }))!.drone).toBeUndefined(); // unusable: the pose still goes out as a plain one
+    expect(encodePose({ ...pose, drone: { ...drone, x: Infinity } }).byteLength).toBe(POSE_BYTES);
+  });
+
+  it("drops a drone with a garbage position and keeps the pose", () => {
+    const buf = encodePose({ ...pose, drone: { x: 1, y: 2, z: 3, yaw: 0 } });
+    new DataView(buf).setFloat32(21, NaN);
+    const p = decodePose(buf)!;
+    expect(p.drone).toBeUndefined();
+    expect(p.x).toBe(pose.x);
+  });
+
+  it("keeps a drone beside seat and emote bytes, and the legacy strip leaves the base pose intact", () => {
+    const flying = { ...pose, ride: 0 as const, glide: false, emote: "wave" as const, drone: { x: 5, y: 6, z: 7, yaw: 1 } };
+    const out = relayPose(encodePose(flying), 3)!;
+    expect(out.byteLength).toBe(RELAYED_WEB_BYTES + 2);
+    expect(decodeRelayed(out)!.pose).toMatchObject({ emote: "wave", drone: { x: 5, y: 6, z: 7 } });
+    const legacy = legacyRelayedPose(out);
+    expect(legacy.byteLength).toBe(RELAYED_WEB_BYTES);
+    expect(decodeRelayed(legacy)!.pose.drone).toMatchObject({ x: 5, z: 7 });
   });
 
   it("relays with the sender's id and rejects anything the wrong size or kind", () => {
@@ -126,6 +190,32 @@ describe("net protocol", () => {
 });
 
 describe("interpolation", () => {
+  const withDrone = (t: number, x: number, d?: { x: number; y: number; z: number; yaw: number }) => snap(t, 0, d ? { drone: { ...d, x } } : {});
+
+  it("flies a remote drone smoothly between snapshots and turns it the short way", () => {
+    const d = { x: 0, y: 10, z: 0, yaw: 6.2 };
+    const buf = [withDrone(0, 0, d), snap(100, 0, { drone: { x: 8, y: 20, z: 4, yaw: 0.1 } })];
+    const s = sample(buf, 50)!.drone!;
+    expect(s).toMatchObject({ x: 4, y: 15, z: 2 });
+    expect(Math.abs(lerpYaw(6.2, 0.1, 0.5) - s.yaw)).toBeLessThan(1e-9);
+    expect(Math.abs(Math.atan2(Math.sin(s.yaw), Math.cos(s.yaw)))).toBeLessThan(0.2); // near zero, not the long way round
+  });
+
+  it("shows the drone from its first snapshot to its last and no longer", () => {
+    const d = { x: 0, y: 10, z: 0, yaw: 0 };
+    const up = [snap(0, 0), withDrone(100, 0, d)], down = [withDrone(0, 0, d), snap(100, 0)];
+    expect(sample(up, 50)!.drone).toBeUndefined();
+    expect(sample(up, 100)!.drone).toEqual(d);
+    expect(sample(down, 50)!.drone).toEqual(d);
+    expect(sample(down, 100)!.drone).toBeUndefined();
+  });
+
+  it("does not drag a drone across a teleport", () => {
+    const buf = [withDrone(0, 0, { x: 0, y: 10, z: 0, yaw: 0 }), withDrone(100, 500, { x: 0, y: 10, z: 0, yaw: 0 })];
+    expect(sample(buf, 50)!.drone!.x).toBe(0);
+    expect(sample(buf, 100)!.drone!.x).toBe(500);
+  });
+
   it("blends between the two snapshots around the time", () => {
     const buf = [snap(0, 0), snap(100, 10)];
     expect(sample(buf, 50)!.x).toBeCloseTo(5);

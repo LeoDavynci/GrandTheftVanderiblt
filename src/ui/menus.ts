@@ -7,7 +7,6 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { keyLabel } from "../core/input";
 import { defaultFun, funSettings, writeSave, type FunSettings, type FunToy, type SaveData } from "../core/save";
-import { SQUIRREL_BUILDS } from "../world/squirrelMesh";
 import { defaultLook, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
 import { resolveTier } from "../systems/quality";
 import { TIERS, type Tier } from "../systems/qualityMath";
@@ -16,16 +15,18 @@ import { allLandmarks } from "./landmarks";
 import type { LobbyState } from "../systems/net";
 import { NAME_MAX, tidyName } from "../net/protocol";
 import type { OtherPlayer } from "./mapMath";
-import { buildWorldMap, type MapData, type MapPick, type MapPose } from "./mapView";
+import type { MapData, MapPose } from "./mapView";
+import { buildWorldMap, type WaypointAccess } from "./worldMap";
 import { buildRoster, fillRoster } from "./online";
+import { buildGuide, type GuideView } from "./howToPlay";
+import { guideSteps } from "./howToPlayData";
 
-type Screen = "none" | "title" | "name" | "connecting" | "settings" | "map" | "character" | "log" | "credits";
+type Screen = "none" | "title" | "name" | "connecting" | "settings" | "map" | "character" | "log" | "credits" | "howto";
 type Tab = "controls" | "fun" | "graphics" | "sound" | "world";
 const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["fun", "FUN MODE"], ["graphics", "GRAPHICS"], ["sound", "SOUND"], ["world", "WORLD"]];
 
 // What the menus need from the rest of the game. main.ts supplies it so the menus never import the walker.
 export interface MenuHost {
-  teleport(x: number, z: number): string | null; // null on success, else why not
   backdrop(on: boolean): void; // title screen camera
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
@@ -34,6 +35,7 @@ export interface MenuHost {
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
   pose(): MapPose;
+  waypoint: WaypointAccess; // the one waypoint the map places and removes
   others(): readonly OtherPlayer[]; // other players in the room, for the map
   me(): string | null; // your name while online, null when playing alone
   weather: { get(): string | null; set(k: string | null): void }; // null is the automatic schedule
@@ -45,24 +47,22 @@ const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])
   ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Run", "L Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
   ["Bike and scooter", [["Slap toward the camera side", "Left click"], ["Kick toward the camera side", "Right click"]]],
   ["Social", [["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
-  ["Get around", [["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["Missile (in drone)", "Left click"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
-  ["World", [["Open map", "M"], ["Landmark log", "L"], ["Copy a screenshot (without the HUD)", keyLabel(CONFIG.screenshot.key)]]],
+  ["Get around", [["Switch mode: on foot, bike, squirrel, car (near a road), scooter, drone, web swing", "1 to 7"], ["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
+  ["World", [["Open map (Enter sets or removes a waypoint)", "M"], ["Zoom the minimap", "= and -"], ["Landmark log", "L"], ["Copy a screenshot (without the HUD)", keyLabel(CONFIG.screenshot.key)]]],
 ];
 
-// Order, copy, and whether each toy has a rebindable key. Ledge grab ignores the master switch.
+// Order, copy, and whether each toy has a rebindable key. Ledge grab works in every mode.
 const TOY_ROWS: readonly { toy: FunToy; name: string; desc: string; hasKey: boolean }[] = [
   { toy: "swing", name: "Web swing", desc: "hold on a diamond to swing, release to coast. Circles zip you forward. Left click works too.", hasKey: true },
-  { toy: "wallRun", name: "Wall run", desc: "hold beside a wall in the air; jump to kick off", hasKey: true },
   { toy: "doubleJump", name: "Double jump", desc: "jump again in the air", hasKey: false },
   { toy: "glider", name: "Glider", desc: "press in the air to open or stow", hasKey: true },
-  { toy: "charge", name: "Charge jump", desc: "hold on the ground, release to launch", hasKey: true },
+  { toy: "dive", name: "Dive", desc: "hold in the air to fall fast", hasKey: true },
 ];
 
 const css = (c: RGB): string => `rgb(${c.map((v) => Math.round(v * 255)).join(",")})`;
 
 // Pure fun-settings edits. Each returns a new object and never mutates its input.
-export const applyToggle = (f: FunSettings, what: FunToy | "enabled", on: boolean): FunSettings =>
-  what === "enabled" ? { ...f, enabled: on } : { ...f, toys: { ...f.toys, [what]: on } };
+export const applyToggle = (f: FunSettings, what: FunToy, on: boolean): FunSettings => ({ ...f, toys: { ...f.toys, [what]: on } });
 export const setKey = (f: FunSettings, toy: FunToy, code: string | null): FunSettings => ({ ...f, keys: { ...f.keys, [toy]: code } });
 export const resetKeys = (f: FunSettings): FunSettings => ({ ...f, keys: defaultFun().keys });
 
@@ -70,6 +70,9 @@ export const resetKeys = (f: FunSettings): FunSettings => ({ ...f, keys: default
 export class Menus implements System {
   readonly runWhenPaused = true;
   private lockOpenedAt = -1e9;
+  private escapeAt = -1e9;
+  /** Asked first when Esc is pressed in the world. Returns true when it used the press (the drone lands), so the pause menu stays shut. */
+  escapeHook: (() => boolean) | null = null;
   private readonly root = el("div", "u-screen", "", uiRoot());
   private screen: Screen = "none";
   private back: Screen = "settings"; // where sub screens return to
@@ -81,6 +84,7 @@ export class Menus implements System {
   private fading = false;
   private displayedConnection: LobbyState | null = null;
   private joiningFromTitle = false;
+  private guide: GuideView | null = null;
 
   constructor(private readonly events: EventBus, private readonly save: SaveData, private readonly canvas: HTMLCanvasElement, private readonly host: MenuHost) {
     events.on("fade", ({ on }) => { this.fading = on; });
@@ -115,11 +119,16 @@ export class Menus implements System {
     // Browsers swallow Esc while pointer-locked and just release the lock, so open settings on release.
     document.addEventListener("pointerlockchange", () => {
       // The dev tuning panel frees the mouse on purpose, so it does not open settings.
-      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.classList.contains("is-chatting")) { this.lockOpenedAt = performance.now(); this.show("settings"); }
+      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.classList.contains("is-chatting")) {
+        if (performance.now() - this.escapeAt < 100 || this.escapeHook?.()) { this.escapeAt = performance.now(); return; } // the Esc that freed the mouse landed the drone, not a pause
+        this.lockOpenedAt = performance.now(); this.show("settings");
+      }
     });
     window.addEventListener("keydown", (e) => {
       if (e.repeat || this.screen === "title" || this.screen === "connecting" || (this.inTitle && this.screen === "none")) return;
       if (e.code === "Escape" && performance.now() - this.lockOpenedAt < 100) return; // same Esc press already handled
+      if (this.screen === "howto" && (e.code === "ArrowRight" || e.code === "ArrowLeft")) { this.guide?.go(e.code === "ArrowRight" ? 1 : -1); return; }
+      if (e.code === "Escape" && this.screen === "none" && this.escapeHook?.()) { this.escapeAt = performance.now(); return; }
       let next: Screen | null = null;
       if (e.code === "Escape") next = this.screen === "name" ? "title" : this.screen === "none" ? "settings" : this.screen === "settings" ? "none" : this.back;
       else if (this.inTitle) return; // L and M only work in the world
@@ -146,8 +155,8 @@ export class Menus implements System {
       this.host.front(false);
       if (next === "title") this.host.backdrop(true); // and the title's camera tour picks up again
     }
-    const sub = (x: Screen) => x === "map" || x === "character" || x === "log" || x === "credits";
-    if (sub(next) && !sub(this.screen)) this.back = this.inTitle ? "title" : "settings"; // remember where Back goes
+    const sub = (x: Screen) => x === "map" || x === "character" || x === "log" || x === "credits" || x === "howto";
+    if (sub(next) && !sub(this.screen)) this.back = this.inTitle ? "title" : next === "map" && this.screen === "none" ? "none" : "settings"; // remember where Back goes; M from the world closes straight back to the game
     if (next !== "none" && document.pointerLockElement) document.exitPointerLock(); // M and L do not release the lock like Esc does, so the cursor stayed hidden
     this.screen = next;
     this.root.hidden = next === "none";
@@ -204,6 +213,7 @@ export class Menus implements System {
     if (s === "settings") return this.settingsPanel();
     if (s === "map") return this.mapScreen();
     if (s === "character") return this.characterScreen();
+    if (s === "howto") return this.howToPlayScreen();
     const card = el("div", s === "log" ? "u-panel u-card u-logcard" : "u-panel u-card");
     if (s === "log") {
       const list = allLandmarks();
@@ -239,10 +249,16 @@ export class Menus implements System {
       setTimeout(() => { if (play.isConnected) void refreshCount(); }, CONFIG.net.statusPollSec * 1000);
     };
     void refreshCount();
-    this.btn(menu, "PLAY AS SQUIRREL", () => { this.host.squirrel(Math.floor(Math.random() * SQUIRREL_BUILDS.length)); this.play(); });
+    this.btn(menu, "HOW TO PLAY", () => this.show("howto"));
     this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
+  }
+
+  private howToPlayScreen(): HTMLElement {
+    const k = funSettings(this.save).keys, d = CONFIG.funMode.keys, name = (code: string | null, fallback: string) => (code ? keyLabel(code) : `${keyLabel(fallback)}?`);
+    this.guide = buildGuide(guideSteps({ swing: name(k.swing, d.swing), glider: name(k.glider, d.glider), dive: name(k.dive, d.dive), map: keyLabel("KeyM") }), { onClose: () => this.show(this.back) });
+    return this.guide.root;
   }
 
   private nameScreen(): HTMLElement {
@@ -379,36 +395,21 @@ export class Menus implements System {
   }
 
   private mapScreen(): HTMLElement {
-    const card = el("div", "u-panel u-mapcard");
     const info = this.host.map();
-    if (!info) { el("div", "u-sub", "The map is still loading.", card); this.btn(card, "CLOSE", () => this.show(this.back)); return card; }
-    let pick: MapPick | null = null;
-    const caption = el("div", "u-cap", "Tap the map to drop a marker", card);
-    const go = el("button", "u-btn primary", "TELEPORT", card);
-    go.disabled = true;
-    const view = buildWorldMap(info.data, this.host.pose(), (p, why) => {
-      pick = p; go.disabled = !p;
-      caption.textContent = p ? (p.label ?? "Marker dropped") : (why ?? "Tap the map to drop a marker");
-    }, info.available, () => this.host.others());
-    const body = el("div", "u-mapbody");
-    body.append(view);
+    if (!info) {
+      const card = el("div", "u-panel u-mapcard");
+      el("div", "u-sub", "The map is still loading.", card);
+      this.btn(card, "CLOSE", () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)));
+      return card;
+    }
+    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
-    if (you) { // who is online sits beside the map, kept current while it is open
+    if (you) { // who is online sits at the side of the map, kept current while it is open
       const roster = buildRoster(you, this.host.others());
-      body.append(roster);
+      view.append(roster);
       const live = setInterval(() => { const me = this.host.me(); if (roster.isConnected && me) fillRoster(roster, me, this.host.others()); else clearInterval(live); }, 1000);
     }
-    card.insertBefore(body, caption);
-    const row = el("div", "u-foot", "", card);
-    row.append(go);
-    this.btn(row, "CLOSE", () => this.show(this.back));
-    go.onclick = () => {
-      if (!pick) return;
-      const why = this.host.teleport(pick.x, pick.z);
-      if (why) { caption.textContent = why; return; }
-      if (this.inTitle) this.play(); else { this.show("none"); void this.canvas.requestPointerLock(); }
-    };
-    return card;
+    return view;
   }
 
   private characterScreen(): HTMLElement {
@@ -477,15 +478,13 @@ export class Menus implements System {
 
   private funTab(card: HTMLElement): void {
     const wrap = el("div", "u-fun", "", card);
-    wrap.classList.toggle("off", !funSettings(this.save).enabled);
     const edit = (fn: (f: FunSettings) => FunSettings) => { this.save.settings.fun = fn(funSettings(this.save)); this.commit(); };
     const pill = (parent: HTMLElement, label: string, on: boolean, set: (on: boolean) => void) => this.pill(parent, label, on, set);
     const head = el("div", "u-fun-head", "", wrap);
     const titles = el("div", "", "", head);
     const title = el("div", "u-val", "FUN MODE", titles);
     el("span", "u-warn", "might drop fps", title);
-    el("div", "u-sub", "traversal toys, each with its own switch", titles);
-    pill(head, "Fun mode", funSettings(this.save).enabled, (on) => { edit((f) => applyToggle(f, "enabled", on)); wrap.classList.toggle("off", !on); });
+    el("div", "u-sub", "pick the swing slot on the hotbar (press 7) to use these", titles);
     for (const { toy, name, desc, hasKey } of TOY_ROWS) {
       const row = el("div", "u-row u-toy", "", wrap);
       pill(row, name, funSettings(this.save).toys[toy], (on) => edit((f) => applyToggle(f, toy, on)));

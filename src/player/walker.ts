@@ -11,7 +11,7 @@ import { Avatar } from "./avatar";
 import type { Look } from "./character";
 import { advancePhase, avatarPose, type FlipKind, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
-import { capSpeed, chargeJumpHeight, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, WALL_MAX_NY, wallKickVelocity, wallRunVy, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
+import { capSpeed, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
 import { jumpSpeed, moveDir } from "./math";
 import { airStep, cutJump, fallStep, landDip } from "./jumpPhysics";
 import { approachVel, groundStep, paceSpeed } from "./locomotion";
@@ -114,15 +114,13 @@ export class Walker implements System {
   private climbFrom: [number, number, number] = [0, 0, 0];
   private climbTo: [number, number, number] = [0, 0, 0];
   fun: FunSettings = defaultFun();
+  /** The swing slot of the hotbar is chosen: web swing, double jump and the glider work. Set by ModeSwitch. */
+  swingMode = false;
   private jumpsLeft = 0;
   private airT = 0; // seconds since last grounded
   flying = false;
   noFly = false; // multiplayer: no flight (the drone is still allowed)
-  private chargeT = 0;
   private gliding = false;
-  private wallRunning = false;
-  private wallT = 0; // seconds spent wall running this airtime
-  private wallCool = 0; // blocks re-attaching right after a kick
   private swinging = false;
   private swingPivot: V3 = { x: 0, y: 0, z: 0 };
   private swingHit = Vector3.Zero(); // where the rope meets the building, for the line
@@ -161,8 +159,6 @@ export class Walker implements System {
   private anchorSide = 0; // side of the last swing anchor, +1 right, -1 left, so swings alternate
   private simT = 0; // seconds of physics run so far
   private releaseAt = -Infinity; // simT of the last web release
-  private slamWallT = 0; // after slamming into a wall mid swing, wall run without the key for this long
-  private diveLatch = false; // the dive key was held into a landing: no charge jump until it is let go
   /** Diving: falling fast on purpose (charge key held in the air). */
   diving = false;
   mouseSwingBlocked = false; // set by the snowball fight, which owns left click while a round runs
@@ -290,7 +286,7 @@ export class Walker implements System {
 
   /** Toy is usable: master switch and its own toggle. ledgeGrab ignores the master switch (DECISIONS.md). */
   private toy(t: FunToy): boolean {
-    return t === "ledgeGrab" ? this.fun.toys.ledgeGrab : this.fun.enabled && this.fun.toys[t];
+    return t === "ledgeGrab" ? this.fun.toys.ledgeGrab : this.swingMode && this.fun.toys[t];
   }
 
   private funKey(t: FunToy, held: boolean): boolean {
@@ -303,8 +299,8 @@ export class Walker implements System {
     return this.simT - this.releaseAt;
   }
 
-  get funState(): "none" | "swing" | "glide" | "wallRun" | "charge" {
-    return this.swinging ? "swing" : this.wallRunning ? "wallRun" : this.gliding ? "glide" : this.chargeT > 0 ? "charge" : "none";
+  get funState(): "none" | "swing" | "glide" {
+    return this.swinging ? "swing" : this.gliding ? "glide" : "none";
   }
 
   update(dt: number): void {
@@ -549,7 +545,7 @@ export class Walker implements System {
     }
     this.updatePunch(dt);
     const hs = this.mode === "walk" ? (this.ride ? Math.abs(this.rideV) : Math.hypot(this.vx, this.vz)) : 0; // backing up a ride still walks the gait forward
-    const scale = this.avatar.root.scaling.y, stride = strideLen(hs);
+    const scale = this.ride ? 1 : this.avatar.restScale, stride = strideLen(hs); // not root.scaling: a mode switch animation may be squashing it
     this.phase = advancePhase(this.phase, hs, dt, stride);
     const g = this.gait, yaw0 = this.avatarYaw, k = 1 - Math.exp(-A.inputRate * dt);
     if (dt > 0) g.accel += ((hs - g.speed) / dt - g.accel) * k; // smoothed, so a 0.05 s start still reads as a lean
@@ -559,7 +555,7 @@ export class Walker implements System {
     if (!this.grounded) g.airVy = this.vy;
     if (this.ride) this.crank = (this.crank + (this.rideV * dt / CONFIG.rideModel.bike.metersPerCrank) * Math.PI * 2) % (Math.PI * 2);
     this.time += dt;
-    this.zipPoseT = this.grounded || this.wallRunning || this.mode !== "walk" ? 0 : tick(this.zipPoseT, dt); // superman until we land (or grab a wall or ledge)
+    this.zipPoseT = this.grounded || this.gliding || this.mode !== "walk" ? 0 : tick(this.zipPoseT, dt); // superman until we land, grab a ledge or open the glider
     this.zipFlyT += dt;
     // Landed flat after a web, or from high up: roll out of it.
     if (this.grounded && !this.wasGrounded && !this.ride && (this.webAir || g.landVy < -CONFIG.jump.hardLandSpeed) && this.flatBelow()) { this.rollT = this.rollDur = A.tumble.sec; this.flipKind = 0; }
@@ -578,7 +574,7 @@ export class Walker implements System {
     }
     const state: AvatarState = {
       mountedStrike: this.mountedAction, emote: this.emote, seat: this.furniture ? (this.furniture.seat.kind === "bench" ? "bench" : "chair") : this.carRider && this.ride ? "racecar" : undefined, seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
-      mode: this.mode, speed: hs, grounded: this.grounded || this.wallRunning, vy: this.vy, slide: this.slideT > 0 || this.chargeT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined, // crouch while charging
+      mode: this.mode, speed: hs, grounded: this.grounded, vy: this.vy, slide: this.slideT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined,
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,
       glide: this.gliding && !this.swinging,
@@ -618,20 +614,15 @@ export class Walker implements System {
     if (!this.grounded && this.slideT > 0) { this.slideT = 0; this.slideCool = M.slideCooldownSec; }
 
     const dir = moveDir(this.yaw, +i.held("KeyW") - +i.held("KeyS"), +i.held("KeyD") - +i.held("KeyA"));
-    const fun = this.fun.enabled && !this.indoors;
+    const fun = this.swingMode && !this.indoors;
     if (!fun || this.grounded) this.gliding = false;
-    if (this.grounded) { this.jumpsLeft = FM.doubleJump.count; this.wallT = 0; this.swingFly = false; this.jumped = this.jumpCuttable = false; }
+    if (this.grounded) { this.jumpsLeft = FM.doubleJump.count; this.swingFly = false; this.jumped = this.jumpCuttable = false; }
     this.diving = false; // set again below unless a swing takes this step
     if (this.updateSwing(dt, fun, dir)) return;
-    this.wallCool = tick(this.wallCool, dt);
-    const chargeHeld = this.funKey("charge", true);
-    if (!chargeHeld) this.diveLatch = false;
-    this.diving = fun && !this.grounded && !this.wallRunning && !this.gliding && chargeHeld && this.mode === "walk";
-    if (this.diving) this.diveLatch = true;
-    const charging = fun && this.toy("charge") && this.grounded && chargeHeld && !this.diveLatch;
-    const sprint = (i.held("ShiftLeft") || i.held("ShiftRight")) && !charging;
+    this.diving = fun && !this.grounded && !this.gliding && this.funKey("dive", true) && this.mode === "walk";
+    const sprint = i.held("ShiftLeft") || i.held("ShiftRight");
     this.sprinting = sprint && this.grounded && !this.ride;
-    const speed = paceSpeed(sprint); // charging a jump never sprints, so it walks
+    const speed = paceSpeed(sprint);
     const hs = Math.hypot(this.vx, this.vz);
     if (canStartSlide(this.grounded, this.slideT, this.slideCool, hs) && i.pressed("KeyX")) {
       const k = Math.min(M.slideMaxSpeed, slideSpeed(hs)) / hs;
@@ -654,7 +645,7 @@ export class Walker implements System {
       } else ({ x: this.vx, z: this.vz } = this.grounded ? groundStep(v, dir, speed, dt) : airStep(v, dir, speed, dt));
     }
 
-    if (fun) this.updateFun(dt, charging, dir);
+    if (fun) this.updateFun(dt);
     else this.endFun();
     if (canJump(this.buffer, this.coyote)) {
       if (this.slideT > 0) { this.slideT = 0; this.slideCool = M.slideCooldownSec; } // slide hop: carry slide speed into the jump
@@ -663,7 +654,7 @@ export class Walker implements System {
       this.coyote = 0;
       this.grounded = false;
       this.jumped = this.jumpCuttable = true; this.jumpT = 0;
-    } else if (fun && this.buffer > 0 && !this.grounded && !this.wallRunning && this.jumpsLeft > 0 && this.toy("doubleJump")) {
+    } else if (fun && this.buffer > 0 && !this.grounded && this.jumpsLeft > 0 && this.toy("doubleJump")) {
       this.vy = jumpSpeed(FM.doubleJump.height, S.gravity);
       this.jumpsLeft--;
       this.buffer = 0;
@@ -681,9 +672,9 @@ export class Walker implements System {
       this.vy = c.vy;
       if (c.cut || this.vy <= 0) this.jumpCuttable = false;
     }
-    if (this.wallRunning || this.gliding) this.jumped = this.jumpCuttable = false;
+    if (this.gliding) this.jumped = this.jumpCuttable = false;
     if (this.diving) this.vy = diveVy(this.vy, dt);
-    const falls = !this.wallRunning && !this.gliding && !this.diving;
+    const falls = !this.gliding && !this.diving;
     // In the air on our own the jump curve applies; a swing's momentum keeps plain gravity (a zip's arc depends on it).
     const shaped = falls && !this.grounded && !this.swingFly;
     if (shaped) this.vy = fallStep(this.vy, dt, this.jumped);
@@ -695,72 +686,18 @@ export class Walker implements System {
     }
   }
 
-  /** Charge jump, glider and wall run for this frame. Runs after ground steering, before the jump and move. */
-  private updateFun(dt: number, charging: boolean, dir: { x: number; z: number }): void {
-    if (charging) this.chargeT = Math.min(this.chargeT + dt, FM.charge.maxHoldSec);
-    else if (this.chargeT > 0) {
-      if (this.coyote > 0 && this.toy("charge")) { // released while still on the ground
-        this.vy = jumpSpeed(chargeJumpHeight(this.chargeT), S.gravity);
-        this.vx += Math.sin(this.yaw) * FM.charge.forwardBoost;
-        this.vz += Math.cos(this.yaw) * FM.charge.forwardBoost;
-        this.coyote = this.buffer = 0;
-        this.grounded = false;
-      }
-      this.chargeT = 0;
-    }
-    this.slamWallT = this.grounded ? 0 : tick(this.slamWallT, dt);
-    if (this.slamWallT > 0 && dir.x === 0 && dir.z === 0) { // no keys after a slam: run the way we were going
-      const hs = Math.hypot(this.vx, this.vz);
-      if (hs > 1e-3) dir = { x: this.vx / hs, z: this.vz / hs };
-    }
-    if (this.grounded || !this.toy("wallRun") || this.wallT >= FM.wallRun.maxSec) this.wallRunning = false;
-    else {
-      const wall = (this.funKey("wallRun", true) || this.slamWallT > 0) && this.wallCool === 0 && (dir.x !== 0 || dir.z !== 0) ? this.probeWall() : null;
-      if (!wall) this.wallRunning = false;
-      else {
-        this.wallRunning = true;
-        this.gliding = false;
-        this.wallT += dt;
-        // Run along the wall in whichever direction we are heading.
-        let tx = -wall.z, tz = wall.x;
-        if (tx * dir.x + tz * dir.z < 0) { tx = -tx; tz = -tz; }
-        this.vx = tx * FM.wallRun.speed;
-        this.vz = tz * FM.wallRun.speed;
-        this.vy = wallRunVy(this.vy, dt);
-        if (this.buffer > 0) { // kick off, and the air jumps come back
-          const k = wallKickVelocity(wall.x, wall.z);
-          this.vx = k.vx; this.vy = k.vy; this.vz = k.vz;
-          this.jumpsLeft = FM.doubleJump.count;
-          this.wallCool = M.regrabSec;
-          this.wallRunning = false;
-          this.buffer = 0;
-        }
-      }
-    }
-    if (!this.grounded && !this.wallRunning && this.toy("glider") && this.funKey("glider", false)) this.gliding = !this.gliding;
-    if (this.gliding && !this.wallRunning) {
+  /** Glider for this frame. Runs after ground steering, before the jump and move. */
+  private updateFun(dt: number): void {
+    if (!this.grounded && this.toy("glider") && this.funKey("glider", false)) this.gliding = !this.gliding;
+    if (this.gliding) {
       const g = glideVelocity(this.vx, this.vy, this.vz, this.yaw, dt);
       this.vx = g.vx; this.vy = g.vy; this.vz = g.vz;
     }
   }
 
-  /** Horizontal outward normal of a near-vertical wall beside us (left or right), or null. */
-  private probeWall(): { x: number; z: number } | null {
-    const p = this.body.position, c = Math.cos(this.yaw), s = Math.sin(this.yaw);
-    for (const side of [1, -1]) {
-      const hit = this.scene.pickWithRay(new Ray(p.clone(), new Vector3(c * side, 0, -s * side), S.radius + FM.wallRun.probeDist), this.solid);
-      const n = hit?.hit ? hit.getNormal(true) : null;
-      if (n && Math.abs(n.y) <= WALL_MAX_NY) {
-        const len = Math.hypot(n.x, n.z) || 1;
-        return { x: n.x / len, z: n.z / len };
-      }
-    }
-    return null;
-  }
-
   private endFun(): void {
-    this.gliding = this.wallRunning = this.swingFly = false;
-    this.chargeT = this.webBuffer = 0;
+    this.gliding = this.swingFly = false;
+    this.webBuffer = 0;
     this.stopSwing();
   }
 
@@ -849,7 +786,6 @@ export class Walker implements System {
     const moved = p.subtract(before).length();
     if (this.grounded || (this.collided && moved < d.length() * FM.swing.blockFrac)) { // landed or slammed into something
       this.stopSwing();
-      if (!this.grounded && this.toy("wallRun") && this.probeWall()) this.slamWallT = FM.swing.slamWallSec; // into a wall: run along it
       return true;
     }
     return true;
@@ -870,7 +806,7 @@ export class Walker implements System {
 
   /** Swing toy usable right now: Fun Mode on, on foot, outside, in control. */
   private get webReady(): boolean {
-    return this.enabled && this.fun.enabled && this.fun.toys.swing && !this.squirrel && !this.ride && !this.flying && !this.indoors && this.mode === "walk";
+    return this.enabled && this.swingMode && this.fun.toys.swing && !this.squirrel && !this.ride && !this.flying && !this.indoors && this.mode === "walk";
   }
 
   /** The crosshair lights up for the same assisted anchor the next shot would use. */
@@ -1074,7 +1010,7 @@ export class Walker implements System {
     this.webHand = kind === "swing" && Math.abs(side) > 1 ? (side > 0 ? 1 : 0) : this.webHand === 0 ? 1 : 0; // swings use the arm on the anchor's side, zips alternate; it never changes mid-swing
     this.webTilt = side > 0 ? -1 : 1;
     this.webAir = true;
-    this.gliding = this.wallRunning = false;
+    this.gliding = false;
     this.swingHit.copyFrom(w.pt);
     if (kind === "zip") { // the web catches: hang on it for a beat (updateSwing), then the fling (zipFling)
       this.stopSwing();
@@ -1240,7 +1176,7 @@ export class Walker implements System {
   /** Leave a vehicle in the air: keep its velocity, fall in the zip pose until we land. */
   leap(vx: number, vy: number, vz: number): void {
     this.vx = vx; this.vy = vy; this.vz = vz;
-    this.grounded = false; this.gliding = this.wallRunning = false;
+    this.grounded = false; this.gliding = false;
     this.swingFly = true; // keep the speed, light steering only
     this.jumpCuttable = false;
     this.zipPoseT = 600; // the flying squirrel pose, held until we land (it clears when grounded)
@@ -1323,6 +1259,9 @@ export class Walker implements System {
     return this.ride !== null;
   }
 
+  /** The student's rig, for the mode switch animations to squash, hop and read the hands of. */
+  get avatarView(): Avatar { return this.avatar; }
+
   mount(spec: RideSpec): void {
     this.stand();
     this.ride = spec;
@@ -1366,7 +1305,7 @@ export class Walker implements System {
     const r = this.ride, car = this.seatFollow ? null : this.carS;
     return {
       yaw: this.heliYaw ?? this.avatarYaw, speed: this.mode === "walk" ? (r ? this.rideV : Math.hypot(this.vx, this.vz)) : 0, vy: this.vy,
-      grounded: this.grounded || this.wallRunning, slide: this.slideT > 0 || this.chargeT > 0, glide: this.gliding && !this.swinging, squirrel: !!this.squirrel,
+      grounded: this.grounded, slide: this.slideT > 0, glide: this.gliding && !this.swinging, squirrel: !!this.squirrel,
       ...(this.squirrel ? { squirrelBuild: this.squirrelBuild, climb: !!this.trunk } : {}),
       ride: r === null || this.seatFollow ? 0 : r === CONFIG.bike ? 2 : r === CONFIG.car ? 3 : 1, // a passenger is drawn by the others on the driver's ride, not on a ride of their own
       seatHeight: this.furniture?.seat.height, emote: this.emote?.kind, mountedStrike: this.mountedAction?.kind,
