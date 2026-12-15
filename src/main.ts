@@ -182,7 +182,7 @@ const waypoints = game.add(new Waypoints(game.events, () => walker.body.position
 hud.minimap.waypoint = () => waypoints.current;
 const route = game.add(new Route(game.events, () => walker.body.position, () => !walker.indoors)); // the golden GPS line to the waypoint
 hud.minimap.route = () => route.current;
-if (import.meta.env.DEV) Object.assign(window, { waypoints, route }); // screenshot scripts read the waypoint
+if (import.meta.env.DEV) Object.assign(window, { waypoints, route, mapPose }); // screenshot scripts read the waypoint
 game.add(new MinimapZoom(input, hud.minimap)); // = and - zoom the minimap
 game.add(new WaypointBeacon(scene, waypoints, (x, z) => groundAt(x, z), () => !walker.indoors));
 game.add(new WaypointHud(scene, waypoints, (x, z) => groundAt(x, z), () => walker.body.position, () => !walker.indoors, game.events));

@@ -40,19 +40,27 @@ export class Route implements System {
   /** The ways to route over (paths.json). Safe to call after a waypoint is already set: the line is searched again. */
   setWays(ways: readonly RouteWay[]): void {
     this.ways = ways; this.graph = null;
+    this.build(); // once, here at load, so the first waypoint does not hitch a frame
     if (this.goal) this.search();
   }
 
   get current(): RouteView | null { return this.view; }
+
+  private build(): void {
+    if (this.graph || !this.ways) return;
+    const t = performance.now();
+    this.graph = buildRouteGraph(this.ways, R.kinds, R.joinM);
+    this.buildMs = performance.now() - t;
+  }
 
   private search(): void {
     const goal = this.goal;
     if (!goal) return;
     const p = this.pos(), from: Pt = [p.x, p.z];
     this.sinceSec = 0;
-    if (!this.graph && this.ways) { const t = performance.now(); this.graph = buildRouteGraph(this.ways, R.kinds, R.joinM); this.buildMs = performance.now() - t; }
+    this.build();
     const t0 = performance.now();
-    const r = this.graph ? findRoute(this.graph, from, goal, R.snapM) : { points: [from, goal] as Pt[], routed: false };
+    const r = this.graph ? findRoute(this.graph, from, goal, R.snapM, R.minFragment) : { points: [from, goal] as Pt[], routed: false };
     this.searchMs = performance.now() - t0; this.searches++;
     this.full = r.points; this.routed = r.routed;
     this.refresh(p.x, p.z, true);

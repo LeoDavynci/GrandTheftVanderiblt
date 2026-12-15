@@ -13,6 +13,8 @@ export interface RouteGraph {
   /** Straight pieces, for snapping a point onto the network: node ids, cost multiplier and length in meters. */
   ea: number[]; eb: number[]; emul: number[]; elen: number[];
   grid: Map<string, number[]>;
+  /** Which connected piece of the network each node is in, and how many nodes each piece has, so a snap can skip stray fragments. */
+  comp: Int32Array; compSize: number[];
 }
 
 const CELL = 16;
@@ -85,7 +87,7 @@ export function buildRouteGraph(ways: readonly RouteWay[], kinds: Readonly<Recor
       links.push({ a: n, b: m, mul: 1 });
     }
   }
-  const g: RouteGraph = { xs, zs, adj: xs.map(() => []), cost: xs.map(() => []), ea: [], eb: [], emul: [], elen: [], grid: new Map() };
+  const g: RouteGraph = { xs, zs, adj: xs.map(() => []), cost: xs.map(() => []), ea: [], eb: [], emul: [], elen: [], grid: new Map(), comp: new Int32Array(0), compSize: [] };
   const addEdge = (a: number, b: number, mul: number): void => {
     if (a === b) return;
     const len = Math.hypot(xs[a]! - xs[b]!, zs[a]! - zs[b]!), i = g.ea.length;
@@ -102,21 +104,32 @@ export function buildRouteGraph(ways: readonly RouteWay[], kinds: Readonly<Recor
     addEdge(prev, e.b, e.mul);
   });
   for (const l of links) addEdge(l.a, l.b, l.mul);
+  g.comp = new Int32Array(xs.length).fill(-1);
+  for (let i = 0; i < xs.length; i++) {
+    if (g.comp[i]! >= 0) continue;
+    const id = g.compSize.length, stack = [i];
+    let size = 0;
+    g.comp[i] = id;
+    while (stack.length) { const u = stack.pop()!; size++; for (const v of g.adj[u]!) if (g.comp[v]! < 0) { g.comp[v] = id; stack.push(v); } }
+    g.compSize.push(size);
+  }
   return g;
 }
 
 /** A point on the network: the piece it lies on, how far along it (0 to 1 from `ea` to `eb`), its position and how far the query was from it. */
 export interface Snap { edge: number; t: number; x: number; z: number; d: number }
 
-/** The closest point on any piece within maxD meters of (x, z), or null when the network is not that near. */
-export function snapToGraph(g: RouteGraph, x: number, z: number, maxD: number): Snap | null {
+/** The closest point on any piece within maxD meters of (x, z), or null when the network is not that near. Pieces of a fragment with fewer than minNodes nodes are skipped, so a stray bit of sidewalk cannot trap a route. */
+export function snapToGraph(g: RouteGraph, x: number, z: number, maxD: number, minNodes = 0): Snap | null {
   const reach = Math.ceil(maxD / CELL), seen = new Set<number>();
   let best: Snap | null = null;
   for (let cx = cellOf(x) - reach; cx <= cellOf(x) + reach; cx++) for (let cz = cellOf(z) - reach; cz <= cellOf(z) + reach; cz++) {
     for (const i of g.grid.get(cellKey(cx, cz)) ?? []) {
       if (seen.has(i)) continue;
       seen.add(i);
-      const a = g.ea[i]!, b = g.eb[i]!, { t, d } = projectOnSegment(x, z, g.xs[a]!, g.zs[a]!, g.xs[b]!, g.zs[b]!);
+      const a = g.ea[i]!, b = g.eb[i]!;
+      if (g.compSize[g.comp[a]!]! < minNodes) continue;
+      const { t, d } = projectOnSegment(x, z, g.xs[a]!, g.zs[a]!, g.xs[b]!, g.zs[b]!);
       if (d <= maxD && (!best || d < best.d)) best = { edge: i, t, d, x: g.xs[a]! + (g.xs[b]! - g.xs[a]!) * t, z: g.zs[a]! + (g.zs[b]! - g.zs[a]!) * t };
     }
   }
@@ -175,10 +188,10 @@ const straight = (from: Pt, to: Pt, settled = 0): RouteResult => ({ points: [fro
 
 /**
  * The cheapest way from `from` to `to` over the network. Both ends are snapped to the nearest piece within snapM (the walk between the
- * spot and the piece is a straight leg). Falls back to a straight segment when an end has no way near it or the ends are not connected.
+ * spot and the piece is a straight leg; fragments under minNodes nodes do not count). Falls back to a straight segment when an end has no way near it or the ends are not connected.
  */
-export function findRoute(g: RouteGraph, from: Pt, to: Pt, snapM: number): RouteResult {
-  const s = snapToGraph(g, from[0], from[1], snapM), e = snapToGraph(g, to[0], to[1], snapM);
+export function findRoute(g: RouteGraph, from: Pt, to: Pt, snapM: number, minNodes = 0): RouteResult {
+  const s = snapToGraph(g, from[0], from[1], snapM, minNodes), e = snapToGraph(g, to[0], to[1], snapM, minNodes);
   if (!s || !e) return straight(from, to);
   const n = g.xs.length, S = n, G = n + 1;
   const px = (i: number): number => (i === S ? s.x : i === G ? e.x : g.xs[i]!), pz = (i: number): number => (i === S ? s.z : i === G ? e.z : g.zs[i]!);

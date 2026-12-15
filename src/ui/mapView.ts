@@ -191,7 +191,7 @@ export class Minimap implements System {
     g.translate(R, R); g.rotate(rot); g.scale(k, k);
     g.drawImage(d.canvas, -mx, -my);
     const rt = this.route();
-    if (rt) strokeRoute(g, rt.pts, (x, zz) => worldToMap(d.bounds, d.pxPerM, x, zz), (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, U.route.color, U.route.outline);
+    if (rt) strokeRoute(g, rt.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, U.route.color, U.route.outline);
     g.restore();
     const wp = this.waypoint();
     const mark = (dx: number, dz: number, draw: (r: number) => void, size: number) => {

@@ -60,6 +60,14 @@ describe("route graph", () => {
     expect(skip.xs.length).toBe(0);
   });
 
+  it("ignores a stray fragment when snapping", () => {
+    const main = way("sidewalk", [0, 0], [30, 0], [60, 0], [90, 0], [120, 0]), stray = way("sidewalk", [50, 5], [60, 5]);
+    const g = buildRouteGraph([main, stray], KINDS, 1);
+    expect(snapToGraph(g, 55, 6, 20, 0)!.d).toBeCloseTo(1);
+    expect(snapToGraph(g, 55, 6, 20, 3)!.d).toBeCloseTo(6); // the fragment has 2 nodes, so the main way takes it
+    expect(findRoute(g, [0, 0], [120, 0], 20, 3).routed).toBe(true);
+  });
+
   it("routes between two points on the same piece", () => {
     const g = buildRouteGraph([way("sidewalk", [0, 0], [100, 0])], KINDS, 3);
     const r = findRoute(g, [10, 0], [40, 0], 5);
