@@ -6,9 +6,9 @@ const flat = (u: Volume["u"], w: Volume["w"], eave: number, y0?: number): Volume
   ({ u, w, eave, roof: "flat", ...(y0 === undefined ? {} : { y0 }) });
 
 // Broad panes separated by narrow brick piers behind the Fleming Yard seating deck.
-const randYardWindows: FeatureWindow[] = [-132.9, -127.6, -122.3, -117, -108.9, -104.1].flatMap(u =>
+const randYardWindows: FeatureWindow[] = [-132.9, -127.6, -122.3, -117].flatMap(u =>
   [{ y: 4.55, height: 2.75 }, { y: 8.55, height: 2.55 }].map(row => ({
-    ...row, u, w: 116.7, axis: "w", flip: true, width: u > -111 ? 4.12 : 4.67, columns: 3, transomFraction: 0.76, clearGlass: true,
+    ...row, u, w: 116.7, axis: "w", flip: true, width: 4.67, columns: 3, transomFraction: 0.76, clearGlass: true,
   })),
 );
 
@@ -348,16 +348,16 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
     // The long ramp sits between staggered masonry walls. The broad lower apron turns toward Fleming Yard.
     slabs: [
       // The deck photograph shows small, dark hooded fixtures on the brick piers between windows.
-      ...[-130.25, -124.95, -119.65, -106.5].flatMap((u): Slab[] => [
+      ...[-130.25, -124.95, -119.65].flatMap((u): Slab[] => [
         { u: [u - 0.19, u + 0.19], w: [116.47, 116.71], y0: 6.48, h: 0.13, tone: "iron" },
         { u: [u - 0.13, u + 0.13], w: [116.51, 116.69], y0: 6.40, h: 0.08, tone: "white" },
       ]),
-      { u: [-135.9, -101.05], w: [116.51, 116.72], y0: 7.45, h: 0.81, tone: "towerConcrete" },
+      { u: [-135.9, -111.1], w: [116.2, 116.72], y0: 7.3, h: 0.96, tone: "towerConcrete" },
       ...randPatio.slabs,
       ...randExterior.slabs,
       { u: [-101.72, -97.55], w: [117.8, 128.8], y0: 2.75, h: 1.5, tone: "cobble2", facadeGrade: true },
       { u: [-101.72, -97.55], w: [128.8, 140], y0: 2.75, h: 1.5, tone: "cobble2", facadeGrade: true },
-      { u: [-101.12, -100.82], w: [117.2, 128.8], y0: 7.72, h: 0.72, tone: "stone" },
+      { u: [-101.12, -100.45], w: [123.3, 128.8], y0: 7.35, h: 0.95, tone: "towerConcrete" },
       { u: [-101.82, -101.51], w: [128.8, 142], y0: 7.72, h: 0.72, tone: "stone" },
       { u: [-97.55, -95.4], w: [117.8, 119.1], y0: 2.95, h: 1.3, tone: "cobble2" },
       { u: [-97.7, -97.38], w: [119.95, 133.4], y0: 3, h: 1.25, tone: "brick" },
@@ -402,20 +402,21 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
     beams: randPatio.beams,
     shrubs: randPatio.shrubs,
     signs: [
-      { u: -112.85, w: 116.33, flip: true, axis: "w", y0: 6.68, text: "SARRATT RAND", width: 3.24, height: 0.43, bg: "#874f40", fg: "#201c19" },
+      { u: -107.3, w: 116.36, flip: true, axis: "w", y0: 7.55, text: "SARRATT RAND", width: 3.24, height: 0.43, bg: "#874f40", fg: "#201c19" },
       ...randExterior.signs,
     ],
     fences: randExterior.fences,
     featureWindows: [
       ...randYardWindows,
+      ...randPatio.endWindows,
       ...randExterior.featureWindows,
-      { u: -101, w: 122.8, y: 8.5, width: 10.6, height: 2.3, columns: 8, depth: 0.06 },
+      ...randPatio.eastWindows,
       { u: -101.7, w: 138.6, y: 8.5, width: 18.2, height: 2.3, columns: 13, depth: 0.06 },
-      { u: -101, w: 118.5, y: 4.55, width: 1.8, height: 3.6, columns: 2, depth: 0.06 },
       { u: -101.7, w: 130.7, y: 4.5, width: 3.2, height: 3.1, columns: 2, depth: 0.06 },
     ],
     doors: [
       { u: -101.7, w: 138.5, y: 4.25, width: 2.5, height: 2.65, glazed: true },
+      { name: "Rand Dining", u: -112.95, w: 116.7, axis: "w", flip: true, y: 4.25, width: 2.7, height: 2.8, glazed: true, storefront: true },
       ...randExterior.doors,
     ],
   },

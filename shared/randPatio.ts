@@ -1,45 +1,51 @@
-import type { Massing, Pavement, Ramp, Slab, SlabTone, Stair } from "./buildingSpecs";
+import { randForecourt } from "./randForecourt";
+import type { FeatureWindow, Massing, Pavement, Ramp, Slab, SlabTone, Stair } from "./buildingSpecs";
 
 // Fleming Yard, in the dining wing grid. Elevations are relative to Rand's base.
-// The three board noses follow the same curve, stepping back toward the stair.
+// The north flight runs across the dining facade. The shorter east flight
+// faces the path to Neely. They meet on the same aggregate apron.
 type Point = [number, number];
 type Court = Extract<Pavement, { foundation: true }>;
 const court = (points: Point[], y: number, finish: Court["finish"]): Court =>
   ({ points, y, foundation: true, tone: finish === "runningBond" ? "plaza" : "patio", finish });
-const platform = (inset: number, y: number): Court => {
-  const arc: Point[] = [];
-  for (let i = 0; i <= 12; i++) {
-    const t = i * Math.PI / 24;
-    arc.push([-110 - (5.6 - inset) * Math.cos(t), 106.4 - (5.6 - inset) * Math.sin(t)]);
+// Two broad platforms, each a seat-height step apart (0662, 0664). Beside the brick
+// stair the edges split into short risers, which taper into the platforms (0610).
+// front and side are how far the edge sits outside the upper platform.
+function tier(front: number, side: number, y: number): Court {
+  const edge: Point[] = [];
+  for (let i = 0; i <= 20; i++) {
+    const t = i * Math.PI / 40;
+    const blend = Math.min(1, 2 * (1 - i / 20));
+    const r = 4.4 + front + (side - front) * blend * blend * (3 - 2 * blend);
+    edge.push([-115.1 - r * Math.cos(t), 98.5 - r * Math.sin(t)]);
   }
-  return court([...arc, [-102.25 - inset, 100.8 + inset], [-102.25 - inset, 109.15 - inset],
-    [-115.6 + inset, 109.15 - inset]], y, "boards");
-};
+  return court([...edge, [-111.5, 94.1 - front], [-111.5, 101.1], [-119.5 - side, 101.1]], y, "boards");
+}
 
 const courts: Pavement[] = [
-  // Walk around the grove, with an opening on the lawn side of the lower deck.
-  court([[-132, 101], [-129, 100.5], [-126, 99], [-123, 98.3], [-120, 98.2], [-117, 98.7],
-    [-114, 99.4], [-111, 99.6], [-108, 99.2], [-105, 98.6], [-103, 98.6], [-103, 100.3],
-    [-105, 100.3], [-108, 101], [-111, 101.4], [-114, 101.2], [-117, 100.6], [-120, 100],
-    [-123, 100.1], [-126, 100.8], [-129, 102.3], [-132, 102.8]], 4.1, "boards"),
-  court([[-128, 104], [-126, 103.4], [-124, 102.3], [-123, 101.1], [-122.8, 99.8],
-    [-118, 99.8], [-116, 100.8], [-112, 101.3], [-107, 104], [-103, 104],
-    [-103, 109.25], [-125, 109.25], [-127, 108.5], [-128, 107]], 4.12, "boards"),
-  platform(0, 4.28), platform(0.39, 4.44), platform(0.78, 4.6),
-  // Short step into the raised seating area at the end of the drain.
-  court([[-105, 108.72], [-102.3, 108.72], [-102.3, 109.58], [-105, 109.58]], 4.28, "boards"),
-  // Lower brick forecourt with a recessed tree bed and an opening onto the path.
-  court([[-98.3, 97], [-91, 97], [-90, 99], [-90, 113], [-92, 115.8], [-98.3, 115.8],
-    [-98.3, 109], [-97.1, 108.3], [-97.1, 103], [-98.3, 102]], 3.14, "runningBond"),
-  court([[-128, 112.1], [-105, 112.1], [-105, 109.45], [-102.2, 109.45],
-    [-102.2, 113.8], [-101.95, 113.8], [-101.95, 116.74], [-128, 116.74]], 4.25, "aggregate"),
-  court([[-135.8, 108], [-128, 108], [-128, 116.7], [-135.8, 116.7]], 3.58, "aggregate"),
-  { points: [[-102.2, 101], [-98.4, 101], [-97.25, 103], [-97.25, 108.5], [-102.2, 109]], tone: "mulch" },
-  { points: [[-132, 100.7], [-128, 98.6], [-124, 96.8], [-121, 96.7], [-118, 97.5], [-113, 98.1],
-    [-112, 101], [-120, 103], [-129, 104.7]], tone: "mulch" },
+  ...randForecourt.courts,
+  // IMG_0665. The narrow link curves around the tree at (-121.5, 90.4).
+  court([[-119.6, 85], [-119, 85], [-119, 87], [-119.1, 87.6], [-118.9, 88.8],
+    [-118.4, 90.3], [-118.3, 92], [-118.7, 93.7], [-120.6, 93.6], [-120.1, 92],
+    [-120.2, 90.5], [-120.7, 89.2], [-120.9, 87.8], [-120.7, 86.2]], 3.57, "boards"),
+  court([[-129, 98.6], [-127.2, 98.1], [-126, 97], [-125.4, 95], [-124.5, 93.5],
+    [-123.1, 92.5], [-121.4, 92.1], [-119.6, 92], [-117.3, 92.8], [-115, 94.5],
+    [-115, 100.9], [-123, 100.9], [-124.8, 100.5], [-126.1, 99.9], [-127.4, 99.8],
+    [-129, 100.35]], 3.58, "boards"),
+  tier(1.14, 1.9, 3.74), tier(0.76, 1.95, 3.91), tier(0.38, -0.05, 4.08), tier(0, 0, 4.25),
+  // The apron wraps the dining wing and opens onto a short east stair.
+  court([[-127, 109.1], [-111, 109.1], [-111, 104.1], [-110.8, 104.1],
+    [-110.8, 101.15], [-111.5, 101.15], [-111.5, 98.4], [-100.8, 98.4],
+    [-100.8, 111.2], [-102.2, 111.2], [-102.2, 116.75], [-127, 116.75]], 4.25, "aggregate"),
+  court([[-136.1, 101.2], [-128, 101.2], [-128, 104.1], [-127, 104.1],
+    [-127, 116.7], [-136.1, 116.7]], 3.36, "aggregate"),
+  // Leaf litter covers the whole grove, including the bed below the cantilever (0610, 0662, 0665).
+  { points: [[-128, 89], [-123, 85.6], [-121.2, 85], [-119.6, 85], [-119.4, 87.2], [-115.2, 87.2], [-111.6, 93.4], [-111.5, 98.4],
+    [-111.5, 101], [-128, 101], [-135, 100.1], [-135, 94]], tone: "mulch" },
+  { points: [[-100.8, 98.4], [-100.8, 111.2], [-99.15, 111.2], [-99.15, 98.4]], tone: "mulch" },
 ];
 
-const slabs: Slab[] = [];
+const slabs: Slab[] = [...randForecourt.slabs];
 function box(u: Point, w: Point, y0: number, h: number, tone: SlabTone): void {
   slabs.push({ u, w, y0, h, tone });
 }
@@ -47,88 +53,131 @@ function wall(u: Point, w: Point, top: number): void {
   slabs.push({ u, w, y0: 2.1, h: top - 2.1, facade: "brick_student_center", tone: "alumniBrick" });
   box([u[0] - 0.02, u[1] + 0.02], [w[0] - 0.02, w[1] + 0.02], top, 0.09, "alumniBrick");
 }
-// 0610 to 0615. Low planter returns, the stair landing and the drain through the coping.
-wall([-97.35, -97.04], [102.85, 108.65], 3.49);
-wall([-101.95, -97.35], [108.36, 108.65], 3.49);
-wall([-101.95, -97.35], [102.85, 103.14], 3.49);
-wall([-98.25, -98], [114, 116.1], 3.52);
-wall([-98.25, -93.3], [115.8, 116.1], 3.52);
-wall([-90.3, -90], [100, 106], 3.51);
-wall([-98.25, -93.3], [96.8, 97.08], 3.46);
-wall([-92.8, -90.3], [100, 100.3], 3.51);
-wall([-102.23, -101.89], [108.35, 109.28], 4.59);
-wall([-102.23, -101.89], [114, 116.7], 4.59);
-wall([-103.55, -102.6], [109.2, 109.52], 4.63);
-wall([-102.39, -101.95], [109.2, 109.52], 4.63);
-box([-102.6, -102.39], [109.2, 109.52], 3.1, 1.18, "iron");
-box([-102.62, -102.37], [109.52, 113.85], 4.25, 0.016, "iron");
-for (let i = 0; i < 36; i++) {
-  const w = 109.55 + i * 0.12;
-  box([-102.61, -102.38], [w, w + 0.032], 4.266, 0.012, "slate");
+// The long wall faces the campus path. The drain runs along the inside
+// of the short return above the north stair (0614 and 0615).
+wall([-101.13, -100.8], [98.4, 111.2], 4.68);
+wall([-100.8, -99.3], [110.84, 111.2], 4.68);
+wall([-99.6, -99.3], [108.8, 110.84], 4.68);
+// Exposed joists and supports under the cantilever facing the brick plaza.
+for (const [u, w, top] of [
+  [-112, 93.55, 3.74], [-115, 93.55, 3.74], [-118, 94.6, 3.58], [-121.8, 92.6, 3.58],
+  [-124.5, 94.9, 3.58], [-126, 98.4, 3.58], [-119.5, 91, 3.57], [-120, 87, 3.57],
+  [-118.3, 86, 3.4], [-115.4, 86, 2.74], [-132, 99.4, 3.25],
+] as const) box([u - 0.1, u + 0.1], [w - 0.1, w + 0.1], 1.6, top - 1.7, "iron");
+box([-116, -111.6], [93.32, 93.56], 3.47, 0.12, "deck");
+wall([-111.48, -111.15], [96.4, 97.24], 4.65);
+wall([-111.48, -111.15], [97.45, 98.48], 4.65);
+wall([-102.2, -100.8], [110.84, 111.2], 4.68);
+box([-111.48, -111.15], [97.24, 97.45], 3.25, 1.01, "iron");
+box([-111.16, -108.16], [97.24, 97.45], 4.25, 0.016, "iron");
+for (let i = 0; i < 25; i++) {
+  const u = -111.14 + i * 0.12;
+  box([u, u + 0.032], [97.25, 97.44], 4.266, 0.012, "slate");
 }
-// The brick planter divides the ramp from the dining room promenade.
-wall([-123, -106], [112.4, 112.68], 4.52);
-wall([-123, -106], [113.6, 113.94], 4.52);
-for (const u of [-123, -106.33]) wall([u, u + 0.33], [112.68, 113.6], 4.52);
-box([-122.67, -106.33], [112.68, 113.6], 4.25, 0.21, "mulch");
-for (const u of [-124, -118, -112, -106]) {
-  box([u, u + 0.3], [109.5, 109.54], 4.32, 0.13, "white");
+box([-111.46, -101.1], [98.4, 98.55], 4.25, 0.017, "alumniBrick");
+box([-111.46, -101.1], [98.55, 98.7], 4.25, 0.016, "iron");
+// The ramp descends beside the grove, with the planted island against the dining wing.
+wall([-127, -111], [108.78, 109.1], 4.56);
+wall([-111.3, -111], [104, 108.78], 4.56);
+wall([-127.25, -127], [104, 109.1], 4.46);
+box([-127, -111.3], [104, 108.78], 2.6, 1.57, "mulch");
+for (const u of [-125, -120, -115]) {
+  box([u, u + 0.3], [101.38, 101.42], 4.22 + (u + 115) * 0.05, 0.12, "white");
 }
-// Brick framing and the tall opaque end bay beside the dining-room glass.
-box([-114.6, -111.1], [116.38, 116.71], 4.25, 5.26, "alumniBrick");
-for (const u of [-135.8, -130.25, -124.95, -119.65, -114.55, -111.15, -106.5, -101.3]) {
+// The end of the wing is a solid brick wall with the building name, a tall window
+// at the corner and a strip of high windows (0611, 0616). The doors are beside it.
+const brickFace = (u: Point, h: number): void => {
+  slabs.push({ u, w: [116.4, 116.72], y0: 3.9, h, facade: "brick_student_center", tone: "alumniBrick" });
+};
+brickFace([-111.1, -104.05], 5.45);
+brickFace([-104.05, -101], 3.2);
+box([-104.1, -100.98], [116.34, 116.72], 7.1, 0.12, "towerConcrete");
+box([-111.1, -104.05], [116.34, 116.72], 9.35, 0.12, "towerConcrete");
+const endWindows: FeatureWindow[] = [
+  { u: -102.6, y: 7.3, width: 2.3, height: 4.2, columns: 2 },
+  ...[-105.35, -107.65, -109.95].map(u => ({ u, y: 9.6, width: 1.85, height: 1.9, columns: 2 })),
+  { u: -112.9, y: 8.55, width: 2.9, height: 2.55, columns: 2 },
+].map(v => ({ ...v, w: 116.7, axis: "w", flip: true, transomFraction: 0.7, clearGlass: true }));
+// Around the corner: notice board below a tall window, a full-height glass bay, then
+// a ground floor window set behind a concrete pier and fascia (0619, 0620, Street View 2026).
+const eastWindows: FeatureWindow[] = [
+  { w: 118.2, y: 7.3, width: 1.6, height: 4.2, columns: 1 },
+  { w: 121.55, y: 7.75, width: 2.9, height: 3.85, columns: 3 },
+  { w: 121.55, y: 4.45, width: 2.9, height: 3, columns: 3 },
+  { w: 126.15, y: 4.55, width: 4.3, height: 2.6, columns: 3 },
+  { w: 126.1, y: 8.5, width: 4.5, height: 2.75, columns: 3 },
+].map(v => ({ ...v, u: -101, depth: 0.06, transomFraction: 0.7, clearGlass: true }));
+box([-101.1, -100.45], [123.25, 123.8], 4.25, 4.05, "towerConcrete");
+box([-101.02, -100.8], [116.34, 119.9], 7.1, 0.12, "towerConcrete");
+for (const w of [117.05, 119.35, 119.85, 123.25, 123.6, 128.5]) {
+  box([-101.02, -100.8], [w - 0.13, w + 0.13], w > 123 ? 8.3 : 7.22, w > 123 ? 3.54 : 4.62, "towerConcrete");
+}
+box([-101.02, -100.7], [116, 128.8], 11.84, 0.38, "towerConcrete");
+for (const u of [-104.05, -106.5, -108.8]) box([u - 0.22, u + 0.22], [116.3, 116.69], u > -105 ? 7.2 : 9.45, u > -105 ? 4.65 : 2.4, "towerConcrete");
+// Open metal sunshade along the eave of the end wall.
+for (let i = 0; i < 6; i++) box([-111.6, -100.4], [114.45 + i * 0.3, 114.53 + i * 0.3], 12.1, 0.1, "slate");
+for (const u of [-111.6, -108.8, -106.5, -104.05, -101.3, -100.5]) box([u, u + 0.1], [114.4, 116.3], 11.98, 0.16, "slate");
+// Wall lamps on their conduits.
+for (const u of [-110.2, -107.3, -103.6]) {
+  box([u - 0.03, u + 0.03], [116.34, 116.4], 4.6, 1.9, "iron");
+  box([u - 0.17, u + 0.17], [116.1, 116.4], 6.5, 0.12, "iron");
+}
+for (const u of [-135.8, -130.25, -124.95, -119.65, -114.55, -111.15, -101.3]) {
   box([u - 0.13, u + 0.13], [116.3, 116.69], 8.26, 3.63, "towerConcrete");
 }
 box([-135.92, -101], [116, 116.72], 11.84, 0.38, "towerConcrete");
-box([-106.2, -105.4], [114.15, 114.25], 4.25, 1.12, "iron");
-box([-106.14, -105.46], [114.12, 114.15], 4.39, 0.9, "signBlue");
+box([-111.3, -110.6], [114.6, 114.7], 4.25, 1.12, "iron");
+box([-111.24, -110.66], [114.57, 114.6], 4.39, 0.9, "white");
 
 const ramps: Ramp[] = [
-  { u: [-128, -105], w: [109.55, 112.1], y: [3.58, 4.25], tone: "libraryAggregate", rails: true, foundation: true },
-  { u: [-103, -98.3], w: [98.6, 100.3], y: [4.1, 3.14], tone: "cobble2", foundation: true },
-  { u: [-136, -132], w: [101, 102.8], y: [3.16, 4.1], tone: "cobble2", foundation: true },
+  { u: [-128, -110.8], w: [101.4, 103.8], y: [3.36, 4.25], tone: "libraryAggregate", rails: true, foundation: true },
+  { u: [-119, -115], w: [85, 87], y: [3.57, 2.65], tone: "deck", boards: true },
+  { u: [-134, -129], w: [98.6, 100.35], y: [3.05, 3.58], tone: "deck", boards: true },
+  { u: [-100.1, -98.35], w: [84.5, 91.95], y: [2.65, 2.5], tone: "alumniBrick", foundation: true },
 ];
-for (const w of [109.25, 112.1]) {
-  ramps.push({ u: [-128, -105], w: [w, w + 0.3], y: [4.07, 4.74], tone: "alumniBrick", canopyThickness: 1.2 });
+for (const w of [101.1, 103.8]) {
+  ramps.push({ u: [-128, -110.8], w: [w, w + 0.3], y: [3.89, 4.78], tone: "libraryBrick", canopyThickness: 1.25 });
 }
 const stairs: Stair[] = [
-  { u: -90, w: 109.5, width: 4.2, y0: 2.56, rise: 0.58, tone: "alumniBrick", bare: true },
-  { u: -102.2, w: 111.75, width: 4.08, y0: 3.14, rise: 1.11, risers: 7, tread: 0.34, tone: "alumniBrick",
-    brickCheeks: true, slopedCheeks: true, cheekHeight: 0.23, cheekWidth: 0.24, rails: true },
-  { u: -128, w: 114.55, width: 4.4, flip: true, y0: 3.58, rise: 0.67, tone: "libraryAggregate",
+  ...randForecourt.stairs,
+  { u: -102.2, w: 113.85, width: 4.95, y0: 3.08, rise: 1.17, risers: 7, tread: 0.33,
+    tone: "alumniBrick", brickCheeks: true, cheekHeight: 0.14, cheekWidth: 0.2, rails: true },
+  { u: -127, w: 112.85, width: 6, flip: true, y0: 3.36, rise: 0.89, tone: "libraryAggregate",
     brickCheeks: true, cheekHeight: 0.17, cheekWidth: 0.25, rails: true },
-  { u: -128, w: 105.6, width: 3.1, flip: true, y0: 3.15, rise: 0.97, tone: "cobble", bare: true },
 ];
-const tables: NonNullable<Massing["patioTables"]> = [];
+const tables: NonNullable<Massing["patioTables"]> = [...randForecourt.tables];
 function seating(y: number, points: Point[], cafe = true): void {
   for (const [u, w] of points) tables.push({ u, w, y, tone: "white", ...(cafe ? { cafe } : {}) });
 }
-seating(4.6, [[-105.1, 103.5], [-109, 103.6], [-112.5, 106.3], [-106.7, 106.7]]);
-seating(4.12, [[-118.1, 104.4], [-122, 104], [-124.6, 106.9], [-119.8, 107.4]]);
-seating(3.14, [[-95.7, 104.1], [-95.7, 107.1], [-95.7, 114.7]], false);
-seating(4.25, [[-125, 115.2], [-119, 115.2], [-113, 115.2], [-108.7, 115.2]], false);
+seating(4.25, [[-113.3, 95.8], [-116.4, 96.7], [-115.5, 99.5]]);
+for (const [u, w] of [[-123.1, 94.6], [-123.7, 98.6]] as const) tables.push({ u, w, y: 3.58, tone: "white", square: true });
+seating(4.25, [[-102.8, 100.3], [-102.8, 103.4], [-102.8, 106.5], [-105.8, 100.3], [-105.8, 103.4], [-105.8, 106.5]]);
+seating(4.25, [[-125, 115.2], [-119, 115.2], [-109.2, 115], [-105.4, 115]], false);
 
 // The pointed metal arch in the grove and the loop on the ramp planter (0663, 0617).
 const beams: NonNullable<Massing["beams"]> = [];
 for (const side of [-1, 1]) {
   const point = (t: number): [number, number, number] =>
-    [-125.45, 102.05 + side * 0.84 * (1 - t * t), 2.9 + 3.2 * t];
+    [-126.55, 94.85 + side * 0.84 * (1 - t * t), 2.9 + 3.2 * t];
   for (let i = 0; i < 12; i++) {
     beams.push({ from: point(i / 12), to: point((i + 1) / 12), width: 0.21, depth: 0.14, tone: "paving" });
   }
 }
-box([-107.8, -107], [112.72, 113.56], 4.46, 0.44, "stone");
+box([-112.35, -111.55], [104.45, 105.29], 4.17, 0.44, "stone");
 const loop = (i: number): [number, number, number] => {
   const angle = i * Math.PI / 12;
-  return [-107.4 + 0.24 * Math.sin(2 * angle), 113.14 + 0.54 * Math.cos(angle), 5.48 + 0.61 * Math.sin(angle)];
+  return [-111.95 + 0.24 * Math.sin(2 * angle), 104.87 + 0.54 * Math.cos(angle), 5.19 + 0.61 * Math.sin(angle)];
 };
 for (let i = 0; i < 24; i++) {
   beams.push({ from: loop(i), to: loop(i + 1), width: 0.1, depth: 0.1, tone: "towerConcrete" });
 }
 
 const shrubs: NonNullable<Massing["shrubs"]> = [];
-for (let i = 0; i < 10; i++) shrubs.push({ u: -130 + i * 1.2, w: 97 - Math.sin(i * Math.PI / 10),
+for (let i = 0; i < 10; i++) shrubs.push({ u: -130 + i * 1.2, w: 88 - Math.sin(i * Math.PI / 10),
   size: [1.45, 0.8 + (i % 3) * 0.13, 1.3] });
-for (const w of [103.8, 104.9, 106.8, 107.9]) shrubs.push({ u: -98.5, w, size: [1.35, 0.96, 1.2] });
+// Clumps of liriope in the leaf beds on both sides of the boards.
+for (const [u, w] of [[-114.2, 89.8], [-113.2, 91.4], [-115.6, 88.4], [-116.4, 90.4], [-122.8, 90.6],
+  [-130.6, 97.2], [-127.4, 96.2], [-132.2, 95.6]] as const) shrubs.push({ u, w, size: [1.1, 0.34, 0.9] });
+for (const w of [103.8, 104.9, 106.8, 107.9]) shrubs.push({ u: -100, w, size: [1.35, 0.96, 1.2] });
 
-export const randPatio = { slabs, ramps, stairs, courts, tables, beams, shrubs };
+export const randPatio = { slabs, ramps, stairs, courts, tables, beams, shrubs, endWindows, eastWindows };

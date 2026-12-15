@@ -58,7 +58,7 @@ const { base, massing, ground, floor, doors, building, spec } = randSite();
 
 it("keeps the lower Rand doors clear of the surrounding slope", () => {
   expect(spec.massing).toEqual(massing);
-  expect(doors).toHaveLength(5);
+  expect(doors).toHaveLength(6);
   for (const door of doors) {
     const x = door.x + door.nx * 0.9, z = door.z + door.nz * 0.9;
     expect(Math.max(floor(x, z), ground(x, z))).toBeCloseTo(door.y, 2);
@@ -66,21 +66,35 @@ it("keeps the lower Rand doors clear of the surrounding slope", () => {
 });
 
 it("provides a continuous walk from the brick plaza up the stairs and down the yard ramp", () => {
-  let previous = base + 3.14;
-  for (let i = 0; i <= 330; i++) {
-    const u = -95 - i / 10, w = 111.5;
+  const route: [number, number][] = [];
+  for (let i = 0; i <= 166; i++) route.push([-109.65, 86 + i / 10]);
+  for (let i = 1; i <= 190; i++) route.push([-109.65 - i / 10, 102.6]);
+  let previous = base + 2.65;
+  for (const [u, w] of route) {
     const point = gridPoint(massing.grid, u, w);
     const y = floor(...point);
-    expect(y, `grade at ${u}`).toBeGreaterThanOrEqual(ground(...point));
-    expect(Math.abs(y - previous), `step at ${u}`).toBeLessThan(0.18);
+    expect(y, `grade at ${u}, ${w}`).toBeGreaterThanOrEqual(ground(...point));
+    expect(Math.abs(y - previous), `step at ${u}, ${w}`).toBeLessThan(0.18);
     previous = y;
   }
-  expect(previous - base).toBeCloseTo(3.58);
+  expect(previous - base).toBeCloseTo(3.36);
+});
+
+it("leaves the Neely path open between the two Street View positions", () => {
+  // The old brick court and its planter occupied the path at w=97 to 110.
+  for (let w = 81; w <= 110; w += 0.25) {
+    const point = gridPoint(massing.grid, -98.15, w);
+    expect(floor(...point)).toBe(-Infinity);
+    for (const slab of massing.slabs ?? []) {
+      if (slab.turn || slab.u[0] > -98.15 || slab.u[1] < -98.15) continue;
+      expect(w < slab.w[0] || w > slab.w[1]).toBe(true);
+    }
+  }
 });
 
 it("supports all café chairs at their own deck or plaza elevation", () => {
   const seats = massingSeats(massing, base, ground);
-  expect(seats.length).toBeGreaterThan(40);
+  expect(seats).toHaveLength(52);
   for (const seat of seats) expect(floor(seat.x, seat.z)).toBeCloseTo(seat.y);
 });
 
@@ -118,10 +132,11 @@ it("traverses the boardwalk, patio ramp and both lower stairways with building c
       return { x: body.position.x, y: body.position.y - S.height / 2, z: body.position.z };
     };
     const routes: [number, number][][] = [
-      [[-95, 111.5], [-104, 111.5], [-129, 111.5]],
+      [[-109.65, 86], [-109.65, 102.6], [-129, 102.6]],
+      [[-97.5, 113.85], [-104, 113.85], [-108, 110]],
       [[-133.2, 203.7], [-133.2, 197.65]],
       [[-102, 192], [-107, 192]],
-      [[-98, 99.4], [-105, 99.4], [-111, 100.4], [-120, 99.1], [-121, 102]],
+      [[-113, 86], [-119.8, 86], [-119.9, 88.3], [-119.2, 91], [-119.9, 93.5], [-121.2, 96]],
     ];
     for (const route of routes) {
       const end = walkRoute(route);

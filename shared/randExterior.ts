@@ -19,9 +19,9 @@ const binPair = (u: number, w: number, y: number): Slab[] =>
 export const randExterior: Exterior = {
   slabs: [
     // 0619 to 0625. Slatted notice panel, deep doorway reveals, lit soffits and second storefront.
-    box([-101, -100.88], [119.9, 122.5], 5.12, 1.72, "woodOrange"),
+    box([-101, -100.88], [117.05, 119.45], 5.12, 1.72, "woodOrange"),
     ...Array.from({ length: 7 }, (_, i) =>
-      box([-100.88, -100.86], [119.9, 122.5], 5.29 + i * 0.22, 0.018, "door")),
+      box([-100.88, -100.86], [117.05, 119.45], 5.29 + i * 0.22, 0.018, "door")),
     box([-101.71, -99.62], [136.2, 140.4], 7.13, 0.63, aggregate),
     box([-101.71, -99.62], [136.2, 136.55], 4.25, 2.88, "brick"),
     box([-101.71, -99.62], [140.05, 140.4], 3.64, 3.49, "brick"),

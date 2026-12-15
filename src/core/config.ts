@@ -384,7 +384,7 @@ export const CONFIG = {
       mesh: [0.19, 0.18, 0.18, 1] as const, green: [0.065, 0.41, 0.32, 1] as const,
       teal: [0.22, 0.57, 0.59, 1] as const,
       jointed: { size: 2.12, gap: 0.022, base: [0.72, 0.69, 0.63, 1] as const },
-      boards: { size: 0.16, length: 4.8, gap: 0.009, base: [0.53, 0.53, 0.51, 1] as const },
+      boards: { thickness: 0.21, size: 0.16, length: 4.8, gap: 0.009, base: [0.53, 0.53, 0.51, 1] as const },
       runningBond: { size: 0.135, length: 0.27, gap: 0.008, base: [0.62, 0.37, 0.29, 1] as const },
       aggregate: { size: 2.4, gap: 0.018, base: [0.65, 0.56, 0.46, 1] as const },
       checkerBands: { size: 0.48, gap: 0.007, base: [0.66, 0.45, 0.39, 1] as const, repeat: 8, band: 2 },
@@ -415,7 +415,7 @@ export const CONFIG = {
     },
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
-  lamps: { planted: [[96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -91.3, 96.7], [58.8, -94.1, 116.3]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
+  lamps: { planted: [[96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
     spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], rothschildHeight: 3.0, glow: [1, 0.85, 0.5] as const },
   clouds: { scale: 1.1, wind: [0.006, 0.0025] as const, coverage: 0.6, overhead: { coverage: 0.5, scale: 2.2, fadeStart: 0.12, fadeEnd: 0.4 }, height: 0.26, softness: 0.025, toon: true, toonDrift: 0.4, horizonFade: [0.02, 0.28] as const, nightOpacity: 0.06, sunsetTint: 0.6 },
   pixel: { enabled: true, level: 2 }, // low-res pixel look: render at 1/level of the screen size and upscale with nearest-neighbor, never finer than the tier's own scaling
@@ -479,7 +479,7 @@ export const CONFIG = {
     clearings: [
       // Keep the tree at the planted edge of the west steps instead of in the brick approach.
       { grid: 58.8, u: [-183.2, -182], w: [118.7, 120] },
-      // Fleming Yard stair and the dining terrace.
+      // The stair is flanked by trees. Keep trunks off the north and east landings.
       { grid: 58.8, u: [-102, -98], w: [109, 114] },
       // Zerfoss lawn: a lidar tree sat on the sculpture.
       { grid: 6.4, u: [-466, -456], w: [85, 94] },
@@ -512,8 +512,8 @@ export const CONFIG = {
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
       [58.8, -184, 110, 15, 4.2],
       // December photos 0614 and 0663, inside the boardwalk bends.
-      [58.8, -126.3, 102.25, 16, 4.5], [58.8, -124.8, 101.7, 13, 3.4],
-      [58.8, -117.2, 97, 15, 4.1], [58.8, -100.4, 115.3, 11, 2.8],
+      [58.8, -128.1, 95, 16, 4.5], [58.8, -127, 96.6, 13, 3.4],
+      [58.8, -117.2, 89, 15, 4.1], [58.8, -113.8, 106.4, 11, 2.8],
       // Small tree in the bed beside the court.
       [5.5, -367, 177.5, 6, 2],
       // Keep the surveyed shade tree just outside Featheringill's south seating wall.
@@ -1245,7 +1245,9 @@ export const CONFIG = {
     cuts: [
       { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
       // Rand. The lidar surface blends both sides of the ramp and bridges the lower entrances.
-      { grid: 58.8, u: [-130, -103], w: [107.2, 114.5], y: 5.04, y1: 5.96 },
+      { grid: 58.8, u: [-130, -109], w: [99, 105.9], y: 4.82, y1: 5.85 },
+      // Blend the court entrance into the continuous north-south pedestrian path.
+      { grid: 58.8, u: [-115, -96], w: [75, 93], y: 4.25, y1: 4.12 },
       { grid: 58.8, u: [-136.3, -130.1], w: [195.2, 201.4], y: 2.78, paved: true },
       { grid: 58.8, u: [-109.2, -103.7], w: [189.2, 194.3], y: 3.78, paved: true },
       // Owen north walk (u8) in the old hall frame (grid 59.9): flat landings and ramps under the flights, see OWEN in shared/campusFitsCore.ts.

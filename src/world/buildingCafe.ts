@@ -1,7 +1,7 @@
 import type { Massing, Pavement } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import { addFlatRoof, detailOf, type Earcut, type MeshData } from "./buildingGeometry";
+import { addFlatRoof, detailOf, type Earcut, type MeshData, type RoofSlope } from "./buildingGeometry";
 import { addBox, addCylinder } from "./buildingParts";
 import { addBeam, addPolygon, type GridPoint3 } from "./interiorParts";
 import { clipPolygonToChunk, type Pt } from "./pathsGeometry";
@@ -14,7 +14,7 @@ type Table = NonNullable<Massing["patioTables"]>[number];
 
 // Clip the finish to the actual seat wall and recess. Only the continuous foundation
 // participates in walking, so small joints never catch the player or affect the grade.
-export function addCourtFinish(m: MeshData, grid: number, court: Court, top: number, earcut: Earcut): void {
+export function addCourtFinish(m: MeshData, grid: number, court: Court, top: number, earcut: Earcut, slope?: RoofSlope): void {
   if (!court.finish) return;
   const detail = detailOf(m), start = detail.uvs.length;
   const pattern = C[court.finish];
@@ -38,7 +38,7 @@ export function addCourtFinish(m: MeshData, grid: number, court: Court, top: num
         (i % repeat < band || j % repeat < band);
       const tint = 1 + ((i * 7 + j * 13) % 5 - 2) * C.tileVariation;
       const tone = accent ? M.tones.limestone : base;
-      addFlatRoof(detail, ring, [], top + M.checkerH, tone.map((v, k) => k < 3 ? v * tint : v), earcut);
+      addFlatRoof(detail, ring, [], top + M.checkerH, tone.map((v, k) => k < 3 ? v * tint : v), earcut, slope);
     }
   }
   // The shared detail material reserves the white corner for untextured geometry.
@@ -58,9 +58,13 @@ export function addCafeTable(m: MeshData, grid: number, seat: Table, y: number):
   ];
   const bar = (a: GridPoint3, b: GridPoint3, width: number = C.tube) => addBeam(detail, grid, a, b, width, width, frame);
   addCylinder(m, x, y, z, C.pedestal, height, 8, frame);
-  addCylinder(m, x, y + height, z, C.radius, C.top, 20, frame);
-  addCylinder(detail, x, y + height + C.top, z, C.radius - C.tube, M.checkerH, 20, mesh);
-  for (let k = 0; k < 4; k++) {
+  if (seat.square) {
+    addBox(m, x, y + height, z, C.radius * 2, C.top, C.radius * 2, grid * Math.PI / 180, frame);
+  } else {
+    addCylinder(m, x, y + height, z, C.radius, C.top, 20, frame);
+    addCylinder(detail, x, y + height + C.top, z, C.radius - C.tube, M.checkerH, 20, mesh);
+  }
+  for (let k = 0; k < 4; k += seat.square ? 2 : 1) {
     const a = k * Math.PI / 2, yaw = grid * Math.PI / 180 + a;
     const r = C.seatOffset, back = r + C.seatDepth / 2;
     const [sx, sz] = gridPoint(grid, seat.u + r * Math.cos(a), seat.w + r * Math.sin(a));

@@ -12,7 +12,7 @@ function tableSeats(mass: Massing, baseY: number): FurnitureSeat[] {
   return (mass.patioTables ?? []).flatMap((table) => {
     const y = baseY + table.y, height = M.patioTable.seatHeight + M.patioTable.top;
     const around = table.cafe || table.shade ? [[1, 0], [0, 1], [-1, 0], [0, -1]] : [[-1, 0], [1, 0]];
-    const r = table.cafe || table.shade ? M.cafe.seatOffset : M.patioTable.chairOffset;
+    const r = table.cafe || table.square || table.shade ? M.cafe.seatOffset : M.patioTable.chairOffset;
     return around.map(([du, dw]) => gridSeat(mass.grid, table.u + du! * r, table.w + dw! * r, y, -du!, -dw!, height));
   });
 }

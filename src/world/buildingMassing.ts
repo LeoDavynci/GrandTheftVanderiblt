@@ -327,13 +327,19 @@ function addRamp(mesh: MeshData, grid: number, ramp: Ramp, baseY: number, earcut
   const [lo, hi] = across;
   const surface = [at(start, lo), at(end, lo), at(end, hi), at(start, hi)];
   const color = M.tones[ramp.tone ?? "patio"];
-  const foot = ramp.canopyThickness === undefined
+  const thickness = ramp.boards ? M.cafe.boards.thickness : ramp.canopyThickness;
+  const foot = thickness === undefined
     ? baseY + (ramp.foundation ? -CONFIG.terrain.buildingSkirt : Math.min(...ramp.y) - r.skirt)
-    : top - ramp.canopyThickness;
+    : top - thickness;
   addWalls(mesh, surface, foot, top, F.bayWidth, F.floorHeight, false,
-    { slope, slopeBase: ramp.canopyThickness !== undefined, color: ramp.foundation ? M.baseStone : color });
+    { slope, slopeBase: thickness !== undefined, color: ramp.foundation ? M.baseStone : color });
   addFlatRoof(mesh, surface, [], top, color, earcut, slope);
-  if (ramp.canopyThickness !== undefined) addFlatRoof(mesh, surface, [], foot, color, earcut, slope, true);
+  if (thickness !== undefined) addFlatRoof(mesh, surface, [], foot, color, earcut, slope, true);
+  if (ramp.boards) {
+    const [u0, u1] = ramp.u, [w0, w1] = ramp.w;
+    addCourtFinish(mesh, grid, { foundation: true, y: ramp.y[0], tone: "patio", finish: "boards",
+      points: [[u0, w0], [u1, w0], [u1, w1], [u0, w1]] }, top, earcut, slope);
+  }
   if (ramp.rails) for (const c of [lo + r.railSize / 2, hi - r.railSize / 2]) {
     addHandrail(mesh, at(start, c), at(end, c), top, baseY + ramp.y[1], earcut);
   }
@@ -784,7 +790,11 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       const joint = pavement.finish === "boards" ? M.tones.deck : pavement.finish ? color.map((v, i) => i < 3 ? v * M.cafe.jointTint : v) : color;
       addFlatRoof(roofs, ring, [], top, joint, earcut);
       if (pavement.finish) addCourtFinish(roofs, mass.grid, pavement, top, earcut);
-      addWalls(roofs, ring, baseY - CONFIG.terrain.buildingSkirt, top, F.bayWidth, F.floorHeight, false, { color: pavement.finish === "boards" ? M.tones.deck : pavement.skirt === "lawn" ? [...CONFIG.terrain.color, 1] : M.baseStone });
+      const boards = pavement.finish === "boards";
+      const bottom = boards ? top - M.cafe.boards.thickness : baseY - CONFIG.terrain.buildingSkirt;
+      const side = boards ? M.tones.deck : pavement.skirt === "lawn" ? [...CONFIG.terrain.color, 1] : M.baseStone;
+      addWalls(roofs, ring, bottom, top, F.bayWidth, F.floorHeight, false, { color: side });
+      if (boards) addFlatRoof(roofs, ring, [], bottom, side, earcut, undefined, true);
       continue;
     }
     const elevation = pavement.y;
@@ -921,7 +931,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   }
   const table = M.patioTable;
   for (const seat of mass.patioTables ?? []) {
-    if (seat.cafe || seat.shade) {
+    if (seat.cafe || seat.square || seat.shade) {
       addCafeTable(roofs, mass.grid, seat, baseY + seat.y);
       continue;
     }

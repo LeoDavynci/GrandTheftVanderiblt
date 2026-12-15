@@ -81,8 +81,19 @@ Photos 0621 through 0638 informed the east storefronts and brick stairs, lower l
 
 Photos 0634 through 0661 informed the service tower louvers and window bands, west stair and center rail, storefronts, north canopy, lights and courtyard benches. The new doors use the existing entrance system. The photo walk ends at the shared boardwalk. The west stair widths, tower cladding and overhang depths are estimates.
 
+## Fleming Yard alignment check, Dec 15, 2026
+
+The previous fit put the brick court across the through path and made the east flight serve as the north stair. The [plaza panorama](https://www.google.com/maps/@?api=1&map_action=pano&pano=3z5-8QkOGMHbK1F42Kem2Q&heading=198&pitch=-6), [path panorama](https://www.google.com/maps/@?api=1&map_action=pano&pano=LoFrTLJTfq4TXg1tRstLQA&heading=150&pitch=-6) and [east stair panorama](https://www.google.com/maps/@?api=1&map_action=pano&pano=btTUkFmZm-fqrVlDdv3miw&heading=245&pitch=-6) are September 2013 images. They establish the two distinct approaches and tree beds. They predate the boardwalk. [March 2026 Street View](https://www.google.com/maps/@?api=1&map_action=pano&pano=8PimWFrD1fYzi3c2xCXsVg&heading=306&pitch=-6) shows the east wall and the path continuing past it.
+
+The [2026 Metro Nashville orthophoto](https://maps.nashville.gov/arcgis/rest/services/Imagery/2026Imagery_WGS84/MapServer/export?bbox=-86.80388,36.14652,-86.80276,36.14725&bboxSR=4326&imageSR=3857&size=980,790&format=jpg&f=image) places the foot of the north stair near (-109.65, 93.25) in the 58.8 degree grid. It climbs toward increasing w. The brick plaza is on the lawn side, west of the path at u about -98. The east flight faces increasing u. The apron now connects the two. The deck, drain, ramp and two rows of café tables follow the December photos where foliage or shadows hide the surface. The new fit has 52 chair positions. Tests cover both approaches, the turn onto the ramp, the through path, the boardwalk and the lower doors.
+
+A second pass compared each bay with the photos. The end of the dining wing is now a solid brick wall with the building name, a tall corner window, three high windows and a metal sunshade (0611, 0616). The main glass doors sit beside it. The east face has a notice board, a full-height glass bay and a wide window behind a concrete pier and fascia (0619, 0620, March 2026 Street View). The seating deck has two broad platforms that split into short steps only beside the brick stair (0610, 0662, 0664). Leaf litter and ivy fill the beds. Window widths and deck step heights are estimates.
+
+Overlaying the fit on the orthophoto shows that the yard, its stairs and the OSM paths agree with the ground. The OSM outlines of Rand and Sarratt do not. Near the dining wing they sit about 4 m east of the aerial, roughly 3.4 m along u and 2.3 m along w. The east walkway ramp was fitted to the building, so it shares the offset.
+
 ## Still open
 
+- Rand and Sarratt need to move about 4 m west to meet the yard correctly. Until then the east stair starts too close to the corner of the dining wing, the apron in front of the end wall is about 2 m too shallow, and an extra flight joins the yard to the east walkway. Photos 0619 and 0620 show a level walk and one continuous brick wall there. The move affects the OSM footprints, collision, terrain and the Sarratt courtyard, so it needs its own change.
 - Camera positions and dimensions are approximate. The views sample the walk and do not reproduce every lens angle.
-- The boardwalk bends, furnishings, planting and two sculptures are simplified. Pavers and boards use procedural colors. The deck fascia is solid.
+- The boardwalk bends, furnishings, planting and two sculptures are simplified. Pavers and boards use procedural colors. The tree canopy hides the exact boardwalk radius and support spacing. The deck and planter grades are fitted estimates.
 - Service glazing, rooftop equipment and brick courses remain approximate. People, parked vehicles, temporary equipment and neighboring buildings are outside this exterior fit.
