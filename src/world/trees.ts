@@ -9,6 +9,7 @@ import { InstanceSet } from "../props/instanceSet";
 import { writeMatrix } from "../props/instanceLod";
 import { inTreeClearing, plantedBenches, plantedTrees } from "../props/treeClearings";
 import { treeHitsBuilding } from "../props/treeClearance";
+import { fitCrowns, keepOutWalls } from "../props/treeWalls";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
 import { createFoliageMaterial } from "./foliageMaterial";
@@ -488,8 +489,9 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     console.warn("trees.json missing, run npm run build:trees", e); // missing data must never blank the screen
     return null;
   }
-  let footprints: [number, number][][] = [];
-  try { footprints = ((await (await fetch("/world/buildings.json")).json()) as { footprint: [number, number][] }[]).map((b) => b.footprint); } catch { /* optional, trees then ignore buildings */ }
+  let buildings: { id: string; footprint: [number, number][] }[] = [];
+  try { buildings = await (await fetch("/world/buildings.json")).json(); } catch { /* optional, trees then ignore buildings */ }
+  const footprints = buildings.map((b) => b.footprint);
   let roads: (Road & { kind: string; area?: boolean })[] = [];
   try { roads = await (await fetch("/world/paths.json")).json(); } catch { /* optional, trees then ignore roads */ }
   const onRoad = roadTest(roads.filter((q) => q.kind === "road" && !q.area));
@@ -500,6 +502,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
       && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)).concat(plantedTrees()),
     benches: data.benches.filter((b) => inPlayZone(b.x, b.z) && !onRoad(b.x, b.z, CONFIG.colliders.benchR)).concat(plantedBenches()),
   };
+  data.trees = fitCrowns(data.trees, keepOutWalls(buildings), treeShape, (t) => cappedTreeHeight(t.height) / CONFIG.trees.sizeMul);
   const CC = CONFIG.colliders;
   const benchGround = ({ x, z, lift }: TreesJson["benches"][number]): number =>
     heightAt && lift !== undefined ? terrainSurfaceAt(heightAt, x, z) + lift : heightAt?.(x, z) ?? 0;

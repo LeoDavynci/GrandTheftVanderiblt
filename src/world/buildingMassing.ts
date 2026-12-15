@@ -1,6 +1,9 @@
 // Photo-fit massing: turns a spec's volumes into walls, roofs and a tower. Pure math plus mesh writes, no Babylon.
 import { CONFIG } from "../core/config";
 import { gridPoint } from "../../shared/grid";
+import { addSail } from "./buildingSails";
+import { addSculpture } from "./buildingSculpture";
+import { addCantedWindow } from "./buildingCantedWindows";
 import { addBoulder } from "./boulderGeometry";
 import { addGrassTuft } from "./grassTufts";
 import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
@@ -654,7 +657,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       blocked: volumes.length > 1 || fittedFront || facade.solidColumn ? (opening) =>
         (fittedFront !== undefined && opening.nx * fittedFront[0] + opening.nz * fittedFront[1] > 0.99)
         || (volumes.length > 1 && windowAgainstCorner(opening, volumes, K.bandOut)) || facade.solidColumn?.(opening) === true : undefined,
-      recordWindow: v.bands || v.y0 === undefined ? (opening) => windows.push(opening) : undefined,
+      recordWindow: !v.unbrokenBands && (v.bands || v.y0 === undefined) ? (opening) => windows.push(opening) : undefined,
       groundAt: (x, z) => Math.max(facade.groundAt(x, z), plinth ? baseY + plinth : -Infinity, v.plainBase === undefined ? -Infinity : baseY + v.plainBase) });
     const bandOpenings = [...openings, ...windows];
     if (v.y0 !== undefined && !crown) {
@@ -862,6 +865,9 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const p = featureWindowFace(mass.grid, { u: g.u, w: g.w, axis: g.axis, flip: g.flip, y: g.eave, width: g.width, height: 0 }, baseY);
     addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[g.tone ?? "garlandGableBrick"], M.tones.limestone);
   }
+  for (const win of mass.canted ?? []) addCantedWindow(roofs, mass.grid, win, baseY); // opt-in leaning ribbon windows (Round Wing)
+  for (const sail of mass.sails ?? []) addSail(roofs, mass.grid, sail, baseY); // opt-in tensile shade sails (Zerfoss courtyard)
+  for (const sculpture of mass.sculptures ?? []) addSculpture(roofs, mass.grid, sculpture, groundAt); // opt-in lawn sculptures
   for (const b of mass.boulders ?? []) { // opt-in landscape boulders (Garland rock garden); y lifts the base, e.g. onto a plinth
     const [x, z] = gridPoint(mass.grid, b.u, b.w);
     addBoulder(roofs, { x, y: groundAt(x, z) + (b.y ?? 0), z, size: b.size, yaw: (mass.grid + (b.turn ?? 0)) * RAD, kind: b.kind, seed: b.seed });

@@ -188,3 +188,15 @@ Round 1 scored 64 (rubric only). Round 2 applied the fixes and was not re-scored
 Cuninggim Center, K.C. Potter Center, 2304G, Cumberland House and 2304I share one design in `shared/westSideRowKit.ts`; each `shared/fit*.ts` holds only that house's differences. Sources: Google Earth 3D (imagery 2025-10-12, mostly hidden by trees), Street View (mostly March 2026) and one web photo, private reference only. No floor plans were read.
 
 Round 1 scored 59, 71, 65, 58 and 64 (rubric only, in the order above). Round 2 applied the fixes and was not re-scored. Open items are in each house's report in `docs/fit-reports/`.
+
+## Zerfoss Health Center (way/544597157)
+
+Fitted in `shared/fitZerfossHealthCenter.ts` with an opt-in `brick_zerfoss` wall kind, shade sails (`src/world/buildingSails.ts`) and uneven window mullions. Sources: Google Earth 3D (imagery 2025-10-12) and Street View (2013 and 2021), private reference only. No floor plans were read.
+
+Round 1 scored 78 (rubric only). Round 2 applied the fixes and was not re-scored. The courtyard side, south-east wing and south face are estimates that no photo shows. Open items are in `docs/fit-reports/zerfoss-health-center.md`.
+
+## Medical Center North (relation/10973063)
+
+Fitted in `shared/fitMedicalCenterNorth.ts` and the `shared/medicalCenterNorth*.ts` files, with opt-in `brick_mcn*` and `glass_mcn` wall kinds. Sources: Google Earth 3D (imagery 2025-10-12), Street View (2013 to 2025) and three web photos (1979 and 2018), private reference only. No floor plans were read.
+
+Round 1 scored 76 (rubric only). Round 2 applied the fixes and was not re-scored. The Werthan Building on 21st Ave S is a separate map building and was not modelled. Open items are in `docs/fit-reports/medical-center-north.md`.

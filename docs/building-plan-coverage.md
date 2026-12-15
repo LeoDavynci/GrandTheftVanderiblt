@@ -8,35 +8,35 @@ Excluded after demolition: Community Partnership House. See [sources and scope](
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 120 |
-| Individually reviewed LiDAR drafts | 55 |
-| Automatic LiDAR fit | 699 |
+| Existing landmark massing | 122 |
+| Individually reviewed LiDAR drafts | 54 |
+| Automatic LiDAR fit | 698 |
 | OSM footprint fallback | 242 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
 | Family | Count |
 |---|---|
-| F1 | 23 |
+| F1 | 24 |
 | F10 | 65 |
 | F11 | 12 |
 | F2 | 40 |
-| F3 | 97 |
+| F3 | 98 |
 | F4 | 5 |
 | F5 | 3 |
-| F6 | 35 |
+| F6 | 33 |
 | F7 | 698 |
 | F8 | 12 |
 | F9 | 126 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 161 |
-| name | 189 |
+| landmark | 163 |
+| name | 187 |
 | type | 64 |
 | zone | 702 |
 
-Landmark recipes: 161. Buildings flagged needsPhoto: 265.
+Landmark recipes: 163. Buildings flagged needsPhoto: 263.
 
 ## Largest named footprint fallbacks
 
@@ -130,7 +130,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Medical Arts | way/370611108 | F6 | medical-arts |
 | Medical Center East North Tower | way/370608822 | F6 | med-center-tower |
 | Medical Center East South Tower | way/370608823 | F6 | med-center-tower |
-| Medical Center North | relation/10973063 | F6 | family default |
 | Medical Child Care | way/830622037 | F6 | family default |
 | Memorial Gymnasium | way/544597209 | F3 | memorial-gym |
 | Memorial House | way/422239142 | F2 | peabody-dorm |
@@ -198,4 +197,3 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Whiteman Chapel | way/558056306 | F11 | family default |
 | Wilson Hall | way/544413702 | F1 | wilson-hall |
 | Wilson Music Building | way/543948933 | F3 | wilson-music |
-| Zerfoss Health Center | way/544597157 | F6 | family default |
