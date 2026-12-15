@@ -4,10 +4,12 @@ import type { System } from "../core/game";
 import type { Walker } from "../player/walker";
 import { el, uiRoot } from "./dom";
 import { tourPose } from "./mapMath";
+import { clearOfGround, widenStops } from "./tourCamera";
 import { TOUR_STOPS } from "./tourStops";
 
 const T = CONFIG.ui.menuTour;
 const DEG = Math.PI / 180;
+const STOPS = widenStops(TOUR_STOPS, T.radiusMul, T.heightMul); // a higher, wider view than the buildings' own orbit radius and height
 
 // Title screen camera: the walker's own camera (so bloom and night grading still apply) tours the fitted buildings.
 // The walker body is parked at each stop (so chunk streaming, lights and crowd follow the camera) and goes back to where it was on stop().
@@ -60,7 +62,7 @@ export class Backdrop implements System {
   update(dt: number): void {
     if (!this.on) return;
     this.t += dt;
-    const w = tourPose(this.t, TOUR_STOPS, T.dwellSec, T.sweepDeg, T.holdSec, T.fadeSec), s = w.stop, g = this.groundAt(s.x, s.z), cam = this.walker.camera;
+    const w = tourPose(this.t, STOPS, T.dwellSec, T.sweepDeg, T.holdSec, T.fadeSec), s = w.stop, g = this.groundAt(s.x, s.z), cam = this.walker.camera;
     const left = T.dwellSec - (this.t % T.dwellSec);
     this.snapUntil = left < 0.3 ? this.t + 0.3 : 0; // copy frames only in the last moments of a stop
     if (this.stop_ !== w.index) {
@@ -72,7 +74,7 @@ export class Backdrop implements System {
     this.fade.style.opacity = String(w.fade);
     this.caption.style.opacity = String(1 - w.fade);
     cam.fov = T.fovDeg * DEG;
-    cam.position.set(w.pose.pos[0], g + w.pose.pos[1], w.pose.pos[2]);
-    cam.setTarget(new Vector3(w.pose.target[0], g + w.pose.target[1], w.pose.target[2]));
+    cam.position.set(w.pose.pos[0], clearOfGround(g + w.pose.pos[1], this.groundAt(w.pose.pos[0], w.pose.pos[2]), T.minClearanceM), w.pose.pos[2]);
+    cam.setTarget(new Vector3(w.pose.target[0], g + w.pose.target[1] * T.lookHeightMul, w.pose.target[2]));
   }
 }
