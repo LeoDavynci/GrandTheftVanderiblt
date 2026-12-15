@@ -197,3 +197,25 @@ export const formatMeters = (m: number): string => (m >= 1000 ? `${+(m / 1000).t
 
 /** The heading the map arrow shows: the helicopter's heading when aboard one, else the ride's heading (bike, scooter, car), else the avatar's facing. Never the camera, which turns on its own. */
 export const facingYaw = (s: { heli: number | null; ride: number | null; avatar: number }): number => s.heli ?? s.ride ?? s.avatar;
+
+// ---- The uneven soft-edged outline of the land on the full map (a squircle with slow waves in its radius, so it never reads as a rectangle). ----
+
+/** Shape of the outline: squircle exponent, overall size (fraction of the box half size), and waves as [lobes, amplitude, phase]. */
+export const BLOB = { n: 3, size: 0.84, waves: [[3, 0.05, 1.3], [5, 0.035, 4.1], [8, 0.02, 0.6]] as readonly (readonly [number, number, number])[], bump: { at: 0.85, amp: 0.07, width: 0.4 } };
+
+/** Where the outline lies in the direction `a` (radians, clockwise from north): offsets from the center as fractions of the box half width (x) and half height (y). */
+export function blobRadius(a: number): { x: number; y: number } {
+  const e = squircleEdge(Math.sin(a), Math.cos(a), BLOB.n);
+  let k = BLOB.size;
+  for (const [lobes, amp, phase] of BLOB.waves) k += BLOB.size * amp * Math.sin(lobes * a + phase);
+  k += BLOB.size * BLOB.bump.amp * Math.exp(-((a - BLOB.bump.at) ** 2) / (2 * BLOB.bump.width ** 2)); // a swell toward the north east, where downtown is
+  return { x: e.x * k, y: e.y * k };
+}
+
+/** How far inside the outline a point is: 1 at the center, 0 on the outline, negative outside. (nx, ny) is the point as a fraction of the box half size from its center (x east, y north). */
+export function blobDepth(nx: number, ny: number): number {
+  const d = Math.hypot(nx, ny);
+  if (d === 0) return 1;
+  const r = blobRadius(Math.atan2(nx, ny));
+  return 1 - d / Math.hypot(r.x, r.y);
+}

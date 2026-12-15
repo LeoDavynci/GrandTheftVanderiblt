@@ -38,6 +38,7 @@ export interface MenuHost {
   waypoint: WaypointAccess; // the one waypoint the map places and removes
   others(): readonly OtherPlayer[]; // other players in the room, for the map
   me(): string | null; // your name while online, null when playing alone
+  meId(): number; // your id in the room (it picks your map colour), 0 when not in one
   weather: { get(): string | null; set(k: string | null): void }; // null is the automatic schedule
   time: { hour(): number; set(h: number): void; frozen(): boolean; setFrozen(on: boolean): void };
 }
@@ -405,9 +406,9 @@ export class Menus implements System {
     const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
     if (you) { // who is online sits at the side of the map, kept current while it is open
-      const roster = buildRoster(you, this.host.others());
-      view.append(roster);
-      const live = setInterval(() => { const me = this.host.me(); if (roster.isConnected && me) fillRoster(roster, me, this.host.others()); else clearInterval(live); }, 1000);
+      const roster = buildRoster(you, this.host.others(), this.host.meId());
+      (view.querySelector(".u-map-side") ?? view).append(roster);
+      const live = setInterval(() => { const me = this.host.me(); if (roster.isConnected && me) fillRoster(roster, me, this.host.others(), this.host.meId()); else clearInterval(live); }, 1000);
     }
     return view;
   }

@@ -5,6 +5,7 @@ import type { BuildingJson } from "../world/buildings";
 import type { PathJson } from "../world/paths";
 import type { RouteView } from "../systems/route";
 import { el } from "./dom";
+import { MapContext } from "./mapContext";
 import { strokeRoute } from "./routeDraw";
 import { boundsOfChunks, centroid, minimapOffset, nearestNamed, playerColor, snapPlace, squircleEdge, squirclePoints, stepZoom, worldToMap, type Bounds, type Named, type OtherPlayer, type SnapPlace } from "./mapMath";
 
@@ -38,6 +39,10 @@ export class MapData {
   readonly canvas = document.createElement("canvas");
   readonly pxPerM = U.mapPxPerM;
   readonly places: Named[] = [];
+  /** The wider area behind the full map (Centennial Park, downtown), fetched the first time the map opens. Null until then, or if it is missing. */
+  context: MapContext | null = null;
+  private contextLoad: Promise<MapContext | null> | null = null;
+  loadContext(): Promise<MapContext | null> { return (this.contextLoad ??= MapContext.load().then((c) => (this.context = c))); }
   /** Every named building, for the labels on the full map. */
   get labels(): readonly Named[] { return this.names; }
   private readonly names: Named[] = [];

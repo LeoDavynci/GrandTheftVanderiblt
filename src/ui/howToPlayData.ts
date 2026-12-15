@@ -6,7 +6,7 @@ import { SLOTS, slotNumber, type ModeId } from "./hotbarMath";
 /** One picture on a step's illustration panel. */
 export type GuideFigure =
   | { kind: "keys"; keys: readonly string[]; caption: string; layout?: "wasd" } // keycaps, WASD laid out as a cross
-  | { kind: "mouse"; caption: string }
+  | { kind: "mouse"; caption: string; button?: "left" } // button: which mouse button to light up
   | { kind: "slot"; mode: ModeId; number: string; caption: string } // a hotbar slot
   | { kind: "marker"; shape: "swing" | "zip"; caption: string } // what the web crosshair draws in the world
   | { kind: "map"; caption: string };
@@ -53,14 +53,15 @@ export function guideSteps(k: GuideKeys): readonly GuideStep[] {
     {
       id: "swing", title: "Swing through campus",
       body: [
-        `Press [7] for web swing. A diamond marker means swing: hold [${k.swing}] to attach, release to coast, and tap [Space] to hop off.`,
+        `Press [7] for web swing. A diamond marker means swing: hold [Click] to attach, release to coast, and tap [Space] to hop off.`,
+        `No mouse? Hold [${k.swing}] instead.`,
         "A circle marker means zip: you shoot toward that point.",
         `In the air, jump again for a double jump, press [${k.glider}] to open the glider and hold [${k.dive}] to dive.`,
       ],
       figures: [
         { kind: "marker", shape: "swing", caption: "Swing" },
         { kind: "marker", shape: "zip", caption: "Zip" },
-        { kind: "keys", keys: [k.swing], caption: "Hold to swing" },
+        { kind: "mouse", button: "left", caption: "Hold to swing" },
         { kind: "keys", keys: [k.glider], caption: "Glider" },
         { kind: "keys", keys: [k.dive], caption: "Dive" },
       ],

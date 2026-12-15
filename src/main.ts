@@ -234,6 +234,7 @@ const menus = game.add(new Menus(game.events, save, canvas, {
   pose: () => mapPose.pose,
   others: () => net.positions,
   me: () => (net.online ? net.name : null),
+  meId: () => net.id,
   weather: { get: () => weather.forcedKind, set: (k) => weather.setWeather(k as WeatherKind | null) },
   time: { hour: () => time.hour, set: (h) => time.set(h), frozen: () => time.frozen, setFrozen: (on) => { time.frozen = on; } },
   waypoint: {

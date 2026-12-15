@@ -36,7 +36,7 @@ export function hintsFor(c: HintCtx, label: (code: string) => string): Hint[] {
   const out: Hint[] = [["Shift", "Run"], ["X", "Slide"]]; // the map, drone and bikes are on the hotbar
   if (c.snowballs) out.push([label(CONFIG.snow.throwKey), c.snowballs === "held" ? "Throw snowball" : "Look down to pick up snow"]);
   if (!c.swingMode) return [...out, ["C", "Zoom (hold)"], ["K", "Reset if stuck"]];
-  if (on("swing")) out.push([key("swing", "R"), "Web swing, or click"]);
+  if (on("swing")) out.push(["Click", "Web swing"]);
   if (on("doubleJump")) out.push(["Space", "Double jump, in the air"]);
   if (on("glider")) out.push([key("glider", "Z"), "Glider, in the air"]);
   if (on("dive")) out.push([key("dive", "Q"), "Dive, hold in the air"]);
