@@ -20,7 +20,7 @@ export interface GameEvents {
   aboardTip: { text: string }; // a corner tip such as "Jump out" while aboard the helicopter, "" hides it
   elevatorMenu: { floors: string[] }; // empty closes it
   fade: { on: boolean };
-  indoorsChanged: { indoors: boolean };
+  indoorsChanged: { indoors: boolean; room?: string };
   modeStarted: { kind: string }; // solo modes are exclusive: starting one stops the others
   bop: { slap: boolean }; // a punch or slap connected
   honk: { x: number; z: number }; // a car horn at a place; the player's own, or a traffic car

@@ -1,5 +1,5 @@
 // Starts Vite and a headless game, clicked through to PLAY, for the screenshot scripts.
-import type { Page } from "playwright-core";
+import type { Page, WebSocketRoute } from "playwright-core";
 import { createServer } from "vite";
 import { checkRenderer, launchBrowser } from "./browser";
 
@@ -7,7 +7,7 @@ const PORT = Number(process.env.FIT_PORT ?? 5199);
 
 export interface OpenGame { page: Page; errors: string[]; close: () => Promise<void> }
 
-export async function openGame(): Promise<OpenGame> {
+export async function openGame(relay?: (socket: WebSocketRoute) => void): Promise<OpenGame> {
   const server = await createServer({ server: { port: PORT, strictPort: true, hmr: false }, logLevel: "warn" });
   await server.listen();
   const browser = await launchBrowser();
@@ -23,7 +23,8 @@ export async function openGame(): Promise<OpenGame> {
     await page.addInitScript("window.__name = (f) => f;"); // tsx wraps named functions, the page has no such helper
     await page.addInitScript(() => { HTMLCanvasElement.prototype.requestPointerLock = async () => {}; });
     // Exercise the quota fallback to capture a deterministic local world without contacting the live lobby.
-    await page.routeWebSocket("**/ws?room=lobby", (ws) => ws.close());
+    if (relay) await page.routeWebSocket("**/ws?room=*", relay);
+    else await page.routeWebSocket("**/ws?room=lobby", (ws) => ws.close());
     await page.route("**/status?room=lobby", (route) => route.fulfill({
       status: 429, json: { error: "quota" }, headers: { "access-control-allow-origin": "*" },
     }));

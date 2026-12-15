@@ -39,6 +39,8 @@ function world(plan: InteriorPlan): { walk: (startY: number, route: readonly Uw[
   const built = buildPlanInterior(plan);
   collider("walk", built.walk);
   collider("clear", built.clear);
+  collider("exteriorWindows", built.exteriorWindows);
+  collider("tintedWindows", built.tintedWindows);
   [built, ...(built.storeys ?? [])].forEach((part, n) => {
     collider(`solid${n}`, part.solid);
     collider(`glass${n}`, part.glass);
@@ -84,9 +86,9 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
       expect(checkInterior(layout, { ...OPTIONS, outside })).toEqual([]);
     });
 
-    it("walks up and down every stair", () => {
-      const scene = world(plan);
-      for (const s of layout.stairs) {
+    for (const [i, s] of layout.stairs.entries()) {
+      it(`walks up and down stair ${i + 1} from ${layout.floors[s.from]!.id} to ${layout.floors[s.to]!.id}`, () => {
+        const scene = world(plan);
         const lo = layout.floors[s.from]!.y, hi = layout.floors[s.to]!.y;
         const name = `stair ${layout.floors[s.from]!.id} to ${layout.floors[s.to]!.id}`;
         const up = scene.walk(lo, s.path);
@@ -95,9 +97,106 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
         const down = scene.walk(hi, [...s.path].reverse());
         expect(down.stuck, `${name} down, feet at ${down.y.toFixed(2)}`).toBeUndefined();
         expect(Math.abs(down.y - lo), `${name} down, feet at ${down.y.toFixed(2)}`).toBeLessThan(0.2);
-      }
-      scene.dispose();
-    });
+        scene.dispose();
+      });
+    }
+
+    if (plan.slug === "featheringill-hall") {
+      it("pairs all nine entrances with distinct exterior doors within 1.25 m", () => {
+        const outside = outsideDoors(plan)!;
+        expect(outside).toHaveLength(9);
+        expect(layout.exits).toHaveLength(outside.length);
+        expect(checkInterior(layout, { ...OPTIONS, outside, maxDoorGap: 1.25 })).toEqual([]);
+      });
+
+      it("separates the exterior glazing from interior windows regardless of pane height", () => {
+        const built = buildPlanInterior(plan);
+        expect(built.exteriorWindows?.positions.length).toBeGreaterThan(0);
+        expect(built.tintedWindows?.positions.length).toBeGreaterThan(0);
+        const paneAt = (id: string, x: number, y: number, height = 1.5) => {
+          const floor = layout.floors.find((f) => f.id === id)!;
+          const [u, w] = toUw(floor.frame, [x, y]);
+          return floor.pieces.find((p) => p.u[0] <= u && p.u[1] >= u && p.w[0] <= w && p.w[1] >= w
+            && p.y <= height && p.y + p.h >= height)?.kind;
+        };
+        expect(paneAt("1", 480, 918)).toBe("exteriorWindow");
+        expect(paneAt("1", 958, 485)).toBe("exteriorWindow");
+        expect(paneAt("1", 480, 837)).toBe("glass");
+        for (const [x, y] of [[428, 745], [380, 850], [393, 745], [357, 850]] as const) {
+          expect(paneAt("2", x, y, 0.1)).toBe("glass");
+          expect(paneAt("2", x, y, 4)).toBe("glass");
+        }
+        expect(paneAt("3", 428, 745, 0.1)).toBe("sill");
+        for (const id of ["2", "3"]) {
+          expect(paneAt(id, 428, 745)).toBe("glass");
+          expect(paneAt(id, 808, 282)).toBe("exteriorWindow");
+        }
+      });
+
+      it("fits the player through the teaching rooms and leaves each door approach clear", () => {
+        const built = buildPlanInterior(plan);
+        const doors = built.roomDoors!.filter((d) => ["134", "136", "138", "110", "132", "129"].includes(d.name));
+        const scene = world(plan);
+        try {
+          expect(doors.filter((d) => d.name === "134")).toHaveLength(2);
+          for (const door of doors) {
+            expect(door.height).toBeGreaterThan(S.height);
+            expect(door.width / door.leaves.length).toBeGreaterThan(2 * S.radius);
+            expect(door.leaves).toHaveLength(["134", "110"].includes(door.name) ? 2 : 1);
+            const approach = (offset: number) => toGrid(plan.grid, door.x - door.tz * offset, door.z + door.tx * offset);
+            const through = scene.walk(0, [approach(-1.1), approach(1.1)]);
+            expect(through.stuck, door.name).toBeUndefined();
+          }
+        } finally {
+          scene.dispose();
+        }
+      });
+
+      it("keeps the curved balcony walkable up to the rail on both gallery levels", () => {
+        const scene = world(plan);
+        try {
+          for (const y of [4.25, 8.5]) {
+            const route = [439, 462, 481].map((x) => toUw(plan.frame, [x, 802]));
+            const end = scene.walk(y, route);
+            expect(end.stuck).toBeUndefined();
+            expect(end.y).toBeCloseTo(y, 1);
+          }
+        } finally {
+          scene.dispose();
+        }
+      });
+
+      it("provides seats in the atrium, tiered lecture hall and both galleries", () => {
+        const built = buildPlanInterior(plan);
+        const hall = built.seats!.filter((seat) => {
+          const [a,b] = toPlanPx(plan.frame, toGrid(plan.grid,seat.x,seat.z));
+          return a > 444 && a < 619 && b > 547 && b < 751;
+        });
+        expect(hall).toHaveLength(120);
+        expect(new Set(hall.map((s) => s.y)).size).toBe(8);
+        expect(built.seats?.some((seat) => seat.y > 1)).toBe(true);
+        expect(built.seats?.some((seat) => seat.y === 0)).toBe(true);
+        for (const id of ["2", "3"]) {
+          const gallery = built.storeys?.find((f) => f.id === id);
+          expect(gallery?.seats?.some((seat) => seat.y === gallery.y)).toBe(true);
+        }
+      });
+
+      it("walks the lecture hall aisle from the rear doors to the screen", () => {
+        const scene = world(plan);
+        const at = (row: number) => toUw(plan.frame, [456, row]);
+        try {
+          const rear = scene.walk(0, [toUw(plan.frame, [484, 765]), toUw(plan.frame, [484, 740]), at(740), at(721)]);
+          expect(rear.stuck).toBeUndefined();
+          expect(rear.y).toBeCloseTo(1.085, 1);
+          const front = scene.walk(rear.y, [at(721), at(685), toUw(plan.frame,[469,630]), toUw(plan.frame,[486,580])]);
+          expect(front.stuck).toBeUndefined();
+          expect(front.y).toBeCloseTo(0, 1);
+        } finally {
+          scene.dispose();
+        }
+      });
+    }
 
     it("stands the player on the floor inside every exit and elevator", () => {
       const built = buildPlanInterior(plan), scene = world(plan);
@@ -129,6 +228,23 @@ describe("plan frames and checks", () => {
     const [basement] = layoutInterior(TEST_PLAN, PLAN_DIMS).floors;
     expect(basement!.pieces.some((p) => p.y === 3)).toBe(true);
     expect(basement!.pieces.some((p) => p.y === 0 && p.h === 2.2)).toBe(true);
+  });
+
+  it("leaves the atrium open up to the canopy and keeps solid furniture in the walk checks", () => {
+    const built = buildPlanInterior(TEST_PLAN);
+    expect(built.isolateLights).toBe(true);
+    const scene = world(TEST_PLAN);
+    try {
+      // Drop from just above gallery height, over the middle of the hole.
+      const at = toUw(TEST_PLAN.frame, [60, 36]);
+      expect(scene.walk(4.25, [at]).y).toBeLessThan(4);
+      expect(scene.walk(8.45, [at]).y).toBeCloseTo(8.4, 1);
+      expect(scene.walk(0.75, [at]).y).toBeCloseTo(0.7, 1);
+    } finally {
+      scene.dispose();
+    }
+    expect(problems((p) => ({ ...p, floors: p.floors.map((f) => f.id === "1"
+      ? { ...f, rooms: [{ name: "table", at: [60, 36] }] } : f) }))).toContainEqual(expect.stringContaining("inside a wall"));
   });
 
   it("reports a room with no way in", () => {

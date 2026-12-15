@@ -109,6 +109,7 @@ new LoadingScreen(game.events);
 const save = loadSave();
 // All players join the shared lobby. ?mp can point the game to a local relay.
 const query = new URLSearchParams(location.search), netUrl = query.get("mp") ?? CONFIG.net.url;
+let multiplayerRoom: string = CONFIG.net.lobby;
 const net = game.add(new Net(scene, walker, { url: netUrl, name: (query.get("name") ?? save.name ?? "").trim() || `Student${Math.floor(Math.random() * 900 + 100)}`, look: save.look }));
 let snowballs: Snowballs | undefined;
 const snowOnGround = (): boolean => weather.groundSnowCover >= CONFIG.snow.pickupSnowMin;
@@ -142,12 +143,18 @@ const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () =>
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter.seat, drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save),
 }) }));
 hud.minimap.others = () => net.positions;
-const chat = new Chat({ send: (t) => net.say(t), setGameInput: (on) => input.setEnabled(on), name: () => net.name, menuOpen: () => document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
+let fading = false;
+const chat = new Chat({ send: (t) => net.say(t), setGameInput: (on) => input.setEnabled(on), name: () => net.name, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
   pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) canvas.requestPointerLock().catch(() => {}); } } }); // a refused lock just waits for the next click
 net.onChat = (name, text) => chat.push(name, text);
+game.events.on("fade", ({ on }) => {
+  fading = on;
+  if (on) chat.close();
+  if (played) input.setEnabled(!on && document.querySelector<HTMLElement>(".u-screen")?.hidden === true);
+});
 game.events.on("screenChanged", ({ screen }) => {
   if (screen !== "none") chat.close(); // a menu and the chat box are never open together
-  if (played) input.setEnabled(screen === "none"); // no walking around behind a menu; the world itself keeps running for the panels that do not pause
+  if (played) input.setEnabled(!fading && screen === "none"); // no walking around behind a menu; the world itself keeps running for the panels that do not pause
 });
 game.add(new EmoteWheel(
   () => input.active && walker.canSit && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
@@ -157,7 +164,9 @@ new TouchControls(input);
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
 helicopter.attach(net);
-const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events));
+const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events, () =>
+  net.roomSettled && (walker.indoors || (streamer?.areaReady ?? true)),
+));
 if (import.meta.env.DEV) Object.assign(window, { buildingAccess }); // interior screenshots enter through it
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
 let mapInfo: ReturnType<MenuHost["map"]> = null;
@@ -191,10 +200,10 @@ game.add(new Menus(game.events, save, canvas, {
   multiplayer: {
     state: () => net.lobbyState,
     count: async () => {
-      const status = await fetchStatus(netUrl, CONFIG.net.lobby);
+      const status = await fetchStatus(netUrl, multiplayerRoom);
       return status && status !== "quota" ? status.online : null;
     },
-    join: (name) => net.join(CONFIG.net.lobby, query.get("name")?.trim() || name),
+    join: (name) => net.join(multiplayerRoom, query.get("name")?.trim() || name),
     leave: () => net.leave(),
   },
   orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
@@ -240,7 +249,11 @@ game.add({ update: (dt) => {
   post.setNight(walker.indoors ? 0 : nightAmount(skyState(time.hour).elevationDeg));
   post.setSpeedLines(speedLinesStrength(walker.motion.speed, walker.reduceMotion, post.enabled), dt);
 } }); // bloom and exposure rise after dark, speed lines appear above 28 m/s
-game.events.on("indoorsChanged", ({ indoors }) => lighting.setIndoors(indoors));
+game.events.on("indoorsChanged", ({ indoors, room }) => {
+  lighting.setIndoors(indoors);
+  multiplayerRoom = room ?? CONFIG.net.lobby;
+  net.transfer(multiplayerRoom);
+});
 const colliders = new Colliders();
 game.add(new SkyTraffic(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "helicopters"), () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));
 walker.colliders = colliders;

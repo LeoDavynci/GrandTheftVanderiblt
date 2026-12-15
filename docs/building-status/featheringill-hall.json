@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-12",
+  "date": "2026-12-15",
   "places": [
     {
       "name": "Featheringill / Jacobs Hall",
@@ -10,7 +10,11 @@
       "pushes": [
         "Dec 5: PR #12 fit/main-campus-academic",
         "Dec 6: direct commit",
-        "Dec 12: branch codex/featheringill-hall"
+        "Dec 12: branch codex/featheringill-hall",
+        "Dec 15: interior on fit/featheringill-interior",
+        "Dec 15: glazing, finishes and furniture on fit/featheringill-interior",
+        "Dec 15: second-floor gallery windows on fit/featheringill-interior",
+        "Dec 15: curved galleries, teaching rooms and working doors on fit/featheringill-interior"
       ]
     }
   ]

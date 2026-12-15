@@ -20,8 +20,8 @@ mkdirSync(OUT, { recursive: true });
 type Point = [number, number, number];
 /** A camera and where the player stands (which picks the lit floor). `cut` hides everything above that height. */
 interface Shot { name: string; stand: Point; pos: Point; target: Point; cut?: number; ref?: string }
-/** Where a photo was taken and what it looks at, in that floor's plan pixels. `tilt` raises the aim, meters. */
-interface Photo { file: string; floor: string; at: PlanPoint; look: PlanPoint; tilt?: number }
+/** Where a photo was taken and what it looks at, in that floor's plan pixels. `rise` offsets the floor and `tilt` raises the aim, in meters. */
+interface Photo { file: string; floor: string; at: PlanPoint; look: PlanPoint; rise?: number; tilt?: number }
 
 const arg = process.argv[2];
 if (!arg) throw new Error("usage: interiorShots.ts <slug | plan file.ts | buildingId> [name]");
@@ -87,7 +87,7 @@ try {
     for (const [i, p] of photos.entries()) {
       const floor = layout.floors.find((f) => f.id === p.floor);
       if (!floor) throw new Error(`photos.json: ${p.file} is on floor ${p.floor}, which the plan does not have`);
-      const here = at(toUw(floor.frame, p.at), floor.y);
+      const here = at(toUw(floor.frame, p.at), floor.y + (p.rise ?? 0));
       shots.push({ ...look(`photo${i + 1}`, here, ...pick(at(toUw(floor.frame, p.look), 0)), p.tilt), ref: resolve(folder, p.file) });
     }
     for (const [n, floor] of layout.floors.entries()) {
