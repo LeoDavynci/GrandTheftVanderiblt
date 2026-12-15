@@ -75,10 +75,10 @@ export class DroneHud {
     if (this.noiseT > 1 / 15) { this.noiseT = 0; this.drawNoise(level); }
   }
 
-  /** Static grain, denser and brighter as the level rises. */
+  /** Static grain, denser and brighter as the level rises, drawn at staticScale of its full strength. */
   private drawNoise(level: number): void {
     const g = this.noise.getContext("2d")!, n = this.noise.width, img = g.createImageData(n, n);
-    for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 30 + level * 225; }
+    for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = (30 + level * 225) * D.staticScale; }
     g.putImageData(img, 0, 0);
   }
 }

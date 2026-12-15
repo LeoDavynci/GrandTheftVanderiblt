@@ -135,6 +135,9 @@ export class Traffic implements System {
 
   door(c: Car): Pt | null { return this.sim.door(c); }
   resume(car: Car): void { this.sim.resume(car); }
+  roadNear(x: number, z: number, range: number): boolean { return this.sim.laneNear(x, z, range) !== null; }
+  /** A car on the closest lane within range, for the hotbar car slot. Null when no road is that near. */
+  summon(x: number, z: number, range: number): Car | null { return this.sim.summon(x, z, range); }
   take(car: Car): void { this.sim.take(car); }
   leave(car: Car): void { this.sim.leave(car); }
 

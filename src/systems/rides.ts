@@ -34,6 +34,7 @@ export class Rides implements System {
   private stolen = new Map<Kind, Ride>(); // a spare of each kind, put under the player when they take someone's ride
   /** The crowd's riders: the nearest within range, and throwing one off. */
   riders: { near: (x: number, z: number, range: number, y?: number) => { i: number; kind: Kind; x: number; z: number; yaw: number } | null; unseat: (i: number) => void } | null = null;
+  private myScooter: Ride | null = null; // your own scooter, made the first time the hotbar asks for it
   private cranks: ReturnType<typeof buildCrankMeshes> | null = null;
   private sources = new Map<Kind, { frame: Mesh; wheel: Mesh }>();
 
@@ -135,6 +136,41 @@ export class Rides implements System {
   }
 
   get driving(): boolean { return this.car !== null || this.current !== null; }
+
+  /** What the player is on right now, for the hotbar. */
+  get rideKind(): Kind | "car" | null { return this.car ? "car" : this.current ? this.current.kind : null; }
+
+  /** Hotbar: climb onto your own bike or scooter right where you stand. */
+  summon(kind: Kind): void {
+    const w = this.walker, p = w.pose;
+    let ride = kind === "bike" ? this.mine : this.myScooter;
+    if (!ride) { ride = this.myScooter = { ...this.build(this.scene, kind, this.mat), kind, spin: 0, x: 0, z: 0, y: 0, spawned: true }; this.rides.push(ride); }
+    Object.assign(ride, { x: p.x, y: p.y, z: p.z, spawned: true });
+    ride.root.setEnabled(true);
+    this.current = ride;
+    this.setFrozen(ride, false);
+    this.place(ride, p.yaw);
+    w.mount(CONFIG[kind]);
+  }
+
+  /** Hotbar: is there a road within range of the player to put a car on? */
+  roadNear(range: number): boolean { const p = this.walker.pose; return this.traffic?.roadNear(p.x, p.z, range) ?? false; }
+
+  /** Hotbar: drop a car on the nearest road within range and get in. False when there is no road that close. */
+  summonCar(range: number): boolean {
+    const p = this.walker.pose, car = this.traffic?.summon(p.x, p.z, range);
+    if (!car) return false;
+    this.hijack(car);
+    return true;
+  }
+
+  /** Hotbar: get off whatever you are riding or driving. False while airborne (E does not allow it either). */
+  release(): boolean {
+    if (this.walker.airborne) return false;
+    if (this.car) this.exitCar(-1);
+    else if (this.current) this.dismount();
+    return true;
+  }
   get drivingFsae(): boolean { return this.car?.special === "fsae"; }
 
   /** Take the bike or scooter from the nearest rider in reach: they fall off, and you ride it from where they were. */

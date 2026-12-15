@@ -45,24 +45,22 @@ const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])
   ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Run", "L Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
   ["Bike and scooter", [["Slap toward the camera side", "Left click"], ["Kick toward the camera side", "Right click"]]],
   ["Social", [["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
-  ["Get around", [["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["Missile (in drone)", "Left click"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
+  ["Get around", [["Switch mode: on foot, bike, squirrel, car (near a road), scooter, drone, web swing", "1 to 7"], ["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
   ["World", [["Open map", "M"], ["Landmark log", "L"], ["Copy a screenshot (without the HUD)", keyLabel(CONFIG.screenshot.key)]]],
 ];
 
-// Order, copy, and whether each toy has a rebindable key. Ledge grab ignores the master switch.
+// Order, copy, and whether each toy has a rebindable key. Ledge grab works in every mode.
 const TOY_ROWS: readonly { toy: FunToy; name: string; desc: string; hasKey: boolean }[] = [
   { toy: "swing", name: "Web swing", desc: "hold on a diamond to swing, release to coast. Circles zip you forward. Left click works too.", hasKey: true },
-  { toy: "wallRun", name: "Wall run", desc: "hold beside a wall in the air; jump to kick off", hasKey: true },
   { toy: "doubleJump", name: "Double jump", desc: "jump again in the air", hasKey: false },
   { toy: "glider", name: "Glider", desc: "press in the air to open or stow", hasKey: true },
-  { toy: "charge", name: "Charge jump", desc: "hold on the ground, release to launch", hasKey: true },
+  { toy: "dive", name: "Dive", desc: "hold in the air to fall fast", hasKey: true },
 ];
 
 const css = (c: RGB): string => `rgb(${c.map((v) => Math.round(v * 255)).join(",")})`;
 
 // Pure fun-settings edits. Each returns a new object and never mutates its input.
-export const applyToggle = (f: FunSettings, what: FunToy | "enabled", on: boolean): FunSettings =>
-  what === "enabled" ? { ...f, enabled: on } : { ...f, toys: { ...f.toys, [what]: on } };
+export const applyToggle = (f: FunSettings, what: FunToy, on: boolean): FunSettings => ({ ...f, toys: { ...f.toys, [what]: on } });
 export const setKey = (f: FunSettings, toy: FunToy, code: string | null): FunSettings => ({ ...f, keys: { ...f.keys, [toy]: code } });
 export const resetKeys = (f: FunSettings): FunSettings => ({ ...f, keys: defaultFun().keys });
 
@@ -477,15 +475,13 @@ export class Menus implements System {
 
   private funTab(card: HTMLElement): void {
     const wrap = el("div", "u-fun", "", card);
-    wrap.classList.toggle("off", !funSettings(this.save).enabled);
     const edit = (fn: (f: FunSettings) => FunSettings) => { this.save.settings.fun = fn(funSettings(this.save)); this.commit(); };
     const pill = (parent: HTMLElement, label: string, on: boolean, set: (on: boolean) => void) => this.pill(parent, label, on, set);
     const head = el("div", "u-fun-head", "", wrap);
     const titles = el("div", "", "", head);
     const title = el("div", "u-val", "FUN MODE", titles);
     el("span", "u-warn", "might drop fps", title);
-    el("div", "u-sub", "traversal toys, each with its own switch", titles);
-    pill(head, "Fun mode", funSettings(this.save).enabled, (on) => { edit((f) => applyToggle(f, "enabled", on)); wrap.classList.toggle("off", !on); });
+    el("div", "u-sub", "pick the swing slot on the hotbar (press 7) to use these", titles);
     for (const { toy, name, desc, hasKey } of TOY_ROWS) {
       const row = el("div", "u-row u-toy", "", wrap);
       pill(row, name, funSettings(this.save).toys[toy], (on) => edit((f) => applyToggle(f, toy, on)));

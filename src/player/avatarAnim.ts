@@ -330,12 +330,13 @@ function basePose(s: AvatarState): AvatarPose {
     return { ...p, tumble: f === 0 ? turn : f === 1 ? -turn : 0, spin: f === 2 ? turn : f === 3 ? -turn : 0, drop, lean: f === 1 ? -T.lean * 0.5 : T.lean,
       armL: T.arm, armR: T.arm, elbowL: T.elbow, elbowR: T.elbow, legL: T.leg, legR: T.leg, kneeL: T.knee, kneeR: T.knee };
   }
+  // The glider wins over every web pose: opening it mid swing or zip flight hangs us under the wing instead of keeping Superman.
+  if (s.glide) return { ...p, armL: 2.9, armR: 2.9, armOut: 0.12, elbowL: 0.1, elbowR: 0.1, lean: 0.15, legL: -0.15, legR: -0.1, kneeL: 0.2, kneeR: 0.35 };
   if (s.web === "zip") { // the web caught: pitched toward the hit, both hands up the rope, knees tucked
     const C = A.zip.catch, arm = Math.PI / 2 - C.pitch + Math.min(Math.max(s.zipAim ?? 0, -0.6), 1.2); // a very steep web would twist the arms back
     return { ...p, pitch: C.pitch, lean: C.lean, armL: arm, armR: arm, armOut: C.out, elbowL: C.elbow, elbowR: C.elbow, legL: C.leg, legR: C.leg * 0.8, kneeL: C.knee, kneeR: C.knee * 1.1, nod: C.nod };
   }
   if (s.web === "squirrel" && s.zipSec) return { ...p, ...zipFlingPose(s.zipT ?? 0, s.zipSec, s.webHand ?? 1, !!s.zipFlip) };
-  if (s.glide) return { ...p, armL: 2.9, armR: 2.9, armOut: 0.12, elbowL: 0.1, elbowR: 0.1, lean: 0.15, legL: -0.15, legR: -0.1, kneeL: 0.2, kneeR: 0.35 };
   if (s.web === "squirrel") { // Superman: first the firing arm points at the web, then both arms stretch ahead
     const Q = A.squirrel, L = s.webHand === 0, shooting = (s.zipT ?? 1) < Q.shootSec;
     const armL = shooting && !L ? Q.trail : Q.reach, armR = shooting && L ? Q.trail : Q.reach;

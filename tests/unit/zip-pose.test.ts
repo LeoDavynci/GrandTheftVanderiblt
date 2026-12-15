@@ -26,6 +26,16 @@ describe("zip poses", () => {
     expect(l).toEqual(f); // still superman after the flight time runs out, until the walker sees us land
     expect(fling(0.5, { webHand: 0 }).armL).toBeCloseTo(Z.fly.lead);
   });
+  it("opening the glider mid zip or swing hangs us under the wing, not in superman with the wing in front", () => {
+    const hang = avatarPose({ ...air, glide: true });
+    for (const web of [{ web: "squirrel", zipT: 0.5, zipSec: 1, webHand: 1 }, { web: "squirrel" }, { web: "zip", zipAim: 0 }, { web: "swing", webHand: 1 }] as Partial<AvatarState>[]) {
+      const p = avatarPose({ ...air, glide: true, ...web });
+      expect(p.armL).toBeCloseTo(hang.armL);
+      expect(p.armR).toBeCloseTo(hang.armR);
+      expect(p.pitch).toBe(0); // upright under the wing, not pitched flat
+      expect(p.armL).toBeGreaterThan(2.5); // both hands overhead
+    }
+  });
   it("a flip somersaults once through the middle of the fling", () => {
     expect(fling(Z.crouchTo - 0.01, { zipFlip: true }).tumble).toBe(0);
     const mid = fling((Z.crouchTo + Z.flipTo) / 2, { zipFlip: true }).tumble;

@@ -80,6 +80,35 @@ export class TrafficSim {
     Object.assign(car, { spot: best, offX: car.x - q.x, offZ: car.z - q.z, speed: 0, stopped: 0, waited: 0, passed: null });
   }
 
+  /** The lane point within range of (x, z) closest to it, facing along its lane, or null when no road is that near. */
+  laneNear(x: number, z: number, range: number): { x: number; z: number; yaw: number } | null {
+    let best: { x: number; z: number; yaw: number } | null = null, bestD = range;
+    for (let road = 0; road < this.net.lines.length; road++) {
+      const l = this.net.lines[road]!;
+      for (let i = 1; i < l.points.length; i++) { // closest point on each segment first, so far roads cost one projection
+        const [ax, az] = l.points[i - 1]!, [bx, bz] = l.points[i]!, len = l.at[i]! - l.at[i - 1]!;
+        const t = len > 1e-6 ? Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / (len * len))) : 0;
+        if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) > range + l.width / 2) continue;
+        for (const dir of [1, -1] as const) {
+          const q = lanePose(this.net, { road, s: l.at[i - 1]! + t * len, dir }), d = Math.hypot(q.x - x, q.z - z);
+          if (d <= bestD) { best = q; bestD = d; }
+        }
+      }
+    }
+    return best;
+  }
+
+  /** Put a car on the closest lane within range of (x, z), facing along it, for the player to drive: one that was out of the world, or else the traffic car farthest from here. Null when no road is that near. */
+  summon(x: number, z: number, range: number): SimCar | null {
+    const q = this.laneNear(x, z, range);
+    if (!q) return null;
+    const free = this.cars.filter((c) => !c.pinned && !c.driven);
+    const car = free.find((c) => !c.active) ?? free.reduce<SimCar | null>((far, c) => (!far || Math.hypot(c.x - x, c.z - z) > Math.hypot(far.x - x, far.z - z) ? c : far), null);
+    if (!car) return null;
+    Object.assign(car, { active: true, spot: null, x: q.x, z: q.z, yaw: q.yaw, y: this.heightAt(q.x, q.z), speed: 0, stopped: 0, waited: 0, passed: null, offX: 0, offZ: 0 });
+    return car;
+  }
+
   /** A player takes the wheel. A car that was in traffic ejects its driver, who is not pleased. */
   take(car: SimCar): void {
     if (car.spot) this.onEject(car.x - Math.cos(car.yaw) * T.exitSide, car.z + Math.sin(car.yaw) * T.exitSide, car); // out of the left door

@@ -232,7 +232,6 @@ export class Crowd implements System {
     return true;
   }
 
-  private calm = new Set<number>(); // students knocked down by a drone missile: they do not chase when they get up
 
   /** A chaser landed their swing, facing yaw. */
   onHitBack: (yaw: number, move: number) => void = () => {};
@@ -275,19 +274,6 @@ export class Crowd implements System {
       const dx = s.x + s.offX - x, dz = s.z + s.offZ - z;
       if (!s.live || s.ko >= 0 || Math.hypot(dx, dz) > R.reach || dx * Math.sin(yaw) + dz * Math.cos(yaw) < 0) return;
       this.knockDown(i, R.launch, yaw, power);
-      hits++;
-    });
-    return hits;
-  }
-
-  /** An explosion at (x, z): everyone within radius is thrown away from it. They get up confused, not angry, since nobody can tell who flew the drone. Returns how many. */
-  blast(x: number, z: number, radius: number): number {
-    let hits = 0;
-    this.st.forEach((s, i) => {
-      const dx = s.x + s.offX - x, dz = s.z + s.offZ - z, d = Math.hypot(dx, dz);
-      if (!s.live || s.ko >= 0 || d > radius) return;
-      this.knockDown(i, CONFIG.avatar.ram.launch, Math.atan2(dx, dz), 1 - 0.5 * (d / radius));
-      this.calm.add(i);
       hits++;
     });
     return hits;
@@ -647,7 +633,7 @@ export class Crowd implements System {
         const x = s.x + s.vx * dt, z = s.z + s.vz * dt;
         if (this.walkable(x + s.offX, z + s.offZ, this.floorAt(x + s.offX, z + s.offZ))) { s.x = x; s.z = z; } // a wall stops the flight
       }
-      if (knockAt(s.move, s.ko, s.rest).done) { s.ko = -1; s.chase = this.calm.delete(i) ? 0 : CONFIG.avatar.chase.sec; }
+      if (knockAt(s.move, s.ko, s.rest).done) { s.ko = -1; s.chase = CONFIG.avatar.chase.sec; }
       return;
     }
     if (s.fadeDir) {

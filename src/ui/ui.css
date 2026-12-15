@@ -283,3 +283,18 @@ body.is-title .u-chat { display: none; }
 .u-speedo .needle line { stroke: #e5484d; stroke-width: 3; stroke-linecap: round; }
 .u-speedo .hub { fill: #ddd; stroke: rgba(0, 0, 0, .5); stroke-width: 1.5; }
 body.is-title .u-speedo, body.is-drone .u-speedo { display: none; }
+
+/* Mode hotbar: bottom center, seven numbered slots and a map tile. The selected slot is gold and raised. */
+.u-hotbar { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; }
+.u-hotbar-bar { display: flex; align-items: center; gap: 8px; padding: 6px 4px; }
+.u-slot { position: relative; width: 50px; height: 50px; display: grid; place-items: center; color: var(--fg-2); background: var(--panel); border: 1px solid var(--border-soft); border-radius: 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0, 0, 0, .3); transition: transform .14s ease, border-color .14s ease, color .14s ease, opacity .14s ease; }
+.u-slot svg { width: 27px; height: 27px; margin-top: 3px; }
+.u-slot-n { position: absolute; top: 2px; left: 5px; font-size: 10px; font-weight: 700; color: var(--warn); text-shadow: none; }
+.u-slot.on { transform: translateY(-4px) scale(1.14); color: var(--warn); border: 2px solid var(--warn); background: rgba(46, 36, 20, .82); }
+.u-slot.dim { opacity: .42; }
+.u-map { margin-left: 8px; }
+.u-slot.nope { animation: u-nope .28s ease; }
+@keyframes u-nope { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.u-hotbar-cap { font-size: 11px; letter-spacing: .26em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
+body.is-touch .u-hotbar-root { display: none; }
+@media (prefers-reduced-motion: reduce) { .u-slot { transition: none; } .u-slot.nope { animation: none; } }
