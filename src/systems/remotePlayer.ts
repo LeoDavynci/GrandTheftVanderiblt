@@ -1,6 +1,6 @@
 import type { MountedAction } from "../player/mountedStrike";
 import type { PlayingEmote } from "../player/emotes";
-import { Color3, DynamicTexture, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
+import { Color3, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { BODY_BACK } from "../vehicles/carPhysics";
 import { Avatar, vertexColorMaterial } from "../player/avatar";
@@ -15,6 +15,9 @@ import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
 import { buildCarMesh, buildRideMeshes } from "../world/vehicleMeshes";
 import { SquirrelRig } from "../world/squirrelMesh";
+import { disposeTag, makeNameTag, placeTag } from "./nameTag";
+import { DroneKit, RemotePilot } from "./remoteDrone";
+import { pilotFacing, pilotGaze, turnPilot } from "./remoteDroneMath";
 
 const A = CONFIG.avatar;
 const N = CONFIG.net;
@@ -27,11 +30,14 @@ export class RemoteKit {
   readonly mat: StandardMaterial;
   readonly rides: Record<RideName, { frame: Mesh; wheel: Mesh }>;
   readonly car: Mesh;
-  constructor(scene: Scene) {
+  private droneKit: DroneKit | null = null;
+  constructor(private scene: Scene) {
     this.mat = vertexColorMaterial(scene, "remoteRides");
     this.rides = { scooter: buildRideMeshes(scene, "scooter", this.mat), bike: buildRideMeshes(scene, "bike", this.mat) };
     this.car = buildCarMesh(scene, CONFIG.traffic.colors[0]);
   }
+  /** The drone and pilot gear every remote pilot shares, built the first time someone flies. */
+  get drone(): DroneKit { return (this.droneKit ??= new DroneKit(this.scene)); }
 }
 
 // Another player: their avatar, the bike or car under them, and a name above. Drawn from snapshots about delayMs in the past.
@@ -45,6 +51,8 @@ export class RemotePlayer {
   private kind = ""; private blendT = 0;
   private ride: { code: RideCode; root: TransformNode; wheels: TransformNode[] } | null = null;
   private readonly tag: Mesh;
+  private readonly pilot: RemotePilot; // their drone, and the goggles and radio they fly it with, while they fly
+  private faceYaw = 0; private facing = false; // how a pilot is turned toward their drone; facing: faceYaw is in use
   private rope: LinesMesh | null = null; // the web line, made the first time they web
   private squirrel: { rig: SquirrelRig; build: number; y: number } | null = null; // their squirrel, while they play as one
   private webTrack = newWebTrack(); private ropeMode = 0; private ropeT = 0; // web poses and flips; rope mode and seconds in it
@@ -53,29 +61,12 @@ export class RemotePlayer {
     this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined);
     this.avatar.setVisible(false); // until the first snapshot says where
     this.tag = this.makeTag();
+    this.pilot = new RemotePilot(scene, () => kit.drone, this.avatar, id, name);
   }
 
   push(pose: NetPose, now: number): void { push(this.buf, { t: now, pose }); }
 
-  private makeTag(): Mesh {
-    const w = N.tagWidth, h = w / 4;
-    const tex = new DynamicTexture(`tag${this.id}`, { width: 512, height: 128 }, this.scene, true);
-    tex.hasAlpha = true;
-    const ctx = tex.getContext() as CanvasRenderingContext2D;
-    ctx.clearRect(0, 0, 512, 128);
-    let size = N.tagFont; // as big as fits: long names shrink instead of running off the plate
-    for (ctx.font = `bold ${size}px sans-serif`; ctx.measureText(this.name).width > 480 && size > 24; ctx.font = `bold ${size}px sans-serif`) size -= 4;
-    ctx.textAlign = "center";
-    ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = 10; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4; // a soft shadow behind white text, no outline
-    ctx.fillStyle = "#fff"; ctx.fillText(this.name, 256, 64 + size * 0.35);
-    tex.update();
-    const mat = new StandardMaterial(`tagMat${this.id}`, this.scene);
-    mat.diffuseTexture = tex; mat.emissiveColor = Color3.White(); mat.disableLighting = true; mat.useAlphaFromDiffuseTexture = true; mat.backFaceCulling = false;
-    const m = MeshBuilder.CreatePlane(`tagPlane${this.id}`, { width: w, height: h }, this.scene);
-    m.material = mat; m.billboardMode = Mesh.BILLBOARDMODE_ALL; m.isPickable = false; m.layerMask = CONFIG.render.sharedLayerMask;
-    m.setEnabled(false);
-    return m;
-  }
+  private makeTag(): Mesh { return makeNameTag(this.scene, String(this.id), this.name); }
 
   private setRide(code: RideCode): void {
     if (this.ride?.code === code) return;
@@ -121,7 +112,8 @@ export class RemotePlayer {
     this.setRide(s.squirrel || a || fsae || this.hidden ? 0 : s.ride); // the driver's screen-mate draws the ride; a passenger only sits on it
     if (onRide) this.crank = (this.crank + (s.speed * dt) / CONFIG.rideModel.bike.metersPerCrank * TAU) % TAU;
     else this.phase = advancePhase(this.phase, s.speed, dt, strideLen(s.speed));
-    const emote = !onRide && !a && !s.squirrel && !s.down ? s.emote : undefined;
+    const piloting = !!s.drone && !onRide && !a && !s.squirrel && !s.down && !s.seatHeight; // standing there flying it: the body is parked
+    const emote = !onRide && !a && !s.squirrel && !s.down && !piloting ? s.emote : undefined;
     if (!emote) this.emote = undefined;
     else if (this.emote?.kind !== emote) this.emote = { kind: emote, elapsed: 0 };
     else this.emote.elapsed += dt;
@@ -140,6 +132,7 @@ export class RemotePlayer {
     const web = s.web ?? null;
     const rm = web && web.mode < 3 ? web.mode : 0;
     if (rm !== this.ropeMode) { this.ropeMode = rm; this.ropeT = 0; } else this.ropeT += dt;
+    if (piloting) { state.pilot = true; state.pilotUp = pilotGaze(s, s.drone!); }
     Object.assign(state, remoteWebState(this.webTrack, web, s.roll, s.x, s.y, s.z, s.speed, s.vy, dt));
     this.koT = s.down ? Math.max(0, this.koT) + dt : -1; // the victim reports being down; we play the fall from when we first see it
     this.punchT = s.punch ? Math.max(0, this.punchT) + dt : -1;
@@ -152,7 +145,15 @@ export class RemotePlayer {
     this.avatar.setGlider(s.glide);
     this.avatar.setRiding(onRide);
     const back = fsae ? CONFIG.fsae.rider.back : 0; // in the FSAE seat, behind the driving point
-    this.avatar.place(s.x - Math.sin(s.yaw) * back, s.y, s.z - Math.cos(s.yaw) * back, s.yaw);
+    let yaw = s.yaw;
+    if (piloting || this.facing) { // a pilot turns toward their drone, and back to the body's own facing once it lands
+      if (!this.facing) this.faceYaw = s.yaw;
+      this.faceYaw = turnPilot(this.faceYaw, piloting ? pilotFacing(s, s.drone!) : s.yaw, dt);
+      this.facing = piloting || Math.abs(Math.atan2(Math.sin(this.faceYaw - s.yaw), Math.cos(this.faceYaw - s.yaw))) > 0.02;
+      yaw = this.facing ? this.faceYaw : s.yaw;
+    }
+    this.avatar.place(s.x - Math.sin(s.yaw) * back, s.y, s.z - Math.cos(s.yaw) * back, yaw);
+    this.pilot.update(s.drone, dt, this.hidden, piloting);
     this.avatar.setVisible(!s.squirrel && (s.ride !== 3 || fsae) && !this.hidden); // a driver is hidden inside a closed car
     this.drawRope(web, rm);
     this.drawSquirrel(s.squirrel && !a && !this.hidden ? s : null, dt);
@@ -170,11 +171,7 @@ export class RemotePlayer {
     }
     const head = s.squirrel && !a ? CONFIG.squirrel.eyeHeight * N.squirrelTagLift // a squirrel's tag floats just over it
       : (s.seatHeight ?? CONFIG.student.height) * this.avatar.root.scaling.y + (s.seatHeight ? CONFIG.furniture.seatedTagLift : 0);
-    this.tag.position.set(s.x, s.y + head + N.tagHeight, s.z);
-    const cam = this.scene.activeCamera, d = cam ? Vector3.Distance(cam.globalPosition, this.tag.position) : 0;
-    const fade = Math.min(1, Math.max(0, (N.tagFadeEnd - d) / (N.tagFadeEnd - N.tagFadeStart))); // full up close, gone by tagFadeEnd
-    if (this.tag.material) this.tag.material.alpha = fade;
-    this.tag.setEnabled(fade > 0 && !this.hidden);
+    placeTag(this.scene, this.tag, s.x, s.y + head + N.tagHeight, s.z, this.hidden);
   }
 
   /** Their squirrel, built for their build on first sight and rebuilt if it changes. Climbing speed comes from how fast they rise. */
@@ -215,9 +212,9 @@ export class RemotePlayer {
   dispose(): void {
     this.rope?.dispose();
     this.squirrel?.rig.dispose();
+    this.pilot.dispose(); // before the avatar: the goggles and radio hang from it
     this.avatar.dispose();
     this.ride?.root.dispose(false, true);
-    this.tag.material?.dispose(true, true);
-    this.tag.dispose();
+    disposeTag(this.tag);
   }
 }

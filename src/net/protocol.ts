@@ -39,7 +39,11 @@ export interface NetPose {
   squirrelBuild?: number; // playing as a squirrel: which build (SQUIRREL_BUILDS index)
   climb?: boolean; // a squirrel clinging to a trunk or wall
   fsae?: boolean; // in a car, and it is the FSAE car
+  drone?: NetDrone; // flying a drone: where it is. The pose above is the pilot's parked body
 }
+
+/** A drone in flight: world position of its frame and its heading. Rides in the free bits of a web pose, see DRONE_FLAG. */
+export interface NetDrone { x: number; y: number; z: number; yaw: number }
 
 /** In a car the on-foot slide and glide bits are free, so they carry the rear and front skid. No new bytes: the server is unchanged. */
 export interface NetSkid { front: boolean; rear: boolean }
@@ -54,12 +58,18 @@ export type NetRoll = 0 | 1 | 2 | 3;
 // The web byte (20): bits 0-1 mode, 2 hand, 3 tilt, 6 rolling. Bits 4-5 are the roll kind while rolling, else the zip state
 // (1 fling, 2 flip). A flip with no web still sends the web bytes with mode 0. Older clients ignore all of it.
 const ZIP_BITS = { fling: 1, flip: 2 } as const;
+// A pilot's drone: the web byte is DRONE_FLAG alone (bit 7, which nothing else uses; mode 0 and no roll, so older clients read it as a flip-less pose
+// with no web and ignore the rest). The three anchor floats are free then: x (f32), z (f32), and a 32-bit word of y (high 16 bits, DRONE_Y_STEP
+// meters above DRONE_Y_MIN) and yaw (low 16 bits, a turn in 65536ths). Still a 33 byte pose, so the relay needs no change.
+export const DRONE_FLAG = 128, DRONE_Y_MIN = -100, DRONE_Y_STEP = 0.01;
+const DRONE_Y_MAX = DRONE_Y_MIN + 0xffff * DRONE_Y_STEP, YAW_STEPS = 65536;
 
-const SPEED_SCALE = 8, VY_SCALE = 4;
+const SPEED_SCALE = 8, VY_SCALE = 4, TAU = Math.PI * 2;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 export function encodePose(p: NetPose): ArrayBuffer {
-  const roll = p.roll ?? null, base = p.web || roll !== null ? WEB_BYTES : POSE_BYTES;
+  const roll = p.roll ?? null, d = p.drone, drone = !p.web && roll === null && d && [d.x, d.y, d.z, d.yaw].every(Number.isFinite) ? d : null;
+  const base = p.web || roll !== null || drone ? WEB_BYTES : POSE_BYTES;
   const squirrel = p.squirrel && p.squirrelBuild !== undefined ? clamp(Math.round(p.squirrelBuild), 0, SQUIRREL_CODES / 2 - 1) * 2 + +!!p.climb : -1;
   const fsae = p.ride === 3 && !!p.fsae;
   const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike || squirrel >= 0 || fsae ? ACTION_BYTES : 0)));
@@ -72,6 +82,12 @@ export function encodePose(p: NetPose): ArrayBuffer {
     const w = p.web, extra = roll !== null ? roll | 4 : w?.zip ? ZIP_BITS[w.zip] : 0;
     b.setUint8(20, (w ? w.mode | (w.hand << 2) | (+(w.tilt < 0) << 3) : 0) | (extra << 4));
     b.setFloat32(21, w?.ax ?? 0); b.setFloat32(25, w?.ay ?? 0); b.setFloat32(29, w?.az ?? 0);
+    if (drone) {
+      b.setUint8(20, DRONE_FLAG);
+      b.setFloat32(21, drone.x); b.setFloat32(25, drone.z);
+      b.setUint16(29, Math.round((clamp(drone.y, DRONE_Y_MIN, DRONE_Y_MAX) - DRONE_Y_MIN) / DRONE_Y_STEP));
+      b.setUint16(31, Math.round((((drone.yaw / TAU) % 1) + 1) % 1 * YAW_STEPS) % YAW_STEPS);
+    }
   }
   b.setUint8(0, POSE);
   b.setFloat32(1, p.x); b.setFloat32(5, p.y); b.setFloat32(9, p.z); b.setFloat32(13, p.yaw);
@@ -112,6 +128,10 @@ function readPose(b: DataView, at: number): NetPose | null {
     if (!rolling && mode === 3 && low) web.zip = low === ZIP_BITS.flip ? "flip" : "fling";
     if (mode && [web.ax, web.ay, web.az].every(Number.isFinite)) p.web = web;
     if (rolling) p.roll = low as NetRoll;
+    if (!mode && !rolling && w & DRONE_FLAG) {
+      const x = b.getFloat32(at + 21), z = b.getFloat32(at + 25);
+      if (Number.isFinite(x) && Number.isFinite(z)) p.drone = { x, y: DRONE_Y_MIN + b.getUint16(at + 29) * DRONE_Y_STEP, z, yaw: (b.getUint16(at + 31) / YAW_STEPS) * TAU };
+    }
   }
   return [p.x, p.y, p.z, p.yaw].every(Number.isFinite) ? p : null;
 }

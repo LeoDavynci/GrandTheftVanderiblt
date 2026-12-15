@@ -1,12 +1,13 @@
-import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import { Scene, TransformNode, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
-import { merge, paint, vertexColorMaterial } from "../player/avatar";
+import type { NetDrone } from "../net/protocol";
 import { approach, moveDir } from "../player/math";
 import type { Walker } from "../player/walker";
 import { DroneHud, droneReadout } from "../ui/droneHud";
+import { assembleDrone, buildDroneSources, type DroneSources } from "../world/droneMesh";
 
 const D = CONFIG.drone;
 const C = CONFIG.camera;
@@ -45,10 +46,12 @@ export function droneLean(vx: number, vz: number, yaw: number): { forward: numbe
 export class Drone implements System {
   /** True while the player is flying it. For the key hints. */
   get active(): boolean { return this.mesh !== null; }
+  /** Where the drone is while it flies, for the other players in the room. */
+  get netState(): NetDrone | null { return this.mesh ? { x: this.state.x, y: this.state.y, z: this.state.z, yaw: this.yaw } : null; }
   private mesh: TransformNode | null = null; // root: position and yaw
   private tilt: TransformNode | null = null; // lean about the body center
-  private props: Mesh[] = [];
-  private mats: { body: StandardMaterial; prop: StandardMaterial } | null = null;
+  private props: TransformNode[] = [];
+  private src: DroneSources | null = null;
   private lean = { pitch: 0, roll: 0 };
   private state: DroneState = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
   private yaw = 0;
@@ -129,47 +132,12 @@ export class Drone implements System {
     this.props.forEach((p, i) => { p.rotation.y += (i % 2 ? -1 : 1) * D.propSpin * dt; });
   }
 
-  // Quadcopter: shell, four arms with motors, skids, a camera gimbal and nose LEDs in one merged mesh, plus four spinning props.
-  // Local +z is forward, the root sits on the ground under the skids.
+  /** The drone's meshes, built on the first launch and instanced for each flight after. */
   private build(): TransformNode {
-    const scene = this.scene;
-    if (!this.mats) {
-      const prop = new StandardMaterial("dronePropMat", scene);
-      prop.diffuseColor = new Color3(0.75, 0.78, 0.82); prop.alpha = 0.55; prop.backFaceCulling = false; prop.specularColor = Color3.Black();
-      this.mats = { body: vertexColorMaterial(scene, "droneBody"), prop };
-    }
-    const root = new TransformNode("drone", scene), tilt = new TransformNode("droneTilt", scene);
-    tilt.parent = root; tilt.position.y = 0.13;
-    root.scaling.setAll(D.scale); // bigger than a real one so it reads from the chase camera
-    const SHELL: [number, number, number] = [0.2, 0.21, 0.25], TOP: [number, number, number] = [0.33, 0.35, 0.4], DARK: [number, number, number] = [0.07, 0.07, 0.09];
-    const box = (w: number, h: number, d: number, c: [number, number, number], x: number, y: number, z: number, ry = 0) => {
-      const m = paint(MeshBuilder.CreateBox("b", { width: w, height: h, depth: d }, scene), c, x, y, z); m.rotation.y = ry; return m;
-    };
-    const parts: Mesh[] = [
-      box(0.3, 0.09, 0.44, SHELL, 0, 0, 0), box(0.22, 0.05, 0.3, TOP, 0, 0.065, -0.02), box(0.14, 0.06, 0.12, SHELL, 0, 0.02, -0.26), // body, shell, battery
-      box(0.95, 0.03, 0.05, SHELL, 0, 0.0, 0, Math.PI / 4), box(0.95, 0.03, 0.05, SHELL, 0, 0.0, 0, -Math.PI / 4), // arms along the diagonals
-      paint(MeshBuilder.CreateSphere("gimbal", { diameter: 0.11, segments: 8 }, scene), DARK, 0, -0.06, 0.25), // camera
-      paint(MeshBuilder.CreateCylinder("lens", { diameter: 0.05, height: 0.04, tessellation: 8 }, scene), [0.1, 0.2, 0.4], 0, -0.06, 0.31),
-    ];
-    parts[parts.length - 1]!.rotation.x = Math.PI / 2;
-    const motors: [number, number, boolean][] = [[0.33, 0.33, true], [-0.33, 0.33, true], [0.33, -0.33, false], [-0.33, -0.33, false]]; // x, z, front
-    for (const [x, z, front] of motors) {
-      parts.push(paint(MeshBuilder.CreateCylinder("motor", { diameter: 0.08, height: 0.07, tessellation: 10 }, scene), DARK, x, 0.03, z));
-      parts.push(box(0.045, 0.02, 0.045, front ? [1, 0.45, 0.1] : [0.25, 0.9, 0.6], x, -0.02, z)); // LED: orange front, teal rear
-      parts.push(box(0.03, 0.1, 0.03, DARK, x * 0.7, -0.07, z * 0.7)); // leg
-    }
-    for (const z of [0.23, -0.23]) parts.push(box(0.5, 0.02, 0.03, DARK, 0, -0.12, z * 1.0, Math.PI / 2)); // skids
-    merge(parts, "droneFrame", this.mats.body).parent = tilt;
-    this.props = motors.map(([x, z], i) => {
-      const disc = MeshBuilder.CreateDisc("propDisc", { radius: 0.17, tessellation: 20 }, scene);
-      disc.rotation.x = Math.PI / 2;
-      const blade = MeshBuilder.CreateBox("blade", { width: 0.36, height: 0.006, depth: 0.03 }, scene);
-      const prop = Mesh.MergeMeshes([disc, blade], true, true, undefined, false, true) as Mesh;
-      prop.name = "prop" + i; prop.material = this.mats!.prop; prop.isPickable = false; prop.checkCollisions = false;
-      prop.parent = tilt; prop.position.set(x, 0.085, z);
-      return prop;
-    });
-    this.tilt = tilt;
-    return root;
+    this.src ??= buildDroneSources(this.scene);
+    const rig = assembleDrone(this.scene, this.src);
+    this.tilt = rig.tilt;
+    this.props = rig.props;
+    return rig.root;
   }
 }

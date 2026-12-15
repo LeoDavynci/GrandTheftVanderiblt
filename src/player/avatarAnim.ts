@@ -56,6 +56,8 @@ export interface AvatarState {
   glance?: number; // radians the head is turned, positive right
   sip?: number; // 0..1: the left hand lifts a cup to the mouth
   cup?: boolean; // holding a cup: the left elbow stays at a right angle with the forearm level
+  pilot?: boolean; // flying a drone: standing with the radio at the chest, watching it
+  pilotUp?: number; // radians the head tips up toward the drone; omitted holds the least (CONFIG.droneNet.nod)
 }
 
 /** 0 front flip, 1 back flip, 2 side flip to the left, 3 side flip to the right. */
@@ -125,7 +127,7 @@ export const wheelSpin = (angle: number, dist: number, radius: number): number =
 /** Pure: which branch of avatarPose a state takes. The walker blends poses only for a moment after this changes: blending the gait
  * itself would lag the feet behind the body and make them skate. */
 export const poseKind = (s: AvatarState): string =>
-  s.tumbleP != null ? "tumble" : s.glide ? "glide" : s.web ? s.web : s.mode !== "walk" ? s.mode : s.seat ? "seat" : s.ride ? "ride" : s.slide ? "slide" : s.grounded ? "ground" : "air";
+  s.tumbleP != null ? "tumble" : s.glide ? "glide" : s.web ? s.web : s.mode !== "walk" ? s.mode : s.pilot ? "pilot" : s.seat ? "seat" : s.ride ? "ride" : s.slide ? "slide" : s.grounded ? "ground" : "air";
 
 /** An ankle relative to the hip (z forward) and the ground (y up), local meters, with the foot's pitch (toes up positive). */
 export interface Ankle { z: number; y: number; pitch: number }
@@ -189,6 +191,13 @@ function racecarPose(p: AvatarPose, s: AvatarState): AvatarPose {
   const hipY = (s.seatHeight ?? 0.25) / (s.scale ?? 1), leg = reach(0.9, Math.max(0.02, hipY - B.ankle - 0.12), B.thigh, B.shin, false);
   return { ...p, drop: hipY - B.hipY, legL: leg.angle, legR: leg.angle, kneeL: leg.bend, kneeR: leg.bend, flat: 1, legIn: 0,
     armL: 0.75, armR: 0.75, elbowL: 0.55, elbowR: 0.55, armOut: 0.02, outR: 0, lean: -0.32, look: 0, nod: -0.15, twist: 0, tilt: 0, bank: 0 };
+}
+
+/** Pure: flying a drone from the ground. Feet a little apart, knees soft, both hands forward at the chest holding a radio, elbows in, the head tipped up
+ * to watch it, and a slow weight shift so the pilot is not a statue. */
+function pilotPose(p: AvatarPose, s: AvatarState): AvatarPose {
+  const P = CONFIG.droneNet, Q = P.pose, sway = Math.sin(s.time * TAU * Q.swayHz) * Q.sway;
+  return { ...p, armL: Q.arm, armR: Q.arm, elbowL: Q.elbow, elbowR: Q.elbow, armOut: Q.armOut, outR: 0, lean: Q.lean + sway, legIn: Q.legIn, flat: 1, hipX: sway * 0.5, nod: -Math.min(P.nodMax, Math.max(P.nod, s.pilotUp ?? 0)) };
 }
 
 /** Pure: arms up for a volleyball hit or a catch, a sidearm swing for a throw. */
@@ -358,6 +367,7 @@ function basePose(s: AvatarState): AvatarPose {
       legL: w.leg, legR: w.leg, kneeL: w.knee, kneeR: w.knee, elbowL: L ? 0.15 : 0.7, elbowR: L ? 0.7 : 0.15,
       tilt: (s.webTilt ?? (L ? 1 : -1)) * (w.tiltBase + w.tiltSpeed * (s.webSpeed ?? 0)) };
   }
+  if (s.pilot) return pilotPose(p, s);
   if (s.seat) return seatPose(p, s);
   if (s.ride) return { ...p, ...ridePose(s.ride, s.phase) }; // phase is the crank angle on a bike
   if (s.slide) { // drop in fast, glide, then stand back up; lead leg straight, the other tucked under, a trailing hand and a small bank

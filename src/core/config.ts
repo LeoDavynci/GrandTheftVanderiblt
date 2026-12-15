@@ -1104,6 +1104,12 @@ export const CONFIG = {
     dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4,
     staticScale: 0.5 }, // staticScale: how much of the FPV static grain is drawn, 1 is the full amount
+  // Other players see a flying drone and its pilot (src/systems/remoteDrone.ts, src/player/droneGear.ts). The pilot stands with the radio at the chest, turns toward the
+  // drone and tips the head up to it: nod is the least head tilt (radians), nodMax the most, eyeHeight the head height the tilt is measured from, faceMin the
+  // nearest the drone may be (meters) before the pilot keeps the body's own facing, turnRate how fast they turn (1/s). Arms are radians as in avatarPose.
+  // tagLift: meters from the drone's frame to its name tag. leanTau: seconds smoothing the drone's speed (the lean is drawn from it), since it arrives a few times a second.
+  droneNet: { nod: 0.3, nodMax: 0.95, eyeHeight: 1.6, faceMin: 1.5, turnRate: 6, tagLift: 0.8, leanTau: 0.12,
+    pose: { arm: 0.0, elbow: 1.9, armOut: -0.14, lean: -0.05, legIn: 0.05, sway: 0.012, swayHz: 0.4 } },
   helicopter: { maxSpeed: 40, boost: 1.8, verticalSpeed: 9, accel: 10, range: 1e9, minAltitude: 0.05, maxAltitude: 350, scale: 8, boardRange: 8, exitSide: 3, chaseDistance: 36, padR: 6, skidLift: 0.22, jumpOut: 2.5, rotorSpin: 40, soundGain: 0.5, padDu: -0.85, padDw: 0.83, paint: { hull: [0.75, 0.12, 0.12], stripe: [0.92, 0.92, 0.9], belly: [0.16, 0.18, 0.22] } as const,
     // Handling (src/vehicles/heliFlight.ts). Tilt in degrees: pitch and bank lean with body speed (per maxSpeed) and acceleration (per accel), coordinated scales the bank of a
     // level turn, clamped to the max; tiltEase 1/s smooths it, velTau s smooths the velocity it is read from (also for other pilots).
