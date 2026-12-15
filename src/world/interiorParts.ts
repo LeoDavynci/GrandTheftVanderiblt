@@ -20,7 +20,16 @@ export interface InteriorLayer {
 }
 
 /** Meshes, lights and doors of one generated interior, in world x/z at floor height 0. */
+export interface RoomDoor {
+  name: string;
+  x: number; y: number; z: number;
+  tx: number; tz: number;
+  width: number; height: number;
+  leaves: { data: MeshData; side: number }[];
+}
+
 export interface InteriorBuild extends InteriorLayer {
+  roomDoors?: RoomDoor[];
   exits: BuildingEntrance[];
   /** Which of the building's outside doors an inside exit comes out of. Without it you return the way you came. */
   outsideFor?: (exit: BuildingEntrance, doors: readonly BuildingEntrance[]) => BuildingEntrance | undefined;
@@ -34,6 +43,8 @@ export interface InteriorBuild extends InteriorLayer {
    */
   isolateLights?: boolean;
   walk?: MeshData;
+  exteriorWindows?: MeshData;
+  tintedWindows?: MeshData;
   clear?: MeshData; // see-through glass
   elevators?: InteriorElevator[];
 }

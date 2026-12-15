@@ -7,10 +7,11 @@ const ease = (t: number): number => t * t * (3 - 2 * t);
 export class DoorTransition {
   private act: (() => void) | undefined;
   private t = 0;
-  private phase: "idle" | "in" | "out" = "idle";
+  private deadline = 0;
+  private phase: "idle" | "in" | "loading" | "out" = "idle";
   private dark = false;
 
-  constructor(private view: { dolly: (scale: number) => void; fade: (on: boolean) => void }) {}
+  constructor(private view: { dolly: (scale: number) => void; fade: (on: boolean) => void; ready?: () => boolean }) {}
 
   get busy(): boolean { return this.phase !== "idle"; }
 
@@ -29,6 +30,14 @@ export class DoorTransition {
       if (!this.dark && this.t >= T.inSec - T.fadeSec) this.setDark(true);
       if (this.t < T.inSec + T.holdSec) return;
       this.act?.();
+      this.act = undefined;
+      this.phase = "loading";
+      this.deadline = performance.now() + CONFIG.streaming.startupRenderTimeoutMs;
+      return; // Draw the destination behind black before checking its materials.
+    }
+    if (this.phase === "loading") {
+      // A stalled request must still let the player reach connection recovery.
+      if (performance.now() < this.deadline && this.view.ready?.() === false) return;
       this.phase = "out";
       this.t = 0;
       this.setDark(false);

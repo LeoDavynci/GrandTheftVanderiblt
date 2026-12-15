@@ -78,10 +78,12 @@ export class Menus implements System {
   private tab: Tab = "controls";
   private stopCapture: (() => void) | null = null;
   private look: Look;
+  private fading = false;
   private displayedConnection: LobbyState | null = null;
   private joiningFromTitle = false;
 
   constructor(private readonly events: EventBus, private readonly save: SaveData, private readonly canvas: HTMLCanvasElement, private readonly host: MenuHost) {
+    events.on("fade", ({ on }) => { this.fading = on; });
     this.found = new Set(save.discovered);
     this.look = { ...normalizeLook(save.look), build: defaultLook().build };
     this.root.hidden = true;
@@ -133,6 +135,7 @@ export class Menus implements System {
   get paused(): boolean { return (this.screen === "character" || this.screen === "credits") && !this.inTitle; }
 
   private show(next: Screen): void {
+    if (this.fading && this.screen === "none" && !this.inTitle) return;
     if (this.joiningFromTitle && next !== "connecting") {
       this.joiningFromTitle = false;
       this.host.multiplayer.leave();

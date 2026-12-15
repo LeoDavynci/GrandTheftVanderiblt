@@ -2,6 +2,7 @@
 // 10 pixels per meter, top of the plan faces grid north.
 import type { InteriorPlan, PlanRect, PlanWall } from "../../shared/interiorPlan";
 
+const atrium: PlanRect = [50, 70, 20, 60];
 const slabs: PlanRect[] = [[0, 200, 0, 160]];
 
 const outline = (bottom: PlanWall["openings"], left: PlanWall["openings"]): PlanWall[] => [
@@ -13,7 +14,7 @@ const outline = (bottom: PlanWall["openings"], left: PlanWall["openings"]): Plan
 
 /** Two top rooms and a stair hall, all opening onto the hall below. */
 const upper: PlanWall[] = [
-  { dir: "x", at: 90, from: 0, to: 200, t: 3, openings: [{ kind: "door", a: 30, b: 42 }, { kind: "door", a: 90, b: 102 }, { kind: "door", a: 150, b: 190, head: 3 }] },
+  { dir: "x", at: 90, from: 0, to: 200, t: 3, openings: [{ kind: "door", name: "west room", a: 30, b: 42 }, { kind: "door", a: 90, b: 102 }, { kind: "door", a: 150, b: 190, head: 3 }] },
   { dir: "y", at: 80, from: 0, to: 90, t: 2 },
   { dir: "y", at: 120, from: 0, to: 90, t: 2 },
 ];
@@ -35,7 +36,8 @@ export const TEST_PLAN: InteriorPlan = {
       rooms: [{ name: "basement store", at: [40, 40] }, { name: "basement hall", at: [100, 140] }],
     },
     {
-      id: "1", y: 0, slabs,
+      id: "1", y: 0, slabs, openAbove: [atrium],
+      fixtures: [{ rect: [54, 66, 28, 44], y: 0, h: 0.7, color: [0.5, 0.3, 0.2, 1], surface: "solid" }],
       walls: [
         ...outline([{ kind: "exit", a: 90, b: 106, name: "Front doors" }], [{ kind: "exit", a: 100, b: 112, name: "Side door" }]),
         ...upper,
@@ -45,8 +47,17 @@ export const TEST_PLAN: InteriorPlan = {
       rooms: [{ name: "parlor", at: [40, 40] }, { name: "lift lobby", at: [100, 50] }, { name: "study", at: [35, 130] }, { name: "hall", at: [100, 110] }],
     },
     {
-      id: "2", y: 4.2, slabs,
-      walls: [...outline([{ kind: "window", a: 80, b: 120 }], []), ...upper],
+      id: "2", y: 4.2, canopy: [atrium],
+      prisms: [{ points: [[50,20],[55,34],[55,46],[50,60]], y: -0.15, h: 0.15, color: [0.7,0.6,0.5,1], solid: true }],
+      guards: [{ points: [[50,20],[55,34],[55,46],[50,60]], y: 0, cap: [0.5,0.3,0.2,1],
+        post: [0.5,0.5,0.5,1], band: [0.2,0.3,0.4,1], apron: [1,1,1,1] }],
+      slabs: [[0, 50, 0, 160], [70, 200, 0, 160], [50, 70, 0, 20], [50, 70, 60, 160]],
+      walls: [
+        ...outline([{ kind: "window", a: 80, b: 120 }], []), ...upper,
+        { dir: "x", at: 20, from: 50, to: 70, t: 1, style: "rail" },
+        { dir: "x", at: 60, from: 50, to: 70, t: 1, style: "rail" },
+        { dir: "y", at: 70, from: 20, to: 60, t: 1, style: "rail" },
+      ],
       rooms: [{ name: "bedroom", at: [40, 40] }, { name: "upper lobby", at: [100, 50] }, { name: "landing", at: [100, 120] }],
     },
   ],

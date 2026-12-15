@@ -1347,6 +1347,10 @@ export const CONFIG = {
   },
   // Interiors written as plan data (shared/interiors), drawn by src/world/planInterior.ts. Sizes in meters.
   planInterior: {
+    windowTint: [0.56, 0.79, 1] as const, windowAlpha: 0.17,
+    swingSeconds: 0.38, leafDepth: 0.05,
+    glazedPanelWidth: 0.9, casing: 0.09, doubleDoor: 1.55, handle: 1, transom: 0.72,
+    balusterPitch: 0.18, balusterWidth: 0.025, handrailDepth: 0.075,
     snapPx: 6, slab: 0.15, doorHeight: 2.3, windowSill: 0.9, windowHead: 2.4, halfWall: 1.1, rail: 1.05, railThickness: 0.08,
     landing: 1.5, riser: 0.18, elevatorWidth: 1.1,
     spawnStep: 1.2, // how far inside a door you appear

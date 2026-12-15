@@ -80,6 +80,11 @@ export class Net implements System {
     for (const [id, r] of this.remotes) r.hidden = aboardAny(this.helis, id) >= 0; // they are inside one
     this.onHeli(h, state, take);
   }
+  // The socket can open a frame or more before the new room sends our player id.
+  get roomSettled(): boolean {
+    return this.room === null || (this.connection === "online" ? this.selfId !== 0 : this.connection !== "connecting");
+  }
+
   get lobbyState(): LobbyState { return this.connection; }
   get online(): boolean { return this.ws?.readyState === WebSocket.OPEN; }
   /** Where each other player is drawn now, for the maps. */
@@ -114,6 +119,11 @@ export class Net implements System {
       this.connection = "quota";
       this.retry = setTimeout(() => this.connect(), this.quotaUntil - Date.now());
     } else this.connect();
+  }
+
+  /** Solo players stay offline when crossing a room boundary. */
+  transfer(room: string): void {
+    if (this.room) this.join(room);
   }
 
   leave(): void {

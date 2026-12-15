@@ -20,7 +20,7 @@ const problems = checkInterior(layout, {
   maxSlopeDeg: C.maxSlopeDeg, minStorey: C.minStorey, maxDoorGap: C.maxDoorGap,
 });
 
-const FILL = { wall: "#222", sill: "#1e6fd9", glass: "#49c6e5", door: "#d9481e", rail: "#8a5a2b" } as const;
+const FILL = { wall: "#222", sill: "#1e6fd9", glass: "#49c6e5", exteriorWindow: "#2468b4", door: "#d9481e", rail: "#8a5a2b" } as const;
 
 function draw(floor: InteriorLayout["floors"][number], n: number, frame: PlanFrame): string {
   const px = (p: Uw): [number, number] => toPlanPx(frame, p);
@@ -40,6 +40,10 @@ function draw(floor: InteriorLayout["floors"][number], n: number, frame: PlanFra
   });
   return [
     ...floor.slabs.map((r) => rect(r, `fill="#c9b89c" fill-opacity="0.18"`)),
+    ...(plan.floors.find((f) => f.id === floor.id)?.prisms ?? []).filter((p) => p.solid).map((p) =>
+      `<polygon points="${p.points.map((q) => q.join(",")).join(" ")}" fill="#855e3b" opacity="0.45"/>`),
+    ...(plan.floors.find((f) => f.id === floor.id)?.guards ?? []).map((p) =>
+      `<polyline points="${p.points.map((q) => q.join(",")).join(" ")}" fill="none" stroke="#13646c" stroke-width="1.5"/>`),
     ...stairs,
     ...layout.elevators.filter((e) => e.floors.includes(n)).map((e) => rect(e.shaft, `fill="#8e44ad" fill-opacity="0.35"`) + text(e.at, `lift ${e.car}`, "#6c2d85")),
     ...floor.pieces.filter((p) => p.y === 0).map((p) => rect(p, `fill="${FILL[p.kind]}"`)),
