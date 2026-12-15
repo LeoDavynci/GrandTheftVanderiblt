@@ -5,16 +5,16 @@ import type { Waypoints } from "./waypoint";
 
 const W = CONFIG.ui.waypoint;
 
-/** A tall translucent light pillar at the waypoint: one open cylinder, additive and unlit, bright at the base and fading out toward the top. One draw call, visible through the fog from across the campus. */
+/** A tall translucent light pillar at the waypoint: one open cylinder, unlit, amber, bright at the base and fading out toward the top. One draw call, fog does not touch it, so it shows from across the campus. Alpha blended, not additive: additive washes out to white against the sky. */
 export class WaypointBeacon implements System {
   private readonly mesh: Mesh;
 
   constructor(scene: Scene, private readonly waypoints: Waypoints, private readonly groundAt: (x: number, z: number) => number, private readonly visible: () => boolean = () => true) {
-    const m = MeshBuilder.CreateCylinder("waypointBeacon", { height: W.beaconHeightM, diameter: W.beaconRadiusM * 2, tessellation: 20, cap: Mesh.NO_CAP, updatable: false }, scene);
+    const m = MeshBuilder.CreateCylinder("waypointBeacon", { height: W.beaconHeightM, diameter: W.beaconRadiusM * 2, tessellation: 20, subdivisions: 12, cap: Mesh.NO_CAP, updatable: false }, scene);
     const count = m.getTotalVertices(), pos = m.getVerticesData("position")!, colors = new Float32Array(count * 4), [r, g, b] = W.beaconColor;
     for (let i = 0; i < count; i++) {
       const t = pos[i * 3 + 1]! / W.beaconHeightM + 0.5; // 0 at the foot, 1 at the top
-      colors.set([r, g, b, 0.85 * (1 - t) ** 1.6 + 0.04], i * 4);
+      colors.set([r, g, b, 0.78 * (1 - t) ** 2 + 0.05], i * 4);
     }
     m.setVerticesData(VertexBuffer.ColorKind, colors);
     m.hasVertexAlpha = true;
@@ -22,7 +22,7 @@ export class WaypointBeacon implements System {
     const mat = new StandardMaterial("waypointBeaconMat", scene);
     mat.disableLighting = true;
     mat.emissiveColor = new Color3(1, 1, 1); // the vertex color tints it
-    mat.alphaMode = Constants.ALPHA_ADD;
+    mat.alphaMode = Constants.ALPHA_COMBINE;
     mat.backFaceCulling = false;
     mat.fogEnabled = false;
     mat.disableDepthWrite = true;
@@ -40,6 +40,10 @@ export class WaypointBeacon implements System {
     if (this.mesh.isEnabled() !== show) this.mesh.setEnabled(show);
     if (!w || !show) return;
     this.mesh.position.set(w.x, this.groundAt(w.x, w.z) + W.beaconHeightM / 2 - 2, w.z); // the foot sits a little under the ground
+    const cam = this.mesh.getScene().activeCamera;
+    const far = cam ? Math.hypot(cam.globalPosition.x - w.x, cam.globalPosition.z - w.z) : 0;
+    const widen = Math.max(1, (far * W.beaconFarWidth) / W.beaconRadiusM); // thin things vanish at a distance
+    this.mesh.scaling.set(widen, 1, widen);
   }
 
   dispose(): void { this.mesh.dispose(false, true); }

@@ -78,6 +78,10 @@ import { TouchControls } from "./ui/touch";
 import { LoadingScreen } from "./ui/loading";
 import { Menus, type MenuHost } from "./ui/menus";
 import { Backdrop } from "./ui/backdrop";
+import { Waypoints } from "./systems/waypoint";
+import { WaypointBeacon } from "./systems/waypointBeacon";
+import { MinimapZoom } from "./systems/minimapZoom";
+import { WaypointHud } from "./ui/waypointHud";
 import { MapData } from "./ui/mapView";
 import { LandmarkDiscovery } from "./systems/landmarks";
 import { TimeOfDay } from "./systems/timeOfDay";
@@ -171,6 +175,12 @@ const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.ev
 if (import.meta.env.DEV) Object.assign(window, { buildingAccess }); // interior screenshots enter through it
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
 let mapInfo: ReturnType<MenuHost["map"]> = null;
+const waypoints = game.add(new Waypoints(game.events, () => walker.body.position, () => !walker.indoors)); // one waypoint, placed from the map
+hud.minimap.waypoint = () => waypoints.current;
+if (import.meta.env.DEV) Object.assign(window, { waypoints }); // screenshot scripts read the waypoint
+game.add(new MinimapZoom(input, hud.minimap)); // = and - zoom the minimap
+game.add(new WaypointBeacon(scene, waypoints, (x, z) => groundAt(x, z), () => !walker.indoors));
+game.add(new WaypointHud(scene, waypoints, (x, z) => groundAt(x, z), () => walker.body.position, () => !walker.indoors, game.events));
 const backdrop = game.add(new Backdrop(walker, PLAYER_SPAWN, (x, z) => groundAt(x, z)));
 let startupComplete = false;
 const startTitleTour = (): void => {
@@ -218,10 +228,15 @@ game.add(new Menus(game.events, save, canvas, {
   me: () => (net.online ? net.name : null),
   weather: { get: () => weather.forcedKind, set: (k) => weather.setWeather(k as WeatherKind | null) },
   time: { hour: () => time.hour, set: (h) => time.set(h), frozen: () => time.frozen, setFrozen: (on) => { time.frozen = on; } },
-  teleport: (x, z) => {
-    if (walker.indoors) return "Step outside first";
-    walker.placeAt(x, groundAt(x, z) + 0.3, z, walker.pose.yaw);
-    return null;
+  waypoint: {
+    get: () => waypoints.current,
+    set: (w) => waypoints.set(w),
+    clear: () => waypoints.clear(),
+    entrance: (id, from) => { // the outside door of this building nearest to the player, if its chunk is loaded
+      let best: { x: number; z: number; nx: number; nz: number } | null = null, bd = Infinity;
+      for (const d of buildingAccess.doors) { const dist = Math.hypot(d.x - from.x, d.z - from.z); if (d.building === id && dist < bd) { bd = dist; best = d; } }
+      return best;
+    },
   },
 }));
 game.add({ // K: reset when stuck, to the closest open ground, or the inside of the entrance when indoors

@@ -24,17 +24,21 @@ export interface EdgeMark {
   onScreen: boolean;
 }
 
+/** How far in from each screen side the edge arrow stays, in pixels. */
+export interface Insets { left: number; top: number; right: number; bottom: number }
+
 /**
  * Where to draw a waypoint marker for a w by h screen. (sx, sy) is the target projected to the screen in pixels and `behind` says it is behind the camera
- * (the projection is mirrored then). On screen inside the margin box the mark sits at the target; otherwise it is pushed from the screen center out to the
- * margin box along the line to the target, like GTA.
+ * (the projection is mirrored then). On screen inside the inset box the mark sits at the target; otherwise it is pushed from the screen center out to the
+ * box along the line to the target, like GTA. A number insets every side the same.
  */
-export function edgeMark(sx: number, sy: number, behind: boolean, w: number, h: number, margin: number): EdgeMark {
+export function edgeMark(sx: number, sy: number, behind: boolean, w: number, h: number, inset: number | Insets): EdgeMark {
+  const m = typeof inset === "number" ? { left: inset, top: inset, right: inset, bottom: inset } : inset;
   const cx = w / 2, cy = h / 2;
   let dx = sx - cx, dy = sy - cy;
   if (behind) { dx = -dx; dy = -dy; if (dx === 0 && dy === 0) dy = h; } // straight behind: point down, the quickest turn is ambiguous
-  const hx = Math.max(1, cx - margin), hy = Math.max(1, cy - margin);
-  const onScreen = !behind && Math.abs(dx) <= hx && Math.abs(dy) <= hy;
-  const k = onScreen ? 1 : Math.min(hx / Math.max(Math.abs(dx), 1e-6), hy / Math.max(Math.abs(dy), 1e-6));
+  const reachX = dx >= 0 ? Math.max(1, w - m.right - cx) : Math.max(1, cx - m.left), reachY = dy >= 0 ? Math.max(1, h - m.bottom - cy) : Math.max(1, cy - m.top);
+  const onScreen = !behind && Math.abs(dx) <= reachX && Math.abs(dy) <= reachY;
+  const k = onScreen ? 1 : Math.min(reachX / Math.max(Math.abs(dx), 1e-6), reachY / Math.max(Math.abs(dy), 1e-6));
   return { x: cx + dx * k, y: cy + dy * k, angle: Math.atan2(dx, -dy), onScreen };
 }

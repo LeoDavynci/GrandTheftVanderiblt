@@ -16,7 +16,8 @@ import { allLandmarks } from "./landmarks";
 import type { LobbyState } from "../systems/net";
 import { NAME_MAX, tidyName } from "../net/protocol";
 import type { OtherPlayer } from "./mapMath";
-import { buildWorldMap, type MapData, type MapPick, type MapPose } from "./mapView";
+import type { MapData, MapPose } from "./mapView";
+import { buildWorldMap, type WaypointAccess } from "./worldMap";
 import { buildRoster, fillRoster } from "./online";
 
 type Screen = "none" | "title" | "name" | "connecting" | "settings" | "map" | "character" | "log" | "credits";
@@ -25,7 +26,6 @@ const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["f
 
 // What the menus need from the rest of the game. main.ts supplies it so the menus never import the walker.
 export interface MenuHost {
-  teleport(x: number, z: number): string | null; // null on success, else why not
   backdrop(on: boolean): void; // title screen camera
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
@@ -34,6 +34,7 @@ export interface MenuHost {
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
   pose(): MapPose;
+  waypoint: WaypointAccess; // the one waypoint the map places and removes
   others(): readonly OtherPlayer[]; // other players in the room, for the map
   me(): string | null; // your name while online, null when playing alone
   weather: { get(): string | null; set(k: string | null): void }; // null is the automatic schedule
@@ -46,7 +47,7 @@ const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])
   ["Bike and scooter", [["Slap toward the camera side", "Left click"], ["Kick toward the camera side", "Right click"]]],
   ["Social", [["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
   ["Get around", [["Switch mode: on foot, bike, squirrel, car (near a road), scooter, drone, web swing", "1 to 7"], ["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
-  ["World", [["Open map", "M"], ["Landmark log", "L"], ["Copy a screenshot (without the HUD)", keyLabel(CONFIG.screenshot.key)]]],
+  ["World", [["Open map (Enter sets or removes a waypoint)", "M"], ["Zoom the minimap", "= and -"], ["Landmark log", "L"], ["Copy a screenshot (without the HUD)", keyLabel(CONFIG.screenshot.key)]]],
 ];
 
 // Order, copy, and whether each toy has a rebindable key. Ledge grab works in every mode.
@@ -377,36 +378,21 @@ export class Menus implements System {
   }
 
   private mapScreen(): HTMLElement {
-    const card = el("div", "u-panel u-mapcard");
     const info = this.host.map();
-    if (!info) { el("div", "u-sub", "The map is still loading.", card); this.btn(card, "CLOSE", () => this.show(this.back)); return card; }
-    let pick: MapPick | null = null;
-    const caption = el("div", "u-cap", "Tap the map to drop a marker", card);
-    const go = el("button", "u-btn primary", "TELEPORT", card);
-    go.disabled = true;
-    const view = buildWorldMap(info.data, this.host.pose(), (p, why) => {
-      pick = p; go.disabled = !p;
-      caption.textContent = p ? (p.label ?? "Marker dropped") : (why ?? "Tap the map to drop a marker");
-    }, info.available, () => this.host.others());
-    const body = el("div", "u-mapbody");
-    body.append(view);
+    if (!info) {
+      const card = el("div", "u-panel u-mapcard");
+      el("div", "u-sub", "The map is still loading.", card);
+      this.btn(card, "CLOSE", () => this.show(this.back));
+      return card;
+    }
+    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, close: () => this.show(this.back) });
     const you = this.host.me();
-    if (you) { // who is online sits beside the map, kept current while it is open
+    if (you) { // who is online sits at the side of the map, kept current while it is open
       const roster = buildRoster(you, this.host.others());
-      body.append(roster);
+      view.append(roster);
       const live = setInterval(() => { const me = this.host.me(); if (roster.isConnected && me) fillRoster(roster, me, this.host.others()); else clearInterval(live); }, 1000);
     }
-    card.insertBefore(body, caption);
-    const row = el("div", "u-foot", "", card);
-    row.append(go);
-    this.btn(row, "CLOSE", () => this.show(this.back));
-    go.onclick = () => {
-      if (!pick) return;
-      const why = this.host.teleport(pick.x, pick.z);
-      if (why) { caption.textContent = why; return; }
-      if (this.inTitle) this.play(); else { this.show("none"); void this.canvas.requestPointerLock(); }
-    };
-    return card;
+    return view;
   }
 
   private characterScreen(): HTMLElement {

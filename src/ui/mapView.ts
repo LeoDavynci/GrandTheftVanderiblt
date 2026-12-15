@@ -4,12 +4,12 @@ import { distToFootprint } from "../systems/landmarks";
 import type { BuildingJson } from "../world/buildings";
 import type { PathJson } from "../world/paths";
 import { el } from "./dom";
-import { boundsOfChunks, centroid, chunkAvailable, mapToWorld, minimapOffset, nearestNamed, playerColor, worldToMap, type Bounds, type Named, type OtherPlayer } from "./mapMath";
+import { boundsOfChunks, centroid, minimapOffset, nearestNamed, playerColor, snapPlace, squircleEdge, squirclePoints, stepZoom, worldToMap, type Bounds, type Named, type OtherPlayer, type SnapPlace } from "./mapMath";
 
 type Pt = readonly [number, number];
 const U = CONFIG.ui;
 
-// Teleport pins on the full map, matched by exact OSM name. Missing names are skipped.
+// Landmark pins on the map, matched by exact OSM name. Missing names are skipped.
 const PIN_NAMES: readonly [string, string][] = [
   ["Kirkland Hall", "Kirkland Hall"], ["Jean & Alexander Heard Library", "Heard Library"], ["Sarratt Student Center", "Sarratt"],
   ["Commons Center", "Commons Center"], ["Rand Hall", "Rand Hall"], ["Alumni Hall", "Alumni Hall"], ["Kissam Center", "Kissam Center"],
@@ -17,6 +17,11 @@ const PIN_NAMES: readonly [string, string][] = [
   ["Featheringill / Jacobs Hall", "Featheringill Hall"], ["Rothschild College", "Rothschild College"], ["Nicolas S. Zeppos College", "Zeppos College"],
   ["Oliver C. Carmichael College", "Carmichael College"], ["Vanderbilt Recreation and Wellness Center", "Rec Center"],
 ];
+
+/** Colors of the vector map. The HUD minimap uses WARM; the full map uses NIGHT, a dark GTA style where the game shows through around the land. */
+export interface MapTheme { land: string; lawn: string; plaza: string; sidewalk: string; roadEdge: string; road: string; building: string; buildingEdge: string; text: string; halo: string }
+export const WARM: MapTheme = { land: "#d2ba82", lawn: "#9db463", plaza: "#e9dbb2", sidewalk: "#f1e7c8", roadEdge: "#a39f94", road: "#ece6d4", building: "#f2e5bf", buildingEdge: "#b09c66", text: "#3b3a36", halo: "rgba(255,248,225,0.9)" };
+export const NIGHT: MapTheme = { land: "#23262b", lawn: "#2d3b2c", plaza: "#2c2f35", sidewalk: "#33373d", roadEdge: "#55595f", road: "#a4a7ad", building: "#4a4e56", buildingEdge: "#80858e", text: "#f2f2ee", halo: "rgba(14,16,20,0.9)" };
 
 type Box = readonly [number, number, number, number]; // minX, maxX, minZ, maxZ in meters
 const boxOf = (pts: readonly Pt[]): Box => {
@@ -35,6 +40,8 @@ export class MapData {
   get labels(): readonly Named[] { return this.names; }
   private readonly names: Named[] = [];
   private readonly footprints: Pt[][] = [];
+  /** Every building as a target for the full map reticle, and its bounding box for a quick reject. */
+  private readonly snaps: SnapPlace[] = [];
   private readonly pathBoxes: Box[];
   private readonly buildingBoxes: Box[];
 
@@ -50,28 +57,37 @@ export class MapData {
       if (b.name) this.names.push({ name: b.name, ...centroid(b.footprint) });
     }
     for (const [osm, label] of PIN_NAMES) { const n = this.names.find((m) => m.name === osm); if (n) this.places.push({ ...n, name: label }); }
+    const pinned = new Map(PIN_NAMES);
+    for (const b of buildings) this.snaps.push({ id: b.id, name: b.name ? pinned.get(b.name) ?? b.name : null, ...centroid(b.footprint), landmark: !!b.name && pinned.has(b.name), footprint: b.footprint });
+  }
+
+  /** The building the full map reticle at (x, z) locks onto, within maxM meters (landmarks reach farther). Null in the open. */
+  snap(x: number, z: number, maxM: number): SnapPlace | null {
+    const reach = maxM * U.map.landmarkSnapMul, near: SnapPlace[] = [];
+    this.buildingBoxes.forEach((b, i) => { if (x >= b[0] - reach && x <= b[1] + reach && z >= b[2] - reach && z <= b[3] + reach) near.push(this.snaps[i]!); });
+    return snapPlace(near, x, z, maxM, U.map.landmarkSnapMul)?.place ?? null;
   }
 
   /** Draws the part of the map that shows in a w by h view onto `g`. s is pixels per meter; (ox, oy) is the view's top left in map pixels (west edge and north edge of the bounds are 0, 0). */
-  render(g: CanvasRenderingContext2D, s: number, ox: number, oy: number, w: number, h: number): void {
+  render(g: CanvasRenderingContext2D, s: number, ox: number, oy: number, w: number, h: number, t: MapTheme = WARM): void {
     const bounds = this.bounds, pad = 12 / s; // lines are drawn up to a few pixels wide, so keep shapes just outside the view
     const x0 = bounds.minX + ox / s - pad, x1 = bounds.minX + (ox + w) / s + pad, z1 = bounds.maxZ - oy / s + pad, z0 = bounds.maxZ - (oy + h) / s - pad;
     const seen = (b: Box) => b[1] >= x0 && b[0] <= x1 && b[3] >= z0 && b[2] <= z1;
-    g.fillStyle = "#d2ba82"; g.fillRect(0, 0, w, h);
+    g.fillStyle = t.land; g.fillRect(0, 0, w, h);
     const trace = (pts: readonly Pt[], close: boolean) => {
       pts.forEach((p, i) => { const [x, y] = worldToMap(bounds, s, p[0], p[1]); i ? g.lineTo(x - ox, y - oy) : g.moveTo(x - ox, y - oy); });
       if (close) g.closePath();
     };
     g.lineJoin = g.lineCap = "round";
-    this.paths.forEach((p, i) => { if (p.area && seen(this.pathBoxes[i]!)) { g.fillStyle = p.kind === "lawn" ? "#9db463" : "#e9dbb2"; g.beginPath(); trace(p.points, true); g.fill(); } });
+    this.paths.forEach((p, i) => { if (p.area && seen(this.pathBoxes[i]!)) { g.fillStyle = p.kind === "lawn" ? t.lawn : t.plaza; g.beginPath(); trace(p.points, true); g.fill(); } });
     const stroke = (kind: string, color: string, grow: number, min: number) => {
       g.strokeStyle = color;
       this.paths.forEach((p, i) => { if (!p.area && p.kind === kind && seen(this.pathBoxes[i]!)) { g.lineWidth = Math.max(min, p.width * s * grow); g.beginPath(); trace(p.points, false); g.stroke(); } });
     };
-    stroke("sidewalk", "#f1e7c8", 1, 0.8);
-    stroke("road", "#a39f94", 1.5, 1.4);
-    stroke("road", "#ece6d4", 0.9, 0.8);
-    g.fillStyle = "#f2e5bf"; g.strokeStyle = "#b09c66"; g.lineWidth = 0.8;
+    stroke("sidewalk", t.sidewalk, 1, 0.8);
+    stroke("road", t.roadEdge, 1.5, 1.4);
+    stroke("road", t.road, 0.9, 0.8);
+    g.fillStyle = t.building; g.strokeStyle = t.buildingEdge; g.lineWidth = 0.8;
     this.buildings.forEach((b, i) => { if (seen(this.buildingBoxes[i]!)) { g.beginPath(); trace(b.footprint, true); g.fill(); g.stroke(); } });
   }
 
@@ -101,138 +117,99 @@ export class MapData {
 
 export interface MapPose { x: number; z: number; yaw: number }
 
-// Circular HUD minimap with a place label. Heading up unless north-up is on.
+const WAYPOINT_COLOR = "#ffc933";
+const ZOOM_KEY = "minimapZoom";
+const MZ = U.minimapZoom;
+
+/** The minimap zoom the player last chose, kept for the browser session (tab) so a reload does not reset it. */
+function loadZoom(): number {
+  try { const v = Number(sessionStorage.getItem(ZOOM_KEY)); if (Number.isFinite(v) && v > 0) return Math.min(MZ.max, Math.max(MZ.min, v)); } catch { /* storage blocked: start at the default */ }
+  return 1;
+}
+
+// Squircle HUD minimap with a place label. Heading up unless north-up is on. = and - zoom it (see systems/minimapZoom.ts).
 export class Minimap implements System {
   readonly runWhenPaused = true;
   private readonly box: HTMLElement;
+  private readonly frame: HTMLElement;
   private readonly cv = el("canvas", "u-mini");
   private readonly title = el("div", "u-mini-name");
   private readonly sub = el("div", "u-mini-sub", "Central Campus");
+  private readonly north: HTMLElement;
+  private readonly shape: Path2D;
+  private readonly inset: number; // squircle radius as a fraction of the canvas half size, leaving room for the border
   private data: MapData | null = null;
+  private zoomLevel = loadZoom();
   /** Other players in the room, drawn as coloured dots; past the rim they sit on it, pointing the way. */
   others: () => readonly OtherPlayer[] = () => [];
+  /** The active waypoint, drawn as an amber diamond (on the rim when it is out of range). */
+  waypoint: () => { x: number; z: number } | null = () => null;
 
   constructor(parent: HTMLElement, private pose: () => MapPose, private northUp: () => boolean) {
     this.box = el("div", "u-mini-box", "", parent);
-    const px = U.minimapPx, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const px = Math.round(U.minimapPx * U.minimapScale), dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.box.style.setProperty("--mini", `${px}px`);
     this.cv.width = this.cv.height = Math.round(px * dpr);
-    this.cv.style.width = this.cv.style.height = `${px}px`;
-    this.box.append(this.cv, this.title, this.sub);
-    el("span", "u-mini-n", "N", this.box);
+    this.frame = el("div", "u-mini-frame", "", this.box);
+    this.north = el("span", "u-mini-n", "N", this.frame);
+    this.frame.prepend(this.cv);
+    this.box.append(this.title, this.sub);
+    const W = this.cv.width, R = W / 2;
+    this.inset = 1 - (W * 0.03) / R; // the border is 3% of the width; keep the whole stroke on the canvas
+    this.shape = new Path2D();
+    squirclePoints(U.minimapSquircleN, 96).forEach(([x, y], i) => { const X = R + x * R * this.inset, Y = R + y * R * this.inset; i ? this.shape.lineTo(X, Y) : this.shape.moveTo(X, Y); });
+    this.shape.closePath();
   }
 
   setData(d: MapData | null): void { this.data = d; }
 
+  /** Current zoom: 1 shows the base view radius, 2 shows half of it. */
+  get zoom(): number { return this.zoomLevel; }
+
+  /** Zoom in (+1) or out (-1) one step, within the limits. */
+  zoomBy(dir: 1 | -1): void {
+    this.zoomLevel = stepZoom(this.zoomLevel, dir, MZ.step, MZ.min, MZ.max);
+    try { sessionStorage.setItem(ZOOM_KEY, String(this.zoomLevel)); } catch { /* storage blocked: the zoom just is not remembered */ }
+  }
+
   update(): void {
     const d = this.data;
     if (!d) return;
-    const p = this.pose(), g = this.cv.getContext("2d")!, W = this.cv.width, R = W / 2;
-    const rot = this.northUp() ? 0 : -p.yaw, z = R / U.minimapRadiusM, k = z / d.pxPerM;
+    const p = this.pose(), g = this.cv.getContext("2d")!, W = this.cv.width, R = W / 2, Rs = R * this.inset, n = U.minimapSquircleN;
+    const radiusM = (U.minimapRadiusM * U.minimapScale) / this.zoomLevel; // meters from the center to the middle of an edge
+    const rot = this.northUp() ? 0 : -p.yaw, z = Rs / radiusM, k = z / d.pxPerM;
     const [mx, my] = worldToMap(d.bounds, d.pxPerM, p.x, p.z);
     g.clearRect(0, 0, W, W);
     g.save();
-    g.beginPath(); g.arc(R, R, R, 0, Math.PI * 2); g.clip();
-    g.fillStyle = "#d2ba82"; g.fillRect(0, 0, W, W);
+    g.clip(this.shape);
+    g.fillStyle = WARM.land; g.fillRect(0, 0, W, W);
     g.translate(R, R); g.rotate(rot); g.scale(k, k);
     g.drawImage(d.canvas, -mx, -my);
     g.restore();
+    const wp = this.waypoint();
+    const mark = (dx: number, dz: number, draw: (r: number) => void, size: number) => {
+      const m = minimapOffset(dx, dz, rot, radiusM, n), r = W * (m.far ? size * 0.75 : size), at = Rs - r - W * 0.01;
+      g.save(); g.translate(R + m.x * at, R + m.y * at); draw(r); g.restore();
+    };
     for (const o of this.others()) {
-      const m = minimapOffset(o.x - p.x, o.z - p.z, rot, U.minimapRadiusM), r = W * (m.far ? 0.03 : 0.04), at = R - r - W * 0.01;
-      g.beginPath(); g.arc(R + m.x * at, R + m.y * at, r, 0, Math.PI * 2); g.fillStyle = playerColor(o.id); g.fill();
-      g.lineWidth = W * 0.012; g.strokeStyle = "#fff"; g.stroke();
+      mark(o.x - p.x, o.z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fillStyle = playerColor(o.id); g.fill(); g.lineWidth = W * 0.012; g.strokeStyle = "#fff"; g.stroke(); }, 0.04);
+    }
+    if (wp) {
+      mark(wp.x - p.x, wp.z - p.z, (r) => {
+        g.beginPath(); g.moveTo(0, -r * 1.25); g.lineTo(r, 0); g.lineTo(0, r * 1.25); g.lineTo(-r, 0); g.closePath();
+        g.fillStyle = WAYPOINT_COLOR; g.fill(); g.lineWidth = W * 0.014; g.strokeStyle = "#3b3a36"; g.stroke();
+      }, 0.05);
     }
     // Player arrow: always at the center, pointing up in heading-up mode.
     g.save(); g.translate(R, R); g.rotate(this.northUp() ? p.yaw : 0);
     g.fillStyle = "#fff"; g.strokeStyle = "#3b3a36"; g.lineWidth = W * 0.012;
     g.beginPath(); g.moveTo(0, -W * 0.06); g.lineTo(W * 0.04, W * 0.045); g.lineTo(0, W * 0.025); g.lineTo(-W * 0.04, W * 0.045); g.closePath(); g.fill(); g.stroke();
     g.restore();
-    const n = this.box.lastElementChild as HTMLElement, h = U.minimapPx / 2;
-    n.style.left = `${h + Math.sin(rot) * h}px`; n.style.top = `${h - Math.cos(rot) * h}px`;
+    g.lineWidth = W * 0.03; g.strokeStyle = "rgba(255,255,255,.55)"; g.stroke(this.shape);
+    // The N rides the border where north points.
+    const e = squircleEdge(Math.sin(rot), -Math.cos(rot), n);
+    this.north.style.left = `${50 + e.x * this.inset * 50}%`; this.north.style.top = `${50 + e.y * this.inset * 50}%`;
     const name = (d.nameAt(p.x, p.z) ?? "Campus").toUpperCase();
     if (this.title.textContent !== name) this.title.textContent = name;
   }
-}
-
-export interface MapPick { x: number; z: number; label: string | null }
-
-/** Full map for the teleport screen. Click drops a marker (pins snap). Wheel zooms and drag pans; the vectors are redrawn at the new scale each time, so names stay sharp. */
-export function buildWorldMap(data: MapData, player: MapPose, onPick: (p: MapPick | null, why: string | null) => void, available: ReadonlySet<string>, others: () => readonly OtherPlayer[] = () => []): HTMLElement {
-  const wrap = el("div", "u-map");
-  const cv = el("canvas", "", "", wrap);
-  const b = data.bounds, mw = b.maxX - b.minX, mh = b.maxZ - b.minZ, dpr = Math.min(2, window.devicePixelRatio || 1);
-  const fit = Math.min(Math.min(window.innerWidth * 0.9 - 30, 1200) / mw, Math.min(window.innerHeight * 0.68, 760) / mh); // css px per meter with the whole map in view
-  const cw = Math.max(1, Math.round(mw * fit)), ch = Math.max(1, Math.round(mh * fit));
-  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); cv.style.width = `${cw}px`; cv.style.height = `${ch}px`;
-  const g = cv.getContext("2d")!;
-  let pick: MapPick | null = null;
-  let zoom = 1, ox = 0, oy = 0, moved = 0; // (ox, oy): the view's top left in map css px at the current zoom
-  const scale = () => fit * zoom;
-  const at = (x: number, z: number): [number, number] => { const [px, py] = worldToMap(b, scale(), x, z); return [px - ox, py - oy]; };
-  const clampView = () => { ox = Math.min(Math.max(0, ox), Math.max(0, mw * scale() - cw)); oy = Math.min(Math.max(0, oy), Math.max(0, mh * scale() - ch)); };
-  const dot = (x: number, z: number, r: number, fill: string, ring: string) => {
-    const [px, py] = at(x, z);
-    g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.lineWidth = r * 0.35; g.strokeStyle = ring; g.stroke();
-  };
-  const draw = () => {
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    data.render(g, scale(), ox, oy, cw, ch);
-    const [qx, qy] = at(player.x, player.z);
-    g.save(); g.translate(qx, qy); g.rotate(player.yaw); g.scale(0.8, 0.8);
-    g.fillStyle = "#fff"; g.strokeStyle = "#3b3a36"; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 5); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke(); g.restore();
-    labels();
-    if (pick) dot(pick.x, pick.z, 6, "#d9392b", "#fff");
-    for (const o of others()) {
-      dot(o.x, o.z, 5, playerColor(o.id), "#fff");
-      const [px, py] = at(o.x, o.z);
-      g.font = "bold 12px sans-serif"; g.textAlign = "left"; g.lineWidth = 3; g.strokeStyle = "#fff"; g.fillStyle = "#3b3a36";
-      g.strokeText(o.name, px + 8, py + 4); g.fillText(o.name, px + 8, py + 4);
-    }
-  };
-  // Pins are always named; zoomed in, every named building is, skipping any label that would overlap one already placed or fall outside the view.
-  const labels = () => {
-    g.font = "600 11px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = 3;
-    const placed: { x: number; y: number; w: number }[] = [];
-    for (const n of zoom >= U.mapLabelZoom ? [...data.places, ...data.labels] : data.places) {
-      const [px, py] = at(n.x, n.z);
-      if (px < -60 || py < -10 || px > cw + 60 || py > ch + 10) continue;
-      const w = g.measureText(n.name).width;
-      if (placed.some((q) => Math.abs(q.x - px) < (q.w + w) / 2 + 2 && Math.abs(q.y - py) < 12)) continue;
-      placed.push({ x: px, y: py, w });
-      g.strokeStyle = "rgba(255,248,225,0.9)"; g.strokeText(n.name, px, py);
-      g.fillStyle = "#3b3a36"; g.fillText(n.name, px, py);
-    }
-  };
-  let queued = false;
-  const redraw = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; draw(); }); }; // wheel and drag can fire faster than frames
-  const live = setInterval(() => { if (wrap.isConnected) draw(); else if (done) clearInterval(live); }, 500); // players move while the map is open
-  let done = false; requestAnimationFrame(() => { done = true; });
-  wrap.style.overflow = "hidden";
-  wrap.addEventListener("wheel", (e) => {
-    e.preventDefault();
-    const r = cv.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top;
-    const [wx, wz] = mapToWorld(b, scale(), cx + ox, cy + oy); // keep the point under the cursor where it is
-    zoom = Math.min(U.mapZoomMax, Math.max(1, zoom * Math.exp(-e.deltaY * 0.002)));
-    const [px, py] = worldToMap(b, scale(), wx, wz);
-    ox = px - cx; oy = py - cy; clampView(); redraw();
-  }, { passive: false });
-  cv.onpointerdown = (e) => {
-    moved = 0; const sx = e.clientX, sy = e.clientY, sox = ox, soy = oy;
-    cv.setPointerCapture(e.pointerId);
-    cv.onpointermove = (m) => { moved = Math.max(moved, Math.hypot(m.clientX - sx, m.clientY - sy)); if (moved > 4) { ox = sox - (m.clientX - sx); oy = soy - (m.clientY - sy); clampView(); redraw(); } };
-    cv.onpointerup = () => { cv.onpointermove = cv.onpointerup = null; };
-  };
-  cv.onclick = (e) => {
-    if (moved > 4) return; // that was a pan, not a pick
-    const r = cv.getBoundingClientRect();
-    let [x, z] = mapToWorld(b, scale(), e.clientX - r.left + ox, e.clientY - r.top + oy), label: string | null = null;
-    const pin = nearestNamed(data.places, x, z, 16 / scale()); // 16 css px around a pin snaps to it
-    if (pin) { x = pin.x; z = pin.z; label = pin.name; } else label = data.nameAt(x, z);
-    const spot = data.landing(x, z, (a, c) => chunkAvailable(available, a, c));
-    const why = spot ? null : "No open ground there";
-    pick = spot ? { ...spot, label } : null;
-    draw(); onPick(pick, why);
-  };
-  draw();
-  return wrap;
 }

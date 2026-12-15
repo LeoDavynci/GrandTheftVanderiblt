@@ -43,3 +43,12 @@ describe("waypoint math", () => {
     expect(dead.y).toBe(550); expect(Number.isFinite(dead.angle)).toBe(true);
   });
 });
+
+describe("edge insets", () => {
+  it("can keep the arrow farther from the bottom than from the other sides", () => {
+    const m = edgeMark(400, 5000, false, 800, 600, { left: 50, top: 50, right: 50, bottom: 130 });
+    expect(m.y).toBe(470); expect(m.x).toBeCloseTo(400, 0);
+    expect(edgeMark(400, -5000, false, 800, 600, { left: 50, top: 50, right: 50, bottom: 130 }).y).toBeCloseTo(50);
+    expect(edgeMark(400, 500, false, 800, 600, { left: 50, top: 50, right: 50, bottom: 130 }).onScreen).toBe(false); // inside the screen but in the hotbar band
+  });
+});
