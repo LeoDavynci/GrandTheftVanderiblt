@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-15",
+  "places": [
+    {
+      "name": "Phi Kappa Psi House",
+      "buildings": ["way/544597229"],
+      "score": null,
+      "pushes": ["Dec 15: fit/phi-psi-photo"]
+    }
+  ]
+}

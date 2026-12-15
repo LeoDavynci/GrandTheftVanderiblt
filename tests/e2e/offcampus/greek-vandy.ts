@@ -11,6 +11,10 @@ const pano = (angle: string, lat: number, lon: number, heading: number, aim = 4,
 const mid = toLocal({ lat: 36.14668, lon: -86.80555 }); // middle of the four houses
 
 export const GREEK_VANDY_VIEWS: View[] = [
+  // Ground-level camera matches for the Phi Psi exterior survey.
+  { name: "fit-greek-vandy-pkp-5888", pos: [-277.9, 1.75, -167.7], target: [-291.9, 3.6, -155.8] },
+  { name: "fit-greek-vandy-pkp-5889", pos: [-300.2, 1.7, -177.1], target: [-295.7, 3.55, -156] },
+  { name: "fit-greek-vandy-pkp-5894", pos: [-320.1, 1.65, -162.9], target: [-305.7, 2.75, -155.1] },
   pano("trid-front", 36.1469666, -86.8057624, 59),
   pano("trid-northwest", 36.1471221, -86.8058747, 110),
   pano("trid-rear", 36.1473073, -86.8051639, 239),
