@@ -30,6 +30,7 @@ export interface GameEvents {
   pauseChanged: { paused: boolean };
   settingsChanged: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; renderDistance?: number; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings };
   openScreen: { screen: "settings" | "map" }; // HUD buttons ask the menus to open
+  waypointChanged: { waypoint: { x: number; z: number; name: string | null } | null }; // the map placed, moved or cleared the waypoint, or the player arrived (null)
 }
 
 type Handler<T> = (payload: T) => void;

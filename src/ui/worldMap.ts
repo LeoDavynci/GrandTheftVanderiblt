@@ -1,0 +1,293 @@
+import { CONFIG } from "../core/config";
+import type { Waypoint } from "../systems/waypoint";
+import { el } from "./dom";
+import { keyLabel } from "../core/input";
+import { chunkAvailable, chunkEdges, chunkRuns, clampCenter, easeToward, fitScale, formatMeters, playerColor, scaleBar, viewToWorld, worldToMap, worldToView, zoomAbout, type MapView, type OtherPlayer, type SnapPlace } from "./mapMath";
+import { NIGHT, type MapData, type MapPose } from "./mapView";
+import { entranceStand, formatDistance } from "./waypointMath";
+
+const M = CONFIG.ui.map, U = CONFIG.ui;
+const GOLD = "#ffd75a", WAYPOINT = "#ffc933";
+const PAN: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, 1], KeyS: [0, -1] };
+
+/** What the map needs from the game to place and read the waypoint. */
+export interface WaypointAccess {
+  get(): Waypoint | null;
+  set(w: Waypoint): void;
+  clear(): void;
+  /** The outside door of a building nearest to `from`, or null when its chunk is not loaded. */
+  entrance(buildingId: string, from: { x: number; z: number }): { x: number; z: number; nx: number; nz: number } | null;
+}
+
+export interface WorldMapHost {
+  data: MapData;
+  available: ReadonlySet<string>;
+  pose: () => MapPose;
+  others: () => readonly OtherPlayer[];
+  waypoint: WaypointAccess;
+  close: () => void;
+}
+
+const LEGEND: readonly (readonly [string, string])[] = [
+  ["arrow", "You"], ["dot", "Other player"], ["pin", "Waypoint"], ["diamond", "Landmark"], ["reticle", "Selected place"],
+  ["park", "Park"], ["building", "Building"], ["road", "Road"], ["edge", "Edge of the world"],
+];
+
+const hint = (parent: HTMLElement, keys: string, text: string): void => { const h = el("span", "u-map-hint", "", parent); el("kbd", "", keys, h); h.append(text); };
+
+/**
+ * Full screen map (M). The live game shows through, blurred, around the land; the land is cut off where the playable area ends.
+ * The map pans and zooms under a reticle at the screen center. The reticle locks onto the building near it; the waypoint action
+ * (Enter or the button) places or removes a waypoint there. There is no teleport.
+ */
+export function buildWorldMap(host: WorldMapHost): HTMLElement {
+  const data = host.data, b = data.bounds, wp = host.waypoint;
+  const wrap = el("div", "u-mapfull");
+  const cv = el("canvas", "u-mapcv", "", wrap);
+  const g = cv.getContext("2d")!;
+
+  // ---- overlay: legend on top, place name and scale bar bottom left, key hints and the waypoint button along the bottom
+  const top = el("div", "u-map-top u-panel", "", wrap);
+  el("div", "u-lbl u-map-title", "Campus map", top);
+  const legend = el("div", "u-map-legend", "", top);
+  for (const [cls, label] of LEGEND) { const it = el("span", "u-lg", "", legend); el("i", `u-lg-i ${cls}`, "", it); it.append(label); }
+  const close = el("button", "u-btn u-map-close", "CLOSE", top);
+  close.onclick = () => host.close();
+  const place = el("div", "u-map-place", "", wrap), placeName = el("div", "u-map-name", "", place), placeSub = el("div", "u-map-sub", "", place);
+  const bar = el("div", "u-map-scale", "", wrap), barLine = el("div", "u-map-scaleline", "", bar), barText = el("span", "", "", bar);
+  const foot = el("div", "u-map-foot u-panel", "", wrap);
+  hint(foot, "Drag or arrows", "pan"); hint(foot, "Wheel or + -", "zoom"); hint(foot, "Click", "move reticle"); hint(foot, keyLabel("KeyM"), "close");
+  const note = el("span", "u-map-note", "", foot);
+  const act = el("button", "u-btn primary u-map-act", "", foot);
+  el("kbd", "", "Enter", act);
+  const actText = el("span", "", "SET WAYPOINT", act);
+
+  // ---- view state
+  const view: MapView = { cx: 0, cz: 0, scale: 1, w: 0, h: 0 };
+  let dpr = Math.min(2, window.devicePixelRatio || 1), fit = 1, goal = 1, anchorX = 0, anchorY = 0;
+  let ease: { x: number; z: number; hold: SnapPlace | null } | null = null; // a click or a settle is sliding the view; `hold` is what the reticle stays locked on meanwhile
+  let lock: SnapPlace | null = null, lockAmt = 0;
+  const ret = { x: 0, z: 0 }; // where the reticle is drawn (world): on the locked building, else at the view center
+  let touched = false, dragging = false, idle = 0, liveT = 0, noteT = 0, ready = false;
+  const keys = new Set<string>();
+  const runs = chunkRuns(host.available), edges = chunkEdges(host.available);
+
+  const maxScale = () => fit * U.mapZoomMax;
+  const clampView = () => { [view.cx, view.cz] = clampCenter(b, view.cx, view.cz); };
+  const snapRadius = () => Math.min(M.snapPx / view.scale, M.snapMaxM);
+
+  const resize = (): void => {
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    if (w < 2 || h < 2) return;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    view.w = w; view.h = h; fit = fitScale(b, w, h, M.fitMargin);
+    if (!ready) { // first layout: open on the player at campus scale
+      const p = host.pose();
+      view.cx = p.x; view.cz = p.z; view.scale = goal = Math.min(maxScale(), fit * M.startZoom);
+      anchorX = w / 2; anchorY = h / 2; ret.x = p.x; ret.z = p.z; ready = true; liveT = 1; // draw right away
+    } else { view.scale = goal = Math.min(maxScale(), Math.max(fit, view.scale)); }
+    clampView();
+  };
+  new ResizeObserver(resize).observe(wrap);
+
+  const say = (text: string): void => { note.textContent = text; noteT = 3; };
+
+  // ---- the waypoint action
+  /** Where the action would put the waypoint: the locked building's door (or center), else the view center. */
+  const aim = (): { x: number; z: number; name: string | null; place: SnapPlace | null } => {
+    if (!lock) return { x: view.cx, z: view.cz, name: null, place: null };
+    const e = wp.entrance(lock.id, host.pose());
+    const at = e ? entranceStand(e, U.waypoint.entranceOffsetM) : { x: lock.x, z: lock.z };
+    return { ...at, name: lock.name, place: lock };
+  };
+  const onWaypoint = (): boolean => {
+    const w = wp.get();
+    if (!w) return false;
+    if (lock) return w.placeId === lock.id;
+    return Math.hypot(w.x - view.cx, w.z - view.cz) <= Math.max(10, 18 / view.scale);
+  };
+  const doAction = (): void => {
+    if (onWaypoint()) { wp.clear(); say("Waypoint removed"); return; }
+    const t = aim();
+    if (!chunkAvailable(host.available, t.x, t.z)) { say("Outside the playable area"); return; }
+    wp.set({ x: t.x, z: t.z, name: t.name, placeId: t.place?.id, footprint: t.place?.footprint });
+    say(`Waypoint set${t.name ? ` at ${t.name}` : ""} · ${formatDistance(Math.hypot(t.x - host.pose().x, t.z - host.pose().z))}`);
+  };
+  act.onclick = () => { doAction(); act.blur(); };
+
+  // ---- input
+  const slideTo = (x: number, z: number, hold: SnapPlace | null): void => { [x, z] = clampCenter(b, x, z); ease = { x, z, hold }; touched = true; };
+  const zoomBy = (factor: number, sx: number, sy: number): void => { goal = Math.min(maxScale(), Math.max(fit, goal * factor)); anchorX = sx; anchorY = sy; touched = true; ease = null; idle = 0; };
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const c = e.code;
+    if (PAN[c]) { keys.add(c); e.preventDefault(); }
+    else if (c === "Equal" || c === "NumpadAdd") { e.preventDefault(); zoomBy(M.zoomKeyStep, view.w / 2, view.h / 2); }
+    else if (c === "Minus" || c === "NumpadSubtract") { e.preventDefault(); zoomBy(1 / M.zoomKeyStep, view.w / 2, view.h / 2); }
+    else if (c === "Enter" || c === "NumpadEnter") { e.preventDefault(); if (!e.repeat) doAction(); } // preventDefault also stops a focused button from clicking a second time
+  };
+  const onKeyUp = (e: KeyboardEvent): void => { keys.delete(e.code); };
+  const onBlur = (): void => keys.clear();
+  window.addEventListener("keydown", onKey); window.addEventListener("keyup", onKeyUp); window.addEventListener("blur", onBlur);
+  wrap.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const r = cv.getBoundingClientRect();
+    zoomBy(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 16 : 1) * M.wheelSens), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  cv.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    const sx = e.clientX, sy = e.clientY, cx = view.cx, cz = view.cz;
+    let moved = 0;
+    cv.setPointerCapture(e.pointerId);
+    cv.onpointermove = (m) => {
+      moved = Math.max(moved, Math.hypot(m.clientX - sx, m.clientY - sy));
+      if (moved <= 4) return;
+      dragging = touched = true; ease = null; idle = 0;
+      view.cx = cx - (m.clientX - sx) / view.scale; view.cz = cz + (m.clientY - sy) / view.scale; clampView();
+    };
+    cv.onpointerup = (u) => {
+      cv.onpointermove = cv.onpointerup = null;
+      idle = 0;
+      if (dragging) { dragging = false; return; }
+      const r = cv.getBoundingClientRect(), [x, z] = viewToWorld(view, u.clientX - r.left, u.clientY - r.top); // a click: the reticle slides there and locks onto what is near it
+      const hit = data.snap(x, z, snapRadius());
+      slideTo(hit ? hit.x : x, hit ? hit.z : z, hit);
+    };
+  };
+
+  // ---- drawing
+  const at = (x: number, z: number): [number, number] => worldToView(view, x, z);
+  const traceFootprint = (poly: SnapPlace["footprint"]): void => { poly.forEach((p, i) => { const [x, y] = at(p[0], p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); };
+  const text = (s: string, x: number, y: number, align: CanvasTextAlign = "center"): void => {
+    g.textAlign = align; g.lineJoin = "round"; g.lineWidth = 3.5; g.strokeStyle = NIGHT.halo; g.strokeText(s, x, y); g.fillStyle = NIGHT.text; g.fillText(s, x, y);
+  };
+  const diamond = (x: number, y: number, r: number, fill: string): void => {
+    g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath();
+    g.fillStyle = fill; g.fill(); g.lineWidth = 1.5; g.strokeStyle = "#111"; g.stroke();
+  };
+  const pin = (x: number, y: number): void => { // teardrop whose tip is the spot
+    const r = 9;
+    g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - r * 1.5, y - r * 1.2, x - r, y - r * 3, x, y - r * 3); g.bezierCurveTo(x + r, y - r * 3, x + r * 1.5, y - r * 1.2, x, y); g.closePath();
+    g.fillStyle = WAYPOINT; g.fill(); g.lineWidth = 2; g.strokeStyle = "#111"; g.stroke();
+    g.beginPath(); g.arc(x, y - r * 1.9, r * 0.38, 0, Math.PI * 2); g.fillStyle = "#111"; g.fill();
+  };
+  const labels = (): void => {
+    g.font = "600 11px system-ui, sans-serif"; g.textBaseline = "middle";
+    const placed: { x: number; y: number; w: number }[] = [], all = view.scale / fit >= U.mapLabelZoom;
+    for (const n of all ? [...data.places, ...data.labels] : data.places) {
+      if (lock && n.name === lock.name) continue; // the reticle tag names it
+      const [px, py] = at(n.x, n.z);
+      if (px < -60 || py < -10 || px > view.w + 60 || py > view.h + 10) continue;
+      const w = g.measureText(n.name).width;
+      if (placed.some((q) => Math.abs(q.x - px) < (q.w + w) / 2 + 2 && Math.abs(q.y - py) < 12)) continue;
+      placed.push({ x: px, y: py, w });
+      if (data.places.includes(n)) { diamond(px, py - 9, 5, GOLD); text(n.name, px, py + 2); } else text(n.name, px, py);
+    }
+  };
+  const reticle = (): void => {
+    const [rx, ry] = at(ret.x, ret.z);
+    g.lineWidth = 1; g.strokeStyle = "rgba(255,255,255,.3)";
+    g.beginPath(); g.moveTo(0, Math.round(ry) + 0.5); g.lineTo(view.w, Math.round(ry) + 0.5); g.moveTo(Math.round(rx) + 0.5, 0); g.lineTo(Math.round(rx) + 0.5, view.h); g.stroke();
+    g.lineWidth = 2.5; g.strokeStyle = "#fff"; g.lineCap = "square";
+    if (lockAmt < 0.98) { // open reticle: ring with four ticks
+      g.globalAlpha = 1 - lockAmt;
+      g.beginPath(); g.arc(rx, ry, 13, 0, Math.PI * 2); g.stroke();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { g.beginPath(); g.moveTo(rx + dx * 18, ry + dy * 18); g.lineTo(rx + dx * 30, ry + dy * 30); g.stroke(); }
+      g.globalAlpha = 1;
+    }
+    if (lock && lockAmt > 0.02) { // locked: corner brackets close in on the building
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const p of lock.footprint) { const [x, y] = at(p[0], p[1]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const half = Math.max(18, (x1 - x0) / 2 + 8, (y1 - y0) / 2 + 8), size = 60 + (half - 60) * lockAmt, arm = Math.min(14, size * 0.5);
+      g.globalAlpha = lockAmt; g.strokeStyle = GOLD; g.lineWidth = 3;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+        const cx = rx + sx * size, cy = ry + sy * size;
+        g.beginPath(); g.moveTo(cx - sx * arm, cy); g.lineTo(cx, cy); g.lineTo(cx, cy - sy * arm); g.stroke();
+      }
+      g.beginPath(); g.arc(rx, ry, 3, 0, Math.PI * 2); g.fillStyle = GOLD; g.fill();
+      g.globalAlpha = 1;
+      if (lock.name) { g.font = "700 13px system-ui, sans-serif"; g.textBaseline = "middle"; text(lock.name.toUpperCase(), rx, ry - size - 14); }
+    }
+    g.lineCap = "butt";
+  };
+  const draw = (): void => {
+    const s = view.scale, p = host.pose();
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, view.w, view.h);
+    g.save(); // land, cut off at the playable area
+    g.beginPath();
+    for (const r of runs) { const [x0, y0] = at(r.x0, r.z1), [x1, y1] = at(r.x1, r.z0); g.rect(x0, y0, x1 - x0, y1 - y0); }
+    g.clip();
+    const [ox, oy] = worldToMap(b, s, view.cx - view.w / 2 / s, view.cz + view.h / 2 / s);
+    data.render(g, s, ox, oy, view.w, view.h, NIGHT);
+    g.restore();
+    g.beginPath(); // the island's edge
+    for (const [x0, z0, x1, z1] of edges) { const [ax, ay] = at(x0, z0), [bx, by] = at(x1, z1); g.moveTo(ax, ay); g.lineTo(bx, by); }
+    g.lineWidth = 7; g.strokeStyle = "rgba(255,255,255,.1)"; g.stroke(); g.lineWidth = 1.6; g.strokeStyle = "rgba(255,255,255,.55)"; g.stroke();
+    if (lock) { // the locked building lit up
+      g.beginPath(); traceFootprint(lock.footprint);
+      g.fillStyle = "rgba(255,215,90,.38)"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = GOLD; g.lineJoin = "round"; g.stroke();
+    }
+    labels();
+    const w = wp.get();
+    if (w) { const [x, y] = at(w.x, w.z); pin(x, y); }
+    g.font = "bold 12px system-ui, sans-serif"; g.textBaseline = "alphabetic";
+    for (const o of host.others()) {
+      const [x, y] = at(o.x, o.z);
+      g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fillStyle = playerColor(o.id); g.fill(); g.lineWidth = 2; g.strokeStyle = "#fff"; g.stroke();
+      text(o.name, x + 9, y + 4, "left");
+    }
+    const [qx, qy] = at(p.x, p.z);
+    g.save(); g.translate(qx, qy); g.rotate(p.yaw); g.scale(0.95, 0.95);
+    g.fillStyle = "#fff"; g.strokeStyle = "#111"; g.lineWidth = 2; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 5); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke(); g.restore();
+    reticle();
+  };
+
+  // ---- per frame: input, easing, lock, overlay text, redraw when something moved
+  let last = performance.now(), prevText = "", prevAct = "", prevBar = "";
+  const tick = (now: number): void => {
+    if (!wrap.isConnected) { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onKeyUp); window.removeEventListener("blur", onBlur); return; }
+    requestAnimationFrame(tick);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (!ready) { resize(); return; }
+    let moving = dragging;
+    let dx = 0, dz = 0;
+    for (const k of keys) { const d = PAN[k]!; dx += d[0]; dz += d[1]; }
+    if (dx || dz) { const n = Math.hypot(dx, dz); view.cx += (dx / n) * M.panPxPerSec / view.scale * dt; view.cz += (dz / n) * M.panPxPerSec / view.scale * dt; ease = null; touched = true; idle = 0; moving = true; }
+    if (Math.abs(Math.log(goal / view.scale)) > 1e-3) {
+      const next = Math.exp(easeToward(Math.log(view.scale), Math.log(goal), 14, dt));
+      const z = zoomAbout(view, next / view.scale, anchorX, anchorY, fit, maxScale());
+      view.cx = z.cx; view.cz = z.cz; view.scale = z.scale; moving = true; idle = 0;
+    }
+    if (ease) {
+      view.cx = easeToward(view.cx, ease.x, M.easePerSec, dt); view.cz = easeToward(view.cz, ease.z, M.easePerSec, dt); moving = true;
+      if (Math.hypot(ease.x - view.cx, ease.z - view.cz) * view.scale < 0.4) { view.cx = ease.x; view.cz = ease.z; ease = null; }
+    }
+    clampView();
+    if (!moving) idle += dt;
+    lock = ease ? ease.hold : data.snap(view.cx, view.cz, snapRadius());
+    if (touched && !moving && !ease && lock && idle >= M.lockIdleSec && Math.hypot(lock.x - view.cx, lock.z - view.cz) * view.scale > 0.4) slideTo(lock.x, lock.z, lock); // settle on the building
+    const tx = lock ? lock.x : view.cx, tz = lock ? lock.z : view.cz;
+    const wasRet = [ret.x, ret.z, lockAmt];
+    ret.x = easeToward(ret.x, tx, 18, dt); ret.z = easeToward(ret.z, tz, 18, dt); lockAmt = easeToward(lockAmt, lock ? 1 : 0, 14, dt);
+    if (Math.hypot(ret.x - tx, ret.z - tz) * view.scale < 0.3) { ret.x = tx; ret.z = tz; }
+    if (Math.abs(lockAmt - (lock ? 1 : 0)) < 0.01) lockAmt = lock ? 1 : 0;
+    const settling = ret.x !== wasRet[0] || ret.z !== wasRet[1] || lockAmt !== wasRet[2];
+    if (noteT > 0 && (noteT -= dt) <= 0) note.textContent = "";
+    // overlay text
+    const label = lock ? (lock.name ?? "Building") : "", p = host.pose();
+    const sub = `${formatDistance(Math.hypot(tx - p.x, tz - p.z))} from you`;
+    if (label + sub !== prevText) { prevText = label + sub; placeName.textContent = label.toUpperCase(); placeSub.textContent = sub; place.classList.toggle("on", !!lock); }
+    const actLabel = onWaypoint() ? "REMOVE WAYPOINT" : "SET WAYPOINT";
+    if (actLabel !== prevAct) { prevAct = actLabel; actText.textContent = actLabel; }
+    const sb = scaleBar(view.scale, M.scaleBarPx), sbKey = `${sb.meters}|${Math.round(sb.px)}`;
+    if (sbKey !== prevBar) { prevBar = sbKey; barLine.style.width = `${sb.px.toFixed(0)}px`; barText.textContent = formatMeters(sb.meters); }
+    liveT += dt;
+    if (moving || settling || liveT >= 0.5 || ease) { liveT = 0; draw(); } // players move while the map is open
+  };
+  requestAnimationFrame(tick);
+  return wrap;
+}
