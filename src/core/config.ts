@@ -478,9 +478,11 @@ export const CONFIG = {
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
       // Keep the tree at the planted edge of the west steps instead of in the brick approach.
-      { grid: 58.8, u: [-183.2, -182], w: [118.7, 120] },
+      { grid: 58.8, u: [-186.6, -185.4], w: [116.7, 118] },
       // The stair is flanked by trees. Keep trunks off the north and east landings.
-      { grid: 58.8, u: [-102, -98], w: [109, 114] },
+      { grid: 58.8, u: [-102, -97.5], w: [109, 118] },
+      // West steps and their five-sided planter.
+      { grid: 58.8, u: [-135, -127.8], w: [101, 109] },
       // Zerfoss lawn: a lidar tree sat on the sculpture.
       { grid: 6.4, u: [-466, -456], w: [85, 94] },
       // Two surveyed fringetrees fell on the diagonal walk in the game map.
@@ -510,10 +512,10 @@ export const CONFIG = {
     planted: [
       // The tall stand in the middle patio bed.
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
-      [58.8, -184, 110, 15, 4.2],
+      [58.8, -187.4, 108, 15, 4.2],
       // December photos 0614 and 0663, inside the boardwalk bends.
       [58.8, -128.1, 95, 16, 4.5], [58.8, -127, 96.6, 13, 3.4],
-      [58.8, -117.2, 89, 15, 4.1], [58.8, -113.8, 106.4, 11, 2.8],
+      [58.8, -117.2, 89, 15, 4.1], [58.8, -121.5, 106.3, 11, 2.8],
       // Small tree in the bed beside the court.
       [5.5, -367, 177.5, 6, 2],
       // Keep the surveyed shade tree just outside Featheringill's south seating wall.
@@ -1245,11 +1247,17 @@ export const CONFIG = {
     cuts: [
       { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
       // Rand. The lidar surface blends both sides of the ramp and bridges the lower entrances.
-      { grid: 58.8, u: [-130, -109], w: [99, 105.9], y: 4.82, y1: 5.85 },
+      { grid: 58.8, u: [-130, -109], w: [99, 105.9], y: 4.65, y1: 5.6 },
+      // Below the dining terrace, the west steps and the east walkway ramp.
+      { grid: 58.8, u: [-127.5, -103], w: [105.9, 116], y: 5.45 },
+      { grid: 58.8, u: [-136, -127.5], w: [101, 116], y: 4.7 },
+      { grid: 58.8, u: [-110, -101], w: [112, 143], y: 5.65 },
+      { grid: 58.8, u: [-107, -98], w: [174, 185], y: 5.6 },
+      { grid: 58.8, u: [-104, -98.8], w: [115, 133], y: 4.95 },
       // Blend the court entrance into the continuous north-south pedestrian path.
-      { grid: 58.8, u: [-115, -96], w: [75, 93], y: 4.25, y1: 4.12 },
-      { grid: 58.8, u: [-136.3, -130.1], w: [195.2, 201.4], y: 2.78, paved: true },
-      { grid: 58.8, u: [-109.2, -103.7], w: [189.2, 194.3], y: 3.78, paved: true },
+      { grid: 58.8, u: [-115, -96], w: [75, 93], y: 4.15, y1: 4.05 },
+      { grid: 58.8, u: [-139.7, -133.5], w: [193.2, 199.4], y: 2.65, paved: true },
+      { grid: 58.8, u: [-112.6, -107.1], w: [187.2, 192.3], y: 3.65, paved: true },
       // Owen north walk (u8) in the old hall frame (grid 59.9): flat landings and ramps under the flights, see OWEN in shared/campusFitsCore.ts.
       // Parking lot between the Ben Schulman Center and the Student Life Center: one flat plane like the real asphalt, falling
       // 2 percent to the east so the Quad Market and Student Life Center corners keep their base height. It stops at the tree

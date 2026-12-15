@@ -6,7 +6,7 @@ import { expect, it } from "vitest";
 import { massingSeats } from "../../src/world/outdoorSeats";
 import { readFileSync } from "node:fs";
 import { CAMPUS_FITS_CORE } from "../../shared/campusFitsCore";
-import { gridPoint } from "../../shared/grid";
+import { gridPoint, toGrid } from "../../shared/grid";
 import { CONFIG } from "../../src/core/config";
 import { buildingBase } from "../../src/world/buildingBase";
 import { planBuildingEntrances } from "../../src/world/buildingEntrances";
@@ -58,7 +58,7 @@ const { base, massing, ground, floor, doors, building, spec } = randSite();
 
 it("keeps the lower Rand doors clear of the surrounding slope", () => {
   expect(spec.massing).toEqual(massing);
-  expect(doors).toHaveLength(6);
+  expect(doors).toHaveLength(7);
   for (const door of doors) {
     const x = door.x + door.nx * 0.9, z = door.z + door.nz * 0.9;
     expect(Math.max(floor(x, z), ground(x, z))).toBeCloseTo(door.y, 2);
@@ -120,7 +120,7 @@ it("traverses the boardwalk, patio ramp and both lower stairways with building c
         const [x, z] = gridPoint(massing.grid, u, w);
         let ticks = 1000;
         while (Math.hypot(x - body.position.x, z - body.position.z) > 0.25) {
-          if (!ticks--) throw new Error(`Stuck walking to waypoint ${i} (${u}, ${w})`);
+          if (!ticks--) throw new Error(`Stuck walking to waypoint ${i} (${u}, ${w}) at ${toGrid(massing.grid, body.position.x, body.position.z)} y ${body.position.y - S.height / 2 - base}`);
           const dx = x - body.position.x, dz = z - body.position.z, d = Math.hypot(dx, dz);
           vy -= S.gravity * dt;
           const before = body.position.y;
@@ -133,9 +133,13 @@ it("traverses the boardwalk, patio ramp and both lower stairways with building c
     };
     const routes: [number, number][][] = [
       [[-109.65, 86], [-109.65, 102.6], [-129, 102.6]],
-      [[-97.5, 113.85], [-104, 113.85], [-108, 110]],
-      [[-133.2, 203.7], [-133.2, 197.65]],
-      [[-102, 192], [-107, 192]],
+      // Through the gap between the planters, along the glass to the lobby doors.
+      [[-131.4, 103.5], [-131.4, 109.5], [-139.4, 110.9]],
+      // Up the east stair, round the corner of the wing and down the walkway ramp to the path.
+      [[-97, 114.8], [-102.6, 114.8], [-102.8, 118.3], [-100.7, 118.6], [-100.7, 130.8], [-97.6, 130.8]],
+      [[-97.5, 114.8], [-104, 113.5], [-108, 110]],
+      [[-136.6, 201.7], [-136.6, 195.65]],
+      [[-105.4, 190], [-110.4, 190]],
       [[-113, 86], [-119.8, 86], [-119.9, 88.3], [-119.2, 91], [-119.9, 93.5], [-121.2, 96]],
     ];
     for (const route of routes) {

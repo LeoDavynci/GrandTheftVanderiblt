@@ -12,7 +12,8 @@
         "Dec 6: PR #13 codex/wilson-hall",
         "Dec 15: feat/rand-patio, patio paving and deck tones from photos, fixes applied, not re-scored",
         "Dec 15: feat/rand-patio, Fleming Yard, east entrances, post office and service court, fixes applied, not re-scored",
-        "Dec 15: feat/rand-patio, realign Fleming Yard to Street View and county aerial, fixes applied, not re-scored"
+        "Dec 15: feat/rand-patio, realign Fleming Yard to Street View and county aerial, fixes applied, not re-scored",
+        "Dec 15: feat/rand-patio, move building 3.9 m west and fit terrace to floor plan, fixes applied, not re-scored"
       ]
     },
     {
@@ -22,7 +23,8 @@
       ],
       "score": null,
       "pushes": [
-        "Dec 15: feat/rand-patio, service tower, west stair and courtyard entrances, fixes applied, not re-scored"
+        "Dec 15: feat/rand-patio, service tower, west stair and courtyard entrances, fixes applied, not re-scored",
+        "Dec 15: feat/rand-patio, move building 3.9 m west to match the county aerial, fixes applied, not re-scored"
       ]
     }
   ]

@@ -89,11 +89,25 @@ The [2026 Metro Nashville orthophoto](https://maps.nashville.gov/arcgis/rest/ser
 
 A second pass compared each bay with the photos. The end of the dining wing is now a solid brick wall with the building name, a tall corner window, three high windows and a metal sunshade (0611, 0616). The main glass doors sit beside it. The east face has a notice board, a full-height glass bay and a wide window behind a concrete pier and fascia (0619, 0620, March 2026 Street View). The seating deck has two broad platforms that split into short steps only beside the brick stair (0610, 0662, 0664). Leaf litter and ivy fill the beds. Window widths and deck step heights are estimates.
 
-Overlaying the fit on the orthophoto shows that the yard, its stairs and the OSM paths agree with the ground. The OSM outlines of Rand and Sarratt do not. Near the dining wing they sit about 4 m east of the aerial, roughly 3.4 m along u and 2.3 m along w. The east walkway ramp was fitted to the building, so it shares the offset.
+## Building position and floor plan, Dec 15, 2026
+
+Overlaying the fit on the orthophoto showed that the yard, its stairs and the OSM paths agree with the ground. The OSM outlines of Rand and Sarratt sat 3.9 m too far east. `shared/footprintShift.ts` now moves both outlines, their massing and their entrances 3.4 m along u and 2 m along w. `npm run build:world` applies the same correction to the footprints.
+
+The level 2 floor plan supplied by the user sets the dining terrace. It was scaled from room 225 (111 sq ft, 23.2 mm per pixel) and pinned at the outer corner of the dining wing. The east stair on the plan then lands within about 0.2 m of the stair in the orthophoto, which supports both the scale and the move. `shared/randPlan.ts` holds the mapping. From the plan:
+
+- The west steps face the yard and fill the 6.1 m gap between two planters. They used to face the Sarratt end.
+- The ramp planter is 12.3 m long with a 0.7 m back wall. It was 16 m.
+- A five-sided planter stands beside the lobby, and triple doors close the west end of the terrace.
+- Five dining bays stand a meter in front of the upper floor, with the double doors east of them and a glazed recess before the brick end wall.
+- A planter and thick brick walls flank the east stair. The walkway ramp runs between them, with the service door on the return of the corner block.
+- The flight that joined the yard to the east walkway is gone. The terrace continues level around the corner, as in 0619.
+
+Tests walk the west steps to the lobby doors, and the east stair around the corner and down the walkway ramp to the path.
 
 ## Still open
 
-- Rand and Sarratt need to move about 4 m west to meet the yard correctly. Until then the east stair starts too close to the corner of the dining wing, the apron in front of the end wall is about 2 m too shallow, and an extra flight joins the yard to the east walkway. Photos 0619 and 0620 show a level walk and one continuous brick wall there. The move affects the OSM footprints, collision, terrain and the Sarratt courtyard, so it needs its own change.
+- The plan covers level 2 near the yard only. The rest of both buildings moved without being remeasured. The recess beside the doors is drawn as a window, and the curved line near the doors on the plan is not modeled because its meaning is unclear.
+- Heights are not on the plan. Step counts, wall heights and the ramp grade come from photos and terrain.
 - Camera positions and dimensions are approximate. The views sample the walk and do not reproduce every lens angle.
 - The boardwalk bends, furnishings, planting and two sculptures are simplified. Pavers and boards use procedural colors. The tree canopy hides the exact boardwalk radius and support spacing. The deck and planter grades are fitted estimates.
 - Service glazing, rooftop equipment and brick courses remain approximate. People, parked vehicles, temporary equipment and neighboring buildings are outside this exterior fit.
