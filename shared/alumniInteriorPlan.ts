@@ -92,7 +92,7 @@ const LINES: Line[] = [
   across(553, 575, 700, THIN, [door(635, 665, "103A")]),
   down(1040, 388, 555, THIN, [{ kind: "pass", a: 405, b: 540 }]),
   across(388, 1040, 1172, THIN, [door(1100, 1140, "106")]),
-  across(555, 1040, 1172, THIN),
+  across(555, 1040, 1172, THIN, [{ kind: "pass", a: 1061, b: 1150 }]),
   down(1087, 310, 388, THIN),
   down(1172, 388, 555, THIN),
   across(470, 1172, 1272, THIN),

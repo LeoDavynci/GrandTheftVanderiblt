@@ -64,6 +64,25 @@ describe("Alumni Hall floors, stairs and elevators", () => {
     expect(bad).toEqual([]);
   }, 20_000); // under 2 s alone, but over the 5 s default when the whole suite runs in parallel
 
+  it("seats guests facing each table and preserves both upstairs center aisles", () => {
+    const floor = built.storeys!.find(s => s.id === "2")!;
+    for (const [u, w, count] of A.second.tables) {
+      const atTable = floor.seats!.filter(s => {
+        const [a, b] = toGrid(A.grid, s.x, s.z);
+        return Math.hypot(u - a, w - b) < 1.4;
+      });
+      expect(atTable).toHaveLength(count);
+      for (const s of atTable) {
+        const [x, z] = gridPoint(A.grid, u, w);
+        expect(s.y).toBe(A.levels["2"]);
+        expect((x - s.x) * Math.sin(s.yaw) + (z - s.z) * Math.cos(s.yaw)).toBeGreaterThan(1);
+        const [a, b] = toGrid(A.grid, s.x, s.z);
+        expect(w > 14 ? Math.abs(b - 19.6) : Math.abs(a - A.second.u)).toBeGreaterThan(R + 0.23);
+      }
+    }
+    expect(Math.max(...floor.solid.positions.filter((_, i) => i % 3 === 1))).toBeGreaterThan(A.levels["3"]);
+  });
+
   it("keeps every flight shallow enough to walk", () => {
     for (const s of A.stairs) {
       for (let i = 0; i + 1 < s.floors.length; i++) {

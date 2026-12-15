@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-07",
+  "date": "2026-12-15",
   "places": [
     {
       "name": "Alumni Hall",
@@ -10,7 +10,8 @@
       "pushes": [
         "Dec 3: direct commit",
         "Dec 7: branch alumni-interior",
-        "Dec 7: level 1 interior, claude/focused-lovelace"
+        "Dec 7: level 1 interior, claude/focused-lovelace",
+        "Dec 15: cafe, west hall, stair details and rooms 202 and 206, codex/alumni-seating"
       ]
     }
   ]
