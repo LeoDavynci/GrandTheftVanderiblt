@@ -1,6 +1,6 @@
 import type { MountedAction } from "../player/mountedStrike";
 import type { PlayingEmote } from "../player/emotes";
-import { Color3, DynamicTexture, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
+import { Color3, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { BODY_BACK } from "../vehicles/carPhysics";
 import { Avatar, vertexColorMaterial } from "../player/avatar";
@@ -15,6 +15,7 @@ import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
 import { buildCarMesh, buildRideMeshes } from "../world/vehicleMeshes";
 import { SquirrelRig } from "../world/squirrelMesh";
+import { disposeTag, makeNameTag, placeTag } from "./nameTag";
 
 const A = CONFIG.avatar;
 const N = CONFIG.net;
@@ -57,25 +58,7 @@ export class RemotePlayer {
 
   push(pose: NetPose, now: number): void { push(this.buf, { t: now, pose }); }
 
-  private makeTag(): Mesh {
-    const w = N.tagWidth, h = w / 4;
-    const tex = new DynamicTexture(`tag${this.id}`, { width: 512, height: 128 }, this.scene, true);
-    tex.hasAlpha = true;
-    const ctx = tex.getContext() as CanvasRenderingContext2D;
-    ctx.clearRect(0, 0, 512, 128);
-    let size = N.tagFont; // as big as fits: long names shrink instead of running off the plate
-    for (ctx.font = `bold ${size}px sans-serif`; ctx.measureText(this.name).width > 480 && size > 24; ctx.font = `bold ${size}px sans-serif`) size -= 4;
-    ctx.textAlign = "center";
-    ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = 10; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4; // a soft shadow behind white text, no outline
-    ctx.fillStyle = "#fff"; ctx.fillText(this.name, 256, 64 + size * 0.35);
-    tex.update();
-    const mat = new StandardMaterial(`tagMat${this.id}`, this.scene);
-    mat.diffuseTexture = tex; mat.emissiveColor = Color3.White(); mat.disableLighting = true; mat.useAlphaFromDiffuseTexture = true; mat.backFaceCulling = false;
-    const m = MeshBuilder.CreatePlane(`tagPlane${this.id}`, { width: w, height: h }, this.scene);
-    m.material = mat; m.billboardMode = Mesh.BILLBOARDMODE_ALL; m.isPickable = false; m.layerMask = CONFIG.render.sharedLayerMask;
-    m.setEnabled(false);
-    return m;
-  }
+  private makeTag(): Mesh { return makeNameTag(this.scene, String(this.id), this.name); }
 
   private setRide(code: RideCode): void {
     if (this.ride?.code === code) return;
@@ -170,11 +153,7 @@ export class RemotePlayer {
     }
     const head = s.squirrel && !a ? CONFIG.squirrel.eyeHeight * N.squirrelTagLift // a squirrel's tag floats just over it
       : (s.seatHeight ?? CONFIG.student.height) * this.avatar.root.scaling.y + (s.seatHeight ? CONFIG.furniture.seatedTagLift : 0);
-    this.tag.position.set(s.x, s.y + head + N.tagHeight, s.z);
-    const cam = this.scene.activeCamera, d = cam ? Vector3.Distance(cam.globalPosition, this.tag.position) : 0;
-    const fade = Math.min(1, Math.max(0, (N.tagFadeEnd - d) / (N.tagFadeEnd - N.tagFadeStart))); // full up close, gone by tagFadeEnd
-    if (this.tag.material) this.tag.material.alpha = fade;
-    this.tag.setEnabled(fade > 0 && !this.hidden);
+    placeTag(this.scene, this.tag, s.x, s.y + head + N.tagHeight, s.z, this.hidden);
   }
 
   /** Their squirrel, built for their build on first sight and rebuilt if it changes. Climbing speed comes from how fast they rise. */
@@ -217,7 +196,6 @@ export class RemotePlayer {
     this.squirrel?.rig.dispose();
     this.avatar.dispose();
     this.ride?.root.dispose(false, true);
-    this.tag.material?.dispose(true, true);
-    this.tag.dispose();
+    disposeTag(this.tag);
   }
 }
