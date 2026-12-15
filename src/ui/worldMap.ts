@@ -4,6 +4,8 @@ import { el } from "./dom";
 import { keyLabel } from "../core/input";
 import { chunkAvailable, chunkEdges, chunkRuns, clampCenter, easeToward, fitScale, formatMeters, playerColor, scaleBar, viewToWorld, worldToMap, worldToView, zoomAbout, type MapView, type OtherPlayer, type SnapPlace } from "./mapMath";
 import { NIGHT, type MapData, type MapPose } from "./mapView";
+import type { RouteView } from "../systems/route";
+import { strokeRoute } from "./routeDraw";
 import { entranceStand, formatDistance } from "./waypointMath";
 
 const M = CONFIG.ui.map, U = CONFIG.ui;
@@ -15,6 +17,8 @@ export interface WaypointAccess {
   get(): Waypoint | null;
   set(w: Waypoint): void;
   clear(): void;
+  /** The golden route line to the waypoint, or null when there is none. */
+  route(): RouteView | null;
   /** The outside door of a building nearest to `from`, or null when its chunk is not loaded. */
   entrance(buildingId: string, from: { x: number; z: number }): { x: number; z: number; nx: number; nz: number } | null;
 }
@@ -29,7 +33,7 @@ export interface WorldMapHost {
 }
 
 const LEGEND: readonly (readonly [string, string])[] = [
-  ["arrow", "You"], ["dot", "Other player"], ["pin", "Waypoint"], ["diamond", "Landmark"], ["reticle", "Selected place"],
+  ["arrow", "You"], ["dot", "Other player"], ["pin", "Waypoint"], ["route", "Route"], ["diamond", "Landmark"], ["reticle", "Selected place"],
   ["park", "Park"], ["building", "Building"], ["road", "Road"], ["edge", "Edge of the world"],
 ];
 
@@ -229,6 +233,8 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       g.beginPath(); traceFootprint(lock.footprint);
       g.fillStyle = "rgba(255,215,90,.38)"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = GOLD; g.lineJoin = "round"; g.stroke();
     }
+    const rt = wp.route();
+    if (rt) strokeRoute(g, rt.pts, at, Math.min(U.route.fullMaxPx, Math.max(U.route.fullMinPx, U.route.fullWidthM * s)), U.route.outlinePx, U.route.color, U.route.outline);
     labels();
     const w = wp.get();
     if (w) { const [x, y] = at(w.x, w.z); pin(x, y); }

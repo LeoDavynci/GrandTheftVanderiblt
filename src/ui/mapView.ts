@@ -3,7 +3,9 @@ import type { System } from "../core/game";
 import { distToFootprint } from "../systems/landmarks";
 import type { BuildingJson } from "../world/buildings";
 import type { PathJson } from "../world/paths";
+import type { RouteView } from "../systems/route";
 import { el } from "./dom";
+import { strokeRoute } from "./routeDraw";
 import { boundsOfChunks, centroid, minimapOffset, nearestNamed, playerColor, snapPlace, squircleEdge, squirclePoints, stepZoom, worldToMap, type Bounds, type Named, type OtherPlayer, type SnapPlace } from "./mapMath";
 
 type Pt = readonly [number, number];
@@ -140,14 +142,17 @@ export class Minimap implements System {
   private readonly inset: number; // squircle radius as a fraction of the canvas half size, leaving room for the border
   private data: MapData | null = null;
   private zoomLevel = loadZoom();
+  private readonly dpr = Math.min(2, window.devicePixelRatio || 1);
   /** Other players in the room, drawn as coloured dots; past the rim they sit on it, pointing the way. */
   others: () => readonly OtherPlayer[] = () => [];
   /** The active waypoint, drawn as an amber diamond (on the rim when it is out of range). */
   waypoint: () => { x: number; z: number } | null = () => null;
+  /** The golden route line to the waypoint, clipped to the squircle. */
+  route: () => RouteView | null = () => null;
 
   constructor(parent: HTMLElement, private pose: () => MapPose, private northUp: () => boolean) {
     this.box = el("div", "u-mini-box", "", parent);
-    const px = Math.round(U.minimapPx * U.minimapScale), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const px = Math.round(U.minimapPx * U.minimapScale), dpr = this.dpr;
     this.box.style.setProperty("--mini", `${px}px`);
     this.cv.width = this.cv.height = Math.round(px * dpr);
     this.frame = el("div", "u-mini-frame", "", this.box);
@@ -185,6 +190,8 @@ export class Minimap implements System {
     g.fillStyle = WARM.land; g.fillRect(0, 0, W, W);
     g.translate(R, R); g.rotate(rot); g.scale(k, k);
     g.drawImage(d.canvas, -mx, -my);
+    const rt = this.route();
+    if (rt) strokeRoute(g, rt.pts, (x, zz) => worldToMap(d.bounds, d.pxPerM, x, zz), (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, U.route.color, U.route.outline);
     g.restore();
     const wp = this.waypoint();
     const mark = (dx: number, dz: number, draw: (r: number) => void, size: number) => {

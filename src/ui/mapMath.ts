@@ -192,3 +192,8 @@ export function scaleBar(pxPerM: number, targetPx: number): { meters: number; px
 
 /** "500 m" below a kilometer, "1.5 km" above. */
 export const formatMeters = (m: number): string => (m >= 1000 ? `${+(m / 1000).toFixed(m % 1000 === 0 ? 0 : 1)} km` : `${Math.round(m)} m`);
+
+// ---- Which way the player faces ----
+
+/** The heading the map arrow shows: the helicopter's heading when aboard one, else the ride's heading (bike, scooter, car), else the avatar's facing. Never the camera, which turns on its own. */
+export const facingYaw = (s: { heli: number | null; ride: number | null; avatar: number }): number => s.heli ?? s.ride ?? s.avatar;

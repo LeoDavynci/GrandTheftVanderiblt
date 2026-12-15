@@ -82,6 +82,8 @@ import { Menus, type MenuHost } from "./ui/menus";
 import { Backdrop } from "./ui/backdrop";
 import { Waypoints } from "./systems/waypoint";
 import { WaypointBeacon } from "./systems/waypointBeacon";
+import { Route } from "./systems/route";
+import { MapPoser } from "./systems/mapPose";
 import { MinimapZoom } from "./systems/minimapZoom";
 import { WaypointHud } from "./ui/waypointHud";
 import { MapData } from "./ui/mapView";
@@ -146,7 +148,8 @@ net.onHit = (yaw, move, from) => {
 net.onQuota = () => game.events.emit("toast", { title: "Multiplayer quota reached", body: "Solo play is available until the quota resets at midnight UTC." });
 // AmbientAudio is registered after `time` below so it can swap daytime birds for night owls.
 let drone: Drone | null = null; // built later during loading
-const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => walker.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), zoom: () => walker.spy, hintCtx: () => ({
+const mapPose = game.add(new MapPoser(() => ({ x: walker.body.position.x, z: walker.body.position.z, heliYaw: walker.heliYaw, rideYaw: walker.motion.riding ? walker.pose.yaw : null, avatarYaw: walker.netState.yaw }))); // where we are and which way we FACE (not the camera yaw), for the maps
+const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), zoom: () => walker.spy, hintCtx: () => ({
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter.seat, drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save), swingMode: walker.swingMode,
 }) }));
 hud.minimap.others = () => net.positions;
@@ -180,7 +183,9 @@ let groundAt: (x: number, z: number) => number = () => 0; // swapped for the ter
 let mapInfo: ReturnType<MenuHost["map"]> = null;
 const waypoints = game.add(new Waypoints(game.events, () => walker.body.position, () => !walker.indoors)); // one waypoint, placed from the map
 hud.minimap.waypoint = () => waypoints.current;
-if (import.meta.env.DEV) Object.assign(window, { waypoints }); // screenshot scripts read the waypoint
+const route = game.add(new Route(game.events, () => walker.body.position, () => !walker.indoors)); // the golden GPS line to the waypoint
+hud.minimap.route = () => route.current;
+if (import.meta.env.DEV) Object.assign(window, { waypoints, route }); // screenshot scripts read the waypoint
 game.add(new MinimapZoom(input, hud.minimap)); // = and - zoom the minimap
 game.add(new WaypointBeacon(scene, waypoints, (x, z) => groundAt(x, z), () => !walker.indoors));
 game.add(new WaypointHud(scene, waypoints, (x, z) => groundAt(x, z), () => walker.body.position, () => !walker.indoors, game.events));
@@ -226,7 +231,7 @@ const menus = game.add(new Menus(game.events, save, canvas, {
     game.events.emit("modeChanged", { mode: build === null ? "student" : "squirrel" });
   },
   map: () => mapInfo,
-  pose: () => walker.pose,
+  pose: () => mapPose.pose,
   others: () => net.positions,
   me: () => (net.online ? net.name : null),
   weather: { get: () => weather.forcedKind, set: (k) => weather.setWeather(k as WeatherKind | null) },
@@ -235,6 +240,7 @@ const menus = game.add(new Menus(game.events, save, canvas, {
     get: () => waypoints.current,
     set: (w) => waypoints.set(w),
     clear: () => waypoints.clear(),
+    route: () => route.current,
     entrance: (id, from) => { // the outside door of this building nearest to the player, if its chunk is loaded
       let best: { x: number; z: number; nx: number; nz: number } | null = null, bd = Infinity;
       for (const d of buildingAccess.doors) { const dist = Math.hypot(d.x - from.x, d.z - from.z); if (d.building === id && dist < bd) { bd = dist; best = d; } }
@@ -382,6 +388,7 @@ async function prepareWorld(): Promise<void> {
   await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
   const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;
   const ways = await fetch("/world/paths.json").then((r) => r.json() as Promise<(Road & { kind: string; area?: boolean })[]>).catch(() => []);
+  route.setWays(ways);
   const roads = ways.filter((r) => r.kind === "road" && !r.area);
   const onStreet = roadTest(roads, CONFIG.traffic.minRoadWidth);
   const junctions = findJunctions(roads);
