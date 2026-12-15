@@ -18,10 +18,11 @@ const svgEl = (tag: string, attrs: Record<string, string>, parent: Element): SVG
 };
 
 /** A mouse with a scroll wheel and a left right arrow under it. */
-function mouseArt(parent: HTMLElement): void {
+function mouseArt(parent: HTMLElement, button?: "left"): void {
   const svg = svgEl("svg", { viewBox: "0 0 48 64", class: "u-gmouse", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, parent);
   svgEl("rect", { x: "9", y: "3", width: "30", height: "42", rx: "15" }, svg);
   svgEl("path", { d: "M24 3v15M9 18h30" }, svg);
+  if (button === "left") { svgEl("path", { d: "M24 3v15H9V18C9 10.3 15.7 3 24 3z", fill: "currentColor", stroke: "none", class: "u-gmouse-hit" }, svg); return; } // the held button, filled
   svgEl("path", { d: "M24 8v6", "stroke-width": "3.2" }, svg);
   svgEl("path", { d: "M8 56h32M13 51l-5 5 5 5M35 51l5 5-5 5" }, svg);
 }
@@ -35,7 +36,7 @@ function figure(parent: HTMLElement, f: GuideFigure): void {
   if (f.kind === "keys") {
     const row = el("div", f.layout === "wasd" ? "u-gkeys wasd" : "u-gkeys", "", box);
     for (const k of f.keys) keycap(row, k, f.layout === "wasd" ? `k-${k.toLowerCase()}` : "");
-  } else if (f.kind === "mouse") mouseArt(box);
+  } else if (f.kind === "mouse") mouseArt(box, f.button);
   else if (f.kind === "slot") {
     const slot = el("div", "u-gslot", "", box);
     el("span", "u-gslot-n", f.number, slot);

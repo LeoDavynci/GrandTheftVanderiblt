@@ -3,7 +3,9 @@ import type { Waypoint } from "../systems/waypoint";
 import { el } from "./dom";
 import { keyLabel } from "../core/input";
 import { chunkAvailable, chunkEdges, chunkRuns, clampCenter, easeToward, fitScale, formatMeters, playerColor, scaleBar, viewToWorld, worldToMap, worldToView, zoomAbout, type MapView, type OtherPlayer, type SnapPlace } from "./mapMath";
+import type { MapContext } from "./mapContext";
 import { NIGHT, type MapData, type MapPose } from "./mapView";
+import type { Bounds } from "./mapMath";
 import type { RouteView } from "../systems/route";
 import { strokeRoute } from "./routeDraw";
 import { entranceStand, formatDistance } from "./waypointMath";
@@ -34,7 +36,7 @@ export interface WorldMapHost {
 
 const LEGEND: readonly (readonly [string, string])[] = [
   ["arrow", "You"], ["dot", "Other player"], ["pin", "Waypoint"], ["route", "Route"], ["diamond", "Landmark"], ["reticle", "Selected place"],
-  ["park", "Park"], ["building", "Building"], ["road", "Road"], ["edge", "Edge of the world"],
+  ["park", "Park"], ["building", "Building"], ["road", "Road"], ["play", "Play area"], ["locked", "Not playable yet"],
 ];
 
 const hint = (parent: HTMLElement, keys: string, text: string): void => { const h = el("span", "u-map-hint", "", parent); el("kbd", "", keys, h); h.append(text); };
@@ -50,34 +52,38 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const cv = el("canvas", "u-mapcv", "", wrap);
   const g = cv.getContext("2d")!;
 
-  // ---- overlay: legend on top, place name and scale bar bottom left, key hints and the waypoint button along the bottom
-  const top = el("div", "u-map-top u-panel", "", wrap);
-  el("div", "u-lbl u-map-title", "Campus map", top);
-  const legend = el("div", "u-map-legend", "", top);
-  for (const [cls, label] of LEGEND) { const it = el("span", "u-lg", "", legend); el("i", `u-lg-i ${cls}`, "", it); it.append(label); }
-  const close = el("button", "u-btn u-map-close", "CLOSE", top);
+  // ---- overlay: top right column (close, legend, then the online list, which Menus adds), place name and scale bottom left, keys and the waypoint button bottom right
+  const side = el("div", "u-map-side", "", wrap);
+  const close = el("button", "u-btn u-map-close", "CLOSE", side);
   close.onclick = () => host.close();
+  const key = el("div", "u-map-key u-panel", "", side);
+  el("div", "u-lbl u-map-title", "Campus map", key);
+  const legend = el("div", "u-map-legend", "", key);
+  for (const [cls, label] of LEGEND) { const it = el("span", "u-lg", "", legend); el("i", `u-lg-i ${cls}`, "", it); it.append(label); }
   const place = el("div", "u-map-place", "", wrap), placeName = el("div", "u-map-name", "", place), placeSub = el("div", "u-map-sub", "", place);
   const bar = el("div", "u-map-scale", "", wrap), barLine = el("div", "u-map-scaleline", "", bar), barText = el("span", "", "", bar);
   const foot = el("div", "u-map-foot u-panel", "", wrap);
-  hint(foot, "Drag or arrows", "pan"); hint(foot, "Wheel or + -", "zoom"); hint(foot, "Click", "move reticle"); hint(foot, keyLabel("KeyM"), "close");
-  const note = el("span", "u-map-note", "", foot);
+  const hints = el("div", "u-map-hints", "", foot);
+  hint(hints, "Drag or arrows", "pan"); hint(hints, "Wheel or + -", "zoom"); hint(hints, "Click", "select a place"); hint(hints, keyLabel("KeyM"), "close");
+  const note = el("div", "u-map-note", "", foot);
   const act = el("button", "u-btn primary u-map-act", "", foot);
   el("kbd", "", "Enter", act);
   const actText = el("span", "", "SET WAYPOINT", act);
 
   // ---- view state
   const view: MapView = { cx: 0, cz: 0, scale: 1, w: 0, h: 0 };
-  let dpr = Math.min(2, window.devicePixelRatio || 1), fit = 1, goal = 1, anchorX = 0, anchorY = 0;
+  let dpr = Math.min(2, window.devicePixelRatio || 1), fit = 1, fitAll = 1, goal = 1, anchorX = 0, anchorY = 0; // fit: the play area fills the view; fitAll: the whole wider map does (the farthest you can zoom out)
+  let wide: MapContext | null = null, vb: Bounds = b; // the wider area behind the play area, once it has loaded, and the bounds the view may roam in
   let ease: { x: number; z: number; hold: SnapPlace | null } | null = null; // a click or a settle is sliding the view; `hold` is what the reticle stays locked on meanwhile
+  let sel: SnapPlace | null = null; // the building the last click picked; the reticle only locks onto what was clicked, never on its own
   let lock: SnapPlace | null = null, lockAmt = 0;
   const ret = { x: 0, z: 0 }; // where the reticle is drawn (world): on the locked building, else at the view center
-  let touched = false, dragging = false, idle = 0, liveT = 0, noteT = 0, ready = false;
+  let dragging = false, idle = 0, liveT = 0, noteT = 0, ready = false;
   const keys = new Set<string>();
   const runs = chunkRuns(host.available), edges = chunkEdges(host.available);
 
   const maxScale = () => fit * U.mapZoomMax;
-  const clampView = () => { [view.cx, view.cz] = clampCenter(b, view.cx, view.cz); };
+  const clampView = () => { [view.cx, view.cz] = clampCenter(vb, view.cx, view.cz); };
   const snapRadius = () => Math.min(M.snapPx / view.scale, M.snapMaxM);
 
   const resize = (): void => {
@@ -85,15 +91,16 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (w < 2 || h < 2) return;
     dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-    view.w = w; view.h = h; fit = fitScale(b, w, h, M.fitMargin);
+    view.w = w; view.h = h; fit = fitScale(b, w, h, M.fitMargin); fitAll = fitScale(vb, w, h, M.fitMargin);
     if (!ready) { // first layout: open on the player at campus scale
       const p = host.pose();
       view.cx = p.x; view.cz = p.z; view.scale = goal = Math.min(maxScale(), fit * M.startZoom);
       anchorX = w / 2; anchorY = h / 2; ret.x = p.x; ret.z = p.z; ready = true; liveT = 1; // draw right away
-    } else { view.scale = goal = Math.min(maxScale(), Math.max(fit, view.scale)); }
+    } else { view.scale = goal = Math.min(maxScale(), Math.max(fitAll, view.scale)); }
     clampView();
   };
   new ResizeObserver(resize).observe(wrap);
+  void data.loadContext().then((c) => { if (c && wrap.isConnected) { wide = c; vb = c.bounds; resize(); liveT = 1; } }); // the wider map arrives a moment after the map opens
 
   const say = (text: string): void => { note.textContent = text; noteT = 3; };
 
@@ -121,12 +128,12 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   act.onclick = () => { doAction(); act.blur(); };
 
   // ---- input
-  const slideTo = (x: number, z: number, hold: SnapPlace | null): void => { [x, z] = clampCenter(b, x, z); ease = { x, z, hold }; touched = true; };
-  const zoomBy = (factor: number, sx: number, sy: number): void => { goal = Math.min(maxScale(), Math.max(fit, goal * factor)); anchorX = sx; anchorY = sy; touched = true; ease = null; idle = 0; };
+  const slideTo = (x: number, z: number, hold: SnapPlace | null): void => { [x, z] = clampCenter(vb, x, z); ease = { x, z, hold }; sel = hold; };
+  const zoomBy = (factor: number, sx: number, sy: number): void => { goal = Math.min(maxScale(), Math.max(fitAll, goal * factor)); anchorX = sx; anchorY = sy; ease = null; idle = 0; };
   const onKey = (e: KeyboardEvent): void => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const c = e.code;
-    if (PAN[c]) { keys.add(c); e.preventDefault(); }
+    if (PAN[c]) { keys.add(c); sel = null; e.preventDefault(); }
     else if (c === "Equal" || c === "NumpadAdd") { e.preventDefault(); zoomBy(M.zoomKeyStep, view.w / 2, view.h / 2); }
     else if (c === "Minus" || c === "NumpadSubtract") { e.preventDefault(); zoomBy(1 / M.zoomKeyStep, view.w / 2, view.h / 2); }
     else if (c === "Enter" || c === "NumpadEnter") { e.preventDefault(); if (!e.repeat) doAction(); } // preventDefault also stops a focused button from clicking a second time
@@ -147,7 +154,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     cv.onpointermove = (m) => {
       moved = Math.max(moved, Math.hypot(m.clientX - sx, m.clientY - sy));
       if (moved <= 4) return;
-      dragging = touched = true; ease = null; idle = 0;
+      dragging = true; sel = null; ease = null; idle = 0;
       view.cx = cx - (m.clientX - sx) / view.scale; view.cz = cz + (m.clientY - sy) / view.scale; clampView();
     };
     cv.onpointerup = (u) => {
@@ -179,6 +186,17 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const labels = (): void => {
     g.font = "600 11px system-ui, sans-serif"; g.textBaseline = "middle";
     const placed: { x: number; y: number; w: number }[] = [], all = view.scale / fit >= U.mapLabelZoom;
+    if (wide) { // names of the places beyond the play area, a little fainter than the campus ones
+      g.font = "italic 600 12px system-ui, sans-serif"; g.globalAlpha = 0.75;
+      for (const n of wide.labels) {
+        const [px, py] = at(n.x, n.z);
+        if (px < -60 || py < -10 || px > view.w + 60 || py > view.h + 10) continue;
+        const w = g.measureText(n.name).width;
+        if (placed.some((q) => Math.abs(q.x - px) < (q.w + w) / 2 + 6 && Math.abs(q.y - py) < 16)) continue;
+        placed.push({ x: px, y: py, w }); text(n.name, px, py);
+      }
+      g.globalAlpha = 1; g.font = "600 11px system-ui, sans-serif";
+    }
     for (const n of all ? [...data.places, ...data.labels] : data.places) {
       if (lock && n.name === lock.name) continue; // the reticle tag names it
       const [px, py] = at(n.x, n.z);
@@ -219,16 +237,25 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const s = view.scale, p = host.pose();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, view.w, view.h);
-    g.save(); // land, cut off at the playable area
+    wide?.render(g, at, s, view.w, view.h, NIGHT); // the wider area, drawn first and darkened outside the play area below
+    g.save(); // everything outside the play area is dimmed: it is not playable yet
+    g.beginPath(); g.rect(0, 0, view.w, view.h);
+    for (const r of runs) { const [x0, y0] = at(r.x0, r.z1), [x1, y1] = at(r.x1, r.z0); g.rect(x0, y0, x1 - x0, y1 - y0); }
+    g.clip("evenodd"); g.fillStyle = "rgba(6, 7, 10, 0.58)"; g.fillRect(0, 0, view.w, view.h);
+    g.restore();
+    g.save(); // the campus itself, in full detail, only where the game has ground
     g.beginPath();
     for (const r of runs) { const [x0, y0] = at(r.x0, r.z1), [x1, y1] = at(r.x1, r.z0); g.rect(x0, y0, x1 - x0, y1 - y0); }
     g.clip();
     const [ox, oy] = worldToMap(b, s, view.cx - view.w / 2 / s, view.cz + view.h / 2 / s);
     data.render(g, s, ox, oy, view.w, view.h, NIGHT);
     g.restore();
-    g.beginPath(); // the island's edge
+    wide?.applyMask(g, at); // the land fades out toward its uneven edge
+    g.save(); // the play area's edge: a dotted line
+    g.beginPath();
     for (const [x0, z0, x1, z1] of edges) { const [ax, ay] = at(x0, z0), [bx, by] = at(x1, z1); g.moveTo(ax, ay); g.lineTo(bx, by); }
-    g.lineWidth = 7; g.strokeStyle = "rgba(255,255,255,.1)"; g.stroke(); g.lineWidth = 1.6; g.strokeStyle = "rgba(255,255,255,.55)"; g.stroke();
+    g.setLineDash([0.1, 7]); g.lineCap = "round"; g.lineWidth = 3; g.strokeStyle = "rgba(255, 255, 255, 0.75)"; g.stroke();
+    g.restore();
     if (lock) { // the locked building lit up
       g.beginPath(); traceFootprint(lock.footprint);
       g.fillStyle = "rgba(255,215,90,.38)"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = GOLD; g.lineJoin = "round"; g.stroke();
@@ -242,7 +269,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     for (const o of host.others()) {
       const [x, y] = at(o.x, o.z);
       g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fillStyle = playerColor(o.id); g.fill(); g.lineWidth = 2; g.strokeStyle = "#fff"; g.stroke();
-      text(o.name, x + 9, y + 4, "left");
+      text(o.name, x, y - 13); // the name floats over the dot
     }
     const [qx, qy] = at(p.x, p.z);
     g.save(); g.translate(qx, qy); g.rotate(p.yaw); g.scale(0.95, 0.95);
@@ -262,10 +289,10 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     let moving = dragging;
     let dx = 0, dz = 0;
     for (const k of keys) { const d = PAN[k]!; dx += d[0]; dz += d[1]; }
-    if (dx || dz) { const n = Math.hypot(dx, dz); view.cx += (dx / n) * M.panPxPerSec / view.scale * dt; view.cz += (dz / n) * M.panPxPerSec / view.scale * dt; ease = null; touched = true; idle = 0; moving = true; }
+    if (dx || dz) { const n = Math.hypot(dx, dz); view.cx += (dx / n) * M.panPxPerSec / view.scale * dt; view.cz += (dz / n) * M.panPxPerSec / view.scale * dt; ease = null; idle = 0; moving = true; }
     if (Math.abs(Math.log(goal / view.scale)) > 1e-3) {
       const next = Math.exp(easeToward(Math.log(view.scale), Math.log(goal), 14, dt));
-      const z = zoomAbout(view, next / view.scale, anchorX, anchorY, fit, maxScale());
+      const z = zoomAbout(view, next / view.scale, anchorX, anchorY, fitAll, maxScale());
       view.cx = z.cx; view.cz = z.cz; view.scale = z.scale; moving = true; idle = 0;
     }
     if (ease) {
@@ -274,8 +301,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     }
     clampView();
     if (!moving) idle += dt;
-    lock = ease ? ease.hold : data.snap(view.cx, view.cz, snapRadius());
-    if (touched && !moving && !ease && lock && idle >= M.lockIdleSec && Math.hypot(lock.x - view.cx, lock.z - view.cz) * view.scale > 0.4) slideTo(lock.x, lock.z, lock); // settle on the building
+    lock = ease ? ease.hold : sel;
     const tx = lock ? lock.x : view.cx, tz = lock ? lock.z : view.cz;
     const wasRet = [ret.x, ret.z, lockAmt];
     ret.x = easeToward(ret.x, tx, 18, dt); ret.z = easeToward(ret.z, tz, 18, dt); lockAmt = easeToward(lockAmt, lock ? 1 : 0, 14, dt);

@@ -29,13 +29,13 @@ export class SwingTip implements System {
   }
 
   private build(): void {
-    const key = keyLabel(funSettings(this.save).keys.swing ?? CONFIG.funMode.keys.swing);
+    const key = keyLabel(funSettings(this.save).keys.swing ?? CONFIG.funMode.keys.swing); // the fallback for players who cannot click
     const box = this.node = el("div", "u-swingtip", "", uiRoot());
     box.style.top = `${T.topPx}px`;
     box.style.opacity = "0";
     box.setAttribute("role", "status");
     el("div", "u-swingtip-lbl", "WEB SWING", box);
-    for (const [shape, line] of [["swing", `Diamond: swing. Hold ${key}, then release.`], ["zip", "Circle: zip. You shoot toward it."]] as const) {
+    for (const [shape, line] of [["swing", `Diamond: swing. Hold click, then release. (No mouse? Hold ${key}.)`], ["zip", "Circle: zip. You shoot toward it."]] as const) {
       const row = el("div", "u-swingtip-row", "", box);
       el("i", `u-swingtip-mk ${shape}`, "", row);
       el("span", "", line, row);

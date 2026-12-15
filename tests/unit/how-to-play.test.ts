@@ -58,4 +58,12 @@ describe("stepAfter", () => {
     expect(stepAfter(0, -1, 5)).toBe(0);
     expect(stepAfter(3, -1, 5)).toBe(2);
   });
+
+  it("teaches web swing as a click, with the key only as a fallback", () => {
+    const swing = guideSteps(keys).find((x) => x.id === "swing")!;
+    expect(swing.body.join(" ")).toContain("[Click]");
+    expect(swing.body[0]).not.toContain("[R]");
+    expect(swing.body.join(" ")).toContain("No mouse? Hold [R]");
+    expect(swing.figures.some((f) => f.kind === "mouse" && f.button === "left")).toBe(true);
+  });
 });
