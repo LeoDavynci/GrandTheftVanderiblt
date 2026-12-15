@@ -415,6 +415,7 @@ async function prepareWorld(): Promise<void> {
   colliders.addDynamic(crowd.colliderSource);
   const barks = game.add(new Barks(scene, crowd.headAt));
   crowd.onSpeak = (i, kind) => barks.say(i, kind);
+  crowd.playerOdd = () => walker.squirrel !== null || walker.flying;
   if (import.meta.env.DEV) Object.assign(window, { barks }); // screenshot scripts trigger a bark
   game.events.on("honk", ({ x, z }) => crowd.stimulate({ kind: "honk", x, z, strength: 0.6 }));
   game.events.on("crash", ({ x, z, force }) => crowd.stimulate({ kind: "crash", x, z, strength: force }));
