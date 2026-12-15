@@ -52,11 +52,11 @@ export class WheelTrails implements System {
     this.speed = this.fresh ? speedFromMove(Math.hypot(p.x - this.lastX, p.z - this.lastZ), dt) : 0;
     this.lastX = p.x; this.lastZ = p.z; this.fresh = true;
     const n = wheelContacts(kind, p.x, p.z, p.yaw, this.contact, kind === "car" && this.host.fsae());
-    const strength = this.host.snowCover() > 0 ? snowStrength(this.host.snowCover()) : 0, marking = strength > 0 && this.speed >= SN.minSpeed;
+    const cover = this.host.snowCover(), marking = snowStrength(cover) > 0 && this.speed >= SN.minSpeed;
     const rate = splashRate(kind, this.speed, this.host.rain());
     for (let i = 0; i < n; i++) {
       const x = this.contact[i * 2]!, z = this.contact[i * 2 + 1]!, ground = this.host.heightAt(x, z);
-      if (marking) this.tracks.lay(i, x, z, ground, p.y, kind, strength); else this.tracks.lift(i);
+      if (marking) this.tracks.lay(i, x, z, ground, p.y, kind, cover); else this.tracks.lift(i);
       if (rate <= 0) { this.owed[i] = 0; continue; }
       let owed = this.owed[i]! + rate * dt;
       const y = Math.abs(ground - p.y) < SN.maxStep ? ground : p.y;

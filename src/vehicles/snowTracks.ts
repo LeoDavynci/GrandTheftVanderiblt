@@ -1,6 +1,6 @@
 import { Color3, Mesh, StandardMaterial, VertexBuffer, VertexData, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
-import { MAX_WHEELS, trackAlpha, trackHeight, trackStep, trackWidth, type TrailKind } from "./wheelTrailMath";
+import { MAX_WHEELS, trackAlpha, trackHeight, trackStep, snowStrength, trackWidth, type TrailKind } from "./wheelTrailMath";
 
 const K = CONFIG.wheelTrails.snow;
 
@@ -44,7 +44,8 @@ export class SnowTracks {
     const mat = new StandardMaterial("snowTracks", scene);
     mat.specularColor = Color3.Black();
     mat.backFaceCulling = false;
-    mat.zOffset = -2; // drawn over the ground it lies on, never z fighting
+    mat.zOffset = -2; // drawn over the ground it lies on, never z fighting; the units beat the path layers' own offset
+    mat.zOffsetUnits = -K.zUnits;
     this.mesh.material = mat;
     this.mesh.hasVertexAlpha = true;
     this.mesh.isPickable = false;
@@ -55,9 +56,9 @@ export class SnowTracks {
   /** Lift the pen: the next mark of this wheel starts a new strip (not moving, in the air, in the open again). */
   lift(wheel: number): void { this.has[wheel] = false; }
 
-  /** Lay a mark for one wheel at its ground contact point. terrain is the ground height there, rideY the ride's own. */
-  lay(wheel: number, x: number, z: number, terrain: number, rideY: number, kind: TrailKind, strength: number): void {
-    const y = trackHeight(terrain, rideY);
+  /** Lay a mark for one wheel at its ground contact point. terrain is the ground height there, rideY the ride's own, cover the snow on the ground (0..1): it sets the mark's depth and darkness. */
+  lay(wheel: number, x: number, z: number, terrain: number, rideY: number, kind: TrailKind, cover: number): void {
+    const y = trackHeight(terrain, rideY, cover), strength = snowStrength(cover);
     if (!this.has[wheel]) { this.set(wheel, x, y, z); return; }
     const px = this.lastX[wheel]!, py = this.lastY[wheel]!, pz = this.lastZ[wheel]!, d = Math.hypot(x - px, z - pz);
     const step = trackStep(d);

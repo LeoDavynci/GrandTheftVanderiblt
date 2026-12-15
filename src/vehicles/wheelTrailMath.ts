@@ -45,9 +45,17 @@ export function trackAlpha(age: number, strength: number): number {
   return SN.alpha * clamp01(strength) * clamp01(1 - age / SN.lifeSec);
 }
 
-/** Pure: a wheel's ground height. The terrain, unless the ride is on a deck or a bridge well off it; then the ride's own height. */
-export function trackHeight(terrain: number, rideY: number): number {
-  return (Math.abs(terrain - rideY) < SN.maxStep ? terrain : rideY) + SN.lift;
+/** Pure: how deep the snow layer lies at this cover, meters. The ground shader lifts flat ground by depthGround at full cover. */
+export function snowDepth(cover: number): number {
+  return CONFIG.weather.depthGround * clamp01(cover);
+}
+
+/**
+ * Pure: where a wheel's track lies. The terrain, unless the ride is on a deck or a bridge well off it; then the ride's own height.
+ * Plus the snow layer on top, plus lift, enough to clear the path ribbons that stand proud of the terrain.
+ */
+export function trackHeight(terrain: number, rideY: number, cover: number): number {
+  return (Math.abs(terrain - rideY) < SN.maxStep ? terrain : rideY) + snowDepth(cover) + SN.lift;
 }
 
 /** What a wheel does when it has moved from its last mark. */

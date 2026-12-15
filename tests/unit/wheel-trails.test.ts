@@ -1,8 +1,11 @@
+import { NullEngine, Scene, VertexBuffer } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { bodyMiddle } from "../../src/vehicles/carPhysics";
+import { SnowTracks } from "../../src/vehicles/snowTracks";
+import { WheelSplash } from "../../src/vehicles/wheelSplash";
 import {
-  snowStrength, speedFromMove, splashFade, splashKick, splashLife, splashRate, splashSize, trackAlpha, trackHeight, trackStep, trackWidth, wheelContacts,
+  snowDepth, snowStrength, speedFromMove, splashFade, splashKick, splashLife, splashRate, splashSize, trackAlpha, trackHeight, trackStep, trackWidth, wheelContacts,
 } from "../../src/vehicles/wheelTrailMath";
 
 const SN = CONFIG.wheelTrails.snow, SP = CONFIG.wheelTrails.splash;
@@ -63,9 +66,13 @@ describe("snow tracks", () => {
     expect(trackStep(SN.maxGap + 0.1)).toBe("restart");
   });
 
-  it("follows the terrain, or the ride's own height on a deck or bridge", () => {
-    expect(trackHeight(10.1, 10)).toBeCloseTo(10.1 + SN.lift);
-    expect(trackHeight(2, 10)).toBeCloseTo(10 + SN.lift);
+  it("lies on the terrain plus the snow layer, or on the ride's own level when it drives on a deck", () => {
+    const D = CONFIG.weather.depthGround;
+    expect(snowDepth(0)).toBe(0); expect(snowDepth(1)).toBeCloseTo(D); expect(snowDepth(0.5)).toBeCloseTo(D / 2);
+    expect(trackHeight(10.1, 10, 1)).toBeCloseTo(10.1 + D + SN.lift);
+    expect(trackHeight(10.1, 10, 0.5)).toBeCloseTo(10.1 + D / 2 + SN.lift); // thinner snow, lower track
+    expect(trackHeight(2, 10, 1)).toBeCloseTo(10 + D + SN.lift);
+    expect(SN.lift).toBeGreaterThanOrEqual(0.08); // clears the path ribbons that stand 8 cm proud
   });
 
   it("draws a car's track wider than a bike's, and a bike's wider than a scooter's", () => {
@@ -114,5 +121,57 @@ describe("rain splash", () => {
     expect(splashFade(0.5, 0.5)).toBe(0);
     expect(splashFade(0.35, 0.5)).toBeGreaterThan(0); expect(splashFade(0.35, 0.5)).toBeLessThan(1);
     expect(splashSize(0)).toBeCloseTo(SP.size[0]); expect(splashSize(1)).toBeCloseTo(SP.size[1]);
+  });
+});
+
+describe("snow track and spray meshes", () => {
+  const scene = (): Scene => new Scene(new NullEngine());
+
+  it("joins a wheel's marks into strips on the snow, restarts after a jump, and fades them out", () => {
+    const s = scene(), tracks = new SnowTracks(s), mesh = s.getMeshByName("snowTracks")!;
+    expect(mesh.isEnabled()).toBe(false);
+    tracks.lay(0, 0, 0, 5, 5, "bike", 1); // first mark only starts the strip
+    expect(mesh.isEnabled()).toBe(false);
+    tracks.lay(0, SN.minStep / 2, 0, 5, 5, "bike", 1); // too close: wait
+    expect(mesh.isEnabled()).toBe(false);
+    tracks.lay(0, SN.minStep, 0, 5, 5, "bike", 1);
+    expect(mesh.isEnabled()).toBe(true);
+    tracks.update(0);
+    const pos = mesh.getVerticesData(VertexBuffer.PositionKind)!, col = mesh.getVerticesData(VertexBuffer.ColorKind)!;
+    expect(pos[1]).toBeCloseTo(5 + CONFIG.weather.depthGround + SN.lift); // on the terrain plus the snow layer
+    expect(Math.abs(pos[2]! - pos[5]!)).toBeCloseTo(trackWidth("bike")); // a bike tire wide across the way it rolled
+    expect(col[3]).toBeCloseTo(SN.alpha);
+    tracks.lay(0, SN.minStep + SN.maxGap + 1, 0, 5, 5, "bike", 1); // a jump: new strip, no quad across the gap
+    tracks.update(0);
+    expect(mesh.getVerticesData(VertexBuffer.ColorKind)![16 + 3]).toBe(0);
+    tracks.update(SN.lifeSec + 1); // everything has aged out
+    expect(mesh.isEnabled()).toBe(false);
+  });
+
+  it("marks lighter in thinner snow and lifts the pen when told", () => {
+    const s = scene(), tracks = new SnowTracks(s), mesh = s.getMeshByName("snowTracks")!;
+    tracks.lay(1, 0, 0, 0, 0, "car", 0.5);
+    tracks.lay(1, 1, 0, 0, 0, "car", 0.5);
+    tracks.update(0);
+    expect(mesh.getVerticesData(VertexBuffer.ColorKind)![3]).toBeCloseTo(SN.alpha * 0.5);
+    tracks.lift(1);
+    tracks.lay(1, 2, 0, 0, 0, "car", 0.5); // starts a new strip: nothing joins to the old end
+    tracks.update(0);
+    expect(mesh.getVerticesData(VertexBuffer.ColorKind)![16 + 3]).toBe(0);
+  });
+
+  it("throws drops that fall and die within half a second, and caps the count", () => {
+    const s = scene(), splash = new WheelSplash(s), mesh = s.getMeshByName("wheelSplash")!;
+    expect(mesh.isEnabled()).toBe(false);
+    splash.emit(0, 0, 0, 0, 10);
+    splash.update(0.01);
+    expect(splash.count).toBe(1);
+    expect(mesh.isEnabled()).toBe(true);
+    let t = 0;
+    while (splash.count > 0 && t < 2) { splash.update(1 / 60); t += 1 / 60; }
+    expect(t).toBeLessThanOrEqual(SP.lifeSec[1] + 0.05);
+    expect(mesh.isEnabled()).toBe(false);
+    for (let i = 0; i < SP.max + 50; i++) splash.emit(0, 0, 0, 0, 10);
+    expect(splash.count).toBe(SP.max);
   });
 });
