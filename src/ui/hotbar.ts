@@ -1,28 +1,40 @@
 import "./ui.css";
+import { CONFIG } from "../core/config";
 import { keyLabel } from "../core/input";
 import { el, uiRoot } from "./dom";
 import { icon } from "./hotbarIcons";
 import { SLOTS, slotNumber, type ModeId } from "./hotbarMath";
 
+const H = CONFIG.hotbar;
+const LEFT_SLOTS = 4; // while the speedometer is up the bar splits after this many slots: 1 to 4 on its left, the rest and the map chip on its right
+
 // The mode bar at the bottom center: seven numbered slots and a map chip. It only draws; ModeSwitch decides what a press does.
+// While a car is driven the speedometer sits at the bottom center, so the bar parts around it (body.has-speedo, set by the Speedometer, see ui.css).
 export class Hotbar {
   private readonly root = el("div", "u-hud u-hotbar-root", "", uiRoot());
   private readonly slots = new Map<ModeId, HTMLElement>();
   private readonly caption: HTMLElement;
+  private readonly warning: HTMLElement;
   private active: ModeId | null = null;
 
   constructor() {
+    this.root.style.setProperty("--split-sec", `${H.splitSec}s`);
     const dock = el("div", "u-hotbar", "", this.root);
+    this.warning = el("div", "u-hotbar-warn", "", dock);
+    this.warning.setAttribute("role", "status");
     const bar = el("div", "u-hotbar-bar", "", dock);
-    for (const slot of SLOTS) {
-      const b = el("div", "u-slot", "", bar);
+    const left = el("div", "u-hotbar-side left", "", bar);
+    el("div", "u-hotbar-gap", "", bar); // empty gap that widens to the speedometer's width while it is up
+    const right = el("div", "u-hotbar-side right", "", bar);
+    SLOTS.forEach((slot, i) => {
+      const b = el("div", "u-slot", "", i < LEFT_SLOTS ? left : right);
       b.dataset.mode = slot.id;
       b.title = `${slot.name} (${slotNumber(slot)})`;
       el("span", "u-slot-n", slotNumber(slot), b);
       b.appendChild(icon(slot.id));
       this.slots.set(slot.id, b);
-    }
-    const map = el("div", "u-slot u-map", "", bar); // not a mode: a reminder that M opens the map
+    });
+    const map = el("div", "u-slot u-map", "", right); // not a mode: a reminder that M opens the map
     map.title = "Map (M)";
     el("span", "u-slot-n", keyLabel("KeyM"), map);
     map.appendChild(icon("map"));
@@ -48,6 +60,15 @@ export class Hotbar {
     node.classList.remove("nope");
     void node.offsetWidth; // restart the animation
     node.classList.add("nope");
+  }
+
+  /** A message just above the bar for a refused press: it fades in, holds for a couple of seconds and fades out, and the next one replaces it. */
+  warn(text: string): void {
+    this.warning.textContent = text;
+    this.warning.style.animationDuration = `${H.warnSec}s`;
+    this.warning.classList.remove("show");
+    void this.warning.offsetWidth; // restart the animation
+    this.warning.classList.add("show");
   }
 
   setVisible(on: boolean): void { this.root.hidden = !on; }

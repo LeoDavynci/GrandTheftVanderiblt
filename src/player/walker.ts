@@ -545,7 +545,7 @@ export class Walker implements System {
     }
     this.updatePunch(dt);
     const hs = this.mode === "walk" ? (this.ride ? Math.abs(this.rideV) : Math.hypot(this.vx, this.vz)) : 0; // backing up a ride still walks the gait forward
-    const scale = this.avatar.root.scaling.y, stride = strideLen(hs);
+    const scale = this.ride ? 1 : this.avatar.restScale, stride = strideLen(hs); // not root.scaling: a mode switch animation may be squashing it
     this.phase = advancePhase(this.phase, hs, dt, stride);
     const g = this.gait, yaw0 = this.avatarYaw, k = 1 - Math.exp(-A.inputRate * dt);
     if (dt > 0) g.accel += ((hs - g.speed) / dt - g.accel) * k; // smoothed, so a 0.05 s start still reads as a lean
@@ -1258,6 +1258,9 @@ export class Walker implements System {
   get riding(): boolean {
     return this.ride !== null;
   }
+
+  /** The student's rig, for the mode switch animations to squash, hop and read the hands of. */
+  get avatarView(): Avatar { return this.avatar; }
 
   mount(spec: RideSpec): void {
     this.stand();

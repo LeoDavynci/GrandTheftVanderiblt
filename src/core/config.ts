@@ -1258,8 +1258,8 @@ export const CONFIG = {
     squash: [1.35, 0.6] as const, stretch: [0.55, 1.45] as const, // the human or squirrel flattens, then stretches thin as it winks out, and the reverse coming in
     dropHeight: 3.2, carDropHeight: 4.5, bounce: 0.22, // a bike, scooter or car falls in from this high and bounces once
     mountHop: 0.32, hopOff: 0.28, // the rider's hop onto a ride and off it
-    liftHeight: 1.7, spinUp: 0.4, // drone launch: it hovers this high before the camera goes to it; the props reach full speed by this share of the launch
-    carBeamSec: 0.22, // car mount: the rider shrinks into the car's seat over this long
+    liftHeight: 1.7, spinUp: 0.4, launchAhead: 1.1, // drone launch: it is set down launchAhead m in front of the player, hovers liftHeight high before the camera goes to it, and the props reach full speed by this share of the launch
+    carBeamSec: 0.22, // a car mount takes this much longer than a bike mount: the rider shrinks into the seat and out again
     webSpins: 1, webLineLen: 3.2, // web flourish: turns of the spin, and how far the flicked web strand reaches
     puff: { count: 14, size: [0.5, 1.6] as const, lifeSec: 0.7, color: [0.92, 0.9, 0.85] as const, alpha: 0.7, rise: 0.8, spread: 1.7 },
     sparkle: { count: 18, size: [0.12, 0.3] as const, lifeSec: 0.55, color: [1, 0.92, 0.55] as const, spread: 2.4 },

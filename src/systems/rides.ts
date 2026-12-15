@@ -16,6 +16,10 @@ const R = CONFIG.rides;
 const T = CONFIG.traffic;
 type Kind = "scooter" | "bike";
 
+/** A ride put down for the hotbar's drop-in animation: where it rests, and the node to animate. */
+export interface Staged { root: TransformNode; x: number; y: number; z: number; yaw: number }
+/** What a hotbar dismount left behind. `step` is how far the player moved to get off (old position minus new). */
+export interface Left { kind: Kind | "car"; root: TransformNode | null; car: Car | null; ride: Ride | null; step: { x: number; z: number } }
 interface Ride { kind: Kind; root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[]; spin: number; x: number; z: number; y: number; spawned: boolean }
 
 // Parked scooters and bikes at racks, and hijacking cars from Traffic. B calls your own bike to your side. E mounts the nearest one in range, E again dismounts beside it.
@@ -35,6 +39,8 @@ export class Rides implements System {
   /** The crowd's riders: the nearest within range, and throwing one off. */
   riders: { near: (x: number, z: number, range: number, y?: number) => { i: number; kind: Kind; x: number; z: number; yaw: number } | null; unseat: (i: number) => void } | null = null;
   private myScooter: Ride | null = null; // your own scooter, made the first time the hotbar asks for it
+  private stagedRide: Ride | null = null; // a ride the hotbar has put down and is about to board
+  private stagedCar: Car | null = null;
   private cranks: ReturnType<typeof buildCrankMeshes> | null = null;
   private sources = new Map<Kind, { frame: Mesh; wheel: Mesh }>();
 
@@ -140,37 +146,94 @@ export class Rides implements System {
   /** What the player is on right now, for the hotbar. */
   get rideKind(): Kind | "car" | null { return this.car ? "car" : this.current ? this.current.kind : null; }
 
-  /** Hotbar: climb onto your own bike or scooter right where you stand. */
-  summon(kind: Kind): void {
-    const w = this.walker, p = w.pose;
+  /** Hotbar, step 1 of getting a ride: put your own bike or scooter on the ground just ahead of you, parked, so it can drop in. Null if it cannot be done. */
+  stage(kind: Kind): Staged | null {
+    const w = this.walker, p = w.pose, d = R.callDistance;
+    if (this.stagedRide || this.stagedCar || this.driving) return null;
     let ride = kind === "bike" ? this.mine : this.myScooter;
+    if (ride === this.current) return null;
     if (!ride) { ride = this.myScooter = { ...this.build(this.scene, kind, this.mat), kind, spin: 0, x: 0, z: 0, y: 0, spawned: true }; this.rides.push(ride); }
-    Object.assign(ride, { x: p.x, y: p.y, z: p.z, spawned: true });
+    const x = p.x + Math.sin(p.yaw) * d, z = p.z + Math.cos(p.yaw) * d;
+    Object.assign(ride, { x, z, y: this.heightAt(x, z), spawned: true });
     ride.root.setEnabled(true);
-    this.current = ride;
-    this.setFrozen(ride, false);
     this.place(ride, p.yaw);
-    w.mount(CONFIG[kind]);
+    this.setFrozen(ride, false); // the animation moves it
+    this.stagedRide = ride;
+    return { root: ride.root, x: ride.x, y: ride.y, z: ride.z, yaw: p.yaw };
   }
 
-  /** Hotbar: is there a road within range of the player to put a car on? */
+  /** Hotbar, step 1 for a car: put one on the closest road lane within range, parked and empty. Null when there is no road that close. */
+  stageCar(range: number): Staged | null {
+    if (this.stagedRide || this.stagedCar || this.driving) return null;
+    const p = this.walker.pose, car = this.traffic?.summon(p.x, p.z, range), root = car && this.traffic?.rootOf(car);
+    if (!car || !root) return null;
+    this.stagedCar = car;
+    return { root, x: car.x, y: car.y, z: car.z, yaw: car.yaw };
+  }
+
+  /** Hotbar, step 2: the player gets on whatever stage() or stageCar() put down. False when there is nothing staged or the player is already on something else. */
+  boardStaged(): boolean {
+    const w = this.walker, p = w.pose, ride = this.stagedRide, car = this.stagedCar;
+    this.stagedRide = this.stagedCar = null;
+    if (this.driving || (!ride && !car)) { this.dropStaged(ride, car); return false; }
+    if (car) { this.hijack(car); return true; }
+    ride!.root.scaling.setAll(1);
+    Object.assign(ride!, { x: p.x, y: p.y, z: p.z });
+    this.current = ride!;
+    this.setFrozen(ride!, false);
+    this.place(ride!, p.yaw);
+    w.mount(CONFIG[ride!.kind]);
+    return true;
+  }
+
+  /** Hotbar: a staged ride that is not going to be used (the switch was cancelled) goes away again. */
+  unstage(): void {
+    const ride = this.stagedRide, car = this.stagedCar;
+    this.stagedRide = this.stagedCar = null;
+    this.dropStaged(ride, car);
+  }
+
+  private dropStaged(ride: Ride | null, car: Car | null): void {
+    if (ride && ride !== this.current) { ride.root.scaling.setAll(1); this.hide(ride); }
+    if (car && !car.driven) { this.traffic?.resume(car); this.traffic?.rootOf(car)?.scaling.setAll(1); }
+  }
+
+  /** One of your own rides (the hotbar bike and scooter, not a rack bike or someone else's) goes back to nowhere until summoned again. */
+  private hide(r: Ride): void {
+    this.setFrozen(r, true);
+    r.root.setEnabled(false);
+    r.spawned = false;
+  }
+
+  /** Is there a road within range of the player to put a car on? */
   roadNear(range: number): boolean { const p = this.walker.pose; return this.traffic?.roadNear(p.x, p.z, range) ?? false; }
 
-  /** Hotbar: drop a car on the nearest road within range and get in. False when there is no road that close. */
-  summonCar(range: number): boolean {
-    const p = this.walker.pose, car = this.traffic?.summon(p.x, p.z, range);
-    if (!car) return false;
-    this.hijack(car);
-    return true;
+  /** Hotbar: get off whatever you are riding or driving, and say what was left behind. Null while airborne (E does not allow it either) or when on foot. */
+  release(): Left | null {
+    const w = this.walker;
+    if (w.airborne) return null;
+    const car = this.car, ride = this.current, from = w.pose;
+    if (car) this.exitCar(-1);
+    else if (ride) this.dismount();
+    else return null;
+    const to = w.pose;
+    return { kind: car ? "car" : ride!.kind, root: car ? this.traffic?.rootOf(car) ?? null : ride!.root, car, ride: ride && (ride === this.mine || ride === this.myScooter) ? ride : null, step: { x: from.x - to.x, z: from.z - to.z } };
   }
 
-  /** Hotbar: get off whatever you are riding or driving. False while airborne (E does not allow it either). */
-  release(): boolean {
-    if (this.walker.airborne) return false;
-    if (this.car) this.exitCar(-1);
-    else if (this.current) this.dismount();
-    return true;
+  /** The ride you left starts to go away: your own bike or scooter is unfrozen so it can shrink, a car goes back into traffic and drives off. Returns the root to animate, if any. */
+  retire(left: Left): TransformNode | null {
+    if (left.car) { if (!left.car.driven) this.traffic?.resume(left.car); return null; }
+    if (!left.ride || left.ride === this.current) return null;
+    this.setFrozen(left.ride, false);
+    return left.ride.root;
   }
+
+  /** The vanish is over: your own bike or scooter is put away. */
+  finishRetire(left: Left): void {
+    const r = left.ride;
+    if (r && r !== this.current) { r.root.scaling.setAll(1); this.hide(r); }
+  }
+
   get drivingFsae(): boolean { return this.car?.special === "fsae"; }
 
   /** Take the bike or scooter from the nearest rider in reach: they fall off, and you ride it from where they were. */
@@ -224,7 +287,7 @@ export class Rides implements System {
   private offer(): string {
     const w = this.walker, p = w.pose;
     if (w.seated) return this.seats?.offer() ?? "";
-    if (this.car || this.current || w.squirrel || w.indoors || w.flying || !w.enabled) return "";
+    if (this.car || this.current || this.stagedRide || this.stagedCar || w.squirrel || w.indoors || w.flying || !w.enabled) return "";
     const ride = this.nearestRide(p);
     if (ride) return `Ride ${ride.kind}`;
     const rider = this.riders?.near(p.x, p.z, R.mountRange, p.y);
@@ -238,7 +301,7 @@ export class Rides implements System {
     for (const r of this.rides) {
       if (Math.abs(r.y - p.y) > R.verticalReach) continue;
       const d = Math.hypot(r.x - p.x, r.z - p.z);
-      if (d < bestD && r.root.isEnabled()) { best = r; bestD = d; }
+      if (d < bestD && r.root.isEnabled() && r !== this.stagedRide) { best = r; bestD = d; }
     }
     return best;
   }
@@ -284,8 +347,8 @@ export class Rides implements System {
       this.turnPedals(c.pedals, w.crank);
       c.wheels[0]!.rotation.y = w.steer * R.steerAngle; // front wheel
     }
-    if (this.input.pressed("KeyB") && !w.squirrel && !w.indoors && !this.current && !this.car && w.enabled) this.callBike();
-    if (!this.input.pressed("KeyE") || w.squirrel || w.indoors || w.flying || !w.enabled || w.airborne) return; // no stepping off mid jump
+    if (this.input.pressed("KeyB") && !w.squirrel && !w.indoors && !this.current && !this.car && !this.stagedRide && !this.stagedCar && w.enabled) this.callBike();
+    if (!this.input.pressed("KeyE") || w.squirrel || w.indoors || w.flying || !w.enabled || w.airborne || this.stagedRide || this.stagedCar) return; // no stepping off mid jump, and no grabbing a ride the hotbar is bringing in
     if (w.seated) { this.seats?.action(); return; }
     if (this.car) return this.exitCar(-1); // out of the driver's side
     if (this.current) {

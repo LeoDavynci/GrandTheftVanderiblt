@@ -1,3 +1,4 @@
+import type { Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
@@ -5,24 +6,34 @@ import type { Input } from "../core/input";
 import type { Walker } from "../player/walker";
 import { Hotbar } from "../ui/hotbar";
 import { activeMode, SLOTS, targetMode, type ModeId } from "../ui/hotbarMath";
-import { SQUIRREL_BUILDS } from "../world/squirrelMesh";
 import type { Drone } from "./drone";
+import { ModeTransition } from "./modeTransition";
 import type { Rides } from "./rides";
+import { TransitionFx } from "./transitionFx";
+import { isVehicle } from "./transitionPlan";
 
 const H = CONFIG.hotbar;
 
 // Keys 1 to 7 switch how you get around: on foot, bike, squirrel, car (only beside a road), scooter, drone, web swing. Pressing the slot
-// you are in goes back on foot. Swing is what turns fun mode on: web swing, double jump and the glider (Walker.swingMode).
+// you are in goes back on foot. Swing is what turns fun mode on: web swing, double jump and the glider (Walker.swingMode). P flies the drone like slot 6, and Esc lands it.
+// A switch plays as an animation (transitionPlan.ts, ModeTransition); a press while one plays is ignored. Refusals float above the hotbar.
 export class ModeSwitch implements System {
   private readonly view = new Hotbar();
   private poll = 0;
   private off: Array<() => void> = [];
+  private readonly fx: TransitionFx;
+  private readonly transition: ModeTransition;
 
-  constructor(private events: EventBus, private input: Input, private walker: Walker, private rides: Rides, private drone: () => Drone | null) {
+  constructor(events: EventBus, private input: Input, private walker: Walker, private rides: Rides, private drone: () => Drone | null, scene: Scene) {
     this.off.push(events.on("screenChanged", ({ screen }) => this.view.setVisible(screen === "none")));
+    this.fx = new TransitionFx(scene);
+    this.transition = new ModeTransition({ walker, rides, drone, fx: this.fx, events, warn: (text) => this.view.warn(text), allowed: () => !this.blocked });
   }
 
   private get droneUp(): boolean { return this.drone()?.active ?? false; }
+
+  /** A switch is playing, or the drone is lifting off or setting down beside the player. Presses wait for it to finish. */
+  get busy(): boolean { return this.transition.busy || (this.drone()?.busy ?? false); }
 
   private current(): ModeId {
     return activeMode({ squirrel: !!this.walker.squirrel, ride: this.rides.rideKind, drone: this.droneUp, swing: this.walker.swingMode });
@@ -32,9 +43,10 @@ export class ModeSwitch implements System {
   private get blocked(): boolean { return this.walker.indoors || this.walker.seated || this.walker.flying; }
 
   update(dt: number): void {
+    this.transition.update(dt);
     const now = this.current();
-    if (this.walker.swingMode && now !== "swing" && now !== "walk") this.walker.swingMode = false; // got on a ride by hand: swing is off
-    this.view.set(this.current());
+    if (this.walker.swingMode && now !== "swing" && now !== "walk" && !this.transition.busy) this.walker.swingMode = false; // got on a ride by hand: swing is off
+    this.view.set(this.transition.target ?? now);
     if ((this.poll -= dt) <= 0) {
       this.poll = H.pollSec;
       for (const slot of SLOTS) {
@@ -44,46 +56,31 @@ export class ModeSwitch implements System {
     }
     if (!this.walker.enabled && !this.droneUp) return; // a menu, the helicopter or a door scene has the keys
     for (const slot of SLOTS) if (this.input.pressed(slot.code)) { this.select(slot.id); break; }
+    if (this.input.pressed("KeyP")) this.select("drone");
+  }
+
+  /** Esc while flying the drone lands it instead of opening the pause menu. True when it used the press. */
+  escape(): boolean {
+    if (!this.droneUp || this.busy) return false;
+    this.select("drone");
+    return true;
   }
 
   select(pressed: ModeId): void {
+    if (this.busy) return; // one switch at a time: no stacked vehicles, no half finished states
     const cur = this.current(), target = targetMode(cur, pressed);
     if (target === cur) return;
     if (target !== "walk" && this.blocked) return this.refuse(pressed, this.walker.indoors ? "Step outside first" : "Not right now");
     if (target === "car" && !this.rides.roadNear(H.carRoadM)) return this.refuse(pressed, "Stand near a road to get a car");
-    if (!this.leave(cur)) return this.refuse(pressed, "Land first");
-    this.enter(target);
+    if (isVehicle(cur) && this.walker.airborne) return this.refuse(pressed, "Land first");
+    this.transition.start(cur, target);
   }
 
   private refuse(slot: ModeId, body: string): void {
     this.view.nope(slot);
-    this.events.emit("toast", { title: "Can't switch", body });
+    this.view.warn(body);
   }
 
-  /** Get out of whatever the player is in. False when that is not allowed yet (airborne on a ride). */
-  private leave(cur: ModeId): boolean {
-    const w = this.walker;
-    switch (cur) {
-      case "drone": this.drone()?.stop(); return true;
-      case "squirrel": w.setSquirrel(null); this.events.emit("modeChanged", { mode: "student" }); return true;
-      case "bike": case "scooter": case "car": return this.rides.release();
-      case "swing": w.swingMode = false; return true;
-      case "walk": return true;
-    }
-  }
-
-  private enter(target: ModeId): void {
-    const w = this.walker;
-    switch (target) {
-      case "bike": case "scooter": this.rides.summon(target); break;
-      case "car": if (!this.rides.summonCar(H.carRoadM)) this.refuse("car", "Stand near a road to get a car"); break;
-      case "squirrel": w.setSquirrel(Math.floor(Math.random() * SQUIRREL_BUILDS.length)); this.events.emit("modeChanged", { mode: "squirrel" }); break;
-      case "drone": this.drone()?.start(); break;
-      case "swing": w.swingMode = true; break;
-      case "walk": break;
-    }
-  }
-
-  dispose(): void { this.off.forEach((f) => f()); this.view.dispose(); }
+  dispose(): void { this.off.forEach((f) => f()); this.transition.dispose(); this.fx.dispose(); this.view.dispose(); }
 }
 

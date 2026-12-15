@@ -17,7 +17,7 @@ describe("key hints", () => {
     expect(text({ ride: 1 })).not.toContain("Honk");
     expect(text({ indoors: true })).not.toContain("Drone");
     expect(text({ heli: "pilot" })).toContain("Climb out");
-    expect(text({ drone: true })).toContain("Land the drone");
+    expect(text({ drone: true })).toContain("Esc Land the drone");
     expect(text({ drone: true })).not.toContain("Missile");
     for (const gone of ["Map", "Drone", "Call bike", "Punch"]) expect(text({})).not.toContain(gone); // the hotbar covers these
   });

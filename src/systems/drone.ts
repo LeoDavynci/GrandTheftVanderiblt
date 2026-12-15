@@ -7,8 +7,10 @@ import { merge, paint, vertexColorMaterial } from "../player/avatar";
 import { approach, moveDir } from "../player/math";
 import type { Walker } from "../player/walker";
 import { DroneHud, droneReadout } from "../ui/droneHud";
+import { landState, launchState } from "./transitionPlan";
 
 const D = CONFIG.drone;
+const X = CONFIG.transition;
 const C = CONFIG.camera;
 const DEG = Math.PI / 180;
 
@@ -39,12 +41,22 @@ export function droneLean(vx: number, vz: number, yaw: number): { forward: numbe
   return { forward: k(f), right: k(r) };
 }
 
-// P puts a drone on the ground at the player's feet and flies it. P again puts the camera back on the player. just ahead of the player and flies it. P again puts the camera back on the player.
-// WASD move, Space up, C down, Shift boost, mouse looks. The camera chases from behind.
+// The drone mode: a drone is set down just ahead of the player, spins its props up and lifts off, and then the camera goes to it. WASD move, Space up, C down,
+// Shift boost, mouse looks, the camera chases from behind. Landing is the same backwards: the camera returns to the player and the drone sets down and goes.
+// ModeSwitch (the hotbar and P) starts and stops it; Esc lands it too (Menus asks ModeSwitch).
 // shortcut: no collision with buildings or trees, add capsule vs bounding volumes (PRD drone section) when it matters.
+type Phase = "off" | "launch" | "fly" | "land";
 export class Drone implements System {
-  /** True while the player is flying it. For the key hints. */
-  get active(): boolean { return this.mesh !== null; }
+  /** True while the player is flying it (the camera is on the drone). For the key hints. */
+  get active(): boolean { return this.phase === "fly"; }
+  /** True while it lifts off or sets down beside the player, camera still on the player. */
+  get busy(): boolean { return this.phase === "launch" || this.phase === "land"; }
+  /** Where it rests on the ground during a launch or landing, for the dust. Null otherwise. */
+  get rest(): { x: number; y: number; z: number } | null { return this.busy ? this.restAt : null; }
+  private phase: Phase = "off";
+  private phaseT = 0;
+  private restAt = { x: 0, y: 0, z: 0 };
+  private propSpeed = 0; // share of the full spin
   private mesh: TransformNode | null = null; // root: position and yaw
   private tilt: TransformNode | null = null; // lean about the body center
   private props: Mesh[] = [];
@@ -61,9 +73,10 @@ export class Drone implements System {
   }
 
   update(dt: number): void {
-    if (this.input.pressed("KeyP") && !this.walker.indoors && !this.walker.flying && !this.walker.squirrel) this.mesh ? this.land() : this.launch();
+    if (this.phase === "launch") return this.updateLaunch(dt);
+    if (this.phase === "land") return this.updateLand(dt);
     const m = this.mesh;
-    if (!m) return;
+    if (!m || this.phase !== "fly") return;
     const { dx, dy } = this.input.look();
     this.yaw += dx * C.sensitivity * this.walker.sensitivityScale;
     this.pitch = Math.min(Math.max(this.pitch - dy * C.sensitivity * this.walker.sensitivityScale, C.pitchMinDeg * DEG), C.pitchMaxDeg * DEG);
@@ -84,37 +97,87 @@ export class Drone implements System {
     cam.position.copyFrom(m.position.subtract(look.scale(C.distance.drone * this.walker.chaseView(m.position.x, m.position.y, m.position.z, dt))));
     cam.position.y = Math.max(cam.position.y, this.heightAt(cam.position.x, cam.position.z) + 0.5); // never under the ground
     cam.setTarget(m.position);
-    if (this.lostSec >= D.lostSec) this.land(); // connection lost: the view returns to the player
+    if (this.lostSec >= D.lostSec) this.land(); // connection lost: the view returns to the player (and the hotbar notices)
   }
 
-  /** Fly the drone from the hotbar: false when it is already up. */
-  start(): boolean { if (this.mesh) return false; this.launch(); return true; }
+  /** Fly the drone from the hotbar: it lifts off beside the player first. False when it is already out. */
+  start(): boolean { if (this.phase !== "off") return false; this.launch(); return true; }
 
-  /** Put the camera back on the player. */
-  stop(): void { if (this.mesh) this.land(); }
+  /** Put the camera back on the player. A drone still lifting off is put away; one already setting down carries on. */
+  stop(): void {
+    if (this.phase === "fly") this.land();
+    else if (this.phase === "launch") this.clear();
+  }
 
   private launch(): void {
-    const p = this.walker.pose;
-    const x = p.x, z = p.z; // at the feet, resting on its legs until you lift off
-    this.state = { x, y: this.heightAt(x, z) + D.minAltitude, z, vx: 0, vy: 0, vz: 0 };
+    const p = this.walker.pose, x = p.x + Math.sin(p.yaw) * X.launchAhead, z = p.z + Math.cos(p.yaw) * X.launchAhead; // on the ground just ahead, clear of the legs
+    this.restAt = { x, y: p.y, z };
     this.yaw = p.yaw;
     this.lean = { pitch: 0, roll: 0 };
     this.mesh = this.build();
+    this.mesh.position.set(x, p.y, z);
+    this.mesh.rotation.y = this.yaw;
+    this.phase = "launch";
+    this.phaseT = 0;
+    this.propSpeed = 0;
+  }
+
+  /** Props spin up, then it rises; at the top the camera goes to it and it is yours to fly. */
+  private updateLaunch(dt: number): void {
+    const m = this.mesh;
+    if (!m) { this.phase = "off"; return; }
+    this.phaseT += dt;
+    const p = Math.min(1, this.phaseT / X.droneLaunchSec), s = launchState(p);
+    m.position.set(this.restAt.x, this.restAt.y + s.height, this.restAt.z);
+    this.propSpeed = s.spin;
+    this.spinProps(dt);
+    if (p < 1) return;
+    this.state = { x: this.restAt.x, y: Math.max(this.restAt.y + s.height, this.heightAt(this.restAt.x, this.restAt.z) + D.minAltitude), z: this.restAt.z, vx: 0, vy: 0, vz: 0 };
+    this.phase = "fly";
     this.flightSec = 0;
     this.lostSec = 0;
+    this.propSpeed = 1;
     (this.hud ??= new DroneHud()).show(true);
     this.walker.resetChaseView();
     this.walker.enabled = false;
     this.events.emit("modeChanged", { mode: "drone" });
   }
 
+  /** The camera returns to the player now, and the drone comes down beside them, props slowing, and goes. */
   private land(): void {
-    this.mesh?.dispose();
-    this.mesh = this.tilt = null;
-    this.props = [];
+    if (this.phase !== "fly" || !this.mesh || !this.tilt) return;
+    const p = this.walker.pose, x = p.x + Math.sin(p.yaw) * X.launchAhead, z = p.z + Math.cos(p.yaw) * X.launchAhead;
+    this.restAt = { x, y: p.y, z };
+    this.tilt.rotation.set(0, 0, 0);
+    this.mesh.rotation.y = p.yaw;
+    this.phase = "land";
+    this.phaseT = 0;
     this.hud?.show(false);
     this.walker.enabled = true;
     this.events.emit("modeChanged", { mode: "student" });
+  }
+
+  private updateLand(dt: number): void {
+    const m = this.mesh;
+    if (!m) { this.phase = "off"; return; }
+    this.phaseT += dt;
+    const p = Math.min(1, this.phaseT / X.droneLandSec), s = landState(p);
+    m.position.set(this.restAt.x, this.restAt.y + s.height, this.restAt.z);
+    this.propSpeed = s.spin;
+    this.spinProps(dt);
+    if (p >= 1) this.clear();
+  }
+
+  private clear(): void {
+    this.mesh?.dispose();
+    this.mesh = this.tilt = null;
+    this.props = [];
+    this.phase = "off";
+    this.propSpeed = 0;
+  }
+
+  private spinProps(dt: number): void {
+    this.props.forEach((p, i) => { p.rotation.y += (i % 2 ? -1 : 1) * D.propSpin * this.propSpeed * dt; });
   }
 
   /** Lean toward the direction of travel (diagonals included) and spin the props. */
@@ -126,7 +189,7 @@ export class Drone implements System {
     this.lean.roll += (l.right * max - this.lean.roll) * k; // bank toward the side it flies to
     t.rotation.x = this.lean.pitch;
     t.rotation.z = -this.lean.roll;
-    this.props.forEach((p, i) => { p.rotation.y += (i % 2 ? -1 : 1) * D.propSpin * dt; });
+    this.spinProps(dt);
   }
 
   // Quadcopter: shell, four arms with motors, skids, a camera gimbal and nose LEDs in one merged mesh, plus four spinning props.

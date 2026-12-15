@@ -138,6 +138,8 @@ export class Traffic implements System {
   roadNear(x: number, z: number, range: number): boolean { return this.sim.laneNear(x, z, range) !== null; }
   /** A car on the closest lane within range, for the hotbar car slot. Null when no road is that near. */
   summon(x: number, z: number, range: number): Car | null { return this.sim.summon(x, z, range); }
+  /** The node a car is drawn on, for animations that scale it or lift it. */
+  rootOf(car: Car): TransformNode | null { return this.vis.get(car)?.root ?? null; }
   take(car: Car): void { this.sim.take(car); }
   leave(car: Car): void { this.sim.leave(car); }
 

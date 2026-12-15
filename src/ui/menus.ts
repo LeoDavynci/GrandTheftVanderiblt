@@ -68,6 +68,9 @@ export const resetKeys = (f: FunSettings): FunSettings => ({ ...f, keys: default
 export class Menus implements System {
   readonly runWhenPaused = true;
   private lockOpenedAt = -1e9;
+  private escapeAt = -1e9;
+  /** Asked first when Esc is pressed in the world. Returns true when it used the press (the drone lands), so the pause menu stays shut. */
+  escapeHook: (() => boolean) | null = null;
   private readonly root = el("div", "u-screen", "", uiRoot());
   private screen: Screen = "none";
   private back: Screen = "settings"; // where sub screens return to
@@ -113,11 +116,15 @@ export class Menus implements System {
     // Browsers swallow Esc while pointer-locked and just release the lock, so open settings on release.
     document.addEventListener("pointerlockchange", () => {
       // The dev tuning panel frees the mouse on purpose, so it does not open settings.
-      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.classList.contains("is-chatting")) { this.lockOpenedAt = performance.now(); this.show("settings"); }
+      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.classList.contains("is-chatting")) {
+        if (performance.now() - this.escapeAt < 100 || this.escapeHook?.()) { this.escapeAt = performance.now(); return; } // the Esc that freed the mouse landed the drone, not a pause
+        this.lockOpenedAt = performance.now(); this.show("settings");
+      }
     });
     window.addEventListener("keydown", (e) => {
       if (e.repeat || this.screen === "title" || this.screen === "connecting" || (this.inTitle && this.screen === "none")) return;
       if (e.code === "Escape" && performance.now() - this.lockOpenedAt < 100) return; // same Esc press already handled
+      if (e.code === "Escape" && this.screen === "none" && this.escapeHook?.()) { this.escapeAt = performance.now(); return; }
       let next: Screen | null = null;
       if (e.code === "Escape") next = this.screen === "name" ? "title" : this.screen === "none" ? "settings" : this.screen === "settings" ? "none" : this.back;
       else if (this.inTitle) return; // L and M only work in the world

@@ -64,6 +64,7 @@ export class Speedometer {
   private readonly gear: SVGTextElement;
   private readonly mph: SVGTextElement;
   private last = "";
+  private shown = false;
 
   constructor(private readonly car: () => Readonly<CarState> | null) {
     this.root = document.createElement("div");
@@ -80,6 +81,7 @@ export class Speedometer {
   update(): void {
     const s = this.car();
     this.root.hidden = s === null;
+    if ((s !== null) !== this.shown) document.body.classList.toggle("has-speedo", (this.shown = s !== null)); // the hotbar parts around the dial while it is up
     if (!s) return;
     const r = speedoReadout(s);
     const key = `${r.mph}|${r.gear}|${r.rpm.toFixed(3)}|${r.needle.toFixed(3)}|${r.red}`;

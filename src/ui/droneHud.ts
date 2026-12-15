@@ -42,6 +42,7 @@ export class DroneHud {
     this.lost = el("div", "u-dh-lost", "LOST CONNECTION", this.root);
     this.lost.hidden = true;
     for (const c of ["tl", "tr", "bl", "br"]) el("div", `u-dh-corner ${c}`, "", this.root);
+    el("div", "u-dh-exit", "PRESS ESC TO LEAVE THE DRONE VIEW", this.root);
     const rec = el("div", "u-dh-rec", "", this.root); el("i", "", "", rec); el("span", "", "REC", rec);
     const cell = (cls: string, label: string): HTMLElement => { const d = el("div", `u-dh-t ${cls}`, "", this.root); return el("span", "", label, d); };
     const bat = el("div", "u-dh-t bat", "", this.root);
