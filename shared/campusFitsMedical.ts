@@ -1,4 +1,4 @@
-import type { FeatureWindow, Massing, Slab, Volume } from "./buildingSpecs";
+import type { Massing, Slab, Volume } from "./buildingSpecs";
 
 const flat = (u: Volume["u"], w: Volume["w"], eave: number, y0?: number): Volume =>
   ({ u, w, eave, roof: "flat", ...(y0 === undefined ? {} : { y0 }) });
@@ -16,54 +16,6 @@ function helipadMark(u: number, w: number, y0: number): Slab[] {
 // building returns above the runtime terrain base. The DSM and DTM help locate open ground.
 // The rotated boxes simplify angled edges. Entrances and overhead connections need closer views.
 export const CAMPUS_FITS_MEDICAL: Readonly<Partial<Record<string, Massing>>> = {
-  "relation/10973063": { // Medical Center North
-    grid: 6.3,
-    // Street View shows a row of pale arched window surrounds beside the bridge.
-    featureWindows: Array.from({ length: 10 }, (_, i): FeatureWindow => ({
-      u: -438.6 + i * 3.86, w: 284.7, axis: "w", y: 8.0, width: 1.65,
-      height: 3.0, arch: 0.68, columns: 2,
-    })),
-    // Split the main wings around the OSM court and preserve the tall southeast roof plate.
-    volumes: [
-      flat([-544.7, -508.3], [245.7, 270.4], 58.6),
-      flat([-542.1, -501.8], [270.4, 272], 42.3),
-      flat([-542.1, -501.8], [272, 274.3], 30.9),
-      flat([-540.8, -526.5], [143, 154.7], 22.5),
-      flat([-540.8, -492.7], [232.7, 245.7], 19.8),
-      flat([-539.5, -501.8], [274.3, 282.1], 27.7),
-      flat([-535.6, -460.2], [188.5, 202.8], 22.8),
-      flat([-534.3, -500.5], [202.8, 226.2], 11.4),
-      flat([-526.5, -505.7], [143, 182], 20.2),
-      flat([-526.5, -505.7], [182, 188.5], 18.6),
-      flat([-510.9, -507], [80.6, 101.4], 15.2),
-      flat([-507, -499.2], [80.6, 101.4], 34.6),
-      flat([-505.7, -430.3], [157.3, 161.2], 22.7),
-      flat([-505.7, -456.3], [161.2, 187.2], 17.5),
-      flat([-500.5, -484.9], [202.8, 232.7], 23.2),
-      flat([-499.2, -484.9], [80.6, 157.3], 35.8),
-      flat([-499.2, -486.2], [247, 265.2], 20.5),
-      flat([-486.2, -458.9], [249.6, 266.5], 11.4),
-      flat([-484.9, -439.4], [145.6, 156], 42.2),
-      flat([-484.9, -460.2], [202.8, 234], 12.9),
-      flat([-483.6, -461.5], [234, 248.3], 22.9),
-      flat([-461.5, -453.7], [234, 249.6], 30.7),
-      flat([-460.2, -444.6], [201.5, 234], 26.8),
-      flat([-458.9, -439.4], [249.6, 255], 19.1),
-      flat([-458.9, -449], [255, 266.5], 19.1),
-      flat([-449, -439.4], [255, 266.5], 34.6),
-      flat([-456.3, -405.6], [161.2, 176.8], 26.7),
-      flat([-456.3, -405.6], [176.8, 187.2], 19.5),
-      flat([-453.7, -401.7], [234, 249.6], 20),
-      flat([-452.4, -401.7], [187.2, 201.5], 22.6),
-      flat([-443.3, -400.4], [267.8, 275.6], 31.4),
-      { ...flat([-440.7, -401.7], [275.6, 284.7], 27.9), facade: "brick_wilson" },
-      flat([-439.4, -419.9], [144.3, 156], 22.7),
-      flat([-439.4, -400.4], [249.6, 258.7], 9.6),
-      flat([-439.4, -404.3], [258.7, 267.8], 21.4),
-      flat([-401.7, -384.8], [167.7, 192.4], 19.5),
-    ],
-  },
-
   "relation/14747569": { // Vanderbilt Hospital
     grid: 6.8,
     // The main block steps down to lower perimeter roofs around the OSM court.

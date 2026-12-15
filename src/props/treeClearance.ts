@@ -26,3 +26,19 @@ export function treeHitsBuilding(x: number, z: number, crownRadius: number, foot
   }
   return false;
 }
+
+/**
+ * Pure: a tree sized so its crown stays `gap` clear of every wall. It comes back unchanged when it already fits, scaled down
+ * (same shape) when there is room for a smaller one, and null when that would take less than minScale.
+ * reach is the crown's drawn radius in meters at full size.
+ */
+export function fitCrown<T extends { x: number; z: number; height: number; crownRadius: number }>(
+  tree: T, reach: number, walls: readonly (readonly Pt[])[], gap: number, minScale: number,
+): T | null {
+  let d = Infinity;
+  for (const f of walls) d = Math.min(d, signedDistToFootprint(tree.x, tree.z, f));
+  const scale = (d - gap) / reach;
+  if (scale >= 1) return tree;
+  return scale < minScale ? null : { ...tree, height: tree.height * scale, crownRadius: tree.crownRadius * scale };
+}
+
