@@ -762,12 +762,13 @@ export const CONFIG = {
     // on the ground by pace: the fastest walker pops straight up, the slowest takes the longest; rise is the share of it spent getting up, settle how fast the floppiness dies. drop puts the hips on the ground.
     knock: { launch: [{ fwd: 7, left: 0, up: 3.5, flips: 0 }, { fwd: 1, left: 0, up: 11, flips: 1 }, { fwd: 0.5, left: 7, up: 3.5, flips: 0 },
       { fwd: 16, left: 0, up: 6, flips: 1 }, // car bumper
-      { fwd: 3.8, left: 0, up: 2.8, flips: 0 }, { fwd: 4.5, left: 0, up: 3.2, flips: 0 }], // mounted slap and kick
+      { fwd: 3.8, left: 0, up: 2.8, flips: 0 }, { fwd: 4.5, left: 0, up: 3.2, flips: 0 }, // mounted slap and kick
+      { fwd: 6, left: 0, up: 3, flips: 0 }], // a dive out of the way of a bike or scooter
       groundMaxSec: 0.7, rise: 0.45, settle: 7, drop: 0.7, arm: 2.6, leg: 0.5 },
     // Cars: anyone within reach of the car's center on its leading side flies; slower cars (between minSpeed and fullSpeed) throw less far.
     ram: { launch: 3, minSpeed: 3, fullSpeed: 12, minPower: 0.4, reach: 2.6 },
     // Getting even: run after the player for sec seconds, swing within reach, otherwise give up.
-    chase: { sec: 5, speedMin: 5, speedMax: 10.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run; the player sprints at 8.25
+    chase: { sec: 5, speedMin: 3.5, speedMax: 6.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run, all slower than the player's sprint of 8.25 and the slowest slower than a 5.5 run
     // At the player's car (center within carReach) they need carGraceSec with it slower than carShakeSpeed to pull the driver out, then pause grabSec, and keep at least afterPullSec of chase to land the hit.
     gait: {
       walkRef: 2.0, // m/s: the pace strideWalk belongs to, where the walk starts turning into a run (independent of student.walk)
@@ -872,6 +873,13 @@ export const CONFIG = {
     // Memory: someone the player knocked down stays wary for sec seconds (until they are recycled out of range). While the player is within range (shrinking as the grudge fades) they stare, say a line once per approach,
     // and give the player berth meters of room.
     memory: { sec: 180, range: 9, berth: 1.2 },
+    // Scared people. flee: after a hit, share of the victims who run from the player instead of chasing, for up to sec seconds or until far meters apart, at speedMul of their own run.
+    // bump: a walker the player shoves into (within reach, closing, faster than minSpeed) says a line and turns to face them for stopSec, then ignores them for cooldown.
+    // dodge: someone in the path of a bike or scooter faster than minSpeed (the path being lat meters wide and ahead meters long, as seconds of travel) runs sideways at speed for sec,
+    // or dives (knock launch number move, with a rest of restMul of a normal one) when it is closer than diveSec away.
+    flee: { share: 0.5, sec: 6, far: 28, speedMul: 0.9, look: 1.2 },
+    bump: { reach: 1.4, minSpeed: 1, closing: 0.4, stopSec: 0.9, cooldown: 5 },
+    dodge: { minSpeed: 3.5, lat: 1.5, ahead: 1.5, speed: 5.5, sec: 0.6, diveSec: 0.45, diveLat: 1.1, move: 6, restMul: 0.6, cooldown: 2.5 },
     // Flow: neighbors are found on a grid of cell meter buckets. Walkers keep to their right: someone heading straight at them (dot of headings below oncoming), ahead within look meters and less than width off to the side,
     // makes them edge right by up to push meters. Only walkers faster than minSpeed count.
     grid: { cell: 4 }, flow: { look: 5, width: 1.3, oncoming: -0.5, push: 0.9, minSpeed: 0.5 },

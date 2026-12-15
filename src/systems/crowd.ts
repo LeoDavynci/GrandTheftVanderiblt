@@ -14,6 +14,7 @@ import type { BarkKind } from "../npc/barkLines";
 import { gazePitch, pickGaze } from "../npc/gazeMath";
 import { facingScale, hurryMul, paceDrift } from "../npc/motionMath";
 import { SpatialGrid } from "../npc/grid";
+import { approach, fleeYaw, isBump } from "../npc/dodgeMath";
 import { berthPush, grudgeRadius } from "../npc/memoryMath";
 import { findChatPairsGrid, keepRightPush, separationPushGrid } from "../npc/flowMath";
 import { advance, lanePose, type RoadNet, type Spot } from "../props/roadMath";
@@ -98,7 +99,7 @@ interface Pending extends Planned { x: number; z: number; kind: StimulusKind }
 interface Student {
   phone: 0 | 1 | 2 | 3; phoneT: number; watch: number; watchX: number; watchZ: number; wave: number; glance: number;
   react: Pending | null; lookT: number; lookX: number; lookZ: number; // a reaction waiting out its delay, and where the head is turned for lookT seconds
-  lane: number; gazeNod: number; grudge: number; grudgeSaid: boolean; lookWho: number; gazeIn: number; again: number; againT: number; // who the head follows (-1 the spot above, -2 the player, 0 and up a person), seconds to the next idle glance, a double-take still owed (its length) and the wait before it // phone (1 looking, 2 on a call, 3 stopped to check), seconds left, watching a fight, waving hello, head turn
+  flee: number; diving: boolean; dodge: number; dodgeYaw: number; scare: number; lane: number; gazeNod: number; grudge: number; grudgeSaid: boolean; lookWho: number; gazeIn: number; again: number; againT: number; // who the head follows (-1 the spot above, -2 the player, 0 and up a person), seconds to the next idle glance, a double-take still owed (its length) and the wait before it // phone (1 looking, 2 on a call, 3 stopped to check), seconds left, watching a fight, waving hello, head turn
   post: { act: Act; x: number; z: number } | null; jumpY: number; jumpVy: number; // where they were sitting or playing when knocked down, to go back to; a catcher's leap
   act: Act | null; ride: RideKind | null; rideIdx: number; rolled: number; // what they are doing in place, the bike or scooter under them and how far it has rolled
   path: number[]; pi: number; dest: Dest | null; origin: string; fade: number; fadeDir: number; stuck: number; // sidewalk nodes to walk, next one, the goal, building left, 0..1 size while appearing or going in, +1 or -1, seconds blocked
@@ -192,7 +193,7 @@ export class Crowd implements System {
     });
     walks?.lines.forEach((l, road) => { for (let s = 3; s < l.length; s += 6) this.starts.push({ road, s, dir: 1 }); });
     this.st = Array.from({ length: K.count }, () => ({
-      phone: 0, phoneT: 0, watch: 0, watchX: 0, watchZ: 0, wave: 0, glance: 0, react: null, lookT: 0, lookX: 0, lookZ: 0, lane: 0, gazeNod: 0, grudge: 0, grudgeSaid: false, lookWho: -1, gazeIn: 0, again: 0, againT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: "", fade: 1, fadeDir: 0, stuck: 0,
+      phone: 0, phoneT: 0, watch: 0, watchX: 0, watchZ: 0, wave: 0, glance: 0, react: null, lookT: 0, lookX: 0, lookZ: 0, flee: 0, diving: false, dodge: 0, dodgeYaw: 0, scare: 0, lane: 0, gazeNod: 0, grudge: 0, grudgeSaid: false, lookWho: -1, gazeIn: 0, again: 0, againT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: "", fade: 1, fadeDir: 0, stuck: 0,
       home: null, homing: false, live: false, heading: 0, roam: 0, speed: 0, run: 0, pace: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
       cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, grab: 0, door: 0, rest: 0, style: gaitStyle(0),
     }));
@@ -298,6 +299,8 @@ export class Crowd implements System {
   playerPunching: () => boolean = () => false;
   /** A chaser who reaches the player's car drags them out of it. */
   playerInCar: () => boolean = () => false;
+  /** True while the player is on a bike or scooter, so people dive out of their way. */
+  playerOnWheels: () => boolean = () => false;
   pullOut: (x: number, z: number) => void = () => {};
   carSpeed: () => number = () => 0;
 
@@ -337,12 +340,19 @@ export class Crowd implements System {
   }
 
   private knockDown(i: number, move: number, yaw: number, power: number): void {
-    const s = this.st[i]!, v = launch(move, yaw);
+    const s = this.st[i]!;
     s.grudge = K.memory.sec; s.grudgeSaid = false; // they will remember this
     if (s.partner >= 0) this.endChat(i);
     this.stimulate({ kind: "bop", x: s.x, z: s.z, strength: 1 }, i); // bystanders look, or stop to watch
+    this.fall(i, move, yaw, power);
+  }
+
+  /** The tumble itself: launched along yaw, then the ground, then up again. */
+  private fall(i: number, move: number, yaw: number, power: number): void {
+    const s = this.st[i]!, v = launch(move, yaw);
+    if (s.partner >= 0) this.endChat(i);
     if (s.act && s.act.kind !== "talk") { s.post = { act: s.act, x: s.x, z: s.z }; s.act = null; s.jumpY = 0; } else this.breakAct(s); // a sitter or player gets up to chase, then goes back
-    Object.assign(s, { homing: false, ko: 0, rest: restFor(s.pace), move, vx: v.x * power, vz: v.z * power, chase: 0, swing: 0, grab: 0, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the hit, so falls away
+    Object.assign(s, { homing: false, flee: 0, dodge: 0, ko: 0, rest: restFor(s.pace), move, vx: v.x * power, vz: v.z * power, chase: 0, swing: 0, grab: 0, cur: 0, moving: 0, wait: false, yaw: yaw + Math.PI }); // faces the hit, so falls away
   }
 
   /** Puts a student at (x, z) who is out to get the player: the farthest unbusy one is borrowed. They take a moment to find their feet. */
@@ -389,7 +399,7 @@ export class Crowd implements System {
     Object.assign(student, {
       live: true, home: null, homing: false, pace, speed: K.speedMin + pace * (K.speedMax - K.speedMin), run: C.speedMin + pace * (C.speedMax - C.speedMin), yaw: student.heading, phase: this.rng() * 2 * Math.PI,
       x, z, spot, offX: 0, offZ: 0, cur: 0, idle: 0, wait: false, ko: -1, chase: 0, swing: 0, grab: 0, scale: heightScale(this.looks[i]!) * (1 + (this.rng() * 2 - 1) * K.heightVar), chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
-      phone: 0, phoneT: 0, watch: 0, wave: 0, glance: 0, react: null, lookT: 0, lane: -0.4 + this.rng() * 1.4, gazeNod: 0, grudge: 0, grudgeSaid: false, lookWho: -1, gazeIn: K.gaze.every[0] + this.rng() * (K.gaze.every[1] - K.gaze.every[0]), again: 0, againT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: door?.building ?? "", fade: 1, fadeDir: 0, stuck: 0,
+      phone: 0, phoneT: 0, watch: 0, wave: 0, glance: 0, react: null, lookT: 0, flee: 0, diving: false, dodge: 0, dodgeYaw: 0, scare: 0, lane: -0.4 + this.rng() * 1.4, gazeNod: 0, grudge: 0, grudgeSaid: false, lookWho: -1, gazeIn: K.gaze.every[0] + this.rng() * (K.gaze.every[1] - K.gaze.every[0]), again: 0, againT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: door?.building ?? "", fade: 1, fadeDir: 0, stuck: 0,
     });
     if (ph && this.graph) this.assign(i);
   }
@@ -709,7 +719,12 @@ export class Crowd implements System {
         const x = s.x + s.vx * dt, z = s.z + s.vz * dt;
         if (this.walkable(x + s.offX, z + s.offZ, this.floorAt(x + s.offX, z + s.offZ))) { s.x = x; s.z = z; } // a wall stops the flight
       }
-      if (knockAt(s.move, s.ko, s.rest).done) { s.ko = -1; s.chase = CONFIG.avatar.chase.sec; }
+      if (knockAt(s.move, s.ko, s.rest).done) {
+        s.ko = -1;
+        if (s.diving) { s.diving = false; s.cool = K.chat.cooldownSec; } // only ducked: brush off and carry on
+        else if (!s.home && this.rng() < K.flee.share) { s.flee = K.flee.sec; s.lookWho = -2; s.lookT = K.flee.look; this.onSpeak(i, "flee"); } // some run for it
+        else s.chase = CONFIG.avatar.chase.sec; // the rest get angry
+      }
       return;
     }
     if (s.fadeDir) {
@@ -718,6 +733,7 @@ export class Crowd implements System {
       if (s.fadeDir < 0 && s.fade <= 0) { if (s.partner >= 0) this.endChat(i); s.live = false; s.fadeDir = 0; return; }
     }
     if (s.chase > 0) return this.chase(s, dt, p);
+    if (s.flee > 0) return this.flee(s, i, dt, p);
     if (s.act) return this.stepAct(s, i, dt);
     if (s.homing) return this.goHome(s, dt);
     if (this.playerPunching() && Math.hypot(s.x + s.offX - p.x, s.z + s.offZ - p.z) < CONFIG.avatar.punch.reach) { s.moving = s.cur = 0; return; }
@@ -739,6 +755,7 @@ export class Crowd implements System {
         if (s.lookT <= 0 || s.lookWho === -2) { s.lookWho = -2; s.lookT = Math.max(s.lookT, 0.6); }
       } else if (d > r * 1.5) s.grudgeSaid = false;
     }
+    if (this.scare(s, i, dt, p)) return;
     let moving = 0, hold = false;
     let y0 = this.floorAt(s.x, s.z);
     const yaw0 = s.yaw, cur0 = s.cur;
@@ -764,6 +781,7 @@ export class Crowd implements System {
         hold = !this.mayCross(s, q);
       } else if (s.roam <= 0) this.turn(s);
     }
+    if (s.dodge > 0) { s.dodge -= dt; s.heading = s.dodgeYaw; s.yaw = smoothYaw(s.yaw, s.dodgeYaw, dt * 4); hold = false; s.phone = 0; } // out of the way, fast
     if (s.phoneT > 0) s.phoneT -= dt; else s.phone = 0;
     if (!s.phone && !s.ride && s.chat <= 0 && s.watch <= 0 && this.rng() < K.phone.perSec * dt) { const r = this.rng(); s.phone = r < 0.5 ? 1 : r < 0.8 ? 2 : 3; s.phoneT = K.phone.minSec + this.rng() * (K.phone.maxSec - K.phone.minSec); }
     if (s.phone === 3) hold = true; // stopped to check it
@@ -785,13 +803,13 @@ export class Crowd implements System {
     s.wait = hold && s.chat <= 0;
     // Ease into the pace and brake at a curb or a chat; the gait follows the eased pace, so the feet stay planted through both.
     const face = facingScale(s.heading - s.yaw, K.motion.facing); // facing off their way: slow down, or stand and turn first
-    const want = hold ? 0 : s.speed * (s.chat > 0 ? K.chat.approach : 1) * (1 + K.rain.slow * Math.min(1, this.rain())) * (1 - K.snow.slow * Math.min(1, this.snow())) * face
+    const want = s.dodge > 0 ? K.dodge.speed : hold ? 0 : s.speed * (s.chat > 0 ? K.chat.approach : 1) * (1 + K.rain.slow * Math.min(1, this.rain())) * (1 - K.snow.slow * Math.min(1, this.snow())) * face
       * (s.ride ? 1 : paceDrift(this.time, s.dest ? s.dest.x * 0.173 + s.dest.z * 0.311 : i * 1.7, K.motion.drift.amp, K.motion.drift.hz)) // walkers sharing a goal share a wobble, so friends keep step
       * (s.dest && !s.ride ? hurryMul(this.phase.rush, K.motion.hurry, 0.5 + 0.5 * s.pace) : 1);
     s.cur = s.cur > want ? Math.max(want, s.cur - K.decel * dt) : Math.min(want, s.cur + K.accel * dt);
     if (!hold && s.cur < 0.05 && s.chat <= 0 && face < 1) s.yaw = smoothYaw(s.yaw, s.heading, dt); // pivot on the spot
     if (s.cur > 0) {
-      const distance = s.cur * dt, hd = s.dest && s.chat <= 0 ? this.around(s) : s.heading;
+      const distance = s.cur * dt, hd = s.dest && s.chat <= 0 && s.dodge <= 0 ? this.around(s) : s.heading;
       const x = s.x + Math.sin(hd) * distance, z = s.z + Math.cos(hd) * distance;
       const y = this.floorAt(x, z);
       if (this.canCross(s, x, z, y0, y, distance) && this.walkable(x, z, y)) {
@@ -800,6 +818,8 @@ export class Crowd implements System {
         s.stuck = Math.max(0, s.stuck - dt * 2); // moving again: the blockage was brief
         if (s.chat <= 0) s.yaw = smoothYaw(s.yaw, hd, dt);
         moving = s.cur;
+      } else if (s.dodge > 0) {
+        s.dodge = 0; // a wall where they were going: stop trying
       } else if (s.chat > 0) {
         s.cur = 0; // blocked on the way to their partner: talk from here
       } else if (s.dest) {
@@ -1064,17 +1084,67 @@ export class Crowd implements System {
       if (this.walkable(x + s.offX, z + s.offZ, this.floorAt(x + s.offX, z + s.offZ))) { s.x = x; s.z = z; s.moving = s.run; }
     }
     s.phase = advancePhase(s.phase, s.moving, dt, strideLen(s.moving, s.style.stride));
-    if (s.chase <= 0) { // done: back to the closest stretch of sidewalk
-      s.chase = 0; s.swing = 0; s.cur = 0; s.cool = K.chat.cooldownSec;
-      if (s.post) this.returnPost(s);
-      else if (this.walks) {
-        let best = Infinity;
-        for (const start of this.starts) {
-          const q = lanePose(this.walks, start), far = Math.hypot(q.x - s.x, q.z - s.z);
-          if (far < best) { best = far; s.spot = { ...start }; }
+    if (s.chase <= 0) this.settle(s); // done
+  }
+
+  /** Done chasing or fleeing: back to the closest stretch of sidewalk, or the seat they left. */
+  private settle(s: Student): void {
+    s.chase = 0; s.flee = 0; s.swing = 0; s.cur = 0; s.cool = K.chat.cooldownSec;
+    if (s.post) this.returnPost(s);
+    else if (this.walks) {
+      let best = Infinity;
+      for (const start of this.starts) {
+        const q = lanePose(this.walks, start), far = Math.hypot(q.x - s.x, q.z - s.z);
+        if (far < best) { best = far; s.spot = { ...start }; }
+      }
+    }
+  }
+
+  /** Hit and not keen to do it again: run from the player, around whatever is in the way, until far enough off or out of breath. */
+  private flee(s: Student, i: number, dt: number, p: { x: number; z: number }): void {
+    const F = K.flee, x0 = s.x + s.offX, z0 = s.z + s.offZ, step = s.run * F.speedMul * dt, y0 = this.floorAt(s.x, s.z);
+    s.flee -= dt; s.moving = 0;
+    if (s.flee <= 0 || Math.hypot(x0 - p.x, z0 - p.z) > F.far) return this.settle(s);
+    const side = i % 2 === 0 ? 1 : -1;
+    const open = (h: number): boolean => { const x = x0 + Math.sin(h) * K.avoid.look, z = z0 + Math.cos(h) * K.avoid.look; return this.walkable(x, z, this.floorAt(x, z)); };
+    const h = fleeYaw(x0, z0, p.x, p.z, [0, 0.5 * side, -0.5 * side, 1 * side, -1 * side, 1.6 * side, -1.6 * side], open);
+    if (h !== null) {
+      s.yaw = smoothYaw(s.yaw, h, dt * 2);
+      const x = s.x + Math.sin(h) * step, z = s.z + Math.cos(h) * step, y = this.floorAt(x + s.offX, z + s.offZ);
+      if (this.canCross(s, x, z, y0, y, step) && this.walkable(x + s.offX, z + s.offZ, y)) { s.x = x; s.z = z; s.moving = s.run * F.speedMul; }
+    }
+    s.phase = advancePhase(s.phase, s.moving, dt, strideLen(s.moving, s.style.stride));
+  }
+
+  /**
+   * The player coming at a walker: a bike or scooter makes them run sideways, or dive when it is nearly on them; anyone on foot shoving into them gets a line and a look.
+   * Returns true when the person has gone down in a dive, so the rest of their step is skipped.
+   */
+  private scare(s: Student, i: number, dt: number, p: { x: number; z: number }): boolean {
+    s.scare = Math.max(0, s.scare - dt);
+    if (s.scare > 0 || s.act || s.ride) return false;
+    const D = K.dodge, B = K.bump, x = s.x + s.offX, z = s.z + s.offZ, vx = this.vel.x, vz = this.vel.z;
+    if (this.playerOnWheels() && s.dodge <= 0) {
+      const a = approach(p.x, p.z, vx, vz, x, z, D.minSpeed, D.ahead, D.lat, i % 2 === 0 ? 1 : -1);
+      if (a) {
+        const dive = a.t < D.diveSec && a.lat < D.diveLat;
+        const yaw = Math.atan2(a.dx, a.dz), ox = x + a.dx * 1.2, oz = z + a.dz * 1.2;
+        const open = this.walkable(ox, oz, this.floorAt(ox, oz));
+        if (open) {
+          if (s.partner >= 0) this.endChat(i);
+          s.scare = D.cooldown; s.watch = 0; s.phone = 0; s.wait = false;
+          this.onSpeak(i, "dodge");
+          if (dive) { s.diving = true; this.fall(i, D.move, yaw, 1); s.rest *= D.restMul; return true; }
+          s.dodge = D.sec; s.dodgeYaw = yaw;
+          return false;
         }
       }
     }
+    if (s.moving > 0.3 && s.dodge <= 0 && isBump(p.x, p.z, vx, vz, x, z, B.reach, B.minSpeed, B.closing)) {
+      s.scare = B.cooldown; s.watch = B.stopSec; s.watchX = p.x; s.watchZ = p.z; s.lookWho = -2; s.lookT = B.stopSec + 0.4;
+      this.onSpeak(i, "bump");
+    }
+    return false;
   }
 
   private goHome(s: Student, dt: number): void {

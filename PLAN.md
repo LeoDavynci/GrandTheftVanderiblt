@@ -26,6 +26,7 @@ Makes the crowd react and move like people. Barks are text only. NPC-only code l
 - N5 Flow and spatial grid, #126: grid replaces the O(n^2) neighbor loops (tested identical to the old ones), plus keep-right for oncoming walkers.
 - N6 Grudge memory, #127: a person you knock down stays wary for 3 minutes (stares, says a line, gives room). It is forgotten when they are recycled out of range.
 - Follow-up after playtest: heads now tip down at a squirrel (and up at someone in a tree) and an odd player is noticed from any side within 5 m; walkers keep more personal space (1.4 m), each keeps a lane, drift sideways at a walking pace and arrive with a gap; chat partners step in to about 1.5 m; the "give up when stuck" timer finally works (it cancelled itself) and nobody respawns where a walker could not move.
+- Scared people (second playtest): about half of the people you knock down run away (6 s, up to 28 m, at 0.9 of their own run) instead of chasing; chasers now run 3.5 to 6.5 m/s, so nobody catches a sprint (8.25) and the slow ones cannot catch a run (5.5); walkers you shove into say a line and turn to face you; people in the path of a bike or scooter run sideways, or dive when it is under 0.45 s away. All numbers in `CONFIG.crowd` (flee, bump, dodge); the pure maths is `src/npc/dodgeMath.ts`
 
 ## Status
 Approved 2026-12-04. M1, M2a, M2b, M3 merged; user playtest pending.

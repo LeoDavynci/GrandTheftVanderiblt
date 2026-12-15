@@ -156,9 +156,9 @@ describe("shoes in the air and chase speeds", () => {
     expect(swing.pitch).toBeLessThan(-0.8);
     expect(Math.abs(planted.pitch)).toBeLessThan(0.1);
   });
-  it("some people run faster than the player sprints and some slower", () => {
+  it("nobody who is out to get the player can catch a sprint, and the slow ones cannot catch a run", () => {
     const C = CONFIG.avatar.chase;
-    expect(C.speedMin).toBeLessThan(S.sprint);
-    expect(C.speedMax).toBeGreaterThan(S.sprint);
+    expect(C.speedMax).toBeLessThan(S.sprint);
+    expect(C.speedMin).toBeLessThan(S.run);
   });
 });
