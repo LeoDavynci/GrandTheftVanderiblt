@@ -150,6 +150,9 @@ export class Avatar {
   /** Riding a bike or scooter needs scale 1, the scale CONFIG.riderBody is measured at. Call with true while seated, false after. */
   setRiding(on: boolean): void { this.root.scaling.setAll(on ? 1 : this.height); }
 
+  /** The scale the rig rests at when on foot (the character's height). An animation may squash the root; this is what the pose maths should use. */
+  get restScale(): number { return this.height; }
+
   /** Total triangle count across the avatar meshes. */
   get triangles(): number {
     return this.meshes.reduce((s, m) => s + m.getTotalIndices() / 3, 0);

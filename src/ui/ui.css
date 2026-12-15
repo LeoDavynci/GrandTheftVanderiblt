@@ -183,6 +183,7 @@ body.is-title .u-hud { display: none; }
 .u-dh-rec i { width: .7em; height: .7em; border-radius: 50%; background: #e5303f; animation: dh-blink 1s steps(2) infinite; }
 @keyframes dh-blink { 50% { opacity: 0; } }
 .u-dh-t { white-space: nowrap; }
+.u-dh-exit { left: 50%; bottom: 2.4vh; transform: translateX(-50%); white-space: nowrap; font-size: .85em; letter-spacing: .14em; opacity: .85; }
 .u-dh-t.rssi { left: 26%; top: 7vh; } .u-dh-t.clock { left: 46%; top: 7vh; } .u-dh-t.gps { left: 66%; top: 7vh; }
 .u-dh-t.bat { right: 6.5vw; top: 7vh; display: flex; align-items: center; gap: .35em; }
 .u-dh-cell { display: inline-block; width: 2.4em; height: 1em; border: 2px solid #fff; border-radius: 2px; padding: 1px; }
@@ -291,7 +292,8 @@ body.is-title .u-chat { display: none; }
 .u-emote-help { font-size: 11px; }
 /* Round speedometer while driving a car: bottom middle. Outer ring is the revs (red zone from the shift point), inside the mph
    ticks and needle, with the gear above the hub and the digital speed below it. */
-.u-speedo { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(12, 10, 11, .72) 0%, rgba(12, 10, 11, .62) 68%, rgba(12, 10, 11, 0) 71%); }
+:root { --speedo-w: 180px; } /* the speedometer's width: the hotbar parts by this much around it */
+.u-speedo { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: var(--speedo-w); height: var(--speedo-w); border-radius: 50%; background: radial-gradient(circle, rgba(12, 10, 11, .72) 0%, rgba(12, 10, 11, .62) 68%, rgba(12, 10, 11, 0) 71%); }
 .u-speedo[hidden] { display: none; }
 .u-speedo svg { width: 100%; height: 100%; overflow: visible; }
 .u-speedo .rpm-track { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: 7; }
@@ -312,7 +314,13 @@ body.is-title .u-speedo, body.is-drone .u-speedo { display: none; }
 
 /* Mode hotbar: bottom center, seven numbered slots and a map tile. The selected slot is gold and raised. */
 .u-hotbar { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; }
-.u-hotbar-bar { display: flex; align-items: center; gap: 8px; padding: 6px 4px; }
+.u-hotbar-bar { display: flex; align-items: center; padding: 6px 4px; }
+.u-hotbar-side { flex: none; display: flex; align-items: center; gap: 8px; }
+.u-hotbar-side.left { padding-left: 8px; } /* the map chip makes the right side 8px wider; this keeps the gap exactly in the middle */
+.u-hotbar-gap { flex: none; width: 8px; transition: width var(--split-sec, .28s) ease; }
+/* While the speedometer is up (driving a car) the bar parts around it: slots 1 to 4 on its left, 5 to 7 and the map on its right, a gap as wide as the dial. */
+body.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-gap { width: var(--speedo-w); }
+body.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-cap { opacity: 0; } /* the name would sit on the dial */
 .u-slot { position: relative; width: 50px; height: 50px; display: grid; place-items: center; color: var(--fg-2); background: var(--panel); border: 1px solid var(--border-soft); border-radius: 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0, 0, 0, .3); transition: transform .14s ease, border-color .14s ease, color .14s ease, opacity .14s ease; }
 .u-slot svg { width: 27px; height: 27px; margin-top: 3px; }
 .u-slot-n { position: absolute; top: 2px; left: 5px; font-size: 10px; font-weight: 700; color: var(--warn); text-shadow: none; }
@@ -321,9 +329,13 @@ body.is-title .u-speedo, body.is-drone .u-speedo { display: none; }
 .u-map { margin-left: 8px; }
 .u-slot.nope { animation: u-nope .28s ease; }
 @keyframes u-nope { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-.u-hotbar-cap { font-size: 11px; letter-spacing: .26em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
+.u-hotbar-cap { transition: opacity var(--split-sec, .28s) ease; font-size: 11px; letter-spacing: .26em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
+/* The refusal message floating above the bar (Can't switch: stand near a road...). One animation fades it in, holds and fades out. */
+.u-hotbar-warn { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; pointer-events: none; opacity: 0; padding: 6px 14px; font-size: 13px; letter-spacing: .04em; color: var(--fg); background: var(--panel); border: 1px solid var(--border-soft); border-radius: 10px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }
+.u-hotbar-warn.show { animation: u-warn 2.2s ease forwards; }
+@keyframes u-warn { 0% { opacity: 0; transform: translateX(-50%) translateY(6px); } 8% { opacity: 1; transform: translateX(-50%) translateY(0); } 78% { opacity: 1; } 100% { opacity: 0; } }
 body.is-touch .u-hotbar-root { display: none; }
-@media (prefers-reduced-motion: reduce) { .u-slot { transition: none; } .u-slot.nope { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .u-slot, .u-hotbar-gap { transition: none; } .u-slot.nope { animation: none; } .u-hotbar-warn.show { animation-name: u-warn-fade; } @keyframes u-warn-fade { 0% { opacity: 0; } 8% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } } }
 
 /* Waypoint: the distance beside the beacon when it is on screen, an arrow with the distance on the screen edge when it is not */
 .u-wp { pointer-events: none; overflow: hidden; }
