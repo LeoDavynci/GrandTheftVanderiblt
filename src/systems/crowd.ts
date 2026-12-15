@@ -14,6 +14,7 @@ import type { BarkKind } from "../npc/barkLines";
 import { pickGaze } from "../npc/gazeMath";
 import { facingScale, hurryMul, paceDrift } from "../npc/motionMath";
 import { SpatialGrid } from "../npc/grid";
+import { berthPush, grudgeRadius } from "../npc/memoryMath";
 import { findChatPairsGrid, keepRightPush, separationPushGrid } from "../npc/flowMath";
 import { advance, lanePose, type RoadNet, type Spot } from "../props/roadMath";
 import { mulberry32 } from "../props/ambientMath";
@@ -97,7 +98,7 @@ interface Pending extends Planned { x: number; z: number; kind: StimulusKind }
 interface Student {
   phone: 0 | 1 | 2 | 3; phoneT: number; watch: number; watchX: number; watchZ: number; wave: number; glance: number;
   react: Pending | null; lookT: number; lookX: number; lookZ: number; // a reaction waiting out its delay, and where the head is turned for lookT seconds
-  lookWho: number; gazeIn: number; again: number; againT: number; // who the head follows (-1 the spot above, -2 the player, 0 and up a person), seconds to the next idle glance, a double-take still owed (its length) and the wait before it // phone (1 looking, 2 on a call, 3 stopped to check), seconds left, watching a fight, waving hello, head turn
+  grudge: number; grudgeSaid: boolean; lookWho: number; gazeIn: number; again: number; againT: number; // who the head follows (-1 the spot above, -2 the player, 0 and up a person), seconds to the next idle glance, a double-take still owed (its length) and the wait before it // phone (1 looking, 2 on a call, 3 stopped to check), seconds left, watching a fight, waving hello, head turn
   post: { act: Act; x: number; z: number } | null; jumpY: number; jumpVy: number; // where they were sitting or playing when knocked down, to go back to; a catcher's leap
   act: Act | null; ride: RideKind | null; rideIdx: number; rolled: number; // what they are doing in place, the bike or scooter under them and how far it has rolled
   path: number[]; pi: number; dest: Dest | null; origin: string; fade: number; fadeDir: number; stuck: number; // sidewalk nodes to walk, next one, the goal, building left, 0..1 size while appearing or going in, +1 or -1, seconds blocked
@@ -123,6 +124,7 @@ export class Crowd implements System {
   private near: number[] = [];
   private push = { x: 0, z: 0 };
   private keep = { x: 0, z: 0 };
+  private wary = { x: 0, z: 0 };
   private liveFlags: boolean[] = new Array<boolean>(K.count).fill(false);
   private freeFlags: boolean[] = new Array<boolean>(K.count).fill(false);
   private looks: Look[];
@@ -190,7 +192,7 @@ export class Crowd implements System {
     });
     walks?.lines.forEach((l, road) => { for (let s = 3; s < l.length; s += 6) this.starts.push({ road, s, dir: 1 }); });
     this.st = Array.from({ length: K.count }, () => ({
-      phone: 0, phoneT: 0, watch: 0, watchX: 0, watchZ: 0, wave: 0, glance: 0, react: null, lookT: 0, lookX: 0, lookZ: 0, lookWho: -1, gazeIn: 0, again: 0, againT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: "", fade: 1, fadeDir: 0, stuck: 0,
+      phone: 0, phoneT: 0, watch: 0, watchX: 0, watchZ: 0, wave: 0, glance: 0, react: null, lookT: 0, lookX: 0, lookZ: 0, grudge: 0, grudgeSaid: false, lookWho: -1, gazeIn: 0, again: 0, againT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: "", fade: 1, fadeDir: 0, stuck: 0,
       home: null, homing: false, live: false, heading: 0, roam: 0, speed: 0, run: 0, pace: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
       cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, grab: 0, door: 0, rest: 0, style: gaitStyle(0),
     }));
@@ -331,6 +333,7 @@ export class Crowd implements System {
 
   private knockDown(i: number, move: number, yaw: number, power: number): void {
     const s = this.st[i]!, v = launch(move, yaw);
+    s.grudge = K.memory.sec; s.grudgeSaid = false; // they will remember this
     if (s.partner >= 0) this.endChat(i);
     this.stimulate({ kind: "bop", x: s.x, z: s.z, strength: 1 }, i); // bystanders look, or stop to watch
     if (s.act && s.act.kind !== "talk") { s.post = { act: s.act, x: s.x, z: s.z }; s.act = null; s.jumpY = 0; } else this.breakAct(s); // a sitter or player gets up to chase, then goes back
@@ -381,7 +384,7 @@ export class Crowd implements System {
     Object.assign(student, {
       live: true, home: null, homing: false, pace, speed: K.speedMin + pace * (K.speedMax - K.speedMin), run: C.speedMin + pace * (C.speedMax - C.speedMin), yaw: student.heading, phase: this.rng() * 2 * Math.PI,
       x, z, spot, offX: 0, offZ: 0, cur: 0, idle: 0, wait: false, ko: -1, chase: 0, swing: 0, grab: 0, scale: heightScale(this.looks[i]!) * (1 + (this.rng() * 2 - 1) * K.heightVar), chat: 0, partner: -1, cool: this.rng() * K.chat.cooldownSec,
-      phone: 0, phoneT: 0, watch: 0, wave: 0, glance: 0, react: null, lookT: 0, lookWho: -1, gazeIn: K.gaze.every[0] + this.rng() * (K.gaze.every[1] - K.gaze.every[0]), again: 0, againT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: door?.building ?? "", fade: 1, fadeDir: 0, stuck: 0,
+      phone: 0, phoneT: 0, watch: 0, wave: 0, glance: 0, react: null, lookT: 0, grudge: 0, grudgeSaid: false, lookWho: -1, gazeIn: K.gaze.every[0] + this.rng() * (K.gaze.every[1] - K.gaze.every[0]), again: 0, againT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: door?.building ?? "", fade: 1, fadeDir: 0, stuck: 0,
     });
     if (ph && this.graph) this.assign(i);
   }
@@ -708,6 +711,14 @@ export class Crowd implements System {
         if (g) { s.lookWho = g.who; s.lookT = g.sec; s.again = g.again ? g.sec * 0.7 : 0; }
       }
     }
+    if (s.grudge > 0) { // still wary of the player who knocked them down: a stare and a line when they come close
+      s.grudge -= dt;
+      const d = Math.hypot(s.x - p.x, s.z - p.z), r = grudgeRadius(s.grudge, K.memory.sec, K.memory.range);
+      if (d < r) {
+        if (!s.grudgeSaid) { s.grudgeSaid = true; this.onSpeak(i, "grudge"); }
+        if (s.lookT <= 0 || s.lookWho === -2) { s.lookWho = -2; s.lookT = Math.max(s.lookT, 0.6); }
+      } else if (d > r * 1.5) s.grudgeSaid = false;
+    }
     let moving = 0, hold = false;
     let y0 = this.floorAt(s.x, s.z);
     const yaw0 = s.yaw, cur0 = s.cur;
@@ -778,6 +789,7 @@ export class Crowd implements System {
     const sep = this.push;
     separationPushGrid(i, this.xs, this.zs, this.grid, K.sepRadius, this.near, sep);
     keepRightPush(i, this.xs, this.zs, this.yaws, this.speeds, this.grid, K.flow, this.near, this.keep);
+    if (s.grudge > 0) { berthPush(s.x + s.offX, s.z + s.offZ, p.x, p.z, grudgeRadius(s.grudge, K.memory.sec, K.memory.range), K.memory.berth, this.wary); this.keep.x += this.wary.x; this.keep.z += this.wary.z; } // wary of the player: give them room
     const side = sidestepTarget(s.x + s.offX, s.z + s.offZ, p.x, p.z, this.vel.x, this.vel.z, K.sidestep.radius, K.sidestep.minSpeed, K.sidestep.offset);
     let tx = sep.x * K.sepStrength + side.x + this.keep.x, tz = sep.z * K.sepStrength + side.z + this.keep.z;
     const m = Math.hypot(tx, tz);
