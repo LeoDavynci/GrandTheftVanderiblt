@@ -1174,6 +1174,7 @@ export const CONFIG = {
     minimapPx: 160, minimapRadiusM: 90, mapZoomMax: 12, mapLabelZoom: 1.4, mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
     menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62, radiusMul: 1.5, heightMul: 1.7, lookHeightMul: 0.5, minClearanceM: 8 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view; radiusMul and heightMul pull every stop's orbit out and up to show more campus, lookHeightMul lowers the aim point (a steeper look down means less haze and more ground), minClearanceM keeps the lens above the terrain
     settingsPanelPx: 520,
+    swingTip: { fadeInSec: 0.6, holdSec: 6, fadeOutSec: 1.2, topPx: 140 }, // first-time web swing note: fade in, stay, fade out, distance from the top of the screen (px)
     touch: { deadZone: 0.25, sprintAt: 0.92, lookScale: 1.4 } }, // phone controls: stick dead zone, stick fraction that sprints, drag pixels to mouse pixels
   paths: {
     // Default widths in meters by highway tag, used when OSM has no width tag.

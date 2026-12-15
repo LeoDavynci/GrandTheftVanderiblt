@@ -74,6 +74,7 @@ import { funSettings, loadSave } from "./core/save";
 import { Hud } from "./ui/hud";
 import { mixLevel } from "./core/mixer";
 import { Crosshair } from "./ui/crosshair";
+import { SwingTip } from "./systems/swingTip";
 import { TouchControls } from "./ui/touch";
 import { LoadingScreen } from "./ui/loading";
 import { Menus, type MenuHost } from "./ui/menus";
@@ -163,6 +164,7 @@ game.add(new EmoteWheel(
 ));
 new TouchControls(input);
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
+game.add(new SwingTip(save, () => walker.swingMode)); // first-time note about the swing and zip markers
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
 helicopter.attach(net);
 const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events, () =>

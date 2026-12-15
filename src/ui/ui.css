@@ -339,3 +339,11 @@ body.is-touch .u-hotbar-root { display: none; }
 @keyframes u-gswap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes u-gin { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .u-guide, .u-gart.swap, .u-gcopy.swap { animation: none; } .u-gstepdot { transition: none; } }
+
+/* First-time web swing tip (non-blocking) */
+.u-swingtip { position: absolute; left: 50%; transform: translateX(-50%); display: grid; gap: 6px; padding: 10px 18px 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border-soft); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 6px 24px rgba(0, 0, 0, .3); pointer-events: none; white-space: nowrap; }
+body.is-title .u-swingtip { display: none; }
+.u-swingtip-lbl { font-size: 10px; letter-spacing: .26em; color: var(--warn); }
+.u-swingtip-row { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--fg); }
+.u-swingtip-mk { flex: none; width: 14px; height: 14px; margin: 0 3px; border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 0 3px rgba(0, 0, 0, .7); }
+.u-swingtip-mk.zip { border-radius: 50%; } .u-swingtip-mk.swing { width: 12px; height: 12px; margin: 0 4px; transform: rotate(45deg); }
