@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-06",
+  "date": "2026-12-15",
   "places": [
     {
       "name": "Rand Hall",
@@ -9,7 +9,8 @@
       "score": 85.8,
       "pushes": [
         "Dec 4: direct commit",
-        "Dec 6: PR #13 codex/wilson-hall"
+        "Dec 6: PR #13 codex/wilson-hall",
+        "Dec 15: feat/rand-patio, patio paving and deck tones from photos, fixes applied, not re-scored"
       ]
     }
   ]

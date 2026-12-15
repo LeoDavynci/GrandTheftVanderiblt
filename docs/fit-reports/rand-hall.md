@@ -64,3 +64,17 @@ In the Fleming Yard photograph, slender horizontal frames divide the upper quart
 The university's entrance plan identifies an accessible entrance on Sarratt's northeast side near the elevator. The model now places a working glazed entrance and fixed sidelights in the recessed wall under the courtyard canopy, on the existing approach from Alumni Lawn. The plan locates the entrance relative to the courtyard, and photographs show glazed doors under cover. The individual leaf position, sidelights and threshold dimensions are fitted estimates. [Vanderbilt entrance diagram](https://www.vanderbilt.edu/student-access/wp-content/uploads/sites/95/2025/09/AccessibleEntrancestoSarrattRand.pdf) · [Association of College Unions International, 2001 exterior photograph, page 54](https://acui.org/wp-content/uploads/2024/03/ACUI-Bulletin-2001-01.pdf#page=54) · [University orientation slides, page 12](https://cdn.vanderbilt.edu/t2-main/medschool-prd/wp-content/uploads/sites/110/2026/05/VSSA-orientation-2026-posting.pdf#page=12)
 
 A collision-enabled game check followed the diagonal walk from Alumni Lawn, passed between the canopy supports, reached the Sarratt interaction prompt, and entered and exited the new courtyard door.
+
+## Patio photo refinement, Dec 15, 2026
+
+Fifty-six geotagged iPhone photos taken on a walk around Rand and Sarratt on December 15, 2026 are the new reference set. Their GPS fixes and compass headings are in `data/reference/rand/photo-index.json` (private, gitignored). Fourteen of them cover the Fleming Yard patio, and `tests/e2e/viewsRandPatio.ts` has a matching view for each. The photos show a red brick paved terrace beside the building and mid gray deck boards. The model had gray paving and near black decking, so the terrace slab now uses the red brown `alumniBrick` tone and the deck slabs and the deck ramp use `cobble`. The shared `deck` tone is unchanged because eight other buildings use it.
+
+The phone GPS did not place the cameras on the patio. The fixes sit 10 to 25 m north of the true spot and the error changes along the walk, so a single offset did not line up the photos with the renders. The patio views are starting points and the photos still need hand placement. `tests/e2e/screenshots.ts` can now render views from a JSON file (`--views=`), match a photo's field of view (`hfov`), and stand at eye height above whatever surface is underneath (`eye`) for that.
+
+## Still open
+
+- Place each patio view by hand against landmarks in its photo, then compare the pairs again.
+- The terrace is larger than the model. The photos show a brick retaining wall and planter along its edge and a brick stair at its west end (0610), a broad stair and tree planter at its east end (0611), none of which is fitted.
+- The deck is a curved boardwalk with a raised platform and a planting break around the trees (0614, 0618, 0662 to 0665). The model has a rectangle.
+- The aggregate apron with the brick ramp wall, drain slot and handrail (0614, 0615, 0617) is not modeled as photographed.
+- Service-side glazing and footing, paving against the inset wall, and simplified roof equipment remain from the earlier rounds.

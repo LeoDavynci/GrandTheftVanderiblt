@@ -352,10 +352,11 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
       ]),
       { u: [-135.9, -101.05], w: [116.51, 116.72], y0: 7.45, h: 0.81, tone: "towerConcrete" },
       // North plaza and the later Fleming Yard deck, with a planting break around the existing tree.
-      { u: [-125.5, -102.2], w: [110.5, 116.8], y0: 3.05, h: 1.2, tone: "cobble2", facadeGrade: true },
-      { u: [-125.5, -102.2], w: [104.8, 110.5], y0: 3.05, h: 1.2, tone: "deck", facadeGrade: true },
-      { u: [-125.5, -115.1], w: [100.7, 104.8], y0: 3.05, h: 1.2, tone: "deck" },
-      { u: [-110.3, -105.5], w: [101.2, 104.8], y0: 3.05, h: 1.2, tone: "deck" },
+      // Dec 15, 2026 photos: the terrace by the building is red brick pavers and the deck boards are mid gray, not near black.
+      { u: [-125.5, -102.2], w: [110.5, 116.8], y0: 3.05, h: 1.2, tone: "alumniBrick", facadeGrade: true },
+      { u: [-125.5, -102.2], w: [104.8, 110.5], y0: 3.05, h: 1.2, tone: "cobble", facadeGrade: true },
+      { u: [-125.5, -115.1], w: [100.7, 104.8], y0: 3.05, h: 1.2, tone: "cobble" },
+      { u: [-110.3, -105.5], w: [101.2, 104.8], y0: 3.05, h: 1.2, tone: "cobble" },
       { u: [-115.1, -110.3], w: [104.5, 104.82], y0: 3.3, h: 1.24, tone: "brick" },
       { u: [-115.1, -114.76], w: [100.7, 104.5], y0: 3.3, h: 1.24, tone: "brick" },
       { u: [-110.64, -110.3], w: [100.7, 104.5], y0: 3.3, h: 1.24, tone: "brick" },
@@ -371,7 +372,7 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
       { u: [-96.12, -95.12], w: [119.2, 119.48], y0: 3.08, h: 1.41, tone: "brick" },
     ],
     ramps: [
-      { u: [-105.5, -98.5], w: [102.7, 105], y: [4.25, 3.03], tone: "deck" },
+      { u: [-105.5, -98.5], w: [102.7, 105], y: [4.25, 3.03], tone: "cobble" },
       { u: [-97.38, -95.44], w: [118.1, 132.25], axis: "w", y: [4.25, 3.38], tone: "cobble2" },
     ],
     pavements: [
