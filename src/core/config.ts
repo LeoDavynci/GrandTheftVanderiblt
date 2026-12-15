@@ -1179,8 +1179,9 @@ export const CONFIG = {
     map: { startZoom: 2.2, snapPx: 34, snapMaxM: 70, landmarkSnapMul: 1.6, panPxPerSec: 650, easePerSec: 9, zoomKeyStep: 1.35, wheelSens: 0.002, lockIdleSec: 0.35, scaleBarPx: 130, fitMargin: 0.92 },
     // Waypoint: arrival radius, beacon size (it widens with distance by beaconFarWidth meters per meter, so it stays a visible bar from far away) and color, height of the distance label above the ground, edge arrow inset from the screen edge (more at the bottom, to clear the hotbar), how far outside an entrance the target sits
     waypoint: { reachM: 6, beaconHeightM: 700, beaconRadiusM: 1.4, beaconFarWidth: 0.012, beaconColor: [1, 0.78, 0.2] as const, labelHeightM: 7, edgeMarginPx: 56, edgeBottomPx: 130, entranceOffsetM: 3 },
-    menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view
+    menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62, radiusMul: 1.5, heightMul: 1.7, lookHeightMul: 0.5, minClearanceM: 8 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view; radiusMul and heightMul pull every stop's orbit out and up to show more campus, lookHeightMul lowers the aim point (a steeper look down means less haze and more ground), minClearanceM keeps the lens above the terrain
     settingsPanelPx: 520,
+    swingTip: { fadeInSec: 0.6, holdSec: 6, fadeOutSec: 1.2, topPx: 140 }, // first-time web swing note: fade in, stay, fade out, distance from the top of the screen (px)
     touch: { deadZone: 0.25, sprintAt: 0.92, lookScale: 1.4 } }, // phone controls: stick dead zone, stick fraction that sprints, drag pixels to mouse pixels
   paths: {
     // Default widths in meters by highway tag, used when OSM has no width tag.

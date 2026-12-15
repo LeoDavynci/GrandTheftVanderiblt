@@ -42,6 +42,7 @@ export interface SaveData {
   goldenSquirrels?: number[]; // indexes of the hidden golden squirrels found so far
   bestRunSec?: number;
   bestSnowScore?: number;
+  swingTipSeen?: boolean; // the first-time web swing tip has been shown
   name?: string;
   look?: Look; // character screen choice, normalized on load
   settings: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; quality?: Tier; resolution?: number; fpsCap?: number; autoResolution?: boolean; renderDistance?: number; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings }; // quality unset means pick from hardware
