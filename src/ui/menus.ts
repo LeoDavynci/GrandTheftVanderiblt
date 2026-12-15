@@ -146,7 +146,7 @@ export class Menus implements System {
       if (next === "title") this.host.backdrop(true); // and the title's camera tour picks up again
     }
     const sub = (x: Screen) => x === "map" || x === "character" || x === "log" || x === "credits";
-    if (sub(next) && !sub(this.screen)) this.back = this.inTitle ? "title" : "settings"; // remember where Back goes
+    if (sub(next) && !sub(this.screen)) this.back = this.inTitle ? "title" : next === "map" && this.screen === "none" ? "none" : "settings"; // remember where Back goes; M from the world closes straight back to the game
     if (next !== "none" && document.pointerLockElement) document.exitPointerLock(); // M and L do not release the lock like Esc does, so the cursor stayed hidden
     this.screen = next;
     this.root.hidden = next === "none";
@@ -382,10 +382,10 @@ export class Menus implements System {
     if (!info) {
       const card = el("div", "u-panel u-mapcard");
       el("div", "u-sub", "The map is still loading.", card);
-      this.btn(card, "CLOSE", () => this.show(this.back));
+      this.btn(card, "CLOSE", () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)));
       return card;
     }
-    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, close: () => this.show(this.back) });
+    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
     if (you) { // who is online sits at the side of the map, kept current while it is open
       const roster = buildRoster(you, this.host.others());
