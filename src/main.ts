@@ -53,6 +53,8 @@ import { loadGoldenSquirrels } from "./systems/goldenSquirrels";
 import { Helicopter } from "./systems/helicopter";
 import { roofHeliPad, zepposHeliPad } from "./props/heliPad";
 import { fsaeParkSpot } from "./props/fsaePark";
+import { rampedHeight } from "./vehicles/ramps";
+import { buildRamps } from "./world/rampMesh";
 import { DebugOverlay } from "./ui/debugOverlay";
 import { loadBuildingChunks } from "./world/buildings";
 import { terrainSurfaceAt } from "./world/buildingFacadeGrade";
@@ -65,7 +67,7 @@ import { loadTrees } from "./world/trees";
 import { loadGrass } from "./world/grass";
 import { loadAmbientLife } from "./systems/ambientLife";
 import { Furniture } from "./systems/furniture";
-import { sameSeat } from "./props/furnitureSeats";
+import { sameSeat, type FurnitureSeat } from "./props/furnitureSeats";
 import { Crowd } from "./systems/crowd";
 import { funSettings, loadSave } from "./core/save";
 import { Hud } from "./ui/hud";
@@ -244,7 +246,7 @@ game.add(new SkyTraffic(scene, game.events, save.settings.volume * mixLevel(save
 walker.colliders = colliders;
 game.add(new PlayerAudio(game.events, save.settings.volume, save.settings.mix, () => walker.motion, () => walker.body.position, colliders, () => walker.indoors, () => walker.carState));
 const slidingCars = (): SkidCar[] => { const s = walker.carState, mine = s ? [skidCarOf(walker.pose, s)] : []; return [...mine, ...net.cars]; }; // ours and other players'
-game.add(new SkidMarks(scene, slidingCars, (x, z) => terrainSurfaceAt(groundAt, x, z)));
+game.add(new SkidMarks(scene, slidingCars, rampedHeight((x, z) => terrainSurfaceAt(groundAt, x, z))));
 game.add(new TireSmoke(scene, slidingCars));
 game.add(new LandingDust(scene, () => walker.landing));
 game.add(new Speedometer(() => walker.carState));
@@ -301,9 +303,10 @@ async function prepareWorld(): Promise<void> {
 
   let blocked = (_x: number, _z: number, _y: number) => false;
   let fittedFloorAt = (_x: number, _z: number) => -Infinity;
+  let buildingSeats: FurnitureSeat[] = [];
   const [buildings, paths, lamps, props, trees, grass, ambient, map, squirrels] = await Promise.all([
     startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => { discovery.setBuildings(b); CONFIG.helicopter.pads.forEach((p, i) => { const f = b.find((x) => x.name === p.building); if (f) helicopter.setPad(i, "grid" in p ? roofHeliPad(f.footprint, groundAt, p) : zepposHeliPad(f.footprint, groundAt)); }); }, (key, doors) => buildingAccess.setChunk(key, doors),
-      (obstacles, surfaces) => { blocked = obstacles; fittedFloorAt = surfaces; })),
+      (obstacles, surfaces, seats) => { blocked = obstacles; fittedFloorAt = surfaces; buildingSeats = seats; })),
     startupAsset("paths", () => loadPathChunks(scene, heightAt)),
     startupAsset("lamps", () => loadLamps(scene, heightAt, colliders)),
     startupAsset("props", () => loadStreetProps(scene, heightAt, colliders)),
@@ -349,9 +352,12 @@ async function prepareWorld(): Promise<void> {
   const onStreet = roadTest(roads, CONFIG.traffic.minRoadWidth);
   const junctions = findJunctions(roads);
   const paved = pavedTop(ways, groundAt);
+  const groundSurface = (x: number, z: number): number => terrainSurfaceAt(groundAt, x, z), driveSurface = rampedHeight(groundSurface);
   walker.paved = paved;
-  walker.rideHeightAt = (x, z) => terrainSurfaceAt(groundAt, x, z);
-  net.heightAt = (x, z) => terrainSurfaceAt(groundAt, x, z);
+  walker.rideHeightAt = driveSurface;
+  walker.terrainAt = groundSurface;
+  buildRamps(scene, groundSurface);
+  net.heightAt = driveSurface;
   const signals = game.add(new Signals(scene, junctions, (x, z) => terrainSurfaceAt(groundAt, x, z), roadTest(roads), colliders));
   const crowd = game.add(new Crowd(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, colliders, (x, z) => {
     if (!terrain) return true;
@@ -394,7 +400,7 @@ async function prepareWorld(): Promise<void> {
   crowd.playerPunching = () => walker.punching;
   crowd.playerDown = () => walker.down;
   crowd.onHitBack = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
-  const traffic = game.add(new Traffic(scene, roads, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, crowd.colliderSource, (x, z) => {
+  const traffic = game.add(new Traffic(scene, roads, driveSurface, () => walker.body.position, crowd.colliderSource, (x, z) => {
     const { cx, cz } = chunkOf({ x, z });
     return !terrain || terrain.available.has(chunkKey(cx, cz));
   }, junctions, () => signals.time));
@@ -408,15 +414,21 @@ async function prepareWorld(): Promise<void> {
     return (seat?.kind === "chair" && sameSeat(seat, { x, y, z })) || net.furnitureOccupied(x, y, z);
   };
   game.add(new Furniture(scene, input, game.events, walker,
-    () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...crowd.furnitureSeats],
+    () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...crowd.furnitureSeats, ...buildingSeats],
     (x, y, z) => net.furnitureOccupied(x, y, z) || (!walker.indoors && crowd.chairReserved(x, y, z)),
   ));
-  const rides = game.add(new Rides(scene, input, walker, SPAWN, (x, z) => terrainSurfaceAt(groundAt, x, z), props?.racks, traffic, (x, z, y) => {
+  const rides = game.add(new Rides(scene, input, walker, SPAWN, driveSurface, props?.racks, traffic, (x, z, y) => {
     const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);
     return q.x === x && q.z === z;
   }, game.events));
   traffic.onEject = (x, z, car) => crowd.recruit(x, z, { door: () => traffic.door(car), enter: () => traffic.resume(car) });
   crowd.playerInCar = () => rides.driving;
+  net.fsae = {
+    mine: () => rides.drivingFsae,
+    yield: () => rides.pullOut(walker.pose.x, walker.pose.z),
+    follow: (p, dt) => traffic.followFsae(p, dt),
+    rest: (at) => traffic.restFsae(at),
+  };
   rides.seats = { offer: () => net.seatOffer(), action: () => net.seatAction() };
   dismountOnHit = () => rides.pullOut(walker.pose.x, walker.pose.z);
   rides.riders = { near: (x, z, range, y) => crowd.riderNear(x, z, range, y), unseat: (i) => crowd.unseat(i) };

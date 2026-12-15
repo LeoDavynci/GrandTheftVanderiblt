@@ -7,7 +7,7 @@ export interface FurnitureSeat {
   z: number;
   yaw: number;
   height: number;
-  kind: "bench" | "chair";
+  kind: "bench" | "chair" | "toilet";
 }
 
 /** Register the seat alongside the geometry, at the same floor elevation and facing. */

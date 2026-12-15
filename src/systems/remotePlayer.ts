@@ -10,6 +10,7 @@ import type { Look } from "../player/character";
 import { push, sample, type Snap } from "../net/interp";
 import { newWebTrack, remoteWebState } from "../player/remoteWebPose";
 import { hillPitch } from "../player/rideFit";
+import { movingPitch } from "../vehicles/airtime";
 import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
 import { buildCarMesh, buildRideMeshes } from "../world/vehicleMeshes";
@@ -104,7 +105,7 @@ export class RemotePlayer {
   hidden = false;
 
   /** Where this player is drawn right now, and whether they are down (nothing to hit then). Null before their first update. */
-  shown: { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode; down: boolean; squirrel: boolean; seatHeight?: number; skid?: NetSkid } | null = null;
+  shown: { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode; down: boolean; squirrel: boolean; seatHeight?: number; skid?: NetSkid; fsae?: boolean; vy: number; grounded: boolean } | null = null;
   /** Set while this player rides along with a driver: the driver's pose, which this player then sits on. */
   anchor: (() => { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode } | null) | null = null;
 
@@ -114,9 +115,10 @@ export class RemotePlayer {
     const a = this.anchor?.() ?? null; // riding along: take the driver's pose, sit behind them
     if (a) s = { ...s, ...seatSpot(a.x, a.z, a.yaw, a.ride), y: a.y, yaw: a.yaw, speed: a.speed, ride: a.ride, grounded: true, slide: false, glide: false, squirrel: false };
     this.time += dt;
-    this.shown = { x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, ride: s.ride, down: s.down, squirrel: s.squirrel, seatHeight: s.seatHeight, ...(s.skid && !a ? { skid: s.skid } : {}) };
+    const fsae = s.ride === 3 && !!s.fsae && !a; // the FSAE car is the shared one in the world, and its driver sits in view
+    this.shown = { vy: s.vy, grounded: s.grounded, x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, ride: s.ride, down: s.down, squirrel: s.squirrel, seatHeight: s.seatHeight, ...(s.skid && !a ? { skid: s.skid } : {}), ...(fsae ? { fsae } : {}) };
     const onRide = s.ride !== 0, kind = s.ride === 0 || s.ride === 3 ? null : RIDES[s.ride];
-    this.setRide(s.squirrel || a || this.hidden ? 0 : s.ride); // the driver's screen-mate draws the ride; a passenger only sits on it
+    this.setRide(s.squirrel || a || fsae || this.hidden ? 0 : s.ride); // the driver's screen-mate draws the ride; a passenger only sits on it
     if (onRide) this.crank = (this.crank + (s.speed * dt) / CONFIG.rideModel.bike.metersPerCrank * TAU) % TAU;
     else this.phase = advancePhase(this.phase, s.speed, dt, strideLen(s.speed));
     const emote = !onRide && !a && !s.squirrel && !s.down ? s.emote : undefined;
@@ -130,7 +132,7 @@ export class RemotePlayer {
     const state: AvatarState = {
       mountedStrike: this.mountedAction,
       emote: this.emote,
-      seat: s.seatHeight ? "chair" : undefined, seatHeight: s.seatHeight,
+      seat: fsae ? "racecar" : s.seatHeight ? "chair" : undefined, seatHeight: fsae ? CONFIG.fsae.rider.hipY : s.seatHeight,
       mode: "walk", speed: s.speed, grounded: s.grounded, vy: s.vy, slide: s.slide, ride: kind,
       phase: onRide ? this.crank : this.phase, time: this.time, climbT: 0, glide: s.glide,
       stride: strideLen(s.speed), scale: this.avatar.root.scaling.y,
@@ -149,14 +151,15 @@ export class RemotePlayer {
     this.avatar.apply(this.koT >= 0 ? ragdollPose(0, Math.max(0, this.koT), restFor(0.5)) : avatarPose(state), onRide || this.blendT <= 0 || this.koT >= 0 ? 0 : dt);
     this.avatar.setGlider(s.glide);
     this.avatar.setRiding(onRide);
-    this.avatar.place(s.x, s.y, s.z, s.yaw);
-    this.avatar.setVisible(!s.squirrel && s.ride !== 3 && !this.hidden); // a driver is hidden inside the car
+    const back = fsae ? CONFIG.fsae.rider.back : 0; // in the FSAE seat, behind the driving point
+    this.avatar.place(s.x - Math.sin(s.yaw) * back, s.y, s.z - Math.cos(s.yaw) * back, s.yaw);
+    this.avatar.setVisible(!s.squirrel && (s.ride !== 3 || fsae) && !this.hidden); // a driver is hidden inside a closed car
     this.drawRope(web, rm);
     this.drawSquirrel(s.squirrel && !a && !this.hidden ? s : null, dt);
     if (this.ride) {
-      const pitch = kind
+      const pitch = movingPitch(s.vy, s.speed, !s.grounded) ?? (kind
         ? hillPitch(s.x, s.z, s.yaw, CONFIG.rideModel[kind].frontZ, CONFIG.rideModel[kind].rearZ, this.heightAt)
-        : hillPitch(s.x, s.z, s.yaw, CONFIG.traffic.axle, -CONFIG.traffic.axle, this.heightAt);
+        : hillPitch(s.x, s.z, s.yaw, CONFIG.traffic.axle, -CONFIG.traffic.axle, this.heightAt));
       this.ride.root.position.set(s.x, s.y, s.z);
       this.ride.root.rotation.x = pitch;
       this.ride.root.rotation.y = s.yaw;

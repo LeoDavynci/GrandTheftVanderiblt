@@ -2,6 +2,8 @@ import { type InstancedMesh, type Mesh, type Scene, type StandardMaterial, Trans
 import { CONFIG } from "../core/config";
 import { vertexColorMaterial } from "../player/avatar";
 import { hillPitch } from "../player/rideFit";
+import { bodyMiddle } from "../vehicles/carPhysics";
+import { movingPitch } from "../vehicles/airtime";
 import type { System } from "../core/game";
 import { buildCarBodyMesh, buildCarWheelMesh, type CarKind } from "../world/vehicleMeshes";
 import { buildFsaeMeshes } from "../world/fsaeMesh";
@@ -9,7 +11,7 @@ import { buildFsaeDecals } from "../world/fsaeDecals";
 import type { Junction } from "../props/junctions";
 import type { Circle } from "../props/colliders";
 import type { Road } from "../props/roadMath";
-import { type Pt, type SimCar, TrafficSim } from "../sim/trafficSim";
+import { type CarSpot, type Pt, type SimCar, TrafficSim } from "../sim/trafficSim";
 
 const T = CONFIG.traffic;
 /** Where a model's wheels sit, as in CONFIG.traffic.models. */
@@ -17,7 +19,7 @@ interface Layout { axleF: number; axleR: number; wheelX: number; wheelR: number;
 type HeightAt = (x: number, z: number) => number;
 type Visit = (source: (c: Circle) => void) => void;
 export type Car = SimCar;
-export interface CarDriveFx { steer?: number; pitch?: number; roll?: number; vLong?: number; dt?: number }
+export interface CarDriveFx { steer?: number; pitch?: number; roll?: number; vLong?: number; dt?: number; slope?: number; squat?: number } // slope: the whole car's nose angle
 
 interface CarVis {
   root: TransformNode;
@@ -28,6 +30,8 @@ interface CarVis {
   steer: number;
   pitch: number;
   roll: number;
+  slope: number | null; // nose angle handed in by whoever drives it, else from the ground
+  squat: number;
 }
 
 // Cars cruising the wider roads near the player: the cars are simulated by TrafficSim, this draws them. Rides hijacks them.
@@ -64,6 +68,7 @@ export class Traffic implements System {
   }
 
   private mat: StandardMaterial;
+  private fsae: Car | null = null;
 
   private addVis(car: Car, bodySrc: Mesh, wheelSrc: Mesh, decals: { body: Mesh; tire: Mesh } | null, layout: Layout): void {
     const scene = bodySrc.getScene(), root = new TransformNode("trafficCar", scene);
@@ -84,7 +89,7 @@ export class Traffic implements System {
       wheels.push({ hub, spinMesh, front: z > 0, side });
     }
     root.setEnabled(false);
-    this.vis.set(car, { root, body, layout, wheels, spin: 0, steer: 0, pitch: 0, roll: 0 });
+    this.vis.set(car, { root, body, layout, wheels, spin: 0, steer: 0, pitch: 0, roll: 0, slope: null, squat: 0 });
   }
 
   /** The Formula SAE car, parked at (x, z) facing yaw until someone takes it for a spin. */
@@ -92,7 +97,25 @@ export class Traffic implements System {
     const F = CONFIG.fsae, car = this.sim.park(x, z, yaw, F.label, "fsae"), scene = this.mat.getScene(), m = buildFsaeMeshes(scene, this.mat);
     this.addVis(car, m.body, m.wheel, buildFsaeDecals(scene), F);
     this.place(car);
-    return car;
+    return (this.fsae = car);
+  }
+
+  /** Another player is driving the FSAE car (p is their driving point), or has got out (null). */
+  followFsae(p: { x: number; y: number; z: number; yaw: number; speed: number; vy: number; grounded: boolean } | null, dt: number): void {
+    const car = this.fsae;
+    if (!car) return;
+    this.sim.follow(car, p && { ...p, ...bodyMiddle(p.x, p.z, p.yaw) });
+    if (p && car.away) {
+      const v = this.vis.get(car)!;
+      v.spin += (p.speed * dt) / v.layout.wheelR;
+      v.slope = movingPitch(p.vy, p.speed, !p.grounded);
+      this.place(car);
+    }
+  }
+
+  /** Put the FSAE car where the room left it (the driver's spot), or back where it started (null). */
+  restFsae(at: CarSpot | null): void {
+    if (this.fsae) this.sim.restAt(this.fsae, at && { ...bodyMiddle(at.x, at.z, at.yaw), yaw: at.yaw });
   }
 
   /** Two circles per car, so nobody walks through one. The driven car is the player. */
@@ -123,6 +146,8 @@ export class Traffic implements System {
       v.steer = fx.steer ?? 0;
       v.pitch = fx.pitch ?? 0;
       v.roll = fx.roll ?? 0;
+      v.slope = fx.slope ?? null;
+      v.squat = fx.squat ?? 0;
       if (fx.dt) v.spin += ((fx.vLong ?? 0) * fx.dt) / v.layout.wheelR;
     }
     this.place(car);
@@ -136,7 +161,8 @@ export class Traffic implements System {
       if (!car.driven && car.active) {
         const v = this.vis.get(car)!;
         v.spin += (car.speed * dt) / v.layout.wheelR;
-        v.steer = v.pitch = v.roll = 0;
+        v.steer = v.pitch = v.roll = v.squat = 0;
+        v.slope = null;
       }
       this.place(car);
     }
@@ -154,8 +180,9 @@ export class Traffic implements System {
     if (v.root.isEnabled() !== c.active) v.root.setEnabled(c.active);
     if (!c.active) return;
     v.root.position.set(c.x, c.y, c.z);
-    v.root.rotation.set(hillPitch(c.x, c.z, c.yaw, v.layout.axleF, v.layout.axleR, this.heightAt), c.yaw, 0);
+    v.root.rotation.set(v.slope ?? hillPitch(c.x, c.z, c.yaw, v.layout.axleF, v.layout.axleR, this.heightAt), c.yaw, 0);
     v.body.rotation.set(v.pitch, 0, v.roll);
+    v.body.position.y = -v.squat;
     for (const w of v.wheels) {
       w.hub.rotation.y = (w.side < 0 ? Math.PI : 0) + (w.front ? v.steer : 0);
       w.spinMesh.rotation.x = w.side * v.spin;

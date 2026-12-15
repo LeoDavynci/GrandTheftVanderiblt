@@ -29,6 +29,7 @@ export class Rides implements System {
   seats: { offer(): string; action(): boolean } | null = null;
   private prompted = "";
   private carSpeed = 0; // last frame's speed while driving, to spot a sudden stop
+  private landings = 0;
   private cullClock: number = R.cullEverySec; // cull far parked rides immediately on the first update
   private stolen = new Map<Kind, Ride>(); // a spare of each kind, put under the player when they take someone's ride
   /** The crowd's riders: the nearest within range, and throwing one off. */
@@ -108,10 +109,10 @@ export class Rides implements System {
     }
   }
 
-  private place(r: Ride, yaw: number): void {
+  private place(r: Ride, yaw: number, pitch?: number): void {
     const M = CONFIG.rideModel[r.kind];
     r.root.position.set(r.x, r.y, r.z);
-    r.root.rotation.x = hillPitch(r.x, r.z, yaw, M.frontZ, M.rearZ, this.heightAt);
+    r.root.rotation.x = pitch ?? hillPitch(r.x, r.z, yaw, M.frontZ, M.rearZ, this.heightAt);
     r.root.rotation.y = yaw;
     if (r !== this.current) this.setFrozen(r, true);
   }
@@ -134,6 +135,7 @@ export class Rides implements System {
   }
 
   get driving(): boolean { return this.car !== null || this.current !== null; }
+  get drivingFsae(): boolean { return this.car?.special === "fsae"; }
 
   /** Take the bike or scooter from the nearest rider in reach: they fall off, and you ride it from where they were. */
   private hijackRider(): boolean {
@@ -154,6 +156,7 @@ export class Rides implements System {
 
   private dismount(): void {
     const w = this.walker, p = w.pose, c = this.current!;
+    if (w.airborne) c.y = this.heightAt(c.x, c.z); // knocked off mid jump: it does not hang in the air
     w.dismount();
     c.root.rotation.z = 0; // parked rides stand straight
     c.wheels[0]!.rotation.y = 0;
@@ -173,7 +176,8 @@ export class Rides implements System {
 
   /** Step out to the right (1) or left (-1), sliding along anything in the way. */
   private exitCar(side: 1 | -1): void {
-    const w = this.walker, { yaw } = w.pose;
+    const w = this.walker, p = w.pose, { yaw } = p;
+    if (w.airborne) this.traffic!.drive(this.car!, { ...p, ...bodyMiddle(p.x, p.z, yaw), y: this.heightAt(p.x, p.z) });
     w.dismount();
     this.traffic!.leave(this.car!);
     this.car = null;
@@ -218,28 +222,34 @@ export class Rides implements System {
     this.cullClock += dt;
     if (this.cullClock >= R.cullEverySec) { this.cullClock = 0; this.cullParked(w.pose.x, w.pose.z); }
     if (text !== this.prompted) this.events?.emit("ridePrompt", { text: (this.prompted = text) });
+    const landed = w.landing.n !== this.landings;
+    if (landed) { // a hard touchdown off a jump thuds
+      this.landings = w.landing.n;
+      const A = CONFIG.airtime, hit = w.landing.speed;
+      if (w.riding && hit > A.thudSpeed) this.events?.emit("crash", { x: w.landing.x, z: w.landing.z, force: Math.min(1, hit / A.thudFullSpeed) });
+    }
     if (this.car) {
       const p = w.pose, speed = Math.abs(w.motion.hs), A = CONFIG.audio.crash, drop = this.carSpeed - speed, scrape = w.consumeCarScrape();
       if (this.input.pressed("KeyN")) this.events?.emit("honk", { x: p.x, z: p.z });
-      if (drop > A.minDrop) this.events?.emit("crash", { x: p.x, z: p.z, force: Math.min(1, drop / A.fullDrop) });
+      if (drop > A.minDrop && !landed) this.events?.emit("crash", { x: p.x, z: p.z, force: Math.min(1, drop / A.fullDrop) });
       else if (scrape > 0.08) this.events?.emit("scrape", { x: p.x, z: p.z, force: scrape });
       this.carSpeed = speed;
       const cs = w.carState;
       const ang = cs ? carBodyAngles(cs.ax, cs.ay) : { pitch: 0, roll: 0 };
-      this.traffic!.drive(this.car, { ...p, ...bodyMiddle(p.x, p.z, p.yaw) }, cs ? { steer: cs.steer, pitch: ang.pitch, roll: ang.roll, vLong: cs.vLong, dt } : undefined); // the model's wheels on the physics axles
+      this.traffic!.drive(this.car, { ...p, ...bodyMiddle(p.x, p.z, p.yaw) }, cs ? { steer: cs.steer, pitch: ang.pitch, roll: ang.roll, vLong: cs.vLong, dt, slope: w.pitchOfRide, squat: w.squat } : undefined); // the model's wheels on the physics axles
     } else this.carSpeed = 0;
     if (this.current) {
       const p = w.pose, c = this.current;
       c.spin = wheelSpin(c.spin, Math.hypot(p.x - c.x, p.z - c.z), CONFIG.rideModel[c.kind].wheelR);
       for (const wh of c.wheels) wh.rotation.x = c.spin;
       Object.assign(c, { x: p.x, y: p.y, z: p.z });
-      this.place(c, p.yaw);
+      this.place(c, p.yaw, w.pitchOfRide);
       c.root.rotation.z = w.lean;
       this.turnPedals(c.pedals, w.crank);
       c.wheels[0]!.rotation.y = w.steer * R.steerAngle; // front wheel
     }
     if (this.input.pressed("KeyB") && !w.squirrel && !w.indoors && !this.current && !this.car && w.enabled) this.callBike();
-    if (!this.input.pressed("KeyE") || w.squirrel || w.indoors || w.flying || !w.enabled) return;
+    if (!this.input.pressed("KeyE") || w.squirrel || w.indoors || w.flying || !w.enabled || w.airborne) return; // no stepping off mid jump
     if (w.seated) { this.seats?.action(); return; }
     if (this.car) return this.exitCar(-1); // out of the driver's side
     if (this.current) {

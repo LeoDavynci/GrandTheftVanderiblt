@@ -4,6 +4,8 @@ A Cloudflare Durable Object, one room per name. It tells players who is in the r
 
 The wire format is in `src/net/protocol.ts`, shared with the game.
 
+A room also remembers two shared things: the helicopters, and where the one FSAE car was left.
+
 ```bash
 cd server && npm install
 npm run dev          # local server on http://localhost:8788

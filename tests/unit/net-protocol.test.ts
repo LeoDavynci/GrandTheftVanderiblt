@@ -35,6 +35,16 @@ describe("net protocol", () => {
     expect(decodePose(encodePose({ ...pose, squirrel: false, squirrelBuild: 3 }))!.squirrelBuild).toBeUndefined(); // only a squirrel carries one
   });
 
+  it("says when the car is the FSAE car, through the relay", () => {
+    const car: NetPose = { ...pose, ride: 3, glide: false, skid: { front: false, rear: false }, fsae: true };
+    expect(decodeRelayed(relayPose(encodePose(car), 4)!)!.pose).toEqual(car);
+    expect(encodePose({ ...car, fsae: false }).byteLength).toBe(POSE_BYTES);
+    expect(decodePose(encodePose({ ...pose, ride: 2, fsae: true }))!.fsae).toBeUndefined(); // only a car can be it
+    expect(parseServerMsg('{"t":"fsae","at":null}')).toEqual({ t: "fsae", at: null });
+    expect(parseServerMsg('{"t":"fsae","at":{"x":1,"z":2,"yaw":3}}')).toEqual({ t: "fsae", at: { x: 1, z: 2, yaw: 3 } });
+    expect(parseServerMsg('{"t":"fsae","at":{"x":1}}')).toBeNull();
+  });
+
   it("accepts a squirrel bite as a hit move", () => {
     expect(parseHitOut(`{"t":"hit","to":3,"yaw":0,"move":${BITE_HIT}}`)).toMatchObject({ move: BITE_HIT });
     expect(parseServerMsg(`{"t":"hit","from":3,"yaw":0,"move":${BITE_HIT}}`)).toMatchObject({ move: BITE_HIT });

@@ -407,9 +407,9 @@ slabs.push(
 );
 // 2nd-floor east terrace planters/benches, SE concentric circular plaza feature, & projecting vestibule 200VA
 slabs.push(
-  box([-246.0, -244.6], [291.5, 294.8], DECK_Y, 0.45, "stone"),
-  box([-242.0, -240.6], [291.5, 294.8], DECK_Y, 0.45, "stone"),
-  box([-238.0, -236.6], [291.5, 294.8], DECK_Y, 0.45, "stone"),
+  box([-246.0, -244.6], [291.5, 294.8], DECK_Y, 0.45, "stone", { sit: { face: "+u" } }),
+  box([-242.0, -240.6], [291.5, 294.8], DECK_Y, 0.45, "stone", { sit: { face: "+u" } }),
+  box([-238.0, -236.6], [291.5, 294.8], DECK_Y, 0.45, "stone", { sit: { face: "+u" } }),
   box([-243.2, -239.8], [287.5, 289.4], DECK_Y, 3.6, "libraryDarkGlass"),
   box([-243.4, -239.6], [287.4, 289.6], DECK_Y + 3.4, 0.4, "libraryConcrete"),
 );
@@ -462,7 +462,7 @@ const westArcPt = (deg: number): [number, number] => {
 };
 for (const deg of [-82, -68, -54, -36, -22, -8, 8, 22, 36, 54, 68, 82]) {
   const [uc, wc] = westArcPt(deg);
-  slabs.push({ onGround: true, u: [uc - 1.45, uc + 1.45], w: [wc - 0.25, wc + 0.25], h: 0.56, turn: deg, tone: "libraryBrick", cap: true, capTone: "limestone" });
+  slabs.push({ onGround: true, u: [uc - 1.45, uc + 1.45], w: [wc - 0.25, wc + 0.25], h: 0.56, turn: deg, tone: "libraryBrick", cap: true, capTone: "limestone", sit: { face: "+w" } });
 }
 
 // Dense manicured evergreen hedges along the West brick walk & front facade base (Image 1 & Image 2)

@@ -1,4 +1,5 @@
 import { gridPoint } from "../../shared/grid";
+import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import { MAYFIELD_LODGES, type LodgeInfo } from "../../shared/mayfieldFit";
 import {
   BEDROOMS, CHASE, EXIT_OPENING, FLOOR1, FLOOR2, GUARDS, LEVEL1_WALLS, LEVEL2_WALLS, LODGE, STAIR, VOID, WET1, WET2, X, Y,
@@ -14,6 +15,8 @@ const M = CONFIG.mayfieldInterior;
 const C = M.colors;
 type Item = readonly [x0: number, x1: number, y0: number, y1: number, base: number, height: number, color: string, solid: number];
 const BEDROOM_ITEMS = M.bedroom.items as readonly Item[];
+type Seat = readonly [a: number, b: number, fa: number, fb: number, height: number, kind: FurnitureSeat["kind"]];
+const BEDROOM_SEATS = M.bedroom.seats as unknown as readonly Seat[];
 
 interface Level { solid: MeshData; detail: MeshData; glow: MeshData; glass: MeshData }
 const level = (): Level => ({ solid: emptyMesh(), detail: emptyMesh(), glow: emptyMesh(), glass: emptyMesh() });
@@ -37,6 +40,8 @@ class LodgeBuilder {
   readonly two = level();
   readonly blockers: Blocker[] = [];
   readonly exits: BuildingEntrance[] = [];
+  /** Every chair, sofa and toilet; y is the floor it stands on, above the interior's datum. */
+  readonly seats: FurnitureSeat[] = [];
   readonly mirrored: boolean;
 
   constructor(readonly info: LodgeInfo) {
@@ -201,6 +206,11 @@ class LodgeBuilder {
   }
 
   // ---- furniture ----------------------------------------------------------------------------------------------------------------
+  seat([a, b, fa, fb, height, kind]: Seat, base = 0): void {
+    const at = lodgeToGrid(a, b, this.mirrored), ahead = lodgeToGrid(a + fa, b + fb, this.mirrored);
+    this.seats.push(gridSeat(M.grid, at.u, at.w, base, ahead.u - at.u, ahead.w - at.w, height, kind));
+  }
+
   bedroom(r: Bedroom): void {
     const lv = r.floor === 1 ? this.one : this.two;
     const base = r.floor === 1 ? 0 : LODGE.storey;
@@ -208,6 +218,10 @@ class LodgeBuilder {
       const a: Span = r.doorWall === "W" ? [r.a[0] + x0, r.a[0] + x1] : [r.a[1] - x1, r.a[1] - x0];
       const b: Span = r.doorSide === "S" ? [r.b[0] + y0, r.b[0] + y1] : [r.b[1] - y1, r.b[1] - y0];
       this.box(solid ? lv.solid : lv.detail, a, b, base + h0, h, C[color]!, solid === 1);
+    }
+    for (const [x, y, fx, fy, height, kind] of BEDROOM_SEATS) {
+      const west = r.doorWall === "W", south = r.doorSide === "S";
+      this.seat([west ? r.a[0] + x : r.a[1] - x, south ? r.b[0] + y : r.b[1] - y, west ? fx : -fx, south ? fy : -fy, height, kind], base);
     }
   }
 
@@ -245,6 +259,8 @@ export function buildMayfieldLodge(info: LodgeInfo): MayfieldLodge {
   b.items(b.one, M.kitchen as readonly Item[]);
   b.items(b.one, M.bath as readonly Item[]);
   b.items(b.two, M.bath as readonly Item[], LODGE.storey);
+  for (const seat of M.livingSeats as unknown as readonly Seat[]) b.seat(seat);
+  for (const seat of M.bathSeats as unknown as readonly Seat[]) { b.seat(seat); b.seat(seat, LODGE.storey); }
   b.fixtures(b.one, M.lights.level1, LODGE.ceiling1);
   b.fixtures(b.two, M.lights.level2, LODGE.ceiling2);
 
@@ -256,6 +272,7 @@ export function buildMayfieldLodge(info: LodgeInfo): MayfieldLodge {
     walk: b.walk,
     exits: [exit],
     storeys: [upstairs],
+    seats: b.seats,
     clear: b.clear.positions.length ? b.clear : undefined,
     isolateLights: true,
     outsideFor: (inside, doors) => doors.find((d) => `Exit ${d.name}` === inside.name),

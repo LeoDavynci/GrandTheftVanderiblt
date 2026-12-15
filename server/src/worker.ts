@@ -3,7 +3,7 @@ import { isMountedHit, isSlapHit } from "../../src/player/mountedStrike";
 // Poses are relayed as they arrive (about 5 a second per player), so a room with nobody in it does no work.
 import { hasRoom } from "../../src/net/seat";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
-import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, legacyRelayedPose, type Heli, type Say, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown } from "../../src/net/protocol";
+import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Fsae, type FsaeRest, type Heli, type Say, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown } from "../../src/net/protocol";
 
 export interface Env { ROOM: DurableObjectNamespace }
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
@@ -37,6 +37,8 @@ export class Room implements DurableObject {
   private players = new Map<WebSocket, Player>();
   private ids = new Set<number>();
   private helis: HeliState[] = Array.from({ length: HELI_COUNT }, padHeli);
+  private fsaeAt: FsaeRest | null = null; // the one FSAE car: where it is, or was left
+  private fsaeDriver = 0; // id of who is in it, or 0
   private wreckTimers: (ReturnType<typeof setTimeout> | null)[] = Array.from({ length: HELI_COUNT }, () => null);
 
   async fetch(req: Request): Promise<Response> {
@@ -51,6 +53,7 @@ export class Room implements DurableObject {
     server.send(JSON.stringify({ t: "hello", id: player.id, social: true } satisfies Hello));
     for (const other of this.players.values()) if (other.hi) server.send(JSON.stringify({ t: "join", id: other.id, name: other.name, look: other.look } satisfies Join));
     this.helis.forEach((state, h) => server.send(JSON.stringify({ t: "heli", h, state, take: 0 } satisfies Heli)));
+    server.send(JSON.stringify({ t: "fsae", at: this.fsaeAt } satisfies Fsae));
     for (const other of this.players.values()) if (other.hi && other.seat) server.send(JSON.stringify({ t: "seat", id: other.id, on: other.seat } satisfies Seat));
     server.addEventListener("message", (e) => this.onMessage(server, player, e.data));
     const drop = (): void => this.drop(server, player);
@@ -113,6 +116,20 @@ export class Room implements DurableObject {
     if (data.byteLength >= 20 && ride !== me.ride) { me.ride = ride as Player["ride"]; if (!ride) this.clearSeats(me.id); } // a driver who gets off takes the seats with them
     const out = relayPose(data, me.id);
     if (out) this.broadcast(out, from, legacyRelayedPose(out));
+    if (out && (ride === 3 || this.fsaeDriver === me.id)) this.trackFsae(me, decodePose(data));
+  }
+
+  /** Follow the FSAE car from its driver's poses, and tell the room where it was left when they get out. */
+  private trackFsae(me: Player, pose: ReturnType<typeof decodePose>): void {
+    if (pose?.fsae && (!this.fsaeDriver || this.fsaeDriver === me.id)) {
+      this.fsaeDriver = me.id;
+      this.fsaeAt = { x: pose.x, z: pose.z, yaw: pose.yaw };
+    } else if (this.fsaeDriver === me.id) this.parkFsae();
+  }
+
+  private parkFsae(): void {
+    this.fsaeDriver = 0;
+    this.tell({ t: "fsae", at: this.fsaeAt });
   }
 
   /** Board someone's ride if it has room, or get off. Everyone, the passenger included, hears the result. */
@@ -120,7 +137,7 @@ export class Room implements DurableObject {
     if (!me.hi) return;
     if (m.t === "unboard") { if (me.seat) { me.seat = 0; this.tell({ t: "seat", id: me.id, on: 0 }); } return; }
     const driver = [...this.players.values()].find((p) => p.id === m.to && p.hi);
-    if (!driver || driver === me || me.seat || me.ride || !driver.ride || driver.seat) return;
+    if (!driver || driver === me || me.seat || me.ride || !driver.ride || driver.seat || driver.id === this.fsaeDriver) return; // the FSAE car has one seat
     const seated = [...this.players.values()].filter((p) => p.seat === driver.id).length;
     if (!hasRoom(driver.ride, seated)) return;
     me.seat = driver.id;
@@ -147,7 +164,7 @@ export class Room implements DurableObject {
     this.wreckTimers[h] = state.phase === "wreck" ? setTimeout(() => { this.wreckTimers[h] = null; this.setHeli(h, respawn(this.helis[h]!), 0); }, HELI_RESPAWN_SEC * 1000) : null;
   }
 
-  private tell(msg: Seat | Heli): void {
+  private tell(msg: Seat | Heli | Fsae): void {
     const text = JSON.stringify(msg);
     for (const s of this.players.keys()) { try { s.send(text); } catch { /* closing */ } }
   }
@@ -163,5 +180,6 @@ export class Room implements DurableObject {
     const h = aboardAny(this.helis, p.id);
     if (h >= 0) this.heliOut(h, p, false, null); // dropped off the network: no pose, so it carries on from where it was last known
     if (p.hi) this.broadcast(JSON.stringify({ t: "leave", id: p.id } satisfies Leave), ws);
+    if (this.fsaeDriver === p.id) this.parkFsae(); // dropped off the network: it stays where it was last seen
   }
 }

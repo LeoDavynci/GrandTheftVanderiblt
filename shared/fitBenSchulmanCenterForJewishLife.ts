@@ -191,7 +191,7 @@ const slabs: Slab[] = [
   // Patio furniture (Street View S): four loungers with raised backs and red side tables, then the low brick planter on the
   // patio's east side.
   ...[-478.2, -475.6, -473.0, -470.4].flatMap((u): Slab[] => [
-    { u: [u - 0.35, u + 0.35], w: [191.2, 193.1], h: 0.38, tone: "stadiumTan", onGround: true },
+    { u: [u - 0.35, u + 0.35], w: [191.2, 193.1], h: 0.38, tone: "stadiumTan", onGround: true, sit: { face: "-w" } },
     { u: [u - 0.35, u + 0.35], w: [192.7, 193.2], h: 0.75, tone: "stadiumTan", onGround: true },
     { u: [u + 0.7, u + 1.1], w: [192.0, 192.4], h: 0.45, tone: "terracotta", onGround: true },
   ]),

@@ -125,7 +125,8 @@ export function windscreen(a: Pt, b: Pt, h: number, panel = 3.7): Slab[] {
 
 /** Three-row aluminium bleacher, rows climbing toward +c (local frame), length along a. */
 function bleacher(f: Frame, a: [number, number], c0: number, dir: 1 | -1): Slab[] {
-  return [0, 1, 2].map((i) => box(f, a, [c0 + dir * 0.8 * i, c0 + dir * 0.8 * (i + 1)], 0.45 * (i + 1), "recBench"));
+  const face = `${dir > 0 ? "-" : "+"}${f.axis === "u" ? "w" : "u"}` as const; // back down the rows, to the field
+  return [0, 1, 2].map((i) => ({ ...box(f, a, [c0 + dir * 0.8 * i, c0 + dir * 0.8 * (i + 1)], 0.45 * (i + 1), "recBench"), sit: { face, height: 0.45 } }));
 }
 
 // Track and field (west of the building): 8 lanes of 1.22 m round the OSM infield, curve centres on the infield ends.

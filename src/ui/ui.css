@@ -246,39 +246,23 @@ body.is-title .u-chat { display: none; }
   z-index: 10;
   left: 50%;
   top: 50%;
-  width: min(18rem, 86vw);
+  width: min(27rem, 90vw, 90vh);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, .25);
-  background: rgba(29, 25, 46, .94);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, .35);
-  color: #f9f3eb;
   pointer-events: none;
 }
-.u-emote-choice {
-  position: absolute;
-  min-width: 4.6rem;
-  padding: .45rem .6rem;
-  border: 1px solid rgba(255, 255, 255, .2);
-  border-radius: 2rem;
-  text-align: center;
-  text-transform: capitalize;
-}
-.u-emote-choice:nth-child(1) { left: 50%; top: 10%; transform: translateX(-50%); }
-.u-emote-choice:nth-child(2) { right: 6%; top: 50%; transform: translateY(-50%); }
-.u-emote-choice:nth-child(3) { left: 50%; bottom: 10%; transform: translateX(-50%); }
-.u-emote-choice:nth-child(4) { left: 6%; top: 50%; transform: translateY(-50%); }
-.u-emote-choice.selected { color: #241830; background: #f1d9ff; border-color: #f1d9ff; }
-.u-emote-help {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 5rem;
-  transform: translate(-50%, -50%);
-  text-align: center;
-  font-size: .75rem;
-}
+.u-emote-wheel svg { width: 100%; height: 100%; overflow: visible; text-anchor: middle; }
+.u-emote-choice { transition: transform .08s ease-out; }
+.u-emote-choice path { fill: rgba(29, 25, 46, .72); stroke: rgba(255, 255, 255, .35); stroke-width: 1.5; }
+.u-emote-choice text { fill: #f9f3eb; }
+.u-emote-choice.selected { transform: scale(1.06); }
+.u-emote-choice.selected path { fill: rgba(241, 217, 255, .95); stroke: #fff; stroke-width: 2.5; }
+.u-emote-choice.selected text { fill: #241830; }
+.u-emote-name { font-size: 15px; font-weight: 700; }
+.u-emote-digit { font-size: 10px; opacity: .7; }
+.u-emote-current, .u-emote-help { fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, .65); stroke-width: 3px; }
+.u-emote-current { font-size: 18px; font-weight: 700; }
+.u-emote-help { font-size: 11px; }
 /* Round speedometer while driving a car: bottom middle. Outer ring is the revs (red zone from the shift point), inside the mph
    ticks and needle, with the gear above the hub and the digital speed below it. */
 .u-speedo { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(12, 10, 11, .72) 0%, rgba(12, 10, 11, .62) 68%, rgba(12, 10, 11, 0) 71%); }
