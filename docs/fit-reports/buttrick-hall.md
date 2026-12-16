@@ -47,24 +47,28 @@ Positions in pixels refer to the 1280 x 720 clean renders.
 - 2026-12-16 this check, after the fix round: 78.
 - 2026-12-16 extra fix round on the 78 check (not re-scored): defects, stone, frames, glass, oriel, entrance hedges, arch stonework.
 
+2026-12-16: refine round on the user's requests, laid out from the official ground floor plan (data/reference/buttrick-hall/plans.md), not re-scored. West stair tower is now a three sided half octagon carried up through the lantern, with the same sashes, sills, bands and lantern lights on all three faces; areaway wall and railing follow the plan extent and step out round the tower (the estimated planter in front of the tower is gone). South east courtyard rebuilt from the plan: angled patio walls, open east side, stone piers and two pairs of pointed arched double doors on the west, plan sized three sided bay window, paving at the lawn grade following the outline. East entrance moved to u -251.3 in a real recess under a stepped stone arch, with splayed stone wing walls, and a brick walk east to a new statue plaza (grey slabs, brick bands, granite pedestal with the gilt name, an original stylized bronze robed figure, iron fences and hedges). North side door moved to the pavilion's north face with one curved railed ramp from the north walk; the old landing stair and straight ramp are gone. Every door now uses an opt-in Buttrick door look (entrance, court, side, service); a south door with a stair down south was added.
+
 2026-12-16: extra round on request. A second independent check scored 78, then its defect and detail fixes were applied and not re-scored. The table and ranked fixes above describe the model before those fixes.
 
 ## Still open
 
 - Lamp posts (fix 3): skipped. Campus street lamps come from the shared lamp system along the paths and are hidden in clean renders, so fitted lamp slabs would double them. Check on the real laptop whether the east path and north forecourt have lamps.
 - Courtyard inscription lettering (fix 8): the band is modelled, but the text in web/south-courtyard.jpg is not readable, so no lettering was invented.
-- East entrance (fix 9): the door now has lights, a cornice shelf and stone mullions over it; the lantern on the shelf and the light under the arch are left out to keep geometry lean.
+- East entrance: the lantern on the cornice shelf and the light under the arch are left out to keep geometry lean. The recess sides behind the stone jambs are brick; the photo reads stone deeper in.
+- Plan against OSM: the plan's east face (w 61.4) and courtyard door line (w 48) sit 1 m and 1.3 m west of the OSM faces the massing uses, so the recess back is at w 59.3 and the courtyard piers stand out from w 49.3. The wing walls splay at about 30 degrees, not 45, to keep the plan's 5 m tip spacing from the recess mouth.
+- Areaway stair (plans.md, u -255.9 to -259.4): not modelled. The terrain there is level with the base, so the well has no depth to step down into.
+- Statue: the figure is an original stylized robed figure (no likeness); its size, the pedestal height (2.3 m) and the lettering height (set from the terrain at the statue, 1.54 over the base) are estimates. The plaza (12.7 by 9.4 m) is wider than the photo suggests; narrow it if the photo is checked on site.
+- North ramp: the curve is four straight turned legs; check on the real laptop that walking up it feels smooth at the joints.
+- Door looks for the north side, west and south doors are inferred (none is clearly visible in a photo): bronze glazed doors north and south, rust brown panel leaves west. The west door stays at u -234.4 on the pavilion face; the plan puts a door at about u -236.6.
+- South door: centred at w 45.1 (the plan has about 44.85) so the stone base of the wall beside it does not cover its left side.
+- Courtyard bay: three lights on the front, one on each 45 degree corner and on each straight return; patio wall height (1.05 m over the floor) is estimated.
 - Dormer hood rings and eave cornice (fix 10): skipped, part of the kept west face design.
-- Stair tower cap (fix 11): skipped, the tower is part of the kept west face design; widening or lightening it should be agreed with its author.
 - Areaway railing picket pitch: skipped, part of the kept west face design; the photo railing also has scroll panels.
-- West face colour: the west face now uses the same cream stone and blue grey lower glass as the other faces. Its upper sashes keep the grey towerGlass of the design; sv-west reads blue there too, so they could follow if the author agrees.
-- South east corner flight: removed. sv-south (2013) shows a railed flight there, but the terrain bins are flat (0.6 to 0.9 over the base), so a 1 m flight ended in the air. Needs newer terrain or a current photo.
-- Oriel: half octagon bay with a rectangular stone cornice and a pale glass hipped cap (the cap is not polygonal); sizes are estimates from one dated photo.
-- Stone in shade still reads darker than the photos (the lighting halves shaded faces); the opt-in buttrickStone is as light as it can go before sunlit faces wash out.
+- West face colour: the upper sashes keep the grey towerGlass of the design; sv-west reads blue there too, so they could follow if the author agrees.
+- South east corner flight: removed earlier (sv-south 2013 shows one, but the terrain is flat there). The new south door stair is from the plan.
+- Stone in shade still reads darker than the photos (the lighting halves shaded faces).
 - The brown sunken strip across the north forecourt in the x-north render belongs to Sarratt Rand's ground, not this building.
-- Bay bench: skipped. web/south-courtyard.jpg reads as the oriel on a stepped stone plinth (modelled), not clearly a bench.
-- Bike rack and bollard positions are estimates from GPS-offset Street View; the north rack row may sit further west, in front of the north gable.
+- Bike rack and bollard positions are estimates from GPS-offset Street View.
 - Brick colour in direct sun should be checked against sv-west on the real laptop.
-- The courtyard deck height (2.0) and lawn grade (1.5) are inferred; a current photo from the south would confirm the wall height.
 - photo1 stands much closer than sv-west, so it cuts off the dormers and tower top.
-- The north door is not visible in any image.

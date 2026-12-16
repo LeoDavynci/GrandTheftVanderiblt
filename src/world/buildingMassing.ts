@@ -321,8 +321,13 @@ function addRamp(mesh: MeshData, grid: number, ramp: Ramp, baseY: number, earcut
   const alongU = ramp.axis !== "w";
   const [start, end] = alongU ? ramp.u : ramp.w;
   const across = alongU ? ramp.w : ramp.u;
-  const at = (a: number, b: number): [number, number] => alongU ? gridPoint(grid, a, b) : gridPoint(grid, b, a);
-  const slope = slopePlane(alongU ? gridPoint(grid, 1, 0) : gridPoint(grid, 0, 1), start, (ramp.y[1] - ramp.y[0]) / (end - start));
+  // A turned ramp is laid out in its own frame, rotated about its centre (cu, cw).
+  const frame = grid + (ramp.turn ?? 0), cu = ramp.turn ? (ramp.u[0] + ramp.u[1]) / 2 : 0, cw = ramp.turn ? (ramp.w[0] + ramp.w[1]) / 2 : 0;
+  const [ox, oz] = ramp.turn ? gridPoint(grid, cu, cw) : [0, 0];
+  const local = (u: number, w: number): [number, number] => { const [px, pz] = gridPoint(frame, u - cu, w - cw); return [px + ox, pz + oz]; };
+  const at = (a: number, b: number): [number, number] => alongU ? local(a, b) : local(b, a);
+  const dir = alongU ? gridPoint(frame, 1, 0) : gridPoint(frame, 0, 1);
+  const slope = slopePlane(dir, start - (alongU ? cu : cw) + ox * dir[0] + oz * dir[1], (ramp.y[1] - ramp.y[0]) / (end - start));
   const top = baseY + ramp.y[0];
   const [lo, hi] = across;
   const surface = [at(start, lo), at(end, lo), at(end, hi), at(start, hi)];

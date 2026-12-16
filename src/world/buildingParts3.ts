@@ -84,8 +84,84 @@ export function doorPlan(door: BuildingEntrance): GablePlan {
   return { cx: door.x, cz: door.z, ax: -door.nz, az: door.nx, half: door.width / 2, halfAcross: 0, rectangularity: 1, front: [door.nx, door.nz] };
 }
 
+/** Opt-in Buttrick Hall doors: every door of that building is one of these, never the family default. */
+function addButtrickDoor(mesh: MeshData, door: BuildingEntrance): void {
+  const B = K.buttrick, { nx, nz, x, z, y, width: dw, height: dh } = door, arch = door.arch ?? 0;
+  const normal: V = [nx, 0, nz];
+  const { box } = frame(doorPlan(door), false);
+  const p = CONFIG.massing.archDoor.projection, d1 = p + B.step, d2 = p + B.step * 2, spring = dh - arch;
+  const headAt = (t: number): number => spring + arch * (door.pointed ? gothicArch(t) : Math.sqrt(Math.max(0, 1 - t * t)));
+  /** Arched panel at depth d: straight jambs to the spring, then the head. */
+  const face = (width: number, height: number, rise: number, d: number, color: readonly number[]): void => {
+    const half = width / 2, n = CONFIG.massing.archDoor.samples;
+    const top = Array.from({ length: n + 1 }, (_, i) => {
+      const t = 1 - (2 * i) / n;
+      return [half * t, height - rise + rise * (door.pointed ? gothicArch(t) : Math.sqrt(Math.max(0, 1 - t * t)))];
+    });
+    const points = [[-half, 0], [half, 0], ...top];
+    const ids = points.map(([s, h]) => vert(mesh, [x + nx * d - nz * s!, y + h!, z + nz * d + nx * s!], normal, [0, 0], color));
+    for (let i = 1; i < ids.length - 1; i++) tri(mesh, ids[0]!, ids[i]!, ids[i + 1]!, normal);
+  };
+  /** Upright bars inside the arched head, evenly spaced. */
+  const headBars = (n: number, color: readonly number[]): void => {
+    for (let i = 1; i <= n; i++) {
+      const t = (2 * i) / (n + 1) - 1;
+      box(mesh, d1, d2, dw * t / 2, B.bar * 0.7, y + spring, headAt(t) - spring, color);
+    }
+  };
+  if (door.buttrick === "entrance") {
+    const e = B.entrance;
+    face(dw + B.frame * 2, dh + B.frame, arch + B.frame, p, B.woodFrame);
+    face(dw, dh, arch, d1, B.wood);
+    box(mesh, d1, d2, 0, dw, y + spring - B.bar / 2, B.bar, B.woodFrame); // transom rail at the spring
+    box(mesh, d1, d2, 0, B.bar, y, spring, B.woodFrame); // meeting stile
+    headBars(e.headBars, B.woodFrame);
+    const leaf = dw / 2 - B.bar, pw = leaf / e.columns, ph = spring * (e.paneTo - e.paneFrom) / e.rows;
+    for (const side of [-1, 1]) {
+      const c = side * (B.bar / 2 + leaf / 2);
+      for (let r = 0; r < e.rows; r++) for (let col = 0; col < e.columns; col++) {
+        box(mesh, d1, d2, c - leaf / 2 + pw * (col + 0.5), pw - e.gap, y + spring * e.paneFrom + ph * r + e.gap / 2, ph - e.gap, B.pane);
+      }
+      for (const k of [0, 1]) box(mesh, d1, d2, c, leaf - 0.16, y + 0.12 + k * spring * e.panelTo / 2, spring * e.panelTo / 2 - 0.12, B.panel); // raised panels
+    }
+    return;
+  }
+  if (door.buttrick === "court") {
+    const c = B.court;
+    face(dw + B.frame * 2, dh + B.frame, arch + B.frame, p, B.bronze);
+    face(dw - B.bar, dh - B.bar / 2, arch - B.bar / 2, d1, B.darkGlass);
+    box(mesh, d1, d2, 0, B.bar, y, headAt(0), B.bronze); // meeting mullion to the crown
+    for (const h of [spring - B.bar / 2, spring * c.rail]) box(mesh, d1, d2, 0, dw, y + h, B.bar, B.bronze);
+    headBars(c.headBars, B.bronze);
+    for (const side of [-1, 1]) box(mesh, d2, d2 + B.bar, side * B.bar * 1.5, B.bar * 0.5, y + spring * c.rail - c.pull, c.pull, B.metal); // pulls
+    return;
+  }
+  // Square headed doors: a bronze frame plate, then the leaves.
+  box(mesh, -0.02, p, 0, dw + B.frame * 2, y, dh + B.frame, B.bronze);
+  if (door.buttrick === "side") {
+    const s = B.side, leaf = dw * s.leaf, lit = dw - leaf, below = dh - s.transom;
+    box(mesh, -0.02, d1, -dw / 2 + leaf / 2, leaf - B.bar, y + B.bar / 2, below - B.bar, B.glass);
+    box(mesh, -0.02, d1, dw / 2 - lit / 2, lit - B.bar, y + B.bar / 2, below - B.bar, B.glass);
+    box(mesh, -0.02, d1, 0, dw - B.bar, y + below + B.bar / 2, s.transom - B.bar, B.glass);
+    box(mesh, d1, d2, -dw / 2 + leaf * 0.2, leaf * 0.5, y + below * 0.45, B.bar * 0.6, B.metal); // push bar
+    return;
+  }
+  const s = B.service, below = dh - s.transom, leaf = dw / 2 - B.bar / 2;
+  box(mesh, -0.02, d1, 0, dw - B.bar, y + below + B.bar / 2, s.transom - B.bar, B.glass);
+  for (const side of [-1, 1]) {
+    const c = side * (B.bar / 2 + leaf / 2);
+    box(mesh, -0.02, d1, c, leaf - B.bar / 2, y, below, B.rust);
+    box(mesh, d1, d2, c, leaf * 0.4, y + below * s.light[0], below * (s.light[1] - s.light[0]), B.glass); // vision light
+    box(mesh, d1, d2, c, leaf - 0.12, y + 0.05, s.kick, B.metal); // kick plate
+  }
+}
+
 export function addSitedEntranceDoor(mesh: MeshData, door: BuildingEntrance, family?: string): void {
   if (door.visual === false) return;
+  if (door.buttrick) {
+    addButtrickDoor(mesh, door);
+    return;
+  }
   if (!door.arch) {
     addEntranceDoor(mesh, doorPlan(door), family, door.y, 0, door.height, door.building, door);
     return;

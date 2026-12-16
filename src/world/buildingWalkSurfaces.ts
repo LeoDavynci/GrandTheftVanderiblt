@@ -69,7 +69,11 @@ export function buildingWalkSurfaces(data: readonly BuildingJson[], specs: Reado
       if (ramp.canopyThickness !== undefined) continue;
       const alongW = ramp.axis === "w", [start, end] = alongW ? ramp.w : ramp.u;
       const grade = (ramp.y[1] - ramp.y[0]) / (end - start);
-      rect(grid, ramp.u, ramp.w, (u, w) => baseY + ramp.y[0] + ((alongW ? w : u) - start) * grade);
+      if (ramp.turn) {
+        const cu = (ramp.u[0] + ramp.u[1]) / 2, cw = (ramp.w[0] + ramp.w[1]) / 2;
+        rect(grid + ramp.turn, [ramp.u[0] - cu, ramp.u[1] - cu], [ramp.w[0] - cw, ramp.w[1] - cw],
+          (u, w) => baseY + ramp.y[0] + ((alongW ? w + cw : u + cu) - start) * grade, gridPoint(grid, cu, cw));
+      } else rect(grid, ramp.u, ramp.w, (u, w) => baseY + ramp.y[0] + ((alongW ? w : u) - start) * grade);
     }
     for (const vault of mass.passages ?? []) {
       if (vault.foundation) rect(grid + (vault.bearingOffset ?? 0), vault.u, vault.w, (u) => baseY + passageGrade(vault, u));
