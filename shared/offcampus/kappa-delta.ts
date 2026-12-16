@@ -32,7 +32,8 @@ for (const w of [41.5, 54]) {
   windows.push({ u: -326.14, w, width: 2.38, height: 3.05, y: 3.62, arch: 1.16,
     columns: 4, trimTone: "white", glassTone: "garlandCurtainDark", transomFraction: 0.59 });
   for (const z of [w - 3.18, w + 3.18]) {
-    block(-326.09, z, 3.19, 0.31, 0.44, 3.2, "white");
+    block(-326.09, z, 0, 0.32, 0.45, 3.18, "blairBuff");
+    block(-326.09, z, 3.18, 0.31, 0.44, 3.21, "white");
     block(-326.09, z, 6.14, 0.47, 0.62, 0.22, "stadiumWhite");
   }
   block(-326.08, w, 7.45, 0.22, 0.46, 0.19, "recIron");
@@ -48,9 +49,23 @@ for (const w of [45.64, 49.66]) {
 }
 for (const w of [46.43, 48.87]) windows.push({ u: -326.72, w, y: 3.68, width: 0.6, height: 1.92, columns: 1, trimTone: "white", glassTone: "stadiumGlass" });
 slabs.push({ u: [-326.81, -323.7], w: [44.12, 50.12], y0: 1.5, h: floor - 1.5, tone: "paving", facadeGrade: true });
-ramps.push({ u: [-323.7, -316.4], w: [44.12, 45.84], y: [floor, 2.35], tone: "paving", foundation: true });
-for (const w of [44.15, 45.81]) fences.push({ points: [[-323.7, w], [-316.4, w]], y: [floor, 2.35], height: 0.93, pitch: 0.13, tone: "white" });
-fences.push({ points: [[-326.2, 44.15], [-323.7, 44.15]], y: floor, height: 0.93, pitch: 0.13, tone: "white" });
+// Follow the crown of the lawn and join the stair walk on a shared apron.
+const approach = [[-323.7, floor], [-320.5, 3.17], [-316.4, 2.54]] as const;
+for (const i of [0, 1] as const) {
+  const [a, startY] = approach[i], [b, endY] = approach[i + 1]!;
+  ramps.push({ u: [a, b], w: [44.12, 45.84], y: [startY, endY], tone: "recApron", foundation: true });
+  for (const w of [44.2, 45.76]) {
+    ramps.push({ u: [a, b], w: [w - 0.08, w + 0.08], y: [startY + 0.14, endY + 0.14], tone: "white", canopyThickness: 0.17 });
+  }
+}
+for (const w of [44.2, 45.76]) fences.push({ points: approach.map(([u]) => [u, w]),
+  y: approach.map(([, y]) => y + 0.12), height: 0.86, pitch: 0.13, tone: "white" });
+fences.push({ points: [[-326.2, 44.2], [-323.7, 44.2]], y: floor, height: 0.98, pitch: 0.13, tone: "white" });
+ramps.push(
+  { u: [-320.65, -316.4], w: [45.84, 49.6], y: [3.01, 2.54], tone: "recApron" },
+  { u: [-316.4, -314.4], w: [44.12, 49.6], y: [2.54, 2.35], tone: "recApron" },
+  { u: [-314.4, -312], w: [46.36, 49.16], y: [2.35, 2.12], tone: "recApron" },
+);
 
 // The west bay has a shallow faceted front with windows on both floors.
 for (const [u, w, turn] of [[-338.77, 45.83, 30], [-339.1, 47.08, 0], [-339.1, 48.31, 0], [-338.77, 49.52, -30]] as const) {
@@ -120,23 +135,35 @@ for (const w of [46.28, 51.4]) {
   }
 }
 slabs.push({ u: [-344.9, -338.4], w: [45.21, 53.44], y0: -0.13, h: 0.44, tone: "paving", facadeGrade: true });
-for (const w of [39, 40.5, 42, 43.5, 51, 52.45, 54, 55.5, 57]) {
-  shrubs.push({ u: -325.09, w, size: [1.57, 1.18, 1.64] });
-  if (w < 44) shrubs.push({ u: -346.6, w, size: [1.55, 1.13, 1.64] });
-}
+for (const w of [40.5, 42, 43.5]) shrubs.push({ u: -346.6, w, size: [1.55, 1.13, 1.64] });
 for (let u = -345; u < -329; u += 1.4) shrubs.push({ u, w: 59, size: [1.52, 1.04, 1.36] });
 for (const w of [51, 52.36, 53.7, 55, 56.4]) shrubs.push({ u: -321.5, w, size: [1.63, 0.76, 1.58] });
-for (const w of [40.75, 54.55]) slabs.push({ u: [-317, -316.49], w: [w - 3.02, w + 3.02], y0: 1.85, h: 0.92, cap: true, facade: "stone_kirkland_plain" });
+for (const w of [40.75, 53.12]) slabs.push({ u: [-317, -316.49], w: [w - 3.02, w + 3.02], y0: 1.85, h: 0.92, cap: true, facade: "stone_kirkland_plain" });
 
 // Low masonry edges frame the approach without crossing the step or ramp.
-for (const w of [40.75, 54.55]) block(-316.74, w, 2.77, 0.61, 6.12, 0.12, "limestone");
-for (const w of [40.92, 53.52]) {
-  block(-323.36, w, 1.7, 0.34, 5.97, 1.62, "stadiumTan");
-  block(-323.36, w, 3.32, 0.43, 6.05, 0.11, "white");
-  slabs.push({ u: [-326.16, -323.47], w: [w - 2.94, w + 2.94], y0: 0.64, h: 2.54, tone: "mulch", facadeGrade: true });
-  for (const dz of [-2.35, -1.05, 0.25, 1.55]) shrubs.push({ u: -323.95, w: w + dz, size: [1.42, 1.79, 1.58] });
+for (const w of [40.75, 53.12]) block(-316.74, w, 2.77, 0.61, 6.12, 0.12, "limestone");
+// Slatted seat and pole on the south wall, clear of the stair approach.
+block(-316.68, 50.65, 2.83, 0.65, 0.65, 0.28, "recTrack");
+block(-316.68, 50.65, 3.11, 0.085, 0.085, 7.6, "recPole");
+block(-315.98, 53.12, 1.94, 1.05, 6.04, 0.57, "recTrack");
+for (let i = 0; i < 40; i++) block(-315.98, 50.2 + 0.15 * i, 2.51, 1.08, 0.139, 0.09, "blairBuff");
+
+export const KD_PLANTERS: { u: number; w: number; y: number }[] = [];
+const soil = 3.18;
+// Sink all three walls below the lowest corner of each bed.
+function retainingWall(u: number, w: number, width: number, depth: number) {
+  block(u, w, 0.16, width, depth, 3.16, "stadiumTan");
+  block(u, w, 3.32, width + 0.07, depth + 0.07, 0.11, "white");
 }
-for (const w of [43.86, 50.54]) block(-324.74, w, 1.48, 2.64, 0.19, 1.84, "stadiumTan");
+for (const center of [40.92, 53.52]) {
+  retainingWall(-323.36, center, 0.34, 6.1);
+  for (const side of [-1, 1]) retainingWall(-324.865, center + side * 2.93, 2.67, 0.24);
+  slabs.push({ u: [-326.2, -323.53], w: [center - 2.81, center + 2.81],
+    y0: soil - 0.22, h: 0.22, tone: "mulch", facadeGrade: true });
+  for (let i = -2; i <= 2; i++) {
+    KD_PLANTERS.push({ u: -324.37, w: center + i * 1.06, y: soil });
+  }
+}
 
 export const KD = {
   family: "F9", recipe: "greek-vandy", levels: 2, floorHeight: 3.2, wall: "greek_vandy_paint",
@@ -150,9 +177,9 @@ export const KD = {
     ],
     signs: ["Κ", "Δ"].map((text, i) => ({ u: -326.08, w: 44.27 - i * 0.5, y0: 5.35 - i * 0.5,
       width: 0.53, height: 0.54, text, fg: "#193c32", bg: "#e4e1d9" })),
-    stairs: [{ u: -323.7, w: 47.76, width: 3.68, minW: 3.68, y0: 2.79, rise: 0.7, risers: 4, tread: 0.35, bare: true, tone: "paving" }],
+    stairs: [{ u: -323.7, w: 47.76, width: 3.68, minW: 3.68, y0: 3.01, rise: floor - 3.01, risers: 4, tread: 0.35, bare: true, tone: "paving" }],
     walks: [
-      { points: [[-320.7, 47.76], [-316, 47.76], [-312, 47.76]], width: 3.67, tone: "sidewalk" },
+      { points: [[-312, 47.76], [-309.5, 47.76]], width: 2.8, tone: "sidewalk" },
       { points: [[-352, 48.9], [-344.7, 48.9]], width: 1.56, tone: "sidewalk" },
       { points: [[-350, 39.33], [-344.9, 39.33]], width: 1.54, tone: "sidewalk" },
     ],

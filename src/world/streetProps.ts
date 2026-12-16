@@ -1,4 +1,4 @@
-import { KD } from "../../shared/offcampus/kappa-delta";
+import { KD, KD_PLANTERS } from "../../shared/offcampus/kappa-delta";
 import { TRI_DELTA } from "../../shared/offcampus/tri-delta";
 import { PHI_PSI } from "../../shared/offcampus/phi-psi";
 import { distanceToPeabodyBridge } from "./peabodyBridgeLayout";
@@ -176,8 +176,17 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   let clock = 0;
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();
-  const carmichael = buildings.find((building) => building.id === "relation/19167610");
   const campusShrubs: Item[] = [];
+  const kd = buildings.find((building) => building.id === "way/856050859");
+  if (kd) {
+    const { baseY } = buildingBase(kd.footprint, heightAt);
+    KD_PLANTERS.forEach((plant, i) => {
+      const [x, z] = gridPoint(KD.massing.grid, plant.u, plant.w);
+      const t = i % LEAF.length / LEAF.length;
+      campusShrubs.push({ p: { x, z, t, yaw: i * 2.4 }, y: baseY + plant.y, size: [1.38, 0.95, 1.29], color: pick(LEAF, t) });
+    });
+  }
+  const carmichael = buildings.find((building) => building.id === "relation/19167610");
   if (carmichael) {
     const { baseY } = buildingBase(carmichael.footprint, heightAt);
     CARMICHAEL_SHRUBS.forEach((shrub, i) => {
