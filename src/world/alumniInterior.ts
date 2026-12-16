@@ -13,7 +13,7 @@ import type { BuildingEntrance } from "./buildingEntrances";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
 import { addCylinder } from "./buildingParts";
 import { buildElevators, buildStairs, buildStoreys, holesAt, ramp, rectMinus, stairWell } from "./alumniFloors";
-import { uwAngledSpan, uwBox, type InteriorBuild } from "./interiorParts";
+import { addBeam, addPolygon, uwAngledSpan, uwBox, type InteriorBuild } from "./interiorParts";
 
 const A = CONFIG.alumniInterior;
 const RAD = Math.PI / 180;
@@ -91,6 +91,7 @@ function zoneAt(plan: AlumniInteriorPlan, r: AlumniRect): FinishZone {
 }
 
 class Builder {
+  shutter?: InteriorBuild["shutter"];
   readonly seats: FurnitureSeat[] = [];
   readonly m: Meshes = { solid: emptyMesh(), detail: emptyMesh(), glass: emptyMesh(), glow: emptyMesh(), clear: emptyMesh() };
   readonly g: number;
@@ -239,6 +240,14 @@ function buildShell(b: Builder): void {
 
   // Servery pass: steel counter body, granite top, wall above.
   for (const pass of p.passes) {
+    if (len(pass.w) > len(pass.u)) {
+      b.finishedWall(pass.u, pass.w, "bistro", pass.head);
+      b.box(solid, pass.u, pass.w, 0, pass.sill, tone("plaster"));
+      b.at(b.m.clear, mid(pass.u), mid(pass.w), 0.025, len(pass.w), pass.sill, pass.head - pass.sill, [0.25, 0.33, 0.42, 1]);
+      for (const h of [pass.sill, pass.head]) b.at(detail, mid(pass.u), mid(pass.w), 0.145, len(pass.w) + 0.12, h - 0.04, 0.08, tone("oakTrim"));
+      for (const w of pass.w) b.at(detail, mid(pass.u), w, 0.14, 0.08, pass.sill, pass.head - pass.sill, tone("oakTrim"));
+      continue;
+    }
     b.box(solid, pass.u, pass.w, 0, pass.sill - 0.05, tone("steel", 0.9));
     b.box(solid, pass.u, [pass.w[0] - 0.18, pass.w[1]], pass.sill - 0.05, 0.05, tone("granite"));
     b.finishedWall(pass.u, pass.w, "bistro", pass.head);
@@ -489,7 +498,7 @@ function buildLounge(b: Builder): void {
 
 function buildHalls(b: Builder): void {
   const p = b.plan;
-  const { solid, glow } = b.m;
+  const { glow } = b.m;
   for (const id of ["hallWest", "hallEast"] as const) {
     const z = b.zone(id);
     floorLines(b, z, "u", 0.6, tone("stoneBorder", 1.4), 0.015);
@@ -501,11 +510,220 @@ function buildHalls(b: Builder): void {
     }
   }
 
-  // Oak bench between the chimney pilasters in the west hall.
+  // The cross aisle is between this waiting area and the lawn exit (5662-63).
+  const d = b.m.detail;
+  b.at(d, -57.44, -13.4, 6.64, 5.07, 0.004, 0.005, tone("stoneBorder", 0.86));
+  b.at(d, -60.14, -13.07, 0.97, 2.03, 0.01, 0.005, tone("iron"));
+  for (const a of [-58.18, -57.18, -56.18]) {
+    sofa(b, a, -11.11, 0.99, [0, -1], tone("leather", 1.28));
+    b.at(d, a, -11.16, 0.96, 0.64, 0.43, 0.07, tone("fabric"));
+  }
+  for (const a of [-58.95, -55.4]) {
+    b.cyl(d, a, -11.2, 0, 0.058, 0.48, 8, tone("bronze"));
+    b.cyl(d, a, -11.2, 0.48, 0.34, 0.035, 16, tone("tableWood"));
+  }
+  for (const w of [-14.45, -11.69]) {
+    b.at(d, -60.77, w, 0.12, 0.19, 2.14, 0.47, tone("bronze"));
+    b.at(glow, -60.69, w, 0.076, 0.14, 2.2, 0.33, glowColor("drum"));
+  }
+  const door = p.portals.find(q => q.id === "lawnWest");
+  if (door) {
+    const face = portalOuter(door);
+    for (let i = 1; i < 7; i++) b.at(d, mid(face.u) + 0.05, mid(face.w), 0.07, door.width, door.height * i / 7, 0.064, tone("oakTrim"));
+    for (const t of [0.21, 0.79]) b.at(d, mid(face.u) + 0.05, lerp(face.w, t), 0.07, 0.079, 0, door.height, tone("oakTrim"));
+  }
+  // Framed wall panel over the chairs. No portrait from the reference.
+  b.at(d, -57.18, -16.06, 1.78, 0.075, 1.22, 2.1, tone("bronze"));
+  b.at(d, -57.18, -16.01, 1.61, 0.04, 1.31, 1.92, tone("oakPanel", 0.71));
   const bench = p.features.westBench;
-  b.seats.push(gridSeat(b.g, mid(bench.u), mid(bench.w), 0, 0, -1, CONFIG.furniture.alumniBenchHeight, "bench"));
-  b.box(solid, bench.u, bench.w, 0, 0.46, tone("oakPanel"));
-  b.box(solid, bench.u, [bench.w[0] - 0.04, bench.w[1] + 0.02], 0.46, 0.05, tone("leather"));
+  for (const t of [0.15, 0.41, 0.88]) {
+    const a = lerp(bench.u, t);
+    chair(b, a, mid(bench.w), [0, 1], tone("fabric", 1.35));
+    for (const side of [-1, 1]) b.at(d, a + 0.266 * side, mid(bench.w), 0.047, 0.61, 0.6, 0.059, tone("oakTrim"));
+  }
+  b.cyl(d, lerp(bench.u, 0.65), mid(bench.w), 0, 0.09, 0.6, 10, tone("iron"));
+  b.cyl(d, lerp(bench.u, 0.65), mid(bench.w), 0.6, 0.32, 0.04, 14, tone("tableWood"));
+}
+
+// Owner photos 5658 and 5659, looking toward the display and back toward the pass.
+// One local frame per run: distances along the bench and out from its back.
+function cafeRun(b: Builder, u: number, w: number, du: number, dw: number, length: number, tables: number): void {
+  const { solid, detail } = b.m;
+  const { banquetteSeat: seat, cafe } = A;
+  const oak = tone("slatWood"), black = tone("iron", 0.62);
+  const pos = (s: number, d: number): [number, number] => [u + du * d + dw * s, w + dw * d + Math.abs(du) * s];
+  const part = (mesh: MeshData, s: number, d: number, width: number, depth: number, y: number, h: number, color: readonly number[]) =>
+    b.at(mesh, ...pos(s, d), du ? depth : width, du ? width : depth, y, h, color);
+  const center = length / 2;
+  part(solid, center, 0.06, length, 0.12, 0, 1.04, tone("oakPanel"));
+  part(detail, center, 0.065, length, 0.18, 1.04, 0.045, oak);
+  part(solid, center, 0.32, length, 0.55, 0, seat - 0.13, tone("oakTrim", 0.69));
+  part(detail, center, 0.61, length, 0.03, seat - 0.18, 0.04, oak);
+  const pitch = length / tables;
+  for (let i = 0; i < tables; i++) {
+    const s = (i + 0.5) * pitch;
+    const hide = tone("cafeLeather", i % 2 ? 1 : 0.94);
+    part(solid, s, 0.385, pitch - 0.009, 0.55, seat - 0.13, 0.13, hide);
+    part(solid, s, 0.184, pitch - 0.012, 0.14, seat, 0.52, hide);
+    part(detail, s, 0.181, pitch - 0.014, 0.115, seat + 0.52, 0.024, tone("cafeLeather", 1.15));
+    part(detail, s, 0.655, pitch - 0.01, 0.01, seat - 0.03, 0.009, tone("officeChair"));
+    // Square steel base, central pedestal and a thin bevel under the wood top.
+    const width = dw && i === 0 ? 0.72 : Math.min(pitch - 0.13, du < 0 ? 0.94 : cafe.tableWidth);
+    part(detail, s, 0.98, 0.64, 0.58, 0.009, 0.002, tone("oakTrim", 0.73));
+    part(detail, s, 0.98, 0.52, 0.48, 0.012, 0.02, black);
+    part(solid, s, 0.98, 0.085, 0.085, 0.032, 0.678, black);
+    part(solid, s, 0.98, width - 0.03, 0.71, 0.71, 0.018, tone("oakTrim"));
+    part(solid, s, 0.98, width, 0.74, 0.728, 0.032, tone("cafeTop", 0.94 + 0.03 * (i % 3)));
+    const count = width > 1.05 ? 2 : 1;
+    for (let j = 0; j < count; j++) {
+      const at = s + (j - (count - 1) / 2) * 0.56;
+      b.seats.push(gridSeat(b.g, ...pos(at, 0.44), 0, du, dw, seat, "bench"));
+      if (dw && i === 0) continue; // inside corner is served by the adjoining bench
+      b.seats.push(gridSeat(b.g, ...pos(at, cafe.chairCenter), 0, -du, -dw, seat));
+      const d = cafe.chairCenter;
+      part(detail, at, d, 0.43, 0.42, seat - 0.052, 0.052, black);
+      for (const side of [-1, 1]) {
+        for (const end of [-1, 1]) addBeam(detail, b.g,
+          [...pos(at + side * 0.195, d + end * 0.21), 0.012],
+          [...pos(at + side * 0.17, d + end * 0.165), seat - 0.03], 0.032, 0.032, black);
+        addBeam(detail, b.g, [...pos(at + side * 0.17, d + 0.17), seat],
+          [...pos(at + side * 0.19, d + 0.218), 0.79], 0.03, 0.032, black);
+        uwAngledSpan(detail, b.g, pos(at, d + 0.238), pos(at + side * 0.22, d + 0.2), 0.037, 0.705, 0.13, black);
+      }
+    }
+    // A few study spots, keeping the tabletops and sight lines mostly clear.
+    if ((du === -1 && i === tables - 1) || (du === 1 && i === 2)) {
+      part(detail, s - 0.1, 0.96, 0.34, 0.23, 0.76, 0.014, tone("steel", 0.7));
+      part(detail, s - 0.1, 1.075, 0.34, 0.012, 0.77, 0.21, tone("granite"));
+      b.cyl(detail, ...pos(s + 0.21, 1.08), 0.76, 0.043, 0.13, 10, tone("cream"));
+      b.cyl(detail, ...pos(s + 0.21, 1.08), 0.8, 0.044, 0.05, 10, tone("tableWood"));
+      b.cyl(detail, ...pos(s + 0.21, 1.08), 0.89, 0.048, 0.014, 10, tone("plaster"));
+    }
+  }
+}
+
+function cafeScreens(b: Builder, island: AlumniRect, start: number, end: number): void {
+  const { detail, clear, solid } = b.m;
+  const [left, right] = island.u, oak = tone("oakTrim");
+  const top = A.slatSoffitHeight, glass = left + 0.06, corner = island.w[0] + 0.12;
+  b.box(clear, [glass - 0.01, glass + 0.01], [corner, end], 1.085, top - 1.085, [0.26, 0.22, 0.19, 1]);
+  for (const y of [1.1, 1.8, 2.54, top - 0.06]) b.at(detail, glass, (corner + end) / 2, 0.105, end - corner, y, 0.05, oak);
+  for (let i = 0; i <= 5; i++) b.at(solid, glass, lerp([corner, end], i / 5), 0.12, 0.075, 1.085, top - 1.085, oak);
+
+  // Three suspended felt panels. The diagonal slots are surface marks on each face.
+  const x = right - 0.06, pitch = (end - start) / 3;
+  for (let panel = 0; panel < 3; panel++) {
+    const w = start + (panel + 0.5) * pitch;
+    for (const side of [-1, 1]) b.at(detail, x, w + side * 0.48, 0.014, 0.014, 1.085, top - 1.085, tone("steel"));
+    b.at(solid, x, w, 0.056, pitch - 0.22, 1.155, 1.72, tone("felt"));
+    for (const side of [-1, 1]) {
+      const face = x + side * 0.031;
+      for (let row = 0; row < 12; row++) for (let col = 0; col < 13; col++) {
+        const y = 1.245 + row * 0.14, v = w + (col - 6) * (pitch - 0.37) / 12;
+        const skew = Math.sin(row * 0.73 + col * 0.56) * 0.033;
+        addPolygon(detail, b.g, [[face, v - skew - 0.007, y - 0.043], [face, v - skew + 0.007, y - 0.043],
+          [face, v + skew + 0.007, y + 0.043], [face, v + skew - 0.007, y + 0.043]], tone("stoneBorder"));
+      }
+    }
+  }
+}
+
+function cafeCeiling(b: Builder, island: AlumniRect, height: number): void {
+  const { solid, detail, glow } = b.m;
+  const [left, right] = island.u, [west, east] = island.w;
+  const top = A.slatSoffitHeight, y = top - A.pendantDrop, center = mid(island.u);
+  const metal = tone("bronze", 0.65);
+  b.box(solid, [left - 0.35, right + 0.35], [west - 0.1, east + 0.32], top, height - top, tone("plaster"));
+  b.box(detail, island.u, island.w, top - 0.025, 0.025, tone("oakTrim", 0.42));
+  for (let i = 0; i < A.cafe.ceilingBoards; i++) {
+    const pitch = len(island.w) / A.cafe.ceilingBoards;
+    b.at(detail, center, west + (i + 0.5) * pitch, len(island.u), pitch - 0.009, top - 0.04, 0.016, tone("oakPanel", 1.04 + 0.055 * (i % 3)));
+  }
+  for (const side of [-1, 1]) for (let i = 0; i < 7; i++) {
+    const u = center + side * 1.65, w = lerp(island.w, (i + 0.5) / 7);
+    b.cyl(detail, u, w, top - 0.055, 0.101, 0.015, 12, tone("steel"));
+    b.cyl(glow, u, w, top - 0.058, 0.079, 0.005, 12, glowColor("panel"));
+  }
+  for (const t of A.cafe.pendants) {
+    const w = lerp(island.w, t);
+    b.cyl(detail, center, w, top - 0.1, 0.104, 0.06, 16, metal);
+    b.cyl(detail, center, w, y + 0.14, 0.015, top - y - 0.24, 8, metal);
+    b.at(detail, center, w, 0.82, 0.026, y + 0.125, 0.035, metal);
+    for (const sign of [-1, 1]) b.at(detail, center + sign * 0.397, w, 0.026, 0.026, y + 0.05, 0.09, metal);
+    const at = (i: number): Span => [center + 0.39 * Math.cos(i * Math.PI / 16), w + 0.39 * Math.sin(i * Math.PI / 16)];
+    for (let i = 0; i < 32; i++) {
+      uwAngledSpan(detail, b.g, at(i), at(i + 1), 0.066, y + 0.025, 0.075, metal);
+      uwAngledSpan(glow, b.g, at(i), at(i + 1), 0.06, y, 0.026, glowColor("drum"));
+    }
+  }
+}
+
+// Keep the service ledge low and the middle clear for pickup.
+function buildCoffeeBar(b: Builder, sv: AlumniRect): void {
+  const { detail: d, glow, clear } = b.m;
+  const front = sv.w[0] + 0.25, back = sv.w[1] - 0.3, center = mid(sv.u);
+  const dark = tone("iron"), brass = tone("bronze"), milk = tone("cream"), metal = tone("steel");
+  const cup = (u: number, w: number, y: number, stack: number) => {
+    b.cyl(d, u, w, y, 0.045, 0.11 + stack * 0.018, 10, milk);
+    b.cyl(d, u, w, y + 0.028, 0.047, 0.052, 10, tone("cafeTop"));
+    for (let i = 0; i <= stack; i++) b.cyl(d, u, w, y + 0.11 + i * 0.018, 0.05, 0.007, 10, milk);
+  };
+
+  // Twin group espresso machine, drip tray, portafilters and steam wand.
+  const machine = center - 0.49;
+  b.at(d, machine, back, 1.1, 0.55, 0.965, 0.07, metal);
+  b.at(d, machine, back + 0.11, 1.08, 0.28, 1.035, 0.44, dark);
+  b.at(d, machine, back, 1.15, 0.54, 1.36, 0.23, tone("bookA"));
+  b.at(d, machine, back - 0.28, 1.13, 0.035, 1.4, 0.13, metal);
+  for (const sign of [-1, 1]) {
+    const u = machine + sign * 0.235;
+    b.cyl(d, u, back - 0.16, 1.26, 0.076, 0.1, 10, brass);
+    b.at(d, u + sign * 0.073, back - 0.26, 0.038, 0.22, 1.29, 0.035, dark);
+    for (let i = -1; i <= 1; i++) b.at(glow, u + i * 0.066, back - 0.302, 0.043, 0.014, 1.445, 0.038, glowColor("drum"));
+    cup(u, back - 0.17, 1.035, 0);
+    cup(u, back, 1.59, 3);
+  }
+  addBeam(d, b.g, [machine + 0.45, back - 0.22, 1.37], [machine + 0.59, back - 0.29, 1.09], 0.022, 0.022, metal);
+
+  // Bean hoppers and grinders below a floating shelf of foil coffee bags.
+  for (const u of [center - 1.76, center - 1.36]) {
+    b.at(d, u, back, 0.29, 0.36, 0.965, 0.43, dark);
+    b.at(d, u, back - 0.21, 0.14, 0.08, 1.23, 0.1, metal);
+    b.cyl(d, u, back, 1.395, 0.134, 0.23, 12, tone("oakTrim", 0.64));
+    b.cyl(d, u, back, 1.625, 0.149, 0.035, 12, dark);
+  }
+  b.at(d, machine - 0.56, back + 0.09, 2.18, 0.35, 1.99, 0.05, tone("cafeTop"));
+  b.at(glow, machine - 0.56, back - 0.06, 2.1, 0.022, 1.97, 0.021, glowColor("drum"));
+  for (let i = 0; i < 9; i++) {
+    const u = center - 1.99 + i * 0.23;
+    const bag = tone(i < 3 ? "bookA" : i < 6 ? "bronze" : "bookC");
+    b.at(d, u, back + 0.08, 0.17, 0.135, 2.04, 0.255, bag);
+    b.at(d, u, back + 0.08, 0.18, 0.04, 2.295, 0.039, bag);
+    b.at(d, u, back + 0.008, 0.105, 0.009, 2.12, 0.083, milk);
+  }
+
+  // Glass pastry case with two illuminated trays of muffins.
+  const display = center - 1.02;
+  for (const sign of [-1, 1]) {
+    b.at(d, display + sign * 0.49, front, 0.029, 0.46, 0.965, 0.52, brass);
+    b.at(d, display, front, 1, 0.46, sign < 0 ? 0.965 : 1.485, 0.036, dark);
+  }
+  b.at(clear, display, front - 0.23, 0.95, 0.008, 1.001, 0.484, [0.34, 0.42, 0.47, 1]);
+  for (const y of [1.005, 1.24]) {
+    b.at(d, display, front, 0.95, 0.42, y, 0.019, metal);
+    b.at(glow, display, front - 0.19, 0.94, 0.02, y + 0.225, 0.012, glowColor("drum"));
+    for (let i = -2; i <= 2; i++) {
+      const u = display + i * 0.182;
+      b.cyl(d, u, front - 0.077, y + 0.019, 0.061, 0.071, 8, tone("oakTrim"));
+      b.cyl(d, u, front - 0.077, y + 0.09, 0.073, 0.041, 8, tone(y > 1.2 ? "bronze" : "cafeTop", 1.25));
+    }
+  }
+  for (let i = 0; i < 3; i++) cup(center + 1.21 + 0.135 * i, front, 0.965, 6 + i * 2);
+  for (const offset of [0, 0.17]) cup(center + offset, front - 0.12, 0.965, 0);
+  const till = center + 0.76;
+  b.at(d, till, front, 0.26, 0.24, 0.965, 0.18, dark);
+  b.at(d, till, front, 0.45, 0.07, 1.1, 0.29, dark);
+  b.at(glow, till, front - 0.04, 0.4, 0.01, 1.125, 0.24, glowColor("notice"));
 }
 
 function buildBistro(b: Builder): void {
@@ -513,126 +731,148 @@ function buildBistro(b: Builder): void {
   const p = b.plan;
   const { solid, detail, glow } = b.m;
   const isl = p.features.boothIsland;
+  const [left, right] = isl.u, [west, east] = isl.w;
+  const start = west + A.cafe.endClearance, end = east - A.boothGap;
+  const center = mid(isl.u);
 
-  // Wood-look plank tile with dark borders on both sides of the seating island.
+  // Staggered wood planks stop at the charcoal border of the tiled side aisle.
   floorLines(b, z, "w", 0.24, tone("bistroTile", 0.82), 0.012);
-  for (const u of [isl.u[0] - 0.35, isl.u[1] + 0.35]) b.box(detail, [u - 0.12, u + 0.12], z.w, 0, 0.005, tone("bistroBorder"));
-
-  // Lime banquettes on three sides of the island, backed by oak and a glazed screen.
-  const lime = tone("lime"), oak = tone("oakTrim");
-  const open = isl.w[1] - A.boothGap; // the servery end of both long runs stays open
-  const seat = A.banquetteSeat;
-  const runs: Array<{ u: Span; w: Span; back: "u0" | "u1" | "w0" }> = [
-    { u: [isl.u[1] - 0.6, isl.u[1]], w: [isl.w[0] + 0.6, open], back: "u1" },
-    { u: [isl.u[0], isl.u[0] + 0.6], w: [isl.w[0] + 0.6, open], back: "u0" },
-    { u: isl.u, w: [isl.w[0], isl.w[0] + 0.6], back: "w0" },
-  ];
-  for (const r of runs) {
-    b.box(solid, r.u, r.w, 0, 0.2, oak);
-    b.box(solid, r.u, r.w, 0.2, seat - 0.2, lime);
-    const backU: Span = r.back === "u1" ? [r.u[1] - 0.2, r.u[1] - 0.1] : r.back === "u0" ? [r.u[0] + 0.1, r.u[0] + 0.2] : r.u;
-    const backW: Span = r.back === "w0" ? [r.w[0] + 0.1, r.w[0] + 0.2] : r.w;
-    b.box(solid, backU, backW, seat, 0.5, lime);
-    const wallU: Span = r.back === "u1" ? [r.u[1] - 0.1, r.u[1]] : r.back === "u0" ? [r.u[0], r.u[0] + 0.1] : r.u;
-    const wallW: Span = r.back === "w0" ? [r.w[0], r.w[0] + 0.1] : r.w;
-    b.box(solid, wallU, wallW, 0, 1.05, oak);
-    // A meter of glass in an oak frame above the meter-high wall.
-    const alongW = r.back !== "w0";
-    const span = alongW ? r.w : r.u;
-    const count = Math.max(1, Math.floor(len(span) / CONFIG.furniture.boothSeatSpacing));
-    for (let slot = 0; slot < count; slot++) {
-      const at = lerp(span, (slot + 0.5) / count);
-      const face = r.back === "u0" ? 1 : r.back === "u1" ? -1 : 0;
-      b.seats.push(gridSeat(b.g, alongW ? mid(r.u) : at, alongW ? at : mid(r.w), 0, face, alongW ? 0 : 1, seat, "bench"));
-    }
-    const thin = (s: Span): Span => [mid(s) - 0.015, mid(s) + 0.015];
-    b.box(b.m.clear, alongW ? thin(wallU) : wallU, alongW ? wallW : thin(wallW), 1.05, A.screenHeight - 1.05, [0.8, 0.9, 0.95, 1]);
-    b.box(solid, wallU, wallW, A.screenHeight, 0.06, oak);
-    const long = alongW ? wallW : wallU;
-    for (let at = long[0]; at <= long[1] + 0.01; at += len(long) / 6) {
-      const post: Span = [at - 0.04, at + 0.04];
-      b.box(solid, alongW ? wallU : post, alongW ? post : wallW, 1.05, A.screenHeight - 1.05, oak);
+  for (let i = 0; i < 36; i++) {
+    const step = len(isl.w) / 36;
+    for (let u = left - (i % 3) * 0.44; u < right; u += 1.32) {
+      const a = Math.max(left, u), d = Math.min(right, u + 1.312);
+      if (d > a) b.box(detail, [a, d], [west + i * step, west + (i + 1) * step - 0.007], 0, 0.009, tone("bistroTile", 0.93 + 0.08 * Math.sin(i * 13 + u)));
     }
   }
-
-  // Backlit bamboo glass over the west banquette.
-  const bam = p.features.bambooWall;
-  const bamW: Span = [bam.w[1] + 0.02, bam.w[1] + 0.06];
-  b.box(glow, bam.u, bamW, 1.0, 1.75, glowColor("bamboo"));
-  for (let i = 0; i < 22; i++) {
-    const u = lerp(bam.u, (i + 0.5) / 22 + Math.sin(i * 2.3) * 0.008);
-    b.box(detail, [u - 0.025, u + 0.025], [bamW[1], bamW[1] + 0.015], 1.0, 1.75, tone("lime", 0.55));
-  }
-  for (const t of [0, 1 / 3, 2 / 3, 1]) b.box(detail, [lerp(bam.u, t) - 0.04, lerp(bam.u, t) + 0.04], [bamW[1], bamW[1] + 0.03], 1.0, 1.75, tone("iron"));
-
-  // Tables and tub chairs.
-  const tub = (u: number, w: number, du: number, dw: number): void => {
-    const chair = CONFIG.furniture.tubChair;
-    const shell = tone("tubChair", 0.85);
-    const r = chair.radius, rim = chair.rim, wide = r * 2;
-    b.cyl(detail, u, w, 0, 0.05, 0.3, 6, tone("steel"));
-    b.cyl(detail, u, w, 0.3, r, chair.height - 0.3, 10, tone("tubChair"));
-    b.at(detail, u - du * (r - rim / 2), w - dw * (r - rim / 2), du ? rim : wide, dw ? rim : wide, chair.height, chair.back, shell);
-    for (const side of [-1, 1]) {
-      const offset = side * (r - rim / 2);
-      b.at(detail, u - dw * offset, w + du * offset, du ? r : rim, dw ? r : rim, chair.height, chair.back / 2, shell);
-    }
-    b.seats.push(gridSeat(b.g, u, w, 0, du, dw, chair.height));
-  };
-  const roundTable = (u: number, w: number, r: number): void => {
-    b.cyl(solid, u, w, 0, 0.06, 0.72, 6, tone("steel", 0.7));
-    b.cyl(solid, u, w, 0.72, r, 0.04, 14, tone("tableWood"));
-  };
-  const rowW: number[] = [];
-  for (let w = isl.w[0] + 1.6; w < isl.w[1] - A.boothGap - 0.2; w += 1.55) rowW.push(w);
-  for (const w of rowW) {
-    roundTable(isl.u[1] - 0.95, w, 0.4);
-    tub(isl.u[1] - 1.6, w, 1, 0);
-    roundTable(isl.u[0] + 0.95, w, 0.4);
-    tub(isl.u[0] + 1.6, w, -1, 0);
-  }
-  for (const u of [lerp(isl.u, 0.3), lerp(isl.u, 0.7)]) {
-    roundTable(u, isl.w[0] + 1.0, 0.38);
-    tub(u, isl.w[0] + 1.62, 0, -1);
-  }
-
-  // Dropped soffit with wood slats over the island, cream drum pendants below.
-  const soff: AlumniRect = { u: [isl.u[0] - 0.4, isl.u[1] + 0.4], w: [isl.w[0] - 0.1, isl.w[1] + 0.4] };
-  b.box(solid, soff.u, soff.w, A.slatSoffitHeight, z.height - A.slatSoffitHeight, tone("plaster"));
-  const plate: AlumniRect = { u: [soff.u[0] + 0.3, soff.u[1] - 0.3], w: [soff.w[0] + 0.3, soff.w[1] - 0.3] };
-  b.box(solid, plate.u, plate.w, A.slatSoffitHeight - 0.02, 0.02, tone("slatWood", 0.7));
-  for (let u = plate.u[0] + A.slatSpacing / 2; u < plate.u[1]; u += A.slatSpacing) {
-    b.box(detail, [u - 0.05, u + 0.05], plate.w, A.slatSoffitHeight - 0.06, 0.04, tone("slatWood"));
-  }
-  const drop = A.slatSoffitHeight - A.pendantDrop;
-  for (const w of rowW.filter((_, i) => i % 2 === 0)) {
-    for (const u of [isl.u[1] - 1.2, isl.u[0] + 1.2]) {
-      b.cyl(detail, u, w, drop + 0.35, 0.012, A.slatSoffitHeight - drop - 0.35, 4, tone("iron"));
-      b.cyl(glow, u, w, drop, 0.42, 0.35, 16, glowColor("drum"));
+  for (const side of [-1, 1]) {
+    const edge = side > 0 ? right : left;
+    b.at(detail, edge + side * 0.07, mid(isl.w), 0.14, len(isl.w), 0, 0.009, tone("bistroBorder"));
+    for (let row = 0; row < 5; row++) for (let j = 0; j < 8; j++) {
+      b.at(detail, edge + side * (0.31 + row * 0.34), west + (j + 0.5) * len(isl.w) / 8,
+        0.333, len(isl.w) / 8 - 0.008, 0, 0.008, tone("stoneWall", 0.91 + (j + row) % 3 * 0.04));
     }
   }
-  for (const w of [lerp(z.w, 0.25), lerp(z.w, 0.5), lerp(z.w, 0.75)]) {
-    b.cyl(glow, isl.u[1] + 0.9, w, z.height - 0.02, 0.12, 0.02, 10, glowColor("panel"));
-    b.cyl(glow, isl.u[0] - 0.9, w, z.height - 0.02, 0.12, 0.02, 10, glowColor("panel"));
-  }
+  // The glazed side wraps all the way to the TV wall. Only the felt side
+  // has an entry. Keep a single small table tucked into the inside corner.
+  cafeRun(b, left, start, 1, 0, end - start, 4);
+  b.box(solid, [left, left + 0.12], [west, start], 0, 1.04, tone("oakPanel"));
+  b.box(detail, [left - 0.025, left + 0.155], [west + 0.16, start], 1.04, 0.045, tone("slatWood"));
+  b.box(solid, [left + 0.12, left + 0.25], [west + 0.24, start], A.banquetteSeat, 0.52, tone("cafeLeather"));
+  b.box(solid, [left + 0.16, left + 0.66], [west + 0.66, start], 0, A.banquetteSeat, tone("cafeLeather"));
+  b.seats.push(gridSeat(b.g, left + 0.44, west + 1.45, 0, 1, 0, A.banquetteSeat, "bench"));
+  cafeRun(b, right, start, -1, 0, end - start, 4);
+  cafeRun(b, left + 0.25, west, 0, 1, len(isl.u) - 0.25, 3);
+  cafeScreens(b, isl, start, end);
+  cafeCeiling(b, isl, z.height);
 
-  // Servery 105 behind the pass: sign, menu boards, purple tile, back counter and a hood.
+  // Cream display wall, oak base and a blue notice screen above the end bench.
+  b.box(solid, isl.u, [west - 0.112, west + 0.035], 1.085, A.slatSoffitHeight - 1.085, tone("plaster"));
+  b.at(detail, center, west + 0.085, 1.32, 0.09, 1.78, 0.77, tone("iron"));
+  b.at(glow, center, west + 0.134, 1.25, 0.012, 1.815, 0.7, glowColor("notice"));
+  for (let i = 0; i < 5; i++) b.at(detail, center + 0.17, west + 0.145, 0.68 - i * 0.043, 0.01, 2.36 - 0.098 * i, i ? 0.018 : 0.052, tone("bookC"));
+  for (let i = 0; i < 3; i++) b.at(detail, center - 0.4 + i * 0.1, west + 0.145, 0.079, 0.01, 1.96, 0.16 + i * 0.09, tone("bookB"));
+  b.at(detail, center, east + 0.025, len(isl.u), 0.93, 0.001, 0.009, tone("bistroBorder", 0.64));
+
+  // Waste station against the side wall, clear of the terrace door.
+  const binU = z.u[1] - 0.29, binW = west + 2.78;
+  b.at(detail, binU, binW, 0.47, 0.91, 0.01, 0.09, tone("iron"));
+  b.at(solid, binU, binW, 0.54, 1.04, 0.1, 0.86, tone("steel", 0.67));
+  b.at(detail, binU, binW, 0.56, 1.06, 0.96, 0.03, tone("steel", 0.83));
+  b.cyl(detail, binU, binW + 0.22, 0.99, 0.126, 0.005, 16, tone("iron"));
+  b.at(detail, binU, binW - 0.25, 0.24, 0.28, 0.99, 0.32, tone("iron"));
+  b.at(detail, binU - 0.125, binW - 0.25, 0.012, 0.18, 1.05, 0.035, tone("steel"));
+
+  // The service hatch faces the booths. A separate interior window in the
+  // south aisle looks along the two counters (owner photos 5666 to 5668).
   const sv = p.features.servery;
-  const pass = p.passes[0];
-  if (pass) {
-    b.box(glow, [mid(pass.u) - 1.1, mid(pass.u) + 1.1], [pass.w[0] - 0.06, pass.w[0] - 0.02], 2.45, 0.32, glowColor("sign"));
-    b.box(detail, [mid(pass.u) - 1.15, mid(pass.u) + 1.15], [pass.w[0] - 0.02, pass.w[0]], 2.4, 0.42, tone("lime", 0.4));
+  const [front, rear] = sv.w;
+  const [south, north] = sv.u;
+  const iron = tone("iron"), steel = tone("steel", 0.73);
+  const hatch = p.passes.find(r => len(r.u) > len(r.w));
+  if (hatch) {
+    // Within the wall thickness so the raised panel disappears into the header.
+    const u = mid(hatch.u), w = mid(hatch.w), width = len(hatch.u), lift = hatch.head - hatch.sill;
+    const [x, z] = gridPoint(b.g, u, hatch.w[0]);
+    const [nx, nz] = gridPoint(b.g, 0, -1);
+    const mesh = emptyMesh();
+    b.shutter = { mesh, lift, seconds: A.cafe.hatchSeconds,
+      target: { building: A.buildingId, x, y: A.elevation, z, nx, nz, width, height: lift } };
+    b.at(mesh, u, w, width, 0.024, hatch.sill, lift, tone("oakTrim", 0.55));
+    for (let i = 0; i < 15; i++) {
+      b.at(mesh, u, w - 0.017, width, 0.012, hatch.sill + i * lift / 15, lift / 15 - 0.008, tone("oakTrim", 0.91 + i % 3 * 0.05));
+    }
+    b.at(mesh, u, w - 0.026, width, 0.021, hatch.sill, 0.045, steel);
+    b.at(mesh, u, w - 0.031, 0.38, 0.016, hatch.sill + 0.11, 0.045, tone("bronze"));
+    for (const edge of hatch.u) b.at(detail, edge, w, 0.065, 0.14, hatch.sill, lift, iron);
+    b.at(detail, u, w - 0.06, width + 0.14, 0.2, hatch.head, 0.13, iron);
+    b.at(glow, u, w - 0.115, width - 0.12, 0.028, hatch.head - 0.015, 0.016, glowColor("drum"));
+    for (let i = 0; i < 32; i++) b.at(detail, lerp(hatch.u, (i + 0.5) / 32), w - 0.065, width / 32 - 0.009, 0.026, 0.05, 0.90, tone("cafeTop", 0.82 + i % 3 * 0.06));
   }
-  b.box(solid, sv.u, sv.w, -A.slabPad, A.slabPad, tone("stoneTile", 0.85));
-  b.box(solid, sv.u, sv.w, 3.3, A.ceilingThickness, tone("plaster"));
-  b.box(detail, [sv.u[0] + 0.2, sv.u[1] - 0.2], [sv.w[1] - 0.03, sv.w[1]], 0.95, 1.5, tone("purpleTile"));
-  b.box(solid, [sv.u[0] + 0.3, sv.u[1] - 0.3], [sv.w[1] - 0.7, sv.w[1] - 0.05], 0, 0.92, tone("steel"));
-  b.box(solid, [sv.u[0] + 0.3, sv.u[1] - 0.3], [sv.w[1] - 0.72, sv.w[1] - 0.05], 0.92, 0.05, tone("granite"));
-  for (const t of [0.25, 0.5, 0.75]) {
-    const u = lerp(sv.u, t);
-    b.box(glow, [u - 0.55, u + 0.55], [sv.w[1] - 0.06, sv.w[1] - 0.03], 2.0, 0.6, glowColor("menu"));
+  b.box(detail, sv.u, sv.w, 0, 0.012, tone("stoneTile", 0.79));
+  b.box(solid, sv.u, sv.w, A.cafe.serviceCeiling, A.ceilingThickness, tone("plaster"));
+  for (let i = 0; i < 8; i++) b.at(detail, mid(sv.u), lerp(sv.w, (i + 0.5) / 8), len(sv.u), 0.008, 0.012, 0.003, steel);
+  for (const u of [south + 1.1, north - 1.1]) {
+    b.at(glow, u, mid(sv.w), 0.93, 0.1, A.cafe.serviceCeiling - 0.021, 0.02, glowColor("panel"));
   }
-  b.box(solid, [sv.u[0] + 0.4, sv.u[1] - 0.4], [sv.w[1] - 0.9, sv.w[1] - 0.05], 2.75, 0.5, tone("steel", 0.95));
+  const vent = mid(sv.w);
+  b.at(detail, mid(sv.u), vent, 0.63, 0.63, A.cafe.serviceCeiling - 0.043, 0.04, steel);
+  for (let i = -3; i <= 3; i++) b.at(detail, mid(sv.u), vent + 0.07 * i, 0.49, 0.033, A.cafe.serviceCeiling - 0.046, 0.006, tone("stoneBorder"));
+  for (const side of [-1, 1]) {
+    const w = side < 0 ? front + 0.24 : rear - 0.29;
+    const face = w - side * 0.352;
+    b.at(solid, mid(sv.u), w, len(sv.u), 0.68, 0.02, 0.88, steel);
+    b.at(detail, mid(sv.u), w, len(sv.u), 0.76, 0.90, 0.065, tone("plaster"));
+    for (let i = 0; i < 6; i++) {
+      const u = lerp(sv.u, (i + 0.5) / 6);
+      b.at(detail, u, face, 0.695, 0.032, 0.085, 0.78, tone("steel", 0.87));
+      b.at(detail, u, face - side * 0.035, 0.2, 0.032, 0.74, 0.027, iron);
+    }
+  }
+  buildCoffeeBar(b, sv);
+  for (let i = 0; i < 4; i++) {
+    const u = south + 0.13 + i * 0.102;
+    b.cyl(detail, u, front + 0.41, 0.965, 0.042, 0.215, 8, tone(i % 2 ? "bronze" : "bookA"));
+    b.cyl(detail, u, front + 0.41, 1.18, 0.017, 0.089, 6, iron);
+    b.at(detail, u, front + 0.44, 0.03, 0.1, 1.26, 0.02, iron);
+  }
+  // Two insulated airpots under the drinks menu.
+  for (const u of [north - 0.84, north - 1.32]) {
+    const w = rear - 0.31;
+    b.cyl(detail, u, w, 0.965, 0.17, 0.18, 12, iron);
+    b.cyl(detail, u, w, 1.145, 0.16, 0.41, 12, steel);
+    b.cyl(detail, u, w, 1.555, 0.17, 0.06, 12, iron);
+    b.at(detail, u, w, 0.17, 0.08, 1.615, 0.05, iron);
+    b.at(detail, u, w - 0.17, 0.12, 0.024, 1.32, 0.1, tone("cafeTop"));
+    b.at(detail, u, w - 0.19, 0.052, 0.12, 1.17, 0.089, iron);
+  }
+  coffeeMenu(b, north, rear);
+}
+
+// Three-bit rows for the lettering. Flat strokes share the room's existing mesh.
+function coffeeMenu(b: Builder, north: number, rear: number): void {
+  const font: Record<string, string> = {
+    A: "25755", B: "65656", C: "74447", E: "74647", H: "55755", I: "72227",
+    L: "44447", M: "57755", O: "75557", P: "75744", R: "75655", S: "74717", T: "72222",
+  };
+  const { detail, glow } = b.m;
+  const ink = tone("iron"), pitch = 0.024;
+  for (const [i, lines] of [["ESPRESSO", "LATTE"], ["MOCHA", "CHAI"]].entries()) {
+    const u = north - 0.69 - i * 0.92;
+    b.at(detail, u, rear - 0.22, 0.9, 0.1, 2, 0.53, ink);
+    b.at(glow, u, rear - 0.278, 0.83, 0.018, 2.035, 0.46, glowColor("drum"));
+    for (const [line, word] of lines.entries()) {
+      for (const [index, letter] of [...word].entries()) {
+        for (const [row, bits] of [...font[letter]!].entries()) {
+          for (let col = 0; col < 3; col++) {
+            if (!(Number(bits) & (4 >> col))) continue;
+            const x = u + (word.length * 2 - 0.5 - index * 4 - col) * pitch;
+            const y = 2.42 - line * 0.208 - row * pitch, w = rear - 0.291;
+            addPolygon(detail, b.g, [[x, w, y], [x - pitch, w, y], [x - pitch, w, y - pitch], [x, w, y - pitch]], ink);
+          }
+        }
+      }
+    }
+  }
 }
 
 function buildGrad(b: Builder): void {
@@ -746,5 +986,5 @@ export function buildAlumniInterior(plan: AlumniInteriorPlan = ALUMNI_INTERIOR_P
     return [...doors].sort((p, q) => distance(p) - distance(q))[0];
   };
 
-  return { ...b.m, seats: b.seats, exits, outsideFor, lights, spawn, storeys, walk, elevators };
+  return { ...b.m, shutter: b.shutter, seats: b.seats, exits, outsideFor, lights, spawn, storeys, walk, elevators };
 }
