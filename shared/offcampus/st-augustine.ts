@@ -141,9 +141,42 @@ for (const w of [14, 19, 23]) {
   block(-241.54, w, parking, 0.17, 0.17, 0.94, "recIron");
 }
 for (const w of [9.5, 11.89]) block(-241, w, 0.81, 3.99, 0.19, 1.52, "recPaving");
-deck(-234, -232.22, 25, 27);
-ramps.push({ u: [-243, -234], w: [25.16, 26.94], y: [1.86, parking], tone: "paving", rails: true });
-for (const w of [25.08, 27.02]) block(-234.12, w, 1.97, 0.17, 0.17, 1.29, "iron");
+// The concrete return and sloping run share a landing at the fence.
+// The lower run continues into the planted side passage.
+deck(-235.1, -233.35, 25, 28.38);
+ramps.push(
+  { u: [-240.3, -235.1], w: [25.1, 26.67], y: [2.66, parking], tone: "recApron", rails: true },
+  { u: [-240.3, -235.1], w: [26.67, 28.27], y: [2.66, parking], tone: "recTrack" },
+  { u: [-251.4, -242], w: [26.67, 28.27], y: [1.55, 2.66], tone: "recApron", rails: true },
+);
+slabs.push({ u: [-242, -240.3], w: [25.1, 28.27], y0: 1.36, h: 1.3, tone: "recApron", facadeGrade: true });
+// Raised curb and lower rail distinguish the two runs at eye level.
+ramps.push(
+  { u: [-240.3, -235.1], w: [26.59, 26.75], y: [2.81, 2.47], tone: "recTrack" },
+  { u: [-240.3, -235.1], w: [26.64, 26.7], y: [3.15, 2.81], tone: "iron", canopyThickness: 0.045 },
+  { u: [-240.3, -235.1], w: [24.93, 25.09], y: [2.97, 2.63], tone: "recTrack" },
+);
+for (const w of [25.02, 28.35]) {
+  if (w > 28) ramps.push({ u: [-240.3, -235.1], w: [w - 0.08, w + 0.08], y: [2.88, 2.54], tone: "recApron" });
+  block(-241.15, w, 1.48, 1.7, 0.16, 1.32, "recApron");
+  block(-234.86, w, 2.31, 0.16, 0.16, 1.15, "recIron");
+}
+for (const w of [25.14, 26.63]) {
+  for (const u of [-240.58, -234.82]) {
+    const y = u < -239 ? 2.66 : parking;
+    for (const h of [0.46, 0.91]) block(u, w, y + h, 0.65, 0.05, 0.05, "iron");
+    block(u + (u < -239 ? -0.3 : 0.3), w, y + 0.46, 0.05, 0.05, 0.46, "iron");
+  }
+}
+block(-241.89, 25.84, 1.6, 0.22, 1.58, 1.2, "recApron");
+for (let u = -241; u < -235; u += 0.72) {
+  slabs.push({ u: [u - 0.046, u + 0.046], w: [23.72, 25.02], turn: 32, y0: parking + 0.016, h: 0.01, tone: "white" });
+}
+for (const w of [13.8, 16.6, 19.4, 22.25]) block(-240.95, w, parking, 0.19, 1.82, 0.13, "recTrack");
+for (const w of [16.2, 24.84]) block(-242.91, w, 1.27, 0.15, 0.11, 3.56, "white");
+for (const u of [-245, -249]) sash(u, 25.04, 1.82, 1.14, 1.66, false, "w");
+for (let u = -257; u < -245; u += 1.19) shrubs.push({ u, w: 25.94, size: [1.56, 1.53, 1.64] });
+for (let u = -255; u < -234; u += 1.35) shrubs.push({ u, w: 30.7, size: [1.68, 2.14, 1.76] });
 
 export const ST_AUGUSTINE = {
   family: "F11", recipe: "greek-vandy", levels: 1, floorHeight: 5, trim: "white_column",
@@ -154,10 +187,12 @@ export const ST_AUGUSTINE = {
       col: 1.17, row: 2.42, glass: "garlandCurtain", frame: "white" }],
     doors: [
       { u: -279, w: 13.5, flip: true, y: 0.56, width: 2.16, height: 2.54, paint: "cream", glazed: true },
-      { u: -243, w: 10.69, y: 1, width: 1.35, height: 2.35, painted: true, paint: "cream" },
+      { u: -243, w: 10.69, y: 1, width: 1.35, height: 2.35, paint: "cream" },
     ],
     signs: [{ u: -288.1, w: 11.8, flip: true, y0: 1.05, width: 2.65, height: 1.07,
       text: "ST. AUGUSTINE’S", subtitle: "EPISCOPAL CHAPEL", border: "#ead3a0", bg: "#17345b", fg: "#fff4ce" },
+      ...[15.25, 19.52].map(w => ({ u: -241.73, w, y0: parking + 0.64, width: 0.36, height: 0.54,
+        text: "Reserved", subtitle: "Parking", bg: "#692339", fg: "#ffffff" })),
       { u: -241.45, w: 22.6, y0: parking + 1.18, width: 0.5, height: 0.57,
         text: "♿", subtitle: "RESERVED", bg: "#184984", fg: "#ffffff", border: "#ffffff" }],
     stairs: [
@@ -166,7 +201,7 @@ export const ST_AUGUSTINE = {
       { u: -287.9, w: 7.25, flip: true, width: 2.3, minW: 2.3, y0: -1.47, rise: 1.32, tread: 0.31,
       risers: 8, rails: true, bare: true, tone: "paving" }],
     walks: [
-      { points: [[-243, 26.05], [-233.1, 26.05], [-233.1, 24]], width: 1.8, tone: "sidewalk" },
+      { points: [[-258, 27.47], [-251.4, 27.47]], width: 1.8, tone: "sidewalk" },
       { points: [[-295, 7.25], [-292.07, 7.25]], width: 2.3, tone: "sidewalk" },
       { points: [[-287.9, 7.25], [-285.6, 7.25], [-283.45, 13.5]], width: 2, tone: "sidewalk" },
       { points: [[-294, 1.82], [-268, 1.82], [-260, 1.42], [-254, 0.56], [-249, 0.38], [-243, 0.69], [-239, 1.3], [-236, 4], [-236, 9.4]], width: 2.65, tone: "sidewalk" },
@@ -174,7 +209,7 @@ export const ST_AUGUSTINE = {
     fences: [
       { points: [[-289, 3], [-280, 3], [-265, 3], [-252, 1.85]], height: 0.83, pitch: 1.7, y: [-0.55, 0.12, 0.74, 1.38] },
       { points: [[-267, 0.42], [-260, 0], [-254, -0.85], [-249, -1.02]], height: 0.88, pitch: 1.7, y: [0.3, 0.63, 1, 1.3] },
-      { points: [[-241.8, 12], [-241.8, 24.8], [-243, 24.8]], height: 1, pitch: 0.16, y: parking },
+      { points: [[-241.8, 12], [-241.8, 25.09], [-243, 25.09]], height: 1.29, pitch: 0.13, y: parking },
     ],
     groundPaint,
   },

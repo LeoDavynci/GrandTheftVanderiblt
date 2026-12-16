@@ -496,6 +496,14 @@ export const CONFIG = {
       // IMG_5642-44: clear the service enclosure and spurious crowns on the paved court.
       { grid: 59, u: [-47, -40], w: [13.8, 18.8] },
       { grid: 59, u: [-30, -23], w: [-16, 8] },
+      // Kappa Delta: entrance walk, courtyard seating and stair landings.
+      { grid: 58.9, u: [-320.2, -319.1], w: [49, 50.2] },
+      { grid: 58.9, u: [-346.4, -345.2], w: [50.2, 51.4] },
+      { grid: 58.9, u: [-349.5, -348.5], w: [53.6, 54.6] },
+      { grid: 58.9, u: [-341, -340], w: [59.9, 60.9] },
+      { grid: 58.9, u: [-347.4, -346.4], w: [43.3, 44.3] },
+      { grid: 58.9, u: [-336.7, -335.7], w: [59.8, 60.8] },
+      { grid: 58.9, u: [-323.2, -322.2], w: [56.4, 57.4] },
       // St. Augustine: keep the stair landing and glazed nave clear.
       { grid: 59.2, u: [-286, -285], w: [7.6, 8.6] },
       { grid: 59.2, u: [-284, -283], w: [19.3, 20.3] },

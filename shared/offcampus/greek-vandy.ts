@@ -1,3 +1,4 @@
+import { KD } from "./kappa-delta";
 import { ST_AUGUSTINE } from "./st-augustine";
 import { TRI_DELTA } from "./tri-delta";
 import { PHI_PSI } from "./phi-psi";
@@ -66,30 +67,6 @@ const KA: Override = house("greek_vandy_paint", {
   ],
   stairs: [{ u: KA_FRONT + 2.6, w: KA_STEP, width: 2.2, y0: KA_G, rise: KA_DECK - KA_G, light: true }],
   doors: [{ u: KA_FRONT, w: KA_STEP, y: KA_DECK, width: 1.4, height: 2.4, glazed: true }],
-});
-
-// Kappa Delta: light painted walls, two low gables along u (lidar ridges 6.9 near w 42.5 and 54.5, valley 5.8 near w 48).
-// Eaves 5.8 and ridges 1.4 (tops 0.3 m over lidar) so the fanlight fits; the street front grade is about 3 m above base.
-// East front: small fanlight gable on the south block (2019 pano bearing), glazed entry in the valley. South face: two storey porch (blurry old shot).
-const KD_FRONT = -326.2;
-const KD_SOUTH = -328.3; // east face of the south block
-const KD_G = 2.5; // grade at the south block east door above base
-const KD_GV = 3.05; // grade at the valley door
-const KD_GS = 1.1; // grade at the south porch
-const KD: Override = house("greek_vandy_paint", {
-  grid: 58.9, baseH: 0.5,
-  volumes: [
-    painted({ u: [-344.9, KD_FRONT], w: [37.8, 47.6], eave: 5.8, roof: "gable", ridge: 1.4, ridgeAlong: "u", roofColor: "slate" }),
-    painted({ u: [-340.6, KD_SOUTH], w: [47.6, 57.9], eave: 5.8, roof: "gable", ridge: 1.4, ridgeAlong: "u", roofColor: "slate" }),
-    painted({ u: [-345, -340.6], w: [53.4, 56.4], eave: 5.8, roof: "flat", roofColor: "membrane" }),
-    painted({ u: [-336.8, -331.4], w: [35.4, 37.8], eave: 5.8, roof: "flat", roofColor: "membrane" }),
-  ],
-  porticos: [{ u: -334.5, w: 57.9, axis: "w", width: 7, depth: 2.2, base: KD_GS, eave: 5.8, ridge: 0, columns: 4, cornice: true }],
-  featureWindows: [{ u: KD_SOUTH, w: 53.5, y: 5.95, width: 1.0, height: 0.5, arch: 0.5 }],
-  doors: [
-    { u: KD_SOUTH, w: 53.5, y: KD_G, width: 1.1, height: 2.3 },
-    { u: KD_FRONT, w: 47.6, y: KD_GV, width: 1.6, height: 2.3, glazed: true },
-  ],
 });
 
 export const GREEK_VANDY: Record<string, Override> = {
