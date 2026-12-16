@@ -1,4 +1,4 @@
-import type { FeatureWindow, Massing, Override, Slab, SlabTone } from "../buildingSpecs";
+import type { FeatureWindow, FittedBeam, Massing, Override, Slab, SlabTone } from "../buildingSpecs";
 
 const slabs: Slab[] = [];
 const windows: FeatureWindow[] = [];
@@ -95,14 +95,27 @@ box(-267.1, 67.85, 0.85, 0.62, 0.86, 0.33, "recIron");
 for (const w of [64.7, 68.3, 78.58, 82.6]) shrubs.push({ u: -286.36, w, size: [1.34, 1.1, 1.48] });
 for (let u = -284; u <= -274; u += 1.35) shrubs.push({ u, w: 61.75, size: [1.48, 1.37, 1.3] });
 
+// IMG_5826: raised cross and tapered crescent, open to the upper left.
+const crescent: FittedBeam[] = [];
+box(-283.31, 73.5, 5.22, 0.1, 0.23, 1.02, "limestone");
+box(-283.32, 73.5, 5.64, 0.1, 1.04, 0.21, "limestone");
+const curve = (t: number): FittedBeam["from"] => {
+  const angle = (65 - 222 * t) * Math.PI / 180;
+  return [-283.29, 73.5 + 0.42 * Math.cos(angle), 5.75 + 0.42 * Math.sin(angle)];
+};
+for (let i = 0; i < 24; i++) {
+  const thickness = 0.018 + 0.135 * Math.sin(Math.PI * (i + 0.5) / 24);
+  crescent.push({ from: curve((i - 0.1) / 24), to: curve((i + 1.1) / 24),
+    width: thickness, depth: thickness, tone: "limestone" });
+}
+
 export const LAMBDA_CHI = {
   family: "F7", recipe: "greek-east", levels: 2, floorHeight: 3.2, wall: "brick_peabody",
   trim: "white_column", roof: "gable", parapet: false, parts: [], confidence: "medium", needsPhoto: false,
   massing: {
-    grid: 59.1, baseH: 0, volumes, slabs, featureWindows: windows, shrubs,
+    grid: 59.1, baseH: 0, volumes, slabs, beams: crescent, featureWindows: windows, shrubs,
     signs: [
       { u: -287.09, w: 73.5, y0: 3.27, width: 2.48, height: 0.82, flip: true, text: "ΛΧΑ", fontScale: 1.42, fg: "#fff8df", bg: "#823e2e" },
-      { u: -283.29, w: 73.5, y0: 5.46, width: 0.82, height: 0.8, flip: true, text: "☧", fg: "#fff8df", bg: "#823e2e" },
     ],
     doors: [
       { u: -283.2, w: 73.5, flip: true, width: 1.64, height: 2.41, y: 0.1, glazed: true, storefront: "ivory" },
