@@ -359,6 +359,7 @@ export const CONFIG = {
       quoins: { rise: 0.52, short: 0.26, long: 0.51, depth: 0.065 },
       pavers: { color: [0.49, 0.46, 0.43, 1] as const, length: 0.53, width: 0.27, variation: [0.94, 1, 0.97, 1.04, 1.06, 0.98, 1.02] },
       terraceBrick: { color: [0.58, 0.42, 0.34, 1] as const, length: 0.48, width: 0.24, variation: [0.91, 0.97, 1.04, 1.08, 1.0] },
+      yardBrick: { color: [0.63, 0.38, 0.3, 1] as const, length: 0.42, width: 0.21, variation: [0.78, 1.04, 0.95, 1.1, 1.0, 0.86, 1.06] }, // Sarratt and Fleming Yard: red pavers with dark ones mixed in
       redBrick: { color: [0.66, 0.34, 0.26, 1] as const, length: 0.48, width: 0.24, variation: [0.88, 1.06, 0.95, 1.12, 1.0, 0.92] },
       whiteBrick: { color: [0.86, 0.84, 0.79, 1] as const, length: 0.4, width: 0.2, variation: [0.95, 1.02, 0.98, 1.05, 0.93, 1.0, 1.03] }, // opt-in: pale brick walk between Garland Hall and the Divinity School (user, Street View)
       promenade: { color: [0.68, 0.65, 0.59, 1] as const, length: 2.2, width: 2.8, variation: [0.97, 1.02, 0.99, 1.04, 0.95] },
@@ -479,6 +480,8 @@ export const CONFIG = {
     clearings: [
       // Keep the tree at the planted edge of the west steps instead of in the brick approach.
       { grid: 58.8, u: [-186.6, -185.4], w: [116.7, 118] },
+      // Lidar peaks on the Sarratt court steps, the north landing and the planter by the theatre.
+      { grid: 58.8, u: [-183.3, -182], w: [118.8, 120] }, { grid: 58.8, u: [-179.7, -178.5], w: [95, 96.2] }, { grid: 58.8, u: [-200.8, -194.2], w: [131.6, 133.3] },
       // The stair is flanked by trees. Keep trunks off the north and east landings.
       { grid: 58.8, u: [-102, -97.5], w: [109, 118] },
       // West steps and their five-sided planter.
@@ -523,13 +526,14 @@ export const CONFIG = {
     planted: [
       // The tall stand in the middle patio bed.
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
-      [58.8, -187.4, 108, 15, 4.2],
       // Magnolia trunks inside the boardwalk bends (0610, 0614, 0618, 0663). The aerial shows one evergreen canopy.
       [58.8, -128.1, 95, 17, 5.2, "Magnolia"], [58.8, -127, 96.6, 15, 4.6, "Magnolia"], [58.8, -117.2, 89, 15, 4.1, "Magnolia"],
       // The old tree that grows through the upper deck (0610, 0614, 0662, 0664).
       [58.8, -113.3, 100.4, 13.2, 5, "Acer"],
       // Sapling where the boardwalk meets the lawn (0665).
       [58.8, -117.4, 82.6, 5, 1.2, "Cercis"],
+      // Evergreen for the pine leaning over the post office planter (0632, 0633).
+      [58.8, -138.8, 195.75, 6.5, 1.9, "Magnolia"],
       // Shade tree in the round bed on the Sarratt brick (0658).
       [58.8, -147, 101, 14, 4.3, "Acer"],
       // Evergreen in the planter beside the east stair (0615, 0620).
@@ -1276,8 +1280,20 @@ export const CONFIG = {
       { grid: 58.8, u: [-104, -98.8], w: [115, 133], y: 4.95 },
       // Blend the court entrance into the continuous north-south pedestrian path.
       { grid: 58.8, u: [-115, -96], w: [75, 93], y: 4.15, y1: 4.05 },
-      { grid: 58.8, u: [-139.7, -133.5], w: [193.2, 199.4], y: 2.65, paved: true },
-      { grid: 58.8, u: [-112.6, -102.9], w: [186.6, 191.8], y: 3.65, paved: true },
+      // Post office: the steps and the door, the corner behind the ramp, and first the ramp itself beside the sidewalk.
+      { grid: 87.37, u: [-41.4, -26.4], w: [238.6, 242.8], y: 3.85, y1: 2.7 },
+      { grid: 58.8, u: [-140, -133.5], w: [192.5, 202], y: 2.65, paved: true },
+      { grid: 58.8, u: [-147.5, -140], w: [191, 197], y: 2.6, paved: true },
+      { grid: 58.8, u: [-113.5, -102.9], w: [185.5, 192.8], y: 3.5, paved: true },
+      { grid: 58.8, u: [-102.9, -95], w: [187.5, 193], y: 5.45 },
+      // River stones beside the post office steps.
+      { grid: 58.8, u: [-133.5, -129], w: [193.5, 204], y: 4.6 },
+      // Sarratt west court: the lower brick plaza, the steps toward the drive and the landing at the north bay.
+      { grid: 58.8, u: [-196, -183], w: [108, 134], y: 2.55 },
+      { grid: 58.8, u: [-203.5, -196], w: [121.5, 134], y: 1.65 },
+      { grid: 58.8, u: [-186, -174], w: [86, 101], y: 3.8 },
+      // Drive door.
+      { grid: 58.8, u: [-182, -177], w: [149, 153], y: 2.45, paved: true },
       // Owen north walk (u8) in the old hall frame (grid 59.9): flat landings and ramps under the flights, see OWEN in shared/campusFitsCore.ts.
       // Parking lot between the Ben Schulman Center and the Student Life Center: one flat plane like the real asphalt, falling
       // 2 percent to the east so the Quad Market and Student Life Center corners keep their base height. It stops at the tree

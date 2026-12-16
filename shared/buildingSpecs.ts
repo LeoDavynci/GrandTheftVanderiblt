@@ -87,7 +87,7 @@ export interface Stair { u: number; w: number; width: number; turn?: number; fli
 // Canopy thickness gives an overhead cover a sloping underside.
 export interface Ramp { boards?: true; u: [number, number]; w: [number, number]; y: [number, number]; axis?: "u" | "w"; rails?: boolean; tone?: SlabTone; foundation?: true; canopyThickness?: number }
 // Paving follows terrain unless y sets the deck elevation above the building base.
-export type PavementTone = "ivy" | "groundcover" | "deck" | "white" | "paving" | "plaza" | "patio" | "cobble2" | "flagstone" | "promenade" | "promenadeBorder" | "terraceBrick" | "redBrick" | "whiteBrick" | "mulch" | "pergolaYellow" | "divinityLanding"; // divinityLanding: opt-in dark stone landing (Divinity School); pergolaYellow: opt-in painted curb (Zerfoss)
+export type PavementTone = "ivy" | "groundcover" | "deck" | "white" | "paving" | "plaza" | "patio" | "cobble2" | "flagstone" | "promenade" | "promenadeBorder" | "terraceBrick" | "yardBrick" | "redBrick" | "whiteBrick" | "mulch" | "pergolaYellow" | "divinityLanding"; // divinityLanding: opt-in dark stone landing (Divinity School); pergolaYellow: opt-in painted curb (Zerfoss)
 export type Pavement = { points: [number, number][] } & (
   { y?: number; tone: PavementTone; foundation?: never } |
   { y: number; tone: "lawn" | "patio" | "paving" | "plaza"; foundation: true; finish?: "jointed" | "checkerBands" | "boards" | "runningBond" | "aggregate"; skirt?: "lawn" } // skirt lawn (opt-in, McGugin Center): grass coloured sides where a lawn bank meets the deck

@@ -2,8 +2,10 @@ import { onSurvey } from "./footprintShift";
 import { randEast } from "./randEast";
 import { randPatio } from "./randPatio";
 import { randWing } from "./randWing";
-import { randExterior, sarrattExterior } from "./randExterior";
-import type { FeatureWindow, Massing, Slab, Stair, Volume } from "./buildingSpecs";
+import { randExterior } from "./randExterior";
+import { randSouth } from "./randSouth";
+import { sarrattExterior } from "./sarrattExterior";
+import type { Massing, Slab, Stair, Volume } from "./buildingSpecs";
 
 const flat = (u: Volume["u"], w: Volume["w"], eave: number, y0?: number): Volume =>
   ({ u, w, eave, roof: "flat", ...(y0 === undefined ? {} : { y0 }) });
@@ -309,6 +311,7 @@ const OWEN: Massing = {
   ],
 };
 
+const plainBrick: Partial<Volume> = { facade: "brick_student_center", bands: [] };
 // Rand itself, against its OSM outline. The yard and walkways are fitted to the ground instead (shared/randPatio.ts).
 const randBuilding = onSurvey({
   volumes: [
@@ -316,22 +319,21 @@ const randBuilding = onSurvey({
     { ...flat([-111.7, -102.5], [116.7, 128.8], 12.2), facade: "brick_student_center", bands: [], roofColor: "membrane" },
     { ...flat([-102.5, -101], [116.7, 119.25], 12.2), facade: "brick_student_center", bands: [], roofColor: "membrane" },
     { ...flat([-137.1, -113.1], [randWing.front, 116.7], 8.2), facade: "brick_student_center", bands: [], roofColor: "slate" },
-    { ...flat([-141.1, -135.9], [128.8, 134.2], 13.7), roofColor: "slate" },
-    { ...flat([-141.1, -135.9], [134.2, 140], 11.2), roofColor: "slate" },
-    { ...flat([-135.9, -118.7], [128.8, 133], 12.9), roofColor: "slate" },
+    { ...flat([-141.1, -135.9], [128.8, 134.2], 13.7), ...plainBrick, roofColor: "slate" },
+    { ...flat([-141.1, -135.9], [134.2, 140], 11.2), ...plainBrick, roofColor: "slate" },
+    { ...flat([-135.9, -118.7], [128.8, 133], 12.9), ...plainBrick, roofColor: "slate" },
     { u: [-135.9, -111.7], w: [122.6, 139.4], eave: 9.9, roof: "gable", ridge: 4.5, ridgeAlong: "u", roofColor: "membrane", smoothRoof: true, y0: 9.4 },
-    flat([-135.9, -118.7], [133, 139.4], 9.9),
-    { ...flat([-140.3, -118.7], [139.4, 146], 8), roofColor: "slate" },
-    flat([-139.7, -135.9], [146, 154], 8.3),
-    flat([-139.2, -135.9], [154, 162], 8.3),
-    flat([-138.7, -135.9], [162, 168], 8.3),
-    flat([-135.9, -124], [146, 168], 12.5),
-    flat([-124, -118.7], [146, 154], 8.3),
-    flat([-124, -118.7], [154, 168], 12.5),
-    flat([-138.7, -118.7], [168, 169.7], 12.6),
-    flat([-135.9, -118.7], [169.7, 181.9], 12.6),
-    { ...flat([-141.5, -108], [181.9, 196.8], 12.6), facade: "brick_student_center", bands: [] },
-    flat([-118.7, -105.6], [149, 181.9], 12.5),
+    { ...flat([-135.9, -118.7], [133, 139.4], 9.9), ...plainBrick },
+    { ...flat([-140.3, -118.7], [139.4, 146], 8), ...plainBrick, roofColor: "slate" },
+    { ...flat([-139.7, -135.9], [146, 154], 8.3), ...plainBrick },
+    { ...flat([-139.2, -135.9], [154, 162], 8.3), ...plainBrick },
+    { ...flat([-138.7, -135.9], [162, 168], 8.3), ...plainBrick },
+    { ...flat([-135.9, -124], [146, 168], 12.5), ...plainBrick },
+    { ...flat([-124, -118.7], [146, 154], 8.3), ...plainBrick },
+    { ...flat([-124, -118.7], [154, 168], 12.5), ...plainBrick },
+    { ...flat([-138.7, -118.7], [168, 169.7], 12.6), ...plainBrick },
+    { ...flat([-135.9, -118.7], [169.7, 181.9], 12.6), ...plainBrick },
+    { ...flat([-118.7, -105.6], [149, 181.9], 12.5), ...plainBrick },
     { ...flat([-117.7, -114.2], [128.6, 133.1], 17.1, 12.1), solidWall: "towerConcrete", roofColor: "slate" },
     { u: [-124.8, -122.4], w: [179.2, 181.4], y0: 12.5, eave: 12.75, roof: "hip", ridge: 0.65, ridgeAlong: "u", solidWall: "towerConcrete", glazedHip: true },
     { u: [-120.2, -117.8], w: [179.2, 181.4], y0: 12.5, eave: 12.75, roof: "hip", ridge: 0.65, ridgeAlong: "u", solidWall: "towerConcrete", glazedHip: true },
@@ -341,7 +343,6 @@ const randBuilding = onSurvey({
     ...randExterior.slabs,
   ],
   pavements: [
-    ...randExterior.pavements,
     // June 2019 Street View shows a flush service drive with a lighter pad against the walls.
     { points: [[-162.4, 164.55], [-162.4, 161.5], [-144.35, 161.5], [-144.35, 156.8],
       [-139, 156.8], [-138.65, 168],
@@ -352,45 +353,32 @@ const randBuilding = onSurvey({
       [-138.5, 173], [-138.6, 180.4], [-142.9, 181.2], [-143.1, 191.1], [-146.3, 192.7],
       [-155.4, 192.15], [-167.5, 185.75], [-176.3, 183]], tone: "cobble2" },
   ],
-  stairs: [
-    ...randExterior.stairs,
-  ],
   signs: [
     { u: -106.4, w: 116.36, flip: true, axis: "w", y0: 7.55, text: "SARRATT RAND", width: 3.24, height: 0.43, bg: "#874f40", fg: "#201c19" },
-    ...randExterior.signs,
   ],
-  fences: randExterior.fences,
   featureWindows: [
     ...randWing.windows,
     ...randExterior.featureWindows,
   ],
   doors: [
     ...randWing.doors,
-    ...randExterior.doors,
   ],
 } satisfies Partial<Massing>);
 
 // Diagonal walk visible from Alumni Lawn to the yard through the winter canopy. It was traced from the aerial, so it stays put.
-const withYardWalk = (m: Massing): Massing => ({
-  ...m, pavements: [
-    { points: [[-149.6, 74.7], [-145.7, 74.5], [-144.3, 77.6], [-140.4, 86.2],
-    [-138.2, 93.5], [-135.7, 97.8], [-135.35, 104.15], [-143.4, 103.85],
-    [-142.4, 98], [-143.7, 94.8], [-145.7, 88], [-147.3, 82.2], [-149.5, 78.1]], tone: "plaza" },
-    ...(m.pavements ?? []),
-  ],
-});
-
 // Plan bounds come from local OSM rings in the shared grid. Roof heights come from the 0.5 m USGS
 // building-return grids, adjusted to the runtime terrain base. The DSM and DTM help identify open areas.
 export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
   "way/1465205768": { // Rand Hall
     ...randBuilding,
     grid: 58.8,
-    volumes: [...randBuilding.volumes, ...randEast.volumes],
+    baseH: 0,
+    volumes: [...randBuilding.volumes, ...randEast.volumes, ...randSouth.volumes],
     slabs: [
       ...randPatio.slabs,
       ...randBuilding.slabs,
       ...randEast.slabs,
+      ...randSouth.slabs,
       // Level ground beside the east glazing, under the aggregate.
       { u: [-106, -101.95], w: [114.7, 131.75], y0: 2.75, h: 1.45, tone: "cobble2", facadeGrade: true },
     ],
@@ -398,11 +386,8 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
     pavements: [
       ...randPatio.courts,
       ...randEast.courts,
+      ...randSouth.pavements,
       ...randBuilding.pavements,
-      // Connect the wall-side concrete to the campus sidewalk and wrap the dining wing.
-      { points: [[-95.6, 187.9], [-95.4, 191.9], [-91.75, 194.5],
-        [-122.8, 206.51], [-126.43, 204.14], [-150.6, 194.75], [-144.6, 194.45], [-111.2, 194.5],
-        [-111.1, 191.4], [-102.6, 191.4], [-102.6, 188]], tone: "patio" },
       { points: [[-99.2, 117.4], [-98.4, 115.8], [-95.8, 115.8], [-94.2, 117], [-93.3, 119.2], [-92.9, 126],
         [-90.6, 128.05], [-87.8, 127.85], [-86.35, 129.05], [-85.85, 131.9], [-87.55, 132.65], [-88.2, 131.1],
         [-89.91, 131.1], [-90.15, 132.15], [-92.45, 132.4], [-92.7, 137.2],
@@ -410,94 +395,19 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
     ],
     stairs: [
       ...randPatio.stairs,
-      ...randEast.stairs,
-      ...randBuilding.stairs,
       { u: -90.35, w: 129.6, width: 2.7, y0: 2.5, rise: 0.54, tone: "patio", cheekHeight: 0.24, cheekWidth: 0.17, tread: 0.31 },
     ],
-    featureWindows: [...randBuilding.featureWindows, ...randEast.windows],
-    doors: [...randBuilding.doors, ...randEast.doors],
-    signs: [...randBuilding.signs, ...randEast.signs],
-    fences: [...randBuilding.fences, ...randEast.fences],
+    featureWindows: [...randBuilding.featureWindows, ...randEast.windows, ...randSouth.windows],
+    doors: [...randBuilding.doors, ...randEast.doors, ...randSouth.doors],
+    signs: [...randBuilding.signs, ...randEast.signs, ...randSouth.signs],
+    fences: [...randEast.fences, ...randSouth.fences],
     patioTables: randPatio.tables,
-    beams: randPatio.beams,
-    shrubs: randPatio.shrubs,
+    beams: [...randPatio.beams, ...randSouth.beams],
+    shrubs: [...randPatio.shrubs, ...randSouth.shrubs],
+    boulders: randSouth.boulders,
   },
 
-  "way/1465205624": withYardWalk(onSurvey({ // Sarratt Student Center
-    grid: 58.8,
-    volumes: [
-      { ...flat([-206.2, -187], [135, 152.9], 10.6), facade: "brick_student_center", bands: [], roofColor: "membrane" },
-      flat([-187, -181], [135, 154.4], 12.8),
-      { ...flat([-181, -175], [126, 155], 12.8), facade: "brick_student_center", bands: [] },
-      flat([-175, -172], [122.6, 155], 12.8),
-      flat([-176.7, -171.8], [101.5, 111.2], 14.3),
-      { ...flat([-173.1, -160.9], [87.5, 92.3], 14.3), facade: "brick_student_center", bands: [] },
-      { ...flat([-172.5, -161], [92.3, 101.5], 14.3), facade: "brick_student_center", bands: [] },
-      { ...flat([-171.8, -152], [92.3, 111.5], 14.3), facade: "brick_student_center", bands: [], roofColor: "membrane" },
-      { ...flat([-171.8, -152], [111.5, 125.1], 15.7), facade: "brick_student_center", bands: [] },
-      { ...flat([-172, -162], [101.5, 110.9], 18.6, 14.3), solidWall: "towerConcrete", roofColor: "slate" },
-      { ...flat([-152, -137.1], [110.9, 124.9], 14.7), facade: "brick_student_center", bands: [], roofColor: "membrane" },
-      // The entrance plan shows a short masonry return and a pier in front of the recessed wall.
-      { ...flat([-151.9, -146.7], [106.65, 111], 14.05), facade: "brick_student_center", bands: [] },
-      { ...flat([-138.45, -137.55], [106.65, 107.55], 14.05), facade: "brick_student_center", bands: [] },
-      // The glass hip projects over the recessed yard wall. The two narrower lights turn around the court.
-      { u: [-153.3, -137.2], w: [105.8, 116.6], y0: 13.95, eave: 14.85, roof: "hip", ridgeAlong: "u", ridge: 2.2, glazedHip: true, solidWall: "towerConcrete" },
-      { u: [-168.8, -149.3], w: [117.3, 121.6], y0: 14.7, eave: 15.82, roof: "hip", ridgeAlong: "u", ridge: 0.85, glazedHip: true, solidWall: "towerConcrete" },
-      { u: [-155.2, -150.4], w: [124.2, 146.25], y0: 13.8, eave: 14.84, roof: "hip", ridgeAlong: "w", ridge: 0.85, glazedHip: true, solidWall: "towerConcrete" },
-      flat([-152, -136.5], [124.9, 128.8], 14),
-      flat([-172, -144.1], [125.1, 136.8], 13.8),
-      // The surface raster drops to 2–5 m in the inner recess and on the Rand-facing setback.
-      flat([-172, -167.3], [136.8, 154.3], 13),
-      flat([-167.3, -162.7], [141.1, 154.3], 13.2),
-      flat([-162.7, -144.1], [136.8, 146.5], 13.8),
-      { ...flat([-162.2, -144.1], [146.5, 161.8], 18.4), facade: "brick_student_center", bands: [] },
-      flat([-144.1, -141.45], [128.9, 143], 13.4),
-      flat([-144.1, -141.05], [143, 160], 9.8),
-    ],
-    slabs: [
-      ...sarrattExterior.slabs,
-      { u: [-152.12, -151.49], w: [92.65, 105.65], y0: 8.55, h: 0.87, tone: "towerConcrete" },
-      { u: [-152.12, -151.49], w: [92.65, 105.65], y0: 13.42, h: 0.65, tone: "towerConcrete" },
-      { u: [-151.95, -137.1], w: [110.4, 111.02], y0: 8.55, h: 0.87, tone: "towerConcrete" },
-      // Cap the whole recessed storefront, including the two fixed sidelights.
-      { u: [-146.45, -138.95], w: [110.53, 110.93], y0: 6.97, h: 0.16, tone: "limestone" },
-      { u: [-146.4, -139.0], w: [110.48, 110.9], y0: 6.9, h: 0.07, tone: "iron" },
-    ],
-    featureWindows: [
-      ...sarrattExterior.featureWindows,
-      ...[95.75, 102].flatMap(w => [5.25, 9.78].map(y => ({
-        u: -152, w, y, width: 4.95, height: 2.61, columns: 3, transomFraction: 0.76, clearGlass: true,
-      }))),
-      ...[-148.4, -141.6].map(u => ({
-        u, w: 110.9, axis: "w" as const, flip: true, y: 9.78, width: 5.25, height: 2.61, columns: 3, transomFraction: 0.76, clearGlass: true,
-      })),
-      // Fixed glass flanks the framed doorway under the northeast covered entrance.
-      ...[-145.4, -140].map((u): FeatureWindow => ({
-        u, w: 110.9, axis: "w", flip: true, y: 4.08, width: 2.08, height: 2.72,
-        columns: 2, transomFraction: 0.78, clearGlass: true,
-      })),
-    ],
-    stairs: sarrattExterior.stairs,
-    signs: sarrattExterior.signs,
-    fences: sarrattExterior.fences,
-    doors: [
-      { u: -181, w: 133.25, y: 1.97, width: 1.8, height: 2.6, flip: true, glazed: true },
-      { u: -176.4, w: 155, axis: "w", y: 1.57, width: 2.35, height: 2.45, glazed: true },
-      { u: -142.7, w: 110.9, axis: "w", flip: true, y: 3.83, width: 1.30, height: 2.97, glazed: true, storefront: true },
-      ...sarrattExterior.doors,
-    ],
-    pavements: [
-      ...sarrattExterior.pavements,
-      // The public approach wraps the planted center of Fleming Yard.
-      { points: [[-152.05, 92.65], [-148.75, 92.65], [-148.3, 98.7], [-146.7, 102.1],
-        [-143.4, 103.85], [-135.35, 104.15], [-132.3, 102.4], [-131.25, 100.8],
-        [-128.9, 100.8], [-130.25, 104.3], [-133.5, 107.3], [-135.75, 108.85],
-        [-135.75, 116.7], [-137.2, 116.7], [-137.2, 110.96], [-152.05, 110.96]], tone: "patio" },
-      // Cinema landing and flush concrete connection to the service-side sidewalk.
-      { points: [[-180.65, 154.95], [-174.7, 154.95], [-174.7, 157.2],
-        [-178.9, 157.2], [-179.95, 160.2], [-181.75, 159.65]], tone: "patio" },
-    ],
-  })),
+  "way/1465205624": { grid: 58.8, baseH: 0, ...sarrattExterior }, // Sarratt Student Center
 
   // "way/544413710" (Jean & Alexander Heard Library) is fitted in shared/fitCentralLibrary.ts.
 

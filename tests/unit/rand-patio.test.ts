@@ -15,7 +15,7 @@ import { gradeToPaths, type GradePath } from "../../src/world/pathGrading";
 import { applyTerrainCuts } from "../../src/world/terrainCuts";
 import { decodeChunk, TerrainHeights } from "../../src/world/terrainMath";
 
-function randSite() {
+function randSite(id = "way/1465205768") {
   const heights = new TerrainHeights();
   const manifest = JSON.parse(readFileSync(`public${CONFIG.terrain.manifest}`, "utf8")) as {
     chunks: { cx: number; cz: number; terrain: string }[];
@@ -31,7 +31,6 @@ function randSite() {
 
   const buildings = JSON.parse(readFileSync("public/world/buildings.json", "utf8")) as BuildingJson[];
 
-  const id = "way/1465205768";
   const building = buildings.find(b => b.id === id)!;
   const massing = CAMPUS_FITS_CORE[id]!;
   const ground = (x: number, z: number) => heights.heightAt(x, z);
@@ -54,6 +53,7 @@ function addCollider(scene: Scene, name: string, data: MeshData): void {
   mesh.computeWorldMatrix(true);
 }
 
+const sarratt = randSite("way/1465205624");
 const { base, massing, ground, floor, doors, building, spec } = randSite();
 
 it("keeps the lower Rand doors clear of the surrounding slope", () => {
@@ -77,7 +77,7 @@ it("provides a continuous walk from the brick plaza up the stairs and down the y
     expect(Math.abs(y - previous), `step at ${u}, ${w}`).toBeLessThan(0.18);
     previous = y;
   }
-  expect(previous - base).toBeCloseTo(3.36);
+  expect(previous - base).toBeCloseTo(3.36, 1);
 });
 
 it("leaves the Neely path open between the two Street View positions", () => {
@@ -98,7 +98,8 @@ it("supports all café chairs at their own deck or plaza elevation", () => {
   for (const seat of seats) expect(floor(seat.x, seat.z)).toBeCloseTo(seat.y);
 });
 
-it("traverses the boardwalk, patio ramp and both lower stairways with building collisions enabled", () => {
+/** Walks each route with building collisions on and checks that it ends on the finished floor. */
+function walkRoutes({ base, massing, ground, floor, building, spec }: ReturnType<typeof randSite>, routes: readonly [number, number][][]): void {
   const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef };
   const walls = emptyMesh(), roofs = emptyMesh();
   appendBuildingGeometry(walls, roofs, building, spec, ground);
@@ -131,22 +132,6 @@ it("traverses the boardwalk, patio ramp and both lower stairways with building c
       }
       return { x: body.position.x, y: body.position.y - S.height / 2, z: body.position.z };
     };
-    const routes: [number, number][][] = [
-      [[-109.65, 86], [-109.65, 102.6], [-129, 102.6]],
-      // Through the gap between the planters, along the glass to the lobby doors.
-      [[-131.4, 103.5], [-131.4, 109.5], [-139.4, 110.9]],
-      // Up the east stair, round the corner of the wing and down the walkway ramp to the path.
-      [[-97, 114.8], [-102.6, 114.8], [-102.8, 118.3], [-100.7, 118.6], [-100.7, 130.8], [-97.6, 130.8]],
-      [[-97.5, 114.8], [-104, 113.5], [-108, 110]],
-      [[-136.6, 201.7], [-136.6, 195.65]],
-      [[-101.5, 189.2], [-110.4, 189.2]],
-      // From the dining terrace past the glazing, up to the north entrance, then along the side to the south corner.
-      [[-104, 113], [-103, 118], [-103.8, 130], [-104.2, 138.6], [-107.9, 139], [-103, 139], [-98.8, 139.5], [-98.4, 158], [-98.2, 175], [-98.2, 187]],
-      // Up the corner steps from the junction, then the porch and the side door.
-      [[-98, 133.4], [-98, 139]], [[-98.2, 133.4], [-101.8, 134.2]],
-      [[-98, 163.8], [-102.2, 163.8]], [[-98.4, 181.7], [-102, 181.7]],
-      [[-113, 86], [-119.8, 86], [-119.9, 88.3], [-119.2, 91], [-119.9, 93.5], [-121.2, 96]],
-    ];
     for (const route of routes) {
       const end = walkRoute(route);
       expect(end.y).toBeCloseTo(floor(end.x, end.z), 1);
@@ -155,4 +140,39 @@ it("traverses the boardwalk, patio ramp and both lower stairways with building c
     scene.dispose();
     engine.dispose();
   }
-}, 30_000);
+}
+
+it("traverses the boardwalk, patio ramp and both lower stairways with building collisions enabled", () => {
+    const routes: [number, number][][] = [
+      [[-109.65, 86], [-109.65, 102.6], [-129, 102.6]],
+      // Through the gap between the planters, along the glass to the lobby doors.
+      [[-131.4, 103.5], [-131.4, 109.5], [-139.4, 110.9]],
+      // Up the east stair, round the corner of the wing and down the walkway ramp to the path.
+      [[-97, 114.8], [-102.6, 114.8], [-102.8, 118.3], [-100.7, 118.6], [-100.7, 130.8], [-97.6, 130.8]],
+      [[-97.5, 114.8], [-104, 113.5], [-108, 110]],
+      [[-136.6, 201.7], [-136.6, 195.65]],
+      // Down the post office ramp, round the end of its wall and along the building to the door.
+      [[-153.8, 192.7], [-152.1, 191.4], [-150.2, 192.5], [-141, 197.6], [-139.2, 197.9], [-139.2, 197.2], [-142.5, 194.6], [-136.7, 194.6]],
+      [[-101.5, 189.2], [-110.4, 189.2]],
+      // From the dining terrace past the glazing, up to the north entrance, then along the side to the south corner.
+      [[-104, 113], [-103, 118], [-103.8, 130], [-104.2, 138.6], [-107.9, 139], [-103, 139], [-98.8, 139.5], [-98.4, 158], [-98.2, 175], [-98.2, 187]],
+      // Up the corner steps from the junction, then the porch and the side door.
+      [[-98, 133.4], [-98, 139]], [[-98.2, 133.4], [-101.8, 134.2]],
+      [[-98, 163.8], [-102.2, 163.8]], [[-98.4, 181.7], [-102, 181.7]],
+      [[-113, 86], [-119.8, 86], [-119.9, 88.3], [-119.2, 91], [-119.9, 93.5], [-121.2, 96]],
+    ];
+  walkRoutes({ base, massing, ground, floor, doors, building, spec }, routes);
+}, 60_000);
+
+it("walks every Sarratt entrance: up the court from the drive, the north bay, the yard and the drive door", () => {
+  walkRoutes(sarratt, [
+    [[-205, 127], [-198, 127], [-190, 127], [-185, 128.2]],
+    [[-193, 121], [-185.5, 117], [-180.5, 112.5], [-176.2, 112.4]],
+    [[-192.5, 113], [-188, 113], [-183.3, 100.6], [-183.3, 106], [-176.2, 111]],
+    [[-188, 112.5], [-188.5, 102.5], [-184, 100.2], [-182.6, 98.4], [-176.3, 97.2]],
+    [[-146, 79.5], [-142, 92], [-152.5, 103.5], [-152.6, 106.4]],
+    [[-160, 80], [-163.4, 88.7]],
+    [[-180.5, 156.5], [-180.2, 150.6]],
+  ]);
+  expect(sarratt.spec.massing).toEqual(sarratt.massing);
+}, 60_000);

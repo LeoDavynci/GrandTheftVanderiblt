@@ -47,7 +47,9 @@ const courts: Pavement[] = [
     [-106, 132.03], [-106, 114.8], [-140.45, 114.8]], 4.25, "aggregate"),
   // Foot of the west steps and the ramp, open to the diagonal walk across the lawn.
   court([[planU(372), 100.35], [-129, 100.35], [-129, 101.2], [-128, 101.2], [-128, 104.1], [planU(637), 104.1],
-    [planU(637), planW(276) + 0.1], [planU(372), planW(276) + 0.1]], 3.36, "aggregate"),
+    [planU(637), planW(276) + 0.1], [planU(372), planW(276) + 0.1]], 3.36, "runningBond"),
+  { y: 3.37, tone: "yardBrick", points: [[-135.2, 100.35], [-129, 100.35], [-129, 101.2], [-128, 101.2], [-128, 104.1], [planU(637), 104.1],
+    [planU(637), planW(276) + 0.1], [-135.2, planW(276) + 0.1]] },
   // Soil in the five-sided planter.
   { foundation: true, y: 4.44, tone: "lawn", points: lobbyPlanter },
   { y: 4.46, tone: "mulch", points: lobbyPlanter },

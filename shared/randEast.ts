@@ -1,4 +1,4 @@
-import type { FeatureWindow, Fence, FittedDoor, FittedSign, Pavement, Ramp, Slab, SlabTone, Stair, Volume } from "./buildingSpecs";
+import type { FeatureWindow, Fence, FittedDoor, FittedSign, Pavement, Ramp, Slab, SlabTone, Volume } from "./buildingSpecs";
 
 // The side of Rand that faces the Neely path, from the level 2 floor plan (docs/fit-reports/rand-hall.md).
 // Same scale and corner as shared/randPlan.ts, already on the surveyed position. Photos 0621 to 0629 give the heights.
@@ -82,7 +82,6 @@ for (const w of [183.3, 183.95, 184.6]) {
 // Sunken entrance at the south corner (0628, 0629).
 box([-111.4, -108.6], [187.4, 190.7], 6.66, 0.52, aggregate);
 box([-108.95, -108.64], [187.4, 187.8], 3.44, 3.22, "brick");
-box([-111.4, -102.7], [191, 191.33], 1.87, 2.85, "brick");
 
 const court = (points: Point[], y: number): Pavement => ({ foundation: true, y, tone: "patio", finish: "aggregate", points });
 // The corner steps wrap from the end wall of the walkway ramp round to the planter pier.
@@ -104,14 +103,10 @@ const courts: Pavement[] = [
   tread([-99.87, -99.63], [161.2, 169.1], 4.09), tread([-99.63, -99.38], [161.2, 169.1], 3.94),
   court([[SOUTH, 179.1], [-101.5, 179.1], [-101.5, 182.8], [SOUTH, 182.8]], 4.16),
   tread([-101.5, -101.2], [179.1, 182.8], 3.98),
-  { foundation: true, y: 2.28, tone: "patio", points: [[-111.4, 187.4], [-105.5, 187.4], [-105.5, 191], [-111.4, 191]] },
 ];
 const ramps: Ramp[] = [
   { u: [ROOM, CURB], w: [141.5, 158], axis: "w", y: [TERRACE, WALK], tone: aggregate, foundation: true },
   { u: [SOUTH, CURB], w: [180, 188], axis: "w", y: [WALK, 4.06], tone: aggregate, foundation: true },
-];
-const stairs: Stair[] = [
-  { u: -102.82, w: 189.2, flip: true, width: 3.55, y0: 2.28, rise: 1.72, risers: 11, tread: 0.25, bare: true, rails: true },
 ];
 
 const glass = { clearGlass: true, transomFraction: 0.76 } as const;
@@ -144,4 +139,4 @@ const fences: Fence[] = [
   { ...rail, points: [[CURB - 0.15, 136.5], [CURB - 0.15, 135.4]], y: [TERRACE, 3.7] },
 ];
 
-export const randEast = { volumes, slabs, courts, ramps, stairs, windows, doors, signs, fences };
+export const randEast = { volumes, slabs, courts, ramps, windows, doors, signs, fences };

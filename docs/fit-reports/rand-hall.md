@@ -132,12 +132,27 @@ Trunks were compared with the 2026 county orthophoto and the December photos. Wh
 
 Species of the deck tree, the sapling and the stair evergreen are estimates, as are all heights. The game draws the trees in leaf, while the photos show them bare. `tests/unit/rand-trees.test.ts` checks the positions and keeps trunks off the ramps, the north flight and the walkway.
 
+## Sarratt sides, post office and mail room, Dec 16, 2026
+
+Each side was compared with the December photos, Street View and the 2026 county orthophoto. `shared/sarrattExterior.ts` holds all of Sarratt and `shared/randSouth.ts` holds the two sunken entrances of Rand.
+
+- West court: the stepped flights, brick and paver terraces, planters, the lower doors under their aggregate hood and the upper lobby doors are rebuilt (0644, 0646, 0647).
+- North bay and yard front: the long balcony, bronze glass under the overhang, the glass lobby and its canopy are in place (0652 to 0658). The yard in front is brick.
+- Drive side: the recessed door sits between brick walls at the foot of its steps (0629).
+- Post office: fanned steps and a ramp with a landing lead down to the basement doors. Brick walls, picket fences and a bed of river stones surround them (0632).
+- Mail room: ten steps lead down beside a brick wall to a concrete floor.
+- Ground: the terrain is cut to the level of each court, ramp and stair, so the concrete and brick meet the ground instead of lying over grass. The cuts are in `CONFIG`.
+- Handrails on these flights are sloped bars, which follow the steps.
+
+Tests walk the post office steps and ramp, the mail room stair and the Sarratt entrances. They also keep tree trunks off the decks.
+
 ## Still open
 
-- The two sheets cover level 2 along the yard and the east side. The south front, service court and all of Sarratt moved without being remeasured. The recess beside the dining doors is drawn as a window.
+- The two sheets cover level 2 along the yard and the east side. Sarratt, the post office and the mail room are fitted from photos, Street View and the orthophoto, with no plan. Ramp grades and the size of the lower hood are partly estimated. The service court moved without being remeasured. The recess beside the dining doors is drawn as a window.
 - The walkway slopes down 0.47 m from the terrace to the lobby. That grade is estimated from the step counts in 0624 and 0626. The plan does not give it.
 - The porch has four single doors on the plan. The model uses two double doors in the same wall.
 - Heights are not on the plan. Step counts, wall heights and the ramp grade come from photos and terrain.
 - Camera positions and dimensions are approximate. The views sample the walk and do not reproduce every lens angle.
 - The boardwalk bends, furnishings, planting and two sculptures are simplified. Pavers and boards use procedural colors. The tree canopy hides the exact boardwalk radius and support spacing. The deck and planter grades are fitted estimates.
 - Service glazing, rooftop equipment and brick courses remain approximate. People, parked vehicles, temporary equipment and neighboring buildings are outside this exterior fit.
+- The leaning pine by the Sarratt steps is drawn as a broadleaf evergreen, since the game has no pine model.

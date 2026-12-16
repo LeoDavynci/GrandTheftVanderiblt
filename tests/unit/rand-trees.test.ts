@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { CAMPUS_FITS_CORE } from "../../shared/campusFitsCore";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { inTreeClearing, plantedTrees } from "../../src/props/treeClearings";
+import { pointInRing } from "../../src/world/buildingParts";
 
 const GRID = 58.8;
 const near = (a: readonly [number, number], b: readonly [number, number]): boolean => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.6;
@@ -34,5 +35,17 @@ it("keeps trunks off the ramps, the stairs and the east walkway", () => {
     for (const r of ramps) expect(u > r.u[0] && u < r.u[1] && w > r.w[0] && w < r.w[1], label).toBe(false);
     expect(u > -111.2 && u < -108.1 && w > 93.2 && w < 98.4, label).toBe(false); // north flight
     expect(u > -98.8 && u < -96.5 && w > 112 && w < 189, label).toBe(false); // walkway
+  }
+});
+
+it("keeps trunks off the Sarratt court, its steps and the post office ramp", () => {
+  const all = [...plantedTrees(), ...(JSON.parse(readFileSync("public/world/trees.json", "utf8")) as { trees: { x: number; z: number }[] }).trees
+    .filter((t) => !inTreeClearing(t.x, t.z))].map((t) => toGrid(GRID, t.x, t.z));
+  for (const id of ["way/1465205624", "way/1465205768"]) {
+    for (const deck of CAMPUS_FITS_CORE[id]?.pavements ?? []) {
+      if (!deck.foundation || deck.y === 1.95 /* tree planter */ || ("finish" in deck && deck.finish === "boards")) continue;
+      const hits = all.filter(([u, w]) => (!id.endsWith("768") || w > 186) && pointInRing(u, w, deck.points)); // the yard beds are checked above
+      expect(hits, id).toEqual([]);
+    }
   }
 });

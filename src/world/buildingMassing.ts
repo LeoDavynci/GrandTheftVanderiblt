@@ -800,7 +800,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const elevation = pavement.y;
     const lift = pavementLift(pavement);
     const surface = elevation === undefined ? groundAt : () => baseY + elevation;
-    if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "terraceBrick" || pavement.tone === "redBrick" || pavement.tone === "whiteBrick") {
+    if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "terraceBrick" || pavement.tone === "yardBrick" || pavement.tone === "redBrick" || pavement.tone === "whiteBrick") {
       const pavers = M.collegiate[pavement.tone];
       addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers, mass.grid);
     } else if (pavement.tone === "flagstone") {
@@ -899,7 +899,10 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const bearing = mass.grid + (sl.turn ?? 0), yaw = bearing * RAD;
     const skin = sl.facade ? facade.wallsFor?.(sl.facade) : undefined;
     if (skin && sl.y0 !== undefined) { // textured pier: the four sides only, at the same texture scale as the walls
-      const ring = [[sl.u[0], sl.w[0]], [sl.u[1], sl.w[0]], [sl.u[1], sl.w[1]], [sl.u[0], sl.w[1]]].map(([u, w]) => gridPoint(mass.grid, u!, w!));
+      const ring = ([[-sz, -sx], [sz, -sx], [sz, sx], [-sz, sx]] as const).map(([u, w]): Pt => {
+        const [x, z] = gridPoint(bearing, u / 2, w / 2);
+        return [cx + x, cz + z];
+      });
       // A full masonry tile spans many window bays. Squeezing it into one bay makes the bricks tiny.
       const textureMeters = skin.textureMeters ?? { width: mass.bayWidth ?? F.bayWidth, height: F.floorHeight };
       addWalls(skin.data, ring, baseY + sl.y0, baseY + sl.y0 + sl.h, F.bayWidth, F.floorHeight, false, { textureMeters });

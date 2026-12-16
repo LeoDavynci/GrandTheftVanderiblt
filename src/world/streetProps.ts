@@ -31,7 +31,7 @@ import { roadTest } from "../props/roadSurface";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
-const SHRUB_FITS = [CAMPUS_FITS_CORE["way/1465205768"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH];
+const SHRUB_FITS = [CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 
@@ -135,6 +135,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   }
   const raw = placeStreetProps(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S);
   const rand = CAMPUS_FITS_CORE["way/1465205768"];
+  const sarratt = CAMPUS_FITS_CORE["way/1465205624"]; // same grid as Rand
   const deck = rand?.slabs?.filter((slab) => slab.facadeGrade) ?? [];
   const zepposGround = makeGroundTest([], massingKeepOuts(ZEPPOS), S.pathMargin);
   const commons = [...Object.values(CAMPUS_FITS_COMMONS), ...Object.values(COMMONS_CENTER), ...Object.values(WYATT_CENTER)];
@@ -155,7 +156,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     })) return false;
     if (!rand) return true;
     const [u, w] = toGrid(rand.grid, p.x, p.z);
-    if (rand.pavements?.some(p => p.foundation && pointInRing(u, w, p.points))) return false;
+    if ([rand, sarratt].some((fit) => fit?.pavements?.some((p) => (p.foundation || p.tone === "yardBrick") && pointInRing(u, w, p.points)))) return false;
     return !deck.some((slab) => u >= slab.u[0] && u <= slab.u[1] && w >= slab.w[0] && w <= slab.w[1]);
   });
   const r = { ...raw, hedges: keep(raw.hedges), flowers: keep(raw.flowers), bins: keep(raw.bins), bollards: keep(raw.bollards), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z)) };
