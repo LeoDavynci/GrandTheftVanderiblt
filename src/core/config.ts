@@ -552,6 +552,9 @@ export const CONFIG = {
     planted: [
       // The tall stand in the middle patio bed.
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
+      // Lambda street tree (5827) and Kappa Delta lawn beside the ramp (5912-13).
+      [59.1, -290, 65.4, 6.3, 1.65], [58.9, -318.7, 39.83, 14.8, 3.65],
+      [58.9, -320.4, 36.6, 8.6, 1.9], [58.9, -320, 56.8, 6.5, 1.65],
       // Theta terrace, south walk, rear magnolias and lawn saplings (5847-55).
       [58.8, -285, 44.7, 10, 2.6], [58.8, -287, 33, 8, 2.1],
       [58.8, -282, 30.7, 7.4, 2.1, "Magnolia"], [58.8, -282, 49.6, 7, 1.65],

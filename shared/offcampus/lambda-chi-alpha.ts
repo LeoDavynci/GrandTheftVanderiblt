@@ -74,20 +74,24 @@ for (const [a, b] of [[63.7, 68.5], [78.5, 83.6]] as const) {
 }
 for (const w of [69.4, 70.58, 71.76, 75.24, 76.42, 77.6]) light(-270.23, w, 4.6, "u", false);
 for (const w of [63.84, 68.56, 78.42, 83.46]) box(-270.22, w, 0, 0.12, 0.1, 3.6, "limestone");
-for (const w of [71.08, 75.92]) box(-270.2, w, 0.08, 0.24, 0.22, 2.95, "stone");
-box(-270.2, 73.5, 3, 0.26, 5.1, 0.19, "stone");
-box(-270.23, 73.5, 0, 0.15, 4.72, 2.98, "recApron");
-for (let i = 1; i < 6; i++) box(-270.14, 73.5, i * 0.49, 0.04, 4.72, 0.045, "limestone");
-for (const w of [71.72, 72.91, 74.09, 75.28]) box(-270.13, w, 1.99, 0.05, 1.06, 0.4, "stadiumGlass");
+// IMG_5831: glazed sectional assembly with pale rails and a solid kick panel.
+for (const w of [71.42, 75.58]) box(-270.2, w, 0.11, 0.24, 0.16, 2.74, "limestone");
+box(-270.2, 73.5, 2.85, 0.26, 4.44, 0.19, "limestone");
+box(-270.23, 73.5, 0.11, 0.15, 4, 0.42, "stone");
+box(-270.23, 73.5, 0.53, 0.15, 4, 2.32, "stadiumGlass");
+for (let i = 0; i <= 4; i++) box(-270.13, 73.5, 0.49 + i * 0.58, 0.07, 4, 0.08, "limestone");
+for (const w of [72.5, 73.5, 74.5]) box(-270.14, w, 0.53, 0.05, 0.055, 2.32, "stone");
 
 // West terrace bench, paired armchairs and low table beside the clear central walk.
-function seat(u: number, w: number, width: number, side: number) {
-  box(u, w, 0.4, 0.6, width, 0.1, "garlandBronze");
-  for (const z of [-1, 1]) for (const x of [-1, 1]) box(u + x * 0.25, w + z * (width / 2 - 0.05), -0.12, 0.07, 0.07, 0.6, "iron");
-  if (side) for (let i = 0; i < 4; i++) box(u + side * 0.27, w, 0.52 + i * 0.13, 0.07, width, 0.1, "garlandBronze");
+function seat(u: number, w: number, width: number, side: number, base = 0.04) {
+  box(u, w, base + 0.36, 0.6, width, 0.1, "garlandBronze");
+  for (const z of [-1, 1]) for (const x of [-1, 1]) box(u + x * 0.25, w + z * (width / 2 - 0.05), base, 0.07, 0.07, 0.36, "iron");
+  if (!side) return;
+  for (const z of [-1, 1]) box(u + side * 0.25, w + z * (width / 2 - 0.05), base + 0.45, 0.065, 0.07, 0.49, "iron");
+  for (let i = 0; i < 4; i++) box(u + side * 0.27, w, base + 0.46 + i * 0.13, 0.07, width, 0.1, "garlandBronze");
 }
 // A level terrace keeps all chair feet seated across the falling grade.
-box(-288.86, 76.21, -0.29, 3.12, 3, 0.33, "patio");
+slabs.push({ u: [-290.4, -287.31], w: [69.3, 77.7], y0: -0.55, h: 0.59, tone: "patio", facadeGrade: true });
 seat(-287.79, 76.6, 1.78, 1);
 for (const w of [75.96, 77.22]) seat(-289.72, w, 0.72, -1);
 seat(-288.75, 76.6, 1.15, 0);
@@ -108,7 +112,12 @@ box(-263.76, 67.45, 0.5, 0.84, 0.48, 0.065, "white");
 box(-269.05, 83.02, 0.11, 1.86, 0.76, 1.04, "recIron");
 box(-269.05, 83.32, 1.15, 1.86, 0.1, 0.63, "iron");
 
-// Plain concrete with a single basket, no painted key visible on this side.
+// Added lounge beside the grill, clear of the gate and court.
+seat(-260.98, 70.66, 2, 1, 0.11);
+for (const w of [70, 71.32]) seat(-263.28, w, 0.75, -1, 0.11);
+seat(-262.13, 70.66, 1.2, 0, 0.11);
+
+// The basket faces down the long axis of the lower court.
 box(-265.62, 83.37, 0.11, 0.12, 0.12, 3.45, "iron");
 box(-265.62, 83.05, 3.47, 0.1, 0.7, 0.12, "iron");
 box(-265.62, 82.68, 3.04, 1.76, 0.075, 1.03, "stadiumGlass");
@@ -124,7 +133,23 @@ for (let i = 0; i < 20; i++) {
   hoop.push({ from: rim(a, 0.24, 3.16), to: rim(b, 0.24, 3.16), width: 0.045, depth: 0.045, tone: "terracotta" });
   if (i % 2 === 0) hoop.push({ from: rim(a, 0.24, 3.14), to: rim(b, 0.15, 2.78), width: 0.016, depth: 0.016, tone: "white" });
 }
-for (const w of [64.7, 68.3, 78.58, 82.6]) shrubs.push({ u: -286.36, w, size: [1.34, 1.1, 1.48] });
+// Added half-court paint. Leave a path along the building to the service doors.
+function line(x: number, w: number, x2: number, w2: number) {
+  hoop.push({ from: [-265.62 + x, w, 0.13], to: [-265.62 + x2, w2, 0.13], width: 0.055, depth: 0.022, tone: "white" });
+}
+for (const w of [73.2, 83.08]) line(-3.38, w, 3.38, w);
+for (const side of [-1, 1]) {
+  line(side * 3.38, 73.2, side * 3.38, 83.08);
+  line(side * 1.55, 78.1, side * 1.55, 83.08);
+  for (const w of [79.2, 80.1, 81]) line(side * 1.55, w, side * 1.8, w);
+}
+line(-1.55, 78.1, 1.55, 78.1);
+for (let i = 0; i < 24; i++) {
+  const a = Math.PI * i / 24, b = Math.PI * (i + 1) / 24;
+  line(1.55 * Math.cos(a), 78.1 - 1.55 * Math.sin(a), 1.55 * Math.cos(b), 78.1 - 1.55 * Math.sin(b));
+}
+// Low corner planting keeps the grouped front windows exposed.
+for (const w of [63.95, 64.92, 82.6, 83.56]) shrubs.push({ u: -286.36, w, size: [1.46, 1.06, 1.35] });
 for (let u = -284; u <= -274; u += 1.35) shrubs.push({ u, w: 61.75, size: [1.48, 1.37, 1.3] });
 
 // IMG_5826: raised cross and tapered crescent, open to the upper left.
@@ -160,12 +185,14 @@ export const LAMBDA_CHI = {
     walks: [
       { points: [[-267.65, 55.4], [-267.65, 60.37]], width: 1.6, tone: "sidewalk" },
       { points: [[-267.65, 63.81], [-267.65, 64.7]], width: 1.6, tone: "sidewalk" },
-      { points: [[-298, 73.5], [-287.28, 73.5]], width: 1.85, tone: "sidewalk" },
+      { points: [[-298, 73.5], [-290.4, 73.5]], width: 1.85, tone: "sidewalk" },
       { points: [[-279, 63.7], [-279, 62.92], [-270, 62.92]], width: 1.18, tone: "sidewalk" },
       { points: [[-281, 83.6], [-281, 84.96], [-271.08, 84.96]], width: 1.22, tone: "sidewalk" },
     ],
-    pavements: [
-      { points: [[-290.4, 69.3], [-287.31, 69.3], [-287.31, 77.7], [-290.4, 77.7]], tone: "patio" },
+    groundRails: [[[-296, 60.6], [-285.6, 60.6]]],
+    groundPaint: [
+      { points: [[-285.5, 63.25], [-287.6, 63.25], [-287.2, 69.3], [-285.5, 69.3]], tone: "mulch", layer: 1 },
+      { points: [[-285.5, 77.7], [-287.2, 77.7], [-287.8, 84.6], [-285.5, 84.6]], tone: "mulch", layer: 1 },
     ],
     stairs: [{ u: -267.65, w: 60.37, axis: "w", y0: 0.11, rise: 0.81, risers: 5, tread: 0.36,
       width: 1.6, minW: 1.6, bare: true, rails: true, tone: "recApron" }],

@@ -58,15 +58,10 @@ for (const [a, b] of [[-268.3, -265.24], [-263.16, -259.2]] as const) {
   box((a + b) / 2, 52.51, 1.09, b - a, 0.45, 0.085, "stone");
 }
 
-// IMG_5847-48 show a high covered landing, curved path and a short privacy screen.
+// IMG_5847-48 show a high covered landing and curved path.
 box(-254.55, 33.5, 6.87, 1.12, 7.5, 0.22, "white");
 for (const w of [30.4, 36.6]) box(-254.38, w, 1.3, 0.32, 0.32, 5.6, "white");
 slabs.push({ u: [-258.1, -254.3], w: [30, 37], y0: 0, h: 1.52, tone: "patio", facadeGrade: true });
-for (const w of [26.6, 29.45]) {
-  box(-248.5, w, 1.44, 0.27, 0.27, 1.96, "stone");
-  box(-248.5, w, 3.4, 0.36, 0.36, 0.1, "limestone");
-}
-for (let i = 0; i < 16; i++) box(-248.5, 26.8 + i * 0.163, 1.58, 0.1, 0.151, 1.69, "garlandBronze");
 
 export const THETA = {
   family: "F9", recipe: "greek-vandy", levels: 2, floorHeight: 3.4, wall: "limestone", trim: "white_column",
