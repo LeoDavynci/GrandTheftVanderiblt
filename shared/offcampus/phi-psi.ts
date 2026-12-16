@@ -223,6 +223,17 @@ export const PHI_PSI = {
       { u: -315, w: -19, y: patio, tone: "iron", shade: "umbrellaGreen" },
     ],
     shrubs: [
+      // Continuous hedge along the patio return, low planting on the stepped bank.
+      ...[-318, -316.6, -315.2, -313.8, -312.4, -311, -309.6, -308.2].map((u) =>
+        ({ u, w: -16.25, size: [1.8, 1.87, 1.45] as [number, number, number] })),
+      ...[-326.3, -325.2, -324.1, -323, -321.9, -320.8, -319.7, -318.6].map((u) =>
+        ({ u, w: -12.15, size: [1.45, 0.73, 1.38] as [number, number, number] })),
+      ...[-335, -333.8, -332.6, -331.4].map((u) =>
+        ({ u, w: -10.6, size: [1.45, 0.85, 1.25] as [number, number, number] })),
+      ...[-342.4, -341, -339.6, -338.2].map((u) =>
+        ({ u, w: -33.95, size: [1.7, 1.28, 1.35] as [number, number, number] })),
+      ...[-1, 0, 1].map((offset) =>
+        ({ u: -303.9 + offset * 0.69, w: -18.35, size: [1.27, 0.44, 1.55] as [number, number, number] })),
       ...[-31, -29.3, -27.6, -25.9, -24.2, -22.7, -18.2].map((w) =>
         ({ u: -306.35, w, size: [1.5, 1.85, 1.85] as [number, number, number] })),
       ...[-326, -324.7, -323.4, -322, -320.6, -319.3].map((u) =>

@@ -474,6 +474,13 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      // Phi Psi: open lawn at the glass front, rear service strip and patio edge.
+      { grid: 58.9, u: [-361, -343], w: [-14.2, -9.5] },
+      { grid: 58.9, u: [-340, -321], w: [-17.1, -15.6] },
+      { grid: 58.9, u: [-355, -307], w: [-43.3, -38.8] },
+      { grid: 58.9, u: [-330, -328], w: [-35, -33.5] },
+      { grid: 58.9, u: [-310, -308], w: [-17.4, -16] },
+      { grid: 58.9, u: [-361, -359], w: [-30, -28] },
       // Zerfoss lawn: a lidar tree sat on the sculpture.
       { grid: 6.4, u: [-466, -456], w: [85, 94] },
       // Two surveyed fringetrees fell on the diagonal walk in the game map.
@@ -566,6 +573,8 @@ export const CONFIG = {
       // 5638: evergreens behind the bronze.
       [59, -73.1, 23.7, .76, .61, "Ilex"], [59, -74.4, 23, .68, .58, "Ilex"],
       [59, -72.9, 25.4, .82, .63, "Ilex"],
+      // Phi Psi: small deciduous trees beside the east gate and rear screen.
+      [58.9, -303.9, -18.35, 5.6, 1.85], [58.9, -345.3, -34.5, 4.2, 1.1],
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
