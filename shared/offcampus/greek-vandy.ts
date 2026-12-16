@@ -1,3 +1,4 @@
+import { ST_AUGUSTINE } from "./st-augustine";
 import { TRI_DELTA } from "./tri-delta";
 import { PHI_PSI } from "./phi-psi";
 import type { Override, Slab, Volume } from "../buildingSpecs";
@@ -93,6 +94,7 @@ const KD: Override = house("greek_vandy_paint", {
 
 export const GREEK_VANDY: Record<string, Override> = {
   "way/544597229": PHI_PSI,
+  "way/544597198": ST_AUGUSTINE,
   "way/544597197": TRI_DELTA,
   "way/544597199": THETA,
   "way/544597231": KA,
