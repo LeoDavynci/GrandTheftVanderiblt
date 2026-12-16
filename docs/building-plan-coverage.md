@@ -8,9 +8,9 @@ Excluded after demolition: Community Partnership House. See [sources and scope](
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 130 |
+| Existing landmark massing | 131 |
 | Individually reviewed LiDAR drafts | 54 |
-| Automatic LiDAR fit | 691 |
+| Automatic LiDAR fit | 690 |
 | OSM footprint fallback | 241 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 171 |
-| name | 180 |
+| landmark | 172 |
+| name | 179 |
 | type | 64 |
 | zone | 701 |
 
-Landmark recipes: 171. Buildings flagged needsPhoto: 256.
+Landmark recipes: 172. Buildings flagged needsPhoto: 255.
 
 ## Largest named footprint fallbacks
 
@@ -155,7 +155,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Scarritt-Bennett Center | way/558056302 | F5 | scarritt |
 | Sportsman's Grille | way/544658929 | F3 | sportsmans-grille |
 | St. Albert's Hall | way/544053311 | F11 | family default |
-| St. Augustine's Episcopal Chapel | way/544597198 | F11 | family default |
 | Stambaugh House | way/544597173 | F2 | peabody-dorm |
 | Stevenson Center Complex | way/544597163 | F3 | stevenson |
 | Stevenson Center for Mathematics | way/544413713 | F3 | stevenson |
