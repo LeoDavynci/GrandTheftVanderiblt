@@ -1,15 +1,16 @@
 {
-  "date": "2026-12-12",
+  "date": "2026-12-16",
   "places": [
     {
       "name": "Buttrick Hall",
       "buildings": [
         "way/180245096"
       ],
-      "score": 77,
+      "score": 73,
       "pushes": [
         "Dec 5: PR #12 fit/main-campus-academic",
-        "Dec 12: PR #68 codex/campus-wildlife"
+        "Dec 12: PR #68 codex/campus-wildlife",
+        "Dec 16: fit/buttrick-hall redo, fixes applied, not re-scored"
       ]
     }
   ]
