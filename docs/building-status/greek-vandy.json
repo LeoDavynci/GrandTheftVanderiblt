@@ -1,14 +1,15 @@
 {
-  "date": "2026-12-08",
+  "date": "2026-12-15",
   "places": [
     {
       "name": "Delta Delta Delta House",
       "buildings": [
         "way/544597197"
       ],
-      "score": 66,
+      "score": null,
       "pushes": [
-        "Dec 8: PR #28 greek-row"
+        "Dec 8: PR #28 greek-row",
+        "Dec 15: fit/three-greek-houses porch, exterior, rear patio and landscaping"
       ]
     },
     {
@@ -36,8 +37,9 @@
       "buildings": [
         "way/856050859"
       ],
-      "score": 56,
+      "score": null,
       "pushes": [
+        "Dec 15: fit/three-greek-houses rebuilds the three gables, rear bay, covered stair and landscaping from ground photos.",
         "Dec 8: PR #28 greek-row"
       ]
     }
