@@ -8,6 +8,8 @@ function camera(photo: number | string, u: number, w: number, targetU: number, t
 }
 
 export const BETA_THETA_PI_VIEWS = [
+  camera("court-hoop", -262.4, 94.2, -262.4, 85.32, 2.06),
+  camera("court-chairs", -265.5, 91.7, -267.6, 94.15, 0.62),
   camera("court", -245, 90.92, -263, 89, 1.3),
   camera("ramp", -241, 114, -259, 110, 1.6),
   camera(5814, -271, 125, -270.5, 112, 2.3),

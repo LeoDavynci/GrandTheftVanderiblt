@@ -94,12 +94,25 @@ box(-277.94, 91.36, 0.97, 1.89, 0.68, 0.12, "recPole");
 box(-277.94, 91.36, 1.08, 1.14, 0.65, 0.41, "recIron");
 box(-277.94, 90.99, 1.28, 0.91, 0.095, 0.055, "recApron");
 for (const w of [96.9, 99]) box(-242.42, w, 1.16, 1.31, 1.34, 1.56, "calhounOlive");
-slabs.push({ u: [-268.15, -265], w: [90.62, 92.22], y0: 0, h: 0.42, tone: "recApron", facadeGrade: true });
-for (const u of [-267.2, -265.82]) {
-  box(u, 91.3, 0.87, 0.65, 0.72, 0.09, "stripDeck");
-  for (const side of [-0.28, 0.28]) box(u + side, 91.3, 0.42, 0.07, 0.65, 0.47, "stripDeck");
-  for (let i = -2; i <= 2; i++) beams.push({ from: [u + i * 0.13, 91.6, 0.88], to: [u + i * 0.13, 91.88, 1.59],
-    width: 0.11, depth: 0.06, tone: "stripDeck" });
+
+// Adirondack chairs on the patio, clear of the door and sideline (IMG_5846).
+for (const u of [-268.22, -266.94]) {
+  const w = 94.15;
+  for (const side of [-1, 1]) {
+    const x = u + side * 0.31;
+    box(x, w - 0.24, 0.1, 0.07, 0.08, 0.59, "stripDeck");
+    beams.push({ from: [x, w - 0.31, 0.49], to: [x, w + 0.53, 0.14],
+      width: 0.07, depth: 0.1, tone: "stripDeck" });
+    box(x, w, 0.69, 0.13, 0.76, 0.055, "woodOrange");
+  }
+  for (let i = 0; i < 6; i++) box(u, w - 0.3 + i * 0.094, 0.547 - i * 0.039, 0.62, 0.087, 0.045, "woodOrange");
+  for (let i = -3; i <= 3; i++) {
+    const x = u + 0.087 * i;
+    beams.push({ from: [x, w + 0.19, 0.32], to: [x, w + 0.54, 1.14 - i * i * 0.01],
+      width: 0.078, depth: 0.048, tone: "woodOrange" });
+  }
+  for (const [z, y] of [[0.24, 0.37], [0.39, 0.71], [0.48, 0.92]] as const)
+    box(u, w + z, y, 0.69, 0.055, 0.06, "stripDeck");
 }
 
 export const betaGates = [
@@ -119,34 +132,46 @@ slabs.push(
   { u: [-269.7, -244.2], w: [85.15, 95], y0: -0.2, h: 0.3, tone: "recApron", facadeGrade: true },
   { u: [-280.3, -269.7], w: [83.55, 91.8], y0: -0.2, h: 0.3, tone: "recApron", facadeGrade: true },
 );
-// Compact half court. The lane faces west so the gate approaches stay open.
-slabs.push({ u: [-263.5, -250.5], w: [85.8, 93.9], y0: -0.22, h: 0.337, tone: "teal" });
+// IMG_5829 looks through the back of the basket toward Beta. Positive w points into play.
+const center = -262.4;
+const baseline = 85.88;
+const rim = 86.98;
+const halfWidth = 6.1;
+slabs.push({ u: [center - 6.3, center + 6.3], w: [85.68, 93.34], y0: -0.22, h: 0.337, tone: "teal" });
 function stripe(a: number, b: number, c: number, d: number, h = 0.13, tone: SlabTone = "white") {
-  beams.push({ from: [a, b, h], to: [c, d, h], width: 0.055, depth: 0.025, tone });
+  beams.push({ from: [center + a, b, h], to: [center + c, d, h], width: 0.055, depth: 0.025, tone });
 }
-for (const w of [86.04, 93.66]) stripe(-263.25, w, -250.75, w);
-for (const u of [-263.25, -250.75]) stripe(u, 86.04, u, 93.66);
-for (const w of [88.05, 91.65]) stripe(-263.25, w, -257.7, w);
-stripe(-257.7, 88.05, -257.7, 91.65);
-function arc(u: number, radius: number, sweep: number, h: number, tone: SlabTone) {
-  for (let i = 0; i < 28; i++) {
-    const a = sweep * (i / 14 - 1), b = sweep * ((i + 1) / 14 - 1);
-    stripe(u + radius * Math.cos(a), 89.85 + radius * Math.sin(a),
-      u + radius * Math.cos(b), 89.85 + radius * Math.sin(b), h, tone);
+for (const w of [baseline, 93.14]) stripe(-halfWidth, w, halfWidth, w);
+for (const side of [-1, 1]) {
+  stripe(side * halfWidth, baseline, side * halfWidth, 93.14);
+  stripe(side * 1.8, baseline, side * 1.8, 91.22);
+}
+stripe(-1.8, 91.22, 1.8, 91.22);
+function arc(w: number, radius: number, sweep: number, h: number, tone: SlabTone) {
+  for (let i = 0; i < 36; i++) {
+    const a = sweep * (i / 18 - 1), b = sweep * ((i + 1) / 18 - 1);
+    stripe(radius * Math.sin(a), w + radius * Math.cos(a),
+      radius * Math.sin(b), w + radius * Math.cos(b), h, tone);
   }
 }
-arc(-257.7, 1.8, Math.PI, 0.13, "white");
-arc(-262, 6.4, Math.asin(3.81 / 6.4), 0.13, "white");
-box(-263.82, 89.85, 0.06, 0.16, 0.16, 3.52, "iron");
-box(-263, 89.85, 3.52, 1.66, 0.1, 0.12, "iron");
-box(-262.15, 89.85, 3, 0.09, 1.8, 1.06, "white");
-for (const w of [89.55, 90.15]) box(-262.09, w, 3.15, 0.05, 0.045, 0.48, "iron");
-for (const y of [3.15, 3.59]) box(-262.09, 89.85, y, 0.05, 0.64, 0.045, "iron");
-arc(-261.82, 0.235, Math.PI, 3.15, "terracotta");
-for (let i = 0; i < 10; i++) {
-  const a = Math.PI * i / 5, x = Math.cos(a), z = Math.sin(a);
-  beams.push({ from: [-261.82 + 0.23 * x, 89.85 + 0.23 * z, 3.14],
-    to: [-261.82 + 0.15 * x, 89.85 + 0.15 * z, 2.76], width: 0.015, depth: 0.015, tone: "white" });
+arc(91.22, 1.8, Math.PI, 0.13, "white");
+arc(rim, 5.95, Math.PI / 2, 0.13, "white");
+for (const side of [-5.95, 5.95]) stripe(side, baseline, side, rim);
+box(center, 85.32, 0.1, 0.16, 0.16, 3.52, "iron");
+box(center, 85.98, 3.52, 0.12, 1.34, 0.12, "iron");
+box(center, 86.64, 3, 1.8, 0.09, 1.06, "stadiumGlass");
+for (const side of [-1, 1]) {
+  box(center + side * 0.88, 86.64, 3, 0.055, 0.12, 1.06, "iron");
+  box(center + side * 0.3, 86.64, 3.15, 0.045, 0.13, 0.48, "white");
+}
+for (const y of [3, 4.02]) box(center, 86.64, y, 1.8, 0.12, 0.055, "iron");
+for (const y of [3.15, 3.59]) box(center, 86.64, y, 0.64, 0.13, 0.045, "white");
+box(center, 86.72, 3.14, 0.16, 0.16, 0.05, "terracotta");
+arc(rim, 0.235, Math.PI, 3.17, "terracotta");
+for (let i = 0; i < 12; i++) {
+  const a = Math.PI * i / 6, x = Math.cos(a), z = Math.sin(a);
+  beams.push({ from: [center + 0.23 * x, rim + 0.23 * z, 3.16],
+    to: [center + 0.15 * x, rim + 0.15 * z, 2.76], width: 0.015, depth: 0.015, tone: "white" });
 }
 
 export const BETA = {
