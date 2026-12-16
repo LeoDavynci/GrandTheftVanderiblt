@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-16",
+  "places": [
+    {
+      "name": "South Garage",
+      "buildings": [
+        "way/370044424"
+      ],
+      "score": 76,
+      "pushes": [
+        "Dec 16: fit/garages, round 1, fixes not applied"
+      ]
+    }
+  ]
+}

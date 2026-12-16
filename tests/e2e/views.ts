@@ -16,6 +16,13 @@ import { CUMBERLAND_HOUSE_VIEWS } from "./viewsCumberlandHouse";
 import { B_2304I_VANDERBILT_PLACE_VIEWS } from "./viewsB2304IVanderbiltPlace";
 import { MEDICAL_CENTER_NORTH_VIEWS } from "./viewsMedicalCenterNorth";
 import { ZERFOSS_HEALTH_CENTER_VIEWS } from "./viewsZerfossHealthCenter";
+import { SOUTH_GARAGE_VIEWS } from "./viewsSouthGarage";
+import { CENTRAL_PARKING_GARAGE_VIEWS } from "./viewsCentralParkingGarage";
+import { VA_MEDICAL_CENTER_GARAGE_VIEWS } from "./viewsVAMedicalCenterGarage";
+import { WEST_GARAGE_VIEWS } from "./viewsWestGarage";
+import { KENSINGTON_GARAGE_VIEWS } from "./viewsKensingtonGarage";
+import { RAISED_DECK_682961621_VIEWS } from "./viewsRaisedDeck682961621";
+import { BRICK_GARAGE_823263997_VIEWS } from "./viewsBrickGarage823263997";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number; hfov?: number; eye?: number }
@@ -718,6 +725,13 @@ const fsaeAt = (du: number, dw: number, y: number): [number, number, number] => 
 const padAt = (grid: number, u: number, w: number, du: number, dw: number, y: number): [number, number, number] => { const [x, z] = gridPoint(grid, u + du, w + dw); return [x, y, z]; };
 
 export const VIEWS: View[] = [
+  ...BRICK_GARAGE_823263997_VIEWS,
+  ...RAISED_DECK_682961621_VIEWS,
+  ...KENSINGTON_GARAGE_VIEWS,
+  ...WEST_GARAGE_VIEWS,
+  ...VA_MEDICAL_CENTER_GARAGE_VIEWS,
+  ...CENTRAL_PARKING_GARAGE_VIEWS,
+  ...SOUTH_GARAGE_VIEWS,
   ...B_2304I_VANDERBILT_PLACE_VIEWS,
   ...CUMBERLAND_HOUSE_VIEWS,
   ...B_2304G_VANDERBILT_PLACE_VIEWS,

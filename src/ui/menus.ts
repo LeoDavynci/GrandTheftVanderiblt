@@ -1,3 +1,4 @@
+import { backTarget, escapeTarget, isSubScreen, type Screen } from "./menuNav";
 import { MIX_KEYS, MIX_LABELS, mixLevel } from "../core/mixer";
 import "./ui.css";
 import credits from "../../CREDITS.md?raw";
@@ -21,7 +22,6 @@ import { buildRoster, fillRoster } from "./online";
 import { buildGuide, type GuideView } from "./howToPlay";
 import { guideSteps } from "./howToPlayData";
 
-type Screen = "none" | "title" | "name" | "connecting" | "settings" | "map" | "character" | "log" | "credits" | "howto";
 type Tab = "controls" | "fun" | "graphics" | "sound" | "world";
 const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["fun", "FUN MODE"], ["graphics", "GRAPHICS"], ["sound", "SOUND"], ["world", "WORLD"]];
 
@@ -131,11 +131,15 @@ export class Menus implements System {
       if (this.screen === "howto" && (e.code === "ArrowRight" || e.code === "ArrowLeft")) { this.guide?.go(e.code === "ArrowRight" ? 1 : -1); return; }
       if (e.code === "Escape" && this.screen === "none" && this.escapeHook?.()) { this.escapeAt = performance.now(); return; }
       let next: Screen | null = null;
-      if (e.code === "Escape") next = this.screen === "name" ? "title" : this.screen === "none" ? "settings" : this.screen === "settings" ? "none" : this.back;
+      if (e.code === "Escape") next = escapeTarget(this.screen, this.back);
       else if (this.inTitle) return; // L and M only work in the world
       else if (e.code === "KeyL") next = this.screen === "log" ? "none" : "log";
       else if (e.code === "KeyM") next = this.screen === "map" ? "none" : "map";
-      if (next === "none" && !this.inTitle) this.resume(); // back to the game: take the mouse too, so there is no extra click
+      if (next === "none" && !this.inTitle) {
+        // Back to the game. Taking the mouse can end with the browser freeing it again on this same Esc, which would open settings; mark the press as used so it does not.
+        if (e.code === "Escape") this.escapeAt = performance.now();
+        this.resume(); // take the mouse too, so there is no extra click
+      }
       else if (next) this.show(next);
     });
   }
@@ -157,8 +161,7 @@ export class Menus implements System {
       if (next === "title") this.host.backdrop(true); // and the title's camera tour picks up again
     }
     if (this.screen === "map" && next !== "map") this.fadeOutMap(); // the map fades away on its own copy while the next screen takes over at once
-    const sub = (x: Screen) => x === "map" || x === "character" || x === "log" || x === "credits" || x === "howto";
-    if (sub(next) && !sub(this.screen)) this.back = this.inTitle ? "title" : next === "map" && this.screen === "none" ? "none" : "settings"; // remember where Back goes; M from the world closes straight back to the game
+    if (isSubScreen(next) && !isSubScreen(this.screen)) this.back = backTarget(this.screen, this.inTitle); // remember where Back goes; a screen opened from the world (M, L) closes straight back to the game
     if (next !== "none" && document.pointerLockElement) document.exitPointerLock(); // M and L do not release the lock like Esc does, so the cursor stayed hidden
     this.screen = next;
     this.root.hidden = next === "none";

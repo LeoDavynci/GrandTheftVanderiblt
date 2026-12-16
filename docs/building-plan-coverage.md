@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House. See [sources and scope](
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 122 |
+| Existing landmark massing | 129 |
 | Individually reviewed LiDAR drafts | 54 |
-| Automatic LiDAR fit | 698 |
-| OSM footprint fallback | 242 |
+| Automatic LiDAR fit | 692 |
+| OSM footprint fallback | 241 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 163 |
-| name | 187 |
+| landmark | 170 |
+| name | 180 |
 | type | 64 |
 | zone | 702 |
 
-Landmark recipes: 163. Buildings flagged needsPhoto: 263.
+Landmark recipes: 170. Buildings flagged needsPhoto: 256.
 
 ## Largest named footprint fallbacks
 
@@ -81,7 +81,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Bishop Joseph Johnson Center | way/544597161 | F3 | bishop-johnson |
 | Blakemore House | way/780388689 | F9 | family default |
 | Cathedral of the Incarnation | way/543962489 | F11 | family default |
-| Central Parking Garage | way/370608818 | F6 | family default |
 | Children's Hospital at Vanderbilt | way/370044426 | F6 | family default |
 | Children's Hospital Outpatient Clinics | way/370044425 | F6 | family default |
 | Cole Hall | way/207111375 | F1 | cole-hall |
@@ -113,7 +112,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Homewood Suites by Hilton Nashville Vanderbilt | way/662260823 | F9 | family default |
 | Jack C. Massey College of Business | way/543948936 | F9 | family default |
 | Kennedy Center | way/544597179 | F2 | kennedy-center |
-| Kensington Garage | way/544397719 | F6 | family default |
 | Kimpton Aertson Hotel | way/558056309 | F9 | family default |
 | Langford Auditorium | way/370611111 | F3 | langford |
 | Leu Center for the Visual Arts | way/723292108 | F9 | family default |
@@ -155,7 +153,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Rothschild College | relation/14057334#1 | F1 | rothschild |
 | Sarratt Student Center | way/1465205624 | F4 | sarratt |
 | Scarritt-Bennett Center | way/558056302 | F5 | scarritt |
-| South Garage | way/370044424 | F6 | family default |
 | Sportsman's Grille | way/544658929 | F3 | sportsmans-grille |
 | St. Albert's Hall | way/544053311 | F11 | family default |
 | St. Augustine's Episcopal Chapel | way/544597198 | F11 | family default |
@@ -174,7 +171,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | University Catholic | way/543962488 | F11 | family default |
 | University School of Nashville | way/544413715 | F2 | university-school |
 | VA Medical Center | way/544597165 | F6 | va-medical |
-| VA Medical Center Garage | way/499161824 | F6 | family default |
 | Vanderbilt - Village Commercial | way/234871502 | F9 | village-commercial |
 | Vanderbilt Eye Institute | way/370044482 | F6 | family default |
 | Vanderbilt Home Care Services | way/734884685 | F9 | family default |
@@ -193,7 +189,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Village Townhomes | way/544597190 | F7 | townhomes-north |
 | Werthan Building | way/544597155 | F2 | werthan |
 | Wesley Place Retail | way/544597194 | F9 | family default |
-| West Garage | way/544413647 | F6 | family default |
 | Whiteman Chapel | way/558056306 | F11 | family default |
 | Wilson Hall | way/544413702 | F1 | wilson-hall |
 | Wilson Music Building | way/543948933 | F3 | wilson-music |

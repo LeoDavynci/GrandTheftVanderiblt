@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-16",
+  "places": [
+    {
+      "name": "Central Parking Garage",
+      "buildings": [
+        "way/370608818"
+      ],
+      "score": 67,
+      "pushes": [
+        "Dec 16: fit/garages, round 1, fixes not applied"
+      ]
+    }
+  ]
+}
