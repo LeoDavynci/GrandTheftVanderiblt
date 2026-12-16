@@ -15,4 +15,20 @@ describe("terrain cuts", () => {
     expect(fns[0]!(...mid, 6)).toBe(cut.y);
     expect(fns[0]!(...out, 6)).toBe(6);
   });
+
+  it("eases smoothly outside an eased polygon cut and preserves points beyond ease", () => {
+    const idx = CONFIG.terrain.cuts.findIndex((c) => c.polygon && c.ease);
+    expect(idx).toBeGreaterThan(-1);
+    const cut = CONFIG.terrain.cuts[idx]!;
+    type Fn = (x: number, z: number, h: number) => number;
+    const fns: Fn[] = [];
+    applyTerrainCuts({ adjust: (_a: number, _b: number, _c: number, _d: number, f: Fn) => { fns.push(f); } } as unknown as TerrainHeights);
+    const fn = fns[idx]!;
+    const inside = gridPoint(cut.grid, -105, 80);
+    const halfway = gridPoint(cut.grid, -105, cut.w[0] - cut.ease! / 2);
+    const outside = gridPoint(cut.grid, -105, cut.w[0] - cut.ease! - 1);
+    expect(fn(...inside, 3)).toBe(cut.y);
+    expect(fn(...halfway, 3)).toBeCloseTo((cut.y + 3) / 2, 5);
+    expect(fn(...outside, 3)).toBe(3);
+  });
 });

@@ -85,12 +85,12 @@ export interface Slab { sit?: SlabSeat; ashlar?: true; onGround?: true; rise?: n
 export interface Stair { u: number; w: number; width: number; turn?: number; flip?: boolean; axis?: "u" | "w"; rise?: number; y0?: number; trim?: boolean; light?: boolean; tone?: SlabTone; brickCheeks?: boolean; slopedCheeks?: boolean; cheekHeight?: number; cheekWidth?: number; cheekTone?: SlabTone; rails?: boolean; railSpacing?: number; minW?: number; lift?: number; tread?: number; risers?: number; follow?: [number, number]; bare?: true }
 // Ramp endpoint heights correspond to the low and high coordinates on its axis, in meters above the building base.
 // Canopy thickness gives an overhead cover a sloping underside.
-export interface Ramp { u: [number, number]; w: [number, number]; y: [number, number]; axis?: "u" | "w"; rails?: boolean; tone?: SlabTone; foundation?: true; canopyThickness?: number }
+export interface Ramp { boards?: true; u: [number, number]; w: [number, number]; y: [number, number]; axis?: "u" | "w"; rails?: boolean; tone?: SlabTone; foundation?: true; canopyThickness?: number }
 // Paving follows terrain unless y sets the deck elevation above the building base.
-export type PavementTone = "ivy" | "groundcover" | "deck" | "white" | "paving" | "plaza" | "patio" | "cobble2" | "flagstone" | "promenade" | "promenadeBorder" | "terraceBrick" | "redBrick" | "whiteBrick" | "mulch" | "pergolaYellow" | "divinityLanding"; // divinityLanding: opt-in dark stone landing (Divinity School); pergolaYellow: opt-in painted curb (Zerfoss)
+export type PavementTone = "ivy" | "groundcover" | "deck" | "white" | "paving" | "plaza" | "patio" | "cobble2" | "flagstone" | "promenade" | "promenadeBorder" | "terraceBrick" | "yardBrick" | "redBrick" | "whiteBrick" | "mulch" | "pergolaYellow" | "divinityLanding"; // divinityLanding: opt-in dark stone landing (Divinity School); pergolaYellow: opt-in painted curb (Zerfoss)
 export type Pavement = { points: [number, number][] } & (
   { y?: number; tone: PavementTone; foundation?: never } |
-  { y: number; tone: "lawn" | "patio" | "paving" | "plaza"; foundation: true; finish?: "jointed" | "checkerBands"; skirt?: "lawn" } // skirt lawn (opt-in, McGugin Center): grass coloured sides where a lawn bank meets the deck
+  { y: number; tone: "lawn" | "patio" | "paving" | "plaza"; foundation: true; finish?: "jointed" | "checkerBands" | "boards" | "runningBond" | "aggregate"; skirt?: "lawn" } // skirt lawn (opt-in, McGugin Center): grass coloured sides where a lawn bank meets the deck
 );
 export interface ArchDoor { u: number; w: number; y: number; width: number; height: number; rise: number }
 // A fitted entrance lies on a wall and faces +u unless an axis or flip is supplied. Its y is the threshold above the building base.
@@ -214,7 +214,14 @@ export interface Sculpture {
   bars: { az: number; pitch: number; length?: number }[];
   collar: { radius: number; endRadius: number; length: number; tone: SlabTone };
 }
-export interface Massing { sculptures?: Sculpture[]; canted?: CantedWindow[]; sails?: Sail[]; shrubs?: { u: number; w: number; size: [number, number, number] }[]; fences?: Fence[]; groundPaint?: GroundPaint[]; curtainGables?: CurtainGable[]; roofStrips?: RoofStrip[]; stadiumBowl?: true; dormers?: MansardDormer[]; spires?: Spire[]; tufts?: Tuft[]; boulders?: Boulder[]; parapetGables?: ParapetGable[]; hoods?: ArchHood[]; dome?: Dome; porticos?: Portico[]; loggias?: Loggia[]; grid: number; volumes: Volume[]; westEndTower?: true; shellHeight?: number; walks?: { points: [number, number][]; width: number; tone?: "sidewalk" }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number; floor?: number }; arcade?: Arcade | Arcade[]; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; groundRails?: [number, number][][]; slabs?: Slab[]; signs?: FittedSign[]; spirals?: SpiralStair[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; umbrellaTone?: "teal" | "umbrellaGreen" | "stadiumCharcoal"; patioTables?: { u: number; w: number; y: number; tone: SlabTone; shade?: "umbrellaGreen" | "teal" }[]; baseH?: number; baseTone?: "stone"; baseWarm?: true; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
+export interface FittedBeam {
+  from: [number, number, number]; // u, w, height above the building base
+  to: [number, number, number];
+  width: number;
+  depth: number;
+  tone: SlabTone;
+}
+export interface Massing { beams?: FittedBeam[]; sculptures?: Sculpture[]; canted?: CantedWindow[]; sails?: Sail[]; shrubs?: { u: number; w: number; size: [number, number, number] }[]; fences?: Fence[]; groundPaint?: GroundPaint[]; curtainGables?: CurtainGable[]; roofStrips?: RoofStrip[]; stadiumBowl?: true; dormers?: MansardDormer[]; spires?: Spire[]; tufts?: Tuft[]; boulders?: Boulder[]; parapetGables?: ParapetGable[]; hoods?: ArchHood[]; dome?: Dome; porticos?: Portico[]; loggias?: Loggia[]; grid: number; volumes: Volume[]; westEndTower?: true; shellHeight?: number; walks?: { points: [number, number][]; width: number; tone?: "sidewalk" }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number; floor?: number }; arcade?: Arcade | Arcade[]; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; groundRails?: [number, number][][]; slabs?: Slab[]; signs?: FittedSign[]; spirals?: SpiralStair[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; umbrellaTone?: "teal" | "umbrellaGreen" | "stadiumCharcoal"; patioTables?: { u: number; w: number; y: number; tone: SlabTone; cafe?: true; square?: true; shade?: "umbrellaGreen" | "teal" }[]; baseH?: number; baseTone?: "stone"; baseWarm?: true; closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u
 
 export interface BuildingSpec {
   id: string;
@@ -516,6 +523,11 @@ import { CUMBERLAND_HOUSE } from "./fitCumberlandHouse";
 import { B_2304I_VANDERBILT_PLACE } from "./fitB2304IVanderbiltPlace";
 import { MEDICAL_CENTER_NORTH } from "./fitMedicalCenterNorth";
 import { ZERFOSS_HEALTH_CENTER } from "./fitZerfossHealthCenter";
+import { SOUTH_GARAGE } from "./fitSouthGarage";
+import { CENTRAL_PARKING_GARAGE } from "./fitCentralParkingGarage";
+import { VA_MEDICAL_CENTER_GARAGE } from "./fitVAMedicalCenterGarage";
+import { WEST_GARAGE } from "./fitWestGarage";
+import { KENSINGTON_GARAGE } from "./fitKensingtonGarage";
 
 // Alumni Hall in the OSM-aligned grid, +u toward Kirkland and +w toward the south wing.
 // Class 6 CHM datum 167.33 m, baked building datum 167.35 m. Wing profiles peak near
@@ -803,6 +815,11 @@ export const LANDMARKS: Record<string, Override> = {
   "2304I Vanderbilt Place": { family: "F7", recipe: "vanderbilt-place-2304i", levels: 2, roof: "gable", wall: "brick_red", parapet: false, parts: ["P03","P31","P34"], confidence: "medium", needsPhoto: false, massing: B_2304I_VANDERBILT_PLACE },
   "Medical Center North": { family: "F1", recipe: "medical-center-north", levels: 6, roof: "flat", wall: "brick_mcn", trim: "limestone", parapet: false, parts: [], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View, a 2018 quad photo and lidar (shared/fitMedicalCenterNorth.ts). Inner courts and north faces are inferred.", massing: MEDICAL_CENTER_NORTH },
   "Zerfoss Health Center": { family: "F3", recipe: "zerfoss-health-center", levels: 2, floorHeight: 3.9, roof: "flat", wall: "brick_zerfoss", parapet: false, parts: [], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View 2013 and 2021 and lidar (shared/fitZerfossHealthCenter.ts). No floor plans. Courtyard side and south faces inferred.", massing: ZERFOSS_HEALTH_CENTER },
+  "South Garage": { family: "F6", recipe: "south-garage", levels: 8, roof: "flat", wall: "concrete", parapet: false, parts: ["P30","P31","P33"], confidence: "medium", needsPhoto: false, massing: SOUTH_GARAGE },
+  "Central Parking Garage": { family: "F6", recipe: "central-garage", levels: 4, roof: "flat", wall: "concrete", parapet: false, parts: ["P30","P31","P33"], confidence: "medium", needsPhoto: false, massing: CENTRAL_PARKING_GARAGE },
+  "VA Medical Center Garage": { family: "F6", recipe: "va-garage", levels: 6, roof: "flat", wall: "concrete", parapet: false, parts: ["P30","P31","P33"], confidence: "medium", needsPhoto: false, massing: VA_MEDICAL_CENTER_GARAGE },
+  "West Garage": { family: "F6", recipe: "west-garage", levels: 4, roof: "flat", wall: "concrete", parapet: false, parts: ["P30","P31","P33"], confidence: "medium", needsPhoto: false, massing: WEST_GARAGE },
+  "Kensington Garage": { family: "F6", recipe: "kensington-garage", levels: 7, roof: "flat", wall: "concrete", parapet: false, parts: ["P30","P31","P33"], confidence: "medium", needsPhoto: false, massing: KENSINGTON_GARAGE },
 };
 
 const has = (s: string | undefined, re: RegExp): boolean => !!s && re.test(s);

@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-16",
+  "places": [
+    {
+      "name": "VA Medical Center Garage",
+      "buildings": [
+        "way/499161824"
+      ],
+      "score": 72,
+      "pushes": [
+        "Dec 16: fit/garages, round 1, fixes not applied"
+      ]
+    }
+  ]
+}

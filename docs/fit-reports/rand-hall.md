@@ -64,3 +64,95 @@ In the Fleming Yard photograph, slender horizontal frames divide the upper quart
 The university's entrance plan identifies an accessible entrance on Sarratt's northeast side near the elevator. The model now places a working glazed entrance and fixed sidelights in the recessed wall under the courtyard canopy, on the existing approach from Alumni Lawn. The plan locates the entrance relative to the courtyard, and photographs show glazed doors under cover. The individual leaf position, sidelights and threshold dimensions are fitted estimates. [Vanderbilt entrance diagram](https://www.vanderbilt.edu/student-access/wp-content/uploads/sites/95/2025/09/AccessibleEntrancestoSarrattRand.pdf) · [Association of College Unions International, 2001 exterior photograph, page 54](https://acui.org/wp-content/uploads/2024/03/ACUI-Bulletin-2001-01.pdf#page=54) · [University orientation slides, page 12](https://cdn.vanderbilt.edu/t2-main/medschool-prd/wp-content/uploads/sites/110/2026/05/VSSA-orientation-2026-posting.pdf#page=12)
 
 A collision-enabled game check followed the diagonal walk from Alumni Lawn, passed between the canopy supports, reached the Sarratt interaction prompt, and entered and exited the new courtyard door.
+
+## Patio photo refinement, Dec 15, 2026
+
+Fifty-six geotagged iPhone photos taken on a walk around Rand and Sarratt on December 15, 2026 are the new reference set. Their GPS fixes and compass headings are in `data/reference/rand/photo-index.json` (private, gitignored). Fourteen of them cover the Fleming Yard patio, and `tests/e2e/viewsRandPatio.ts` has a matching view for each. The photos show a red brick paved terrace beside the building and mid gray deck boards. The model had gray paving and near black decking, so the terrace slab now uses the red brown `alumniBrick` tone and the deck slabs and the deck ramp use `cobble`. The shared `deck` tone is unchanged because eight other buildings use it.
+
+The phone GPS did not place the cameras on the patio. The fixes sit 10 to 25 m north of the true spot and the error changes along the walk, so a single offset did not line up the photos with the renders. The patio views are starting points and the photos still need hand placement. `tests/e2e/screenshots.ts` can now render views from a JSON file (`--views=`), match a photo's field of view (`hfov`), and stand at eye height above whatever surface is underneath (`eye`) for that.
+
+## Fleming Yard and exterior walk, Dec 15, 2026
+
+Photos 0610 through 0620 and 0662 through 0665 informed the brick forecourt, tree beds, staggered pavers, stepped seating platform, curved boardwalk, aggregate apron, channel drain, railings and café furniture. The platform follows three nested curves. The plan and sightlines are estimates anchored to the dining windows, stairs, terrain and surveyed trees. The camera file now uses individual landmarks in the building grid instead of shifting every GPS fix by the same amount.
+
+Photos 0621 through 0638 informed the east storefronts and brick stairs, lower lobby, post office, dining wing windows and service court. The terrain cuts follow the stairs into the two recessed entrances. A regression test checks the finished surfaces at all five Rand doors and all 46 seats. It walks the boardwalk, stair and ramp route and both recessed stairways against the building collision geometry.
+
+## Sarratt exterior walk, Dec 15, 2026
+
+Photos 0634 through 0661 informed the service tower louvers and window bands, west stair and center rail, storefronts, north canopy, lights and courtyard benches. The new doors use the existing entrance system. The photo walk ends at the shared boardwalk. The west stair widths, tower cladding and overhang depths are estimates.
+
+## Fleming Yard alignment check, Dec 15, 2026
+
+The previous fit put the brick court across the through path and made the east flight serve as the north stair. The [plaza panorama](https://www.google.com/maps/@?api=1&map_action=pano&pano=3z5-8QkOGMHbK1F42Kem2Q&heading=198&pitch=-6), [path panorama](https://www.google.com/maps/@?api=1&map_action=pano&pano=LoFrTLJTfq4TXg1tRstLQA&heading=150&pitch=-6) and [east stair panorama](https://www.google.com/maps/@?api=1&map_action=pano&pano=btTUkFmZm-fqrVlDdv3miw&heading=245&pitch=-6) are September 2013 images. They establish the two distinct approaches and tree beds. They predate the boardwalk. [March 2026 Street View](https://www.google.com/maps/@?api=1&map_action=pano&pano=8PimWFrD1fYzi3c2xCXsVg&heading=306&pitch=-6) shows the east wall and the path continuing past it.
+
+The [2026 Metro Nashville orthophoto](https://maps.nashville.gov/arcgis/rest/services/Imagery/2026Imagery_WGS84/MapServer/export?bbox=-86.80388,36.14652,-86.80276,36.14725&bboxSR=4326&imageSR=3857&size=980,790&format=jpg&f=image) places the foot of the north stair near (-109.65, 93.25) in the 58.8 degree grid. It climbs toward increasing w. The brick plaza is on the lawn side, west of the path at u about -98. The east flight faces increasing u. The apron now connects the two. The deck, drain, ramp and two rows of café tables follow the December photos where foliage or shadows hide the surface. The new fit has 52 chair positions. Tests cover both approaches, the turn onto the ramp, the through path, the boardwalk and the lower doors.
+
+A second pass compared each bay with the photos. The end of the dining wing is now a solid brick wall with the building name, a tall corner window, three high windows and a metal sunshade (0611, 0616). The main glass doors sit beside it. The east face has a notice board, a full-height glass bay and a wide window behind a concrete pier and fascia (0619, 0620, March 2026 Street View). The seating deck has two broad platforms that split into short steps only beside the brick stair (0610, 0662, 0664). Leaf litter and ivy fill the beds. Window widths and deck step heights are estimates.
+
+## Building position and floor plan, Dec 15, 2026
+
+Overlaying the fit on the orthophoto showed that the yard, its stairs and the OSM paths agree with the ground. The OSM outlines of Rand and Sarratt sat 3.9 m too far east. `shared/footprintShift.ts` now moves both outlines, their massing and their entrances 3.4 m along u and 2 m along w. `npm run build:world` applies the same correction to the footprints.
+
+The level 2 floor plan supplied by the user sets the dining terrace. It was scaled from room 225 (111 sq ft, 23.2 mm per pixel) and pinned at the outer corner of the dining wing. The east stair on the plan then lands within about 0.2 m of the stair in the orthophoto, which supports both the scale and the move. `shared/randPlan.ts` holds the mapping. From the plan:
+
+- The west steps face the yard and fill the 6.1 m gap between two planters. They used to face the Sarratt end.
+- The ramp planter is 12.3 m long with a 0.7 m back wall. It was 16 m.
+- A five-sided planter stands beside the lobby, and triple doors close the west end of the terrace.
+- Five dining bays stand a meter in front of the upper floor, with the double doors east of them and a glazed recess before the brick end wall.
+- A planter and thick brick walls flank the east stair. The walkway ramp runs between them, with the service door on the return of the corner block.
+- The flight that joined the yard to the east walkway is gone. The terrace continues level around the corner, as in 0619.
+
+Tests walk the west steps to the lobby doors, and the east stair around the corner and down the walkway ramp to the path.
+
+## East side floor plan, Dec 15, 2026
+
+A second sheet of the level 2 plan covers the side facing the Neely path. It shares the wing corner and east stair with the yard sheet, which sets its scale at 61.4 mm per pixel. The stated area of room 237 (2,588 sq ft) agrees within about 1 percent. `shared/randEast.ts` holds the result and replaces the earlier estimates from the photos.
+
+- The dining terrace continues level around the corner to the north entrance, now set back 2.8 m under the upper floor (0622, 0623).
+- L-shaped corner steps lead down to the path junction, between the ramp's end wall and a brick pier.
+- The one storey glass room projects 4.9 m, with four bays, a roof terrace and a railing.
+- The lobby sits behind a porch with a brick column, three steps and a planter (0624, 0625).
+- An ivy bed, a side door on two steps and the sunken stair at the south corner follow (0626, 0628).
+- A long planter wall lines the far side of the walkway (0627).
+
+OSM puts a path junction on the corner steps. `tools/build/pathCorrections.ts` moves it 2.7 m onto the paving below them and runs the walk up the steps beside the building.
+
+Tests walk from the dining terrace to the north entrance and on to the south corner, and up the corner steps, the porch, the side door and the sunken stair.
+
+## Trees around the patio and walkway, Dec 16, 2026
+
+Trunks were compared with the 2026 county orthophoto and the December photos. Where the two disagree, the photos win because they are newer. `CONFIG.trees` holds the changes.
+
+- The old tree that grows through the upper deck was missing. It now stands there (0610, 0614, 0662, 0664). The inventory's maple in the raised bed is gone, since the aerial shows no such tree.
+- The three generic trees inside the boardwalk bends are now magnolias, which gives the single evergreen canopy seen from above. A fourth, over the boardwalk itself, is removed. A sapling stands near that spot (0613, 0665).
+- The generic tree in the ramp planter is gone (0617). The holly moved to the planter beside the east stair (0615, 0620).
+- The tree on the Sarratt brick moved 5.3 m to its place by the planter (0658).
+- The magnolia by the lobby steps is evergreen, and the crape myrtle stands alone in the ivy bed (0625, 0626).
+- Seven lidar peaks with no trunk below them are cleared. Four hung over the Neely path and the walkway, beside surveyed trees.
+
+Species of the deck tree, the sapling and the stair evergreen are estimates, as are all heights. The game draws the trees in leaf, while the photos show them bare. `tests/unit/rand-trees.test.ts` checks the positions and keeps trunks off the ramps, the north flight and the walkway.
+
+## Sarratt sides, post office and mail room, Dec 16, 2026
+
+Each side was compared with the December photos, Street View and the 2026 county orthophoto. `shared/sarrattExterior.ts` holds all of Sarratt and `shared/randSouth.ts` holds the two sunken entrances of Rand.
+
+- West court: the stepped flights, brick and paver terraces, planters, the lower doors under their aggregate hood and the upper lobby doors are rebuilt (0644, 0646, 0647).
+- North bay and yard front: the long balcony, bronze glass under the overhang, the glass lobby and its canopy are in place (0652 to 0658). The yard in front is brick.
+- Drive side: the recessed door sits between brick walls at the foot of its steps (0629).
+- Post office: fanned steps and a ramp with a landing lead down to the basement doors. Brick walls, picket fences and a bed of river stones surround them (0632).
+- Mail room: ten steps lead down beside a brick wall to a concrete floor.
+- Ground: the terrain is cut to the level of each court, ramp and stair, so the concrete and brick meet the ground instead of lying over grass. The cuts are in `CONFIG`.
+- Handrails on these flights are sloped bars, which follow the steps.
+
+Tests walk the post office steps and ramp, the mail room stair and the Sarratt entrances. They also keep tree trunks off the decks.
+
+## Still open
+
+- The two sheets cover level 2 along the yard and the east side. Sarratt, the post office and the mail room are fitted from photos, Street View and the orthophoto, with no plan. Ramp grades and the size of the lower hood are partly estimated. The service court moved without being remeasured. The recess beside the dining doors is drawn as a window.
+- The walkway slopes down 0.47 m from the terrace to the lobby. That grade is estimated from the step counts in 0624 and 0626. The plan does not give it.
+- The porch has four single doors on the plan. The model uses two double doors in the same wall.
+- Heights are not on the plan. Step counts, wall heights and the ramp grade come from photos and terrain.
+- Camera positions and dimensions are approximate. The views sample the walk and do not reproduce every lens angle.
+- The boardwalk bends, furnishings, planting and two sculptures are simplified. Pavers and boards use procedural colors. The tree canopy hides the exact boardwalk radius and support spacing. The deck and planter grades are fitted estimates.
+- Service glazing, rooftop equipment and brick courses remain approximate. People, parked vehicles, temporary equipment and neighboring buildings are outside this exterior fit.
+- The leaning pine by the Sarratt steps is drawn as a broadleaf evergreen, since the game has no pine model.

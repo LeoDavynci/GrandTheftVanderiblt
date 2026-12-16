@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-06",
+  "date": "2026-12-16",
   "places": [
     {
       "name": "Rand Hall",
@@ -9,7 +9,26 @@
       "score": 85.8,
       "pushes": [
         "Dec 4: direct commit",
-        "Dec 6: PR #13 codex/wilson-hall"
+        "Dec 6: PR #13 codex/wilson-hall",
+        "Dec 15: feat/rand-patio, patio paving and deck tones from photos, fixes applied, not re-scored",
+        "Dec 15: feat/rand-patio, Fleming Yard, east entrances, post office and service court, fixes applied, not re-scored",
+        "Dec 15: feat/rand-patio, realign Fleming Yard to Street View and county aerial, fixes applied, not re-scored",
+        "Dec 15: feat/rand-patio, move building 3.9 m west and fit terrace to floor plan, fixes applied, not re-scored",
+        "Dec 15: feat/rand-patio, rebuild east side from floor plan and join it to the patio, fixes applied, not re-scored",
+        "Dec 16: feat/rand-patio, correct tree positions and species around the patio and walkway, fixes applied, not re-scored",
+        "Dec 16: feat/rand-patio, rebuild the post office and mail room entrances with terrain cuts, fixes applied, not re-scored"
+      ]
+    },
+    {
+      "name": "Sarratt Student Center",
+      "buildings": [
+        "way/1465205624"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 15: feat/rand-patio, service tower, west stair and courtyard entrances, fixes applied, not re-scored",
+        "Dec 15: feat/rand-patio, move building 3.9 m west to match the county aerial, fixes applied, not re-scored",
+        "Dec 16: feat/rand-patio, rebuild all sides and the west court from photos and Street View, fixes applied, not re-scored"
       ]
     }
   ]
