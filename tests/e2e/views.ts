@@ -3,6 +3,7 @@ import { toLocal } from "../../shared/coords";
 import { CAMPUS_SITES } from "../../shared/fitCampusSites";
 import { OFFCAMPUS_VIEWS } from "./offcampus";
 import { BRANSCOMB_VIEWS } from "./viewsBranscomb";
+import { RAND_PATIO_VIEWS } from "./viewsRandPatio";
 import { STUDIO_ART_DOORS } from "../../shared/fitStudioArt";
 import { REC_CENTER_DOORS, REC_CENTER_GRID } from "../../shared/fitRecCenter";
 import { MCGUGIN_CENTER_VIEWS } from "./viewsMcGuginCenter";
@@ -17,7 +18,7 @@ import { MEDICAL_CENTER_NORTH_VIEWS } from "./viewsMedicalCenterNorth";
 import { ZERFOSS_HEALTH_CENTER_VIEWS } from "./viewsZerfossHealthCenter";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
-export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number }
+export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number; hfov?: number; eye?: number }
 
 // Building centers and outward bearings in the individual Commons fit grids.
 const COMMONS: { slug: string; grid: number; u: number; w: number; bearing: number; span: number; height: number }[] = [
@@ -763,6 +764,7 @@ export const VIEWS: View[] = [
   { name: "fit-photo-5605", pos: [-22.55, 1.75, 35.45], target: [-32.36, 7.6, 51.72], hour: 11 },
   ...OFFCAMPUS_VIEWS,
   ...BRANSCOMB_VIEWS,
+  ...RAND_PATIO_VIEWS,
   ...oldGymViews(),
   ...FINANCIAL_AID_VIEWS,
   ...stevensonViews(),

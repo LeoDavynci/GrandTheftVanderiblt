@@ -2,6 +2,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toLocal } from "../../shared/coords";
 import { CONFIG } from "../../src/core/config";
+import { correctPath } from "./pathCorrections";
 
 export type PathKind = "road" | "sidewalk" | "steps" | "lawn" | "plaza";
 export interface PathOut { id: string; kind: PathKind; width: number; points: [number, number][]; area?: true }
@@ -51,7 +52,7 @@ export function osmToPaths(els: OsmWay[]): PathOut[] {
     const closed = g.length >= 4 && g[0]!.lat === g[g.length - 1]!.lat && g[0]!.lon === g[g.length - 1]!.lon;
     const c = classify(e.tags, closed);
     if (!c) continue;
-    const points = g.map((p) => { const l = toLocal(p); return [+l.x.toFixed(2), +l.z.toFixed(2)] as [number, number]; });
+    const points = correctPath(`way/${e.id}`, g.map((p) => { const l = toLocal(p); return [+l.x.toFixed(2), +l.z.toFixed(2)] as [number, number]; }));
     out.push({ id: `way/${e.id}`, kind: c.kind, width: c.area ? 0 : +widthFor(e.tags).toFixed(2), points, ...(c.area ? { area: true as const } : {}) });
   }
   return out;

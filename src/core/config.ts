@@ -359,6 +359,7 @@ export const CONFIG = {
       quoins: { rise: 0.52, short: 0.26, long: 0.51, depth: 0.065 },
       pavers: { color: [0.49, 0.46, 0.43, 1] as const, length: 0.53, width: 0.27, variation: [0.94, 1, 0.97, 1.04, 1.06, 0.98, 1.02] },
       terraceBrick: { color: [0.58, 0.42, 0.34, 1] as const, length: 0.48, width: 0.24, variation: [0.91, 0.97, 1.04, 1.08, 1.0] },
+      yardBrick: { color: [0.63, 0.38, 0.3, 1] as const, length: 0.42, width: 0.21, variation: [0.78, 1.04, 0.95, 1.1, 1.0, 0.86, 1.06] }, // Sarratt and Fleming Yard: red pavers with dark ones mixed in
       redBrick: { color: [0.66, 0.34, 0.26, 1] as const, length: 0.48, width: 0.24, variation: [0.88, 1.06, 0.95, 1.12, 1.0, 0.92] },
       whiteBrick: { color: [0.86, 0.84, 0.79, 1] as const, length: 0.4, width: 0.2, variation: [0.95, 1.02, 0.98, 1.05, 0.93, 1.0, 1.03] }, // opt-in: pale brick walk between Garland Hall and the Divinity School (user, Street View)
       promenade: { color: [0.68, 0.65, 0.59, 1] as const, length: 2.2, width: 2.8, variation: [0.97, 1.02, 0.99, 1.04, 0.95] },
@@ -384,6 +385,9 @@ export const CONFIG = {
       mesh: [0.19, 0.18, 0.18, 1] as const, green: [0.065, 0.41, 0.32, 1] as const,
       teal: [0.22, 0.57, 0.59, 1] as const,
       jointed: { size: 2.12, gap: 0.022, base: [0.72, 0.69, 0.63, 1] as const },
+      boards: { thickness: 0.21, size: 0.16, length: 4.8, gap: 0.009, base: [0.53, 0.53, 0.51, 1] as const },
+      runningBond: { size: 0.135, length: 0.27, gap: 0.008, base: [0.62, 0.37, 0.29, 1] as const },
+      aggregate: { size: 2.4, gap: 0.018, base: [0.65, 0.56, 0.46, 1] as const },
       checkerBands: { size: 0.48, gap: 0.007, base: [0.66, 0.45, 0.39, 1] as const, repeat: 8, band: 2 },
       jointTint: 0.68, tileVariation: 0.024,
     },
@@ -412,7 +416,7 @@ export const CONFIG = {
     },
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
-  lamps: { planted: [[96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
+  lamps: { planted: [[96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
     spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], rothschildHeight: 3.0, glow: [1, 0.85, 0.5] as const },
   clouds: { scale: 1.1, wind: [0.006, 0.0025] as const, coverage: 0.6, overhead: { coverage: 0.5, scale: 2.2, fadeStart: 0.12, fadeEnd: 0.4 }, height: 0.26, softness: 0.025, toon: true, toonDrift: 0.4, horizonFade: [0.02, 0.28] as const, nightOpacity: 0.06, sunsetTint: 0.6 },
   pixel: { enabled: true, level: 2 }, // low-res pixel look: render at 1/level of the screen size and upscale with nearest-neighbor, never finer than the tier's own scaling
@@ -474,6 +478,25 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      // Keep the tree at the planted edge of the west steps instead of in the brick approach.
+      { grid: 58.8, u: [-186.6, -185.4], w: [116.7, 118] },
+      // Lidar peaks on the Sarratt court steps, the north landing and the planter by the theatre.
+      { grid: 58.8, u: [-183.3, -182], w: [118.8, 120] }, { grid: 58.8, u: [-179.7, -178.5], w: [95, 96.2] }, { grid: 58.8, u: [-200.8, -194.2], w: [131.6, 133.3] },
+      // The stair is flanked by trees. Keep trunks off the north and east landings.
+      { grid: 58.8, u: [-102, -97.5], w: [109, 118] },
+      // West steps and their five-sided planter.
+      { grid: 58.8, u: [-135, -127.8], w: [101, 109] },
+      // Rand yard, 2026 aerial and December photos. Lidar peaks on the open lawn and plaza, where no trunk stands.
+      { grid: 58.8, u: [-119.8, -118.8], w: [62.5, 63.5] }, { grid: 58.8, u: [-111.6, -110.6], w: [63.6, 64.6] },
+      { grid: 58.8, u: [-103.7, -102.7], w: [73.3, 74.3] },
+      // Second lidar peaks of the surveyed trees across the Neely path and east of the walkway.
+      { grid: 58.8, u: [-95, -93.8], w: [89.2, 90.2] }, { grid: 58.8, u: [-95, -93.8], w: [102.6, 103.6] },
+      { grid: 58.8, u: [-95.2, -94.2], w: [152.3, 153.3] }, { grid: 58.8, u: [-90, -89], w: [154.2, 155.2] },
+      // Survey entries that have gone or stand elsewhere: the magnolia over the boardwalk, the maple in the raised bed,
+      // the maple on the Sarratt brick, the holly in the long strip, and the pair in the ivy bed.
+      { grid: 58.8, u: [-118.2, -117], w: [82.5, 83.7] }, { grid: 58.8, u: [-106.6, -105.4], w: [95.8, 97] },
+      { grid: 58.8, u: [-149.5, -148.3], w: [95.5, 96.7] }, { grid: 58.8, u: [-100.2, -99], w: [105.4, 106.6] },
+      { grid: 58.8, u: [-102.4, -100.6], w: [176.5, 178] },
       // Zerfoss lawn: a lidar tree sat on the sculpture.
       { grid: 6.4, u: [-466, -456], w: [85, 94] },
       // Two surveyed fringetrees fell on the diagonal walk in the game map.
@@ -503,6 +526,20 @@ export const CONFIG = {
     planted: [
       // The tall stand in the middle patio bed.
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
+      // Magnolia trunks inside the boardwalk bends (0610, 0614, 0618, 0663). The aerial shows one evergreen canopy.
+      [58.8, -128.1, 95, 17, 5.2, "Magnolia"], [58.8, -127, 96.6, 15, 4.6, "Magnolia"], [58.8, -117.2, 89, 15, 4.1, "Magnolia"],
+      // The old tree that grows through the upper deck (0610, 0614, 0662, 0664).
+      [58.8, -113.3, 100.4, 13.2, 5, "Acer"],
+      // Sapling where the boardwalk meets the lawn (0665).
+      [58.8, -117.4, 82.6, 5, 1.2, "Cercis"],
+      // Evergreen for the pine leaning over the post office planter (0632, 0633).
+      [58.8, -138.8, 195.75, 6.5, 1.9, "Magnolia"],
+      // Shade tree in the round bed on the Sarratt brick (0658).
+      [58.8, -147, 101, 14, 4.3, "Acer"],
+      // Evergreen in the planter beside the east stair (0615, 0620).
+      [58.8, -100, 110.5, 2.2, 1.1, "Ilex"],
+      // Magnolia in the planter at the end of the lobby steps (0625), crape myrtle in the ivy bed (0626).
+      [58.8, -100.3, 173.25, 5, 1.6, "Magnolia"], [58.8, -101.2, 178.1, 5.2, 1.5, "Lagerstroemia"],
       // Small tree in the bed beside the court.
       [5.5, -367, 177.5, 6, 2],
       // Keep the surveyed shade tree just outside Featheringill's south seating wall.
@@ -1269,7 +1306,34 @@ export const CONFIG = {
     pathGrade: { kinds: ["sidewalk", "road", "steps"], sampleStep: 1, shoulder: 4, edgeMargin: 0.6, smoothWindow: 12, straightLen: 60, maxDev: 1.5 },
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
-    cuts: [{ grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
+    cuts: [
+      { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
+      // Rand. The lidar surface blends both sides of the ramp and bridges the lower entrances.
+      { grid: 58.8, u: [-130, -109], w: [99, 105.9], y: 4.65, y1: 5.6 },
+      // Below the dining terrace, the west steps and the east walkway ramp.
+      { grid: 58.8, u: [-127.5, -103], w: [105.9, 116], y: 5.45 },
+      { grid: 58.8, u: [-136, -127.5], w: [101, 116], y: 4.7 },
+      { grid: 58.8, u: [-110, -101], w: [112, 143], y: 5.65 },
+      { grid: 58.8, u: [-104, -95], w: [141.5, 187.5], y: 5.2 },
+      { grid: 58.8, u: [-104, -98.8], w: [115, 133], y: 4.95 },
+      // Bring the terrain flush to the brick forecourt and ease it down smoothly into the lawn and paths.
+      { grid: 58.8, u: [-116, -100.1], w: [70.3, 93], y: 4.24, ease: 6,
+        polygon: [[-110.8, 70.3], [-100.1, 70.3], [-100.1, 93], [-111.5, 93], [-116, 86.5], [-116, 84.5], [-110.8, 78.5]] },
+      { grid: 58.8, u: [-100.1, -96.5], w: [70.3, 93], y: 4.24, y1: 4.02, ease: 6 },
+      // Post office: the steps and the door, the corner behind the ramp, and first the ramp itself beside the sidewalk.
+      { grid: 87.37, u: [-41.4, -26.4], w: [238.6, 242.8], y: 3.85, y1: 2.7 },
+      { grid: 58.8, u: [-140, -133.5], w: [192.5, 202], y: 2.65, paved: true },
+      { grid: 58.8, u: [-147.5, -140], w: [191, 197], y: 2.6, paved: true },
+      { grid: 58.8, u: [-113.5, -102.9], w: [185.5, 192.8], y: 3.5, paved: true },
+      { grid: 58.8, u: [-102.9, -95], w: [187.5, 193], y: 5.45 },
+      // River stones beside the post office steps.
+      { grid: 58.8, u: [-133.5, -129], w: [193.5, 204], y: 4.6 },
+      // Sarratt west court: the lower brick plaza, the steps toward the drive and the landing at the north bay.
+      { grid: 58.8, u: [-196, -183], w: [108, 134], y: 2.55 },
+      { grid: 58.8, u: [-203.5, -196], w: [121.5, 134], y: 1.65 },
+      { grid: 58.8, u: [-186, -174], w: [86, 101], y: 3.8 },
+      // Drive door.
+      { grid: 58.8, u: [-182, -177], w: [149, 153], y: 2.45, paved: true },
       // Owen north walk (u8) in the old hall frame (grid 59.9): flat landings and ramps under the flights, see OWEN in shared/campusFitsCore.ts.
       // Parking lot between the Ben Schulman Center and the Student Life Center: one flat plane like the real asphalt, falling
       // 2 percent to the east so the Quad Market and Student Life Center corners keep their base height. It stops at the tree
@@ -1277,7 +1341,7 @@ export const CONFIG = {
       { grid: 59.4, u: [-462.5, -444], w: [143.5, 196], y: -1.18, y1: -1.55 }, { grid: 59.4, u: [-444, -429.5], w: [163.5, 190.5], y: -1.55, y1: -1.84 }, { grid: 59.4, u: [-446, -442], w: [188, 196.5], y: -1.51, y1: -1.59 },
       { grid: 59.9, u: [196.69, 197.59], w: [180.3, 187.3], y: -10.17, y1: -10.65, paved: true }, { grid: 59.9, u: [191.29, 196.69], w: [180.3, 187.3], y: -10.01, paved: true }, { grid: 59.9, u: [190.09, 191.29], w: [180.3, 187.3], y: -9.37, y1: -10.01, paved: true },
       { grid: 59.9, u: [183.09, 190.09], w: [180.3, 193.3], y: -9.21, paved: true }, { grid: 59.9, u: [179.19, 183.09], w: [186.3, 193.3], y: -7.2, y1: -9.21, paved: true }, { grid: 59.9, u: [168.09, 179.19], w: [186.3, 193.3], y: -7.05, paved: true },
-    ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; paved?: true }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
+    ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; paved?: true; polygon?: readonly (readonly [number, number])[]; ease?: number }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
      buildingSkirt: 4 },
   funMode: {
     // The swing key picks anchors by itself, the mouse swings or zips at the crosshair. dive is its key held in the air. Never Ctrl: Ctrl+W closes the browser tab.
