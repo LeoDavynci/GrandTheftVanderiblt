@@ -48,7 +48,7 @@ for (const w of [-27.32, -26.16, -25, -23.84, -22.71]) {
 for (const w of [-27.36, -22.76]) {
   box(-343.23, -342, w, w + 0.07, 0, 6.09, steel);
 }
-for (const [start, end] of [[-33, -27.8], [-22.69, -18]] as const) {
+for (const [start, end] of [[-33, -31.1], [-29.1, -27.8], [-22.69, -18]] as const) {
   slabs.push({ u: [-342.12, -342], w: [start, end], y0: -0.5, h: 3.35, tone: "stone", facade: "stone_kirkland_plain" });
 }
 
@@ -86,40 +86,53 @@ for (const [left, right] of [[-336, -330.65], [-327.35, -317]] as const) {
   }
 }
 
-// West court: a level 20 by 44 ft playing surface, kitchen lines, split
-// service boxes and an open mesh net with a white tape along the top.
+// Set the playing area away from the projecting bay. The strip beside the
+// house connects the court door, spectator benches and both ends of the net.
 const court = 0.28;
-slabs.push({ u: [-353, -343.6], w: [-33, -18], y0: -0.95, h: court + 0.95,
+const centerU = -350.1;
+const centerW = -25;
+const sideline = 3.05;
+const baseline = 6.7;
+slabs.push({ u: [-355.5, -342], w: [-33.5, -16.5], y0: -1.15, h: court + 1.15,
   tone: "recTurf", facadeGrade: true });
-box(-351.35, -345.25, -32.2, -18.8, court, court + 0.015, "recTeal");
-for (const w of [-32.2, -27.63, -23.37, -18.8]) {
-  box(-351.38, -345.22, w - 0.035, w + 0.035, court + 0.015, court + 0.025, "recWhite");
+function courtMark(u: number, w: number, width: number, length: number) {
+  box(centerU + u - width / 2, centerU + u + width / 2, centerW + w - length / 2,
+    centerW + w + length / 2, court + 0.015, court + 0.025, "recWhite");
 }
-for (const u of [-351.35, -345.25]) {
-  box(u - 0.035, u + 0.035, -32.2, -18.8, court + 0.015, court + 0.025, "recWhite");
+box(centerU - sideline, centerU + sideline, centerW - baseline, centerW + baseline, court, court + 0.015, "recTeal");
+for (const side of [-1, 1]) {
+  courtMark(side * sideline, 0, 0.065, baseline * 2);
+  courtMark(0, side * baseline, 2 * sideline, 0.065);
+  courtMark(0, side * 2.13, 2 * sideline, 0.065);
+  courtMark(0, side * 4.415, 0.065, 4.57);
+  const post = centerU + side * 3.35;
+  box(post - 0.06, post + 0.06, centerW - 0.06, centerW + 0.06, court, court + 0.97, steel);
 }
-for (const [a, b] of [[-32.2, -27.63], [-23.37, -18.8]] as const) {
-  box(-348.335, -348.265, a, b, court + 0.015, court + 0.025, "recWhite");
+for (let i = 1; i < 9; i++) {
+  box(centerU - 3.35, centerU + 3.35, centerW - 0.01, centerW + 0.01, court + i / 10, court + i / 10 + 0.02, steel);
 }
-for (const u of [-351.65, -344.95]) box(u - 0.06, u + 0.06, -25.56, -25.44, court, court + 0.97, steel);
-for (let i = 1; i < 9; i++) box(-351.65, -344.95, -25.51, -25.49, court + i / 10, court + i / 10 + 0.02, steel);
-box(-351.65, -344.95, -25.54, -25.46, court + 0.86, court + 0.92, "recWhite");
+box(centerU - 3.35, centerU + 3.35, centerW - 0.04, centerW + 0.04, court + 0.86, court + 0.92, "recWhite");
 
-// Perforated brick screen and capped piers along the rear court boundary.
-for (const u of [-353, -349.5, -346, -342.5]) {
-  box(u - 0.2, u + 0.2, -33.44, -33.04, -1, 1.94, "alumniBrick");
-  box(u - 0.24, u + 0.24, -33.48, -33, 1.94, 2.04, "stone");
-}
-box(-353, -342.5, -33.35, -33.12, -1, 0.42, "alumniBrick");
-for (let row = 0; row < 4; row++) {
-  const y = 0.42 + row * 0.24;
-  box(-353, -342.5, -33.35, -33.12, y, y + 0.09, "alumniBrick");
-  for (let i = 0; i < 30; i++) {
-    const u = -353 + i * 0.35 + (row % 2) * 0.16;
-    box(u, u + 0.17, -33.35, -33.12, y + 0.09, y + 0.24, "alumniBrick");
+// A paved apron and two slatted benches face the court. Keep the door landing open.
+box(-346.25, -342, -32.98, -18, court, court + 0.012, "recApron");
+for (const w of [-27.4, -21.35]) {
+  for (const offset of [-0.85, 0.85]) {
+    box(-344.52, -344, w + offset - 0.05, w + offset + 0.05, court, court + 0.43, steel);
+    box(-344.06, -343.99, w + offset - 0.05, w + offset + 0.05, court, court + 0.98, steel);
+  }
+  for (let i = 0; i < 3; i++) {
+    const u = -344.56 + i * 0.18;
+    const y = court + 0.58 + i * 0.15;
+    box(u, u + 0.16, w - 1.15, w + 1.15, court + 0.43, court + 0.49, "stripDeck");
+    box(-344.12, -344.06, w - 1.15, w + 1.15, y, y + 0.12, "stripDeck");
   }
 }
-box(-353, -342.5, -33.38, -33.09, 1.38, 1.5, "blairDark");
+box(-342.9, -342, -31.24, -28.96, 2.69, 2.82, steel);
+// The open gate folds inward beside the entry, leaving a clear path past the net.
+for (const w of [-27.3, -25.3]) {
+  box(-355.6, -355.4, w - 0.09, w + 0.09, court, court + 2.16, steel);
+}
+box(-353.76, -353.68, -27.36, -27.21, court + 0.9, court + 1.02, "recPole");
 
 // The east patio meets the higher lawn. Leave an opening in the privacy screen.
 const patio = 2.76;
@@ -208,10 +221,15 @@ export const PHI_PSI = {
       { u: [-342, -319], w: [-33, -21], eave: 6.4, roof: "flat", solidWall: "stadiumTan", plainRoof: true },
       { u: [-342, -332.8], w: [-21, -18], eave: 6.4, roof: "flat", solidWall: "stadiumTan", plainRoof: true },
     ],
-    doors: [{ axis: "w", u: -329, w: -21, y: deck, width: 2.18, height: 2.68, glazed: true, storefront: true }],
+    doors: [
+      { axis: "u", flip: true, u: -342, w: -30.1, y: court, width: 1.72, height: 2.29, glazed: true, storefront: true },
+      { axis: "w", u: -329, w: -21, y: deck, width: 2.18, height: 2.68, glazed: true, storefront: true }],
     stairs,
     ramps: [
-      { u: [-359, -353], w: [-26.95, -25.05], y: [-0.81, court], tone: "libraryConcrete", foundation: true },
+      // The lower walk follows the outside of the court and climbs under the canopy.
+      { u: [-362, -342], w: [-16.42, -15.23], y: [-0.82, 0.46], tone: "libraryConcrete", rails: true, foundation: true },
+      { u: [-342, -332.8], w: [-16.42, -15.23], y: [0.46, deck], tone: "libraryConcrete", rails: true, foundation: true },
+      { u: [-362, -355.5], w: [-27.3, -25.3], y: [-0.81, court], tone: "libraryConcrete", foundation: true },
       { u: [-307, -299], w: [-21.94, -19.66], y: [patio, 2.48], tone: "libraryConcrete", foundation: true },
     ],
     sails: [
@@ -238,19 +256,23 @@ export const PHI_PSI = {
         ({ u: -306.35, w, size: [1.5, 1.85, 1.85] as [number, number, number] })),
       ...[-326, -324.7, -323.4, -322, -320.6, -319.3].map((u) =>
         ({ u, w: -13.55, size: [1.65, 1.04, 1.45] as [number, number, number] })),
-      ...[-31, -29.5, -23, -21.4, -19.8].map((w) =>
-        ({ u: -353.6, w, size: [1.65, 1.55, 1.7] as [number, number, number] })),
+      ...[-31, -29.5, -28.3, -24.1, -22.7, -21.3, -19.9, -18.5].map((w) =>
+        ({ u: -356.15, w, size: [1.65, 1.55, 1.7] as [number, number, number] })),
     ],
     fences: [
       { points: [[-319, -32], [-307, -32], [-307, -22]], y: patio, height: 1.94, pitch: 0.16 },
       { points: [[-307, -19.6], [-307, -17], [-319, -17]], y: patio, height: 1.94, pitch: 0.16 },
-      { points: [[-351.65, -25.5], [-344.95, -25.5]], y: court, height: 0.87, pitch: 0.12 },
-      { points: [[-332.72, -18], [-332.72, -14.45], [-330.66, -14.45]], height: 1.05, pitch: 0.14, y: deck },
+      { points: [[centerU - 3.35, centerW], [centerU + 3.35, centerW]], y: court, height: 0.87, pitch: 0.12 },
+      { points: [[-332.72, -18], [-332.72, -16.44]], height: 1.05, pitch: 0.14, y: deck },
+      { points: [[-332.72, -15.21], [-332.72, -14.45], [-330.66, -14.45]], height: 1.05, pitch: 0.14, y: deck },
       { points: [[-327.34, -14.45], [-319, -14.45]], height: 1.05, pitch: 0.14, y: deck },
-      { points: [[-353, -33], [-353, -27]], height: 2, pitch: 0.16 },
-      { points: [[-353, -25], [-353, -18], [-342, -18]], height: 2, pitch: 0.16 },
+      { points: [[-319, -17], [-319, -14.45]], y: deck, height: 1.05, pitch: 0.14 },
+      { points: [[-342, -33], [-342, -33.5], [-355.5, -33.5], [-355.5, -27.3]], y: court, height: 2, pitch: 0.15 },
+      { points: [[-355.5, -25.3], [-355.5, -16.5], [-342, -16.5], [-342, -18]], y: court, height: 2, pitch: 0.15 },
+      { points: [[-355.5, -27.3], [-353.72, -27.3]], y: court, height: 1.96, pitch: 0.14 },
     ],
     groundPaint: [
+      { points: [[-363.65, -28], [-361.95, -28], [-361.95, -14.7], [-363.65, -14.7]], tone: "libraryConcrete", layer: 1, paved: true },
       { points: [[-336, -7.6], [-317, -7.6], [-317, -4], [-336, -4]], tone: "paving", layer: 1, paved: true },
     ],
     signs: [{ u: -318.94, w: -29.97, y0: 4.36, width: 1.88, height: 0.71,
