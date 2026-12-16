@@ -73,6 +73,9 @@ for (const [a, b] of [[63.7, 68.5], [78.5, 83.6]] as const) {
   light(-270.23, b - 0.91, 0.91, "u", false, 0.66, 1.34);
 }
 for (const w of [69.4, 70.58, 71.76, 75.24, 76.42, 77.6]) light(-270.23, w, 4.6, "u", false);
+for (const w of [63.84, 68.56, 78.42, 83.46]) box(-270.22, w, 0, 0.12, 0.1, 3.6, "limestone");
+for (const w of [71.08, 75.92]) box(-270.2, w, 0.08, 0.24, 0.22, 2.95, "stone");
+box(-270.2, 73.5, 3, 0.26, 5.1, 0.19, "stone");
 box(-270.23, 73.5, 0, 0.15, 4.72, 2.98, "recApron");
 for (let i = 1; i < 6; i++) box(-270.14, 73.5, i * 0.49, 0.04, 4.72, 0.045, "limestone");
 for (const w of [71.72, 72.91, 74.09, 75.28]) box(-270.13, w, 1.99, 0.05, 1.06, 0.4, "stadiumGlass");
@@ -88,10 +91,39 @@ box(-288.86, 76.21, -0.29, 3.12, 3, 0.33, "patio");
 seat(-287.79, 76.6, 1.78, 1);
 for (const w of [75.96, 77.22]) seat(-289.72, w, 0.72, -1);
 seat(-288.75, 76.6, 1.15, 0);
-// Grill and shelf inside the rear railing.
-box(-267.1, 67.85, 0.03, 0.52, 0.84, 0.74, "recPole");
-box(-267.1, 67.85, 0.77, 0.72, 1.42, 0.08, "iron");
-box(-267.1, 67.85, 0.85, 0.62, 0.86, 0.33, "recIron");
+// IMG_5831 looks south from the high walk. IMG_5829 shows the lower
+// hoop, brick retaining wall and the separate higher Beta yard beyond it.
+slabs.push({ u: [-270.3, -259.7], w: [64.65, 83.72], y0: -0.25, h: 0.36, tone: "recApron", facadeGrade: true });
+box(-265, 83.75, -0.15, 10.6, 0.38, 1.22, "brick");
+box(-265, 83.75, 1.07, 10.72, 0.47, 0.1, "limestone");
+for (const u of [-267.4, -261.1]) shrubs.push({ u, w: 84.68, size: [1.62, 1.78, 1.55] });
+for (let i = 0; i < 10; i++) shrubs.push({ u: -259.95, w: 68 + i * 1.55, size: [1.16, 1.53, 1.68] });
+
+// A pedestrian stair descends outside the cross fence. The grill and cooler sit just inside.
+box(-265.18, 67.68, 0.11, 1.06, 0.56, 0.78, "recPole");
+box(-265.18, 67.68, 0.89, 1.68, 0.68, 0.08, "iron");
+box(-265.18, 67.68, 0.97, 0.98, 0.54, 0.39, "recIron");
+box(-263.76, 67.45, 0.11, 0.8, 0.46, 0.39, "teal");
+box(-263.76, 67.45, 0.5, 0.84, 0.48, 0.065, "white");
+box(-269.05, 83.02, 0.11, 1.86, 0.76, 1.04, "recIron");
+box(-269.05, 83.32, 1.15, 1.86, 0.1, 0.63, "iron");
+
+// Plain concrete with a single basket, no painted key visible on this side.
+box(-265.62, 83.37, 0.11, 0.12, 0.12, 3.45, "iron");
+box(-265.62, 83.05, 3.47, 0.1, 0.7, 0.12, "iron");
+box(-265.62, 82.68, 3.04, 1.76, 0.075, 1.03, "stadiumGlass");
+for (const y of [3.04, 4.04]) box(-265.62, 82.62, y, 1.8, 0.07, 0.06, "white");
+for (const u of [-266.49, -264.75]) box(u, 82.62, 3.04, 0.06, 0.07, 1.06, "white");
+for (const u of [-265.91, -265.33]) box(u, 82.6, 3.18, 0.045, 0.05, 0.46, "white");
+box(-265.62, 82.6, 3.62, 0.62, 0.05, 0.045, "white");
+const hoop: FittedBeam[] = [];
+for (let i = 0; i < 20; i++) {
+  const a = Math.PI * i / 10, b = a + Math.PI / 10;
+  const rim = (angle: number, radius: number, y: number): FittedBeam["from"] =>
+    [-265.62 + radius * Math.cos(angle), 82.36 + radius * Math.sin(angle), y];
+  hoop.push({ from: rim(a, 0.24, 3.16), to: rim(b, 0.24, 3.16), width: 0.045, depth: 0.045, tone: "terracotta" });
+  if (i % 2 === 0) hoop.push({ from: rim(a, 0.24, 3.14), to: rim(b, 0.15, 2.78), width: 0.016, depth: 0.016, tone: "white" });
+}
 for (const w of [64.7, 68.3, 78.58, 82.6]) shrubs.push({ u: -286.36, w, size: [1.34, 1.1, 1.48] });
 for (let u = -284; u <= -274; u += 1.35) shrubs.push({ u, w: 61.75, size: [1.48, 1.37, 1.3] });
 
@@ -113,7 +145,7 @@ export const LAMBDA_CHI = {
   family: "F7", recipe: "greek-east", levels: 2, floorHeight: 3.2, wall: "brick_peabody",
   trim: "white_column", roof: "gable", parapet: false, parts: [], confidence: "medium", needsPhoto: false,
   massing: {
-    grid: 59.1, baseH: 0, volumes, slabs, beams: crescent, featureWindows: windows, shrubs,
+    grid: 59.1, baseH: 0, volumes, slabs, beams: [...crescent, ...hoop], featureWindows: windows, shrubs,
     signs: [
       { u: -287.09, w: 73.5, y0: 3.27, width: 2.48, height: 0.82, flip: true, text: "ΛΧΑ", fontScale: 1.42, fg: "#fff8df", bg: "#823e2e" },
     ],
@@ -122,18 +154,25 @@ export const LAMBDA_CHI = {
       { u: -279, w: 63.7, axis: "w", flip: true, width: 1.04, height: 2.35, y: 0, glazed: true },
       { u: -281, w: 83.6, axis: "w", width: 1.04, height: 2.35, y: 0, glazed: true },
       { u: -270.3, w: 65.4, width: 1.06, height: 2.35, y: 0, glazed: true },
+      { u: -270.3, w: 77.27, width: 1.06, height: 2.35, y: 0.11, glazed: true, storefront: "ivory" },
       { u: -270.3, w: 69.56, width: 1.06, height: 2.35, y: 0, glazed: true },
     ],
     walks: [
+      { points: [[-267.65, 55.4], [-267.65, 60.37]], width: 1.6, tone: "sidewalk" },
+      { points: [[-267.65, 63.81], [-267.65, 64.7]], width: 1.6, tone: "sidewalk" },
       { points: [[-298, 73.5], [-287.28, 73.5]], width: 1.85, tone: "sidewalk" },
       { points: [[-279, 63.7], [-279, 62.92], [-270, 62.92]], width: 1.18, tone: "sidewalk" },
-      { points: [[-281, 83.6], [-281, 85.5], [-268, 85.5], [-268, 84]], width: 1.22, tone: "sidewalk" },
+      { points: [[-281, 83.6], [-281, 84.96], [-271.08, 84.96]], width: 1.22, tone: "sidewalk" },
     ],
     pavements: [
       { points: [[-290.4, 69.3], [-287.31, 69.3], [-287.31, 77.7], [-290.4, 77.7]], tone: "patio" },
-      { points: [[-270.3, 62.4], [-263, 62.4], [-263, 84.4], [-270.3, 84.4]], tone: "patio" },
     ],
-    fences: [{ points: [[-270.3, 67], [-266, 67], [-266, 68.7]], height: 1.22, pitch: 0.14, tone: "iron" },
-      { points: [[-266, 70.4], [-266, 79.9], [-270.3, 79.9]], height: 1.22, pitch: 0.14, tone: "iron" }],
+    stairs: [{ u: -267.65, w: 60.37, axis: "w", y0: 0.11, rise: 0.81, risers: 5, tread: 0.36,
+      width: 1.6, minW: 1.6, bare: true, rails: true, tone: "recApron" }],
+    fences: [
+      { points: [[-270.3, 66.94], [-268.51, 66.94]], height: 1.55, pitch: 0.13, y: 0.11 },
+      { points: [[-266.79, 66.94], [-259.7, 66.94], [-259.7, 83.75]], height: 1.55, pitch: 0.13, y: 0.11 },
+      { points: [[-270.3, 83.75], [-259.7, 83.75]], height: 1.22, pitch: 0.13, y: 1.17 },
+    ],
   },
 } satisfies Override;

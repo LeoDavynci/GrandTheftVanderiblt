@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-15",
+  "date": "2026-12-16",
   "places": [
     {
       "name": "Delta Delta Delta House",
@@ -17,8 +17,9 @@
       "buildings": [
         "way/544597199"
       ],
-      "score": 57,
+      "score": null,
       "pushes": [
+        "Dec 16: Theta terrace, side walk and covered rear entrance from IMG_5847-5855.",
         "Dec 8: PR #28 greek-row"
       ]
     },

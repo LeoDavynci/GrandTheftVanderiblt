@@ -552,6 +552,13 @@ export const CONFIG = {
     planted: [
       // The tall stand in the middle patio bed.
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
+      // Theta terrace, south walk, rear magnolias and lawn saplings (5847-55).
+      [58.8, -285, 44.7, 10, 2.6], [58.8, -287, 33, 8, 2.1],
+      [58.8, -282, 30.7, 7.4, 2.1, "Magnolia"], [58.8, -282, 49.6, 7, 1.65],
+      [58.8, -276, 51.5, 6.2, 1.55], [58.8, -271, 51.6, 5.7, 1.5],
+      [58.8, -260, 51.7, 7, 1.9, "Magnolia"], [58.8, -256.5, 48.3, 7, 1.9, "Magnolia"],
+      [58.8, -256.6, 44.9, 6, 1.6, "Magnolia"], [58.8, -252.1, 30.4, 6.5, 1.8, "Magnolia"],
+      [58.8, -247, 39, 5, 1.1], [58.8, -241, 35.2, 5.4, 1.15], [58.8, -241, 42, 5, 1.1],
       // Magnolia trunks inside the boardwalk bends (0610, 0614, 0618, 0663). The aerial shows one evergreen canopy.
       [58.8, -128.1, 95, 17, 5.2, "Magnolia"], [58.8, -127, 96.6, 15, 4.6, "Magnolia"], [58.8, -117.2, 89, 15, 4.1, "Magnolia"],
       // The old tree that grows through the upper deck (0610, 0614, 0662, 0664).
@@ -1340,6 +1347,8 @@ export const CONFIG = {
       { grid: 58.6, u: [-282, -242.5], w: [84.3, 97], y: -1.03, ease: 3.5 },
       { grid: 58.6, u: [-282, -270], w: [82, 86], y: -1.03, ease: 1.4 },
       { grid: 58.6, u: [-264, -243], w: [108, 112.8], y: -0.61, ease: 1.5 },
+      // Lower Lambda Chi concrete apron ends at the brick wall below Beta.
+      { grid: 59.1, u: [-271.2, -259.3], w: [65, 84.85], y: -1.74, ease: 0.55 },
       // Rand. The lidar surface blends both sides of the ramp and bridges the lower entrances.
       { grid: 58.8, u: [-130, -109], w: [99, 105.9], y: 4.65, y1: 5.6 },
       // Below the dining terrace, the west steps and the east walkway ramp.

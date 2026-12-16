@@ -1,7 +1,8 @@
+import { THETA } from "./theta";
 import { KD } from "./kappa-delta";
 import { TRI_DELTA } from "./tri-delta";
 import { PHI_PSI } from "./phi-psi";
-import type { Override, Slab, Volume } from "../buildingSpecs";
+import type { Override, Volume } from "../buildingSpecs";
 
 // Keyed by OSM id. Type imports only from buildingSpecs, a value import would be a cycle.
 // Greek row on 24th Ave S by the St Augustine's lot (data/reference/greek-vandy). Each house keeps the lidar grid of its
@@ -17,29 +18,6 @@ const house = (wall: string, massing: Override["massing"], extra: Partial<Overri
 
 const two = (v: Volume): Volume => ({ floors: 2, ...v });
 const painted = (v: Volume): Volume => two({ gableTone: "white", ...v }); // painted gable ends on the light houses
-
-// Kappa Alpha Theta: two storey buff brick, hip roof (lidar eaves 7.3, top 10.1 over a flat deck about 8 m square, drawn as a
-// dark box on the hip), a one storey white portico with a balustrade balcony on the 24th Ave front, a lower east wing.
-const TH_FRONT = -279.7;
-const TH_DOOR = 39.8;
-const TH_PORCH = TH_FRONT - 2.2;
-const THETA: Override = house("limestone", {
-  grid: 58.8, baseH: 0.5,
-  volumes: [
-    two({ u: [TH_FRONT, -258.1], w: [29.6, 49.9], eave: 7.3, roof: "hip", ridge: 2.8, ridgeAlong: "u", roofColor: "bronze" }),
-    two({ u: [-258.1, -254.3], w: [30, 37], eave: 7.0, roof: "flat", roofColor: "membrane" }),
-  ],
-  porticos: [{ u: TH_FRONT, w: TH_DOOR, flip: true, width: 6.5, depth: 2.2, base: 0, eave: 4.4, ridge: 0, columns: 2, cornice: true }],
-  slabs: [
-    { u: [-272, -264], w: [36.5, 45], y0: 9.0, h: 1.1, tone: "slate" }, // flat roof deck (satellite and lidar)
-    { u: [TH_PORCH, TH_PORCH + 0.15], w: [TH_DOOR - 3.25, TH_DOOR + 3.25], y0: 4.4, h: 0.9, tone: "white" }, // balustrade
-    ...[-3.25, 3.1].map((d): Slab => ({ u: [TH_PORCH, TH_FRONT], w: [TH_DOOR + d, TH_DOOR + d + 0.15], y0: 4.4, h: 0.9, tone: "white" })),
-  ],
-  doors: [
-    { u: TH_FRONT, w: TH_DOOR, y: 0, width: 1.5, height: 2.5, flip: true },
-    { u: TH_FRONT, w: TH_DOOR, y: 4.45, width: 1.2, height: 2.2, flip: true, glazed: true }, // balcony door
-  ],
-});
 
 // Kappa Alpha: two storey light painted walls (2019; grey in 2013), gable roof along u (lidar ridge 10.4, eaves 7.3) with a gable
 // end west and a hipped east end, a cross gable at mid length (ridge 11.2 along w) with a chimney on its south end,
