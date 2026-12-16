@@ -9,6 +9,7 @@
       "score": null,
       "pushes": [
         "Dec 8: PR #28 greek-row",
+        "Dec 15: PR #129 porch, exterior, rear patio and landscaping",
         "Dec 15: fit/three-greek-houses porch, exterior, rear patio and landscaping"
       ]
     },
@@ -17,7 +18,8 @@
       "buildings": [
         "way/544597199"
       ],
-      "score": null,
+      "score": 57,
+      "done": false,
       "pushes": [
         "Dec 16: Theta terrace, side walk and covered rear entrance from IMG_5847-5855.",
         "Dec 8: PR #28 greek-row"
@@ -29,6 +31,7 @@
         "way/544597231"
       ],
       "score": 62,
+      "done": false,
       "pushes": [
         "Dec 8: PR #28 greek-row"
       ]
@@ -40,6 +43,7 @@
       ],
       "score": null,
       "pushes": [
+        "Dec 15: PR #129 rebuilds the three gables, rear bay, covered stair and landscaping from ground photos.",
         "Dec 15: fit/three-greek-houses rebuilds the three gables, rear bay, covered stair and landscaping from ground photos.",
         "Dec 8: PR #28 greek-row"
       ]

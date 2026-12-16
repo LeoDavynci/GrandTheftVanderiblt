@@ -11,6 +11,8 @@ export interface StatusPlace {
   outOf: number;
   /** Free text, one entry per push, for example "Dec 8: PR #28 greek-row". */
   pushes: string[];
+  /** False for initial/WIP passes that are not yet finished. Defaults to true. */
+  done: boolean;
 }
 
 export interface StatusFile {
@@ -50,7 +52,8 @@ function parsePlace(value: unknown, where: string): StatusPlace {
     throw new Error(`${where}.score: expected null or a number from 0 to ${outOf}`);
   }
   const pushes = list(p.pushes ?? [], `${where}.pushes`).map((s) => text(s, `${where}.pushes`));
-  return { name: text(p.name, `${where}.name`), buildings, score, outOf, pushes };
+  if (p.done !== undefined && typeof p.done !== "boolean") throw new Error(`${where}.done: expected a boolean`);
+  return { name: text(p.name, `${where}.name`), buildings, score, outOf, pushes, done: p.done ?? true };
 }
 
 export function parseStatusFile(slug: string, data: unknown): StatusFile {

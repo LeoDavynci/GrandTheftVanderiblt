@@ -61,7 +61,8 @@ async function main(): Promise<void> {
   for (const b of buildings) {
     const pts = b.footprint.map(([x, z]): [number, number] => [x, -z]);
     const shape = make("polygon", { points: pts.join(" "), "data-id": b.id }, el("shapes"));
-    if (byBuilding.has(b.id)) shape.classList.add("w");
+    const place = byBuilding.get(b.id);
+    if (place) shape.classList.add(place.done ? "w" : "p");
     shapes.set(b.id, shape);
     const xs = pts.map((p) => p[0]);
     const ys = pts.map((p) => p[1]);
@@ -131,9 +132,11 @@ async function main(): Promise<void> {
     const place = byBuilding.get(id);
     tip.replaceChildren();
     html("b", names.get(id) ?? "", tip);
-    const status = html("span", place ? "Worked on" : "Not really worked on", tip);
+    const label = place ? (place.done ? "Worked on" : "First pass (unfinished)") : "Not really worked on";
+    const status = html("span", label, tip);
     if (place) html("em", scoreText(place), status);
-    tip.classList.toggle("w", place !== undefined);
+    tip.classList.toggle("w", place?.done === true);
+    tip.classList.toggle("p", place?.done === false);
     tip.style.display = "block";
     const r = svg.getBoundingClientRect();
     tip.style.left = `${Math.min(e.clientX - r.left + P.tipOffsetPx, r.width - tip.offsetWidth)}px`;
@@ -162,7 +165,12 @@ async function main(): Promise<void> {
 
   places.forEach((place, i) => {
     const row = html("tr", "", el("worked"));
-    for (const cell of [String(i + 1), place.name, place.pushes.join("; "), scoreText(place)]) html("td", cell, row);
+    html("td", String(i + 1), row);
+    const nameCell = html("td", "", row);
+    const sw = html("span", "", nameCell);
+    sw.className = `sw ${place.done ? "green" : "wip"}`;
+    nameCell.append(place.name);
+    for (const cell of [place.pushes.join("; "), scoreText(place)]) html("td", cell, row);
     clickable(row, place.buildings);
   });
 
@@ -175,9 +183,11 @@ async function main(): Promise<void> {
   }
   for (const [name, ids] of [...todo].sort((a, b) => a[0].localeCompare(b[0]))) clickable(html("li", name, el("other")), ids);
 
-  const greenCount = buildings.filter((b) => byBuilding.has(b.id)).length;
+  const greenCount = buildings.filter((b) => byBuilding.get(b.id)?.done === true).length;
+  const wipCount = buildings.filter((b) => byBuilding.get(b.id)?.done === false).length;
   el("count-green").textContent = `${greenCount} buildings.`;
-  el("count-red").textContent = `${buildings.length - greenCount} buildings.`;
+  el("count-wip").textContent = `${wipCount} buildings.`;
+  el("count-red").textContent = `${buildings.length - greenCount - wipCount} buildings.`;
   el("todo-note").textContent = `${todo.size} named campus buildings. Unnamed and off-campus buildings are not listed.`;
 
   const search = el<HTMLInputElement>("q");

@@ -534,6 +534,13 @@ export const CONFIG = {
       { grid: 58.9, u: [-347.4, -346.4], w: [43.3, 44.3] },
       { grid: 58.9, u: [-336.7, -335.7], w: [59.8, 60.8] },
       { grid: 58.9, u: [-323.2, -322.2], w: [56.4, 57.4] },
+      // St. Augustine: keep the stair landing and glazed nave clear.
+      { grid: 59.2, u: [-286, -285], w: [7.6, 8.6] },
+      { grid: 59.2, u: [-284, -283], w: [19.3, 20.3] },
+      { grid: 59.2, u: [-253, -249.5], w: [0, 1.8] },
+      { grid: 59.2, u: [-242, -241], w: [-0.2, 0.6] },
+      { grid: 59.2, u: [-276.3, -275.3], w: [5.6, 6.6] },
+      { grid: 59.2, u: [-279.6, -278.6], w: [25, 26] },
       // Tri Delta: open sightline across the bank and clear the rear patio approach.
       { grid: 59, u: [-294.1, -293.1], w: [-12.8, -11.6] },
       { grid: 59, u: [-259.5, -257.5], w: [-20.4, -19.2] },

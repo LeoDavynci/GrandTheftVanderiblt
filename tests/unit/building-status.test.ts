@@ -35,6 +35,18 @@ describe("building status", () => {
       .toThrow("not an OSM id");
     expect(() => parseStatusFile("x", { date: "2026-12-09", places: [{ name: "Hall", buildings: ["way/1"], score: 120 }] }))
       .toThrow("score");
+    expect(() => parseStatusFile("x", { date: "2026-12-09", places: [{ name: "Hall", buildings: ["way/1"], score: 50, done: "no" }] }))
+      .toThrow("boolean");
+  });
+
+  it("defaults done to true and lets a later file mark a place done", () => {
+    const rows = mergeStatus([
+      parseStatusFile("a", { date: "2026-12-08", places: [{ name: "House", buildings: ["way/1"], score: 60, done: false }] }),
+      parseStatusFile("b", { date: "2026-12-15", places: [{ name: "House", buildings: ["way/1"], score: null }] }),
+    ]);
+    expect(rows[0]!.done).toBe(true);
+    const wip = parseStatusFile("c", { date: "2026-12-08", places: [{ name: "House", buildings: ["way/1"], score: 60, done: false }] });
+    expect(wip.places[0]!.done).toBe(false);
   });
 
   it("only lists buildings that exist", () => {
