@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-15",
+  "date": "2026-12-16",
   "places": [
     {
       "name": "Rand Hall",
@@ -14,7 +14,8 @@
         "Dec 15: feat/rand-patio, Fleming Yard, east entrances, post office and service court, fixes applied, not re-scored",
         "Dec 15: feat/rand-patio, realign Fleming Yard to Street View and county aerial, fixes applied, not re-scored",
         "Dec 15: feat/rand-patio, move building 3.9 m west and fit terrace to floor plan, fixes applied, not re-scored",
-        "Dec 15: feat/rand-patio, rebuild east side from floor plan and join it to the patio, fixes applied, not re-scored"
+        "Dec 15: feat/rand-patio, rebuild east side from floor plan and join it to the patio, fixes applied, not re-scored",
+        "Dec 16: feat/rand-patio, correct tree positions and species around the patio and walkway, fixes applied, not re-scored"
       ]
     },
     {

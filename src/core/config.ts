@@ -483,6 +483,17 @@ export const CONFIG = {
       { grid: 58.8, u: [-102, -97.5], w: [109, 118] },
       // West steps and their five-sided planter.
       { grid: 58.8, u: [-135, -127.8], w: [101, 109] },
+      // Rand yard, 2026 aerial and December photos. Lidar peaks on the open lawn and plaza, where no trunk stands.
+      { grid: 58.8, u: [-119.8, -118.8], w: [62.5, 63.5] }, { grid: 58.8, u: [-111.6, -110.6], w: [63.6, 64.6] },
+      { grid: 58.8, u: [-103.7, -102.7], w: [73.3, 74.3] },
+      // Second lidar peaks of the surveyed trees across the Neely path and east of the walkway.
+      { grid: 58.8, u: [-95, -93.8], w: [89.2, 90.2] }, { grid: 58.8, u: [-95, -93.8], w: [102.6, 103.6] },
+      { grid: 58.8, u: [-95.2, -94.2], w: [152.3, 153.3] }, { grid: 58.8, u: [-90, -89], w: [154.2, 155.2] },
+      // Survey entries that have gone or stand elsewhere: the magnolia over the boardwalk, the maple in the raised bed,
+      // the maple on the Sarratt brick, the holly in the long strip, and the pair in the ivy bed.
+      { grid: 58.8, u: [-118.2, -117], w: [82.5, 83.7] }, { grid: 58.8, u: [-106.6, -105.4], w: [95.8, 97] },
+      { grid: 58.8, u: [-149.5, -148.3], w: [95.5, 96.7] }, { grid: 58.8, u: [-100.2, -99], w: [105.4, 106.6] },
+      { grid: 58.8, u: [-102.4, -100.6], w: [176.5, 178] },
       // Zerfoss lawn: a lidar tree sat on the sculpture.
       { grid: 6.4, u: [-466, -456], w: [85, 94] },
       // Two surveyed fringetrees fell on the diagonal walk in the game map.
@@ -513,11 +524,18 @@ export const CONFIG = {
       // The tall stand in the middle patio bed.
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
       [58.8, -187.4, 108, 15, 4.2],
-      // December photos 0614 and 0663, inside the boardwalk bends.
-      [58.8, -128.1, 95, 16, 4.5], [58.8, -127, 96.6, 13, 3.4],
-      [58.8, -117.2, 89, 15, 4.1], [58.8, -121.5, 106.3, 11, 2.8],
-      // Magnolia in the planter at the end of the lobby steps (0625).
-      [58.8, -100.3, 173.25, 5, 1.6],
+      // Magnolia trunks inside the boardwalk bends (0610, 0614, 0618, 0663). The aerial shows one evergreen canopy.
+      [58.8, -128.1, 95, 17, 5.2, "Magnolia"], [58.8, -127, 96.6, 15, 4.6, "Magnolia"], [58.8, -117.2, 89, 15, 4.1, "Magnolia"],
+      // The old tree that grows through the upper deck (0610, 0614, 0662, 0664).
+      [58.8, -113.3, 100.4, 13.2, 5, "Acer"],
+      // Sapling where the boardwalk meets the lawn (0665).
+      [58.8, -117.4, 82.6, 5, 1.2, "Cercis"],
+      // Shade tree in the round bed on the Sarratt brick (0658).
+      [58.8, -147, 101, 14, 4.3, "Acer"],
+      // Evergreen in the planter beside the east stair (0615, 0620).
+      [58.8, -100, 110.5, 2.2, 1.1, "Ilex"],
+      // Magnolia in the planter at the end of the lobby steps (0625), crape myrtle in the ivy bed (0626).
+      [58.8, -100.3, 173.25, 5, 1.6, "Magnolia"], [58.8, -101.2, 178.1, 5.2, 1.5, "Lagerstroemia"],
       // Small tree in the bed beside the court.
       [5.5, -367, 177.5, 6, 2],
       // Keep the surveyed shade tree just outside Featheringill's south seating wall.

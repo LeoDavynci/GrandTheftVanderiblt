@@ -119,6 +119,19 @@ OSM puts a path junction on the corner steps. `tools/build/pathCorrections.ts` m
 
 Tests walk from the dining terrace to the north entrance and on to the south corner, and up the corner steps, the porch, the side door and the sunken stair.
 
+## Trees around the patio and walkway, Dec 16, 2026
+
+Trunks were compared with the 2026 county orthophoto and the December photos. Where the two disagree, the photos win because they are newer. `CONFIG.trees` holds the changes.
+
+- The old tree that grows through the upper deck was missing. It now stands there (0610, 0614, 0662, 0664). The inventory's maple in the raised bed is gone, since the aerial shows no such tree.
+- The three generic trees inside the boardwalk bends are now magnolias, which gives the single evergreen canopy seen from above. A fourth, over the boardwalk itself, is removed. A sapling stands near that spot (0613, 0665).
+- The generic tree in the ramp planter is gone (0617). The holly moved to the planter beside the east stair (0615, 0620).
+- The tree on the Sarratt brick moved 5.3 m to its place by the planter (0658).
+- The magnolia by the lobby steps is evergreen, and the crape myrtle stands alone in the ivy bed (0625, 0626).
+- Seven lidar peaks with no trunk below them are cleared. Four hung over the Neely path and the walkway, beside surveyed trees.
+
+Species of the deck tree, the sapling and the stair evergreen are estimates, as are all heights. The game draws the trees in leaf, while the photos show them bare. `tests/unit/rand-trees.test.ts` checks the positions and keeps trunks off the ramps, the north flight and the walkway.
+
 ## Still open
 
 - The two sheets cover level 2 along the yard and the east side. The south front, service court and all of Sarratt moved without being remeasured. The recess beside the dining doors is drawn as a window.
