@@ -68,6 +68,8 @@ export const CONFIG = {
       concrete_stevenson_ground: { base: [0.8, 0.75, 0.64], line: [0.66, 0.62, 0.54] }, // cream infill panels in the recessed ground storey
       stone_stevenson_stair: { base: [0.78, 0.71, 0.58], line: [0.66, 0.6, 0.5] }, // tan concrete stair towers // pale precast on the chemistry block north face
       brick_paint_pink: { base: [0.86, 0.57, 0.62], line: [0.8, 0.52, 0.57] }, // opt-in: painted pink brick, Hillsboro Village shop row
+      brick_garage_paint: { base: [0.95, 0.95, 0.93], line: [0.88, 0.88, 0.86] }, // opt-in: VA Medical Center Garage white painted brick (sv-n 2021)
+      brick_garage_tan: { base: [0.79, 0.55, 0.33], line: [0.76, 0.70, 0.60] }, // opt-in: brick garage way/823263997 golden tan brick upper walls (sv-e 2025-01)
       stone_kirkland: { base: [0.66, 0.66, 0.64], line: [0.8, 0.79, 0.75] }, // Kirkland Hall grey stone ground storey
       stone_kirkland_plain: { base: [0.66, 0.66, 0.64], line: [0.8, 0.79, 0.75] },
       brick_kirkland: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] }, // Kirkland Hall orange-red brick

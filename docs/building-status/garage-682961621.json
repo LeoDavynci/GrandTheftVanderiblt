@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-16",
+  "places": [
+    {
+      "name": "Raised parking deck (way/682961621)",
+      "buildings": [
+        "way/682961621"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 16: fit/garages, round 1, fixes not applied"
+      ]
+    }
+  ]
+}

@@ -523,6 +523,11 @@ import { CUMBERLAND_HOUSE } from "./fitCumberlandHouse";
 import { B_2304I_VANDERBILT_PLACE } from "./fitB2304IVanderbiltPlace";
 import { MEDICAL_CENTER_NORTH } from "./fitMedicalCenterNorth";
 import { ZERFOSS_HEALTH_CENTER } from "./fitZerfossHealthCenter";
+import { SOUTH_GARAGE } from "./fitSouthGarage";
+import { CENTRAL_PARKING_GARAGE } from "./fitCentralParkingGarage";
+import { VA_MEDICAL_CENTER_GARAGE } from "./fitVAMedicalCenterGarage";
+import { WEST_GARAGE } from "./fitWestGarage";
+import { KENSINGTON_GARAGE } from "./fitKensingtonGarage";
 
 // Alumni Hall in the OSM-aligned grid, +u toward Kirkland and +w toward the south wing.
 // Class 6 CHM datum 167.33 m, baked building datum 167.35 m. Wing profiles peak near
@@ -810,6 +815,11 @@ export const LANDMARKS: Record<string, Override> = {
   "2304I Vanderbilt Place": { family: "F7", recipe: "vanderbilt-place-2304i", levels: 2, roof: "gable", wall: "brick_red", parapet: false, parts: ["P03","P31","P34"], confidence: "medium", needsPhoto: false, massing: B_2304I_VANDERBILT_PLACE },
   "Medical Center North": { family: "F1", recipe: "medical-center-north", levels: 6, roof: "flat", wall: "brick_mcn", trim: "limestone", parapet: false, parts: [], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View, a 2018 quad photo and lidar (shared/fitMedicalCenterNorth.ts). Inner courts and north faces are inferred.", massing: MEDICAL_CENTER_NORTH },
   "Zerfoss Health Center": { family: "F3", recipe: "zerfoss-health-center", levels: 2, floorHeight: 3.9, roof: "flat", wall: "brick_zerfoss", parapet: false, parts: [], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D 10/2025, Street View 2013 and 2021 and lidar (shared/fitZerfossHealthCenter.ts). No floor plans. Courtyard side and south faces inferred.", massing: ZERFOSS_HEALTH_CENTER },
+  "South Garage": { family: "F6", recipe: "south-garage", levels: 8, roof: "flat", wall: "concrete", parapet: false, parts: ["P30","P31","P33"], confidence: "medium", needsPhoto: false, massing: SOUTH_GARAGE },
+  "Central Parking Garage": { family: "F6", recipe: "central-garage", levels: 4, roof: "flat", wall: "concrete", parapet: false, parts: ["P30","P31","P33"], confidence: "medium", needsPhoto: false, massing: CENTRAL_PARKING_GARAGE },
+  "VA Medical Center Garage": { family: "F6", recipe: "va-garage", levels: 6, roof: "flat", wall: "concrete", parapet: false, parts: ["P30","P31","P33"], confidence: "medium", needsPhoto: false, massing: VA_MEDICAL_CENTER_GARAGE },
+  "West Garage": { family: "F6", recipe: "west-garage", levels: 4, roof: "flat", wall: "concrete", parapet: false, parts: ["P30","P31","P33"], confidence: "medium", needsPhoto: false, massing: WEST_GARAGE },
+  "Kensington Garage": { family: "F6", recipe: "kensington-garage", levels: 7, roof: "flat", wall: "concrete", parapet: false, parts: ["P30","P31","P33"], confidence: "medium", needsPhoto: false, massing: KENSINGTON_GARAGE },
 };
 
 const has = (s: string | undefined, re: RegExp): boolean => !!s && re.test(s);

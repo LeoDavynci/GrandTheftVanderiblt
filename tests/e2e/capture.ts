@@ -1,6 +1,7 @@
 // Saves the five Google Earth reference shots for one building (four obliques and a top-down) without
 // driving a browser by hand. Private reference only: never copy the output into assets.
 // Run: npx tsx tests/e2e/capture.ts <slug> <lat> <lon> <reach> [outDir]
+// Set SHOTS=ne,top to retake only those shots (for example after a popup covered one).
 // reach is the same number the builder passes to fitViews (about the longest side in meters).
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -29,7 +30,7 @@ const DISMISS: [number, number][] = [[953, 234], [45, 148], [751, 163], [989, 40
 const browser = await launchBrowser();
 try {
   const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
-  for (const s of shots) {
+  for (const s of shots.filter((x) => !process.env.SHOTS || process.env.SHOTS.split(",").includes(x.name))) {
     await page.goto("about:blank");
     await page.goto(`https://earth.google.com/web/@${lat},${lon},${GROUND}a,${Math.round(s.distance)}d,35y,${s.heading}h,${s.tilt}t,0r`, { waitUntil: "domcontentloaded", timeout: 60_000 });
     await page.waitForTimeout(20_000); // Earth streams tiles with no ready signal
