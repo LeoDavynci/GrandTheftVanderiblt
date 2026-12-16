@@ -13,6 +13,7 @@ import { gridPoint, toGrid } from "../../shared/grid";
 import { BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE } from "../../shared/fitBenSchulmanCenterForJewishLife";
 import { MEDICAL_CENTER_NORTH } from "../../shared/fitMedicalCenterNorth";
 import { ZERFOSS_HEALTH_CENTER } from "../../shared/fitZerfossHealthCenter";
+import { BUTTRICK } from "../../shared/fitButtrick";
 import { KISSAM_BIKE_RACKS, inKissamFront } from "../../shared/kissamFrontFit";
 import { inPlayZone } from "../../shared/playZone";
 import { ZEPPOS } from "../../shared/zepposFit";
@@ -35,7 +36,7 @@ import { roadTest } from "../props/roadSurface";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
-const SHRUB_FITS = [KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH];
+const SHRUB_FITS = [KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 
