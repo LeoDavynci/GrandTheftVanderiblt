@@ -1,3 +1,4 @@
+import { betaGateController } from "./world/betaGates";
 import { groundSnowAt, isGroundSnowMaterial } from "./world/snowPlugin";
 import { isMountedHit, isSlapHit } from "./player/mountedStrike";
 import { EmoteWheel } from "./ui/emoteWheel";
@@ -336,6 +337,7 @@ async function prepareWorld(): Promise<void> {
   const heightAt = terrain?.heightAt;
   if (heightAt) {
     groundAt = heightAt;
+    game.add(betaGateController(scene, colliders, heightAt, () => walker.body.position));
     buildPeabodyBridge(scene, heightAt);
   }
   if (import.meta.env.DEV) Object.assign(window, { heightAt: groundAt }); // screenshot cameras sit relative to ground

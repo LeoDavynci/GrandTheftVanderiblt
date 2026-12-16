@@ -1,3 +1,4 @@
+import { BETA, BETA_PAVILION } from "./beta-theta-pi";
 import { LAMBDA_CHI } from "./lambda-chi-alpha";
 import type { FittedDoor, Override } from "../buildingSpecs";
 
@@ -11,17 +12,6 @@ const house = (grid: number, massing: Omit<NonNullable<Override["massing"]>, "gr
   family: "F7", recipe: "greek-east", levels: 2, floorHeight: 3.2, wall: "brick_peabody", trim: "white_column", roof: "gable", parapet: false,
   parts: [], confidence: "medium", needsPhoto: false, massing: { grid, baseH: 0, ...massing }, ...extra,
 });
-
-// Beta Theta Pi: one storey mid-century brick house. OSM says 3.9 m and the lidar agrees (eaves 3 to 3.5 m, ridges 4.3 to 5 m),
-// so the low height is real. West wing runs NNW-SSE with a plain gable end on Vanderbilt Pl, east wing is a long low hip.
-const BETA: Override = house(58.6, {
-  volumes: [
-    { u: [-280.3, -269.7], w: [91.8, 113], eave: 3.3, roof: "gable", ridge: 1.6, ridgeAlong: "w", roofColor: "slate", floors: 1 },
-    { u: [-269.7, -244.2], w: [95, 108.5], eave: 3.0, roof: "hip", ridge: 1.2, ridgeAlong: "u", roofColor: "slate", floors: 1 },
-    { u: [-269.7, -260.1], w: [108.5, 111.5], eave: 2.9, roof: "flat", roofColor: "slate", floors: 1 },
-  ],
-  doors: [{ u: -265, w: 111.5, y: 0, width: 1.0, height: 2.2, axis: "w", glazed: true }],
-}, { levels: 1, floorHeight: 3.0 });
 
 // Alpha Epsilon Pi: two storey brick with grey low hip roofs (satellite), main body 7 to 8 m, a lower east end and a one storey
 // wing toward Vanderbilt Pl (lidar 5 to 6 m), and a white octagonal glazed conservatory with a lantern roof at the south-west
@@ -71,6 +61,7 @@ const KAPPA_SIGMA: Override = house(60.2, {
 
 export const GREEK_EAST: Record<string, Override> = {
   "way/544597201": BETA,
+  "way/1052259459": BETA_PAVILION,
   "way/1052259460": LAMBDA_CHI,
   "way/544597235": AEPI,
   "way/1052134889": KAPPA_SIGMA,
