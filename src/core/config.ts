@@ -496,6 +496,10 @@ export const CONFIG = {
       // IMG_5642-44: clear the service enclosure and spurious crowns on the paved court.
       { grid: 59, u: [-47, -40], w: [13.8, 18.8] },
       { grid: 59, u: [-30, -23], w: [-16, 8] },
+      // Tri Delta: open sightline across the bank and clear the rear patio approach.
+      { grid: 59, u: [-294.1, -293.1], w: [-12.8, -11.6] },
+      { grid: 59, u: [-259.5, -257.5], w: [-20.4, -19.2] },
+      { grid: 59, u: [-263, -262], w: [-13.6, -12.6] },
       // The lidar peak beside the surveyed EBI ginkgo is part of the same crown.
       { grid: 59, u: [2, 5], w: [-53, -50] },
       // Featheringill patios and the narrow walk along Jacobs Hall.

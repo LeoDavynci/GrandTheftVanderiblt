@@ -1,3 +1,4 @@
+import { TRI_DELTA } from "./tri-delta";
 import { PHI_PSI } from "./phi-psi";
 import type { Override, Slab, Volume } from "../buildingSpecs";
 
@@ -6,7 +7,7 @@ import type { Override, Slab, Volume } from "../buildingSpecs";
 // own footprint: +u runs about ENE, +w about SSE. Tri Delt and Theta face 24th Ave S on their west (-u) side,
 // KA and KD face it on their east (+u) side. Heights are from the raw lidar grid (0.5 m cells, above the building base), not the
 // fitted seeds. The ground climbs toward 24th Ave, so front doors and porches sit on the sampled grade (G_ values, game terrain).
-// Lettering, crests and lawn letters are left off (plain entablatures and panels).
+
 
 const house = (wall: string, massing: Override["massing"], extra: Partial<Override> = {}): Override => ({
   family: "F9", recipe: "greek-vandy", levels: 2, floorHeight: 3.4, wall, trim: "white_column", roof: "gable", parapet: false,
@@ -15,30 +16,6 @@ const house = (wall: string, massing: Override["massing"], extra: Partial<Overri
 
 const two = (v: Volume): Volume => ({ floors: 2, ...v });
 const painted = (v: Volume): Volume => two({ gableTone: "white", ...v }); // painted gable ends on the light houses
-
-// Tri Delt: two storey red brick, side gabled roof (lidar ridge 10.7 along w, eaves 8.3, gable ends north and south),
-// a full height white portico of four columns on the 24th Ave front, round attic windows near each end.
-// The house sits on a bank behind a stone retaining wall with centre steps. Rear flat wing at 5.5 m is in lidar but not
-// in the Dec 2007 rear shot, so it is probably newer.
-const TD_FRONT = -279.8;
-const TD_DOOR = -16.5;
-const TD_STEP = -21;
-const TD_G = 1.6; // grade at the front wall above base // bank steps sit north of the door axis (2026 front pano)
-const TD_WALL = -291.2; // retaining wall line, estimate from the 2026 front pano
-const TRI_DELT: Override = house("brick_college", {
-  grid: 59, baseH: 0.5,
-  volumes: [
-    two({ u: [TD_FRONT, -265.3], w: [-26.4, -4.7], eave: 8.3, roof: "gable", ridge: 2.4, ridgeAlong: "w", roofColor: "bronze" }),
-    { u: [-265.3, -259.3], w: [-20.2, -13.4], eave: 5.5, roof: "flat", floors: 1, roofColor: "membrane" },
-  ],
-  porticos: [{ u: TD_FRONT, w: TD_DOOR, flip: true, width: 13, depth: 2.6, base: TD_G, eave: 7.9, ridge: 0, columns: 4, cornice: true }],
-  featureWindows: [-25.3, -5.8].map((w) => ({ u: TD_FRONT, w, y: 7.0, width: 0.9, height: 0.9, flip: true, round: true })),
-  doors: [{ u: TD_FRONT, w: TD_DOOR, y: TD_G, width: 1.3, height: 2.5, flip: true }],
-  slabs: [
-    ...([[-34, TD_STEP - 1.1], [TD_STEP + 1.1, -1]] as [number, number][]).map((w): Slab => ({ u: [TD_WALL, TD_WALL + 0.5], w, h: 0.9, tone: "stone", cap: true })),
-  ],
-  stairs: [{ u: TD_WALL + 0.5, w: TD_STEP, width: 2.0, flip: true, rise: 0.9, light: true }],
-});
 
 // Kappa Alpha Theta: two storey buff brick, hip roof (lidar eaves 7.3, top 10.1 over a flat deck about 8 m square, drawn as a
 // dark box on the hip), a one storey white portico with a balustrade balcony on the 24th Ave front, a lower east wing.
@@ -116,7 +93,7 @@ const KD: Override = house("greek_vandy_paint", {
 
 export const GREEK_VANDY: Record<string, Override> = {
   "way/544597229": PHI_PSI,
-  "way/544597197": TRI_DELT,
+  "way/544597197": TRI_DELTA,
   "way/544597199": THETA,
   "way/544597231": KA,
   "way/856050859": KD,
