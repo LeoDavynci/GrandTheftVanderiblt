@@ -1,0 +1,164 @@
+import type { FeatureWindow, Massing, Override, Slab, SlabTone } from "../buildingSpecs";
+const slabs: Slab[] = [];
+const windows: FeatureWindow[] = [];
+const shrubs: NonNullable<Massing["shrubs"]> = [];
+
+function block(u: number, w: number, y: number, width: number, depth: number, h: number, tone: SlabTone) {
+  slabs.push({ u: [u - width / 2, u + width / 2], w: [w - depth / 2, w + depth / 2], y0: y, h, tone });
+}
+const volumes: Massing["volumes"] = [];
+const ramps: NonNullable<Massing["ramps"]> = [];
+const fences: NonNullable<Massing["fences"]> = [];
+const floor = 3.49;
+
+// Raised street front and exposed basement on the west courtyard.
+function wing(a: number, b: number, c: number, d: number, gable: boolean) {
+  volumes.push({ u: [a, b], w: [c, d], solidWall: "stadiumWhite", roof: gable ? "gable" : "flat",
+    roofColor: "slate", eave: 6.44, ridge: gable ? 1.96 : 0, ridgeAlong: "u", gableTone: "white",
+    gableRake: true, rakeTone: "white", plainRoof: true });
+  const u = (a + b) / 2, w = (c + d) / 2;
+  block(u, w, -0.22, b - a + 0.04, d - c + 0.04, 3.63, "blairBuff");
+  for (const y of [3.4, 6.33]) block(u, w, y, b - a + 0.17, d - c + 0.17, 0.13, "white");
+  for (const x of [a, b]) for (const z of [c, d]) block(x, z, 0, 0.13, 0.13, 6.4, "white");
+}
+wing(-344.9, -326.2, 37.8, 45.2, true);
+wing(-340.6, -326.2, 50.1, 57.9, true);
+wing(-338.4, -326.8, 45.2, 50.1, false);
+wing(-336.8, -331.4, 35.4, 37.8, false);
+volumes.push({ u: [-326.8, -325.34], w: [45.26, 50.04], y0: 6.01, eave: 6.2, roof: "gable",
+  ridgeAlong: "u", ridge: 1.22, gableTone: "white", gableRake: true, rakeTone: "white", roofColor: "slate", solidWall: "white" });
+
+for (const w of [41.5, 54]) {
+  windows.push({ u: -326.14, w, width: 2.38, height: 3.05, y: 3.62, arch: 1.16,
+    columns: 4, trimTone: "white", glassTone: "garlandCurtainDark", transomFraction: 0.59 });
+  for (const z of [w - 3.18, w + 3.18]) {
+    block(-326.09, z, 3.19, 0.31, 0.44, 3.2, "white");
+    block(-326.09, z, 6.14, 0.47, 0.62, 0.22, "stadiumWhite");
+  }
+  block(-326.08, w, 7.45, 0.22, 0.46, 0.19, "recIron");
+}
+for (const [w, half, eave, ridge, front] of [[41.5, 3.7, 6.44, 8.4, -326.2], [54, 3.9, 6.44, 8.4, -326.2], [47.65, 2.39, 6.2, 7.42, -325.34]] as const) {
+  for (const left of [true, false]) ramps.push({ axis: "w", u: [front, front + 0.25],
+    w: left ? [w - half, w] : [w, w + half], y: left ? [eave, ridge] : [ridge, eave],
+    tone: "blairStone", canopyThickness: 0.17 });
+}
+for (const w of [45.64, 49.66]) {
+  block(-325.69, w, floor, 0.4, 0.4, 2.62, "white");
+  for (const y of [floor, 5.8]) block(-325.69, w, y, 0.55, 0.55, 0.21, "stadiumWhite");
+}
+for (const w of [46.43, 48.87]) windows.push({ u: -326.72, w, y: 3.68, width: 0.6, height: 1.92, columns: 1, trimTone: "white", glassTone: "stadiumGlass" });
+slabs.push({ u: [-326.81, -323.7], w: [44.12, 50.12], y0: 1.5, h: floor - 1.5, tone: "paving", facadeGrade: true });
+ramps.push({ u: [-323.7, -316.4], w: [44.12, 45.84], y: [floor, 2.35], tone: "paving", foundation: true });
+for (const w of [44.15, 45.81]) fences.push({ points: [[-323.7, w], [-316.4, w]], y: [floor, 2.35], height: 0.93, pitch: 0.13, tone: "white" });
+fences.push({ points: [[-326.2, 44.15], [-323.7, 44.15]], y: floor, height: 0.93, pitch: 0.13, tone: "white" });
+
+// The west bay has a shallow faceted front with windows on both floors.
+for (const [u, w, turn] of [[-338.77, 45.83, 30], [-339.1, 47.08, 0], [-339.1, 48.31, 0], [-338.77, 49.52, -30]] as const) {
+  slabs.push({ u: [u, u + 0.83], w: [w - 0.74, w + 0.74], turn, y0: 0, h: 6.31, tone: "stadiumTan" });
+  for (const y of [0.51, 3.65]) windows.push({ u: u - 0.18, w, turn, flip: true, y, width: 1.13, height: 2.4, columns: 2,
+    trimTone: "white", glassTone: "garlandCurtainDark" });
+}
+block(-338.84, 47.65, 6.25, 1.28, 4.83, 0.17, "white");
+for (const [u, w] of [[-344.96, 41.5], [-340.66, 52.12]] as const) {
+  for (const y of [1.06, 3.95]) windows.push({ u, w, y, width: 1.64, height: y > 3 ? 1.93 : 1.28,
+    flip: true, columns: 2, trimTone: "white", glassTone: "stadiumGlass" });
+  block(u, w, 5.98, 0.32, 0.47, 0.16, "recIron");
+}
+for (const [u, w] of [[-345.7, 40], [-339.68, 58.5], [-335, 34.7]] as const) {
+  slabs.push({ u: [u - 0.51, u + 0.51], w: [w - 0.52, w + 0.52], onGround: true, tone: "recPole", h: 0.96, cap: true });
+}
+
+// Open steel switchback with a shared half landing and a pitched canopy.
+function landing(a: number, b: number, c: number, d: number, top: number) {
+  slabs.push({ u: [a, b], w: [c, d], y0: top - 0.12, h: 0.12, tone: "stadiumWhite", facadeGrade: true });
+}
+landing(-345.45, -344.04, 54.12, 57.46, 1.99);
+landing(-341.8, -340.6, 54.12, 57.46, floor);
+for (const u of [-345.36, -341.73, -340.75]) for (const w of [54.2, 57.38]) block(u, w, 0.25, 0.11, 0.11, 6.13, "white");
+for (const lower of [true, false]) {
+  const w = lower ? 54.96 : 56.62;
+  const start = 1.99, end = lower ? 0.57 : floor;
+  for (let i = 0; i < 8; i++) {
+    const a = -344.04 + i * 0.28;
+    landing(a, a + 0.28, w - 0.79, w + 0.79, start + (end - start) * (i + 1) / 9);
+  }
+  for (const z of [w - 0.73, w + 0.73]) {
+    ramps.push({ u: [-344.04, -341.8], w: [z - 0.06, z + 0.06], y: [start, end], canopyThickness: 0.22, tone: "stadiumWhite" });
+    fences.push({ points: [[-344.04, z], [-341.8, z]], y: [start, end], height: 0.94, pitch: 0.14, tone: "white" });
+  }
+}
+fences.push({ points: [[-344.04, 54.2], [-345.38, 54.2], [-345.38, 57.38], [-344.04, 57.38]], height: 0.94, pitch: 0.14, tone: "white", y: 1.99 });
+for (const left of [true, false]) ramps.push({ axis: "w", u: [-345.7, -340.6], w: left ? [53.88, 55.8] : [55.8, 57.72],
+  y: left ? [6.36, 7.19] : [7.19, 6.36], canopyThickness: 0.15, tone: "slate" });
+for (const w of [54.2, 57.38]) block(-343.08, w, 6.07, 5.02, 0.14, 0.18, "white");
+
+// Courtyard doors, corner downspouts and service meters.
+for (const u of [-343.92, -342.75, -341.58, -340.41]) {
+  windows.push({ u, w: 45.29, axis: "w", width: 0.88, height: 2.27,
+    y: 0.47, columns: 2, trimTone: "white", glassTone: "stadiumGlass" });
+}
+for (const w of [37.84, 45.11]) block(-345.06, w, 0.07, 0.14, 0.14, 6.32, "white");
+for (const u of [-338.8, -337.97]) {
+  block(u, 37.5, 0, 0.09, 0.1, 2.45, "recPole");
+  block(u, 37.53, 1.24, 0.46, 0.34, 0.84, "recApron");
+}
+block(-342.21, 37.62, 2.44, 0.6, 0.37, 0.55, "recApron");
+block(-344.99, 41.5, 5.99, 0.22, 0.48, 0.19, "recIron");
+for (const w of [54.18, 57.4]) block(-345.4, w, 0.03, 0.16, 0.16, 0.58, "recApron");
+fences.push({ points: [[-341.8, 57.38], [-340.6, 57.38]], height: 0.93, pitch: 0.14, tone: "white", y: floor });
+
+// Patio tables and slatted chairs beside the garden path.
+for (const w of [46.28, 51.4]) {
+  block(-342.47, w, 0.31, 0.14, 0.14, 0.71, "iron");
+  block(-342.47, w, 1.02, 0.82, 0.84, 0.07, "recIron");
+  for (const side of [-1, 1]) {
+    const u = -342.47 + side * 0.91;
+    const tone = side < 0 ? "calhounOlive" : "recPole";
+    block(u, w, 0.71, 0.58, 0.64, 0.09, tone);
+    for (const z of [-0.25, 0.25]) for (const x of [-0.23, 0.23]) block(u + x, w + z, 0.31, 0.06, 0.06, 0.4, tone);
+    for (let i = -2; i <= 2; i++) block(u + side * 0.28, w + i * 0.124, 0.8, 0.07, 0.09, 0.56, tone);
+  }
+}
+slabs.push({ u: [-344.9, -338.4], w: [45.21, 53.44], y0: -0.13, h: 0.44, tone: "paving", facadeGrade: true });
+for (const w of [39, 40.5, 42, 43.5, 51, 52.45, 54, 55.5, 57]) {
+  shrubs.push({ u: -325.09, w, size: [1.57, 1.18, 1.64] });
+  if (w < 44) shrubs.push({ u: -346.6, w, size: [1.55, 1.13, 1.64] });
+}
+for (let u = -345; u < -329; u += 1.4) shrubs.push({ u, w: 59, size: [1.52, 1.04, 1.36] });
+for (const w of [51, 52.36, 53.7, 55, 56.4]) shrubs.push({ u: -321.5, w, size: [1.63, 0.76, 1.58] });
+for (const w of [40.75, 54.55]) slabs.push({ u: [-317, -316.49], w: [w - 3.02, w + 3.02], y0: 1.85, h: 0.92, cap: true, facade: "stone_kirkland_plain" });
+
+// Low masonry edges frame the approach without crossing the step or ramp.
+for (const w of [40.75, 54.55]) block(-316.74, w, 2.77, 0.61, 6.12, 0.12, "limestone");
+for (const w of [40.92, 53.52]) {
+  block(-323.36, w, 1.7, 0.34, 5.97, 1.62, "stadiumTan");
+  block(-323.36, w, 3.32, 0.43, 6.05, 0.11, "white");
+  slabs.push({ u: [-326.16, -323.47], w: [w - 2.94, w + 2.94], y0: 0.64, h: 2.54, tone: "mulch", facadeGrade: true });
+  for (const dz of [-2.35, -1.05, 0.25, 1.55]) shrubs.push({ u: -323.95, w: w + dz, size: [1.42, 1.79, 1.58] });
+}
+for (const w of [43.86, 50.54]) block(-324.74, w, 1.48, 2.64, 0.19, 1.84, "stadiumTan");
+
+export const KD = {
+  family: "F9", recipe: "greek-vandy", levels: 2, floorHeight: 3.2, wall: "greek_vandy_paint",
+  trim: "white_column", roof: "gable", parapet: false, confidence: "medium", needsPhoto: false, parts: [],
+  massing: {
+    grid: 58.9, baseH: 0.18, volumes, slabs, ramps, fences, shrubs, featureWindows: windows,
+    doors: [
+      { u: -326.8, w: 47.65, y: floor, width: 1.78, height: 2.43, glazed: true, arch: 0.68, fanlight: true },
+      { u: -340.6, w: 56.62, flip: true, y: floor, width: 1.14, height: 2.38, paint: "cream" },
+      { u: -344.9, w: 39.35, flip: true, y: 0.1, width: 1, height: 2.27, paint: "cream" },
+    ],
+    signs: ["Κ", "Δ"].map((text, i) => ({ u: -326.08, w: 44.27 - i * 0.5, y0: 5.35 - i * 0.5,
+      width: 0.53, height: 0.54, text, fg: "#193c32", bg: "#e4e1d9" })),
+    stairs: [{ u: -323.7, w: 47.76, width: 3.68, minW: 3.68, y0: 2.79, rise: 0.7, risers: 4, tread: 0.35, bare: true, tone: "paving" }],
+    walks: [
+      { points: [[-320.7, 47.76], [-316, 47.76], [-312, 47.76]], width: 3.67, tone: "sidewalk" },
+      { points: [[-352, 48.9], [-344.7, 48.9]], width: 1.56, tone: "sidewalk" },
+      { points: [[-350, 39.33], [-344.9, 39.33]], width: 1.54, tone: "sidewalk" },
+    ],
+    groundPaint: [
+      { points: [[-346, 58], [-326, 58], [-326, 60.7], [-346, 60.7]], layer: 1, tone: "mulch" },
+      { points: [[-348, 38], [-345, 38], [-345, 44], [-348, 44]], layer: 1, tone: "mulch" },
+    ],
+  },
+} satisfies Override;

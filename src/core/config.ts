@@ -474,6 +474,13 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      // Phi Psi: open lawn at the glass front, rear service strip and patio edge.
+      { grid: 58.9, u: [-361, -343], w: [-14.2, -9.5] },
+      { grid: 58.9, u: [-340, -321], w: [-17.1, -15.6] },
+      { grid: 58.9, u: [-355, -307], w: [-43.3, -38.8] },
+      { grid: 58.9, u: [-330, -328], w: [-35, -33.5] },
+      { grid: 58.9, u: [-310, -308], w: [-17.4, -16] },
+      { grid: 58.9, u: [-361, -359], w: [-30, -28] },
       // Zerfoss lawn: a lidar tree sat on the sculpture.
       { grid: 6.4, u: [-466, -456], w: [85, 94] },
       // Two surveyed fringetrees fell on the diagonal walk in the game map.
@@ -489,6 +496,18 @@ export const CONFIG = {
       // IMG_5642-44: clear the service enclosure and spurious crowns on the paved court.
       { grid: 59, u: [-47, -40], w: [13.8, 18.8] },
       { grid: 59, u: [-30, -23], w: [-16, 8] },
+      // Kappa Delta: entrance walk, courtyard seating and stair landings.
+      { grid: 58.9, u: [-320.2, -319.1], w: [49, 50.2] },
+      { grid: 58.9, u: [-346.4, -345.2], w: [50.2, 51.4] },
+      { grid: 58.9, u: [-349.5, -348.5], w: [53.6, 54.6] },
+      { grid: 58.9, u: [-341, -340], w: [59.9, 60.9] },
+      { grid: 58.9, u: [-347.4, -346.4], w: [43.3, 44.3] },
+      { grid: 58.9, u: [-336.7, -335.7], w: [59.8, 60.8] },
+      { grid: 58.9, u: [-323.2, -322.2], w: [56.4, 57.4] },
+      // Tri Delta: open sightline across the bank and clear the rear patio approach.
+      { grid: 59, u: [-294.1, -293.1], w: [-12.8, -11.6] },
+      { grid: 59, u: [-259.5, -257.5], w: [-20.4, -19.2] },
+      { grid: 59, u: [-263, -262], w: [-13.6, -12.6] },
       // The lidar peak beside the surveyed EBI ginkgo is part of the same crown.
       { grid: 59, u: [2, 5], w: [-53, -50] },
       // Featheringill patios and the narrow walk along Jacobs Hall.
@@ -566,6 +585,8 @@ export const CONFIG = {
       // 5638: evergreens behind the bronze.
       [59, -73.1, 23.7, .76, .61, "Ilex"], [59, -74.4, 23, .68, .58, "Ilex"],
       [59, -72.9, 25.4, .82, .63, "Ilex"],
+      // Phi Psi: small deciduous trees beside the east gate and rear screen.
+      [58.9, -303.9, -18.35, 5.6, 1.85], [58.9, -345.3, -34.5, 4.2, 1.1],
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
