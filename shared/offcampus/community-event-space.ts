@@ -103,22 +103,27 @@ box(-258.39, 65.65, -0.74, 1.38, 1.9, 0.74, "patio");
 
 // 5840–42. Open service screen, bins and the two rainwater leaders.
 box(-248.1, 85.2, -0.1, 19, 0.15, 3.2, "limestone");
-doors.push({ u: -243.01, w: 85.32, axis: "w", width: 1, height: 2.12, y: 2.61, visual: false });
-box(-243.01, 85.32, 2.61, 1.08, 0.14, 2.12, "stone");
-box(-243.01, 85.41, 2.61, 0.94, 0.07, 2.06, "stadiumWhite");
-box(-242.68, 85.47, 3.55, 0.14, 0.07, 0.055, "iron");
-box(-243.01, 85.37, 4.74, 1.24, 0.27, 0.09, "stone");
-for (const u of [-250.7, -241]) {
-  box(u, 85.35, 1.12, 0.14, 0.15, 5.42, "white");
+const service = 0.89;
+doors.push({ u: -241.06, w: 85.32, axis: "w", width: 1, height: 2.12, y: service, visual: false });
+box(-241.06, 85.32, service, 1.08, 0.14, 2.12, "stone");
+box(-241.06, 85.41, service, 0.94, 0.07, 2.06, "stadiumWhite");
+box(-240.73, 85.47, service + 0.94, 0.14, 0.07, 0.055, "iron");
+box(-241.06, 85.37, service + 2.13, 1.24, 0.27, 0.09, "stone");
+for (const u of [-250.7, -239.4]) {
+  box(u, 85.35, 0.6, 0.14, 0.15, 5.94, "white");
   box(u, 85.35, 6.23, 0.32, 0.29, 0.34, "stone");
 }
-for (const u of [-242.8, -239.04]) {
-  box(u, 88.25, 1.6, 1.84, 0.24, 2.36, "limestone");
-  box(u, 88.25, 3.96, 1.92, 0.32, 0.1, "stone");
+for (const u of [-242.52, -239.43]) {
+  box(u, 88.25, 0, 1.32, 0.24, service + 1.45, "limestone");
+  box(u, 88.25, service + 1.45, 1.39, 0.32, 0.1, "stone");
+  box(u + (u < -241 ? -0.55 : 0.55), 86.83, 0, 0.18, 2.86, service + 1.45, "limestone");
+  box(u + (u < -241 ? -0.55 : 0.55), 86.83, service + 1.45, 0.25, 2.86, 0.1, "stone");
 }
-for (const u of [-242.6, -241.7]) {
-  box(u, 86.65, 2.61, 0.82, 1.1, 1.12, "stadiumCharcoal");
-  box(u, 86.65, 3.73, 0.87, 1.18, 0.1, "iron");
+// Bins stand along one return, leaving the door and opening in line.
+for (const w of [86.18, 87.39]) {
+  box(-242.26, w, service + 0.1, 0.75, 0.98, 0.92, "stadiumCharcoal");
+  box(-242.26, w, service + 1.02, 0.81, 1.04, 0.09, "iron");
+  for (const dw of [-0.36, 0.36]) box(-242.26, w+dw, service, 0.66, 0.12, 0.13, "iron");
 }
 export const COMMUNITY_EVENT_SPACE = {
   family: "F7", recipe: "greek-east", levels: 2, floorHeight: 3.2, wall: "brick_peabody",
@@ -132,19 +137,24 @@ export const COMMUNITY_EVENT_SPACE = {
     pavements: [
       { points: [[-246,59.4],[-244,57.48],...wallEdge,[-237.6,62.96],[-237.6,68],[-241,68],[-241,64.4]], y: deck, foundation: true, tone: "patio" },
       { points: [[-240.15,68],[-236.7,68],[-236.7,79.6],[-235.6,79.6],[-235.6,83.2],[-238.6,83.2],[-238.6,79.6],[-240.15,79.6]], y: deck, foundation: true, tone: "patio" },
-      { points: [[-243.72,85.2],[-238.12,85.2],[-238.12,88.35],[-243.72,88.35]], y: 2.61, foundation: true, tone: "patio" },
+      { points: [[-243.18,85.2],[-238.77,85.2],[-238.77,88.35],[-243.18,88.35]], y: service, foundation: true, tone: "patio" },
     ],
     ramps: [
       { u: [-237.6, -234.65], w: [62.96, 64.46], y: [deck, 2.7], foundation: true, tone: "patio" },
-      { u: [-241.85, -239.99], w: [88.35, 91.95], y: [2.61, 1.56], axis: "w", foundation: true, tone: "patio" },
-      { u: [-238.26, -235.94], w: [86.4, 89.7], y: [2.39, 1.86], axis: "w", foundation: true, tone: "patio" },
     ],
     groundPaint: [
+      // One continuous apron clipped to the terrain triangles. The west end meets
+      // Beta's gate walk at (-241, 90.92) in Beta's 58.6-degree grid.
+      { tone: "patio", layer: 2, paved: true, points: [
+        [-241.83,88.3],[-240.13,88.3],[-240.13,91.72],[-238.26,91.76],
+        [-238.26,87.57],[-235.94,87.57],[-235.94,91.76],[-234.64,91.76],
+        [-234.64,93.44],[-240.75,93.44],[-240.75,91.91],[-241.83,91.91],
+      ] },
       { points: [[-237.55,64.5],[-234.85,64.5],[-234.85,67.96],[-237.55,67.96]], tone: "mulch", layer: 1 },
     ],
     stairs: [
-      { u: -237.1, w: 83.2, axis: "w", width: 2.32, minW: 2.32, y0: 2.39, rise: 0.73, risers: 5, tread: 0.3, rails: true, slopedCheeks: true, cheekTone: "limestone" },
-      { u: -245, w: 59.37, axis: "w", flip: true, width: 1.9, minW: 1.9, y0: 2.16, rise: 0.96, risers: 5, tread: 0.31, rails: true, slopedCheeks: true, cheekTone: "limestone" },
+      { u: -237.1, w: 83.2, axis: "w", width: 2.32, minW: 2.32, y0: 1.69, rise: 1.43, risers: 9, tread: 0.3, rails: true, brickCheeks: true, cheekHeight: 0.29, cheekWidth: 0.27, slopedCheeks: true, cheekTone: "limestone" },
+      { u: -245, w: 59.37, axis: "w", flip: true, width: 1.9, minW: 1.9, y0: 2.16, rise: 0.96, risers: 5, tread: 0.31, rails: true, brickCheeks: true, cheekHeight: 0.29, cheekWidth: 0.27, slopedCheeks: true, cheekTone: "limestone" },
     ],
     fences: [
       { points: [[-237.6,68],[-236.7,68],[-236.7,79.6],[-235.6,79.6],[-235.6,83.2]], y: 3.2, height: 0.86, pitch: 0.14 },
@@ -152,7 +162,7 @@ export const COMMUNITY_EVENT_SPACE = {
     ],
     shrubs: [
       { u: -238.5, w: 58.3, size: [1.45,0.66,1.16] }, { u: -239.7, w: 57.2, size: [1.35,0.7,1.12] },
-      { u: -238.85, w: 89.15, size: [1.18,1.28,1.1] }, { u: -242.85, w: 88.95, size: [1.5,0.48,0.68] },
+      { u: -239.04, w: 89.15, size: [1.18,1.28,1.1] }, { u: -242.85, w: 88.95, size: [1.5,0.48,0.68] },
     ],
   },
 } satisfies Override;

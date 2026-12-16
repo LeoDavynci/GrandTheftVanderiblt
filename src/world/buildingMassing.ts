@@ -507,8 +507,8 @@ function addFittedPortico(mesh: MeshData, grid: number, portico: Portico, baseY:
   const ornate = portico.capital === "corinthian" ? k.corinthian : undefined;
   const entablature = ornate?.entablature ?? k.entablature;
   const capital = ornate?.capital ?? k.capital;
-  const radius = ornate?.radius ?? k.shaftRadius;
-  const baseRadius = ornate?.base ?? k.baseRadius;
+  const radius = ornate?.radius ?? k.shaftRadius * (portico.columnScale ?? 1);
+  const baseRadius = ornate?.base ?? k.baseRadius * (portico.columnScale ?? 1);
   const capitalY = top - entablature - capital;
   const yaw = Math.atan2(nx, nz);
   addBox(mesh, cx, top - entablature, cz, portico.width, entablature, portico.depth, yaw, M.tones.stone);

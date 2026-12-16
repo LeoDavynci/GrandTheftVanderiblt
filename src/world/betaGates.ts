@@ -1,16 +1,23 @@
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial } from "@babylonjs/core";
 import { gridPoint } from "../../shared/grid";
+import { KA, kaGate, kaFence } from "../../shared/offcampus/kappa-alpha";
 import { BETA, betaGates, yardFence } from "../../shared/offcampus/beta-theta-pi";
 import type { Circle, Colliders } from "../props/colliders";
 
 export function betaGateController(scene: Scene, colliders: Colliders, heightAt: (x: number, z: number) => number,
   player: () => { x: number; z: number; y: number }) {
-  const grid = BETA.massing.grid;
+  const beta = slidingGatesForYard(scene, colliders, player, BETA.massing.grid, betaGates, yardFence, heightAt(...gridPoint(BETA.massing.grid, -260, 90)) + 0.08);
+  const ka = slidingGatesForYard(scene, colliders, player, KA.massing.grid, [kaGate], kaFence, heightAt(...gridPoint(KA.massing.grid, -347.44, 33.05)) + 0.09);
+  return { update(dt: number) { beta.update(dt); ka.update(dt); } };
+}
+
+function slidingGatesForYard(scene: Scene, colliders: Colliders, player: () => { x: number; z: number; y: number },
+  grid: number, panels: readonly { u: number; start: number; end: number; slide: number }[],
+  fence: typeof yardFence, y0: number) {
   const iron = new StandardMaterial("betaIron", scene);
   iron.diffuseColor = new Color3(0.08, 0.08, 0.085);
   iron.specularColor = Color3.Black();
-  const y0 = heightAt(...gridPoint(grid, -260, 90)) + 0.08;
-  for (const { points } of yardFence) for (let i = 1; i < points.length; i++) {
+  for (const { points } of fence) for (let i = 1; i < points.length; i++) {
     const [a, b] = points[i - 1]!, [c, d] = points[i]!;
     const count = Math.ceil(Math.hypot(c - a, d - b) / 0.22);
     for (let j = 0; j <= count; j++) {
@@ -18,7 +25,7 @@ export function betaGateController(scene: Scene, colliders: Colliders, heightAt:
       colliders.add({ x, z, r: 0.085, y0, h: 1.76 });
     }
   }
-  const gates = betaGates.map(({ u, start, end, slide }) => {
+  const gates = panels.map(({ u, start, end, slide }) => {
     const mid = (start + end) / 2, span = end - start;
     const [x, z] = gridPoint(grid, u - Math.sign(slide) * 0.09, mid);
     const parts: Mesh[] = [];

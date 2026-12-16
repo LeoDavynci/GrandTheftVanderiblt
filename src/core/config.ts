@@ -560,6 +560,10 @@ export const CONFIG = {
       // The tall stand in the middle patio bed.
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
       [59, -236.5, 65.5, 6, 1.35], // 2304B terrace approach
+      // KA lawn, rear walk and two trees inside the iron fence (5901–03, 5917–20).
+      [59.4, -306, 13.9, 14, 3.2], [59.4, -312.7, 10.45, 11.4, 3.64],
+      [59.4, -334.6, 9.6, 10.6, 2.41], [59.4, -345.4, 31.28, 12.2, 2.51],
+      [59.4, -336, 35.54, 12.7, 2.65], [59.4, -310.5, 33.8, 11, 2.65],
       // Lambda street tree (5827) and Kappa Delta lawn beside the ramp (5912-13).
       [59.1, -290, 65.4, 6.3, 1.65], [58.9, -318.7, 39.83, 14.8, 3.65],
       [58.9, -320.4, 36.6, 8.6, 1.9], [58.9, -320, 56.8, 6.5, 1.65],
@@ -1358,6 +1362,12 @@ export const CONFIG = {
       { grid: 58.6, u: [-282, -242.5], w: [84.3, 97], y: -1.03, ease: 3.5 },
       { grid: 58.6, u: [-282, -270], w: [82, 86], y: -1.03, ease: 1.4 },
       { grid: 58.6, u: [-264, -243], w: [108, 112.8], y: -0.61, ease: 1.5 },
+      // Grade the 2304B service bay independently of the lower Beta gate.
+      { grid: 59, u: [-243.05, -238.45], w: [83.6, 88.55], y: -0.32, ease: 1.15 },
+      { grid: 59, u: [-243.48, -236.55], w: [90.6, 93.7], y: -1.03, y1: 0.52, ease: 1.1 },
+      { grid: 59, u: [-237.84, -236.24], w: [85.4, 88.95], y: 0.54, y1: 0.68, ease: 0.84 },
+      // KA patio and its gate sit on the same lower terrace.
+      { grid: 59.4, u: [-348.1, -321], w: [29.45, 36.48], y: -4.69, ease: 1.55 },
       // Lower Lambda Chi concrete apron ends at the brick wall below Beta.
       { grid: 59.1, u: [-271.2, -259.3], w: [65, 84.85], y: -1.74, ease: 0.55 },
       // Rand. The lidar surface blends both sides of the ramp and bridges the lower entrances.

@@ -118,7 +118,7 @@ export interface CoveredPassage {
   recesses: PassageRecess[];
 }
 // The portico rests against the wall at (u, w) and projects along its outward axis.
-export interface Portico { u: number; w: number; axis?: "u" | "w"; flip?: boolean; width: number; depth: number; base: number; eave: number; ridge: number; columns: number; roofColor?: RoofTone; cornice?: true; capital?: "corinthian"; oculus?: "round" | "fan"; gableTone?: "white" } // gableTone: opt-in painted pediment (greek-vandy)
+export interface Portico { columnScale?: number; u: number; w: number; axis?: "u" | "w"; flip?: boolean; width: number; depth: number; base: number; eave: number; ridge: number; columns: number; roofColor?: RoofTone; cornice?: true; capital?: "corinthian"; oculus?: "round" | "fan"; gableTone?: "white" } // gableTone: opt-in painted pediment (greek-vandy)
 // Picket fence or rail along a polyline. y: height above the massing base for a level run (roof railing, balustrade), or one height per
 // point for a sloped stair rail; omit to follow the terrain.
 // pitch: picket spacing in meters; ornament: spacing of small solid panels set between the rails (white roof railings).
