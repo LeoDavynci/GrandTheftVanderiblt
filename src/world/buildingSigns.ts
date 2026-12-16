@@ -83,7 +83,7 @@ export function appendSignQuad(mesh: MeshData, placed: PlacedSign, rect: SignUvR
   const tiltRad = (sign.tiltDeg ?? S.defaultTiltDeg) * RAD;
   const dy = sign.height * Math.cos(tiltRad);
   const tiltOut = sign.height * Math.sin(tiltRad);
-  const { normal, right } = signFaceBasis(grid, sign.axis ?? "u", sign.flip === true);
+  const { normal, right } = signFaceBasis(grid + (sign.turn ?? 0), sign.axis ?? "u", sign.flip === true);
 
   const emitSide = (n: V, r: V, pushOut: number): void => {
     const hw = sign.width / 2;

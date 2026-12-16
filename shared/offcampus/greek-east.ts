@@ -1,3 +1,4 @@
+import { COMMUNITY_EVENT_SPACE } from "./community-event-space";
 import { BETA, BETA_PAVILION } from "./beta-theta-pi";
 import { LAMBDA_CHI } from "./lambda-chi-alpha";
 import type { FittedDoor, Override } from "../buildingSpecs";
@@ -60,6 +61,7 @@ const KAPPA_SIGMA: Override = house(60.2, {
 });
 
 export const GREEK_EAST: Record<string, Override> = {
+  "way/1052259461": COMMUNITY_EVENT_SPACE,
   "way/544597201": BETA,
   "way/1052259459": BETA_PAVILION,
   "way/1052259460": LAMBDA_CHI,
