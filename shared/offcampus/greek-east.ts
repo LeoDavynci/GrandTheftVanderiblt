@@ -1,17 +1,16 @@
-import type { FittedDoor, Override, Slab } from "../buildingSpecs";
+import { LAMBDA_CHI } from "./lambda-chi-alpha";
+import type { FittedDoor, Override } from "../buildingSpecs";
 
 // Keyed by OSM id. Type imports only from buildingSpecs, a value import would be a cycle.
 // Greek row east block between 24th Ave S (now a footpath) and Vanderbilt Pl (data/reference/greek-east).
 // Each house keeps its own lidar grid: +u runs ENE (bearing about 59), +w runs SSE toward Vanderbilt Pl.
 // Heights from the raw lidar grid (0.5 m cells, bldg05 minus dtm). Letters, crests and flags are left off.
-// The 24th Ave S Street View is 2021 construction imagery, so the Lambda Chi and AEPi east sides are estimates.
+// The 24th Ave S Street View is 2021 construction imagery, so the AEPi east side is estimated.
 
 const house = (grid: number, massing: Omit<NonNullable<Override["massing"]>, "grid">, extra: Partial<Override> = {}): Override => ({
   family: "F7", recipe: "greek-east", levels: 2, floorHeight: 3.2, wall: "brick_peabody", trim: "white_column", roof: "gable", parapet: false,
   parts: [], confidence: "medium", needsPhoto: false, massing: { grid, baseH: 0, ...massing }, ...extra,
 });
-
-const post = (u: number, w: number, h: number, tone: Slab["tone"] = "white"): Slab => ({ u: [u - 0.13, u + 0.13], w: [w - 0.13, w + 0.13], h, tone });
 
 // Beta Theta Pi: one storey mid-century brick house. OSM says 3.9 m and the lidar agrees (eaves 3 to 3.5 m, ridges 4.3 to 5 m),
 // so the low height is real. West wing runs NNW-SSE with a plain gable end on Vanderbilt Pl, east wing is a long low hip.
@@ -23,23 +22,6 @@ const BETA: Override = house(58.6, {
   ],
   doors: [{ u: -265, w: 111.5, y: 0, width: 1.0, height: 2.2, axis: "w", glazed: true }],
 }, { levels: 1, floorHeight: 3.0 });
-
-// Lambda Chi Alpha: two storey brick, main gable running NNW-SSE (lidar ridge 10 m at u -279.5) with its gable end toward
-// Vanderbilt Pl. Front to 24th Ave S with a centre entry under a one storey porch roof (lidar 4 m; the OSM recess is not in the lidar), a cross gable
-// (ridge 9 m) and two one storey porches (lidar 4 m) on the ENE side.
-const LAMBDA_CHI: Override = house(59.1, {
-  volumes: [
-    { u: [-286, -273], w: [63.7, 83.6], eave: 7.2, roof: "gable", ridge: 2.7, ridgeAlong: "w", roofColor: "slate" },
-    { u: [-273, -270.3], w: [68.5, 78.5], eave: 6.8, roof: "gable", ridge: 2.2, ridgeAlong: "u", roofColor: "slate" },
-    { u: [-273, -270.3], w: [63.7, 68.5], eave: 3.6, roof: "flat", roofColor: "slate", floors: 1 },
-    { u: [-273, -270.3], w: [78.5, 83.6], eave: 3.6, roof: "flat", roofColor: "slate", floors: 1 },
-  ],
-  slabs: [
-    { u: [-287.6, -286], w: [69.4, 76.6], y0: 3.4, h: 0.3, tone: "white" }, // one storey entry porch roof (lidar 4 m)
-    post(-287.4, 69.7, 3.4), post(-287.4, 76.3, 3.4),
-  ],
-  doors: [{ u: -286, w: 73, y: 0, width: 1.2, height: 2.4, flip: true, fanlight: true }],
-});
 
 // Alpha Epsilon Pi: two storey brick with grey low hip roofs (satellite), main body 7 to 8 m, a lower east end and a one storey
 // wing toward Vanderbilt Pl (lidar 5 to 6 m), and a white octagonal glazed conservatory with a lantern roof at the south-west

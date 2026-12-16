@@ -521,6 +521,10 @@ export const CONFIG = {
       // IMG_5642-44: clear the service enclosure and spurious crowns on the paved court.
       { grid: 59, u: [-47, -40], w: [13.8, 18.8] },
       { grid: 59, u: [-30, -23], w: [-16, 8] },
+      // Lambda Chi Alpha: keep the walk and south service court open.
+      { grid: 59.1, u: [-297.2, -296.2], w: [75, 76.2] },
+      { grid: 59.1, u: [-293.4, -292.2], w: [79, 80.2] },
+      { grid: 59.1, u: [-288.4, -287.2], w: [84.3, 85.5] },
       // Kappa Delta: entrance walk, courtyard seating and stair landings.
       { grid: 58.9, u: [-320.2, -319.1], w: [49, 50.2] },
       { grid: 58.9, u: [-346.4, -345.2], w: [50.2, 51.4] },
