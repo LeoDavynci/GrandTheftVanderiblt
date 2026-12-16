@@ -178,6 +178,8 @@ export class Walker implements System {
   private speedExtra = 0; // eased extra degrees this frame
   snowPickupLook: () => boolean = () => false;
   enabled = true; // false while another system (the drone) owns input and camera
+  /** The drone system's hold on the avatar while it throws a drone and flies it: the throw arm (0..1), the radio pose, where to face and how high to look. Null otherwise. */
+  droneAct: { throwP: number | null; pilot: boolean; at: { x: number; z: number }; gaze: number } | null = null;
   indoors = false;
   dolly = 1; // third person distance multiplier for door transitions
   private firstPerson = false;
@@ -278,6 +280,20 @@ export class Walker implements System {
   }
 
   /** Title screen: hide the avatar while the backdrop camera flies. placeCamera restores it on the first live frame. */
+  /** While the drone is flown the walker does not update; this keeps the body standing there as a pilot, turned toward the drone and looking up at it. */
+  private pilotTick(dt: number): void {
+    const a = this.droneAct!;
+    this.time += dt;
+    this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(a.at.x - this.body.position.x, a.at.z - this.body.position.z), dt * 2);
+    const state: AvatarState = {
+      mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: this.phase, time: this.time, climbT: 0, glide: false,
+      stride: strideLen(0), scale: this.avatar.restScale, pilot: a.pilot, pilotUp: a.gaze, throwP: a.throwP,
+    };
+    this.avatar.apply(avatarPose(state), dt);
+    this.avatar.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw);
+    this.avatar.root.rotation.x = 0;
+  }
+
   hideAvatar(): void { this.avatar.setVisible(false); }
 
   setFun(f: FunSettings): void {
@@ -309,6 +325,7 @@ export class Walker implements System {
     const flightTap = CONFIG.features.flight && this.airT * 1000 < F.doubleTapMs && this.jumpsLeft === FM.doubleJump.count;
     const airJump = !this.flying && !this.grounded && !this.indoors && this.toy("doubleJump") && !flightTap;
     const toggleFlight = this.input.doubleSpace(F.doubleTapMs) && !airJump && !this.noFly && CONFIG.features.flight;
+    if (!this.enabled && this.droneAct) this.pilotTick(dt); // the camera is on the drone, the body stands there flying it
     if (!this.enabled) { this.mountedAction = undefined; this.emote = undefined; this.webBuffer = 0; this.stopSwing(); this.speedFov.reset(true); this.speedExtra = 0; return; }
     if (toggleFlight && !this.indoors && !this.ride && !this.furniture && !this.squirrel) {
       this.input.pressed("Space");
@@ -563,7 +580,8 @@ export class Walker implements System {
     this.wasGrounded = this.grounded;
     this.rollT = tick(this.rollT, dt);
     // Face the heading while riding, hanging and climbing; otherwise face where we are moving.
-    if (this.ride) this.avatarYaw = this.drawnHeading; // locked to the frame so hands stay on the grips
+    if (this.droneAct && !this.ride) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.droneAct.at.x - this.body.position.x, this.droneAct.at.z - this.body.position.z), dt * 2); // turn to the drone being thrown
+    else if (this.ride) this.avatarYaw = this.drawnHeading; // locked to the frame so hands stay on the grips
     else if (this.mode !== "walk") this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
     else if (this.zipCatch > 0) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.swingHit.x - this.body.position.x, this.swingHit.z - this.body.position.z), dt * 2); // turn to the zip before the fling
     else if (hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
@@ -581,6 +599,7 @@ export class Walker implements System {
       web: this.swinging ? "swing" : this.zipCatch > 0 ? "zip" : this.zipPoseT > 0 ? "squirrel" : null, zipSec: this.zipSec, zipFlip: this.zipFlip, zipAim: this.zipAim(), flip: this.flipKind, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.poseFullSpeed), zipT: this.zipFlyT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
       stride, scale, accel: g.accel, yawRate: g.yawRate, idleT: g.idleT, noStretch: true, landT: g.landT, landVy: g.landVy,
       punchP: this.punchT > 0 ? 1 - this.punchT / A.punch.sec : null, punchMove: this.punchMove,
+      ...(this.droneAct ? { throwP: this.droneAct.throwP, pilot: this.droneAct.pilot, pilotUp: this.droneAct.gaze } : {}),
     };
     const kind = poseKind(state);
     if (kind !== g.kind) { g.kind = kind; g.blendT = A.blendSec; }

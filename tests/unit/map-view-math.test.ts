@@ -1,36 +1,39 @@
 import { describe, expect, it } from "vitest";
 import {
-  chunkEdges, chunkRuns, clampCenter, easeToward, fitScale, footprintDistance, formatMeters, inSquircle, minimapOffset, scaleBar, snapPlace,
-  squircleEdge, squirclePoints, stepZoom, viewToWorld, worldToView, zoomAbout, type MapView, type SnapPlace,
+  chunkEdges, chunkRuns, clampCenter, easeToward, fitScale, footprintDistance, formatMeters, inRRect, minimapOffset, scaleBar, snapPlace,
+  rrectEdge, stepZoom, viewToWorld, worldToView, zoomAbout, type MapView, type SnapPlace,
 } from "../../src/ui/mapMath";
 
 const square = (x: number, z: number, s: number): [number, number][] => [[x, z], [x + s, z], [x + s, z + s], [x, z + s]];
 const place = (id: string, x: number, z: number, s: number, name: string | null, landmark = false): SnapPlace => ({ id, name, x: x + s / 2, z: z + s / 2, landmark, footprint: square(x, z, s) });
 
-describe("squircle minimap shape", () => {
-  it("n 2 is the old circle", () => {
-    const e = squircleEdge(1, 1, 2);
+describe("rounded square minimap shape", () => {
+  it("corner 1 is a circle", () => {
+    const e = rrectEdge(1, 1, 1);
     expect(Math.hypot(e.x, e.y)).toBeCloseTo(1);
     expect(minimapOffset(0, 45, 0, 90).far).toBe(false);
   });
-  it("every outline point lies on the curve, and the corners are squarer than a circle", () => {
-    for (const [x, y] of squirclePoints(4, 64)) expect(Math.abs(x) ** 4 + Math.abs(y) ** 4).toBeCloseTo(1);
-    const d = squircleEdge(1, 1, 4);
-    expect(d.x).toBeCloseTo(2 ** -0.25); // 0.84, past the circle's 0.707
-    expect(inSquircle(0.8, 0.8, 4)).toBe(true);
-    expect(inSquircle(0.8, 0.8, 2)).toBe(false);
+  it("straight edges are flat and corners are round but squarer than a circle", () => {
+    expect(rrectEdge(0, -1, 0.2)).toEqual({ x: 0, y: -1 });
+    expect(rrectEdge(1, 0.3, 0.2).x).toBeCloseTo(1);
+    const d = rrectEdge(1, 1, 0.2); // on the corner arc: centre (0.8, 0.8), radius 0.2
+    expect(Math.hypot(d.x - 0.8, d.y - 0.8)).toBeCloseTo(0.2);
+    expect(d.x).toBeGreaterThan(Math.SQRT1_2);
+    expect(d.x).toBeLessThan(1);
   });
-  it("the north marker follows the shape: straight up is the top edge, a diagonal is the corner of the squircle", () => {
-    expect(squircleEdge(0, -1, 4)).toEqual({ x: 0, y: -1 });
-    expect(squircleEdge(Math.SQRT1_2, -Math.SQRT1_2, 4).x).toBeCloseTo(2 ** -0.25);
+  it("every point on the outline is inside it and just past it is outside", () => {
+    for (let i = 0; i < 64; i++) {
+      const a = (i / 64) * Math.PI * 2, e = rrectEdge(Math.sin(a), -Math.cos(a), 0.2);
+      expect(inRRect(e.x * 0.999, e.y * 0.999, 0.2)).toBe(true);
+      expect(inRRect(e.x * 1.001, e.y * 1.001, 0.2)).toBe(false);
+    }
   });
-  it("far players pin to the squircle rim and near ones stay inside", () => {
-    const near = minimapOffset(70, 70, 0, 90, 4); // inside the corner of a squircle but outside a circle of the same radius
-    expect(near.far).toBe(false);
-    expect(minimapOffset(70, 70, 0, 90, 2).far).toBe(true);
-    const far = minimapOffset(900, 900, 0, 90, 4);
+  it("far players pin to the rim and near ones stay inside", () => {
+    expect(minimapOffset(80, 80, 0, 90, 0.2).far).toBe(false); // inside the square's corner but outside a circle of the same radius
+    expect(minimapOffset(80, 80, 0, 90, 1).far).toBe(true);
+    const far = minimapOffset(900, 900, 0, 90, 0.2);
     expect(far.far).toBe(true);
-    expect(Math.abs(far.x) ** 4 + Math.abs(far.y) ** 4).toBeCloseTo(1);
+    expect(inRRect(far.x * 0.999, far.y * 0.999, 0.2)).toBe(true);
   });
   it("zoom steps stay inside the limits", () => {
     expect(stepZoom(1, 1, 1.25, 0.5, 3)).toBe(1.25);
@@ -39,6 +42,7 @@ describe("squircle minimap shape", () => {
     expect(stepZoom(0.55, -1, 1.25, 0.5, 3)).toBe(0.5);
   });
 });
+
 
 describe("full map view", () => {
   const v: MapView = { cx: 100, cz: 50, scale: 2, w: 800, h: 600 };

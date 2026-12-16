@@ -48,6 +48,7 @@ type Position = Pick<BuildingEntrance, "x" | "y" | "z">;
 interface Lobby {
   seats: FurnitureSeat[];
   meshes: Mesh[];
+  shutter?: { target: BuildingEntrance; panel: Mesh; lift: number; seconds: number; open: boolean; progress: number };
   lights: PointLight[];
   outside: BuildingEntrance;
   returnTo: Position;
@@ -179,6 +180,12 @@ export class BuildingAccess implements System {
     if (this.room) {
       this.lightFloor(this.room, pose.y);
       this.slideDoors(this.room, dt);
+      const shutter = this.room.shutter;
+      if (shutter && shutter.progress !== Number(shutter.open)) {
+        const step = dt / shutter.seconds;
+        const t = shutter.progress = shutter.open ? Math.min(1, shutter.progress + step) : Math.max(0, shutter.progress - step);
+        shutter.panel.position.y = shutter.target.y + shutter.lift * t * t * (3 - 2 * t);
+      }
     }
     if (this.through.busy) {
       this.through.update(dt);
@@ -186,8 +193,14 @@ export class BuildingAccess implements System {
     }
     if (!this.walker.sitting && this.room?.elevators.length && this.elevator(this.room, pose, dt)) return;
     if (this.room && this.roomDoors(this.room, pose, dt)) return;
-    const target = this.walker.enabled && !this.walker.riding && !this.walker.sitting && !this.walker.flying && !this.walker.squirrel
-      ? walkingDoor(this.room ? this.room.exits : this.entrances, pose) : undefined;
+    const walking = this.walker.enabled && !this.walker.riding && !this.walker.sitting && !this.walker.flying && !this.walker.squirrel;
+    const shutter = this.room?.shutter;
+    if (walking && shutter && walkingDoor([shutter.target], pose)) {
+      if (this.input.pressed(E.interaction.key)) shutter.open = !shutter.open;
+      this.setPrompt(shutter.open ? "Close café hatch" : "Open café hatch");
+      return;
+    }
+    const target = walking ? walkingDoor(this.room ? this.room.exits : this.entrances, pose) : undefined;
     if (target && !this.room && !target.travel && !INTERIORS[target.building]) {
       this.setPrompt("Interior coming soon", true);
       return;
@@ -395,10 +408,18 @@ export class BuildingAccess implements System {
         return mesh;
       }),
     }));
+    let shutter: Lobby["shutter"];
+    if (built.shutter) {
+      const { mesh, target, lift, seconds } = built.shutter;
+      const panel = buildMesh(source.name + "Shutter", mesh, this.material, this.scene, y, true)!;
+      panel.unfreezeWorldMatrix();
+      meshes.push(panel);
+      shutter = { target, lift, seconds, panel, open: false, progress: 0 };
+    }
     const arrival = built.spawn(door);
     const outsideDoors = this.entrances.filter((e) => e.building === door.building);
     const seats = parts.flatMap((part) => (part.seats ?? []).map((seat) => ({ ...seat, y: seat.y + y })));
-    this.room = { hinged, seats, meshes, lights, doors, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
+    this.room = { hinged, shutter, seats, meshes, lights, doors, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
     this.walker.setIndoors(true);
     this.events.emit("indoorsChanged", { indoors: true, room: source.networkRoom });
     this.walker.placeAt(arrival.x, arrival.y, arrival.z, arrival.yaw);
