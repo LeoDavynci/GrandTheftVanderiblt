@@ -1278,8 +1278,10 @@ export const CONFIG = {
       { grid: 58.8, u: [-110, -101], w: [112, 143], y: 5.65 },
       { grid: 58.8, u: [-104, -95], w: [141.5, 187.5], y: 5.2 },
       { grid: 58.8, u: [-104, -98.8], w: [115, 133], y: 4.95 },
-      // Blend the court entrance into the continuous north-south pedestrian path.
-      { grid: 58.8, u: [-115, -96], w: [75, 93], y: 4.15, y1: 4.05 },
+      // Bring the terrain flush to the brick forecourt and ease it down smoothly into the lawn and paths.
+      { grid: 58.8, u: [-116, -100.1], w: [70.3, 93], y: 4.24, ease: 6,
+        polygon: [[-110.8, 70.3], [-100.1, 70.3], [-100.1, 93], [-111.5, 93], [-116, 86.5], [-116, 84.5], [-110.8, 78.5]] },
+      { grid: 58.8, u: [-100.1, -96.5], w: [70.3, 93], y: 4.24, y1: 4.02, ease: 6 },
       // Post office: the steps and the door, the corner behind the ramp, and first the ramp itself beside the sidewalk.
       { grid: 87.37, u: [-41.4, -26.4], w: [238.6, 242.8], y: 3.85, y1: 2.7 },
       { grid: 58.8, u: [-140, -133.5], w: [192.5, 202], y: 2.65, paved: true },
@@ -1301,7 +1303,7 @@ export const CONFIG = {
       { grid: 59.4, u: [-462.5, -444], w: [143.5, 196], y: -1.18, y1: -1.55 }, { grid: 59.4, u: [-444, -429.5], w: [163.5, 190.5], y: -1.55, y1: -1.84 }, { grid: 59.4, u: [-446, -442], w: [188, 196.5], y: -1.51, y1: -1.59 },
       { grid: 59.9, u: [196.69, 197.59], w: [180.3, 187.3], y: -10.17, y1: -10.65, paved: true }, { grid: 59.9, u: [191.29, 196.69], w: [180.3, 187.3], y: -10.01, paved: true }, { grid: 59.9, u: [190.09, 191.29], w: [180.3, 187.3], y: -9.37, y1: -10.01, paved: true },
       { grid: 59.9, u: [183.09, 190.09], w: [180.3, 193.3], y: -9.21, paved: true }, { grid: 59.9, u: [179.19, 183.09], w: [186.3, 193.3], y: -7.2, y1: -9.21, paved: true }, { grid: 59.9, u: [168.09, 179.19], w: [186.3, 193.3], y: -7.05, paved: true },
-    ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; paved?: true }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
+    ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; paved?: true; polygon?: readonly (readonly [number, number])[]; ease?: number }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
      buildingSkirt: 4 },
   funMode: {
     // The swing key picks anchors by itself, the mouse swings or zips at the crosshair. dive is its key held in the air. Never Ctrl: Ctrl+W closes the browser tab.
