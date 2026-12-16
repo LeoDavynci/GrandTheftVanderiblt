@@ -35,6 +35,7 @@ export interface MenuHost {
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
   pose(): MapPose;
+  teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess; // the one waypoint the map places and removes
   others(): readonly OtherPlayer[]; // other players in the room, for the map
   me(): string | null; // your name while online, null when playing alone
@@ -416,7 +417,7 @@ export class Menus implements System {
       this.btn(card, "CLOSE", () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)));
       return card;
     }
-    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
+    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
     if (you) { // who is online sits at the side of the map, kept current while it is open
       const roster = buildRoster(you, this.host.others(), this.host.meId());

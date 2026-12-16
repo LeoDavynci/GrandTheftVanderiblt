@@ -232,7 +232,7 @@ export class Crowd implements System {
 
   /** The standing student within reach of feet at (x, y, z), if any (not one far above or below a swinging player). */
   inReach(x: number, y: number, z: number): { x: number; y: number; z: number } | null {
-    const i = this.nearest(x, z, (_dx, _dz, _d, j) => Math.abs(this.floorAt(this.st[j]!.x, this.st[j]!.z) - y) < CONFIG.colliders.personH);
+    const i = this.nearest(x, z, (dx, dz) => Math.abs(this.floorAt(x + dx, z + dz) - y) < CONFIG.colliders.personH);
     const s = this.st[i];
     return s ? { x: s.x + s.offX, y: this.floorAt(s.x + s.offX, s.z + s.offZ), z: s.z + s.offZ } : null;
   }
@@ -305,8 +305,9 @@ export class Crowd implements System {
   carSpeed: () => number = () => 0;
 
   /** Bops the nearest student in front of a punch from (x, z) facing yaw. */
-  punch(x: number, z: number, yaw: number, move: number): boolean {
-    const best = this.nearest(x, z, (dx, dz, d) => dx * Math.sin(yaw) + dz * Math.cos(yaw) >= d * CONFIG.avatar.punch.coneCos);
+  punch(x: number, y: number, z: number, yaw: number, move: number): boolean {
+    const best = this.nearest(x, z, (dx, dz, d) => dx * Math.sin(yaw) + dz * Math.cos(yaw) >= d * CONFIG.avatar.punch.coneCos
+      && Math.abs(this.floorAt(x + dx, z + dz) - y) < CONFIG.colliders.personH);
     if (best < 0) return false;
     this.knockDown(best, move, yaw, 1);
     return true;

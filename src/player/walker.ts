@@ -541,13 +541,14 @@ export class Walker implements System {
     }
     // Step in during the windup, tracking them if they are walking, and keep facing them.
     const windupEnd = P.sec * (1 - P.windup), n = this.near, p = this.body.position;
-    if (n && before > windupEnd) {
+    const hitAt = P.sec * (1 - P.windup - P.strike);
+    // Keep tracking through contact, even when strafing past the target.
+    if (n && before > hitAt) {
       const dx = n.x - p.x, dz = n.z - p.z, d = Math.hypot(dx, dz);
       this.avatarYaw = Math.atan2(dx, dz);
-      const step = Math.max(0, d - P.contact) * Math.min(1, dt / (before - windupEnd));
+      const step = before > windupEnd ? Math.max(0, d - P.contact) * Math.min(1, dt / (before - windupEnd)) : 0;
       if (step > 0) this.collide(new Vector3((dx / d) * step, 0, (dz / d) * step));
     }
-    const hitAt = P.sec * (1 - P.windup - P.strike); // lands as the strike finishes
     if (before > hitAt && this.punchT <= hitAt) this.onPunch(this.body.position.x, this.body.position.z, this.avatarYaw, this.punchMove);
   }
 
@@ -584,7 +585,7 @@ export class Walker implements System {
     else if (this.ride) this.avatarYaw = this.drawnHeading; // locked to the frame so hands stay on the grips
     else if (this.mode !== "walk") this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
     else if (this.zipCatch > 0) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.swingHit.x - this.body.position.x, this.swingHit.z - this.body.position.z), dt * 2); // turn to the zip before the fling
-    else if (hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
+    else if (!this.punching && hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
     if (dt > 0) g.yawRate += (Math.atan2(Math.sin(this.avatarYaw - yaw0), Math.cos(this.avatarYaw - yaw0)) / dt - g.yawRate) * k;
     if (this.swinging) { // the arm is fixed when the web fires; only the lean follows which side of us the anchor is on, with a dead zone so it does not flicker
       const side = (this.swingHit.x - this.body.position.x) * Math.cos(this.yaw) - (this.swingHit.z - this.body.position.z) * Math.sin(this.yaw);
