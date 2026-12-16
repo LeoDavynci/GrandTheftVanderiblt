@@ -30,6 +30,8 @@ Add the file in the same branch as the work, only once the work is done.
 - `score`: the last validator score, or `null` if there is none. Add `outOf` if
   the report did not score out of 100.
 - `pushes`: one short line per push, with the date and branch or PR.
+- `done`: optional boolean (defaults to `true`). Set `false` for initial/unfinished
+  passes so the map shows them in amber instead of green.
 - One file can list several places. Use an empty list for a report that is not
   about a building.
 
