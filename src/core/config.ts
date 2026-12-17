@@ -1424,6 +1424,8 @@ export const CONFIG = {
       // KKG garden and upper entrance apron.
       { grid: 60.4, u: [-456.6, -437.7], w: [-35.9, -27.1], y: -7.53, ease: 1.25 },
       { grid: 60.4, u: [-441.6, -435.8], w: [-14.5, -10], y: -5.41, ease: 1.65 },
+      // Join the west service walk to the raised lawn above the AEPi court.
+      { grid: 60.2, u: [-328.4, -324], w: [101.9, 106], y: -0.97, ease: 2 },
       // Kappa Sigma rear yard and foot of the promenade steps.
       { grid: 60.2, u: [-324.45, -314.24], w: [95.05, 102.18], y: -2.33, ease: 1.5 },
       { grid: 60.2, u: [-302.85, -301.85], w: [116.99, 119.77], y: -1.86, ease: 1.2 },

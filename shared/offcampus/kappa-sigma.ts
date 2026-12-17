@@ -406,6 +406,34 @@ export const KAPPA_SIGMA: Override = {
         tone: "patio",
       },
     ],
+    // IMG_6030 looks down a level walk to the fence. Span the terrain
+    // transition on the high side only, following the angled AEPi coping.
+    pavements: [
+      {
+        points: [
+          [-342.61, 96.86],
+          [-323.48, 96.16],
+          [-323.48, 105],
+          [-329.6, 105],
+          [-342.61, 101],
+        ],
+        y: 1.41,
+        tone: "lawn",
+        skirt: "lawn",
+        foundation: true,
+      },
+      {
+        points: [
+          [-326.765, 96.43],
+          [-325.235, 96.38],
+          [-325.235, 104.75],
+          [-326.765, 104.75],
+        ],
+        y: 1.49,
+        tone: "paving",
+        foundation: true,
+      },
+    ],
     walks: [
       {
         points: [
@@ -417,11 +445,10 @@ export const KAPPA_SIGMA: Override = {
       },
       {
         points: [
-          [-326, 95.4],
+          [-326, 104.75],
           [-326, 132.2],
         ],
         width: 1.53,
-        tone: "sidewalk",
       },
       {
         points: [
@@ -429,7 +456,6 @@ export const KAPPA_SIGMA: Override = {
           [-319.62, 120.4],
         ],
         width: 1.28,
-        tone: "sidewalk",
       },
     ],
   },

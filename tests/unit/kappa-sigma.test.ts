@@ -40,3 +40,12 @@ it("leaves the arcade open below the white gable", () => {
   ).toBe(false);
   expect(walk(...at(-319, 98))).toBeCloseTo(0.14);
 });
+it("keeps the west walk above the lawn without raising either sunken yard", () => {
+  for (let w = 96.5; w < 104.75; w += 0.25) {
+    for (const u of [-326.7, -326, -325.3])
+      expect(walk(...at(u, w))).toBeCloseTo(1.49);
+    expect(walk(...at(-327, w))).toBeCloseTo(1.41);
+  }
+  expect(walk(...at(-326, 95))).toBeLessThan(1);
+  expect(walk(...at(-319, 98))).toBeCloseTo(0.14);
+});
