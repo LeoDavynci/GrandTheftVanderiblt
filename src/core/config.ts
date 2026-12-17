@@ -71,6 +71,8 @@ export const CONFIG = {
       stone_stevenson_stair: { base: [0.78, 0.71, 0.58], line: [0.66, 0.6, 0.5] }, // tan concrete stair towers // pale precast on the chemistry block north face
       brick_paint_pink: { base: [0.86, 0.57, 0.62], line: [0.8, 0.52, 0.57] }, // opt-in: painted pink brick, Hillsboro Village shop row
       brick_garage_paint: { base: [0.95, 0.95, 0.93], line: [0.88, 0.88, 0.86] }, // opt-in: VA Medical Center Garage white painted brick (sv-n 2021)
+      brick_nphc_buff: { base: [0.76,0.65,0.53], line: [0.82,0.75,0.66] },
+      brick_nphc_brown: { base: [0.45,0.32,0.28], line: [0.72,0.63,0.57] },
       brick_garage_tan: { base: [0.79, 0.55, 0.33], line: [0.76, 0.70, 0.60] }, // opt-in: brick garage way/823263997 golden tan brick upper walls (sv-e 2025-01)
       stone_kirkland: { base: [0.66, 0.66, 0.64], line: [0.8, 0.79, 0.75] }, // Kirkland Hall grey stone ground storey
       stone_kirkland_plain: { base: [0.66, 0.66, 0.64], line: [0.8, 0.79, 0.75] },
@@ -318,6 +320,8 @@ export const CONFIG = {
       // light tower steel and lamp heads, dark windscreen, yellow goalposts, aluminium bleachers
       recTurf: [0.22, 0.42, 0.24, 1] as const, recTrack: [0.6, 0.6, 0.59, 1] as const, recApron: [0.66, 0.66, 0.64, 1] as const, recLine: [0.95, 0.95, 0.93, 1] as const,
       recSand: [0.80, 0.70, 0.60, 1] as const, recRunway: [0.76, 0.63, 0.44, 1] as const, recPole: [0.56, 0.57, 0.58, 1] as const, recLamp: [0.9, 0.9, 0.86, 1] as const,
+      lawnSlope: [0.49, 0.66, 0.29, 1] as const, bcmGlass: [0.42, 0.39, 0.32, 1] as const, bcmAmber: [0.91, 0.69, 0.38, 1] as const,
+      cupRed: [0.94, 0.075, 0.095, 1] as const, festoon: [1.9, 1.53, 0.83, 1] as const,
       recScreen: [0.12, 0.19, 0.16, 1] as const, recYellow: [0.93, 0.78, 0.22, 1] as const, recBench: [0.76, 0.77, 0.78, 1] as const },
     // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
     // far terrain LOD error, under the plaza lift.
@@ -408,6 +412,8 @@ export const CONFIG = {
     brickWalk: { tile: 1.6, cells: 16, mortar: "#987869", colors: ["#a66e50", "#b17c5e", "#b88365", "#9f6853", "#8c6960"], seed: 224, courtWidth: 2.75 },
     cover: { // GIS planting areas: height above terrain, longest triangle edge, color by kind
       removed: [
+        // Rothschild: campus GIS beds cross the new walks and gateway.
+        { grid: 58.9, u: [-342, -316.9], w: [-75, -55.9] },
         { grid: 58.6, u: [-490, -237], w: [-57, 122] },
         { grid: 5.5, u: [-303, -294], w: [174, 203] },
         { grid: 96.5, u: [236, 268], w: [64, 96] },
@@ -495,6 +501,13 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      { grid: 60.4, u: [-460, -447], w: [-46, -29] }, // KKG stair and garden
+      { grid: 60.2, u: [-316, -300], w: [122, 133] }, // Kappa Sigma veranda
+      // NPHC chapter markers and western stair landing.
+      { grid: 58.9, u: [-360, -351], w: [20, 44] },
+      { grid: 58.9, u: [-381, -377], w: [5, 10] },
+      // Remove GIS tree returns in the masonry and shrubs on the court walk.
+      { grid: 58.9, u: [-342, -316.9], w: [-75, -58.1] },
       // Narrow walks between the townhouse returns and the south court.
       { grid: 6.5, u: [-986, -974], w: [531, 585] },
       { grid: 6.5, u: [-931, -924], w: [542, 563] },
@@ -694,6 +707,12 @@ export const CONFIG = {
       [59, -72.9, 25.4, .82, .63, "Ilex"],
       // Phi Psi: small deciduous trees beside the east gate and rear screen.
       [58.9, -303.9, -18.35, 5.6, 1.85], [58.9, -345.3, -34.5, 4.2, 1.1],
+      [60.2, -321.23, 123.4, 6.4, 1.26], [60.2, -304, 97.3, 5.8, 1.22], // Kappa Sigma side walks
+      [60.4, -457.86, -10.48, 8.6, 1.92], [60.4, -435.42, -12.46, 6.6, 1.44],
+      [60.4, -438.6, -38.4, 5.4, 1.05], [60.4, -446.98, -38.6, 6.8, 1.21],
+      // Smaller trees on Rothschild's triangular lawn, clear of the east path.
+      [58.9, -320.65, -65.9, 3.6, 1.05, "Amelanchier"],
+      [58.9, -333.64, -65.1, 3.4, 1.12, "Amelanchier"],
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
@@ -1423,11 +1442,29 @@ export const CONFIG = {
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
+      // KKG garden and upper entrance apron.
+      { grid: 60.4, u: [-456.6, -437.7], w: [-35.9, -27.1], y: -7.53, ease: 1.25 },
+      { grid: 60.4, u: [-441.6, -435.8], w: [-14.5, -10], y: -5.41, ease: 1.65 },
+      // Join the west service walk to the raised lawn above the AEPi court.
+      { grid: 60.2, u: [-328.4, -324], w: [101.9, 106], y: -0.97, ease: 2 },
+      // Kappa Sigma rear yard and foot of the promenade steps.
+      { grid: 60.2, u: [-324.45, -314.24], w: [95.05, 102.18], y: -2.33, ease: 1.5 },
+      { grid: 60.2, u: [-302.85, -301.85], w: [116.99, 119.77], y: -1.86, ease: 1.2 },
+      // AEPi court and drive run below the uphill lawn.
+      { grid: 58.1, u: [-346.8, -326.4], w: [77.3, 85.2], y: -2.46, ease: 1.8 },
+      { grid: 58.1, u: [-319.7, -316], w: [62.6, 74], y: -2.12, ease: 1.5 },
+      { grid: 58.1, u: [-316, -310], w: [66.8, 74], y: -2.12, y1: -2.35, ease: 1.4 },
       // Keep the Village parking stalls and bottom steps below the raised terrace.
       { grid: 6.5, u: [-940, -913], w: [510, 516], y: 12.78, y1: 13.18, ease: 3, paved: true },
       // Village pool terrace behind the clubhouse.
       { grid: 6.5, u: [-937, -916], w: [519, 532.5], y: 15.95, ease: 1.2 },
       { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
+      // Rothschild public court. The baked slope spans both floors of the
+      // covered walk. Set the lawn just below the paving and return to grade
+      // under the passage floors. The main wing datum is -7.54 m.
+      { grid: 58.9, u: [-341, -313], w: [-76, -54.3], y: -4.75 },
+      { grid: 58.9, u: [-351, -338.412], w: [-65.7, -55.7], y: -6.22, y1: -4.79 },
+      { grid: 58.9, u: [-315.586, -304.7], w: [-65.7, -55.7], y: -4.79, y1: -3.88 },
       // South Tower basement. Keep the garden above the inner retaining wall.
       { grid: 7.1, u: [-977, -928], w: [413, 431], y: 9.2, ease: 2.2 },
       { grid: 7.1, u: [-977, -958], w: [430, 485], y: 9.2, ease: 1.7 },
@@ -1898,6 +1935,17 @@ export const CONFIG = {
       ember: [1.0, 0.45, 0.15] as const,
       exit: [0.25, 0.95, 0.45] as const,
     },
+  },
+  rothschildInterior: {
+    buildingId: "relation/14057334#1",
+    elevation: 600,
+    lightColor: [1, 0.92, 0.82],
+    courtStart: { x: -306.3823, z: -108.1575, yaw: -31.1 * Math.PI / 180 },
+    groutGap: 0.0015,
+    hallHeight: 7.55,
+    galleryHeight: 3.65,
+    arrival: 1.65,
+    lights: { high: 0.86, low: 0.72, kitchen: 1.1 },
   },
   // Kissam Center levels 1 and 2 (way/1050096510). Layout from shared/kissamInteriorPlan.ts; finishes from the
   // 2016 FoodService Director tour, Vanderbilt event photos and a C210 photo the user supplied.

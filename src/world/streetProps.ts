@@ -1,3 +1,10 @@
+import { BCM } from "../../shared/offcampus/bcm";
+import { LEADERSHIP_SERVICE } from "../../shared/offcampus/leadership-service";
+import { KKG } from "../../shared/offcampus/kappa-kappa-gamma";
+import { KAPPA_SIGMA } from "../../shared/offcampus/kappa-sigma";
+import { AEPI } from "../../shared/offcampus/aepi";
+import { NPHC } from "../../shared/offcampus/nphc";
+import { ROTHSCHILD_FITS } from "../../shared/rothschildFit";
 import { townhouses } from "../../shared/villageTownhouses";
 import { southTower } from "../../shared/villageApartments";
 import { villagePlanters } from "../../shared/villageMain";
@@ -46,7 +53,7 @@ import { roadTest } from "../props/roadSurface";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
-const SHRUB_FITS = [southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
+const SHRUB_FITS = [BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 
@@ -176,7 +183,12 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return !deck.some((slab) => u >= slab.u[0] && u <= slab.u[1] && w >= slab.w[0] && w <= slab.w[1]);
   });
   const ambient = ({ x, z }: PropPoint) => !inGreekRow(x, z);
-  const r = { ...raw, hedges: keep(raw.hedges).filter(ambient), flowers: keep(raw.flowers).filter(ambient), bins: keep(raw.bins), bollards: keep(raw.bollards), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z)) };
+  const r = { ...raw, hedges: keep(raw.hedges).filter(ambient), flowers: keep(raw.flowers).filter(ambient), bins: keep(raw.bins).filter(({ x, z }) => {
+    const [entryU, entryW] = toGrid(LEADERSHIP_SERVICE.massing!.grid, x, z);
+    if (Math.abs(entryU + 334.05) < 2.1 && entryW > 126 && entryW < 132.3) return false;
+    const [u, w] = toGrid(NPHC.massing!.grid, x, z);
+    return u < -360 || u > -351 || w < 20 || w > 44;
+  }), bollards: keep(raw.bollards), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z)) };
   const CC = CONFIG.colliders;
   for (const [list, rad, h] of [[r.bins, CC.binR, S.binSize[1]], [r.bollards, CC.bollardR, S.bollardSize[1]], [r.racks, CC.rackR, S.rackSize[1]]] as const)
     for (const q of list) colliders?.add({ x: q.x, z: q.z, r: rad, y0: heightAt(q.x, q.z), h });
@@ -238,8 +250,10 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
   });
   const planting = [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z) && Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR);
-  // The fitted beds stay inside the townhouse clearings, including the raised planter.
-  for (const [id, fit] of Object.entries(townhouses)) {
+  // Preserve the fitted beds within the townhouse and Rothschild clearings.
+  const court = CONFIG.rothschildInterior.buildingId;
+  const beds = { ...townhouses, [court]: { massing: ROTHSCHILD_FITS[court] } };
+  for (const [id, fit] of Object.entries(beds)) {
     const building = buildings.find(b => b.id === id);
     if (!building || !fit.massing) continue;
     const { baseY } = buildingBase(building.footprint, heightAt);

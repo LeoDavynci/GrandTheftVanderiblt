@@ -8,9 +8,9 @@ Excluded after demolition: Community Partnership House. See [sources and scope](
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 140 |
+| Existing landmark massing | 142 |
 | Individually reviewed LiDAR drafts | 54 |
-| Automatic LiDAR fit | 682 |
+| Automatic LiDAR fit | 680 |
 | OSM footprint fallback | 240 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 181 |
-| name | 172 |
+| landmark | 183 |
+| name | 170 |
 | type | 63 |
 | zone | 700 |
 
-Landmark recipes: 181. Buildings flagged needsPhoto: 248.
+Landmark recipes: 183. Buildings flagged needsPhoto: 247.
 
 ## Largest named footprint fallbacks
 
@@ -72,7 +72,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | 17th & Grand | way/1153297098 | F9 | family default |
 | American Economic Association | way/544658975 | F9 | family default |
 | Ampitheatre | way/469868216 | F8 | amphitheatre |
-| Baptist Collegiate Ministries | way/544597238 | F11 | family default |
 | Beaman Student Life Center/Curb Event Center | way/543960033 | F9 | family default |
 | Belmont Bell Tower | way/543948928 | F10 | family default |
 | Belmont Mansion | way/543948934 | F9 | family default |

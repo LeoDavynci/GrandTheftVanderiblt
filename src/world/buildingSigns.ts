@@ -162,6 +162,23 @@ function paintSignSlot(ctx: CanvasRenderingContext2D, sign: FittedSign, rect: Si
   ctx.translate(rect.slotX, rect.slotY);
   ctx.scale(rect.cellW / drawW, rect.cellH / drawH);
 
+  if (sign.motif === "medallion") {
+    ctx.scale(drawW / 100, drawH / 100);
+    for (const [radius, color] of [[49, "#86735c"], [47, "#e2d6bd"], [42, "#ab997d"], [41, "#e8dec9"]] as const) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(50, 50, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.textAlign = "center";
+    ctx.font = "bold 33px Georgia, serif";
+    ctx.fillStyle = sign.fg;
+    ctx.fillText(sign.text, 50, 61, 72);
+    ctx.fillStyle = "#fff5df";
+    ctx.fillText(sign.text, 49, 60, 72);
+    ctx.restore();
+    return;
+  }
   if (sign.motif === "crossing") {
     ctx.scale(drawW / 100, drawH / 100);
     ctx.fillStyle = sign.bg;
@@ -234,6 +251,11 @@ function paintSignSlot(ctx: CanvasRenderingContext2D, sign: FittedSign, rect: Si
     for (let i = 0; i < chars.length; i++) {
       ctx.fillText(chars[i]!, drawW / 2, topStart + (i + 0.5) * stepY);
     }
+  } else if (sign.text.includes("\n")) {
+    const lines = sign.text.split("\n");
+    const step = (drawH - padY) / lines.length;
+    ctx.font = `900 ${(step * 0.94 * scale).toFixed(1)}px ${fontFam}`;
+    lines.forEach((line, i) => ctx.fillText(line, drawW / 2, padY / 2 + (i + 0.5) * step, drawW - padX));
   } else {
     const usableW = drawW - padX * 1.4;
     const mainY = sign.subtitle ? drawH * 0.40 : drawH * 0.52;
@@ -268,7 +290,7 @@ export function buildChunkSignsMesh(scene: Scene, name: string, placed: readonly
   const mat = new StandardMaterial(`${name}_mat`, scene);
   mat.diffuseTexture = tex;
   // The V and crossing diamond leave parts of its slot empty. Leave transparencyMode unset: setting it stops the diffuse alpha from being tested.
-  if (placed.some((p) => p.sign.motif === "vee" || p.sign.motif === "crossing")) tex.hasAlpha = true;
+  if (placed.some((p) => p.sign.bg === "transparent" || p.sign.motif === "vee" || p.sign.motif === "crossing")) tex.hasAlpha = true;
   mat.specularColor = Color3.Black();
   mat.backFaceCulling = true;
 

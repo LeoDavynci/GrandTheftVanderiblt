@@ -1,6 +1,25 @@
 {
-  "date": "2026-12-16",
+  "date": "2026-12-17",
   "places": [
+    {
+      "name": "Baptist Collegiate Ministries",
+      "buildings": ["way/544597238"],
+      "score": null,
+      "done": true,
+      "pushes": [
+        "Dec 17: fit/ka-and-event-walk adds the curved roof, glazed entrances, covered patios and lawn approach from eleven ground photos and BCM-001 and BCM-002. Roof profile, grades and steps estimated."
+      ]
+    },
+    {
+      "name": "2402 Vanderbilt Place (Leadership and Service Space)",
+      "buildings": ["way/1052134888"],
+      "score": null,
+      "done": true,
+      "pushes": [
+        "Dec 17: fit/ka-and-event-walk corrects the gallery door, eaves and paired windows from IMG_6036 and adds the raised backyard basketball court. Court markings, hoop positions and gate dimensions estimated.",
+        "Dec 17: fit/ka-and-event-walk adds the brick gables, porch, west gallery and service wing from IMG_6029, IMG_6031, IMG_6032, IMG_6036 and two aerials. Rear openings and heights estimated."
+      ]
+    },
     {
       "name": "Beta Theta Pi House",
       "buildings": [
@@ -33,9 +52,11 @@
       "buildings": [
         "way/544597235"
       ],
-      "score": 51,
-      "done": false,
+      "score": null,
+      "done": true,
       "pushes": [
+        "Dec 17: fit/ka-and-event-walk levels the AEPi court fences at both ends and keeps the west gate open.",
+        "Dec 17: fit/ka-and-event-walk, AEPi entrance, glazed stair tower, court and west stairs from IMG_6021 through IMG_6043.",
         "Dec 8: PR #28 greek-row"
       ]
     },
@@ -44,9 +65,19 @@
       "buildings": [
         "way/1052134889"
       ],
-      "score": 64,
-      "done": false,
+      "score": null,
+      "done": true,
       "pushes": [
+        "Dec 17: fit/ka-and-event-walk replaces the generated bench at the Vanderbilt Place terrace with a three-step entry. Width and tread count estimated from grade.",
+        "Dec 17: fit/ka-and-event-walk expands the KSig rear balcony with a DJ booth, string lights and beer pong as creative additions.",
+        "Dec 17: fit/ka-and-event-walk aligns the diagonal corner gable with the glazed brick tower and turns the arcade and terrace with it, using KSig-001 and IMG_6025 to IMG_6028. Heights and angles estimated.",
+        "Dec 17: fit/ka-and-event-walk connects the west walk directly to the raised balcony above the AEPi court from KSig-001. Approach grade estimated.",
+        "Dec 17: fit/ka-and-event-walk moves the fire sprinkler room door to the short return and connects the west walk per IMG_6030.",
+        "Dec 17: fit/ka-and-event-walk corrects the rear balcony in IMG_6022 with a raised walkable floor, level door and iron railing. Depth and furniture estimated.",
+        "Dec 17: fit/ka-and-event-walk rebuilds the Kappa Sigma porch with angled end bays, a lower pediment and a taller glazed tower from IMG_6025, IMG_6027 and IMG_6028. Corner angles and depths estimated.",
+        "Dec 17: fit/ka-and-event-walk levels the west walk at the AEPi fence using IMG_6030. Lawn grade estimated.",
+        "Dec 17: fit/ka-and-event-walk removes the seasonal banner from Kappa Sigma.",
+        "Dec 17: fit/ka-and-event-walk, Kappa Sigma arcade, stairs, tower and rear yard from IMG_6022 through IMG_6030 and two aerials.",
         "Dec 8: PR #28 greek-row"
       ]
     },

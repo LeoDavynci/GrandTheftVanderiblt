@@ -2,6 +2,7 @@
 import { CONFIG } from "../core/config";
 import { gridPoint } from "../../shared/grid";
 import { addBeam } from "./interiorParts";
+import { addWaveRoof } from "./waveRoof";
 import { addSail } from "./buildingSails";
 import { addSculpture } from "./buildingSculpture";
 import { addCantedWindow } from "./buildingCantedWindows";
@@ -880,6 +881,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   for (const door of mass.archDoors ?? []) addArchDoor(roofs, mass.grid, door, baseY);
   for (const hood of mass.hoods ?? []) addArchHood(roofs, mass.grid, hood, baseY);
   for (const g of mass.curtainGables ?? []) addCurtainGable(roofs, mass.grid, g, baseY); // opt-in glazed gable ends (Recreation Center)
+  if (mass.waveRoof) addWaveRoof(roofs, mass.grid, baseY, mass.waveRoof);
   if (mass.roofStrips) addRoofStrips(roofs, mass.grid, mass.roofStrips, baseY); // opt-in roof slots (Recreation Center)
   for (const g of mass.parapetGables ?? []) { // opt-in masonry parapet gables (Garland Hall)
     const p = featureWindowFace(mass.grid, { u: g.u, w: g.w, axis: g.axis, flip: g.flip, y: g.eave, width: g.width, height: 0 }, baseY);
