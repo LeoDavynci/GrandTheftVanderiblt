@@ -16,3 +16,9 @@ export function loadPercent(done: number, total: number): number {
 
 export const clamp = (v: number, [lo, hi]: readonly [number, number] | readonly number[]): number =>
   Math.min(hi as number, Math.max(lo as number, v));
+
+/** Time played: "0m", "45m", "2h 5m". */
+export function formatPlayed(sec: number): string {
+  const min = Math.floor(sec / 60);
+  return min < 60 ? `${min}m` : `${Math.floor(min / 60)}h ${min % 60}m`;
+}

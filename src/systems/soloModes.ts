@@ -39,11 +39,11 @@ export class SoloModes implements System {
     if (ids.length === 0) return this.events.emit("toast", { title: "Speedrun", body: "Campus data is still loading." });
     const order = routeOrder(this.pos(), ids.map((id) => this.center(id)));
     this.run = { kind: "speed", route: order.map((i) => ids[i]!), next: 0, t: 0 };
-    this.events.emit("toast", { title: "Speedrun", body: `${ids.length} landmarks. Go!` });
+    this.events.emit("toast", { title: "Speedrun", body: `${ids.length} places. Go!` });
   }
 
   private startHunt(): void {
-    if (this.leftToFind().length === 0) return this.events.emit("toast", { title: "Hunt", body: "You have found every landmark." });
+    if (this.leftToFind().length === 0) return this.events.emit("toast", { title: "Hunt", body: "You have found every place." });
     this.run = { kind: "hunt" };
   }
 
@@ -79,7 +79,7 @@ export class SoloModes implements System {
       const left = this.leftToFind();
       const total = this.discovery.targets.size;
       if (left.length === 0) {
-        this.events.emit("toast", { title: "Hunt complete", body: `All ${total} landmarks found.` });
+        this.events.emit("toast", { title: "Hunt complete", body: `All ${total} places found.` });
         return this.stop();
       }
       const centers = left.map((id) => this.center(id));

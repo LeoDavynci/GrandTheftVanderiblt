@@ -13,7 +13,7 @@ describe("funSettings", () => {
   });
   it("partial block fills the rest", () => {
     const f = funSettings(withFun({ toys: { swing: false }, keys: { glider: "KeyG" } }));
-    expect(f.toys.swing).toBe(false);
+    expect(f.toys.swing).toBe(true); // an old save that switched a toy off gets it back
     expect(f.toys.glider).toBe(true);
     expect(f.keys.glider).toBe("KeyG");
     expect(f.keys.swing).toBe("KeyR");

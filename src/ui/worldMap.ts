@@ -35,7 +35,7 @@ export interface WorldMapHost {
 }
 
 const LEGEND: readonly (readonly [string, string])[] = [
-  ["arrow", "You"], ["dot", "Other player"], ["pin", "Waypoint"], ["route", "Route"], ["diamond", "Landmark"], ["reticle", "Selected place"],
+  ["arrow", "You"], ["dot", "Other player"], ["pin", "Waypoint"], ["route", "Route"], ["diamond", "Discovered"], ["unknown", "Not discovered"], ["reticle", "Selected place"],
   ["park", "Park"], ["building", "Building"], ["road", "Road"], ["play", "Play area"], ["locked", "Not playable yet"],
 ];
 
@@ -67,7 +67,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const bar = el("div", "u-map-scale", "", wrap), barLine = el("div", "u-map-scaleline", "", bar), barText = el("span", "", "", bar);
   const foot = el("div", "u-map-foot u-panel", "", wrap);
   const hints = el("div", "u-map-hints", "", foot);
-  hint(hints, "Drag or arrows", "pan"); hint(hints, "Wheel or + -", "zoom"); hint(hints, "Click", "select a place"); hint(hints, keyLabel("KeyM"), "close");
+  hint(hints, "Drag or arrows", "pan"); hint(hints, "Scroll, pinch or + -", "zoom"); hint(hints, "Click", "select a place"); hint(hints, keyLabel("KeyM"), "close");
   const note = el("div", "u-map-note", "", foot);
   const act = el("button", "u-btn primary u-map-act", "", foot);
   const actText = el("span", "", "SET WAYPOINT", act);
@@ -112,7 +112,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (!lock) return { x: view.cx, z: view.cz, name: null, place: null };
     const e = wp.entrance(lock.id, host.pose());
     const at = e ? entranceStand(e, U.waypoint.entranceOffsetM) : { x: lock.x, z: lock.z };
-    return { ...at, name: lock.name, place: lock };
+    return { ...at, name: lock.name && data.discovered(lock.name) ? data.label(lock.name) : null, place: lock };
   };
   const onWaypoint = (): boolean => {
     const w = wp.get();
@@ -146,7 +146,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   wrap.addEventListener("wheel", (e) => {
     e.preventDefault();
     const r = cv.getBoundingClientRect();
-    zoomBy(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 16 : 1) * M.wheelSens), e.clientX - r.left, e.clientY - r.top);
+    zoomBy(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 16 : 1) * (e.ctrlKey ? M.pinchMul : 1) * M.wheelSens), e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
   cv.onpointerdown = (e) => {
     if (e.button !== 0) return;
@@ -186,10 +186,10 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     g.beginPath(); g.arc(x, y - r * 1.9, r * 0.38, 0, Math.PI * 2); g.fillStyle = "#111"; g.fill();
   };
   const labels = (): void => {
-    g.font = "600 11px system-ui, sans-serif"; g.textBaseline = "middle";
+    g.font = "600 11px Barlow, system-ui, sans-serif"; g.textBaseline = "middle";
     const placed: { x: number; y: number; w: number }[] = [], all = view.scale / fit >= U.mapLabelZoom;
     if (wide) { // names of the places beyond the play area, a little fainter than the campus ones
-      g.font = "italic 600 12px system-ui, sans-serif"; g.globalAlpha = 0.75;
+      g.font = "italic 600 12px Barlow, system-ui, sans-serif"; g.globalAlpha = 0.75;
       for (const n of wide.labels) {
         const [px, py] = at(n.x, n.z);
         if (px < -60 || py < -10 || px > view.w + 60 || py > view.h + 10) continue;
@@ -197,16 +197,19 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
         if (placed.some((q) => Math.abs(q.x - px) < (q.w + w) / 2 + 6 && Math.abs(q.y - py) < 16)) continue;
         placed.push({ x: px, y: py, w }); text(n.name, px, py);
       }
-      g.globalAlpha = 1; g.font = "600 11px system-ui, sans-serif";
+      g.globalAlpha = 1; g.font = "600 11px Barlow, system-ui, sans-serif";
     }
-    for (const n of all ? [...data.places, ...data.labels] : data.places) {
-      if (lock && n.name === lock.name) continue; // the reticle tag names it
+    // found places are placed first so their names win the room, then the well known ones, then the rest once zoomed in
+    const rank = (n: { name: string }): number => (data.discovered(n.name) ? 0 : data.wellKnown(n.name) ? 1 : 2);
+    for (const n of [...data.labels].sort((a, b) => rank(a) - rank(b))) {
+      const found = data.discovered(n.name);
+      if ((!all && rank(n) === 2) || (lock && n.name === lock.name)) continue; // the reticle tag names the locked one
       const [px, py] = at(n.x, n.z);
       if (px < -60 || py < -10 || px > view.w + 60 || py > view.h + 10) continue;
-      const w = g.measureText(n.name).width;
+      const label = data.label(n.name), w = g.measureText(label).width;
       if (placed.some((q) => Math.abs(q.x - px) < (q.w + w) / 2 + 2 && Math.abs(q.y - py) < 12)) continue;
       placed.push({ x: px, y: py, w });
-      if (data.places.includes(n)) { diamond(px, py - 9, 5, GOLD); text(n.name, px, py + 2); } else text(n.name, px, py);
+      if (found) { diamond(px, py - 9, 5, GOLD); text(label, px, py + 2); } else text(label, px, py);
     }
   };
   const reticle = (): void => {
@@ -231,7 +234,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       }
       g.beginPath(); g.arc(rx, ry, 3, 0, Math.PI * 2); g.fillStyle = GOLD; g.fill();
       g.globalAlpha = 1;
-      if (lock.name) { g.font = "700 13px system-ui, sans-serif"; g.textBaseline = "middle"; text(lock.name.toUpperCase(), rx, ry - size - 14); }
+      if (lock.name) { g.font = "700 13px Barlow, system-ui, sans-serif"; g.textBaseline = "middle"; text(data.label(lock.name).toUpperCase(), rx, ry - size - 14); }
     }
     g.lineCap = "butt";
   };
@@ -267,7 +270,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     labels();
     const w = wp.get();
     if (w) { const [x, y] = at(w.x, w.z); pin(x, y); }
-    g.font = "bold 12px system-ui, sans-serif"; g.textBaseline = "alphabetic";
+    g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
     for (const o of host.others()) {
       const [x, y] = at(o.x, o.z);
       g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fillStyle = playerColor(o.id); g.fill(); g.lineWidth = 2; g.strokeStyle = "#fff"; g.stroke();
@@ -312,7 +315,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const settling = ret.x !== wasRet[0] || ret.z !== wasRet[1] || lockAmt !== wasRet[2];
     if (noteT > 0 && (noteT -= dt) <= 0) note.textContent = "";
     // overlay text
-    const label = lock ? (lock.name ?? "Building") : "", p = host.pose();
+    const label = lock ? (lock.name ? data.label(lock.name) : "Building") : "", p = host.pose();
     const sub = `${formatDistance(Math.hypot(tx - p.x, tz - p.z))} from you`;
     if (label + sub !== prevText) { prevText = label + sub; placeName.textContent = label.toUpperCase(); placeSub.textContent = sub; place.classList.toggle("on", !!lock); }
     const actLabel = onWaypoint() ? "REMOVE WAYPOINT" : "SET WAYPOINT";

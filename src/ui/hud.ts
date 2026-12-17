@@ -11,7 +11,7 @@ import { Minimap, type MapPose } from "./mapView";
 
 export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number; hintCtx?: () => HintCtx; online?: () => number | null }
 
-// Bottom right key hints follow the situation (on foot, indoors, riding, flying, fun mode): see hintMath.ts. Shown unless turned off in settings.
+// Bottom right key hints follow the situation (on foot, indoors, riding, flying, fun mode): see hintMath.ts. Always shown in the world.
 
 // In-game HUD: minimap and place name top left, clock, weather and player count top center, fps and settings button top right, door prompt screen center.
 // Reactive: it listens to the event bus and only polls the small getters it is handed.
@@ -44,7 +44,7 @@ export class Hud implements System {
 
   constructor(events: EventBus, private opts: HudOptions) {
     this.root.prepend(this.scope);
-    this.minimap = new Minimap(this.root, opts.pose, () => opts.settings.northUp ?? false);
+    this.minimap = new Minimap(this.root, opts.pose);
     const top = el("div", "u-top", "", this.root);
     this.online.hidden = true;
     top.append(this.clock, this.weather, this.online);
@@ -81,7 +81,6 @@ export class Hud implements System {
       this.keys.replaceChildren();
       for (const [k, name] of list) { const r = el("div", "u-keyrow", "", this.keys); el("kbd", "", k, r); el("span", "", name, r); }
     };
-    this.keys.hidden = opts.settings.showHints === false;
     this.tip.hidden = true;
     this.br.append(this.tip, this.keys);
     this.root.appendChild(this.br);
@@ -98,7 +97,6 @@ export class Hud implements System {
     this.root.appendChild(this.discover);
 
     this.clock.textContent = formatClock(CONFIG.time.startHour);
-    this.fps.hidden = opts.settings.showFps === false;
     this.offs.push(
       events.on("timeChanged", ({ hour }) => { this.clock.textContent = formatClock(hour); }),
       events.on("hijackProgress", ({ t }) => { ringBox.hidden = !(t > 0); this.ring.style.setProperty("--t", String(Math.min(1, t))); }),
@@ -118,7 +116,6 @@ export class Hud implements System {
       }),
       events.on("fade", ({ on }) => fade.classList.toggle("out", !on)),
       events.on("screenChanged", ({ screen }) => { this.br.hidden = screen !== "none"; }), // key hints never show through a menu
-      events.on("settingsChanged", (s) => { this.fps.hidden = s.showFps === false; this.keys.hidden = s.showHints === false; }),
     );
   }
 
