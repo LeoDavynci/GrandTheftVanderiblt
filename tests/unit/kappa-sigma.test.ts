@@ -49,3 +49,12 @@ it("keeps the west walk above the lawn without raising either sunken yard", () =
   expect(walk(...at(-326, 95))).toBeLessThan(1);
   expect(walk(...at(-319, 98))).toBeCloseTo(0.14);
 });
+it("aligns the round window with the angled bay above the entry", () => {
+  const porch = massing.volumes.find((v) => v.solidWall === "white" && v.outline)!;
+  const [a, b] = porch.outline!.slice(1, 3);
+  const light = massing.featureWindows!.find((w) => w.round && w.clearGlass)!;
+  const angle = Math.atan2(a![0] - b![0], b![1] - a![1]);
+  expect(light.turn).toBeCloseTo((angle * 180) / Math.PI);
+  expect(light.u).toBeCloseTo((a![0] + b![0]) / 2, 1);
+  expect(light.w).toBeCloseTo((a![1] + b![1]) / 2, 1);
+});

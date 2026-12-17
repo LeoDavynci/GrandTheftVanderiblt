@@ -15,6 +15,7 @@ function box(
   h: number,
   tone: SlabTone,
   facade?: string,
+  turn?: number,
 ) {
   slabs.push({
     u: [u - a / 2, u + a / 2],
@@ -23,6 +24,7 @@ function box(
     h,
     tone,
     facade,
+    ...(turn ? { turn } : {}),
     ...(tone === "patio" ? { facadeGrade: true } : {}),
   });
 }
@@ -60,25 +62,26 @@ wing([-323.45, -306.53], [104.55, 116.7], 7.85, 2.53);
 wing([-315.1, -306.7], [95.7, 104.55], 4.47, 1.82, "w");
 wing([-323.52, -315.1], [101.08, 104.55], 5.75, 1.25);
 wing([-319.62, -314.1], [116.7, 125.83], 7.87, 1.99, "w");
-wing([-314.1, -308.6], [125.83, 129.24], 9.31);
-wing([-314.1, -308.65], [116.7, 122.97], 4.95);
-wing([-314.1, -307.97], [116.7, 125.83], 7.86, 1.43, "u", true, 4.95);
+wing([-314.1, -308.6], [125.83, 130.6], 8.52);
+// Darker brick in the shade behind the arches.
+volumes.push({
+  u: [-314.1, -308.65], w: [116.7, 125.83], eave: 4.95,
+  roof: "flat", facade: "brick_nphc_brown", bands: [], y0: 0,
+});
+// IMG_6025 and IMG_6028: the two end arches turn back at 45 degrees.
+const porch: [number, number][] = [
+  [-314.1, 116.7], [-308.5, 116.7], [-306, 119.2],
+  [-306, 126.7], [-308.5, 129.2], [-308.5, 125.83], [-314.1, 125.83],
+];
+volumes.push({
+  u: [-314.1, -306], w: [116.7, 129.2], outline: porch,
+  y0: 4.95, eave: 7.86, roof: "flat", solidWall: "white", bands: [],
+});
+wing([-314.1, -306], [119.2, 126.7], 7.86, 0.94, "u", true, 7.8);
 // A smaller projecting gable steps down to the rear utility wing.
 wing([-314.85, -306.27], [101.58, 104.55], 7.49, 1.02);
 face(-306.27, 103.14, "u").sash(5.44, 0.8, 1.55);
 face(-306.27, 103.14, "u").panel(1.68, 2.96, 0.14, "limestone");
-face(-308.6, 127.52, "u").sash(3.44, 1.16, 1.95);
-signs.push({
-  axis: "u",
-  u: -308.54,
-  w: 127.52,
-  y0: 6.32,
-  width: 1.26,
-  height: 0.88,
-  text: "ΚΣ",
-  bg: "transparent",
-  fg: "#eeeae3",
-});
 // Recessed windows, stone heads and narrow horizontal courses.
 function face(u: number, w: number, axis: "u" | "w", flip = false) {
   const s = flip ? -1 : 1;
@@ -161,14 +164,17 @@ featureWindows.push(
   },
   {
     axis: "u",
-    u: -307.96,
-    w: 118.06,
-    y: 6,
-    width: 1.05,
-    height: 1.05,
+    u: -307.23,
+    w: 117.93,
+    turn: -45,
+    y: 6.03,
+    width: 0.86,
+    height: 0.86,
+    trim: 0.055,
+    clearGlass: true,
     round: true,
     trimTone: "white",
-    glassTone: "towerGlassPale",
+    glassTone: "garlandGlass",
   },
 );
 signs.push({
@@ -182,51 +188,57 @@ signs.push({
   bg: "transparent",
   fg: "#fffaf0",
 });
-// Shallow segmental arches support the upper storey. Fill to the soffit behind each curved edge.
-function arcade(
-  u: number,
-  w: number,
-  alongU: boolean,
-  count: number,
-  span: number,
-) {
-  function block(x: number, y: number, a: number, h: number) {
-    box(
-      u + (alongU ? x : 0),
-      w + (alongU ? 0 : x),
-      y,
-      alongU ? a : 0.47,
-      alongU ? 0.47 : a,
-      h,
-      "brick",
-      brick,
-    );
+// Run the arch soffits, cornice and fascia in the same frame as each bay.
+function bay(u: number, w: number, turn: number, span: number) {
+  const c = Math.cos(turn * Math.PI / 180);
+  const s = Math.sin(turn * Math.PI / 180);
+  function piece(x: number, out: number, y: number, length: number, depth: number, h: number, tone: SlabTone) {
+    box(u + c * out - s * x, w + s * out + c * x, y, depth, length, h, tone,
+      tone === "brick" ? brick : undefined, turn);
   }
-  for (let i = 0; i <= count; i++) block(i * span, 1.81, 0.47, 3.1);
-  for (let i = 0; i < count; i++) {
-    const opening = span - 0.47,
-      n = 16;
-    for (let j = 0; j < n; j++) {
-      const x = (j + 0.5) / n - 0.5,
-        y = 4.61 - 0.32 * (2 * x) ** 2;
-      block((i + 0.5) * span + x * opening, y, opening / n + 0.001, 4.91 - y);
-    }
+  if (turn > 0) piece(0, 0.015, 5.19, span, 0.06, 2.66, "brick");
+  const opening = span - 0.44;
+  const n = 24;
+  for (let j = 0; j < n; j++) {
+    const t = (j + 0.5) / n - 0.5;
+    const y = 4.55 - 0.19 * (2 * t) ** 2;
+    piece(t * opening, -0.21, y, opening / n + 0.002, 0.42, 4.96 - y, "brick");
+    // Textured masonry has vertical faces only. Close the underside.
+    piece(t * opening, -0.21, y - 0.015, opening / n + 0.003, 0.423, 0.04, "divinityBrick");
+    piece(t * opening, 0.008, y, opening / n - 0.014, 0.025, 0.19, "divinityBrick");
   }
+  piece(0, -0.14, 4.92, span + 0.12, 0.49, 0.14, "white");
+  piece(0, 0, 5.06, span + 0.16, 0.35, 0.055, "slate");
+  piece(0, 0, 5.115, span + 0.16, 0.39, 0.08, "white");
+  piece(0, 0, 7.68, span + 0.15, 0.24, 0.1, "limestone");
+  piece(0, 0, 7.78, span + 0.19, 0.38, 0.14, "white");
 }
-arcade(-306.79, 116.96, false, 3, 2.88);
-arcade(-309.27, 125.6, true, 1, 2.48);
-box(-310.27, 121.26, 4.91, 7.66, 9.35, 0.18, "white");
-box(-310.27, 121.26, 5.1, 7.83, 9.44, 0.09, "limestone");
-
-for (const w of [120.06, 124.56]) face(-307.97, w, "u").sash(5.68, 0.83, 1.59);
-for (const w of [116.97, 119.05, 121.24, 123.47, 125.64])
-  box(-307.93, w, 5.19, 0.085, 0.071, 2.63, "limestone");
-box(-311.03, 116.69, 7.72, 6.54, 0.3, 0.18, "limestone");
-box(-310.32, 125.87, 7.76, 7.76, 0.31, 0.18, "white");
+for (const w of [120.45, 122.95, 125.45]) bay(-306, w, 0, 2.5);
+for (const w of [119.2, 121.7, 124.2, 126.7])
+  box(-306.21, w, 1.81, 0.42, 0.44, 3.14, "brick", brick);
+for (const side of [-1, 1]) {
+  bay(-307.25, 122.95 + side * 5, side * 45, 2.5 * Math.SQRT2);
+  box(-308.48, 122.95 + side * 6, 1.81, 0.44, 0.44, 3.14, "brick", brick);
+  box(-306.13, 122.95 + side * 3.76, 1.81, 0.26, 0.3, 3.13, "brick", brick, side * 45);
+  box(-305.96, 122.95 + side * 3.79, 1.81, 0.09, 0.09, 3.13, "white");
+}
+// Recessed porch wall, door and flanking windows.
+for (const w of [120.7, 125.2]) {
+  face(-306, w, "u").sash(5.83, 0.77, 1.43);
+  face(-308.65, w, "u").sash(2.39, 0.72, 1.69);
+}
+for (let i = -5; i <= 5; i++)
+  box(-305.98, 122.95 + i * 0.72, 5.2, 0.044, 0.047, 2.48, "limestone");
 face(-308.65, 118.42, "u").door(1.81);
-face(-308.65, 121.3, "u").door(1.81, true);
-face(-310.54, 122.97, "w").sash(2.28);
-face(-312.97, 122.97, "w").sash(2.28);
+face(-308.65, 122.95, "u").door(1.81, true);
+for (const w of [118.99, 121.87, 124.11])
+  face(-308.65, w, "u").panel(2.49, 1.18, 0.09, "limestone", 0.07, 0.037);
+// Two recessed panels below the glazed half of the cream door.
+for (const w of [122.74, 123.16]) {
+  const panel = face(-308.65, w, "u").panel;
+  panel(1.98, 0.34, 0.67, "stone", 0.035, 0.161);
+  panel(2.02, 0.28, 0.59, "limestone", 0.03, 0.18);
+}
 
 box(-306.45, 116.35, 1.81, 0.56, 0.58, 0.88, "slate");
 signs.push({
@@ -240,27 +252,22 @@ signs.push({
   bg: "#ae2527",
   fg: "#fff",
 });
-for (const w of [117.04, 125.69])
-  box(-306.46, w, 1.81, 0.1, 0.1, 3.15, "white");
-// Clerestory wraps all four sides of the brick tower.
-box(-311.35, 127.535, 8.02, 5.71, 3.58, 1.24, "towerGlassPale");
-for (const u of [-314.18, -308.52])
-  for (let i = 0; i <= 3; i++)
-    box(u, 125.78 + i * 1.17, 8, 0.105, 0.1, 1.31, "white");
-for (const w of [125.74, 129.34])
+// Clerestory wraps the tower above the lower porch roof.
+box(-311.35, 128.215, 8.52, 5.57, 4.84, 0.86, "towerGlassPale");
+for (const u of [-314.14, -308.56])
+  for (let i = 0; i <= 4; i++)
+    box(u, 125.81 + i * 1.2, 8.5, 0.105, 0.09, 0.93, "white");
+for (const w of [125.78, 130.65])
   for (let i = 0; i <= 5; i++)
-    box(-314.17 + i * 1.13, w, 8, 0.1, 0.11, 1.3, "white");
-for (const y of [7.96, 9.24, 9.44])
-  box(
-    -311.35,
-    127.535,
-    y,
-    y > 9 ? 6.09 : 5.83,
-    y > 9 ? 3.96 : 3.7,
-    0.16,
-    "limestone",
-  );
-face(-311.35, 129.24, "w").sash(4.02, 1.13, 1.92);
+    box(-314.14 + i * 1.116, w, 8.5, 0.09, 0.11, 0.93, "white");
+box(-311.35, 128.215, 9.51, 6.04, 5.3, 0.055, "slate");
+for (const y of [8.46, 9.36, 9.55])
+  box(-311.35, 128.215, y, y > 9.5 ? 6.17 : 5.83, y > 9.5 ? 5.44 : 5.07, 0.16, "limestone");
+face(-311.35, 130.6, "w").sash(4.02, 1.13, 1.92);
+signs.push({
+  axis: "w", u: -311.35, w: 130.66, y0: 6.32, width: 1.26, height: 0.88,
+  text: "ΚΣ", bg: "transparent", fg: "#eeeae3",
+});
 face(-319.62, 120.4, "u", true).door(1.55);
 face(-319.62, 121.33, "u", true).panel(1.99, 9.22, 0.13, "limestone");
 box(-319.74, 122.58, 1.3, 0.13, 0.13, 6.7, "white");
@@ -274,13 +281,14 @@ box(-307.15, 127.26, 0.65, 2.94, 2.84, 1.04, "brick", brick);
 box(-307.15, 127.26, 1.69, 2.94, 2.84, 0.12, "patio");
 for (const [u, w, a, b] of [
   [-304.81, 122.68, 0.24, 6.32],
+  [-305.3, 125.84, 1, 0.24],
   [-305.8, 127.26, 0.24, 2.84],
   [-307.15, 128.55, 2.94, 0.24],
 ] as const) {
   box(u, w, 1.81, a, b, 0.26, "brick", brick);
   box(u, w, 2.07, a + 0.08, b + 0.08, 0.09, "stone");
 }
-for (const w of [119.97, 124.15]) {
+for (const w of [120.04, 125.12]) {
   for (const z of [-0.67, 0.67])
     box(-307.49, w + z, 1.81, 0.49, 0.11, 0.46, "deck");
   box(-307.49, w, 2.27, 0.57, 1.71, 0.085, "deck");
@@ -289,6 +297,13 @@ for (const w of [119.97, 124.15]) {
 }
 for (let i = 0; i < 5; i++)
   shrubs.push({ u: -304.15, w: 120.9 + 1.27 * i, size: [1.04, 0.79, 1.25] });
+// Slatted porch seat on the low terrace, below the line of the windows.
+for (const w of [121.55, 123.24])
+  box(-305.52, w, 1.81, 0.5, 0.09, 0.45, "slate");
+box(-305.52, 122.395, 2.26, 0.54, 1.93, 0.07, "slate");
+for (let i = 0; i <= 12; i++)
+  box(-305.28, 121.495 + 0.15 * i, 2.32, 0.06, 0.075, 0.44, "slate");
+box(-305.28, 122.395, 2.76, 0.08, 1.93, 0.08, "stone");
 for (const w of [98.8, 105.4, 113.55])
   shrubs.push({ u: -305.56, w, size: [1.27, 0.82, 1.34] });
 // Enclosed rear yard at the lower grade.
@@ -309,7 +324,7 @@ box(-320, 98.6, 3.16, 4.13, 0.15, 0.13, "deck");
 // White rakes and short cornice returns visible from the promenade.
 for (const [u, w, height, rise, half] of [
   [-306.52, 110.625, 7.85, 2.53, 6.075],
-  [-307.96, 121.265, 7.86, 1.43, 4.565],
+  [-305.99, 122.95, 7.86, 0.94, 3.75],
   [-306.26, 103.065, 7.49, 1.02, 1.485],
 ] as const) {
   for (const side of [-1, 1]) {
@@ -354,16 +369,9 @@ for (const u of [-322, -318]) {
 }
 for (const w of [118.5, 122.8, 124])
   shrubs.push({ u: -320.46, w, size: [1.23, 0.88, 1.41] });
-for (const w of [121.23, 122.37, 123.51, 124.65])
-  shrubs.push({ u: -304.03, w, size: [1.06, 1.21, 1.27] });
-box(-306.74, 121.22, 4.91, 0.56, 9.17, 0.41, "white");
-box(-306.73, 121.22, 5.32, 0.65, 9.23, 0.08, "limestone");
-box(-307.43, 125.67, 4.91, 1.97, 0.39, 0.4, "white");
-box(-307.44, 116.87, 4.91, 1.97, 0.39, 0.4, "white");
-box(-307.97, 121.265, 7.75, 0.3, 9.33, 0.16, "white");
+for (const w of [121.23, 122.37, 123.51, 124.65, 125.55])
+  shrubs.push({ u: -304.03, w, size: [1.42, 1.95, 1.66] });
 box(-306.39, 116.12, 1.41, 0.47, 0.61, 0.4, "slate");
-box(-306.31, 125.37, 1.81, 0.85, 2.08, 0.75, "iron");
-box(-306.31, 125.37, 2.56, 0.9, 2.13, 0.11, "slate");
 export const KAPPA_SIGMA: Override = {
   family: "F7",
   recipe: "greek-east",

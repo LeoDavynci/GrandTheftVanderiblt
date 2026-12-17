@@ -60,7 +60,7 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
         const sx = k.mullion / 2 * Math.sin(angle), sy = k.mullion / 2 * Math.cos(angle);
         face(mesh, [at(-dx + sx, -dy - sy), at(dx + sx, dy - sy), at(dx - sx, dy + sy), at(-dx - sx, -dy + sy)], normal, S.iron);
       }
-    } else panel(0, y + (height - k.mullion) / 2, width - inset * 2, k.mullion, glassDepth + k.reveal, stone);
+    } else if (!w.clearGlass) panel(0, y + (height - k.mullion) / 2, width - inset * 2, k.mullion, glassDepth + k.reveal, stone);
     return;
   }
   // The projected body stops at the spring so it keeps the arched silhouette.
