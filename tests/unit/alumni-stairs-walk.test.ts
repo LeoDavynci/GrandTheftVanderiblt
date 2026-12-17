@@ -73,3 +73,12 @@ describe("Alumni Hall stairs", () => {
     }
   }
 });
+
+it("walks from E1 through both gym doors and past the seating to the cross corridor", () => {
+  const trip = walk(A.levels.B, [
+    [-53.52, -13.33], [-54.3, -13.33], [-54.3, -18.77],
+    [-60.1, -18.77], [-60.1, -11.56], [-64.7, -11.56], [-64.7, -8],
+  ]);
+  expect(trip.stuck).toBeUndefined();
+  expect(trip.y).toBeCloseTo(A.levels.B, 1);
+}, 20000);

@@ -1694,6 +1694,13 @@ export const CONFIG = {
     cafe: { hatchSeconds: 0.85, serviceCeiling: 2.76, tableWidth: 1.26, chairCenter: 1.55, endClearance: 2.54, ceilingBoards: 25, pendants: [0.23, 0.51, 0.77] },
     banquetteSeat: 0.46,
     stairRiser: 0.17,
+    basement: {
+      gym: { u: [-65.72, -48.29], w: [-25.34, -16.14] },
+      treadmills: [-64.52, -62.98, -61.44],
+      rackCenters: [-62.7, -52.45],
+      plankWidth: 0.24, plankLength: 1.22,
+      windowSill: 1.82, windowHead: 2.64,
+    },
     grid: 59,
     // Floor heights above level 1, estimated from the exterior bands.
     levels: { B: -4, "1": 0, "2": 4.75, "3": 9.2, "4": 12.2 },
@@ -1704,7 +1711,7 @@ export const CONFIG = {
     platformHeight: 0.45,
     clearAlpha: 0.28,
     storeys: [
-      { id: "B", height: 3.7, floor: "stoneTile", lights: [[-57.5, -20], [-57.5, -13], [-65, 0], [-57, -10], [-57, 10], [-57.5, 19], [-72, -3], [-72, 5]] },
+      { id: "B", height: 2.95, floor: "stoneTile", lights: [[-52, -21], [-57.5, -20], [-63, -21], [-57, -13], [-64.7, -6], [-64.7, 6], [-57, 11], [-57.5, 19], [-72, -3], [-72, 5]] },
       { id: "2", height: 4.3, floor: "herringbone", lights: [[-52, -21], [-62, -21], [-57, -13], [-57.1, -7], [-57.1, -0.7], [-57.1, 5.6], [-57, 12], [-53, 19.6], [-61.8, 19.6]] },
       { id: "3", height: 2.85, floor: "officeCarpet", lights: [[-55, -13], [-57, -7], [-57, -1], [-54, 5], [-60, 6], [-55, 12], [-60, 12]] },
       { id: "4", height: 2.8, floor: "oakPanel", lights: [[-57, -13], [-57, 13]] },
