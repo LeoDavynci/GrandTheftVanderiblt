@@ -8,6 +8,7 @@ import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
 import { gradeToPaths, type GradePath } from "./pathGrading";
 import { applyTerrainCuts, cutPaved } from "./terrainCuts";
+import { configuredHoles, cutHoles, type TerrainHole } from "./terrainHoles";
 import { CELLS, decodeChunk, lawnDirtNoise, lawnTint, TerrainHeights, VERTS } from "./terrainMath";
 
 interface Manifest { chunks: { cx: number; cz: number; terrain: string }[] }
@@ -52,12 +53,13 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
   mat.diffuseColor = Color3.White();
   mat.specularColor = Color3.Black();
   const meshes = new Map<string, Mesh>();
+  const holes = configuredHoles();
   const layer: ChunkLayer = {
     name: "terrain",
     load: (cx, cz) => {
       const k = chunkKey(cx, cz);
       if (meshes.has(k) || !available.has(k)) return;
-      meshes.set(k, buildChunk(scene, heights, cx, cz, mat));
+      meshes.set(k, buildChunk(scene, heights, cx, cz, mat, holes));
     },
     unload: (cx, cz) => {
       const k = chunkKey(cx, cz);
@@ -69,7 +71,7 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
   return { heightAt: (x, z) => { const h = heights.heightAt(x, z); return Number.isNaN(h) ? 0 : h; }, available, layer };
 }
 
-function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial): Mesh {
+function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial, holes: readonly TerrainHole[]): Mesh {
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, d = TERRAIN_SPACING;
   const positions = new Float32Array(VERTS * VERTS * 3);
   const normals = new Float32Array(VERTS * VERTS * 3);
@@ -100,14 +102,6 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
     indices.set([a, b, c, b, e, c], k); // faces up in Babylon, checked in terrain.test.ts
     k += 6;
   }
-  const mesh = new Mesh(chunkName({ cx, cz }) + "_terrain", scene);
-  const vd = new VertexData();
-  vd.positions = positions; vd.normals = normals; vd.indices = indices; vd.uvs = uvs; vd.colors = colors;
-  vd.applyToMesh(mesh);
-  mesh.material = mat;
-  mesh.checkCollisions = true;
-  mesh.metadata = { ...mesh.metadata, collidableChunk: { cx, cz } };
-  mesh.freezeWorldMatrix();
   // Far away the ground drops to every other vertex: a quarter of the triangles, same vertices so the seams stay put.
   const STEP = 2, coarse = new Uint32Array((CELLS / STEP) * (CELLS / STEP) * 6);
   k = 0;
@@ -116,8 +110,18 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
     coarse.set([a, b, c, b, e, c], k);
     k += 6;
   }
+  // Opt-in holes (CONFIG.terrain.holes) are clipped out of both levels; the clipped pieces share the appended vertices.
+  const cut = cutHoles({ positions, normals, uvs, colors }, [indices, coarse], holes);
+  const mesh = new Mesh(chunkName({ cx, cz }) + "_terrain", scene);
+  const vd = new VertexData();
+  vd.positions = cut.mesh.positions; vd.normals = cut.mesh.normals; vd.indices = cut.lists[0]!; vd.uvs = cut.mesh.uvs; vd.colors = cut.mesh.colors;
+  vd.applyToMesh(mesh);
+  mesh.material = mat;
+  mesh.checkCollisions = true;
+  mesh.metadata = { ...mesh.metadata, collidableChunk: { cx, cz } };
+  mesh.freezeWorldMatrix();
   const far = new Mesh(chunkName({ cx, cz }) + "_lod_terrain", scene), fv = new VertexData();
-  fv.positions = positions; fv.normals = normals; fv.indices = coarse; fv.uvs = uvs; fv.colors = colors;
+  fv.positions = cut.mesh.positions; fv.normals = cut.mesh.normals; fv.indices = cut.lists[1]!; fv.uvs = cut.mesh.uvs; fv.colors = cut.mesh.colors;
   fv.applyToMesh(far);
   far.material = mat;
   far.isPickable = false;

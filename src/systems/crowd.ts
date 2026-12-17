@@ -26,6 +26,9 @@ import { buildCrowdProps, RidePool, type Prop } from "./crowdProps";
 import { rand01 } from "../props/streetProps";
 import { buildGraph, nearestNode, nodesWithin, shortestPath, type Graph } from "../props/sidewalkGraph";
 import type { BuildingEntrance } from "../world/buildingEntrances";
+import { configuredHoles, nearHoleBox } from "../world/terrainHoles";
+
+const HOLES = configuredHoles(); // no walkside bench beside a sunken areaway
 
 const K = CONFIG.crowd;
 const ATT = K.attention;
@@ -900,7 +903,7 @@ export class Crowd implements System {
     const benches: Prop[] = [];
     this.seats.forEach((q, k) => {
       if (Math.hypot(q.x - p.x, q.z - p.z) > K.seats.range) return;
-      if (this.seatOk[k] === undefined && this.terrainAt(q.x, q.z)) this.seatOk[k] = this.walkable(q.x, q.z, this.floorAt(q.x, q.z));
+      if (this.seatOk[k] === undefined && this.terrainAt(q.x, q.z)) this.seatOk[k] = !nearHoleBox(HOLES, q.x, q.z, CONFIG.terrain.holeBenchClear) && this.walkable(q.x, q.z, this.floorAt(q.x, q.z));
       if (this.seatOk[k]) benches.push({ x: q.x, y: this.floorAt(q.x, q.z), z: q.z, yaw: q.yaw });
     });
     this.props.benches.set(benches);

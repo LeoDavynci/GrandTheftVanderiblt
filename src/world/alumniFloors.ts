@@ -1,3 +1,4 @@
+import { fitBasement } from "./alumniBasement";
 import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import { ALUMNI_FLOORS, type AlumniUpperId } from "../../shared/alumniFloorsPlan";
 import { gridPoint } from "../../shared/grid";
@@ -108,14 +109,18 @@ function slopedBar(m: MeshData, s: Pick<Stair, "axis">, a0: number, y0: number, 
 }
 
 /** Railing climbing with a flight: one straight handrail on upright posts, along its inner edge. */
-function slopeRail(solid: MeshData, guards: UwRect[], s: Pick<Stair, "axis">, a0: number, y0: number, a1: number, y1: number, edge: Span): void {
+function slopeRail(solid: MeshData, detail: MeshData, guards: UwRect[], s: Pick<Stair, "axis">, a0: number, y0: number, a1: number, y1: number, edge: Span): void {
   guards.push(stairRect(s, span(a0, a1), edge));
-  slopedBar(solid, s, a0, y0 + A.halfWall - 0.07, a1, y1 + A.halfWall - 0.07, edge, 0.07, color("bronze"));
-  const n = Math.max(1, Math.round(Math.abs(a1 - a0) / A.postSpacing));
+  slopedBar(solid, s, a0, y0 + A.halfWall - 0.07, a1, y1 + A.halfWall - 0.07, edge, 0.07, color("oakTrim"));
+  slopedBar(solid, s, a0, y0 + 0.14, a1, y1 + 0.14, edge, 0.034, color("steel", 0.65));
+  const n = Math.max(1, Math.round(Math.abs(a1 - a0) * 2 / A.postSpacing));
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n, at = a0 + (a1 - a0) * t;
-    const r = stairRect(s, [at - 0.02, at + 0.02], edge);
-    uwBox(solid, A.grid, r.u[0], r.u[1], r.w[0], r.w[1], y0 + (y1 - y0) * t - A.stairRiser / 2, A.halfWall + A.stairRiser / 2 - 0.07, color("iron"));
+    const center = (edge[0] + edge[1]) / 2;
+    const post = i === 0 || i === n - 1;
+    const radius = post ? 0.024 : 0.009;
+    const r = stairRect(s, [at - radius, at + radius], [center - radius, center + radius]);
+    uwBox(post ? solid : detail, A.grid, r.u[0], r.u[1], r.w[0], r.w[1], y0 + (y1 - y0) * t - A.stairRiser / 2, A.halfWall + A.stairRiser / 2 - 0.07, post ? color("iron") : color("steel", 0.76));
   }
 }
 
@@ -132,9 +137,9 @@ function uStair(walk: MeshData, detail: MeshData, solid: MeshData, guard: Guard,
     flight(walk, detail, s, s.entry, lo, s.turn, lo + climb, first);
     flight(walk, detail, cross, first[0], lo + climb, last[1], hi - climb, span(s.turn, s.end));
     flight(walk, detail, s, s.turn, hi - climb, s.entry, hi, last);
-    slopeRail(solid, guards, s, s.entry, lo, s.turn, lo + climb, [first[0], first[0] + 0.08]);
-    slopeRail(solid, guards, cross, first[0], lo + climb, last[1], hi - climb, span(s.turn, s.turn + inward));
-    slopeRail(solid, guards, s, s.turn, hi - climb, s.entry, hi, [last[1] - 0.08, last[1]]);
+    slopeRail(solid, detail, guards, s, s.entry, lo, s.turn, lo + climb, [first[0], first[0] + 0.08]);
+    slopeRail(solid, detail, guards, cross, first[0], lo + climb, last[1], hi - climb, span(s.turn, s.turn + inward));
+    slopeRail(solid, detail, guards, s, s.turn, hi - climb, s.entry, hi, [last[1] - 0.08, last[1]]);
     for (const [across, y] of [[first, lo + climb], [last, hi - climb]] as const) {
       const r = stairRect(s, span(s.turn, s.end), across);
       uwBox(solid, A.grid, r.u[0], r.u[1], r.w[0], r.w[1], y - 0.15, 0.15, color("stoneTile", 0.95));
@@ -390,7 +395,9 @@ export function buildStoreys(): InteriorStorey[] {
       }
     }
     const tall = id === "2" ? A.second : A.window;
-    const sill = tall.sill, head = Math.min(tall.head, height - 0.2);
+    const highWindows = id === "B";
+    const sill = highWindows ? A.basement.windowSill : tall.sill;
+    const head = highWindows ? A.basement.windowHead : Math.min(tall.head, height - 0.2);
     const pane = [...CONFIG.ebiInterior.glassDiffuse, 1];
     const thin = (s: Span): Span => [(s[0] + s[1]) / 2 - 0.03, (s[0] + s[1]) / 2 + 0.03];
     for (const r of plan.windows) {
@@ -401,14 +408,14 @@ export function buildStoreys(): InteriorStorey[] {
       box(solid, alongU ? { u: thin(r.u), w: r.w } : { u: r.u, w: thin(r.w) }, level + sill, head - sill, color("limestone"));
     }
     for (const { a, b } of plan.bays) {
-      uwAngledSpan(solid, A.grid, a, b, 0.2, level, sill, color("oakPanel"));
+      uwAngledSpan(solid, A.grid, a, b, 0.2, level, sill, color(id === "B" ? "plaster" : "oakPanel"));
       uwAngledSpan(solid, A.grid, a, b, 0.2, level + head, top - head, color("plaster"));
       uwAngledSpan(glass, A.grid, a, b, 0.06, level + sill, head - sill, pane);
       for (const t of [0, 0.5, 1]) uwAngledSpan(solid, A.grid, [a[0] + (b[0] - a[0]) * t * 0.98, a[1] + (b[1] - a[1]) * t * 0.98], [a[0] + (b[0] - a[0]) * (t * 0.98 + 0.02), a[1] + (b[1] - a[1]) * (t * 0.98 + 0.02)], 0.1, level + sill, head - sill, color("limestone"));
     }
     for (const r of plan.doors) {
       // Steel doors are the elevators, drawn by their own component.
-      if (!r.steel) box(solid, r, level, A.window.doorHead, color("oakPanel", 1.08));
+      if (!r.steel) box(solid, r, level, A.window.doorHead, id === "B" ? color("steel", 0.68) : color("oakPanel", 1.08));
       box(solid, r, level + A.window.doorHead, top - A.window.doorHead, color("plaster"));
     }
     for (const r of plan.lintels) {
@@ -417,13 +424,14 @@ export function buildStoreys(): InteriorStorey[] {
     }
 
     const seats: FurnitureSeat[] = [];
+    if (id === "B") fitBasement(solid, detail, glow, seats, height);
     if (id === "2") {
       lectureRows(detail, level, seats);
       secondFloorFittings(solid, detail, glow, seats, level, height);
     }
     const points = lights.map(([u, w]) => {
       const [x, z] = gridPoint(A.grid, u!, w!);
-      if (id !== "2" || w < -11 || (w > 9 && w < 14)) box(glow, { u: [u! - 0.3, u! + 0.3], w: [w! - 0.3, w! + 0.3] }, level + height - 0.03, 0.02, [...A.glow.panel, 1]);
+      if (id === "B" ? w > 9 || u < -68 : id !== "2" || w < -11 || (w > 9 && w < 14)) box(glow, { u: [u! - 0.3, u! + 0.3], w: [w! - 0.3, w! + 0.3] }, level + height - 0.03, 0.02, [...A.glow.panel, 1]);
       return { x, y: A.elevation + level + height - 0.5, z, range: A.storeyLight.range, intensity: A.storeyLight.intensity };
     });
     return { id, solid, detail, glow, glass, lights: points, seats };

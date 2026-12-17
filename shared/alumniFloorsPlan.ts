@@ -107,7 +107,7 @@ const basement = floor([27.03, 836.8, 341.4], [
   across(578, 165, 420, THICK, open(240, 335)),
   down(165, 100, 578, THICK, win(225, 262), open(305, 337), win(440, 472)),
   across(295, 62, 165, THICK), across(390, 62, 165, THICK), down(62, 295, 390, THICK),
-  down(420, 48, 578, THICK, open(112, 145), open(405, 440)),
+  down(420, 48, 578, THICK, open(112, 145), open(248, 284), open(405, 440)),
   // Stair 1, rooms 004 to 005 and the unexcavated block under the bistro.
   across(48, 420, 585, THICK),
   down(585, 45, 170, THICK, door(118, 146)),

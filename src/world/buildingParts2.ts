@@ -266,7 +266,7 @@ export function addParapetGable(m: MeshData, x: number, z: number, nx: number, n
 
 /** Picket fence or railing along a polyline of world points: top and bottom rails, thin pickets every pitch meters, thicker posts and,
  * if ornament is set, small solid panels between the rails. footAt gives the foot height at each point (terrain or a level deck). */
-export function addPicketFence(m: MeshData, points: readonly Pt[], footAt: (p: Pt, i: number) => number, height: number, pitch: number, color: Rgba, ornament?: number): void {
+export function addPicketFence(m: MeshData, points: readonly Pt[], footAt: (p: Pt, i: number) => number, height: number, pitch: number, color: Rgba, ornament?: number, scroll = false): void {
   const k = K.fence;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1]!, b = points[i]!;
@@ -295,7 +295,14 @@ export function addPicketFence(m: MeshData, points: readonly Pt[], footAt: (p: P
       const count = Math.floor(length / ornament);
       for (let j = 0; j < count; j++) {
         const [x, y, z] = at((j + 0.5) / count);
-        addBox(m, x, y + (height - k.ornamentH) / 2, z, k.ornamentT, k.ornamentH, k.ornamentW, yaw, color);
+        if (!scroll) { addBox(m, x, y + (height - k.ornamentH) / 2, z, k.ornamentT, k.ornamentH, k.ornamentW, yaw, color); continue; }
+        // Open cast scroll: a stem with leaves alternating either side of it, see-through like the pickets.
+        const sc = k.scroll, h = height * sc.fill, y0 = y + (height - h) / 2;
+        addBox(m, x, y0, z, k.ornamentT, h, sc.stem, yaw, color);
+        for (let l = 0; l < sc.leaves; l++) {
+          const o = (l % 2 ? 1 : -1) * sc.reach;
+          addBox(m, x + dx / length * o, y0 + h * (l + 0.5) / sc.leaves - sc.leaf / 2, z + dz / length * o, k.ornamentT, sc.leaf, sc.leaf, yaw, color);
+        }
       }
     }
   }

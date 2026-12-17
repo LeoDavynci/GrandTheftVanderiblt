@@ -22,6 +22,7 @@ import { gridPoint, toGrid } from "../../shared/grid";
 import { BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE } from "../../shared/fitBenSchulmanCenterForJewishLife";
 import { MEDICAL_CENTER_NORTH } from "../../shared/fitMedicalCenterNorth";
 import { ZERFOSS_HEALTH_CENTER } from "../../shared/fitZerfossHealthCenter";
+import { BUTTRICK } from "../../shared/fitButtrick";
 import { KISSAM_BIKE_RACKS, inKissamFront } from "../../shared/kissamFrontFit";
 import { inPlayZone } from "../../shared/playZone";
 import { ZEPPOS } from "../../shared/zepposFit";
@@ -30,6 +31,7 @@ import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet } from "../props/instanceSet";
+import { configuredHoles, nearHole } from "./terrainHoles";
 import { massingKeepOuts } from "../props/massingKeepOut";
 import { makeGroundTest, placeStreetProps, rand01, type PropPoint } from "../props/streetProps";
 import { pointInRing } from "./buildingParts";
@@ -44,7 +46,7 @@ import { roadTest } from "../props/roadSurface";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
-const SHRUB_FITS = [southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH];
+const SHRUB_FITS = [southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 
@@ -158,8 +160,9 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     minU: u[0], maxU: u[1], minW: w[0], maxW: w[1], grid: fit.grid,
   })) ?? []);
   const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
+  const holes = configuredHoles(); // nothing grows in a sunken areaway or on its wall
   const keep = <T extends { x: number; z: number }>(list: readonly T[]) => list.filter((p) => {
-    if (!inPlayZone(p.x, p.z) || onRoad(p.x, p.z) || distanceToPeabodyBridge(p.x, p.z) <= CONFIG.peabodyBridge.vegetationClearance || !zepposGround.free(p.x, p.z)) return false;
+    if (!inPlayZone(p.x, p.z) || nearHole(holes, p.x, p.z) || onRoad(p.x, p.z) || distanceToPeabodyBridge(p.x, p.z) <= CONFIG.peabodyBridge.vegetationClearance || !zepposGround.free(p.x, p.z)) return false;
     const lewis = S.lewisApproach;
     if (Math.hypot(p.x - lewis.x, p.z - lewis.z) < lewis.clearRadius) return false;
     if (commonsPaving.some((ring) => pointInRing(p.x, p.z, ring))) return false;
