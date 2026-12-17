@@ -264,6 +264,9 @@ export const CONFIG = {
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
   massing: { roofPickTris: 1500,
+    // opt-in curved ramps (Massing.pathRamps, src/world/pathRamp.ts; Buttrick Hall north door): sides reach skirt under the
+    // lowest point, curb height over the walk and width, railing height over the curb, post and top rail sizes, post spacing.
+    pathRamp: { skirt: 0.6, curb: 0.15, curbWidth: 0.2, railHeight: 0.85, post: 0.05, rail: 0.05, postSpacing: 1.5 },
     // opt-in mansard roofs and mansard dormers (src/world/buildingMansard.ts, Benson Science Hall): eave overhang and cornice
     // depth, deck seam pitch, rib width, lift and shade; dormer face proud of the wall line, roof overhang, frame and sill widths,
     // gap between lights, how far the glass stands proud and the arc samples. Meters, read by eye from the Google Earth frames.
@@ -455,7 +458,10 @@ export const CONFIG = {
     gothic: { size: 4, shaft: 20, bandAt: 0.75, bandH: 0.5, slotW: 0.6, slotH: 2.2, cap: 7 },
     tan: [0.72, 0.6, 0.42, 1] as const, dark: [0.12, 0.12, 0.14, 1] as const,
     // opt-in picket fence and roof railing (Massing.fences, Branscomb Quad): rail and picket thickness, post thickness and spacing, bottom rail lift, ornament panel size
-    fence: { rail: 0.045, picket: 0.025, post: 0.07, postEvery: 2.4, bottom: 0.1, ornamentW: 0.5, ornamentH: 0.38, ornamentT: 0.03 },
+    fence: { rail: 0.045, picket: 0.025, post: 0.07, postEvery: 2.4, bottom: 0.1, ornamentW: 0.5, ornamentH: 0.38, ornamentT: 0.03,
+      // opt-in open scroll panels (Fence.scroll, Buttrick Hall areaway): share of the fence height they fill, stem width, leaf
+      // count up the stem, leaf size and how far a leaf sits off the stem (alternating sides), all in metres
+      scroll: { fill: 0.78, stem: 0.025, leaves: 6, leaf: 0.075, reach: 0.055 } },
     // Pointed-arch portal (stone frame, dark opening, side piers with pinnacles) and the low semicircular seat wall. Meters.
     portal: { width: 4.6, sideH: 5.5, apexH: 8.8, openW: 2.6, openSide: 3.0, openApex: 5.0, pierW: 0.9, pierH: 6.5, pinnacle: 1.7, out: 0.18 },
     arcWall: { height: 0.9, thick: 0.5, segs: 16 },
@@ -907,7 +913,9 @@ export const CONFIG = {
       // entrance: small panes in rows and columns per leaf between the two height fractions of the spring; panels below
       entrance: { rows: 4, columns: 3, paneFrom: 0.46, paneTo: 0.9, gap: 0.05, panelTo: 0.4, headBars: 3 },
       court: { rail: 0.42, headBars: 2, pull: 0.32 }, // rail: mid rail as a fraction of the spring; pull: handle length
-      side: { leaf: 0.64, transom: 0.5 }, // leaf: glass leaf share of the width, the rest is a sidelight
+      side: { leaf: 0.64, transom: 0.5, transomLights: 3 }, // leaf: glass leaf share of the width, the rest is a sidelight; transom split into lights
+      flush: { color: [0.33, 0.21, 0.14, 1] as const, lever: 0.95 }, // metal door: one flush brown leaf and its lever height
+      pair: { rail: 0.32, pull: 0.3 }, // glazed double doors: push rail height as a fraction of the leaf, pull length
       service: { transom: 0.45, light: [0.55, 0.85] as const, kick: 0.25 }, // light: vision light height fractions of each leaf
     },
     painted: { color: [0.72, 0.1, 0.09, 1] as const, frame: 0.08, handle: 0.38 }, // opt-in painted door (Stevenson Mathematics), meters and fraction of the leaf width
@@ -1389,7 +1397,22 @@ export const CONFIG = {
       { grid: 59.9, u: [196.69, 197.59], w: [180.3, 187.3], y: -10.17, y1: -10.65, paved: true }, { grid: 59.9, u: [191.29, 196.69], w: [180.3, 187.3], y: -10.01, paved: true }, { grid: 59.9, u: [190.09, 191.29], w: [180.3, 187.3], y: -9.37, y1: -10.01, paved: true },
       { grid: 59.9, u: [183.09, 190.09], w: [180.3, 193.3], y: -9.21, paved: true }, { grid: 59.9, u: [179.19, 183.09], w: [186.3, 193.3], y: -7.2, y1: -9.21, paved: true }, { grid: 59.9, u: [168.09, 179.19], w: [186.3, 193.3], y: -7.05, paved: true },
     ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; paved?: true; polygon?: readonly (readonly [number, number])[]; ease?: number }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
-     buildingSkirt: 4 },
+     buildingSkirt: 4,
+    // Holes cut out of the terrain mesh (src/world/terrainHoles.ts), in a building grid frame: convex parts in (u, w), and the
+    // drop to the floor below the rim (fall checks only; the owner's massing draws the walls, floor and stairs). Heights are
+    // untouched, so building bases stay put. Buttrick Hall west areaway (plans.md; AREAWAY_HOLE in shared/fitButtrick.ts): the
+    // well from the wall to the retaining wall's centre line, out round the stair tower, open at the south stair head and
+    // running 0.6 m inside the building so no sliver shows at the wall.
+    holes: [
+      { grid: 5.7, depth: 2.3, parts: [
+        [[-259.45, 31.05], [-237.9, 31.05], [-237.9, 33.2], [-259.45, 33.2]],
+        [[-254.8, 31.3], [-254.8, 31.05], [-253.3, 29.3], [-249.7, 29.3], [-248.0, 31.05], [-248.0, 31.3]],
+      ] },
+    ] as readonly { grid: number; depth: number; parts: readonly (readonly (readonly [number, number])[])[] }[],
+    holeClear: 0.8, // street shrubs and bed plants keep this far from a hole (m)
+    holeBenchClear: 9, // walkside benches keep this far from a hole and its fence (m)
+    holeEps: 1e-7, // clipping tolerance in square meters: slivers smaller than this are dropped, points on an edge count as outside
+  },
   funMode: {
     // The swing key picks anchors by itself, the mouse swings or zips at the crosshair. dive is its key held in the air. Never Ctrl: Ctrl+W closes the browser tab.
     keys: { swing: "KeyR", swingMouse: "Mouse0", glider: "KeyZ", ledgeGrab: "KeyY", dive: "KeyQ" }, // doubleJump has no key, it is Space in the air

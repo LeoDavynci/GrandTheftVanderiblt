@@ -136,6 +136,13 @@ function addButtrickDoor(mesh: MeshData, door: BuildingEntrance): void {
     for (const side of [-1, 1]) box(mesh, d2, d2 + B.bar, side * B.bar * 1.5, B.bar * 0.5, y + spring * c.rail - c.pull, c.pull, B.metal); // pulls
     return;
   }
+  if (door.buttrick === "metal") { // one flush leaf in a plain steel frame with a lever
+    const m = B.flush;
+    box(mesh, -0.02, p, 0, dw + B.frame, y, dh + B.frame / 2, B.bronze);
+    box(mesh, -0.02, d1, 0, dw - B.bar, y, dh - B.bar / 2, m.color);
+    box(mesh, d1, d2 + B.bar, dw / 2 - 0.12, 0.14, y + m.lever, B.bar * 0.5, B.metal);
+    return;
+  }
   // Square headed doors: a bronze frame plate, then the leaves.
   box(mesh, -0.02, p, 0, dw + B.frame * 2, y, dh + B.frame, B.bronze);
   if (door.buttrick === "side") {
@@ -143,7 +150,18 @@ function addButtrickDoor(mesh: MeshData, door: BuildingEntrance): void {
     box(mesh, -0.02, d1, -dw / 2 + leaf / 2, leaf - B.bar, y + B.bar / 2, below - B.bar, B.glass);
     box(mesh, -0.02, d1, dw / 2 - lit / 2, lit - B.bar, y + B.bar / 2, below - B.bar, B.glass);
     box(mesh, -0.02, d1, 0, dw - B.bar, y + below + B.bar / 2, s.transom - B.bar, B.glass);
+    for (let i = 1; i < s.transomLights; i++) box(mesh, d1, d2, -dw / 2 + dw * i / s.transomLights, B.bar * 0.6, y + below, s.transom, B.bronze); // transom bars
     box(mesh, d1, d2, -dw / 2 + leaf * 0.2, leaf * 0.5, y + below * 0.45, B.bar * 0.6, B.metal); // push bar
+    return;
+  }
+  if (door.buttrick === "pair") {
+    const s = B.pair, leaf = dw / 2 - B.bar / 2;
+    for (const side of [-1, 1]) {
+      const c = side * (B.bar / 2 + leaf / 2);
+      box(mesh, -0.02, d1, c, leaf - B.bar, y + B.bar, dh - B.bar * 2, B.glass);
+      box(mesh, d1, d2, c, leaf - B.bar, y + dh * s.rail, B.bar * 0.6, B.bronze); // push rail
+      box(mesh, d2, d2 + B.bar, side * B.bar * 1.5, B.bar * 0.5, y + dh * 0.45, s.pull, B.metal); // pulls at the meeting stiles
+    }
     return;
   }
   const s = B.service, below = dh - s.transom, leaf = dw / 2 - B.bar / 2;

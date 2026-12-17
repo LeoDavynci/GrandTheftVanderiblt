@@ -1,4 +1,4 @@
-import type { ArchHood, FeatureWindow, Fence, FittedDoor, FittedSign, Massing, ParapetGable, Pavement, PavementTone, Ramp, Slab, SlabTone, Stair, Volume } from "./buildingSpecs";
+import type { ArchHood, FeatureWindow, Fence, FittedDoor, FittedSign, Massing, ParapetGable, PathRamp, Pavement, PavementTone, Slab, SlabTone, Stair, Volume } from "./buildingSpecs";
 
 // Buttrick Hall (way/180245096). Grid 5.7 deg: u runs north, w runs east. Plan registered to the OSM ring.
 // References: data/reference/buttrick-hall (Google Earth 3D 2025, Street View 2013 and 2026, two web photos).
@@ -44,10 +44,11 @@ const hoods: ArchHood[] = [];
 const parapetGables: ParapetGable[] = [];
 const doors: FittedDoor[] = [];
 const stairs: Stair[] = [];
-const ramps: Ramp[] = [];
+const pathRamps: PathRamp[] = [];
 const fences: Fence[] = [];
 const pavements: Pavement[] = [];
 const signs: FittedSign[] = [];
+const walks: NonNullable<Massing["walks"]> = [];
 const shrubs: { u: number; w: number; size: [number, number, number] }[] = [];
 
 /** Fitted sash with a stone sill, the treatment for every face but the west one: thin bronze frame, blue grey glass (south-courtyard.jpg, sv-east). */
@@ -140,6 +141,15 @@ slabs.push({ u: [-299.7, -235.8], w: [faceW, WEST_FACE + 0.02], y0: -0.2, h: 17.
 const PITCH = 4.14;
 const bays = [...Array.from({ length: 11 }, (_, i) => -256.4 - PITCH * i), ...Array.from({ length: 3 }, (_, i) => -246.5 + PITCH * i)];
 const AREAWAY: [number, number] = [-259.6, -237.9]; // fenced well (plans.md: areaway wall from u -237.9 to -259.6)
+// Sunken areaway (plans.md, user-areaway-*-night.jpg): floor 2.1 under the base, about 2.1 to 2.5 under the walk round it, so the
+// lower door and its transom sit under the tower's first sill. The terrain mesh has a hole cut to the retaining wall's centre line
+// (CONFIG.terrain.holes, which must match AREAWAY_HOLE; tests/unit/terrain-holes.test.ts checks it).
+const AREA_FLOOR = -2.1, AREA_WALL_TOP = 0.5, AREA_COPING = 0.12;
+const STAIR_HEAD = -259.55, STAIR_TOP = 0.08; // level with the walk paving at the stair head (terrain 0 after the path grading)
+export const AREAWAY_HOLE = { grid: 5.7, parts: [
+  [[-259.45, 31.05], [-237.9, 31.05], [-237.9, 33.2], [-259.45, 33.2]],
+  [[-254.8, 31.3], [-254.8, 31.05], [-253.3, 29.3], [-249.7, 29.3], [-248.0, 31.05], [-248.0, 31.3]],
+] };
 const westBay = (u: number): void => {
   for (const y of [2.95, 8.05, 13.12]) {
     const height = y < 3 ? 3.28 : 3.02;
@@ -148,9 +158,10 @@ const westBay = (u: number): void => {
       featureWindows.push({ u: center, w: faceW, axis: "w", flip: true, y, width: 1.28, height,
         depth: 0.045, columns: 1, transomFraction: 0.15, trimTone: "iron", glassTone: y > 8 ? "towerGlass" : "buttrickGlass" });
       strip(center, faceW - 0.06, 1.39, 0.17, y - 0.12, 0.12, STONE);
-      // est: dark lower lights in the areaway under each sash (sv-west, behind the railing).
-      if (u > AREAWAY[0] && u < AREAWAY[1] && y < 3) featureWindows.push({ u: center, w: faceW, axis: "w", flip: true, y: 0.5, width: 1.28, height: 1.5,
-        depth: 0.045, columns: 1, trimTone: "iron", glassTone: "libraryDarkGlass" });
+      // Lower floor lights down in the areaway under each sash north of the tower, their heads showing over the coping (sv-west,
+      // user-areaway-fence-night).
+      if (center > stairU + half && center < AREAWAY[1] - 0.8 && y < 3) featureWindows.push({ u: center, w: faceW, axis: "w", flip: true, y: AREA_FLOOR + 0.55,
+        width: 1.28, height: 2.75, depth: 0.045, columns: 1, transomFraction: 0.2, trimTone: "iron", glassTone: "buttrickGlass" });
     }
     strip(u, faceW - 0.055, 3, 0.15, y + height, 0.105, "bensonDark");
     if (y < 3) {
@@ -164,13 +175,13 @@ const westBay = (u: number): void => {
   strip(u, 32.41, 0.065, 0.04, 17.82, 1.17, "iron");
   // est: dark metal dormer body behind each round light, kept inside its disc so it reads round from the street.
   slabs.push({ u: [u - 0.8, u + 0.8], w: [32.9, 34.4], y0: 17.8, h: 1.1, tone: "bensonDark" });
-  // Brick pilaster between pairs, and the narrow pale recess under it at the foot (sv-west: the pilasters stop at the
-  // first floor sill and the recess sits below; est y0 2.2 for the pilaster foot).
+  // Brick pilaster between pairs, and under it at the foot a narrow white stone panel with a pointed lancet slit
+  // (user-west-walk-night, user-areaway-stair-night; est y0 2.2 for the pilaster foot).
   const pier = u + PITCH / 2;
   if (pier < -235.8 && Math.abs(pier - stairU) > half + 0.3) {
     slabs.push({ u: [pier - 0.17, pier + 0.17], w: [32.21, 32.51], y0: 2.2, h: 15.11, facade: BRICK });
-    strip(pier, 32.35, 0.51, 0.2, 0.31, 1.72, STONE);
-    strip(pier, 32.24, 0.34, 0.04, 0.39, 1.12, "stone");
+    strip(pier, 32.43, 0.42, 0.06, 0.35, 1.8, STONE); // near flush, 3 cm proud of the wall
+    hoods.push({ u: pier, w: 32.38, axis: "w", flip: true, y: 0.5, width: 0.3, height: 1.5, rise: 0.22, pointed: true, frame: 0.07, panel: "calhounStone", frameTone: STONE });
   }
 };
 bays.forEach(westBay);
@@ -187,7 +198,7 @@ const tower = (y0: number, eave: number, out: number, wall: Partial<Volume>): Vo
   return { u: [stairU - h, stairU + h], w: [front, 35.6], y0, eave, roof: "flat", roofColor: "bronze",
     outline: [[stairU - h, 35.6], [stairU + h, 35.6], [stairU + h, faceW], [stairU + f, front], [stairU - f, front], [stairU - h, faceW]], bands: [], ...wall };
 };
-volumes.push(tower(-0.17, 17.7, 0, { facade: BRICK }), tower(17.7, 21.34, 0, { solidWall: "stadiumCharcoal" }),
+volumes.push(tower(AREA_FLOOR - 0.3, 17.7, 0, { facade: BRICK }), // down to the areaway floor tower(17.7, 21.34, 0, { solidWall: "stadiumCharcoal" }),
   tower(21.34, 21.54, 0.16, { solidWall: "stadiumCharcoal" }), tower(21.54, 21.65, 0.21, { solidWall: "garlandMetal" }));
 const SIDE = Math.hypot(projection, projection);
 for (const [u, w, deg, length] of [[stairU, TOWER_FRONT, 0, 2 * frontHalf], [stairU + (half + frontHalf) / 2, faceW - projection / 2, 45, SIDE],
@@ -206,18 +217,36 @@ for (const [u, w, deg, length] of [[stairU, TOWER_FRONT, 0, 2 * frontHalf], [sta
   ledge(2.6, 0.21, length - 0.05, STONE, 0.11);
   ledge(2.5, 0.1, length - 0.02, "calhounStone", 0.15);
 }
-// Areaway (plans.md): iron railing on a brick curb with a limestone cap, centre w 31.05, stepping out to w 29.3 round the tower
-// with 45 degree corners, returned to the wall at both ends. The stair down into the well (u -255.9 to -259.4) is not modelled:
-// the terrain here is level with the base, so the well has no depth to step down into.
-const AREA_LINE: [number, number][] = [[AREAWAY[0], 32.35], [AREAWAY[0], 31.05], [-254.8, 31.05], [-253.3, 29.3], [-249.7, 29.3],
-  [-248.0, 31.05], [AREAWAY[1], 31.05], [AREAWAY[1], 32.35]];
-const groundRails: [number, number][][] = [AREA_LINE];
-for (let i = 1; i < AREA_LINE.length - 2; i++) {
+// Areaway (plans.md, user-areaway-*-night.jpg): a brick retaining wall with a rounded stone coping on the centre line w 31.05,
+// stepping out to w 29.3 round the tower with 45 degree corners and returned to the wall at the north end; an ornamental iron fence
+// with cast scroll panels stands on the coping. The south end is open: the stair head meets the walk. Walls, the brick lining of
+// the building face and the tower run down to the floor, which spreads under the walls.
+const AREA_LINE: [number, number][] = [[AREAWAY[0], 31.05], [-254.8, 31.05], [-253.3, 29.3], [-249.7, 29.3], [-248.0, 31.05],
+  [AREAWAY[1], 31.05], [AREAWAY[1], faceW]];
+for (let i = 0; i + 1 < AREA_LINE.length; i++) {
   const [ua, wa] = AREA_LINE[i]!, [ub, wb] = AREA_LINE[i + 1]!, length = Math.hypot(ub - ua, wb - wa);
   const deg = Math.atan2(wb - wa, ub - ua) * 180 / Math.PI, turn = deg > 90 ? deg - 180 : deg < -90 ? deg + 180 : deg;
-  strip((ua + ub) / 2, (wa + wb) / 2, length + 0.12, 0.28, -0.2, 0.4, "alumniBrick", turn);
-  strip((ua + ub) / 2, (wa + wb) / 2, length + 0.16, 0.32, 0.2, 0.065, STONE, turn);
+  strip((ua + ub) / 2, (wa + wb) / 2, length + 0.14, 0.28, AREA_FLOOR - 0.3, AREA_WALL_TOP - AREA_FLOOR + 0.3, "alumniBrick", turn);
+  strip((ua + ub) / 2, (wa + wb) / 2, length + 0.2, 0.38, AREA_WALL_TOP, AREA_COPING, STONE, turn);
 }
+fences.push({ points: AREA_LINE, height: 1.2, pitch: 0.115, y: AREA_WALL_TOP + AREA_COPING, tone: "iron", ornament: 0.62, scroll: true });
+slabs.push(
+  { u: AREAWAY, w: [faceW, WEST_FACE + 0.02], y0: AREA_FLOOR - 0.3, h: -0.2 - AREA_FLOOR + 0.3, facade: BRICK }, // building face below grade
+  { u: [AREAWAY[0] - 0.1, AREAWAY[1] + 0.1], w: [30.85, 32.5], y0: AREA_FLOOR - 0.4, h: 0.4, tone: "olinConcrete" }, // floor
+  { u: [-255.0, -247.8], w: [29.1, 31.1], y0: AREA_FLOOR - 0.4, h: 0.4, tone: "olinConcrete" }, // floor round the tower
+  { u: [-254.15, -253.35], w: [31.0, 31.6], y0: AREA_FLOOR, h: 0.012, tone: "stadiumCharcoal", turn: -45 }, // door mat
+);
+// One straight flight down north from the walk (plans.md u -255.9 to -259.4, between the retaining wall and the building, 1.24 m
+// clear): 12 exposed aggregate risers of 0.18, a short head landing level with the walk, square black handrails on both sides.
+stairs.push({ u: STAIR_HEAD, w: (31.19 + faceW) / 2, width: faceW - 31.19, minW: faceW - 31.19, y0: AREA_FLOOR, rise: STAIR_TOP - AREA_FLOOR,
+  risers: 12, tread: 0.29, landing: 0.35, bare: true, rails: true, railSpacing: 1.1, tone: "libraryAggregate" });
+// Walk paving at the stair head, where the walk runs against the wall (user-west-walk-night).
+walks.push({ points: [[-263.2, (31.19 + faceW) / 2], [STAIR_HEAD + 0.08, (31.19 + faceW) / 2]], width: faceW - 31.19, tone: "sidewalk" });
+// Lower door in the tower's south west face under its first sill: glazed leaf, sidelight and a three light transom
+// (user-areaway-stair-night). Two tall narrow lights in the wall beside the landing.
+doors.push({ u: stairU - (half + frontHalf) / 2 + 0.035, w: faceW - projection / 2 - 0.035, axis: "w", flip: true, turn: -45, y: AREA_FLOOR, width: 1.5, height: 2.75, buttrick: "side" });
+for (const u of [-255.45, -254.75]) featureWindows.push({ u, w: faceW, axis: "w", flip: true, y: AREA_FLOOR + 0.3, width: 0.36, height: 3.0, columns: 1,
+  trimTone: "iron", trim: 0.05, depth: 0.04, glassTone: "buttrickGlass" });
 
 // Round dormers also line the east slope of the west wing above the south east block (ge-se, ge-ne).
 for (const u of bays.filter((b) => b < -284)) {
@@ -387,35 +416,45 @@ const NP = face("u", false, -232.55), NPC = 40.6;
 parapetGables.push({ ...onFace(NP, NPC), width: 12.7, eave: 17.8, rise: 1.9, above: 1.2, apex: 1.0, kneeler: [0.8, 1.1], tone: GABLE_BRICK });
 archGlass(NP, NPC, 9.4, 3.6, 8.9, 1.9, 3); // sill clear of the second floor lights below, crown unchanged at 18.3
 for (const [y, h] of FLOORS.slice(0, 2)) sash(NP, NPC, y, 2.7, h, 3);
-for (const s of [-4.3, 4.3]) for (const [y, h] of FLOORS) if (s < 0 || y > 3.5) sash(NP, NPC + s, y, 1.0, h); // the north side door takes the east ground bay
-// West service door of the north pavilion at grade, rust brown double leaves, just north of the areaway (sv-west, left edge).
+for (const [y, h] of FLOORS) sash(NP, NPC - 4.3, y, 1.0, h); // the north side door and its tall window take the east bay
+// West service door of the north pavilion (user-areaway-north-end-night): ONE flush brown metal leaf at grade beside the corner
+// pier, which is faced in cream ashlar to about 3 m and stands proud of the door, with the red FDC sign on it.
 const NP_WEST = face("w", true, 34.25);
-doors.push({ ...onFace(NP_WEST, -234.4, 0.05), y: 0.65, width: 2.4, height: 2.8, buttrick: "service" }); // sill just over the grade (0.6)
+doors.push({ ...onFace(NP_WEST, -233.95, 0.05), y: 0.62, width: 1.0, height: 2.25, buttrick: "metal" }); // sill just over the grade (0.6)
+slabs.push({ ...proud(NP_WEST, -233.3, -232.5, -0.6, 3.6, 0.3, STONE), ashlar: true });
+signs.push({ ...onFace(NP_WEST, -232.9, 0.31), y0: 1.85, width: 0.4, height: 0.2, text: "FDC", bg: "#c8302a", fg: "#ffffff", fontScale: 0.85 });
 for (const [y, h] of FLOORS.slice(1)) sash(NP_WEST, -234.3, y, 1.0, h);
-// est: three black bollards along the walk at the north west (sv-west, lower left).
-for (const u of [-244, -240, -236]) slabs.push({ u: [u - 0.1, u + 0.1], w: [28.2, 28.4], h: 1.1, tone: "iron" });
+// Short curved walk from the service door round the ivy bed at the north end of the areaway to the west walk (est), and a bollard.
+walks.push({ points: [[-233.95, 34.1], [-234.0, 32.3], [-234.7, 30.6], [-236.0, 29.2], [-237.6, 28.3]], width: 1.7, tone: "sidewalk" });
+// est: black bollards at the edge of the walk west of the areaway, the last where the walk curves to the service door (sv-west,
+// lower left; user-areaway-north-end-night).
+for (const [u, w] of [[-244, 28.3], [-240.5, 28.3], [-238.7, 29.7]] as const) slabs.push({ u: [u - 0.1, u + 0.1], w: [w - 0.1, w + 0.1], h: 1.1, tone: "iron" });
 // North side door (plans.md, user-side-ramp.png): on the pavilion's north face at the inside corner, facing north, reached by ONE
 // curved railed ramp that runs along the north block and the pavilion end from the north walk (terrain 1.02 at its foot).
 const NE_WEST = face("w", true, 46.94), N_LAND = 1.85, N_DOOR = 45.0;
 // The pavilion's west gable end over the corner is a crow-stepped parapet like its east end (sv-north), so no bare roof edge
 // hangs over the re-entrant corner.
 parapetGables.push({ ...onFace(NE_WEST, -228.97), width: 9.46, eave: 16.9, rise: 2.8, above: 1.0, apex: 0.9, kneeler: [0.75, 1.0], tone: GABLE_BRICK });
-doors.push({ ...onFace(NP, N_DOOR, 0.05), y: N_LAND, width: 1.6, height: 2.8, buttrick: "side" });
+doors.push({ ...onFace(NP, N_DOOR, 0.05), y: N_LAND, width: 1.8, height: 2.5, buttrick: "pair" });
 for (const [y, h] of FLOORS) sash(NE_WEST, -228.5, y, 2.2, h, 2);
 for (const u of [-231.8, -225.4]) for (const [y, h] of FLOORS) sash(NE_WEST, u, y, 0.9, h);
-slabs.push({ u: [-232.6, -230.6], w: [43.9, 46.94], y0: 0, h: N_LAND, tone: STONE }); // landing at the door
-// Ramp centre line from the landing to the walk; each leg is a turned ramp, heights shared at the joints so it climbs evenly.
-const RAMP_LINE: [number, number][] = [[-230.6, 46.1], [-224.2, 46.1], [-221.7, 46.5], [-219.4, 47.3], [-212.4, 47.9]];
-const rampLegs = RAMP_LINE.slice(1).map((p, i) => Math.hypot(p[0] - RAMP_LINE[i]![0], p[1] - RAMP_LINE[i]![1]));
-const rampLength = rampLegs.reduce((t, l) => t + l, 0), rampFoot = 1.02;
-let run = 0;
-rampLegs.forEach((length, i) => {
-  const [ua, wa] = RAMP_LINE[i]!, [ub, wb] = RAMP_LINE[i + 1]!, cu = (ua + ub) / 2, cw = (wa + wb) / 2;
-  const hi = N_LAND - (N_LAND - rampFoot) * run / rampLength, lo = N_LAND - (N_LAND - rampFoot) * (run + length) / rampLength;
-  run += length;
-  ramps.push({ u: [cu - length / 2 - 0.03, cu + length / 2 + 0.03], w: [cw - 0.8, cw + 0.8], y: [hi, lo], axis: "u", rails: true, tone: STONE,
-    turn: Math.atan2(wb - wa, ub - ua) * 180 / Math.PI });
-});
+// Glazed double doors in dark frames, a dark spandrel over them, and a tall grid of glass rising through the floors above
+// (user-north-ramp-night).
+slabs.push(proud(NP, N_DOOR - 1.0, N_DOOR + 1.0, N_LAND + 2.55, 0.75, 0.06, "stadiumCharcoal"));
+for (let k = 0; k < 4; k++) featureWindows.push({ ...onFace(NP, N_DOOR), y: N_LAND + 3.4 + 2.85 * k, width: 2.0, height: 2.7, columns: 4, transomFraction: 0.35,
+  trimTone: "iron", trim: 0.09, depth: 0.05, glassTone: "buttrickGlass" });
+// ONE smooth curved ramp, no steps (user-north-ramp-night, user-side-ramp.png): from the north walk (terrain 1.02) it runs south
+// past the north block, sweeps right (west) where the pavilion steps out, and comes level into the door. Its centre is a cubic
+// curve sampled every 0.8 m or so; it climbs evenly by length, with a level landing at the door. Curbs and railings both sides.
+const RAMP_CURVE: [number, number][] = [[-212.4, 47.6], [-219.5, 47.9], [-221.5, 45.45], [-230.4, 45.55]];
+const rampFoot = 1.02, RAMP_SAMPLES = 24;
+const rampPts: [number, number][] = [...Array.from({ length: RAMP_SAMPLES + 1 }, (_, i): [number, number] => {
+  const t = i / RAMP_SAMPLES, k = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
+  return [0, 1].map((a) => RAMP_CURVE.reduce((sum, p, j) => sum + p[a]! * k[j]!, 0)) as [number, number];
+}), [-231.4, 45.25], [-232.5, 45.0]];
+const rampRun = rampPts.slice(1, RAMP_SAMPLES + 1).reduce((acc, p, i) => [...acc, acc[i]! + Math.hypot(p[0] - rampPts[i]![0], p[1] - rampPts[i]![1])], [0]);
+pathRamps.push({ width: 1.8, rails: true, tone: "olinConcrete", curbTone: "patio",
+  points: rampPts.map(([u, w], i) => [u, w, i <= RAMP_SAMPLES ? rampFoot + (N_LAND - rampFoot) * rampRun[i]! / rampRun[RAMP_SAMPLES]! : N_LAND]) });
 // est: black bike racks along the foot of the north block, east of the ramp (sv-north, left), a hoop every 0.9 m.
 // Each hoop is two thin legs and a top bar, so the row stays see-through end on.
 for (let i = 0; i < 12; i++) {
@@ -431,7 +470,7 @@ const BASE_RUNS: readonly (readonly [Face, number, number])[] = [
   [EAST, -283.35, -278.1], [EAST, -268.58, ENTRY - 2.45], [EAST, ENTRY + 2.45, -233.7],
   [face("w", false, 63.49), -278.1, -268.58], [face("w", false, 63.48), -233.7, -224.24],
   [face("u", false, -224.24), 59.58, 63.48], [face("w", false, 59.59), -224.24, -217.9], [NB, 49.15, 59.59],
-  [face("w", true, 49.15), -224.66, -217.9], [NP, 34.25, N_DOOR - 0.95], [NP, N_DOOR + 0.95, 46.94], [NE_WEST, -232.55, -224.66],
+  [face("w", true, 49.15), -224.66, -217.9], [NP, 34.25, N_DOOR - 1.05], [NP, N_DOOR + 1.05, 46.94], [NE_WEST, -232.55, -224.66],
   // Short returns where the two east gable bumps step out of the east face (brick ran down to grade there).
   [face("u", true, -278.1), 62.4, 63.49], [face("u", false, -268.58), 62.4, 63.49], [face("u", true, -233.7), 62.4, 63.48],
 ];
@@ -441,6 +480,6 @@ for (const [a, b] of [[50.7, BAY.a - 0.44], [BAY.b + 0.44, 58.6]] as const) slab
 slabs.push(proud(CGE, 58.6, 62.4, COURT.floor, 1.0, 0.1, STONE));
 
 export const BUTTRICK: Massing = {
-  grid: 5.7, baseH: 1.8, baseTone: "stone", volumes, slabs, groundRails, stairs, ramps, doors, featureWindows, hoods, parapetGables, fences, pavements,
-  signs, shrubs,
+  grid: 5.7, baseH: 1.8, baseTone: "stone", volumes, slabs, stairs, pathRamps, doors, featureWindows, hoods, parapetGables, fences, pavements,
+  signs, shrubs, walks,
 };
