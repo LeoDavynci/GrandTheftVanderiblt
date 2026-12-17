@@ -615,14 +615,14 @@ function cafeScreens(b: Builder, island: AlumniRect, start: number, end: number)
   for (let panel = 0; panel < 3; panel++) {
     const w = start + (panel + 0.5) * pitch;
     for (const side of [-1, 1]) b.at(detail, x, w + side * 0.48, 0.014, 0.014, 1.085, top - 1.085, tone("steel"));
-    b.at(solid, x, w, 0.056, pitch - 0.22, 1.155, 1.72, tone("felt"));
+    b.at(solid, x, w, 0.056, pitch - 0.22, 1.155, 1.72, tone("felt", 0.62));
     for (const side of [-1, 1]) {
       const face = x + side * 0.031;
       for (let row = 0; row < 12; row++) for (let col = 0; col < 13; col++) {
         const y = 1.245 + row * 0.14, v = w + (col - 6) * (pitch - 0.37) / 12;
         const skew = Math.sin(row * 0.73 + col * 0.56) * 0.033;
         addPolygon(detail, b.g, [[face, v - skew - 0.007, y - 0.043], [face, v - skew + 0.007, y - 0.043],
-          [face, v + skew + 0.007, y + 0.043], [face, v + skew - 0.007, y + 0.043]], tone("stoneBorder"));
+          [face, v + skew + 0.007, y + 0.043], [face, v + skew - 0.007, y + 0.043]], tone("limestone"));
       }
     }
   }
@@ -762,6 +762,7 @@ function buildBistro(b: Builder): void {
   b.seats.push(gridSeat(b.g, left + 0.44, west + 1.45, 0, 1, 0, A.banquetteSeat, "bench"));
   cafeRun(b, right, start, -1, 0, end - start, 4);
   cafeRun(b, left + 0.25, west, 0, 1, len(isl.u) - 0.25, 3);
+  b.at(detail, right + 0.006, mid([start, end]), 0.022, end - start, 0.14, 0.895, tone("stoneBorder"));
   cafeScreens(b, isl, start, end);
   cafeCeiling(b, isl, z.height);
 
@@ -773,14 +774,43 @@ function buildBistro(b: Builder): void {
   for (let i = 0; i < 3; i++) b.at(detail, center - 0.4 + i * 0.1, west + 0.145, 0.079, 0.01, 1.96, 0.16 + i * 0.09, tone("bookB"));
   b.at(detail, center, east + 0.025, len(isl.u), 0.93, 0.001, 0.009, tone("bistroBorder", 0.64));
 
-  // Waste station against the side wall, clear of the terrace door.
-  const binU = z.u[1] - 0.29, binW = west + 2.78;
-  b.at(detail, binU, binW, 0.47, 0.91, 0.01, 0.09, tone("iron"));
-  b.at(solid, binU, binW, 0.54, 1.04, 0.1, 0.86, tone("steel", 0.67));
-  b.at(detail, binU, binW, 0.56, 1.06, 0.96, 0.03, tone("steel", 0.83));
-  b.cyl(detail, binU, binW + 0.22, 0.99, 0.126, 0.005, 16, tone("iron"));
-  b.at(detail, binU, binW - 0.25, 0.24, 0.28, 0.99, 0.32, tone("iron"));
-  b.at(detail, binU - 0.125, binW - 0.25, 0.012, 0.18, 1.05, 0.035, tone("steel"));
+  // 5680, looking along the terrace aisle toward 106. Keep both cabinets
+  // outside the clear width of the exit and the dark walk-off mat.
+  const terrace = p.portals.find(d => d.id === "kirkland")!;
+  const doorW = mid(terrace.w), wallU = terrace.at[0], binU = wallU - 0.31;
+  const aisle = wallU - right;
+  b.at(detail, right + aisle / 2, doorW, aisle - 0.09, terrace.width + 0.09, 0.014, 0.012, tone("iron", 0.65));
+  for (const side of [-1, 1]) {
+    const w = doorW + side * (terrace.width / 2 + 0.77);
+    b.at(detail, binU, w, 0.47, 0.91, 0.01, 0.09, tone("iron"));
+    b.at(solid, binU, w, 0.54, 1.04, 0.1, 0.86, tone("steel", 0.67));
+    b.at(detail, binU, w, 0.56, 1.06, 0.96, 0.03, tone("steel", 0.96));
+    b.cyl(detail, binU, w - side * 0.22, 0.99, 0.126, 0.005, 16, tone("iron"));
+    b.at(detail, binU, w + side * 0.25, 0.24, 0.28, 0.99, 0.32, tone("iron"));
+    b.at(detail, binU - 0.125, w + side * 0.25, 0.012, 0.18, 1.05, 0.035, tone("steel"));
+  }
+  // Carry the tile to the grey service door at the end of the passage.
+  const endDoor = p.closedDoors.find(d => d.label === "106 terrace")!;
+  for (let i = 0; i < 7; i++) {
+    const pitch = (aisle - 0.14) / 7;
+    const from = east - A.boothGap;
+    for (let w = from - i % 3 * 0.43; w < endDoor.w[0]; w += 1.29) {
+      const a = Math.max(w, from), c = Math.min(w + 1.29, endDoor.w[0]);
+      if (c - a > 0.02) b.at(detail, right + 0.14 + (i + 0.5) * pitch, (a + c) / 2,
+        pitch - 0.008, c - a - 0.009, 0.009, 0.004, tone("stoneTile", 0.97 + 0.04 * Math.sin(i * 9 + w)));
+    }
+  }
+  const soffit = A.slatSoffitHeight;
+  const aisleU = (wallU + right) / 2;
+  b.box(detail, [right + 0.35, wallU], [west, endDoor.w[0]], soffit, z.height - soffit, tone("ceilingTile"));
+  for (let i = 0; i < 16; i++) {
+    const w = west + i * 0.61;
+    b.at(detail, aisleU + 0.175, w, aisle - 0.35, 0.02, soffit - 0.009, 0.01, tone("steel"));
+    if (i % 3 === 0) b.cyl(glow, aisleU, w + 0.3, soffit - 0.03, 0.096, 0.032, 14, glowColor("panel"));
+  }
+  b.at(detail, aisleU, doorW, 0.67, 0.67, soffit - 0.04, 0.045, tone("stoneBorder"));
+  b.at(detail, aisleU, doorW, 0.56, 0.56, soffit - 0.06, 0.025, tone("limestone"));
+  for (let i = -3; i <= 3; i++) b.at(detail, aisleU + 0.055 * i, doorW, 0.03, 0.37, soffit - 0.064, 0.01, tone("stoneBorder"));
 
   // The service hatch faces the booths. A separate interior window in the
   // south aisle looks along the two counters (owner photos 5666 to 5668).
