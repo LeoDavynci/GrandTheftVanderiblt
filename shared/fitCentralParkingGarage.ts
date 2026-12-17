@@ -53,7 +53,8 @@ const runs: GarageRun[] = [
   { axis: "w", face: STEP, outer: 1, along: [S1, S2], bays: 1, knee: () => 4.9 + kneeAbove },
   { axis: "u", face: S2, outer: -1, along: [STEP, ES], bays: 4, knee: (w) => south2Grade(w) + kneeAbove,
     mouths: [{ span: mouth, floor: mouthFloor, head: mouthHead }] },
-  { axis: "w", face: ES, outer: 1, along: [S2, EU], bays: 4, knee: (u) => eastSGrade(u) + kneeAbove },
+  { axis: "w", face: ES, outer: 1, along: [S2, EU], bays: 4, knee: (u) => eastSGrade(u) + kneeAbove,
+    mouths: [{ span: [-872.5, -869.5], floor: deck(4), head: deck(5) - stack.below }] },
   { axis: "u", face: EU, outer: -1, along: [ES, EN], bays: 1, knee: () => 7.4 + kneeAbove },
   { axis: "w", face: EN, outer: 1, along: [EU, N0], bays: 7, knee: (u) => eastNGrade(u) + kneeAbove },
   { axis: "u", face: N0, outer: 1, along: [W0, EN], bays: 9,
@@ -127,6 +128,27 @@ const liftTower = stairTower([-886, -877], [219.6, 226], 30.4, { axis: "w", oute
 const northTower = stairTower([-812.5, -805.6], [258.6, 266.2], 29.0, { axis: "u", outer: 1 }, stack);
 const brickTower: Volume = { u: [-869.5, -862.5], w: [219.4, 228], eave: 29.0, roof: "flat", roofColor: "membrane", solidWall: "alumniBrick" };
 
+// Keep a clear corridor through the opaque core and half-landing at the Village bridge.
+function eastLanding(): Slab[] {
+  const floor = deck(4), head = deck(5) - stack.below;
+  const frame = openStairTower(eastTower.u, eastTower.w, eastTower.top, { axis: "w", outer: 1 }, stack);
+  const parts: Slab[] = [];
+  for (const slab of frame) {
+    const y = slab.y0 ?? 0, top = y + slab.h;
+    if (top <= floor + 0.001 || y >= head || slab.u[1] <= -872.5 || slab.u[0] >= -869.5) {
+      parts.push(slab);
+      continue;
+    }
+    if (y < floor) parts.push({ ...slab, h: floor - y });
+    if (top > head) parts.push({ ...slab, y0: head, h: top - head });
+    const band = { ...slab, y0: Math.max(y, floor), h: Math.min(top, head) - Math.max(y, floor) };
+    if (slab.u[0] < -872.5) parts.push({ ...band, u: [slab.u[0], -872.5] });
+    if (slab.u[1] > -869.5) parts.push({ ...band, u: [-869.5, slab.u[1]] });
+  }
+  parts.push({ ...garageBox([-872.5, -869.5], [ES, 297.4], floor - 0.22, floor, "deck"), facadeGrade: true });
+  return parts;
+}
+
 function towerTrim(): Slab[] {
   const eastPiers: Slab[] = [];
   const pierTop = eastNGrade(EU) + 5.6; // brick piers rise about 5.6 m over 21st Ave (sv-e)
@@ -137,7 +159,7 @@ function towerTrim(): Slab[] {
   }
   return [
     ...eastPiers,
-    ...openStairTower(eastTower.u, eastTower.w, eastTower.top, { axis: "w", outer: 1 }, stack),
+    ...eastLanding(),
     // South tower: brick sleeve to the level 2 band (sv-s) and a precast band over it.
     { ...garageBox([-914.4, -907.4], [251.2, STEP], 0, deck(2) + stack.above + 0.4, "alumniBrick"), foundation: true },
     garageBox([-914.5, -907.4], [251.1, STEP], deck(2) + stack.above + 0.4, deck(2) + stack.above + 0.6, "towerConcrete"),

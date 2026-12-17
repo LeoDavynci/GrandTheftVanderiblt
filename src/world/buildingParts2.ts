@@ -275,9 +275,10 @@ export function addPicketFence(m: MeshData, points: readonly Pt[], footAt: (p: P
     const yaw = Math.atan2(dx, dz), ya = footAt(a, i - 1), yb = footAt(b, i);
     const n = Math.max(1, Math.round(length / pitch));
     const at = (t: number): [number, number, number] => [a[0] + dx * t, ya + (yb - ya) * t, a[1] + dz * t];
-    // Rails are stepped per picket gap so they follow sloped ground.
-    for (let j = 0; j < n; j++) {
-      const [x, y, z] = at((j + 0.5) / n), step = length / n;
+    // Level balconies need just two continuous rails. Step only on sloping ground.
+    const sections = ya === yb ? 1 : n;
+    for (let j = 0; j < sections; j++) {
+      const [x, y, z] = at((j + 0.5) / sections), step = length / sections;
       addBox(m, x, y + height - k.rail, z, k.rail, k.rail, step + k.rail, yaw, color);
       addBox(m, x, y + k.bottom, z, k.rail, k.rail, step + k.rail, yaw, color);
     }

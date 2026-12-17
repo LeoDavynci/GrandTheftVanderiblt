@@ -162,6 +162,42 @@ function paintSignSlot(ctx: CanvasRenderingContext2D, sign: FittedSign, rect: Si
   ctx.translate(rect.slotX, rect.slotY);
   ctx.scale(rect.cellW / drawW, rect.cellH / drawH);
 
+  if (sign.motif === "crossing") {
+    ctx.scale(drawW / 100, drawH / 100);
+    ctx.fillStyle = sign.bg;
+    ctx.strokeStyle = sign.fg;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(50, 2);
+    ctx.lineTo(98, 50);
+    ctx.lineTo(50, 98);
+    ctx.lineTo(2, 50);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = sign.fg;
+    ctx.beginPath();
+    ctx.arc(55, 28, 5.5, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.lineCap = ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(33, 48);
+    ctx.lineTo(41, 38);
+    ctx.lineTo(52, 36);
+    ctx.lineTo(59, 46);
+    ctx.lineTo(67, 48);
+    ctx.moveTo(52, 36);
+    ctx.lineTo(47, 53);
+    ctx.lineTo(35, 68);
+    ctx.moveTo(47, 53);
+    ctx.lineTo(57, 58);
+    ctx.lineTo(60, 71);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
   if (sign.motif === "vee") {
     drawVeeMotif(ctx, drawW, drawH, sign.fg, sign.border ?? sign.fg);
     ctx.restore();
@@ -231,8 +267,8 @@ export function buildChunkSignsMesh(scene: Scene, name: string, placed: readonly
 
   const mat = new StandardMaterial(`${name}_mat`, scene);
   mat.diffuseTexture = tex;
-  // Only the V leaves parts of its slot empty. Leave transparencyMode unset: setting it stops the diffuse alpha from being tested.
-  if (placed.some((p) => p.sign.motif === "vee")) tex.hasAlpha = true;
+  // The V and crossing diamond leave parts of its slot empty. Leave transparencyMode unset: setting it stops the diffuse alpha from being tested.
+  if (placed.some((p) => p.sign.motif === "vee" || p.sign.motif === "crossing")) tex.hasAlpha = true;
   mat.specularColor = Color3.Black();
   mat.backFaceCulling = true;
 

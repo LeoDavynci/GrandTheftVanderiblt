@@ -1,3 +1,4 @@
+import { northTower, southTower, westBank } from "./villageApartments";
 import type { Override } from "./buildingSpecs";
 import { exterior, site } from "./siteFit";
 
@@ -10,6 +11,9 @@ const north = site(6.4, -918, 551);
 const staff = site(60.3, -405, -104);
 
 export const VILLAGE_SITES: Record<string, Override> = {
+  "way/234871499": southTower,
+  "way/234871500": northTower,
+  "way/730806661": westBank,
   "way/544597184": exterior("townhomes-west", "F7", "var_house_brick", 2, {
     ...west.entry("east", [0, 9.4], 1.53, [[0, 11.9]], 1.18, 2.35, 1.05),
     volumes: [

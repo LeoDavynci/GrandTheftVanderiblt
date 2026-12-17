@@ -61,7 +61,7 @@ function pane(
   });
 }
 function entry(a: number, b: number, y: number, axis: "u" | "w", flip = false) {
-  doors.push({ ...loc(a, b), axis, flip, y, width: 1.93, height: 2.86, glazed: true, storefront: "ivory" });
+  doors.push({ ...loc(a, b), axis, flip, y, width: 1.93, height: 3.24, glazed: true, storefront: true });
 }
 function peak(a: number, b: number, y: number, width: number, rise: number, flip: boolean, axis: "u" | "w" = "w") {
   parapetGables.push({
@@ -145,7 +145,21 @@ for (const a of [12, 20, 28]) {
     if (a === 20) box(a - 0.89, a + 0.89, b - 0.92, b + 0.92, 2.51, 0.39, "paving");
   }
 }
-for (const w of [-14.91, 9.74]) sign(20, w, 3.99, 0.85, 0.87, "WALK", 90, "#99651e");
+for (const w of [-14.91, 9.74]) {
+  signs.push({ ...loc(20, w), turn: 90, y0: 4.09, width: 1.03, height: 1.03, text: "", motif: "crossing", bg: "#ffb51c", fg: "#201d18" });
+  signs.push({
+    ...loc(20, w),
+    turn: 90,
+    y0: 3.29,
+    width: 0.75,
+    height: 0.48,
+    text: "YIELD TO",
+    subtitle: "PEDESTRIANS",
+    bg: "#ffb51c",
+    fg: "#201d18",
+    border: "#201d18",
+  });
+}
 for (const a of [16, 24])
   for (let b = -14; b < 18; b += 5.6) {
     box(a - 0.29, a + 0.29, b - 0.21, b + 0.21, soffit - 0.095, 0.1, "white");
@@ -153,7 +167,7 @@ for (const a of [16, 24])
 for (const a of [12, 28]) {
   const flip = a === 28;
   entry(a, -10.2, floor, "u", flip);
-  for (const b of [-6.36, -0.84, 4.68, 10.2, 14.36]) pane(a, b, floor + 0.08, b > 13 ? 2.74 : 5.4, 3.22, b > 13 ? 2 : 4, "u", flip);
+  for (const b of [-5.67, -0.46, 4.75, 9.96, 14.15]) pane(a, b, floor + 0.08, b > 13 ? 2.82 : 5.07, 3.22, b > 13 ? 2 : 4, "u", flip);
 }
 for (const a of [16, 24]) {
   box(a - 3.34, a + 3.34, -16.45, -16.27, 5.96, 0.19, "iron");
@@ -209,7 +223,7 @@ for (const side of [-1, 1]) {
     const width = a === 10.85 || a === 29.15 || a === 54.35 ? 2.15 : 8.18;
     if (a === -22.75 || a === 37.55) {
       entry(a, w, floor, "w", west);
-      for (const dx of [-2.74, 2.74]) pane(a + dx, w, floor + 0.09, 2.66, 3.24, 2, "w", west);
+      for (const dx of [-3.03, 3.03]) pane(a + dx, w, floor + 0.09, 2.07, 3.24, 2, "w", west);
     } else pane(a, w, floor + 0.09, width, 3.24, Math.ceil(width / 1.5), "w", west);
   }
 }
@@ -325,22 +339,55 @@ for (let i = 0; i < 15; i++) {
 sign(...radial(1.2 * Math.PI, 9.06), 2.23, 7.98, 1.55, "THE VILLAGE AT VANDERBILT", 216, "#864636", "1500");
 
 // North bridge runs from the corner landing to the raised walk by the volleyball court.
-for (const b of [-11.8, -3.1, 5.6, 14.3]) for (const y of [8.58, 12.92]) pane(56.04, b, y, 7.35, 2.34, 5, "u", false);
+for (const b of [-11.8, -3.1, 5.6, 14.3])
+  for (const y of [8.58, 12.92]) {
+    const besideDoor = b === 14.3 && y < 10;
+    pane(56.04, besideDoor ? 12.93 : b, y, besideDoor ? 4.62 : 7.35, 2.34, besideDoor ? 3 : 5, "u", false);
+  }
 for (const b of [-9, -1, 7, 14]) pane(56.04, b, 3.01, 5.72, 3.21, 4, "u", false);
 entry(56.05, 17.39, 7.03, "u");
-mass.ramps.push({ ...bounds(56, 71, 16.12, 18.78), y: [7.03, 5.18], boards: true, tone: "slate" });
-const deck = (a: number) => 7.03 - ((a - 56) * 1.85) / 15;
-for (const b of [16.14, 18.76]) {
-  for (const h of [-0.12, 1.25]) beam(56, b, deck(56) + h, 71, b, deck(71) + h, 0.15, 0.17, "garlandMetal");
-  for (let i = 0; i < 8; i++) {
-    const a = 56 + (i * 15) / 8,
-      c = a + 15 / 8;
-    beam(a, b, deck(a), a, b, deck(a) + 1.25, 0.12, 0.12, "garlandMetal");
-    for (const offset of [0, 1.25]) beam(a, b, deck(a) + offset, c, b, deck(c) + 1.25 - offset, 0.095, 0.11, "garlandMetal");
+// IMG_5929 and the aerial show a short link and a separate truss over 21st.
+// Garage grid (6.5 degrees, -871, 297.4) projects to (70.2,-51.5) here.
+// Its fourth landing is 0.82 + 4 * 3.2 above datum, Village base is 5.41.
+mass.ramps.push(
+  { ...bounds(56, 68.8, 16.12, 18.78), y: [7.03, 5.18], boards: true, tone: "slate" },
+  { ...bounds(68.8, 71.6, 16.12, 18.78), y: [5.18, 5.18], boards: true, tone: "slate" },
+  { ...bounds(68.8, 71.6, -16, 16.12), axis: "w", y: [8.65, 5.18], boards: true, tone: "patio" },
+  { ...bounds(68.8, 71.6, -51.62, -16), axis: "w", y: [8.21, 8.65], boards: true, tone: "slate" },
+);
+function truss(start: number, end: number, low: number, high: number, across: boolean, count: number) {
+  for (const edge of across ? [68.88, 71.52] : [16.18, 18.72]) {
+    const at = (i: number, h: number): [number, number, number] => {
+      const t = i / count,
+        x = start + (end - start) * t,
+        y = low + (high - low) * t + h;
+      return across ? [edge, x, y] : [x, edge, y];
+    };
+    const height = (i: number) => 1.28 + (across ? 1.27 * Math.sin((Math.PI * i) / count) : 0);
+    for (let i = 0; i < count; i++) {
+      const h = height(i),
+        next = height(i + 1);
+      beam(...at(i, -0.13), ...at(i + 1, -0.13), 0.18, 0.24, "garlandMetal");
+      beam(...at(i, h), ...at(i + 1, next), 0.14, 0.16, "garlandMetal");
+      beam(...at(i, 0), ...at(i, h), 0.12, 0.12, "garlandMetal");
+      beam(...at(i, 0), ...at(i + 1, next), 0.09, 0.1, "garlandMetal");
+      beam(...at(i, h), ...at(i + 1, 0), 0.09, 0.1, "garlandMetal");
+    }
+    beam(...at(count, 0), ...at(count, height(count)), 0.12, 0.12, "garlandMetal");
   }
-  box(70.92, 71.08, b - 0.08, b + 0.08, deck(71) - 0.5, 1.82, "garlandMetal");
 }
-mass.walks = [{ points: [point([70.92, 17.45]), point([73.65, 17.45]), point([76.5, 28.2])], width: 2.44, tone: "sidewalk" }];
+truss(56, 68.8, 7.03, 5.18, false, 7);
+truss(-51.62, -16, 8.21, 8.65, true, 16);
+for (const a of [68.88, 71.52]) {
+  fences.push({ points: [point([a, -16]), point([a, 16.12])], y: [8.65, 5.18], height: 1.19, pitch: 0.16, tone: "iron" });
+  for (const w of [-16.6, -6.3, 4.2, 14.5]) {
+    const y = 8.65 - ((w + 16) * 3.47) / 32.12;
+    box(a - 0.43, a + 0.43, w - 0.54, w + 0.54, 2.45, y - 2.47, "brick", true);
+    box(a - 0.52, a + 0.52, w - 0.61, w + 0.61, y - 0.28, 0.23, "limestone");
+  }
+}
+rail(71.52, 16.12, 71.52, 18.74, 5.18, 1.22);
+mass.walks = [{ points: [point([70.2, 18.78]), point([71, 26]), point([76.5, 28.2])], width: 2.44, tone: "sidewalk" }];
 // IMG_5930, 5933 and 5949: two parking rows along the east elevation, with a gap at the drive.
 const groundPaint: NonNullable<Massing["groundPaint"]> = [];
 function paint(a: number, b: number, c: number, d: number, tone: SlabTone, layer = 0) {

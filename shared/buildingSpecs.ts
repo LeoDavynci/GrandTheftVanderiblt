@@ -190,7 +190,7 @@ export interface FittedSign {
   text: string;
   subtitle?: string;
   layout?: "horizontal" | "stacked";
-  motif?: "masks" | "vee";
+  motif?: "masks" | "vee" | "crossing";
   bg: string;
   fg: string;
   border?: string;

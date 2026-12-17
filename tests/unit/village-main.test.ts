@@ -42,3 +42,25 @@ it("connects the bridge deck to the elevated north entrance and the drive ramps 
       expect(Math.abs(walk(...at(u, w - 0.01)) - walk(...at(u, w + 0.01)))).toBeLessThan(0.05);
     }
 });
+
+it("provides a continuous walking surface from the north link across 21st to the garage", () => {
+  const walk = buildingWalkSurfaces([building], new Map([[building.id, spec]]), () => 0);
+  let previous = 5.18;
+  for (let i = 0; i <= 690; i++) {
+    const y = walk(...at(70.2, 17.4 - i / 10));
+    expect(Math.abs(y - previous)).toBeLessThan(0.02);
+    previous = y;
+  }
+  expect(previous).toBeCloseTo(8.21, 2);
+});
+
+it("keeps the storefront sidelights and neighboring glass panels separate", () => {
+  for (const door of massing.doors!) {
+    for (const pane of massing.featureWindows!) {
+      if (pane.axis !== door.axis || pane.y >= door.y + door.height || pane.y + pane.height <= door.y) continue;
+      const du = Math.abs(door.u - pane.u), dw = Math.abs(door.w - pane.w);
+      const [depth, distance] = door.axis === "u" ? [du, dw] : [dw, du];
+      if (depth < 0.1) expect(distance).toBeGreaterThan((door.width + pane.width) / 2 + 0.9);
+    }
+  }
+});

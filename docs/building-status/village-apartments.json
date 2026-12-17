@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-16",
+  "places": [
+    {
+      "name": "Village at Vanderbilt Apartments",
+      "buildings": ["way/234871499", "way/234871500", "way/730806661"],
+      "score": null,
+      "pushes": ["Dec 16: fit/ka-and-event-walk"]
+    }
+  ]
+}

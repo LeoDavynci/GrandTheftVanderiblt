@@ -481,10 +481,19 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      // Village apartments: keep the cross walk, pergola and parking aisle open.
+      { grid: 7.1, u: [-923, -919.8], w: [407, 506] },
+      { grid: 7.1, u: [-935, -929], w: [443, 456] },
+      { grid: 7.1, u: [-982, -892], w: [505, 522] },
+      { grid: 7.1, u: [-929, -923], w: [436, 448] },
+      { grid: 7.1, u: [-896, -889], w: [406, 504] },
+      { grid: 7.1, u: [-919.8, -915], w: [417, 437] },
+      { grid: 7.1, u: [-927, -916], w: [473, 495] },
+      { grid: 7.1, u: [-874, -861.5], w: [302, 377] },
       // Village commercial: keep the bridge deck, service apron, drive and raised terrace clear.
       { grid: 7.1, u: [-980, -902], w: [337.8, 358] },
       { grid: 7.1, u: [-998, -980], w: [336, 382] },
-      { grid: 7.1, u: [-985, -882], w: [375, 386] },
+      { grid: 7.1, u: [-985, -882], w: [374, 386] },
       { grid: 7.1, u: [-882, -866], w: [373, 377.3] },
       // Phi Psi: open lawn at the glass front, rear service strip and patio edge.
       { grid: 58.9, u: [-361, -343], w: [-14.2, -9.5] },
