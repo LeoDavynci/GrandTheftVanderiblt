@@ -707,13 +707,16 @@ export const CONFIG = {
       [60.4, -457.86, -10.48, 8.6, 1.92], [60.4, -435.42, -12.46, 6.6, 1.44],
       [60.4, -438.6, -38.4, 5.4, 1.05], [60.4, -446.98, -38.6, 6.8, 1.21],
       // ADPi entry garden, IMG_6170 and IMG_6174.
-      [58.4, -400.94, 108.74, 15.4, 2.18, "Acer"],
+      [58.4, -402.33, 107.71, 12.3, 1.79, "Acer"],
       [58.4, -404.65, 105.89, 6.4, 1.36, "Magnolia"],
       // Alpha Chi Omega lawn and east planting bed, IMG_6167 through IMG_6173.
       [58.9, -417.83, 117.07, 15.2, 3.05, "Acer"],
       [58.9, -413.92, 113.45, 7.9, 1.12, "Acer"],
       [58.9, -408.74, 111.92, 9.4, 1.79, "Magnolia"],
       [58.9, -425.91, 115.17, 13.9, 2.8, "Acer"],
+      // Chi Omega lawn, IMG_6164 through IMG_6168.
+      [59.3, -446.89, 114.96, 8.7, 1.65, "Acer"],
+      [59.3, -429.33, 112.36, 16.4, 3.15, "Acer"],
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).

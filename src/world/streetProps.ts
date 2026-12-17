@@ -1,3 +1,4 @@
+import { CHI_OMEGA } from "../../shared/offcampus/chio";
 import { AXO } from "../../shared/offcampus/axo";
 import { ADPI } from "../../shared/offcampus/adpi";
 import { BCM } from "../../shared/offcampus/bcm";
@@ -251,8 +252,8 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
   });
   const planting = [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z) && Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR);
-  // The fitted beds stay inside the townhouse clearings, including the raised planter.
-  for (const [id, fit] of Object.entries(townhouses)) {
+  // Place raised planters relative to their building floors.
+  for (const [id, fit] of Object.entries({ ...townhouses, "way/544597244": CHI_OMEGA })) {
     const building = buildings.find(b => b.id === id);
     if (!building || !fit.massing) continue;
     const { baseY } = buildingBase(building.footprint, heightAt);

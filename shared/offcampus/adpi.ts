@@ -61,13 +61,32 @@ const volumes = [
 ];
 box(-403.2, 94.2, -0.15, 0.7, 3.2, 7.19, "brick");
 // Fill the setback between the chimney and upstairs return below the sloping roof.
-box(-394.88, 104.46, 0, 2.46, 4.12, 4.05, "brick");
+volumes.push({
+  u: [-396.1, -393.65],
+  w: [102.4, 106.52],
+  y0: 0,
+  eave: 4.05,
+  roof: "flat",
+  slopeU: 1.48,
+  roofColor: "garlandSlate",
+  facade: brick,
+  bands: [],
+});
 box(-395.65, 109.27, 0, 1.45, 1.72, 8.86, "brick");
 box(-395.65, 109.27, 8.86, 1.55, 1.81, 0.16, "brick");
 box(-395.65, 109.27, 9.02, 1.58, 1.86, 0.06, "slate");
-box(-395.65, 109.27, 0, 1.48, 1.75, 1.78, "stone");
+// IMG_6176 shows a short stone patch on the street face. The return stays brick.
+box(-395.34, 110.15, 0.18, 0.75, 0.06, 1.36, "stone");
 for (const u of [-396.12, -386.03])
-  box(u, 107.86, 3.98, 0.31, 4.38, 0.16, "limestone");
+  box(
+    u,
+    u < -390 ? 105.44 : 108.2,
+    3.98,
+    0.31,
+    u < -390 ? 6.04 : 3.72,
+    0.16,
+    "limestone",
+  );
 for (const u of [-386.02, -393.64])
   box(u, 97.76, 7, 0.29, 17.69, 0.15, "limestone");
 for (const w of [90.84, 102.41])
@@ -201,7 +220,7 @@ for (const x of [-1, 0, 1]) {
   street.window(-391.08 + x * 1.2, 1.04, 1.06, 0.97, x !== 1);
 }
 for (const x of [-0.6, 0.6]) street.window(-391.08 + x, 3.42, 1.05, 0.93, true);
-wall("u", -393.65, true).window(104.22, 4.86, 1.04, 1.46);
+wall("u", -393.65, true).window(104.22, 5.64, 0.91, 1.18);
 wall("w", 106.52).arch(-389.825, 7.62, 0.68, false);
 street.arch(-391.08, 4.76, 1.1, true);
 for (const [i, text] of [..."ΑΔΠ"].entries())
@@ -295,10 +314,10 @@ for (const x of [2.37, 3.16]) {
 stroke(2.13, 1.4, 3.4, 1.4);
 for (let i = 0; i < 12; i++) {
   const [u, w] = letterPoint(i * 0.31, 0.32);
-  shrubs.push({ u, w, size: [0.52, 0.51, 0.14] });
+  shrubs.push({ u, w, size: [0.52, 0.22, 0.44] });
 }
 for (let i = 0; i < 9; i++)
-  shrubs.push({ u: -395.87, w: 105.99 + i * 0.48, size: [0.65, 0.71, 0.49] });
+  shrubs.push({ u: -396.34, w: 104.98 + i * 0.63, size: [0.58, 0.58, 0.86] });
 
 // IMG_6082 and 6183–6186: raised garden terrace, railed access and navy shades.
 rear.entry(-401.24, deck, "white");
