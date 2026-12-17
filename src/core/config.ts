@@ -1323,6 +1323,9 @@ export const CONFIG = {
     ] as const,
   }, // shaped like the sky helicopter, scaled up; padDu/padDw: where it parks on the Zeppos tower roof, meters from the tower center in the building grid
   camera: {
+    // Near plane (m). A tiny one leaves so little depth precision far away that roofs and walls flicker, so drone, helicopter and
+    // flight views higher than airAboveM over the ground use a larger one. On foot it stays small, so walls never clip.
+    nearM: 0.1, airNearM: 1, airAboveM: 15,
     // Third person feel (src/player/cameraRig.ts). The point the camera orbits trails the head: a steady mover is speed / rate m
     // behind, rateAcross 1/s sideways and rateUp 1/s up and down (lower, so a swing visibly drops and rises on screen), never more
     // than maxLag m. A jump over cutMin + cutSpeed * dt m is a cut and snaps. shoulder m to the right (shoulderAim while zoomed in),
@@ -1385,7 +1388,7 @@ export const CONFIG = {
     waypoint: { reachM: 6, beaconHeightM: 700, beaconRadiusM: 1.4, beaconFarWidth: 0.012, beaconColor: [1, 0.78, 0.2] as const, labelHeightM: 7, edgeMarginPx: 56, edgeBottomPx: 130, entranceOffsetM: 3 },
     // Title screen background: a tour rendered offline at full detail by tools/title-video/record.mjs, so re-record after changing shots.
     // Each shot orbits a building at radius r and camera height h (meters above its ground), sweeping sweepDeg over shotSec.
-    titleVideo: { src: "/title/tour.mp4", poster: "/title/tour.jpg", shotSec: 8, fadeSec: 1.2, fps: 30, sweepDeg: 38, fovDeg: 62, lookHeightM: 8, minClearanceM: 8, shots: [
+    titleVideo: { src: "/title/tour.mp4", poster: "/title/tour.jpg", shotSec: 8, fadeSec: 1.2, fps: 30, sweepDeg: 38, fovDeg: 62, lookHeightM: 8, minClearanceM: 8, nearM: 2, shots: [
       { name: "Kirkland Hall", x: -1, z: 1, r: 120, h: 70 },
       { name: "Wyatt Center", x: 344, z: -904, r: 130, h: 70 },
       { name: "E. Bronson Ingram College", x: -72, z: 50, r: 140, h: 80 },
