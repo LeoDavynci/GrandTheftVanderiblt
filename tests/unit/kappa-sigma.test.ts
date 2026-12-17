@@ -94,3 +94,17 @@ it("places the fire door on the short return facing the west walk", () => {
   for (let w = door.w + 0.02; w <= 120.4; w += 0.1)
     expect(walk(...at(door.u, w))).toBeCloseTo(door.y);
 });
+it("sets the porch gable diagonally against the glazed tower", () => {
+  const gable = massing.volumes.find(v => v.solidWall === "white" && v.roof === "gable")!;
+  const tower = massing.volumes.find(v => v.roof === "flat" && v.eave > 8)!;
+  const glass = massing.slabs!.find(s => s.tone === "towerGlassPale" && s.y0! > 8)!;
+  expect(gable.turn).toBe(45);
+  expect(glass.y0).toBeCloseTo(tower.eave + 0.06);
+  for (const axis of ["u", "w"] as const) {
+    expect(glass[axis][0]).toBeCloseTo(tower[axis][0], 1);
+    expect(glass[axis][1]).toBeCloseTo(tower[axis][1], 1);
+  }
+  const porch = massing.volumes.find(v => v.solidWall === "white" && v.outline)!;
+  expect(porch.outline!.at(-1)![0]).toBeCloseTo(tower.u[1]);
+  expect(tower.w[1]).toBeGreaterThan(porch.w[1]);
+});

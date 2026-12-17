@@ -61,29 +61,42 @@ function wing(
 wing([-323.45, -306.53], [104.55, 116.7], 7.85, 2.53);
 wing([-315.1, -306.7], [95.7, 104.55], 4.47, 1.82, "w");
 wing([-323.52, -315.1], [101.08, 104.55], 5.75, 1.25);
-wing([-319.62, -314.1], [116.7, 125.83], 7.87, 1.99, "w");
-wing([-314.1, -308.6], [125.83, 130.6], 8.52);
-// Darker brick in the shade behind the arches.
-volumes.push({
-  u: [-314.1, -308.65], w: [116.7, 125.83], eave: 4.95,
-  roof: "flat", facade: "brick_nphc_brown", bands: [], y0: 0,
-});
-// IMG_6025 and IMG_6028: the two end arches turn back at 45 degrees.
+// KSig-001 and IMG_6028: the gable cuts diagonally across the corner
+// between two square returns. Measure along the arcade from the entry pier.
+function porchPoint(across: number, out = 0): [number, number] {
+  return [-308 + (out - across) * Math.SQRT1_2, 120.38 + (out + across) * Math.SQRT1_2];
+}
+const [leftU, leftW] = porchPoint(7.5);
+const returnSpan = 2.65;
+const towerU = leftU - returnSpan;
+const towerEnd = 127.28;
+const towerBase = 8.08;
+wing([-319.62, towerU], [116.7, towerEnd], towerBase);
 const porch: [number, number][] = [
-  [-314.1, 116.7], [-308.5, 116.7], [-306, 119.2],
-  [-306, 126.7], [-308.5, 129.2], [-308.5, 125.83], [-314.1, 125.83],
+  [towerU, 116.7], [-308, 116.7], porchPoint(0), porchPoint(7.5), [towerU, leftW],
 ];
 volumes.push({
-  u: [-314.1, -306], w: [116.7, 129.2], outline: porch,
+  u: [towerU, -310.65], w: [116.7, leftW - 2.65],
+  outline: [[towerU, 116.7], [-310.65, 116.7], [-310.65, 119.28],
+    [leftU - 1.1, leftW - 2.65], [towerU, leftW - 2.65]],
+  eave: 4.95, roof: "flat", facade: "brick_nphc_brown", bands: [], y0: 0,
+}, {
+  u: [towerU, -308], w: [116.7, leftW], outline: porch,
   y0: 4.95, eave: 7.86, roof: "flat", solidWall: "white", bands: [],
 });
-wing([-314.1, -306], [119.2, 126.7], 7.86, 0.94, "u", true, 7.8);
+const [gu, gw] = porchPoint(3.75, -2.45);
+volumes.push({
+  u: [gu - 2.45, gu + 2.45], w: [gw - 3.75, gw + 3.75], turn: 45,
+  eave: 7.86, y0: 7.8, roof: "gable", ridge: 0.94, ridgeAlong: "u",
+  plainRoof: true, roofSoffit: true, gableTone: "white", rakeTone: "white",
+  solidWall: "white", bands: [], eaveOver: 0.17,
+});
 // A smaller projecting gable steps down to the rear utility wing.
 wing([-314.85, -306.27], [101.58, 104.55], 7.49, 1.02);
 face(-306.27, 103.14, "u").sash(5.44, 0.8, 1.55);
 face(-306.27, 103.14, "u").panel(1.68, 2.96, 0.14, "limestone");
 // Recessed windows, stone heads and narrow horizontal courses.
-function face(u: number, w: number, axis: "u" | "w", flip = false) {
+function face(u: number, w: number, axis: "u" | "w", flip = false, turn = 0) {
   const s = flip ? -1 : 1;
   function panel(
     y: number,
@@ -94,7 +107,10 @@ function face(u: number, w: number, axis: "u" | "w", flip = false) {
     out = 0.05,
     x = 0,
   ) {
-    if (axis === "u") box(u + s * out, w + x, y, d, a, h, tone);
+    if (turn) {
+      const c = Math.cos(turn * Math.PI / 180), sin = Math.sin(turn * Math.PI / 180);
+      box(u + out * c - x * sin, w + out * sin + x * c, y, d, a, h, tone, undefined, turn);
+    } else if (axis === "u") box(u + s * out, w + x, y, d, a, h, tone);
     else box(u + x, w + s * out, y, a, d, h, tone);
   }
   function sash(y: number, a = 0.87, h = 1.72) {
@@ -110,6 +126,7 @@ function face(u: number, w: number, axis: "u" | "w", flip = false) {
       w,
       axis,
       flip,
+      turn,
       y,
       height: 2.21,
       width: 1.03,
@@ -164,9 +181,9 @@ featureWindows.push(
   },
   {
     axis: "u",
-    u: -307.23,
-    w: 117.93,
-    turn: -45,
+    u: -307.98,
+    w: 118.54,
+    turn: 0,
     y: 6.03,
     width: 0.86,
     height: 0.86,
@@ -196,7 +213,7 @@ function bay(u: number, w: number, turn: number, span: number) {
     box(u + c * out - s * x, w + s * out + c * x, y, depth, length, h, tone,
       tone === "brick" ? brick : undefined, turn);
   }
-  if (turn > 0) piece(0, 0.015, 5.19, span, 0.06, 2.66, "brick");
+
   const opening = span - 0.44;
   const n = 24;
   for (let j = 0; j < n; j++) {
@@ -213,33 +230,35 @@ function bay(u: number, w: number, turn: number, span: number) {
   piece(0, 0, 7.68, span + 0.15, 0.24, 0.1, "limestone");
   piece(0, 0, 7.78, span + 0.19, 0.38, 0.14, "white");
 }
-for (const w of [120.45, 122.95, 125.45]) bay(-306, w, 0, 2.5);
-for (const w of [119.2, 121.7, 124.2, 126.7])
-  box(-306.21, w, 1.81, 0.42, 0.44, 3.14, "brick", brick);
-for (const side of [-1, 1]) {
-  bay(-307.25, 122.95 + side * 5, side * 45, 2.5 * Math.SQRT2);
-  box(-308.48, 122.95 + side * 6, 1.81, 0.44, 0.44, 3.14, "brick", brick);
-  box(-306.13, 122.95 + side * 3.76, 1.81, 0.26, 0.3, 3.13, "brick", brick, side * 45);
-  box(-305.96, 122.95 + side * 3.79, 1.81, 0.09, 0.09, 3.13, "white");
-}
-// Recessed porch wall, door and flanking windows.
-for (const w of [120.7, 125.2]) {
-  face(-306, w, "u").sash(5.83, 0.77, 1.43);
-  face(-308.65, w, "u").sash(2.39, 0.72, 1.69);
+bay(-308, 118.54, 0, 3.68);
+bay(leftU - returnSpan / 2, leftW, 90, returnSpan);
+for (const x of [1.25, 3.75, 6.25]) bay(...porchPoint(x), 45, 2.5);
+for (const x of [0, 2.5, 5, 7.5])
+  box(...porchPoint(x, -0.21), 1.81, 0.42, 0.44, 3.14, "brick", brick, 45);
+for (const [u, w] of [[-308.21, 116.93], [-308.21, 120.3],
+  [leftU - 0.09, leftW - 0.21], [towerU + 0.21, leftW - 0.21]] as const)
+  box(u, w, 1.81, 0.42, 0.44, 3.14, "brick", brick);
+for (const x of [0, 7.5])
+  box(...porchPoint(x, 0.04), 1.81, 0.09, 0.09, 3.13, "white");
+for (const x of [1.5, 6]) {
+  face(...porchPoint(x), "u", false, 45).sash(5.83, 0.77, 1.43);
+  face(...porchPoint(x, -2.65), "u", false, 45).sash(2.39, 0.72, 1.69);
 }
 for (let i = -5; i <= 5; i++)
-  box(-305.98, 122.95 + i * 0.72, 5.2, 0.044, 0.047, 2.48, "limestone");
-face(-308.65, 118.42, "u").door(1.81);
-face(-308.65, 122.95, "u").door(1.81, true);
-for (const w of [118.99, 121.87, 124.11])
-  face(-308.65, w, "u").panel(2.49, 1.18, 0.09, "limestone", 0.07, 0.037);
-// Two recessed panels below the glazed half of the cream door.
-for (const w of [122.74, 123.16]) {
-  const panel = face(-308.65, w, "u").panel;
+  box(...porchPoint(3.75 + i * 0.72, 0.02), 5.2, 0.044, 0.047, 2.48, "limestone", undefined, 45);
+face(-310.65, 118.38, "u").door(1.81);
+face(...porchPoint(3.75, -2.65), "u", false, 45).door(1.81, true);
+for (const x of [3.54, 3.96]) {
+  const panel = face(...porchPoint(x, -2.65), "u", false, 45).panel;
   panel(1.98, 0.34, 0.67, "stone", 0.035, 0.161);
   panel(2.02, 0.28, 0.59, "limestone", 0.03, 0.18);
 }
-
+for (const x of [-0.13, 7.63])
+  beams.push({
+    from: [...porchPoint(3.75, 0.14), 8.8],
+    to: [...porchPoint(x, 0.14), 7.81],
+    width: 0.19, depth: 0.21, tone: "white",
+  });
 box(-306.45, 116.35, 1.81, 0.56, 0.58, 0.88, "slate");
 signs.push({
   axis: "u",
@@ -252,20 +271,29 @@ signs.push({
   bg: "#ae2527",
   fg: "#fff",
 });
-// Clerestory wraps the tower above the lower porch roof.
-box(-311.35, 128.215, 8.52, 5.57, 4.84, 0.86, "towerGlassPale");
-for (const u of [-314.14, -308.56])
-  for (let i = 0; i <= 4; i++)
-    box(u, 125.81 + i * 1.2, 8.5, 0.105, 0.09, 0.93, "white");
-for (const w of [125.78, 130.65])
-  for (let i = 0; i <= 5; i++)
-    box(-314.14 + i * 1.116, w, 8.5, 0.09, 0.11, 0.93, "white");
-box(-311.35, 128.215, 9.51, 6.04, 5.3, 0.055, "slate");
-for (const y of [8.46, 9.36, 9.55])
-  box(-311.35, 128.215, y, y > 9.5 ? 6.17 : 5.83, y > 9.5 ? 5.44 : 5.07, 0.16, "limestone");
-face(-311.35, 130.6, "w").sash(4.02, 1.13, 1.92);
+// Continuous glass and stepped coping follow the same footprint as the shaft.
+const towerCenter = (towerU - 319.62) / 2;
+const towerWidth = towerU + 319.62;
+const towerLength = towerEnd - 116.7;
+const midW = towerEnd - towerLength / 2;
+function band(y: number, h: number, projection: number, tone: SlabTone) {
+  box(towerCenter, midW, towerBase + y, towerWidth + 2 * projection,
+    towerLength + 2 * projection, h, tone);
+}
+band(-0.07, 0.13, 0.09, "limestone");
+band(0.06, 0.76, 0.015, "towerGlassPale");
+for (const u of [-319.62, towerU])
+  for (let i = 0; i <= 10; i++)
+    box(u, 116.7 + i * towerLength / 10, towerBase, 0.11, 0.075, 0.84, "white");
+for (const w of [116.7, towerEnd])
+  for (let i = 0; i <= 3; i++)
+    box(-319.62 + i * towerWidth / 3, w, towerBase, 0.075, 0.11, 0.84, "white");
+band(0.82, 0.12, 0.11, "white");
+band(0.94, 0.1, 0.21, "limestone");
+band(1.04, 0.13, 0.29, "white");
+band(1.17, 0.045, 0.31, "slate");
 signs.push({
-  axis: "w", u: -311.35, w: 130.66, y0: 6.32, width: 1.26, height: 0.88,
+  axis: "w", u: towerCenter, w: towerEnd + 0.06, y0: 6.05, width: 1.26, height: 0.88,
   text: "ΚΣ", bg: "transparent", fg: "#eeeae3",
 });
 // IMG_6030: the fire door faces the approach on the short return.
@@ -296,36 +324,40 @@ box(fireU, 118.87, fireY - 0.18, 1.28, 4.34, 0.18, "patio");
 box(-323.87, 120.4, fireY - 0.18, 2.74, 1.28, 0.18, "patio");
 for (const u of [-322.98, -323.92, -324.72])
   shrubs.push({ u, w: 117.62, size: [1.08, 1.17, 1.12] });
-// Low brick terrace and stairs with a continuous walking surface.
-box(-309.42, 121.27, 0.74, 9.42, 9.14, 0.95, "brick", brick);
-box(-309.42, 121.27, 1.69, 9.42, 9.14, 0.12, "patio");
-box(-307.15, 127.26, 0.65, 2.94, 2.84, 1.04, "brick", brick);
-box(-307.15, 127.26, 1.69, 2.94, 2.84, 0.12, "patio");
-for (const [u, w, a, b] of [
-  [-304.81, 122.68, 0.24, 6.32],
-  [-305.3, 125.84, 1, 0.24],
-  [-305.8, 127.26, 0.24, 2.84],
-  [-307.15, 128.55, 2.94, 0.24],
+// A continuous terrace follows the three arcade faces to the tower.
+const terrace: [number, number][] = [
+  [towerU, 116.7], [-304.71, 116.7], [-304.78, 120.81],
+  [-312.03, 128.06], [towerU + 0.1, 128.06], [towerU + 0.1, towerEnd], [towerU, towerEnd],
+];
+for (const [u, w, length, turn] of [
+  [-304.84, 120.17, 1.46, 0],
+  [-308.39, 124.51, 10.31, 45],
+  [(towerU - 312) / 2, 128.06, -312 - towerU, 90],
+  [towerU + 0.1, 127.67, 0.96, 0],
 ] as const) {
-  box(u, w, 1.81, a, b, 0.26, "brick", brick);
-  box(u, w, 2.07, a + 0.08, b + 0.08, 0.09, "stone");
+  box(u, w, 0.25, 0.26, length, 1.82, "brick", brick, turn);
+  box(u, w, 2.07, 0.33, length + 0.1, 0.09, "stone", undefined, turn);
 }
-for (const w of [120.04, 125.12]) {
-  for (const z of [-0.67, 0.67])
-    box(-307.49, w + z, 1.81, 0.49, 0.11, 0.46, "deck");
-  box(-307.49, w, 2.27, 0.57, 1.71, 0.085, "deck");
+for (const x of [1.1, 6.4]) {
+  for (const dx of [-0.67, 0.67])
+    box(...porchPoint(x + dx, -1.49), 1.81, 0.49, 0.11, 0.46, "deck", undefined, 45);
+  box(...porchPoint(x, -1.49), 2.27, 0.57, 1.71, 0.085, "deck", undefined, 45);
   for (let i = 0; i < 4; i++)
-    box(-307.74, w, 2.37 + i * 0.115, 0.08, 1.72, 0.087, "deck");
+    box(...porchPoint(x, -1.74), 2.37 + i * 0.115, 0.08, 1.72, 0.087, "deck", undefined, 45);
 }
-for (let i = 0; i < 5; i++)
-  shrubs.push({ u: -304.15, w: 120.9 + 1.27 * i, size: [1.04, 0.79, 1.25] });
-// Slatted porch seat on the low terrace, below the line of the windows.
-for (const w of [121.55, 123.24])
-  box(-305.52, w, 1.81, 0.5, 0.09, 0.45, "slate");
-box(-305.52, 122.395, 2.26, 0.54, 1.93, 0.07, "slate");
+// Slatted seat on the open terrace, parallel to the diagonal parapet.
+function seat(x: number, y: number, width: number, depth: number, height: number) {
+  box(...porchPoint(x, 1.81), y, depth, width, height, "slate", undefined, 45);
+}
+for (const x of [2.1, 3.8]) seat(x, 1.81, 0.09, 0.46, 0.45);
+seat(2.95, 2.26, 1.93, 0.5, 0.07);
 for (let i = 0; i <= 12; i++)
-  box(-305.28, 121.495 + 0.15 * i, 2.32, 0.06, 0.075, 0.44, "slate");
-box(-305.28, 122.395, 2.76, 0.08, 1.93, 0.08, "stone");
+  box(...porchPoint(2.05 + 0.15 * i, 1.59), 2.32, 0.06, 0.075, 0.44, "slate", undefined, 45);
+box(...porchPoint(2.95, 1.59), 2.76, 0.08, 1.93, 0.08, "stone", undefined, 45);
+for (const x of [1, 2.35, 3.7, 5.05, 6.4]) {
+  const [u, w] = porchPoint(x, 3.3);
+  shrubs.push({ u, w, size: [1.35, 1.4, 1.35] });
+}
 for (const w of [98.8, 105.4, 113.55])
   shrubs.push({ u: -305.56, w, size: [1.27, 0.82, 1.34] });
 // IMG_6022: the brick base carries a balcony level with the stone course.
@@ -377,7 +409,6 @@ box(-316.74, 96.75, balconyY + 0.94, 2.46, 0.61, 0.085, "paving");
 // White rakes and short cornice returns visible from the promenade.
 for (const [u, w, height, rise, half] of [
   [-306.52, 110.625, 7.85, 2.53, 6.075],
-  [-305.99, 122.95, 7.86, 0.94, 3.75],
   [-306.26, 103.065, 7.49, 1.02, 1.485],
 ] as const) {
   for (const side of [-1, 1]) {
@@ -408,11 +439,6 @@ for (const side of [-1, 1])
     tone: "white",
   });
 // The far wall and balcony are partly hidden. Carry the sash spacing around the return.
-for (const u of [-318.32, -315.63]) {
-  face(u, 125.83, "w").sash(5.55);
-  face(u, 125.83, "w").sash(2.13);
-}
-face(-316.86, 125.83, "w").panel(1.96, 5.52, 0.14, "limestone");
 face(-319.62, 123.85, "u", true).sash(5.48);
 face(-319.62, 118.06, "u", true).sash(5.48);
 for (const u of [-321.58, -317.44]) face(u, 101.08, "w", true).sash(2.33);
@@ -428,8 +454,6 @@ for (const w of [97.22, 98.7])
   box(-321.6, w, balconyY + 0.42, 1.79, 0.34, 0.075, "deck");
 for (const w of [118.5, 122.8, 124])
   shrubs.push({ u: -320.46, w, size: [1.23, 0.88, 1.41] });
-for (const w of [121.23, 122.37, 123.51, 124.65, 125.55])
-  shrubs.push({ u: -304.03, w, size: [1.42, 1.95, 1.66] });
 box(-306.39, 116.12, 1.41, 0.47, 0.61, 0.4, "slate");
 export const KAPPA_SIGMA: Override = {
   family: "F7",
@@ -485,6 +509,7 @@ export const KAPPA_SIGMA: Override = {
     }],
     // Keep the lawn on the high side of the AEPi retaining wall.
     pavements: [
+      { points: terrace, y: 1.81, tone: "patio", foundation: true },
       {
         points: [
           [-342.61, 96.86],
