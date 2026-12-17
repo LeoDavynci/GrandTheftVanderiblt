@@ -364,48 +364,188 @@ for (const w of [98.8, 105.4, 113.55])
 const balconyY = 1.8;
 // KSig-001: the west walk widens into the deck above the AEPi court.
 // Keep the outside edge clear of the neighboring fence as it turns.
-const walkLeft = -326.765, walkRight = -325.235;
-const entryW = 101.08, courtCorner = -323.42;
-const railing = { height: 1.08, pitch: 0.12, y: balconyY, tone: "iron" } as const;
+const walkLeft = -326.765,
+  walkRight = -325.235;
+const entryW = 101.08,
+  courtCorner = -323.42;
+// Extend the main bay only. The west landing stops short of the AEPi fence.
+const deckEdge = 93.26;
+const railW = deckEdge + 0.14;
+const railing = {
+  height: 1.08,
+  pitch: 0.12,
+  y: balconyY,
+  tone: "iron",
+} as const;
 const fences: NonNullable<Massing["fences"]> = [
   {
     ...railing,
     points: [
-      [-315.1, 95.84], [courtCorner, 95.84], [courtCorner, 96.81],
-      [walkLeft + 0.1, 96.81], [walkLeft + 0.1, entryW],
+      [-315.24, 95.7],
+      [-315.24, railW],
+      [courtCorner, railW],
+      [courtCorner, 96.81],
+      [walkLeft + 0.1, 96.81],
+      [walkLeft + 0.1, entryW],
     ],
   },
   {
     ...railing,
-    points: [[walkRight, entryW - 0.1], [-323.52, entryW - 0.1]],
+    points: [
+      [walkRight, entryW - 0.1],
+      [-323.52, entryW - 0.1],
+    ],
   },
 ];
 for (const [u, w, a, b] of [
-  [-319.32, 95.84, 8.5, 0.29],
-  [courtCorner, 96.325, 0.3, 0.97],
+  [-315.24, (95.7 + railW) / 2, 0.28, 95.7 - railW],
+  [-319.32, railW, 8.5, 0.28],
+  [courtCorner, (railW + 96.81) / 2, 0.3, 96.81 - railW],
   [-325.04, 96.81, 3.28, 0.18],
   [walkLeft + 0.12, 98.945, 0.18, 4.27],
   [-324.38, entryW - 0.12, 1.72, 0.18],
 ] as const) {
   box(u, w, -0.23, a, b, 1.94, "brick", brick);
 }
-box(-319.355, 98.37, balconyY - 0.10, 8.51, 5.42, 0.10, "patio");
+box(
+  -319.355,
+  (deckEdge + entryW) / 2,
+  balconyY - 0.1,
+  8.51,
+  entryW - deckEdge,
+  0.1,
+  "patio",
+);
 const extension = -323.61 - walkLeft;
-box(walkLeft + extension / 2, 98.89, balconyY - 0.1, extension, 4.38, 0.1, "patio");
+box(
+  walkLeft + extension / 2,
+  98.89,
+  balconyY - 0.1,
+  extension,
+  4.38,
+  0.1,
+  "patio",
+);
 box(-310.61, 93.31, -0.24, 1.52, 0.81, 1.47, "garlandMetal");
 box(-310.61, 93.31, 1.23, 1.57, 0.86, 0.07, "slate");
 box(-310.61, 92.89, 0.01, 0.043, 0.04, 1.22, "iron");
-// Timber frame and slatted counter at the gable end. Leave the door clear.
-for (const u of [-317.88, -315.6]) {
-  for (const w of [96.55, 97.65])
-    box(u, w, balconyY, 0.095, 0.095, 2.03, "limestone");
-  box(u, 97.1, balconyY + 2.03, 0.1, 1.21, 0.12, "paving");
+// DJ faces the open deck. Leave a metre behind the console for the operator.
+const djU = -316.81,
+  djW = 97.35;
+function booth(
+  x: number,
+  z: number,
+  y: number,
+  a: number,
+  b: number,
+  h: number,
+  tone: SlabTone,
+) {
+  box(djU + x, djW + z, balconyY + y, a, b, h, tone);
 }
-for (const w of [96.55, 97.65])
-  box(-316.74, w, balconyY + 2.03, 2.28, 0.095, 0.12, "paving");
-for (let i = 0; i < 13; i++)
-  box(-317.76 + i * 0.17, 96.56, balconyY, 0.155, 0.08, 0.94, "terracotta");
-box(-316.74, 96.75, balconyY + 0.94, 2.46, 0.61, 0.085, "paving");
+booth(0, 0, 0, 0.67, 2.42, 1, "iron");
+booth(0, 0, 1, 0.85, 2.58, 0.075, "deck");
+for (let i = -8; i <= 8; i++)
+  booth(-0.35, i * 0.14, 0.04, 0.05, 0.115, 0.91, "stripDeck");
+signs.push({
+  axis: "u",
+  flip: true,
+  u: djU - 0.39,
+  w: djW,
+  y0: balconyY + 0.16,
+  width: 1.86,
+  height: 0.7,
+  text: "ΚΣ",
+  bg: "#164036",
+  fg: "#fff4d1",
+  border: "#efbb53",
+});
+// Twin decks, mixer, raised laptop and matching speaker stacks.
+booth(0, 0, 1.075, 0.56, 1.78, 0.08, "iron");
+booth(-0.26, 0, 1.16, 0.055, 0.47, 0.33, "slate");
+booth(-0.295, 0, 1.29, 0.02, 0.09, 0.08, "white");
+for (let i = -2; i <= 2; i++) {
+  booth(0.07, i * 0.084, 1.155, 0.26, 0.02, 0.012, "slate");
+  booth(i % 2 ? 0.12 : 0.02, i * 0.084, 1.167, 0.045, 0.052, 0.03, "white");
+}
+for (const side of [-1, 1]) {
+  const z = side * 1.69;
+  for (const turn of [0, 45]) {
+    box(
+      djU,
+      djW + side * 0.57,
+      balconyY + 1.155,
+      0.365,
+      0.365,
+      0.032,
+      "slate",
+      undefined,
+      turn,
+    );
+    box(
+      djU,
+      djW + side * 0.57,
+      balconyY + 1.187,
+      0.31,
+      0.31,
+      0.018,
+      "iron",
+      undefined,
+      turn,
+    );
+  }
+  booth(0, side * 0.57, 1.205, 0.1, 0.1, 0.01, "recYellow");
+  booth(0.15, z, 0, 0.69, 0.69, 0.68, "iron");
+  booth(0.15, z, 0.68, 0.12, 0.12, 0.48, "slate");
+  booth(0.15, z, 1.16, 0.51, 0.65, 0.98, "iron");
+  for (const [y, size, x] of [
+    [0.07, 0.54, -0.2],
+    [1.22, 0.49, -0.11],
+    [1.8, 0.23, -0.11],
+  ] as const)
+    featureWindows.push({
+      u: djU + x,
+      w: djW + z,
+      axis: "u",
+      flip: true,
+      y: balconyY + y,
+      width: size,
+      height: size,
+      round: true,
+      clearGlass: true,
+      trimTone: "slate",
+      glassTone: "garlandBronze",
+      trim: 0.035,
+    });
+}
+// Two sagging strands of warm bulbs along the rail and above the booth.
+function lights(u: number, w: number, du: number, dw: number, count: number) {
+  const point = (t: number): [number, number, number] => [
+    u + t * du,
+    w + t * dw,
+    balconyY + 2.91 - 1.54 * t * (1 - t),
+  ];
+  for (let i = 0; i <= count; i++) {
+    const [x, z, y] = point(i / count);
+    if (i === 0 || i === count) {
+      // The second strand starts at the first strand's end post.
+      if (i || du) box(x, z, balconyY, 0.075, 0.075, 2.91, "iron");
+    } else {
+      box(x, z, y - 0.085, 0.042, 0.042, 0.085, "iron");
+      box(x, z, y - 0.18, 0.095, 0.095, 0.105, "festoon");
+    }
+    if (i)
+      beams.push({
+        from: point((i - 1) / count),
+        to: point(i / count),
+        width: 0.026,
+        depth: 0.026,
+        tone: "iron",
+      });
+  }
+}
+lights(-323.32, 93.55, 7.64, 0, 14);
+lights(-315.68, 93.55, 0, 6.54, 12);
 // White rakes and short cornice returns visible from the promenade.
 for (const [u, w, height, rise, half] of [
   [-306.52, 110.625, 7.85, 2.53, 6.075],
@@ -443,15 +583,48 @@ face(-319.62, 123.85, "u", true).sash(5.48);
 face(-319.62, 118.06, "u", true).sash(5.48);
 for (const u of [-321.58, -317.44]) face(u, 101.08, "w", true).sash(2.33);
 face(-319.4, 101.08, "w", true).door(balconyY);
-// Small table and benches on the far side of the balcony.
-for (const u of [-322.15, -321.05]) {
-  box(u, 97.96, balconyY, 0.09, 0.72, 0.74, "iron");
-  for (const w of [97.22, 98.7])
-    box(u, w, balconyY, 0.09, 0.32, 0.42, "iron");
+// Regulation-size folding table with painted sidelines and two ten-cup racks.
+const pongU = -321.35,
+  pongW = 96.78;
+const tableTop = balconyY + 0.76;
+box(pongU, pongW, tableTop - 0.063, 0.76, 2.44, 0.063, "recTurf");
+for (const side of [-1, 1]) {
+  box(pongU + side * 0.36, pongW, tableTop, 0.026, 2.44, 0.008, "white");
+  box(pongU, pongW + side * 1.2, tableTop, 0.7, 0.026, 0.008, "white");
+  for (const x of [-0.29, 0.29])
+    box(pongU + x, pongW + side * 0.87, balconyY, 0.05, 0.055, 0.7, "iron");
+  box(pongU, pongW + side * 0.87, balconyY + 0.21, 0.6, 0.04, 0.04, "slate");
+  for (let row = 0; row < 4; row++)
+    for (let j = 0; j <= row; j++) {
+      const u = pongU + (j - row / 2) * 0.145,
+        w = pongW + side * (0.702 + row * 0.127);
+      // Offset the rotated layer slightly so the octagonal rims never flicker.
+      for (const turn of [0, 45]) {
+        const base = tableTop + (turn ? 0.0005 : 0);
+        box(u, w, base, 0.078, 0.078, 0.07, "cupRed", undefined, turn);
+        box(u, w, base + 0.07, 0.096, 0.096, 0.056, "cupRed", undefined, turn);
+        box(u, w, base + 0.126, 0.102, 0.102, 0.012, "white", undefined, turn);
+        box(
+          u,
+          w,
+          base + 0.138,
+          0.081,
+          0.081,
+          0.003,
+          "garlandCoralDeep",
+          undefined,
+          turn,
+        );
+      }
+    }
 }
-box(-321.6, 97.96, balconyY + 0.74, 1.79, 0.83, 0.08, "deck");
-for (const w of [97.22, 98.7])
-  box(-321.6, w, balconyY + 0.42, 1.79, 0.34, 0.075, "deck");
+box(pongU, pongW, tableTop, 0.71, 0.025, 0.008, "white");
+box(pongU + 0.19, pongW - 0.24, tableTop, 0.046, 0.046, 0.046, "white");
+// Ice chest against the rail, outside the throwing lanes.
+box(-318.7, 94, balconyY, 0.88, 0.54, 0.47, "cupRed");
+box(-318.7, 94, balconyY + 0.47, 0.91, 0.57, 0.09, "white");
+for (const u of [-319.15, -318.25])
+  box(u, 94, balconyY + 0.32, 0.055, 0.21, 0.06, "white");
 for (const w of [118.5, 122.8, 124])
   shrubs.push({ u: -320.46, w, size: [1.23, 0.88, 1.41] });
 box(-306.39, 116.12, 1.41, 0.47, 0.61, 0.4, "slate");

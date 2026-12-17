@@ -108,3 +108,16 @@ it("sets the porch gable diagonally against the glazed tower", () => {
   expect(porch.outline!.at(-1)![0]).toBeCloseTo(tower.u[1]);
   expect(tower.w[1]).toBeGreaterThan(porch.w[1]);
 });
+it("keeps the enlarged deck level and the route to the door clear of party furniture", () => {
+  const door = massing.doors!.find((d) => d.flip && d.axis === "w")!;
+  for (const u of [-323.2, door.u, -315.4])
+    for (const w of [93.55, 94.6, 95.65])
+      expect(walk(...at(u, w))).toBeCloseTo(door.y);
+
+  for (const slab of massing.slabs!) {
+    if (slab.y0! >= door.y + 2 || slab.y0! + slab.h <= door.y) continue;
+    const across = slab.u[1] > -326.5 && slab.u[0] < door.u + 0.5;
+    const approach = slab.w[1] > 99.35 && slab.w[0] < 100.45;
+    expect(across && approach).toBe(false);
+  }
+});
