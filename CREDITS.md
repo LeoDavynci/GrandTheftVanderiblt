@@ -70,3 +70,5 @@ Mayfield lodge interiors (all 20 lodges, two floors each) use original procedura
 - Cylinder in a Prism (src/world/cylinderInPrism.ts): original procedural geometry, no external asset. Inspired by the 1980 bronze sculpture by Virginio Ferrari at Vanderbilt. Approximate massing, not a scan.
 
 Cuninggim Center, K.C. Potter Center, Cumberland House, 2304G and 2304I Vanderbilt Place use original geometry and drawn colors. Google Earth, Google Street View and one Vanderbilt library photograph were used as private visual reference only. Reference imagery is not distributed in the game.
+
+2402 Vanderbilt Place (Leadership and Service Space) uses original procedural geometry and existing game materials. User-supplied photographs IMG_6029, IMG_6031, IMG_6032 and IMG_6036 and Google Earth views 2402-001 and 2402-002 served as visual references only. No photographs or aerial imagery are bundled in the game.

@@ -1,0 +1,378 @@
+import type { Massing, Override, SlabTone, Volume } from "../buildingSpecs";
+
+// 2402 Vanderbilt Place. +w faces the street, +u the walk shared with Kappa Sigma.
+// Estimated architectural heights are relative to the rear lawn. The
+// engine instead anchors to the lowest vertex of the survey footprint.
+const datum = 0.68;
+const brick = "brick_nphc_brown";
+const volumes: Volume[] = [];
+const slabs: NonNullable<Massing["slabs"]> = [];
+const featureWindows: NonNullable<Massing["featureWindows"]> = [];
+const parapetGables: NonNullable<Massing["parapetGables"]> = [];
+const shrubs: NonNullable<Massing["shrubs"]> = [];
+const doors: NonNullable<Massing["doors"]> = [];
+const beams: NonNullable<Massing["beams"]> = [];
+function wing(u: Volume["u"], w: Volume["w"], eave: number, ridge = 0, y0 = 0) {
+  volumes.push({
+    u,
+    w,
+    eave: eave + datum,
+    y0: y0 ? y0 + datum : 0,
+    facade: brick,
+    bands: [],
+    roof: ridge ? "hip" : "flat",
+    ridge,
+    ridgeAlong: "u",
+    plainRoof: true,
+    roofColor: "slate",
+    eaveOver: 0.16,
+  });
+}
+function box(
+  u: number,
+  w: number,
+  y0: number,
+  du: number,
+  dw: number,
+  h: number,
+  tone: SlabTone,
+) {
+  slabs.push({
+    u: [u - du / 2, u + du / 2],
+    w: [w - dw / 2, w + dw / 2],
+    y0: y0 ? y0 + datum : 0,
+    h: y0 ? h : h + datum,
+    tone,
+    ...(tone === "patio" ? { facadeGrade: true } : {}),
+    ...(tone === "brick" ? { facade: brick } : {}),
+  });
+}
+// The upper west wall bridges the gallery in IMG_6036. Keep the space beneath open.
+wing([-342.3, -330.4], [110.6, 122.8], 7.66, 2.32);
+wing([-344.5, -342.3], [111.4, 121.6], 7.66, 0, 3.68);
+wing([-330.4, -329.35], [111.4, 121.6], 7.66);
+wing([-342.05, -331.8], [122.8, 124], 7.66);
+wing([-344.5, -330.4], [103.4, 110.6], 3.93, 1.72);
+wing([-344.5, -342.3], [110.6, 111.4], 3.68);
+
+// Cross ridges run back from the parapets to the central roof.
+for (const axis of ["u", "w"] as const) {
+  volumes.push({
+    u: axis === "u" ? [-344.48, -329.37] : [-342.05, -331.8],
+    w: axis === "u" ? [111.4, 121.6] : [116.5, 123.98],
+    eave: 7.66 + datum,
+    y0: 7.62 + datum,
+    roof: "gable",
+    ridge: 2.32,
+    ridgeAlong: axis,
+    facade: brick,
+    plainRoof: true,
+    roofColor: "slate",
+    bands: [],
+    eaveOver: 0.08,
+  });
+}
+type Face = "front" | "east" | "west" | "rear";
+function face(side: Face, plane: number, center: number) {
+  const axis = side === "front" || side === "rear" ? "w" : "u";
+  const flip = side === "west" || side === "rear";
+  function point(a = 0, d = 0) {
+    const p = plane + (flip ? -d : d);
+    return {
+      axis,
+      flip,
+      ...(axis === "w" ? { u: center + a, w: p } : { u: p, w: center + a }),
+    } as const;
+  }
+  function strip(
+    a: number,
+    y: number,
+    width: number,
+    h: number,
+    tone: SlabTone,
+    d = 0.05,
+  ) {
+    const { u, w } = point(a, d);
+    box(
+      u,
+      w,
+      y,
+      axis === "w" ? width : 0.1,
+      axis === "w" ? 0.1 : width,
+      h,
+      tone,
+    );
+  }
+  function sash(a: number, y: number, width = 1.39, height = 1.76) {
+    featureWindows.push({
+      ...point(a),
+      y: y + datum,
+      width,
+      height,
+      columns: 2,
+      trim: 0.073,
+      trimTone: "iron",
+      glassTone: "garlandPane",
+      transomFraction: 0.48,
+    });
+    strip(a, y - 0.09, width + 0.17, 0.11, "limestone");
+    strip(a, y + height, width + 0.18, 0.19, "limestone");
+  }
+  function gable(width: number) {
+    parapetGables.push({
+      ...point(),
+      width,
+      eave: 7.66 + datum,
+      rise: 2.32,
+      above: 0.2,
+      apex: 0.18,
+      kneeler: [0.28, 0.53],
+      foot: 0.08,
+      tone: "ribConcrete",
+    });
+    // Continue the wall texture onto the coped parapet, stopping each
+    // course just short of the sloping stone cap.
+    const course = 0.105;
+    for (let i = 0; i < 24; i++) {
+      const top = (i + 1) * course;
+      const span =
+        top < 0.53 ? width : 0.18 + ((width - 0.74) * (2.52 - top)) / 1.99;
+      strip(0, 7.66 + i * course, span, course, "brick", 0.102);
+    }
+    featureWindows.push({
+      ...point(0, 0.16),
+      y: 8.05 + datum,
+      width: 1.16,
+      height: 1.16,
+      round: true,
+      trimTone: "limestone",
+      trim: 0.115,
+      glassTone: "iron",
+    });
+    for (let i = -4; i <= 4; i++)
+      strip(
+        0,
+        8.61 + i * 0.094,
+        2 * Math.sqrt(0.45 ** 2 - (i * 0.094) ** 2),
+        0.037,
+        "slate",
+        0.26,
+      );
+    for (const a of [-3.33, 0, 3.33]) sash(a, 4.82);
+  }
+  return { point, sash, gable };
+}
+const front = face("front", 124, -336.925);
+const east = face("east", -329.35, 116.5);
+front.gable(10.25);
+east.gable(10.2);
+face("west", -344.5, 116.5).gable(10.2);
+front.sash(-2.82, 1.03, 1.84, 1.68);
+front.sash(0, 1.03, 1.84, 1.68);
+doors.push({
+  ...front.point(2.87),
+  y: 0.36 + datum,
+  width: 1.18,
+  height: 2.42,
+  paint: "cream",
+  glazed: true,
+});
+box(-334.055, 124.145, 0.36, 1.12, 0.05, 2.39, "white");
+box(-334.055, 124.18, 1.32, 0.82, 0.04, 1.24, "garlandPane");
+box(-333.64, 124.21, 1.31, 0.055, 0.07, 0.18, "iron");
+for (const a of [2.05, 3.69])
+  featureWindows.push({
+    ...front.point(a),
+    y: 0.43 + datum,
+    width: 0.43,
+    height: 2.33,
+    trimTone: "white",
+    glassTone: "garlandPane",
+    clearGlass: true,
+  });
+for (const a of [-3.15, -1.1])
+  doors.push({
+    ...east.point(a),
+    y: 0.81,
+    width: 1,
+    height: 2.32,
+    paint: "black",
+  });
+const west = face("west", -342.3, 116.5);
+for (const a of [-2, 1.35, 4.36]) west.sash(a, 0.96, 1.68, 1.72);
+doors.push({
+  ...west.point(-4.32),
+  y: 0.36 + datum,
+  width: 1.08,
+  height: 2.36,
+  paint: "cream",
+  glazed: true,
+});
+for (const a of [-1.65, 1.65]) face("west", -344.5, 107).sash(a, 1, 1.65, 1.85);
+for (const a of [-4.9, -2.45, 2.45, 4.9])
+  face("rear", 103.4, -337.45).sash(a, 1);
+doors.push({
+  ...face("rear", 103.4, -337.45).point(),
+  y: 0.81,
+  width: 1.15,
+  height: 2.38,
+  paint: "black",
+});
+
+// Low brick guard, square piers and a continuous floor around the street corner.
+box(-343.4, 116.5, 0, 2.2, 10.2, 0.36, "patio");
+box(-344.33, 115.1, 0.36, 0.34, 7.4, 0.76, "brick");
+for (const w of [111.6, 115.2, 118.72, 121.4])
+  box(-344.29, w, 0.36, 0.42, 0.4, 3.32, "brick");
+box(-343.4, 122.2, 0, 2.2, 1.2, 0.36, "patio");
+box(-343.275, 123.4, 0, 2.45, 1.2, 0.36, "patio");
+box(-330.6, 123.4, 0, 2.4, 1.2, 0.36, "patio");
+box(-336.95, 125.28, 0, 15.1, 2.56, 0.36, "patio");
+box(-336.95, 125.4, 3.38, 15.42, 2.86, 0.23, "white");
+box(-336.95, 125.4, 3.61, 15.55, 2.98, 0.09, "slate");
+// Return the canopy to the masonry on both sides of the projecting front.
+for (const [u, width] of [
+  [-343.35, 2.6],
+  [-330.52, 2.56],
+] as const) {
+  box(u, 123.4, 3.38, width, 1.14, 0.23, "white");
+  box(u, 123.35, 3.61, width, 1.12, 0.09, "slate");
+}
+box(-343.48, 122.2, 3.38, 2.34, 1.26, 0.23, "white");
+box(-343.48, 122.2, 3.61, 2.34, 1.18, 0.09, "slate");
+for (const u of [-344.34, -329.56])
+  box(u, 123.94, 2.85, 0.14, 0.15, 0.54, "slate");
+// Gutters and downpipes mark the setbacks at the gallery and the service entry.
+for (const u of [-342.4, -330.3])
+  box(u, 122.72, 3.7, 0.13, 0.13, 3.96, "slate");
+box(-344.6, 107, 3.89, 0.21, 7.5, 0.14, "slate");
+box(-344.59, 110.54, 0.1, 0.13, 0.13, 3.83, "slate");
+for (const w of [113.35, 115.4]) {
+  box(-329.24, w, 0.13, 0.07, 0.98, 2.31, "garlandBronze");
+  box(-329.17, w + 0.36, 1.12, 0.08, 0.16, 0.05, "iron");
+}
+for (const u of [-344, -341.18, -338.36, -335.54, -332.72, -329.9]) {
+  box(u, 126.21, 0.36, 0.31, 0.31, 2.92, "white");
+  box(u, 126.21, 3.28, 0.48, 0.48, 0.1, "limestone");
+}
+for (const u of [-344.34, -329.56]) {
+  beams.push({
+    from: [u, 124, 2.85 + datum],
+    to: [u, 125.65, 3.38 + datum],
+    width: 0.105,
+    depth: 0.12,
+    tone: "slate",
+  });
+}
+for (const u of [-340.5, -337.7]) {
+  for (const offset of [-0.67, 0.67])
+    box(u + offset, 124.62, 0.36, 0.09, 0.44, 0.46, "iron");
+  box(u, 124.62, 0.82, 1.74, 0.52, 0.075, "deck");
+  for (let j = 0; j < 4; j++)
+    box(u, 124.39, 0.9 + j * 0.115, 1.74, 0.07, 0.093, "deck");
+}
+for (const u of [
+  -343.7, -342.65, -341.6, -340.55, -339.5, -338.45, -337.4, -336.35, -331.88,
+  -330.57,
+])
+  shrubs.push({ u, w: 127.12, size: [0.95, u > -333 ? 1.28 : 0.64, 0.83] });
+for (const w of [118, 119.1, 120.2, 121.3])
+  shrubs.push({ u: -328.67, w, size: [0.84, 0.78, 1] });
+export const LEADERSHIP_SERVICE: Override = {
+  family: "F7",
+  recipe: "greek-east",
+  levels: 2,
+  floorHeight: 3.8,
+  wall: brick,
+  trim: "limestone",
+  roof: "hip",
+  parapet: false,
+  parts: [],
+  confidence: "medium",
+  needsPhoto: false,
+  massing: {
+    grid: 60.2,
+    baseH: 0,
+    volumes,
+    doors,
+    slabs,
+    featureWindows,
+    parapetGables,
+    shrubs,
+    beams,
+    groundPaint: [
+      {
+        points: [
+          [-344.5, 126.56],
+          [-335.2, 126.56],
+          [-335.2, 127.76],
+          [-344.5, 127.76],
+        ],
+        layer: 1,
+        tone: "mulch",
+        paved: true,
+      },
+      {
+        points: [
+          [-332.9, 126.56],
+          [-329.4, 126.56],
+          [-329.4, 127.76],
+          [-332.9, 127.76],
+        ],
+        layer: 1,
+        tone: "mulch",
+        paved: true,
+      },
+      {
+        points: [
+          [-329.35, 116.55],
+          [-328.02, 116.55],
+          [-328.02, 121.9],
+          [-329.35, 121.9],
+        ],
+        layer: 1,
+        tone: "mulch",
+        paved: true,
+      },
+    ],
+    signs: [
+      {
+        ...east.point(-3.15, 0.18),
+        y0: 1.99,
+        width: 0.36,
+        height: 0.32,
+        text: "FIRE",
+        bg: "#912934",
+        fg: "#ffffff",
+      },
+    ],
+    ramps: [
+      {
+        u: [-335.02, -333.08],
+        w: [126.56, 129.4],
+        axis: "w",
+        y: [0.36 + datum, 0.84],
+        foundation: true,
+        tone: "paving",
+      },
+    ],
+    walks: [
+      {
+        points: [
+          [-334.05, 129.4],
+          [-334.05, 132.22],
+        ],
+        width: 1.94,
+        tone: "sidewalk",
+      },
+      {
+        points: [
+          [-329.35, 114.4],
+          [-326, 114.4],
+        ],
+        width: 3.35,
+        tone: "sidewalk",
+      },
+    ],
+  },
+};

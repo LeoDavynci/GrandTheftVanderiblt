@@ -1,3 +1,4 @@
+import { LEADERSHIP_SERVICE } from "./leadership-service";
 import { KAPPA_SIGMA } from "./kappa-sigma";
 import { AEPI } from "./aepi";
 import { COMMUNITY_EVENT_SPACE } from "./community-event-space";
@@ -15,5 +16,6 @@ export const GREEK_EAST: Record<string, Override> = {
   "way/1052259459": BETA_PAVILION,
   "way/1052259460": LAMBDA_CHI,
   "way/544597235": AEPI,
+  "way/1052134888": LEADERSHIP_SERVICE,
   "way/1052134889": KAPPA_SIGMA,
 };
