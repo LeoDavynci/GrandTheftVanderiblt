@@ -1,4 +1,4 @@
-import type { CoveredPassage, FeatureWindow, FittedDoor, Massing, Pavement, Ramp, Slab, Volume, VaultSection } from "./buildingSpecs";
+import type { CoveredPassage, FeatureWindow, FittedBeam, FittedDoor, Massing, Pavement, Ramp, Slab, Volume, VaultSection } from "./buildingSpecs";
 import { gridPoint } from "./grid";
 
 // Align the exterior drawing to the two OSM records. Coordinates below use
@@ -28,7 +28,7 @@ const sash = (axis: "u" | "w", flip: boolean, face: number, stations: readonly n
   })));
 
 const feature = (x: number, planY: number, sill: number, width: number, height: number,
-  style: Pick<FeatureWindow, "axis" | "flip" | "arch" | "profile" | "depth" | "columns">): FeatureWindow =>
+  style: Pick<FeatureWindow, "axis" | "flip" | "arch" | "profile" | "depth" | "columns" | "lancets">): FeatureWindow =>
   ({ u: u(x), w: w(planY), y: sill, width, height, ...style });
 
 const door = (x: number, planY: number, y: number, direction: Pick<FittedDoor, "axis" | "flip">): FittedDoor =>
@@ -36,16 +36,31 @@ const door = (x: number, planY: number, y: number, direction: Pick<FittedDoor, "
 
 const passage = (x: Span, y: Span, floor: Span, top: number, mouth: VaultSection,
   vault: VaultSection, bands: number[], doors: [number, -1 | 1][]): CoveredPassage => ({
-  ...bounds(x, y), floor, top, mouth, vault, bands, lanterns: [0.18, 0.5, 0.82],
+  ...bounds(x, y), foundation: true, floor, top, mouth, vault, bands, lanterns: [0.18, 0.5, 0.82],
   recesses: doors.map(([x, side]) => ({ u: u(x), side, depth: 0.64, width: 1.7, height: 2.7, rise: 0.64 })),
 });
 
-const westGate = passage([484, 608], [524, 592], [1.51, 1.99], 7.68,
+// One level crosses the court. The change of grade between 24th and
+// the promenade is taken up inside the two long vaulted entrances.
+const courtFloor = 2.86;
+const westGate = passage([484, 608], [524, 592], [1.51, courtFloor], 8.62,
   { width: 4.20, spring: 3.12, height: 4.78 }, { width: 4.88, spring: 3.49, height: 5.38 },
   [4], [[523, -1], [570, 1]]);
-const eastGate = passage([834, 942], [525, 591], [3.65, 3.84], 9.70,
+const eastGate = passage([834, 942], [525, 591], [courtFloor, 3.84], 9.70,
   { width: 4.18, spring: 3.18, height: 4.98 }, { width: 4.86, spring: 3.58, height: 5.58 },
   [4.15], [[864, -1], [913, 1]]);
+
+// From the court, turn right past the tall Great Room windows and
+// enter a third vault. Its local +u runs south and +w runs west.
+// The glazed oak door is on the west reveal, before the iron screen.
+const greatArch: CoveredPassage = {
+  bearingOffset: 90, u: [w(324), w(434)], w: [-u(834), -u(782)],
+  floor: [courtFloor, courtFloor], top: 7.78, foundation: true,
+  mouth: { width: 3.06, spring: 2.83, height: 4.05 },
+  vault: { width: 3.62, spring: 3.03, height: 4.36 },
+  bands: [courtFloor + 0.26, courtFloor + 2.15], lanterns: [0.18, 0.51, 0.86],
+  recesses: [{ u: w(382), side: 1, depth: 0.39, width: 1.28, height: 2.72, rise: 0.59 }],
+};
 
 const patio = (x: Span, y: Span, top: number): Slab =>
   ({ ...bounds(x, y), y0: top - 0.14, h: 0.14, tone: "patio", facadeGrade: true });
@@ -95,6 +110,48 @@ const towers: Volume[] = [487, 608].flatMap((x) => gateY.flatMap((y, i): Volume[
   ];
 }));
 
+const courtPath = (...ps: SheetPoint[]): Pavement => ({ points: ps.map(point), tone: "patio", y: courtFloor, foundation: true });
+const bed = (...ps: SheetPoint[]): Pavement => ({ points: ps.map(point), tone: "mulch", y: courtFloor - 0.05 });
+const courtWalks: Pavement[] = [
+  // East arcade to Great Room and both dining entrances.
+  courtPath([794, 434], [821, 434], [821, 522], [834, 525], [834, 591], [813, 591],
+    [813, 594], [787, 594], [787, 570], [787, 546], [794, 530]),
+  // Dining promenade to the turrets. Leave the tower bases clear.
+  courtPath([608, 534], [787, 546], [787, 570], [661, 570], [661, 594], [637, 594], [637, 570], [608, 576]),
+  // Diagonal return to the far corner beside the tower.
+  courtPath([604, 464], [614, 446], [794, 530], [787, 546]),
+  courtPath([598, 435], [604, 435], [614, 446], [604, 464], [604, 501], [598, 501]),
+  bed([617, 435], [794, 435], [794, 448], [617, 448]),
+  bed([821, 435], [834, 435], [834, 525], [821, 522]),
+  bed([661, 580], [787, 580], [787, 594], [661, 594]),
+];
+
+// IMG_5697 shows a two-leaf screen with an openwork head and three
+// leaded windows opposite the Great Room door, inside the passage.
+const gateHead: FittedBeam[] = [];
+const screenPoint = (i: number, rise: number): FittedBeam["from"] => {
+  const t = i / 12;
+  return [u(808) + 1.8 * t, w(363), courtFloor + 2.55 + rise * Math.sqrt(1 - t * t)];
+};
+for (const rise of [1.12, 1.31, 1.48]) {
+  for (let i = -12; i < 12; i++) {
+    gateHead.push({ from: screenPoint(i, rise), to: screenPoint(i + 1, rise), width: 0.035, depth: 0.035, tone: "iron" });
+    if (rise === 1.48 && i % 2 === 0) gateHead.push({ from: screenPoint(i, 1.12), to: screenPoint(i, rise), width: 0.023, depth: 0.023, tone: "iron" });
+  }
+}
+const returnLights: Slab[] = [
+  { ...bounds([824, 826], [365, 400]), y0: courtFloor, h: 2.86, tone: "limestone" },
+  { ...bounds([823.4, 826], [365, 400]), y0: courtFloor + 0.66, h: 0.1, tone: "stone" },
+  { ...bounds([823.4, 826], [365, 400]), y0: courtFloor + 2.7, h: 0.14, tone: "stone" },
+];
+for (const y of [371.5, 382.5, 393.5]) {
+  returnLights.push({ ...bounds([823.8, 824.2], [y - 4.6, y + 4.6]), y0: courtFloor + 0.78, h: 1.9, tone: "garlandGlass" });
+  for (const k of [-1.5, -.5, .5, 1.5]) returnLights.push({
+    ...bounds([823.5, 823.9], [y + k * 3 - .14, y + k * 3 + .14]), y0: courtFloor + .77, h: 1.93, tone: "iron" });
+  for (let i = 0; i <= 6; i++) returnLights.push({
+    ...bounds([823.5, 823.9], [y - 4.6, y + 4.6]), y0: courtFloor + .77 + i * .316, h: .032, tone: "iron" });
+}
+
 const mainWing: Massing = {
   grid, closedEaves: true, baseH: 0.58, baseTone: "stone",
   volumes: [
@@ -112,10 +169,13 @@ const mainWing: Massing = {
     // Two northern courts and the site-facing cross wing between them and the public court.
     gable([509, 617], [157, 435], 18.5, 4.75, "w", 5),
     gable([849, 957], [141, 409], 18.95, 5.0, "w", 4),
-    { ...gable([813, 985], [324, 433], 19.1, 4.4, "u", 2), roof: "hip" },
-    gable([618, 852], [324, 434], 17.7, 4.15, "u", 4),
+    { ...gable([813, 985], [324, 433], 19.1, 4.4, "u", 2), roof: "hip", y0: greatArch.top },
+    { ...bounds([834, 985], [324, 433]), eave: greatArch.top, roof: "flat", bands: [4.1] },
+    { ...gable([618, 852], [324, 434], 17.7, 4.15, "u", 4), y0: greatArch.top },
+    { ...bounds([618, 782], [324, 434]), eave: greatArch.top, roof: "flat" },
+    { ...bounds([834, 852], [433, 434]), eave: greatArch.top, roof: "flat" },
     { ...bounds([618, 654], [204, 324]), eave: 9.05, roof: "flat", roofColor: "membrane", bands: [8.55] },
-    { ...bounds([653, 818], [293, 324]), eave: 9.05, roof: "flat", roofColor: "membrane", bands: [8.55] },
+    { ...bounds([653, 782], [293, 324]), eave: 9.05, roof: "flat", roofColor: "membrane", bands: [8.55] },
     // The dining wing has a two-storey hall with four large lights and four dormers.
     gable([603, 838], [594, 701], 13.55, 5.0, "u", 4),
     gable([489, 605], [593, 740], 15.0, 4.75, "w", 2),
@@ -135,11 +195,17 @@ const mainWing: Massing = {
       ({ ...bounds([x - 9, x + 9], [y - 11, y + 11]), y0: 20.15, eave: 25.05,
         roof: "flat", roofColor: "membrane", bands: [24.5] })),
   ],
-  passages: [westGate, eastGate],
-  // Low hedges on the north and east returns of the public court.
+  passages: [westGate, eastGate, greatArch],
+  beams: gateHead,
+  fences: [
+    { points: [point([790, 363]), point([808, 363]), point([826, 363])], y: courtFloor,
+      height: 2.55, pitch: 0.155, tone: "iron", scroll: true, ornament: 0.31 },
+  ],
   shrubs: [
-    ...Array.from({ length: 19 }, (_, i) => ({ u: u(629 + 9 * i), w: w(442), size: [0.98, 0.58 + (i % 3) * 0.04, 0.82] as [number, number, number] })),
-    ...[493, 501, 509, 517].map((y) => ({ u: u(827), w: w(y), size: [0.78, 0.56, 0.88] as [number, number, number] })),
+    ...[448, 457, 466, 475, 484, 493, 502, 511, 520].map((y) =>
+      ({ u: u(827), w: w(y), size: [0.89, 0.48, 0.93] as [number, number, number] })),
+    ...Array.from({ length: 13 }, (_, i) =>
+      ({ u: u(669 + 9 * i), w: w(587), size: [0.96, 0.44, 0.88] as [number, number, number] })),
   ],
   featureWindows: [
     ...sash("w", true, 31, [182, 280, 823], tallSills, [280]),
@@ -165,17 +231,22 @@ const mainWing: Massing = {
     ...sash("u", false, 957, [158, 185, 215, 246, 275, 303], [4.28, 8.6, 12.49, 16.1], [185, 246, 303]),
     ...sash("u", false, 985, [346, 374, 405], [4.5, 8.68, 12.75, 16.55], [346, 405]),
     ...sash("w", true, 324, [662, 696, 728, 761, 798], [9.62, 13.05, 15.45], [696, 761]),
-    ...sash("w", false, 434, [639, 668, 698, 725, 751, 778, 811, 835], [8.63, 12.6, 15.3], [698, 778]),
-    ...[652, 717, 781].map((x) => feature(x, 434, 2.85 + (x - 652) * 0.009, 4.1, 5.65,
-      { axis: "w", columns: 3, arch: 1.35, depth: 0.26, profile: "tracery" })),
-    ...[687, 743].map((x) => feature(x, 594, 2.66 + (x - 631) * 0.006, 4.2, 6.25,
-      { axis: "w", flip: true, columns: 3, arch: 1.45, depth: 0.26, profile: "tracery" })),
-    feature(631, 594, 5.77, 3.6, 3.14, { axis: "w", flip: true, columns: 3, arch: 1.1, profile: "sash" }),
-    feature(800, 594, 6.98, 3.6, 2.94, { axis: "w", flip: true, columns: 3, arch: 1.1, profile: "sash" }),
+    ...sash("w", false, 434, [639, 668, 698, 725, 751, 778, 808], [8.96, 12.6, 15.3], [698, 778, 808]),
+    ...[646, 701, 756].map((x) => feature(x, 434, courtFloor + 0.48, 4.33, 5.27,
+      { axis: "w", columns: 3, arch: 1.19, depth: 0.18, profile: "tracery", lancets: true })),
+    ...[699, 749].map((x) => feature(x, 594, courtFloor + 0.38, 4.29, 6.23,
+      { axis: "w", flip: true, columns: 3, arch: 1.22, depth: 0.23, profile: "tracery", lancets: true })),
+    ...[649, 800].map((x) => feature(x, 594, courtFloor + 3.07, 4.29, 3.54,
+      { axis: "w", flip: true, columns: 3, arch: 1.22, profile: "tracery", lancets: true })),
+    ...[649, 800].flatMap((x) => [-15.4, 15.4].map((offset) => feature(x + offset, 594, courtFloor + 0.38, 1.04, 2.67,
+      { axis: "w", flip: true, columns: 1, profile: "sash" }))),
     ...sash("w", false, 701, [628, 660, 695, 729, 769, 810, 862, 892], [4.12, 8.35, 10.3], [660, 729, 810, 892]),
     ...sash("w", false, 701, [931, 956], [4.75, 8.35, 12.3], [931]),
     ...sash("u", false, 942, [451, 478, 505, 598], [4.68, 8.85, 12.8, 15.7], [478, 505]),
-    ...sash("u", true, 834, [453, 482, 508], [4.55, 8.85, 12.8, 15.7], [482]),
+    ...sash("u", true, 834, [453, 482, 508], [8.85, 12.8, 15.7], [482]),
+    ...[455, 481, 507].map((y) => feature(834, y, courtFloor + 0.57, 1.53, 2.54,
+      { axis: "u", flip: true, columns: 2, profile: "sash" })),
+    ...sash("u", false, 598, [452, 481, 508], [3.55, 8.64, 12.42, 15.56], [481]),
     ...sash("u", false, 976, [624, 654, 681], [5.05, 9.05, 13], [654]),
     ...sash("u", true, 489, [621, 655, 685, 717], [3.32, 7.38, 11.55], [655, 717]),
     ...sash("w", false, 740, [513, 543, 576], [3.5, 7.65, 11.9], [543]),
@@ -188,9 +259,9 @@ const mainWing: Massing = {
       feature(x, y, sill, 0.82, 2.51, { flip: x === 470, columns: 1, arch: 0.53, profile: "sash" })))),
   ],
   doors: [
-    door(834, 474, 3.37, { flip: true }),
-    door(631, 594, 2.33, { axis: "w", flip: true }),
-    door(800, 594, 3.55, { axis: "w", flip: true }),
+    // Leave room for the fanlight and sidelights within the two outer window bays.
+    ...[649, 800].map((x): FittedDoor => ({ ...door(x, 594, courtFloor, { axis: "w", flip: true }),
+      width: 1.53, height: 2.8, arch: 0.4, fanlight: true })),
   ],
   walks: [
     walk(1.75, [353, 332], [398, 286], [479, 309]),
@@ -198,17 +269,9 @@ const mainWing: Massing = {
   ],
   pavements: [
     paved([313, 574], [364, 555], [424, 541], [484, 541], [484, 575], [423, 574], [359, 590], [318, 605]),
-    // Walk around the lawn, meeting the landing below the Great Room arch.
-    paved([609, 449], [812, 449], [812, 465], [627, 465], [627, 500], [609, 500]),
-    paved([625, 465], [638, 465], [659, 541], [641, 541]),
-    paved([765, 465], [781, 465], [722, 545], [700, 545]),
-    { tone: "mulch", points: [point([622, 435]), point([799, 435]), point([799, 448]), point([622, 448])] },
-    { tone: "mulch", points: [point([821, 489]), point([834, 489]), point([834, 523]), point([821, 523])] },
-    paved([608, 542], [650, 541], [726, 546], [801, 542], [834, 543], [834, 571], [800, 571], [730, 568], [650, 570], [608, 573]),
-    paved([616, 579], [809, 579], [809, 594], [616, 594]),
-    paved([620, 560], [638, 556], [662, 582], [635, 588], [620, 570]),
-    paved([788, 555], [808, 558], [810, 579], [793, 585], [783, 579]),
-    paved([805, 544], [804, 507], [814, 466], [834, 460], [834, 486], [825, 513], [834, 550]),
+    // The two planted lawns meet the angled path. Adjacent paving shares
+    // edges instead of overlapping slabs and separate approach ramps.
+    ...courtWalks,
     paved([942, 542], [1012, 540], [1012, 574], [942, 573]),
     // West End garden walk and the narrow sidewalk down 24th Avenue.
     paved([177, -22], [986, -22], [986, -3], [177, -3]),
@@ -216,22 +279,16 @@ const mainWing: Massing = {
     paved([891, -100], [910, -100], [910, -9], [891, -9]),
     paved([986, -22], [997, -22], [997, 587], [986, 587]),
   ],
-  ramps: [
-    // The two vault floors use the same grades as their side-door thresholds.
-    ...[westGate, eastGate].map((gate): Ramp => ({
-      u: gate.u, w: gate.w, y: gate.floor, axis: "u", tone: "patio",
-    })),
-    ramp([618, 647], [566, 579], [2.15, 2.33], "w"),
-    ramp([785, 814], [566, 579], [3.47, 3.55], "w"),
-    ramp([771, 812], [461, 487], [2.62, 3.37], "u"),
-  ],
   slabs: [
-    patio([618, 647], [579, 594], 2.33),
-    patio([785, 814], [579, 594], 3.55),
-    patio([812, 834], [461, 487], 3.37),
+    ...returnLights,
+    { ...bounds([807.5, 808.5], [362.5, 363.5]), y0: courtFloor, h: 2.57, tone: "iron" },
+    ...[0.05, 2.5].map((y): Slab => ({ ...bounds([790, 826], [362.5, 363.5]), y0: courtFloor + y, h: .08, tone: "iron" })),
+    ...[786, 830].flatMap((x): Slab[] => [
+      { ...bounds([x-1, x+1], [434, 436]), y0: courtFloor + 1.88, h: .66, tone: "iron" },
+      { ...bounds([x-1.6, x+1.6], [435, 438]), y0: courtFloor + 2, h: .43, tone: "white" },
+      ...[1.95, 2.43].map((y): Slab => ({ ...bounds([x-1.8, x+1.8], [435, 438.4]), y0: courtFloor + y, h: .055, tone: "iron" })),
+    ]),
     coping([418, 478], [533, 538.5], 0.37),
-    coping([632, 766], [534, 540], 0.38),
-    coping([749, 775], [537, 542.5], 0.34),
     coping([181, 301], [12, 17.5], 0.27),
     coping([317, 461], [23, 27.5], 0.24),
     coping([481, 624], [9, 14], 0.35),
@@ -267,7 +324,7 @@ export const ROTHSCHILD_FITS: Readonly<Record<string, Massing>> = {
 };
 
 // Public-court lampposts from the March 2026 panorama and photographer views.
-export const ROTHSCHILD_COURT_LAMPS = ([[639, 529], [733, 529], [777, 576]] satisfies SheetPoint[]).map((at) => {
+export const ROTHSCHILD_COURT_LAMPS = ([[638, 486], [723, 483], [767, 502], [692, 532]] satisfies SheetPoint[]).map((at) => {
   const [x, z] = gridPoint(grid, ...point(at));
   return { x, z };
 });

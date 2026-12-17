@@ -1,17 +1,50 @@
 import { describe, expect, it } from "vitest";
 import { ROTHSCHILD_FITS } from "../../shared/rothschildFit";
+import { gridPoint, toGrid } from "../../shared/grid";
 import { CONFIG } from "../../src/core/config";
 import { planBuildingEntrances, walkingDoor } from "../../src/world/buildingEntrances";
+import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
 import { buildRothschildInterior } from "../../src/world/rothschildInterior";
 import { Mesh, NullEngine, Scene, Vector3, VertexData } from "@babylonjs/core";
 import "@babylonjs/core/Collisions/collisionCoordinator";
 
 const { buildingId: id, elevation } = CONFIG.rothschildInterior;
-const doors = planBuildingEntrances({ id, massing: ROTHSCHILD_FITS[id] }, 0, [], () => 0);
+const rawDoors = planBuildingEntrances({ id, massing: ROTHSCHILD_FITS[id] }, 0, [], () => 0);
+// Independent reference stations in plan pixels. Match the real geometry, even if the
+// game collects passage recesses after facade doors or a passage is turned 90 degrees.
+const stations = [
+  [786, 382],
+  [649, 594],
+  [800, 594],
+  [523, 528],
+  [570, 588],
+  [864, 528],
+  [913, 588],
+] as const;
+const doors = stations.map(([sx, sy]) =>
+  rawDoors.find((d) => {
+    const [u, w] = toGrid(58.9, d.x, d.z);
+    return Math.hypot(u + 382.65 - (sx - 170) * 0.101, w + 115.6 - (sy - 25) * 0.103) < 0.25;
+  })!,
+);
 
 describe("Rothschild public rooms", () => {
+  it("keeps the approach level under the arch and puts the Great Room door on the left", () => {
+    const spec = { id, wall: "brick_rothschild", trim: "limestone", roof: "flat", floorHeight: 4.2, massing: ROTHSCHILD_FITS[id]! };
+    const floor = buildingWalkSurfaces([{ id, footprint: [[0, 0]], height: 19.6 }], new Map([[id, spec]]), () => 0);
+    const door = doors[0]!;
+    const start = CONFIG.rothschildInterior.courtStart;
+    for (const [sx, sy] of [[808, 510], [808, 435], [808, 433], [808, 382], [797, 382]] as const) {
+      const [x, z] = gridPoint(58.9, -382.65 + (sx - 170) * 0.101, -115.6 + (sy - 25) * 0.103);
+      expect(floor(x, z)).toBeCloseTo(door.y);
+      if (sx === 797) expect(walkingDoor(rawDoors, { x, z, y: door.y })).toBe(door);
+      else expect((x - start.x) * Math.cos(start.yaw) - (z - start.z) * Math.sin(start.yaw)).toBeCloseTo(0);
+    }
+  });
+
   it("returns to the corresponding court or passage door from every wing", () => {
-    expect(doors).toHaveLength(7);
+    expect(rawDoors).toHaveLength(7);
+    expect(doors.every(Boolean)).toBe(true);
     const seen = new Set();
     for (const [index, door] of doors.entries()) {
       const room = buildRothschildInterior(door);
@@ -46,12 +79,12 @@ describe("Rothschild public rooms", () => {
   });
 });
 
-
 it("walks from the seven arrivals into the public rooms with player collisions", () => {
   const routes = [
     [
-      [7, -1.2],
-      [-8, -1.2],
+      [3, -0.35],
+      [-2, -0.35],
+      [-4.9, 0],
     ],
     [
       [-8.55, -4.16],
@@ -79,7 +112,9 @@ it("walks from the seven arrivals into the public rooms with player collisions",
       [11, 0],
     ],
     [
-      [18, 0],
+      [15.1, 0],
+      [13.8, 0.53],
+      [11, 0.53],
       [0, 0],
       [-19, 0],
     ],

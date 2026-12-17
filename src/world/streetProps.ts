@@ -38,7 +38,8 @@ import { roadTest } from "../props/roadSurface";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
-const SHRUB_FITS = [ROTHSCHILD_FITS[CONFIG.rothschildInterior.buildingId]!, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
+const rothCourt = ROTHSCHILD_FITS[CONFIG.rothschildInterior.buildingId]!;
+const SHRUB_FITS = [rothCourt, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 
@@ -184,6 +185,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();
   const campusShrubs: Item[] = [];
+  const courtBeds: Item[] = [];
   const kd = buildings.find((building) => building.id === "way/856050859");
   if (kd) {
     const { baseY } = buildingBase(kd.footprint, heightAt);
@@ -205,7 +207,8 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   for (const fit of SHRUB_FITS) (fit.shrubs ?? []).forEach(({ u, w, size }, i) => {
     const [x, z] = gridPoint(fit.grid, u, w);
     const t = i % LEAF.length / LEAF.length;
-    campusShrubs.push({ p: { x, z, t, yaw: i * 2.4 }, size, color: pick(LEAF, t) });
+    // The court clearing removes old GIS plants, leaving the fitted beds.
+    (fit === rothCourt ? courtBeds : campusShrubs).push({ p: { x, z, t, yaw: i * 2.4 }, size, color: pick(LEAF, t) });
   });
   const hedges: Item[] = [
     ...campusShrubs,
@@ -229,7 +232,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
   });
   const sets = [
-    makeSet(scene, shrubLevels(scene, foliage.mat), [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z) && Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR), heightAt, foliage.mat),
+    makeSet(scene, shrubLevels(scene, foliage.mat), [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z) && Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR).concat(courtBeds), heightAt, foliage.mat),
     makeSet(scene, flowerLevels(scene), blooms.filter(({ p }) => Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR), heightAt, mat),
     makeSet(scene, postLevels(scene), posts, heightAt, mat),
     makeSet(scene, rackLevels(scene), racks, heightAt, mat),

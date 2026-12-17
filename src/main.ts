@@ -109,7 +109,11 @@ ground.checkCollisions = true;
 let streamer: ChunkManager | null = null; // set once terrain is loaded
 const input = new Input(canvas);
 input.setEnabled(false);
-const walker = game.add(new Walker(scene, input, { x: PLAYER_SPAWN.x, y: 0, z: PLAYER_SPAWN.z }));
+// The local review link starts in the court facing the Great Room passage.
+const query = new URLSearchParams(location.search);
+const arrival = import.meta.env.DEV && query.get("start") === "rothschild"
+  ? CONFIG.rothschildInterior.courtStart : PLAYER_SPAWN;
+const walker = game.add(new Walker(scene, input, { x: arrival.x, y: 0, z: arrival.z }));
 walker.enabled = false;
 game.add(new DebugOverlay(game, input, {
   chunks: () => streamer?.loadedCount ?? 0,
@@ -120,7 +124,7 @@ if (import.meta.env.DEV) Object.assign(window, { game, walker, streamerStats: (r
 new LoadingScreen(game.events);
 const save = loadSave();
 // All players join the shared lobby. ?mp can point the game to a local relay.
-const query = new URLSearchParams(location.search), netUrl = query.get("mp") ?? CONFIG.net.url;
+const netUrl = query.get("mp") ?? CONFIG.net.url;
 let multiplayerRoom: string = CONFIG.net.lobby;
 const net = game.add(new Net(scene, walker, { url: netUrl, name: (query.get("name") ?? save.name ?? "").trim() || `Student${Math.floor(Math.random() * 900 + 100)}`, look: save.look }));
 let snowballs: Snowballs | undefined;
@@ -192,7 +196,7 @@ if (import.meta.env.DEV) Object.assign(window, { waypoints, route }); // screens
 game.add(new MinimapZoom(input, hud.minimap)); // = and - zoom the minimap
 game.add(new WaypointBeacon(scene, waypoints, (x, z) => groundAt(x, z), () => !walker.indoors));
 game.add(new WaypointHud(scene, waypoints, (x, z) => groundAt(x, z), () => walker.body.position, () => !walker.indoors, game.events));
-const backdrop = game.add(new Backdrop(walker, PLAYER_SPAWN, (x, z) => groundAt(x, z)));
+const backdrop = game.add(new Backdrop(walker, arrival, (x, z) => groundAt(x, z)));
 let startupComplete = false;
 const startTitleTour = (): void => {
   input.setEnabled(false);
@@ -214,7 +218,7 @@ const menus = game.add(new Menus(game.events, save, canvas, {
   front: (on) => {
     if (on && backdrop.active) {
       backdrop.hold();
-      if (!played) walker.placeAt(PLAYER_SPAWN.x, groundAt(PLAYER_SPAWN.x, PLAYER_SPAWN.z), PLAYER_SPAWN.z, PLAYER_SPAWN.yaw); // later visits dress you where you left off
+      if (!played) walker.placeAt(arrival.x, groundAt(arrival.x, arrival.z), arrival.z, arrival.yaw); // later visits dress you where you left off
     }
     walker.showFront(on);
   },
@@ -341,7 +345,7 @@ async function prepareWorld(): Promise<void> {
     buildPeabodyBridge(scene, heightAt);
   }
   if (import.meta.env.DEV) Object.assign(window, { heightAt: groundAt }); // screenshot cameras sit relative to ground
-  walker.placeAt(PLAYER_SPAWN.x, groundAt(PLAYER_SPAWN.x, PLAYER_SPAWN.z), PLAYER_SPAWN.z, PLAYER_SPAWN.yaw);
+  walker.placeAt(arrival.x, groundAt(arrival.x, arrival.z), arrival.z, arrival.yaw);
   progress(1);
 
   let blocked = (_x: number, _z: number, _y: number) => false;

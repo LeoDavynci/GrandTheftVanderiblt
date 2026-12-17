@@ -1,10 +1,11 @@
+import { addGreatRoom } from "./rothschildGreatRoom";
 import { toGrid } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import type { BuildingEntrance } from "./buildingEntrances";
-import { emptyMesh } from "./buildingGeometry";
+import { emptyMesh, tri, vert } from "./buildingGeometry";
 import { addBox, addCylinder } from "./buildingParts";
-import { addBeam, addPolygon, type GridPoint3, type InteriorBuild, type InteriorLight } from "./interiorParts";
+import { addBeam, addPolygon, clipHalfPlane, type GridPoint3, type InteriorBuild, type InteriorLight } from "./interiorParts";
 
 const R = CONFIG.rothschildInterior;
 const H = R.hallHeight;
@@ -12,13 +13,13 @@ type Zone = "dining" | "great" | "lobby";
 // Door stations on the Facilities plot, using the registration in rothschildFit.
 // Each wing loads independently. Local x runs down the long axis, w to its right.
 const portals = [
-  ["great", 834, 474, 10, 0, -1, 0],
-  ["dining", 631, 594, -8.55, -5.25, 0, 1],
+  ["great", 786, 382, 6.6, 0, -1, 0],
+  ["dining", 649, 594, -8.55, -5.25, 0, 1],
   ["dining", 800, 594, 8.55, -5.25, 0, 1],
   ["lobby", 523, 528, -6, 0, 1, 0],
   ["dining", 570, 588, -18, -5.25, 0, 1],
   ["lobby", 864, 528, 0, 4, 0, -1],
-  ["dining", 913, 588, 18, -5.25, 0, 1],
+  ["dining", 913, 588, 15.1, -6, 0, 1],
 ] as const;
 function station(d: BuildingEntrance) {
   const [u, w] = toGrid(58.9, d.x, d.z);
@@ -58,15 +59,25 @@ export function buildRothschildInterior(door: BuildingEntrance): InteriorBuild {
       w + r * s * Math.sin((i * Math.PI) / 12),
       h,
     ];
-    cyl(x, w, y + 0.68, 0.024, ceiling - y - 0.68, iron);
+    cyl(x, w, y + 0.68, 0.016, ceiling - y - 0.68, iron);
+    cyl(x, w, ceiling - 0.075, r * 0.18, 0.075, iron);
+    cyl(x, w, y + 0.67, 0.075, 0.11, brass);
     for (let i = 0; i < 24; i++) {
       for (const dy of [0, 0.16]) beam(pt(i, y + dy), pt(i + 1, y + dy), 0.048, iron);
       if (i % 2 === 0) {
         const [a, b] = pt(i, y);
-        cyl(a, b, y, 0.063, 0.23, brass);
+        cyl(a, b, y, 0.037, 0.23, brass);
+        cyl(a, b, y + 0.197, 0.092, 0.028, iron);
         cyl(a, b, y + 0.22, 0.072, 0.19, milk, glow);
       }
-      if (i % 6 === 0) beam(pt(i, y + 0.16), pt(i, y + 0.76, 0), 0.026, iron);
+      if (i % 6 === 0) beam(pt(i, y + 0.16), pt(i, y + 0.76, 0), 0.018, iron);
+      if (i % 2) {
+        const rim = (j: number, h: number) => pt(i + j, y + h);
+        for (const s of [-1, 1]) {
+          beam(rim(0, 0.015), rim(s * 0.38, 0.08), 0.017, brass);
+          beam(rim(0, 0.145), rim(s * 0.38, 0.08), 0.017, brass);
+        }
+      }
     }
   }
   // Wall painters work along either axis. Positive offset projects into the room.
@@ -82,7 +93,15 @@ export function buildRothschildInterior(door: BuildingEntrance): InteriorBuild {
       band(t, 0, len, top, wood, -0.1, 0.2, solid);
       if (h > top) band(t, top, len, h - top, cream, -0.1, 0.2, solid);
       const n = Math.ceil(len / 1.15);
-      for (let i = 0; i <= n; i++) band(a + (i * len) / n, 0, 0.075, top, trim);
+      for (let i = 0; i <= n; i++) {
+        const u = a + (i * len) / n;
+        band(u, 0, 0.093, top, dark, 0.016, 0.027);
+        band(u, 0, 0.073, top, trim);
+        band(u - 0.024, 0.12, 0.013, top - 0.26, 0xb9754d, 0.058, 0.012);
+      }
+      // Narrow rails cast a darker line under the projecting cap.
+      band(t, 0.04, len, 0.13, 0x55281b, 0.052, 0.069);
+      band(t, top - 0.235, len, 0.058, 0x4e2219, 0.022, 0.044);
       for (const y of [0, 0.88, top - 0.18, ...(top > 3 ? [2.9] : [])]) {
         band(t, y, len, 0.12, dark, 0.045, 0.09);
         band(t, y + 0.085, len, 0.045, trim, 0.065, 0.1);
@@ -113,6 +132,10 @@ export function buildRothschildInterior(door: BuildingEntrance): InteriorBuild {
       }
       for (let y = sill; y < spring; y += 0.52) band(t, y, len, 0.032, iron, 0.176, 0.033);
       for (const y of [sill, spring]) band(t, y, len + 0.18, 0.105, dark, 0.18, 0.13);
+      for (const s of [-1, 1]) {
+        band(t + s * (len / 2 + 0.033), sill, 0.122, spring - sill, trim, 0.206, 0.095);
+        band(t + s * (len / 2 + 0.11), sill, 0.041, spring - sill, dark, 0.155, 0.061);
+      }
       if (lattice)
         for (const s of [-1, 1])
           for (let k = 0; k < 6; k++)
@@ -140,6 +163,18 @@ export function buildRothschildInterior(door: BuildingEntrance): InteriorBuild {
     for (let i = 0; i <= n; i++) box(a + (i * (b - a)) / n, 0, h - 0.19, 0.16, 2 * r, 0.19, wood);
     for (let i = 0; i <= m; i++) box(x, -r + (i * 2 * r) / m, h - 0.145, b - a, 0.15, 0.145, wood);
     for (const s of [-1, 1]) box(x, s * (r - 0.13), h - 0.35, b - a, 0.26, 0.24, dark);
+    if (h > 5) {
+      for (let i = 0; i <= n; i++) {
+        const cx = a + ((b - a) * i) / n;
+        box(cx, 0, h - 0.223, 0.205, 2 * r, 0.05, trim);
+        box(cx, 0, h - 0.22, 0.265, 2 * r, 0.026, dark);
+      }
+      for (let j = 0; j <= m; j++) box(x, -r + (2 * r * j) / m, h - 0.164, b - a, 0.19, 0.033, trim);
+      for (let i = 0; i < n; i++)
+        for (let j = 1; j < m - 1; j++) {
+          if ((i + j) % 2 === 0) cyl(a + ((i + 0.5) * (b - a)) / n, -r + (2 * r * (j + 0.5)) / m, h - 0.027, 0.067, 0.031, milk, glow);
+        }
+    }
   }
   function chair(x: number, w: number, s: number, fabric = 0) {
     const a = fabric ? 0.86 : 0.48,
@@ -162,6 +197,12 @@ export function buildRothschildInterior(door: BuildingEntrance): InteriorBuild {
     const len = n * 0.74;
     box(x, w, 0.697, len, 1, 0.075, trim, solid);
     box(x, w, 0.62, len - 0.1, 0.85, 0.075, wood);
+    box(x, w, 0.677, len - 0.034, 0.966, 0.02, dark);
+    box(x, w, 0.17, len * 0.69, 0.09, 0.095, wood);
+    for (const s of [-1, 1]) {
+      box(x + s * len * 0.34, w, 0.56, 0.24, 0.58, 0.065, trim);
+      box(x + s * len * 0.34, w, 0.08, 0.21, 0.53, 0.043, trim);
+    }
     for (const s of [-1, 1]) {
       box(x + s * len * 0.34, w, 0, 0.18, 0.66, 0.08, dark);
       box(x + s * len * 0.34, w, 0.075, 0.15, 0.37, 0.56, wood, solid);
@@ -172,27 +213,61 @@ export function buildRothschildInterior(door: BuildingEntrance): InteriorBuild {
     for (const s of [-1, 1]) cyl(x + 0.16 * s, w, 0.772, 0.033, 0.115, s > 0 ? cream : dark);
   }
   function tiles(a: number, b: number, r: number, p: number, kitchen = false) {
-    const base = kitchen ? 0xdacbb5 : 0xb76e4d;
-    box((a + b) / 2, 0, -0.16, b - a, 2 * r, 0.16, base, solid);
-    // Diagonal bands clipped at the perimeter.
-    for (let i = 0; i <= (b - a + 2 * r) / p; i++)
-      for (const s of [-1, 1]) {
-        const x = a + i * p;
-        const lo = Math.max(a, x - 2 * r),
-          hi = Math.min(b, x);
-        if (hi <= lo) continue;
-        const at = (u: number): GridPoint3 => [u, s * (x - u - r), 0.003];
-        beam(at(lo), at(hi), kitchen ? 0.035 : 0.139, kitchen ? 0x837563 : 0x797365, 0.004);
-        if (s === 1)
-          for (let u = lo; u < hi; u += p / 2) {
-            const [cx, cw] = at(u);
-            if (Math.abs(cw) > r - 0.12 || cx < a + 0.12 || cx > b - 0.12) continue;
-            box(cx, cw, 0.006, kitchen ? 0.115 : 0.21, kitchen ? 0.115 : 0.21, 0.004, kitchen ? 0x58473c : 0xf3d598);
-          }
+    // Alternating terracotta, green-grey bands and ivory keystones in 5693.
+    // Only the slab collides. Clipping individual face quads keeps both door sills flush.
+    box((a + b) / 2, 0, -0.16, b - a, 2 * r, 0.16, kitchen ? 0x978d7b : 0x864c38, solid);
+    const repeat = kitchen ? 4 : 9,
+      step = p / (repeat * 2),
+      pad = step - R.groutGap,
+      mid = (a + b) / 2;
+    const max = Math.ceil(((b - a) / 2 + r) / (2 * step));
+    const stoneware = kitchen ? [0xd8cebc, 0xd7c9b7, 0xe1d5bb, 0xe1d1b7] : [0xc47956, 0xbf714f, 0xc47a58, 0xc68160, 0xb96850];
+    const up: [number, number, number] = [0, 1, 0];
+    for (let i = -max; i <= max; i++)
+      for (let j = -max; j <= max; j++) {
+        const x = mid + (i + j) * step,
+          w = (i - j) * step;
+        if (x + pad * 2 <= a || x - pad * 2 >= b || Math.abs(w) - pad * 2 >= r) continue;
+        const u = Math.abs(i % repeat),
+          v = Math.abs(j % repeat);
+        const d = Math.min(u, repeat - u) + Math.min(v, repeat - v);
+        const shade = Math.abs((i * 113 + j * 71 + i * j * 3) % stoneware.length);
+        const tone = kitchen
+          ? d === 0
+            ? 0x534538
+            : stoneware[shade]!
+          : d === 0
+            ? 0xffdf9a
+            : d === 1
+              ? 0x655c50
+              : u === 0 || v === 0
+                ? 0xa6987f
+                : stoneware[shade]!;
+        let diamond: [number, number][] = [
+          [x - 2 * pad, w],
+          [x, w + 2 * pad],
+          [x + 2 * pad, w],
+          [x, w - 2 * pad],
+        ];
+        if (x - 2 * pad < a) diamond = clipHalfPlane(diamond, -1, 0, -a);
+        if (x + 2 * pad > b) diamond = clipHalfPlane(diamond, 1, 0, b);
+        if (Math.abs(w) + 2 * pad > r) diamond = clipHalfPlane(diamond, 0, Math.sign(w), r);
+        const ids = diamond.map(([cx, cw]) => {
+          const c = rgb(tone);
+          const edge = Math.min(cx - a, b - cx, r - Math.abs(cw));
+          const tableDistance = Math.min(Math.abs(Math.abs(cx) - 8.55), Math.abs(Math.abs(cx) - 2.85));
+          const tableCenter = cw < 0 && Math.abs(cx) > 5.7 ? 2.06 : 2.42;
+          const shade = kitchen
+            ? 0
+            : Math.max(0, Math.min(1, (2.45 - tableDistance) * 2)) * Math.max(0, 1 - Math.abs(Math.abs(cw) - tableCenter) / 1.5);
+          const light = (1 - 0.24 * shade) * (1 - 0.28 * Math.max(0, 1 - edge / 0.4));
+          return vert(detail, [cx, 0.004, -cw], up, [0, 0], [c[0]! * light, c[1]! * light, c[2]! * light, 1]);
+        });
+        for (let k = 2; k < ids.length; k++) tri(detail, ids[0]!, ids[k - 1]!, ids[k]!, up);
       }
   }
   if (zone === "dining") {
-    tiles(-12, 21, 5.25, 1.95);
+    tiles(-12, 12, 5.25, 1.95);
     ceiling(-12, 12, 5.25, H, 12, 6);
     for (const s of [-1, 1]) {
       const face = wall(false, s * 5.25, -s);
@@ -217,12 +292,13 @@ export function buildRothschildInterior(door: BuildingEntrance): InteriorBuild {
       }
       // Curved timber lintels between the hall and its two lower wings.
       const end = wall(true, s * 12, -s),
-        r = s < 0 ? 2.94 : 1.85;
+        r = s < 0 ? 2.94 : 1.29;
       end.panels(-5.25, -r, H);
       end.panels(r, 5.25, H);
       end.band(0, 3.65, 2 * r, H - 3.65, cream, -0.1, 0.2, solid);
       end.band(0, 3.64, 2 * r, 1.16, wood, 0.02, 0.08);
       end.band(0, 4.68, 2 * r, 0.12, trim, 0.08, 0.08);
+      if (s > 0) continue; // The deep foyer arch is built from both sides below.
       for (let i = -12; i < 12; i++) {
         const arch = (j: number, d: number) => end.at((r * j) / 12, d, 3.56 - 0.69 * (j / 12) ** 2);
         for (const d of [-0.21, 0.11]) {
@@ -238,23 +314,202 @@ export function buildRothschildInterior(door: BuildingEntrance): InteriorBuild {
       }
       for (const k of [-1, 1]) end.band(r * k, 0, 0.19, 2.94, trim, 0, 0.52);
     }
-    ceiling(12, 21, 5.25, 4.1, 3, 2);
-    wall(true, 21, -1).panels(-5.25, 5.25, 4.1);
-    for (const s of [-1, 1]) {
-      wall(false, s * 5.25, -s).panels(12, 21, 4.1);
-      chandelier(16.6, s * 2.5, 4.1, 3.04, 0.48);
+    // IMG_5693, 00:08 to 00:16. The outer door and hall aisle are at right angles.
+    // Seven panel bays span the narrow end. The three-medallion runner ends just
+    // inside the skirting, with a second mat where the route turns under the arch.
+    const centre = 15.1,
+      west = 13.45,
+      east = 16.75,
+      front = -6,
+      rear = 3.1;
+    const crown = 2.24,
+      height = 4.2;
+    box(centre, -1.45, -0.16, east - west, rear - front, 0.16, 0xb57250, solid);
+    box(centre, -1.45, height, east - west, rear - front, 0.15, cream);
+    box(centre, -1.45, 0.001, 2.51, 8.35, 0.003, 0x776554);
+    box(centre, -1.45, 0.004, 2.33, 8.17, 0.002, 0xc4a580);
+    box(centre, -1.45, 0.006, 2.15, 7.99, 0.002, 0x996446);
+    const unit = 0.076;
+    // Each cream tile has four charcoal neighbours. Offset rows join the
+    // medallions with diagonals of lighter stone, as at the foyer turn.
+    for (let i = -13; i <= 13; ++i) {
+      for (let j = -51; j <= 51; ++j) {
+        if ((i + j) % 2) continue;
+        const x = centre + i * unit,
+          w = -1.45 + j * unit;
+        const a = Math.abs(((i + 80) % 8) - 4),
+          b = Math.abs(((j + 80) % 8) - 4);
+        const color =
+          (a === 4 && b === 4) || (!a && !b)
+            ? 0xf8db9e
+            : (a === 3 && b === 3) || (a === 1 && b === 1)
+              ? 0x746959
+              : a === b
+                ? 0xb29c82
+                : [0xbc7453, 0xc77c56, 0xb66e4c, 0xca805c][Math.abs(31 * i + 13 * j) % 4]!;
+        const d = unit - 0.0016;
+        addPolygon(
+          detail,
+          90,
+          [
+            [x - d, w, 0.009],
+            [x, w + d, 0.009],
+            [x + d, w, 0.009],
+            [x, w - d, 0.009],
+          ],
+          rgb(color),
+        );
+      }
     }
-    wall(false, -5.25, 1).window(18, 2.1, 0.03, 3.12, 0.64, 2, true);
-    wall(false, -5.25, 1).handles(18);
-    light(16, 0, 3, R.lights.low);
-    box(18, -4.18, 0.015, 2.2, 1.55, 0.015, iron);
-    box(13.3, -2.45, 0, 0.5, 1.24, 0.18, iron, solid);
-    box(13.3, -2.45, 0.16, 0.08, 1.05, 1.98, iron);
-    box(13.36, -2.45, 0.61, 0.052, 0.95, 1.49, 0x1454be, glow);
-    for (let i = 0; i < 10; i++) box(13.393, -2.45, 0.78 + i * 0.12, 0.02, 0.66, 0.014, 0x96dbff, glow);
-    box(11, 2.6, 0, 0.87, 1.57, 1.06, wood, solid);
-    box(11, 2.6, 1.06, 1, 1.7, 0.07, dark);
-    box(11, 2.6, 1.13, 0.12, 0.53, 0.32, iron);
+    const mat = 0x302d29;
+    box(centre, -5.12, 0.011, 1.85, 0.97, 0.009, mat);
+    box(14.07, 0, 0.011, 1, 1.85, 0.009, mat);
+    box(11.31, 0, 0.013, 1.05, 1.87, 0.009, mat);
+    // Three ranks of narrow raised panels below a tall plaster frieze.
+    function lining(cross: boolean, pos: number, side: number, a: number, b: number) {
+      const f = wall(cross, pos, side),
+        t = (a + b) / 2,
+        len = b - a;
+      f.band(t, 0, len, crown, wood, -0.1, 0.2, solid);
+      f.band(t, crown, len, height - crown, 0xf1d8b5, -0.1, 0.2, solid);
+      const count = Math.max(1, Math.round(len / 0.475));
+      for (let i = 0; i <= count; i++) {
+        const at = a + (i * len) / count;
+        f.band(at, 0, 0.062, crown, 0x813d28, 0.024, 0.048);
+        for (const s of [-1, 1]) f.band(at + s * 0.036, 0.15, 0.012, crown - 0.23, 0x54271d, 0.013, 0.025);
+      }
+      for (const h of [0.08, 0.76, 1.45, 2.16]) {
+        f.band(t, h - 0.045, len, 0.09, 0x77321e, 0.028, 0.075);
+        f.band(t, h + 0.036, len, 0.022, trim, 0.057, 0.034);
+        f.band(t, h - 0.045, len, 0.018, dark, 0.044, 0.055);
+      }
+      f.band(t, 0, len, 0.11, dark, 0.041, 0.108);
+      f.band(t, crown, len, 0.045, dark, 0.041, 0.124);
+      f.band(t, height - 0.13, len, 0.14, wood, 0.029, 0.091);
+      f.band(t, height - 0.13, len, 0.026, trim, 0.044, 0.104);
+      f.band(t, height - 0.068, len, 0.021, milk, 0.095, 0.044, glow);
+      return f;
+    }
+    const outer = lining(false, front, 1, west, east);
+    outer.window(centre, 1.98, 0.015, 3.09, 0.69, 2);
+    outer.band(centre, 0, 2, 0.22, iron, 0.241, 0.077);
+    outer.band(centre, 1.03, 2, 0.16, iron, 0.241, 0.077);
+    outer.handles(centre);
+    lining(false, rear, -1, west, east);
+    lining(true, west, 1, front, -1.29);
+    lining(true, west, 1, 1.29, rear);
+    lining(true, east, -1, front, -4.39);
+    lining(true, east, -1, -2.81, 1.92);
+    lining(true, east, -1, 2.95, rear);
+    // Recessed drinking fountains and the small passage beyond the whiteboard.
+    for (const [a, b, depth] of [
+      [-4.39, -2.81, 0.52],
+      [1.92, 2.95, 0.82],
+    ] as const) {
+      const width = b - a,
+        t = (a + b) / 2;
+      box(east + depth / 2, t, -0.16, depth, width, 0.16, 0xb57250, solid);
+      box(east + depth / 2, t, 2.16, depth, width, height - 2.16, 0xf1d8b5, solid);
+      box(east, t, 2.16, 0.17, width, 0.12, wood);
+      box(east + depth, t, 0, 0.09, width, 2.16, a < 0 ? wood : 0xd9be87, solid);
+      for (const end of [a, b]) box(east + depth / 2, end, 0, depth, 0.078, 2.22, wood, solid);
+    }
+    box(17.2, -3.6, 0.045, 0.048, 1.51, 1.13, 0x937650);
+    for (let i = 0; i < 14; i++) box(17.17, -4.19 + i * 0.088, 0.127, 0.025, 0.04, 0.43, 0x5f4b35);
+    for (const s of [-1, 1]) {
+      const w = -3.6 + s * 0.352,
+        y = 0.86 + s * 0.108;
+      cyl(16.99, w, y - 0.36, 0.094, 0.31, brass, solid);
+      cyl(16.99, w, y - 0.055, 0.225, 0.055, brass, solid);
+      cyl(16.99, w, y, 0.173, 0.006, 0x795b36);
+      cyl(17.08, w + 0.14, y, 0.027, 0.062, steel);
+      box(17.04, w + 0.14, y + 0.052, 0.094, 0.041, 0.034, steel);
+    }
+    for (const w of [-1.72, 1.71]) chandelier(centre, w, height, 2.82, 0.355);
+    light(centre, -1.16, 3.02, R.lights.low, 8);
+    // A layered arch returns into a deep timber reveal. Both glazed doors
+    // stand open to the foyer, with a fixed centre post and a push bar per leaf.
+    const span = 1.29,
+      spring = 2.25;
+    box((12 + west) / 2, 0, -0.16, west - 12, 2 * span, 0.16, 0x9e6448, solid);
+    for (let i = -12; i <= 12; i++) box((12 + west) / 2, i * 0.102, 0, west - 12, 0.098, 0.005, 0xc47e59);
+    for (const s of [-1, 1]) {
+      box((12 + west) / 2, s * (span + 0.1), 0, west - 12, 0.2, spring, wood, solid);
+      for (const x of [11.96, 12.19, 12.49, 13.2, 13.42, 13.56]) {
+        box(x, s * span, 0, 0.126, 0.17, spring, wood);
+        box(x, s * span, 0.01, 0.18, 0.21, 0.16, dark);
+        box(x, s * span, spring - 0.1, 0.17, 0.207, 0.1, trim);
+      }
+      const w = s * 1.145;
+      box(13.097, w, 0.026, 0.997, 0.065, 2.17, dark, solid);
+      for (const j of [-2, -1, 0, 1, 2]) box(13.097 + 0.224 * j, w, 0.026, 0.07, 0.095, 2.17, trim);
+      for (let j = 0; j <= 6; j++) box(13.097, w, 0.088 + j * 0.345, 0.978, 0.096, 0.079, trim);
+      box(13.097, w, 0.026, 0.993, 0.097, 0.14, iron);
+      box(13.097, s * 1.026, 1.03, 0.915, 0.083, 0.085, iron);
+      for (const j of [-1, 1]) box(13.097 + j * 0.415, s * 1.092, 1.03, 0.08, 0.121, 0.085, iron);
+      box(12.557, s * 1.124, 0.008, 0.077, 0.063, 2.25, dark);
+    }
+    box(12.557, 0, 0.01, 0.074, 0.061, 2.26, iron, solid);
+    box(12.557, 0, 2.21, 0.107, 2.57, 0.105, dark);
+    const arc = (i: number, x: number): GridPoint3 => {
+      const t = (Math.PI * i) / 32;
+      return [x, span * Math.sin(t), spring + 1.08 * Math.cos(t) * (1 - 0.16 * Math.abs(Math.sin(t)))];
+    };
+    for (let i = -16; i < 16; i++) {
+      for (const x of [11.95, west]) {
+        const a = arc(i, x),
+          b = arc(i + 1, x);
+        addPolygon(detail, 90, [a, b, [x, b[1], 3.69], [x, a[1], 3.69]], rgb(wood));
+      }
+      addPolygon(detail, 90, [arc(i, 11.95), arc(i + 1, 11.95), arc(i + 1, west), arc(i, west)], rgb(dark));
+      for (const x of [11.96, 12.19, 12.49, 13.2, 13.42, 13.56]) beam(arc(i, x), arc(i + 1, x), 0.123, wood, 0.16);
+    }
+    box(west - 0.068, 0, 3.69, 0.136, 2 * span, height - 3.69, 0xf1d8b5, solid);
+    box(west, 0, height - 0.13, 0.136, 2 * span, 0.13, wood);
+    // Wayfinding display on its rolling stand beside the arch.
+    const sx = 14.06,
+      sw = 2.33;
+    for (const s of [-1, 1]) {
+      box(sx + s * 0.323, sw, 0.084, 0.056, 0.611, 0.058, steel);
+      for (const k of [-1, 1]) cyl(sx + s * 0.323, sw + k * 0.25, 0.005, 0.044, 0.08, iron);
+      box(sx + s * 0.066, sw, 0.136, 0.058, 0.094, 0.72, steel);
+    }
+    box(sx, sw, 0.735, 0.748, 0.105, 1.31, iron, solid);
+    box(sx, sw - 0.059, 0.751, 0.72, 0.023, 1.272, 0x0e56ce, glow);
+    for (let i = 0; i < 3; i++) {
+      const y = 1.88 - i * 0.379;
+      box(sx - 0.071, sw - 0.075, y, 0.472, 0.015, 0.035, 0x85e6f9, glow);
+      for (let j = 1; j < 5; j++) box(sx, sw - 0.075, y - j * 0.044, 0.59, 0.015, 0.01, 0x9dc6ff, glow);
+    }
+    // Freestanding whiteboard, return sign and sanitizer stands along the left wall.
+    box(16.37, 0.714, 0.59, 0.068, 1.205, 1.28, cream, solid);
+    for (const s of [-1, 1]) {
+      box(16.37, 0.714 + s * 0.626, 0.054, 0.045, 0.045, 1.838, stone);
+      box(16.37, 0.714 + s * 0.626, 0.079, 0.46, 0.053, 0.05, stone);
+      for (const k of [-1, 1]) cyl(16.37 + 0.19 * k, 0.714 + s * 0.626, 0.011, 0.033, 0.076, iron);
+      box(16.37, 0.714, 1.228 + s * 0.643, 0.078, 1.276, 0.046, stone);
+    }
+    box(16.37, -0.871, 0.017, 0.39, 0.626, 0.034, iron, solid);
+    box(16.37, -0.871, 0.05, 0.04, 0.041, 0.58, iron);
+    box(16.37, -0.871, 0.56, 0.051, 0.572, 0.878, 0x1f1e2e);
+    box(16.338, -0.871, 1.082, 0.02, 0.551, 0.333, cream);
+    for (const i of [-1, 0, 1]) box(16.338, -0.871 + i * 0.147, 0.927, 0.02, 0.067, 0.054, brass);
+    for (const [x, w] of [
+      [16.43, -2.457],
+      [12.019, 1.207],
+    ] as const) {
+      box(x, w, 0.009, 0.37, 0.32, 0.037, steel, solid);
+      box(x, w, 0.046, 0.09, 0.173, 1.28, steel);
+      box(x - 0.09, w, 1.025, 0.116, 0.129, 0.209, cream);
+      box(x - 0.085, w, 0.928, 0.105, 0.135, 0.093, iron);
+      box(x - 0.08, w, 0.85, 0.157, 0.15, 0.021, steel);
+    }
+    // Dining desk and payment terminal immediately inside, on the left.
+    box(11.33, 1.88, 0, 0.809, 1.45, 1.052, wood, solid);
+    box(11.33, 1.88, 1.052, 0.92, 1.547, 0.064, dark);
+    box(11.36, 1.88, 1.116, 0.128, 0.116, 0.102, iron);
+    box(11.36, 1.88, 1.204, 0.119, 0.44, 0.229, iron);
+    box(11.423, 1.88, 1.23, 0.012, 0.372, 0.158, 0x263339);
     // Servery, with the window wall behind the hot line and beverage station.
     tiles(-23, -12, 5.25, 0.85, true);
     ceiling(-23, -12, 5.25, 4.9, 4, 4);
@@ -299,48 +554,7 @@ export function buildRothschildInterior(door: BuildingEntrance): InteriorBuild {
       for (const k of [-1, 1]) cyl(-21.29, w + k * 0.16, 1.42, 0.035, 0.12, steel);
     }
   } else if (zone === "great") {
-    box(0, 0, -0.15, 20, 10.5, 0.15, 0xd49657, solid);
-    for (let i = 0; i < 70; i++) box(0, -5.175 + i * 0.15, 0.001, 20, 0.146, 0.003, [0xe6ae6f, 0xdca264, 0xe0aa68][i % 3]!);
-    ceiling(-10, 10, 5.25, H, 10, 6);
-    const g = R.galleryHeight;
-    for (const s of [-1, 1]) {
-      const side = wall(false, s * 5.25, -s);
-      side.panels(-10, 10, H, g);
-      const end = wall(true, 10 * s, -s);
-      end.panels(-5.25, 5.25, H, g);
-      end.window(0, 5.13, g + 0.18, 6.9, 0.98, 5);
-      if (s > 0) {
-        end.window(0, 1.74, 0.025, 3.27, 0.78, 2, true);
-        end.handles(0);
-      } else {
-        end.band(0, 0.66, 3.5, 2.16, dark, 0.16, 0.2);
-        end.band(0, 0.79, 3.23, 1.9, 0x222324, 0.28, 0.05);
-        end.band(0, 0.55, 4, 0.14, trim, 0.21, 0.42);
-      }
-      for (const x of [-6.5, 0, 6.5]) {
-        side.window(x, 3.74, 0.32, 3.39, 0.38, 3);
-        if (x === 0 || s > 0) {
-          for (const k of [-1, 1]) chair(x + k * 0.58, s * 4.02, s, x === 0 ? 0xd5c5ae : 0xb97e65);
-          box(x, s * 3.13, 0, 1.13, 0.61, 0.46, wood, solid);
-          box(x, s * 3.13, 0.46, 1.29, 0.74, 0.065, cream);
-        } else table(x, s * 3.26, 3);
-      }
-      for (const x of [-9.24, -3.23, 3.23, 9.24]) side.sconce(x);
-      box(0, s * 4.27, g - 0.32, 20, 1.96, 0.32, dark);
-      box(0, s * 3.3, g - 0.17, 20, 0.15, 0.18, trim);
-      for (let i = -60; i <= 60; i++) box(i * 0.164, s * 3.32, g, i % 6 ? 0.023 : 0.066, 0.045, 1.05, i % 6 ? 0xb4a693 : iron);
-      for (const h of [0, 0.17, 0.89, 1.04]) box(0, s * 3.32, g + h, 20, 0.09, 0.05, iron);
-      for (const x of [-8, -4, 0, 4, 8]) {
-        beam([x, s * 5.12, g - 1], [x, s * 3.59, g - 0.3], 0.13, wood);
-        cyl(x, 4.05 * s, g - 0.358, 0.12, 0.04, milk, glow);
-      }
-      table(s * 3.18, 1.18, 3);
-      light(s * 5, 0, 4.6, R.lights.high, 13);
-      for (const k of [-1, 1]) light(s * 5, k * 3.8, 2.96, 0.43, 6);
-    }
-    for (const x of [-6, 0, 6]) chandelier(x, 0, H, 4.87, 1.14);
-    light(0, 0, 4.6, R.lights.high);
-    box(9.01, 0, 0.01, 1.42, 1.98, 0.012, iron);
+    addGreatRoom({ solid, detail, glow, glass, seats, lights });
   } else {
     box(0, 0, -0.16, 12, 8, 0.16, stone, solid);
     for (let i = -9; i <= 9; i++)
