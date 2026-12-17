@@ -330,21 +330,36 @@ for (const w of [98.8, 105.4, 113.55])
   shrubs.push({ u: -305.56, w, size: [1.27, 0.82, 1.34] });
 // IMG_6022: the brick base carries a balcony level with the stone course.
 const balconyY = 1.8;
-const fences: NonNullable<Massing["fences"]> = [{
-  points: [[-315.1, 95.84], [-323.42, 95.84], [-323.42, 101.08]],
-  height: 1.08,
-  pitch: 0.12,
-  y: balconyY,
-  tone: "iron",
-}];
+// KSig-001: the west walk widens into the deck above the AEPi court.
+// Keep the outside edge clear of the neighboring fence as it turns.
+const walkLeft = -326.765, walkRight = -325.235;
+const entryW = 101.08, courtCorner = -323.42;
+const railing = { height: 1.08, pitch: 0.12, y: balconyY, tone: "iron" } as const;
+const fences: NonNullable<Massing["fences"]> = [
+  {
+    ...railing,
+    points: [
+      [-315.1, 95.84], [courtCorner, 95.84], [courtCorner, 96.81],
+      [walkLeft + 0.1, 96.81], [walkLeft + 0.1, entryW],
+    ],
+  },
+  {
+    ...railing,
+    points: [[walkRight, entryW - 0.1], [-323.52, entryW - 0.1]],
+  },
+];
 for (const [u, w, a, b] of [
   [-319.32, 95.84, 8.5, 0.29],
-  [-323.42, 98.49, 0.3, 5.28],
+  [courtCorner, 96.325, 0.3, 0.97],
+  [-325.04, 96.81, 3.28, 0.18],
+  [walkLeft + 0.12, 98.945, 0.18, 4.27],
+  [-324.38, entryW - 0.12, 1.72, 0.18],
 ] as const) {
   box(u, w, -0.23, a, b, 1.94, "brick", brick);
 }
-// One walkable slab caps the masonry and supports both railing runs.
 box(-319.355, 98.37, balconyY - 0.10, 8.51, 5.42, 0.10, "patio");
+const extension = -323.61 - walkLeft;
+box(walkLeft + extension / 2, 98.89, balconyY - 0.1, extension, 4.38, 0.1, "patio");
 box(-310.61, 93.31, -0.24, 1.52, 0.81, 1.47, "garlandMetal");
 box(-310.61, 93.31, 1.23, 1.57, 0.86, 0.07, "slate");
 box(-310.61, 92.89, 0.01, 0.043, 0.04, 1.22, "iron");
@@ -459,8 +474,16 @@ export const KAPPA_SIGMA: Override = {
         tone: "patio",
       },
     ],
-    // IMG_6030 looks down a level walk to the fence. Span the terrain
-    // transition on the high side only, following the angled AEPi coping.
+    // Carry the walk up the last 31 cm to the open side of the balcony.
+    ramps: [{
+      u: [walkLeft, walkRight],
+      w: [entryW, 104.75],
+      axis: "w",
+      y: [balconyY, 1.49],
+      foundation: true,
+      tone: "paving",
+    }],
+    // Keep the lawn on the high side of the AEPi retaining wall.
     pavements: [
       {
         points: [
@@ -473,17 +496,6 @@ export const KAPPA_SIGMA: Override = {
         y: 1.41,
         tone: "lawn",
         skirt: "lawn",
-        foundation: true,
-      },
-      {
-        points: [
-          [-326.765, 96.43],
-          [-325.235, 96.38],
-          [-325.235, 104.75],
-          [-326.765, 104.75],
-        ],
-        y: 1.49,
-        tone: "paving",
         foundation: true,
       },
     ],

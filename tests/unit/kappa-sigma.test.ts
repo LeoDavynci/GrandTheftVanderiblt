@@ -39,12 +39,28 @@ it("leaves the arcade open below the white gable", () => {
     ),
   ).toBe(false);
 });
-it("keeps the west walk above the lawn without raising the court", () => {
-  for (let w = 96.5; w < 104.75; w += 0.25) {
-    for (const u of [-326.7, -326, -325.3])
-      expect(walk(...at(u, w))).toBeCloseTo(1.49);
-    expect(walk(...at(-327, w))).toBeCloseTo(1.41);
+it("leads up the west walk onto the balcony without crossing a rail", () => {
+  for (const u of [-326.55, -326, -325.45]) {
+    let previous = 1.49;
+    for (let i = 0; i <= 115; i++) {
+      const w = 104.75 - i * 0.05;
+      const height = walk(...at(u, w));
+      expect(height).toBeGreaterThanOrEqual(previous - 1e-6);
+      expect(height - previous).toBeLessThan(0.005);
+      previous = height;
+    }
+    expect(previous).toBeCloseTo(1.8);
+    for (const { points } of massing.fences!) {
+      for (let i = 1; i < points.length; i++) {
+        const [x, z] = points[i - 1]!, [endX, endZ] = points[i]!;
+        if (Math.max(z, endZ) >= 99)
+          expect((x - u) * (endX - u)).toBeGreaterThan(0);
+      }
+    }
   }
+  for (let u = -326; u < -319.4; u += 0.05)
+    expect(walk(...at(u, 99.9))).toBeCloseTo(1.8);
+  expect(walk(...at(-327, 99))).toBeCloseTo(1.41);
   expect(walk(...at(-326, 95))).toBeLessThan(1);
 });
 it("aligns the round window with the angled bay above the entry", () => {
@@ -58,10 +74,9 @@ it("aligns the round window with the angled bay above the entry", () => {
 });
 it("joins the rear door and both railing runs to the raised balcony", () => {
   const door = massing.doors!.find((d) => d.flip && d.axis === "w")!;
-  const rail = massing.fences![0]!;
+
   expect(door.y).toBeCloseTo(1.8);
-  expect(rail.y).toBe(door.y);
-  expect(rail.points).toHaveLength(3);
+  for (const rail of massing.fences!) expect(rail.y).toBe(door.y);
   for (const u of [-323.35, door.u, -315.2])
     for (const w of [95.89, 98, door.w - 0.05])
       expect(walk(...at(u, w))).toBeCloseTo(door.y);
