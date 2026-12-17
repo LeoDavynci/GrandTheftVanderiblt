@@ -1422,7 +1422,7 @@ export const CONFIG = {
       { grid: 60.2, u: [-324.45, -314.24], w: [95.05, 102.18], y: -2.33, ease: 1.5 },
       { grid: 60.2, u: [-302.85, -301.85], w: [116.99, 119.77], y: -1.86, ease: 1.2 },
       // AEPi court and drive run below the uphill lawn.
-      { grid: 58.1, u: [-346.2, -327], w: [77.3, 84.5], y: -2.46, ease: 1.8 },
+      { grid: 58.1, u: [-346.8, -326.4], w: [77.3, 85.2], y: -2.46, ease: 1.8 },
       { grid: 58.1, u: [-319.7, -316], w: [62.6, 74], y: -2.12, ease: 1.5 },
       { grid: 58.1, u: [-316, -310], w: [66.8, 74], y: -2.12, y1: -2.35, ease: 1.4 },
       // Keep the Village parking stalls and bottom steps below the raised terrace.

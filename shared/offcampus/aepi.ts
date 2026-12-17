@@ -199,30 +199,23 @@ box(-350, 62, -0.3, 0.29, 0.29, 3.1, "signBlue");
 box(-350, 62, 2.8, 0.18, 0.18, 0.19, "sky");
 box(-350, 61.84, 1.12, 0.21, 0.05, 0.32, "iron");
 // Raised playing surface with an open gate aligned to the west walk.
-box(-336.6, 80.93, 0.63, 18.64, 6.44, 0.52, "patio");
+const courtY = 1.15;
+const wallTop = 2.48;
+const wallW = 84.19;
+const wallFace = wallW - 0.12;
+const west = -345.9, east = -327.3;
+box(-336.6, 80.93, 0.63, 18.64, 6.44, courtY - 0.63, "patio");
+box(-336.6, wallW, 0.7, 19, 0.24, 1.69, "brick", brick);
+box(-336.6, wallW, 2.39, 19.06, 0.31, wallTop - 2.39, "limestone");
+
+// Each run sits on one level. The raised panel starts on the coping,
+// while both end panels meet the inner brick face at court grade.
+const iron = { height: 1.84, pitch: 0.135, tone: "iron" } as const;
 fences.push(
-  {
-    points: [
-      [-345.9, 81.6],
-      [-345.9, 77.69],
-    ],
-    y: 1.15,
-    height: 1.84,
-    pitch: 0.135,
-    tone: "iron",
-  },
-  {
-    points: [
-      [-345.9, 83.08],
-      [-345.9, 84.13],
-      [-327.3, 84.13],
-      [-327.3, 77.71],
-    ],
-    y: [1.15, 2.48, 2.48, 1.15],
-    height: 1.84,
-    pitch: 0.135,
-    tone: "iron",
-  },
+  { ...iron, points: [[west, 81.6], [west, 77.69]], y: courtY },
+  { ...iron, points: [[west, 83.08], [west, wallFace]], y: courtY },
+  { ...iron, points: [[west, wallW], [east, wallW]], y: wallTop },
+  { ...iron, points: [[east, wallFace], [east, 77.71]], y: courtY },
 );
 shrubs.push({ u: -346.6, w: 83.87, size: [1.53, 1.7, 1.46] });
 for (let i = 0; i < 5; i++)
@@ -266,8 +259,6 @@ for (const s of [-1, 1]) {
   }
 }
 // Coping, gutters and downspouts follow the roof breaks.
-box(-336.6, 84.19, 0.7, 19, 0.24, 1.69, "brick", brick);
-box(-336.6, 84.19, 2.39, 19.06, 0.31, 0.09, "limestone");
 box(-346.51, 69.05, 6.68, 0.22, 9.71, 0.16, "limestone");
 box(-336.25, 64.25, 6.68, 20.61, 0.19, 0.16, "limestone");
 box(-333.17, 77.76, 4.44, 14.62, 0.23, 0.15, "limestone");

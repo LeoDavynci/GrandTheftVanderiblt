@@ -36,3 +36,21 @@ it("connects the west steps to the landing and keeps the court level", () => {
   for (const u of [-345.8, -336, -328])
     expect(walk(...at(u, 82.3))).toBeCloseTo(1.15);
 });
+
+it("keeps the end panels on the court and the long panel on the coping", () => {
+  const court = massing.fences!.filter(f => f.points.every(([, w]) => w > 77));
+  expect(court).toHaveLength(4);
+  const cap = massing.slabs!.find(s => s.tone === "limestone" && s.w[0] > 84)!;
+  for (const {points, y} of court) {
+    const [[u, w], [endU, endW]] = points as [[number, number], [number, number]];
+    if (u === endU) {
+      expect(y).toBeCloseTo(walk(...at(u, (w + endW) / 2)));
+      if (u < -345) expect(Math.max(w, endW) <= 81.6 || Math.min(w, endW) >= 83.08).toBe(true);
+    } else {
+      expect(w).toBe(endW);
+      expect(w).toBeGreaterThan(cap.w[0]);
+      expect(w).toBeLessThan(cap.w[1]);
+      expect(y).toBeCloseTo(cap.y0! + cap.h);
+    }
+  }
+});
