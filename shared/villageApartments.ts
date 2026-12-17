@@ -1,4 +1,5 @@
 import type { Massing, Override, SlabTone, Volume } from "./buildingSpecs";
+import { garageRuns, halfAisle, stallDepth, stallWidth } from "./villageGarage";
 import { site } from "./siteFit";
 
 // Same survey origin as Village Main. Local north follows 21st, east crosses the courtyard.
@@ -56,11 +57,12 @@ function apartments(north: boolean): Override {
     volumes.push(flat(a, b, c, d, top, { y0: floor, bands: [], roofColor: "slate", roofSoffit: true }));
     box(a, b, c, d, floor - 0.57, 0.57, "stadiumWhite");
     paint(a, b, c, d, "deck");
-    for (let i = a + 3; i < b - 1; i += 7)
-      for (let j = c + 3; j < d - 1; j += 7) {
+    if (north) {
+      for (let i = a + 3; i < b - 1; i += 7) for (let j = c + 3; j < d - 1; j += 7) {
         box(i - 0.23, i + 0.23, j - 0.23, j + 0.23, -0.3, floor - 0.27, "limestone");
         box(i + 0.6, i + 1.8, j, j + 0.19, floor - 0.62, 0.06, "white");
       }
+    }
     for (let i = a + 6; i < b - 2; i += 13)
       for (let j = c + 6; j < d - 3; j += 13) {
         volumes.push(plant(i, i + 1.2, j, j + 1.2, top, top + 0.56), plant(i + 1.7, i + 2.5, j, j + 0.8, top, top + 0.39));
@@ -71,6 +73,78 @@ function apartments(north: boolean): Override {
     wing(-39, 10.45, 52.25, 74.2);
     wing(-39, -19.5, 74.2, 124.2);
     wing(-39, 10.15, 124.2, 146.85);
+  }
+  if (!north) {
+    // Leave the elbows of the U clear for turning. Each structural bay spans three stalls.
+    const ceiling = floor - 0.57;
+    for (const { across, start, center, bays } of garageRuns) {
+      const xy = (s: number, t: number): [number, number] => across ? [center + t, s] : [s, center + t];
+      const rect = (s: number, t: number, length: number, width: number): [number, number, number, number] =>
+        across ? [center + t - width / 2, center + t + width / 2, s - length / 2, s + length / 2]
+          : [s - length / 2, s + length / 2, center + t - width / 2, center + t + width / 2];
+      for (let i = 0; i <= bays * 3; i++) {
+        const s = start + i * stallWidth;
+        for (const dir of [-1, 1]) {
+          const edge = dir * halfAisle;
+          paint(...rect(s, edge + dir * stallDepth / 2, 0.1, stallDepth), "recLine", 2);
+          if (i < bays * 3) {
+            const mid = s + stallWidth / 2;
+            box(...rect(mid, edge + dir * 4.74, 1.68, 0.19), 1, 0.21, "recBench");
+            for (const end of [-0.59, 0.59])
+              box(...rect(mid + end, edge + dir * 4.74, 0.19, 0.21), 1.04, 0.18, "recYellow");
+          }
+          if (i % 3 !== 0) continue;
+          const t = edge + dir * 0.42;
+          const [u, w] = xy(s, t);
+          volumes.push(flat(u - 0.24, u + 0.24, w - 0.24, w + 0.24, ceiling, { solidWall: "towerConcrete", bands: [] }));
+          box(...rect(s, t, 0.52, 0.52), 0.89, 0.74, "recYellow");
+          box(...rect(s, t, 0.53, 0.53), 1.39, 0.1, "stadiumCharcoal");
+          box(...rect(s, t, 0.8, 0.8), ceiling - 0.42, 0.42, "towerConcrete");
+        }
+        if (i % 3 !== 0) continue;
+        box(...rect(s, 0, 0.42, 17.6), ceiling - 0.3, 0.3, "towerConcrete");
+        if (i === bays * 3) continue;
+        for (const offset of [2.05, 6.05]) {
+          box(...rect(s + offset, 0, 1.96, 0.44), ceiling - 0.14, 0.14, "oldCentralRidge");
+          box(...rect(s + offset, 0, 1.84, 0.34), ceiling - 0.18, 0.04, "white");
+        }
+        // Two-way directional arrows, offset from the center of the lane.
+        for (const dir of [-1, 1]) {
+          const t = (across ? -dir : dir) * 1.4;
+          const x = s + 4.05;
+          paint(...rect(x, t, 1.75, 0.16), "recLine", 2);
+          groundPaint.push({ points: [point(xy(x + dir * 1.42, t)), point(xy(x + dir * 0.74, t - 0.44)),
+            point(xy(x + dir * 0.74, t + 0.44))], tone: "recLine", layer: 3 });
+        }
+      }
+      const end = start + bays * 3 * stallWidth;
+      for (const side of [-1, 1]) {
+        box(...rect((start + end) / 2, side * 2.96, end - start, 0.09), ceiling - 0.42, 0.11, "divinityBrick");
+        paint(...rect((start + end) / 2, side * (halfAisle + stallDepth), end - start, 0.1), "recLine", 2);
+      }
+    }
+    // Drain across the narrow exit beside the garden stairs (IMG_5954).
+    box(10, 10.46, 66.48, 68.02, -0.3, floor + 0.3, "stadiumWhite");
+    box(10, 10.46, 72.28, 73.36, -0.3, floor + 0.3, "stadiumWhite");
+    box(10, 10.46, 68.02, 72.28, 3.51, floor - 3.51, "stadiumWhite");
+    paint(10.45, 15.62, 68, 72.3, "patio");
+    paint(10.14, 10.43, 68, 72.3, "iron", 2);
+    for (let w = 68.04; w < 72.3; w += 0.15) paint(10.14, 10.43, w, w + 0.035, "oldCentralRidge", 3);
+    // Connect the west drive to the aisle beyond the last row of wheel stops.
+    for (const u of [4.05, 8.74]) {
+      paint(u, u + 0.11, 46, 58.75, "recYellow", 2);
+      box(u, u + 0.17, 52.85, 53.02, -0.2, 2.35, "recYellow");
+    }
+    for (const u of [5.48, 7.36]) {
+      const dir = u < 6 ? 1 : -1;
+      paint(u - 0.09, u + 0.09, 55.1, 56.9, "white", 2);
+      groundPaint.push({ points: [point([u, 56 + dir * 1.55]), point([u - 0.48, 56 + dir * 0.84]),
+        point([u + 0.48, 56 + dir * 0.84])], tone: "white", layer: 3 });
+    }
+    for (const u of [5.42, 7.42]) box(u, u + 0.05, 53, 53.05, 3.94, 0.23, "iron");
+    box(5, 7.86, 52.96, 53.09, 3.43, 0.54, "garlandBronze");
+    // Concrete back wall at the uphill end of the basement.
+    volumes.push(flat(-39, 10.15, 144, 146.85, ceiling, { solidWall: "towerConcrete", bands: [] }));
   }
   // Build in facade coordinates: s runs along the wall, r projects out from it.
   function face(axis: "u" | "w", edge: number, dir: number, start: number, end: number, bays: number, inner = false, closed = false) {
@@ -103,7 +177,7 @@ function apartments(north: boolean): Override {
     for (let i = 0; i < bays; i++) {
       const s = start + i * step,
         m = s + step / 2;
-      const solid = closed || (axis === "u" && s > 119) || (!inner && axis === "w" && i === bays - 1) || (north && !inner && i === 0);
+      const solid = closed || (axis === "u" && s > 119) || (!inner && axis === "w" && i === bays - 1 && (north || dir > 0)) || (north && !inner && i === 0);
       if (solid) for (let y = 0.42; y < floor; y += 0.47) panel(s, s + step, 0.009, 0.055, y, 0.036, "limestone");
       if (solid) panel(s, s + step, -0.36, 0.01, -0.4, floor + 0.4, "stadiumWhite");
       else panel(s, s + 1.48, -0.5, 0.02, -0.4, floor + 0.4, "stadiumWhite");
@@ -252,6 +326,8 @@ function apartments(north: boolean): Override {
     box(9.58, 15.25, 50.84, 52.58, -0.34, 2.36, "brick", true);
     box(9.51, 15.32, 50.78, 52.64, 2.02, 0.11, "divinityBrick");
     mass.signs = [
+      { ...loc(6.43, 53.11), axis: "w", y0: 3.46, width: 2.75, height: 0.48, text: "EXIT", bg: "#175443", fg: "#ffffff" },
+      { ...loc(6.43, 52.94), axis: "w", flip: true, y0: 3.46, width: 2.75, height: 0.48, text: "PARKING", bg: "#234360", fg: "#ffffff" },
       {
         ...loc(12.46, 50.79),
         turn: -90,
@@ -306,7 +382,7 @@ function apartments(north: boolean): Override {
       box(a - 0.05, a + 0.95, 122.95, 132, 4.7, 0.14, "stadiumWhite");
     }
     for (const [a, b, y] of [
-      [14.4, 69, 1.5],
+      [14.4, 66.9, 1.28],
       [13.8, 82, 3.18],
       [19.5, 112, 3.1],
       [14.8, 138, 4.66],

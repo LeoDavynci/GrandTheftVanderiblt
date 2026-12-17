@@ -1374,6 +1374,10 @@ export const CONFIG = {
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
       { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
+      // South Tower basement. Keep the garden above the inner retaining wall.
+      { grid: 7.1, u: [-977, -928], w: [413, 431], y: 9.2, ease: 2.2 },
+      { grid: 7.1, u: [-977, -958], w: [430, 485], y: 9.2, ease: 1.7 },
+      { grid: 7.1, u: [-977, -929], w: [484, 502], y: 9.2, ease: 2.8 },
       // Village beach volleyball court, aligned to the four mapped corners.
       { grid: 26.75, u: [-702.6, -678.2], w: [622.1, 636.4], y: 10.63, ease: 2.4 },
       // The Village garage exits at street level, below the east parking deck.
