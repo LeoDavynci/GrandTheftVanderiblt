@@ -29,13 +29,14 @@ volumes.push({ u: [-326.8, -325.34], w: [45.26, 50.04], y0: 6.01, eave: 6.2, roo
   ridgeAlong: "u", ridge: 1.22, gableTone: "white", gableRake: true, rakeTone: "white", roofColor: "slate", solidWall: "white" });
 
 for (const w of [41.5, 54]) {
-  windows.push({ u: -326.14, w, width: 2.38, height: 3.05, y: 3.62, arch: 1.16,
-    columns: 4, trimTone: "white", glassTone: "garlandCurtainDark", transomFraction: 0.59 });
+  windows.push({ u: -326.14, w, width: 2.22, height: 3.12, y: 3.64, arch: 1.08,
+    columns: 3, trimTone: "white", glassTone: "garlandCurtainDark", transomFraction: 0.65 });
   for (const z of [w - 3.18, w + 3.18]) {
     block(-326.09, z, 0, 0.32, 0.45, 3.18, "blairBuff");
     block(-326.09, z, 3.18, 0.31, 0.44, 3.21, "white");
     block(-326.09, z, 6.14, 0.47, 0.62, 0.22, "stadiumWhite");
   }
+  for (const y of [4.12, 4.64, 5.16]) block(-325.958, w, y, 0.045, 1.94, 0.05, "white");
   block(-326.08, w, 7.45, 0.22, 0.46, 0.19, "recIron");
 }
 for (const [w, half, eave, ridge, front] of [[41.5, 3.7, 6.44, 8.4, -326.2], [54, 3.9, 6.44, 8.4, -326.2], [47.65, 2.39, 6.2, 7.42, -325.34]] as const) {
@@ -47,13 +48,20 @@ for (const w of [45.64, 49.66]) {
   block(-325.69, w, floor, 0.4, 0.4, 2.62, "white");
   for (const y of [floor, 5.8]) block(-325.69, w, y, 0.55, 0.55, 0.21, "stadiumWhite");
 }
+// Recessed porch, paired jamb lights and a deep white cornice (5912).
+block(-325.98, 47.65, 5.99, 1.86, 4.86, 0.17, "white");
+for (const w of [45.64, 49.66]) {
+  block(-325.69, w, floor, 0.54, 0.54, 0.55, "stadiumWhite");
+  block(-325.69, w, 5.83, 0.64, 0.64, 0.16, "white");
+}
+for (const w of [46.12, 49.18]) block(-326.67, w, 4.98, 0.18, 0.15, 0.32, "iron");
 for (const w of [46.43, 48.87]) windows.push({ u: -326.72, w, y: 3.68, width: 0.6, height: 1.92, columns: 1, trimTone: "white", glassTone: "stadiumGlass" });
-slabs.push({ u: [-326.81, -323.7], w: [44.12, 50.12], y0: 1.5, h: floor - 1.5, tone: "paving", facadeGrade: true });
+slabs.push({ u: [-326.81, -323.7], w: [44.12, 50.12], y0: 1.5, h: floor - 1.5, tone: "patio", facadeGrade: true });
 // Follow the crown of the lawn and join the stair walk on a shared apron.
 const approach = [[-323.7, floor], [-320.5, 3.17], [-316.4, 2.54]] as const;
 for (const i of [0, 1] as const) {
   const [a, startY] = approach[i], [b, endY] = approach[i + 1]!;
-  ramps.push({ u: [a, b], w: [44.12, 45.84], y: [startY, endY], tone: "recApron", foundation: true });
+  ramps.push({ u: [a, b], w: [44.12, 45.84], y: [startY, endY], tone: "patio", foundation: true });
   for (const w of [44.2, 45.76]) {
     ramps.push({ u: [a, b], w: [w - 0.08, w + 0.08], y: [startY + 0.14, endY + 0.14], tone: "white", canopyThickness: 0.17 });
   }
@@ -62,9 +70,9 @@ for (const w of [44.2, 45.76]) fences.push({ points: approach.map(([u]) => [u, w
   y: approach.map(([, y]) => y + 0.12), height: 0.86, pitch: 0.13, tone: "white" });
 fences.push({ points: [[-326.2, 44.2], [-323.7, 44.2]], y: floor, height: 0.98, pitch: 0.13, tone: "white" });
 ramps.push(
-  { u: [-320.65, -316.4], w: [45.84, 49.6], y: [3.01, 2.54], tone: "recApron" },
-  { u: [-316.4, -314.4], w: [44.12, 49.6], y: [2.54, 2.35], tone: "recApron" },
-  { u: [-314.4, -312], w: [46.36, 49.16], y: [2.35, 2.12], tone: "recApron" },
+  { u: [-320.65, -316.4], w: [45.84, 49.6], y: [3.01, 2.54], tone: "patio" },
+  { u: [-316.4, -314.4], w: [44.12, 49.6], y: [2.54, 2.35], tone: "patio" },
+  { u: [-314.4, -312], w: [46.36, 49.16], y: [2.35, 2.12], tone: "patio" },
 );
 
 // The west bay has a shallow faceted front with windows on both floors.
@@ -137,7 +145,11 @@ for (const w of [46.28, 51.4]) {
 slabs.push({ u: [-344.9, -338.4], w: [45.21, 53.44], y0: -0.13, h: 0.44, tone: "paving", facadeGrade: true });
 for (const w of [40.5, 42, 43.5]) shrubs.push({ u: -346.6, w, size: [1.55, 1.13, 1.64] });
 for (let u = -345; u < -329; u += 1.4) shrubs.push({ u, w: 59, size: [1.52, 1.04, 1.36] });
-for (const w of [51, 52.36, 53.7, 55, 56.4]) shrubs.push({ u: -321.5, w, size: [1.63, 0.76, 1.58] });
+// Two low borders and a deeper, curved bed on the flagpole side.
+for (const center of [40.92, 53.52]) {
+  for (let i = -3; i <= 3; i++) shrubs.push({ u: -322.55, w: center + i * 0.89, size: [1.02, 0.52, 1.06] });
+}
+for (let i = 0; i < 8; i++) shrubs.push({ u: -317.9 - i * 0.12, w: 50.45 + i * 0.83, size: [1.19, 0.68, 1.08] });
 for (const w of [40.75, 53.12]) slabs.push({ u: [-317, -316.49], w: [w - 3.02, w + 3.02], y0: 1.85, h: 0.92, cap: true, facade: "stone_kirkland_plain" });
 
 // Low masonry edges frame the approach without crossing the step or ramp.
@@ -179,11 +191,14 @@ export const KD = {
       width: 0.53, height: 0.54, text, fg: "#193c32", bg: "#e4e1d9" })),
     stairs: [{ u: -323.7, w: 47.76, width: 3.68, minW: 3.68, y0: 3.01, rise: floor - 3.01, risers: 4, tread: 0.35, bare: true, tone: "paving" }],
     walks: [
-      { points: [[-312, 47.76], [-309.5, 47.76]], width: 2.8, tone: "sidewalk" },
+      { points: [[-312, 47.76], [-300.55, 47.76]], width: 2.8, tone: "sidewalk" },
       { points: [[-352, 48.9], [-344.7, 48.9]], width: 1.56, tone: "sidewalk" },
       { points: [[-350, 39.33], [-344.9, 39.33]], width: 1.54, tone: "sidewalk" },
     ],
     groundPaint: [
+      { points: [[-323.3, 37.9], [-321.9, 38.1], [-321.9, 43.9], [-323.3, 43.9]], layer: 1, tone: "mulch" },
+      { points: [[-323.3, 50.48], [-322, 50.48], [-321.7, 56.6], [-323.3, 56.6]], layer: 1, tone: "mulch" },
+      { points: [[-317.05, 50], [-317.3, 56.7], [-319.5, 56.7], [-318.37, 50]], layer: 1, tone: "mulch" },
       { points: [[-346, 58], [-326, 58], [-326, 60.7], [-346, 60.7]], layer: 1, tone: "mulch" },
       { points: [[-348, 38], [-345, 38], [-345, 44], [-348, 44]], layer: 1, tone: "mulch" },
     ],

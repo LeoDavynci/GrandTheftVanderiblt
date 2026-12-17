@@ -47,7 +47,7 @@ export class Barks implements System {
     LINES.forEach((line, i) => {
       const cx = (i % cols) * B.cellW + B.cellW / 2, cy = Math.floor(i / cols) * B.cellH + B.cellH / 2;
       let size = B.font;
-      for (ctx.font = `bold ${size}px sans-serif`; ctx.measureText(line.text).width > B.cellW - 70 && size > 20; ctx.font = `bold ${size}px sans-serif`) size -= 2;
+      for (ctx.font = `bold ${size}px Barlow, sans-serif`; ctx.measureText(line.text).width > B.cellW - 70 && size > 20; ctx.font = `bold ${size}px Barlow, sans-serif`) size -= 2;
       const w = ctx.measureText(line.text).width + 36, h = size + 22;
       ctx.shadowColor = "transparent"; ctx.fillStyle = "rgba(0,0,0,0.5)";
       ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, h / 2); ctx.fill();

@@ -12,6 +12,7 @@ const smoothstep01 = (x: number): number => { const t = clamp01(x); return t * t
 export type RideKind = "scooter" | "bike";
 
 export interface AvatarState {
+  swim?: number; // 0 at the coping, 1 at full immersion
   mode: "walk" | "hang" | "climb";
   speed: number; // horizontal speed, m/s
   grounded: boolean;
@@ -128,7 +129,7 @@ export const wheelSpin = (angle: number, dist: number, radius: number): number =
 /** Pure: which branch of avatarPose a state takes. The walker blends poses only for a moment after this changes: blending the gait
  * itself would lag the feet behind the body and make them skate. */
 export const poseKind = (s: AvatarState): string =>
-  s.tumbleP != null ? "tumble" : s.glide ? "glide" : s.web ? s.web : s.mode !== "walk" ? s.mode : s.pilot ? "pilot" : s.seat ? "seat" : s.ride ? "ride" : s.slide ? "slide" : s.grounded ? "ground" : "air";
+  s.swim ? "swim" : s.tumbleP != null ? "tumble" : s.glide ? "glide" : s.web ? s.web : s.mode !== "walk" ? s.mode : s.pilot ? "pilot" : s.seat ? "seat" : s.ride ? "ride" : s.slide ? "slide" : s.grounded ? "ground" : "air";
 
 /** An ankle relative to the hip (z forward) and the ground (y up), local meters, with the foot's pitch (toes up positive). */
 export interface Ankle { z: number; y: number; pitch: number }
@@ -304,6 +305,7 @@ function mountedStrikePose(p: AvatarPose, action: MountedAction): AvatarPose {
 
 export function avatarPose(s: AvatarState): AvatarPose {
   let p = basePose(s);
+  if (s.swim) return p;
   if (s.hands) p = handsPose(p, s);
   if (s.emote) p = emotePose(p, s.emote);
   if (s.mountedStrike && s.ride) p = mountedStrikePose(p, s.mountedStrike);
@@ -350,6 +352,21 @@ export function zipFlingPose(t: number, sec: number, hand: 0 | 1, flip: boolean)
 function basePose(s: AvatarState): AvatarPose {
   const p: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, outR: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: A.elbowRest, elbowR: A.elbowRest, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, spin: 0, pitch: 0, legIn: 0, flat: 0,
     footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0 };
+  if (s.swim) {
+    const depth = s.swim, effort = clamp01(s.speed / CONFIG.swim.sprint);
+    const phase = s.time * TAU * CONFIG.swim.strokeHz;
+    const pull = Math.sin(phase), fold = Math.cos(phase), kick = Math.sin(phase * 2);
+    const pitch = (.44 + .47 * effort) * depth;
+    // Counter-rotate the neck as the torso tips forward. Elbows fold on
+    // recovery, then the forearms reach forward and sweep down in opposition.
+    return { ...p, pitch, nod: -pitch, shiftZ: -.38 * Math.sin(pitch),
+      drop: depth * (-1.27 + .18 * effort + .028 * Math.cos(phase * 2)),
+      roll: .09 * pull * depth, twist: .15 * fold * depth,
+      armL: pitch + depth * (.90 + .42 * pull), armR: pitch + depth * (.90 - .42 * pull),
+      elbowL: .72 - .32 * fold - .16 * pull, elbowR: .72 + .32 * fold + .16 * pull, armOut: .38 * depth,
+      legL: depth * (.13 + .32 * kick), legR: depth * (.13 - .32 * kick),
+      kneeL: .52 - .32 * kick, kneeR: .52 + .32 * kick, footL: -.5, footR: -.5 };
+  }
   if (s.tumbleP != null) {
     const T = A.tumble, e = s.tumbleP * s.tumbleP * (3 - 2 * s.tumbleP); // eased so it starts and ends gently
     const f = s.flip ?? 0, turn = e * TAU, drop = f === 0 ? T.drop : A.releaseFlip.drop;

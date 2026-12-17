@@ -1,7 +1,7 @@
 // Each landmark is matched to an OSM building by its exact OSM name (see docs/decisions.md).
 // Facts are intentionally absent: the PRD asks for one short fact each but supplies none, so none are invented here.
 // Hero landmarks (Zeppos, Roth, ...) are added once their OSM names are confirmed.
-// Every other named building in the map data is added at load by addCampusLandmarks, so the log covers the whole campus.
+// Every other named building in the map data is added at load by addCampusLandmarks, so discovery covers the whole campus.
 export interface Landmark { id: string; name: string; osmName: string; fact?: string }
 
 export const LANDMARKS: readonly Landmark[] = [

@@ -39,6 +39,9 @@ export class Game {
     this.events.on("pauseChanged", ({ paused }) => { this.paused = paused; });
   }
 
+  /** True while something opaque hides the canvas: systems keep updating, but nothing is drawn. */
+  covered: () => boolean = () => false;
+
   add<T extends System>(system: T): T {
     this.systems.push(system);
     return system;
@@ -82,7 +85,7 @@ export class Game {
         const name = s.constructor.name === "Object" ? "other systems" : s.constructor.name;
         this.profile[name] = (this.profile[name] ?? 0) + performance.now() - t0;
       }
-      this.scene.render();
+      if (!this.covered()) this.scene.render();
     });
   }
 }

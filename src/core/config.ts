@@ -1,5 +1,7 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
+import { SUPABASE } from "../../shared/supabase";
 export const CONFIG = {
+  swim: { pace: 1.15, sprint: 2.15, drag: 7, strokeHz: 1.18, eye: .29 },
   flight: { doubleTapMs: 275, speed: 65, verticalSpeed: 20 }, // double tap Space to toggle, m/s
   // Player and ride physics run in fixed steps of 1 / hz s whatever the frame rate. maxSteps per frame caps catch up after a stall
   // (below hz / maxSteps fps the game runs slower rather than spending more frames on physics). Each step is a collision move against
@@ -307,6 +309,7 @@ export const CONFIG = {
       // opt-in Recreation and Wellness Center: red brick, cream stone, blue-grey curtain glass, pale mullions and fins, dark roof slots,
       // brown and white membrane roofs, the pale teal pool bay roof, black iron fence and lamp posts
       recBrick: [0.64, 0.34, 0.26, 1] as const, recStone: [0.86, 0.82, 0.72, 1] as const, recGlass: [0.24, 0.32, 0.41, 1] as const, recMullion: [0.86, 0.87, 0.86, 1] as const,
+      villagePool: [0.31, 0.78, 0.85, 1] as const,
       recSlot: [0.36, 0.37, 0.38, 1] as const, recBrown: [0.50, 0.36, 0.27, 1] as const, recWhite: [0.86, 0.85, 0.82, 1] as const, recTeal: [0.45, 0.62, 0.58, 1] as const,
       // opt-in McGugin Center (shared/fitMcGuginCenter.ts): rust brown membrane roofs and the grey olive strip on the hall's south edge (Earth top 10/2025)
       mcguginRust: [0.60, 0.42, 0.29, 1] as const, mcguginOlive: [0.56, 0.56, 0.49, 1] as const,
@@ -407,6 +410,7 @@ export const CONFIG = {
       removed: [
         // Rothschild: campus GIS beds cross the new walks and gateway.
         { grid: 58.9, u: [-342, -316.9], w: [-75, -55.9] },
+        { grid: 58.6, u: [-490, -237], w: [-57, 122] },
         { grid: 5.5, u: [-303, -294], w: [174, 203] },
         { grid: 96.5, u: [236, 268], w: [64, 96] },
         { grid: 96.5, u: [272, 290], w: [128, 157] },
@@ -495,6 +499,33 @@ export const CONFIG = {
     clearings: [
       // Remove GIS tree returns in the masonry and shrubs on the court walk.
       { grid: 58.9, u: [-342, -316.9], w: [-75, -58.1] },
+      // Narrow walks between the townhouse returns and the south court.
+      { grid: 6.5, u: [-986, -974], w: [531, 585] },
+      { grid: 6.5, u: [-931, -924], w: [542, 563] },
+      { grid: 6.5, u: [-924, -914], w: [572, 594] },
+      { grid: 6.5, u: [-946, -907], w: [554, 564] },
+      // Townhouse balconies, pool terrace and the parking court (IMG_5990).
+      { grid: 6.5, u: [-940, -913], w: [513, 545] },
+      { grid: 6.5, u: [-974, -937], w: [534, 541] },
+      { grid: 6.5, u: [-978, -921], w: [570, 586] },
+      { grid: 6.5, u: [-971, -951], w: [543, 557] },
+      { grid: 6.5, u: [-999, -981], w: [555, 565] },
+      // Village apartments: keep the cross walk, pergola and parking aisle open.
+      { grid: 7.1, u: [-923, -919.8], w: [407, 506] },
+      { grid: 7.1, u: [-935, -929], w: [443, 456] },
+      { grid: 7.1, u: [-982, -892], w: [505, 522] },
+      { grid: 7.1, u: [-929, -923], w: [436, 448] },
+      { grid: 7.1, u: [-896, -889], w: [406, 504] },
+      { grid: 7.1, u: [-919.8, -915], w: [417, 437] },
+      { grid: 7.1, u: [-927, -916], w: [473, 495] },
+      { grid: 7.1, u: [-874, -861.5], w: [302, 345] },
+      { grid: 7.1, u: [-882, -875], w: [341, 377] },
+      { grid: 26.75, u: [-703.6, -677.2], w: [621, 637.5] },
+      // Village commercial: keep the bridge deck, service apron, drive and raised terrace clear.
+      { grid: 7.1, u: [-980, -902], w: [337.8, 358] },
+      { grid: 7.1, u: [-998, -980], w: [336, 382] },
+      { grid: 7.1, u: [-985, -882], w: [374, 386] },
+      { grid: 7.1, u: [-882, -866], w: [373, 377.3] },
       // Phi Psi: open lawn at the glass front, rear service strip and patio edge.
       { grid: 58.9, u: [-361, -343], w: [-14.2, -9.5] },
       { grid: 58.9, u: [-340, -321], w: [-17.1, -15.6] },
@@ -536,6 +567,10 @@ export const CONFIG = {
       // IMG_5642-44: clear the service enclosure and spurious crowns on the paved court.
       { grid: 59, u: [-47, -40], w: [13.8, 18.8] },
       { grid: 59, u: [-30, -23], w: [-16, 8] },
+      // Lambda Chi Alpha: keep the walk and south service court open.
+      { grid: 59.1, u: [-297.2, -296.2], w: [75, 76.2] },
+      { grid: 59.1, u: [-293.4, -292.2], w: [79, 80.2] },
+      { grid: 59.1, u: [-288.4, -287.2], w: [84.3, 85.5] },
       // Kappa Delta: entrance walk, courtyard seating and stair landings.
       { grid: 58.9, u: [-320.2, -319.1], w: [49, 50.2] },
       { grid: 58.9, u: [-346.4, -345.2], w: [50.2, 51.4] },
@@ -569,6 +604,21 @@ export const CONFIG = {
     planted: [
       // The tall stand in the middle patio bed.
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
+      [59, -236.5, 65.5, 6, 1.35], // 2304B terrace approach
+      // KA lawn, rear walk and two trees inside the iron fence (5901–03, 5917–20).
+      [59.4, -306, 13.9, 14, 3.2], [59.4, -312.7, 10.45, 11.4, 3.64],
+      [59.4, -334.6, 9.6, 10.6, 2.41], [59.4, -345.4, 31.28, 12.2, 2.51],
+      [59.4, -336, 35.54, 12.7, 2.65], [59.4, -310.5, 33.8, 11, 2.65],
+      // Lambda street tree (5827) and Kappa Delta lawn beside the ramp (5912-13).
+      [59.1, -290, 65.4, 6.3, 1.65], [58.9, -318.7, 39.83, 14.8, 3.65],
+      [58.9, -320.4, 36.6, 8.6, 1.9], [58.9, -320, 56.8, 6.5, 1.65],
+      // Theta terrace, south walk, rear magnolias and lawn saplings (5847-55).
+      [58.8, -285, 44.7, 10, 2.6], [58.8, -287, 33, 8, 2.1],
+      [58.8, -282, 30.7, 7.4, 2.1, "Magnolia"], [58.8, -282, 49.6, 7, 1.65],
+      [58.8, -276, 51.5, 6.2, 1.55], [58.8, -271, 51.6, 5.7, 1.5],
+      [58.8, -260, 51.7, 7, 1.9, "Magnolia"], [58.8, -256.5, 48.3, 7, 1.9, "Magnolia"],
+      [58.8, -256.6, 44.9, 6, 1.6, "Magnolia"], [58.8, -252.1, 30.4, 6.5, 1.8, "Magnolia"],
+      [58.8, -247, 39, 5, 1.1], [58.8, -241, 35.2, 5.4, 1.15], [58.8, -241, 42, 5, 1.1],
       // Magnolia trunks inside the boardwalk bends (0610, 0614, 0618, 0663). The aerial shows one evergreen canopy.
       [58.8, -128.1, 95, 17, 5.2, "Magnolia"], [58.8, -127, 96.6, 15, 4.6, "Magnolia"], [58.8, -117.2, 89, 15, 4.1, "Magnolia"],
       // The old tree that grows through the upper deck (0610, 0614, 0662, 0664).
@@ -833,7 +883,7 @@ export const CONFIG = {
     // the stance until the foot is flat, and from where the heel lifts.
     // Left click near someone attacks (one of three at random); farther away the click fires the web. The windup steps in to contact distance, so the fist lands. sec for the whole move; windup, strike and recover are shares of it; reach and cone say who gets bopped.
     // Each move is the right arm drawn back (back) then struck (hit): swing, elbow bend, outR splays that arm sideways, shoulder twist, trunk lean.
-    punch: { sec: 0.4, windup: 0.35, strike: 0.15, recover: 0.3, reach: 1.7, coneCos: 0.5, markY: 1.2, contact: 0.75, moves: [
+    punch: { sec: 0.4, windup: 0.35, strike: 0.15, recover: 0.3, reach: 2.1, coneCos: 0.5, markY: 1.2, contact: 0.75, moves: [
       { back: { arm: -0.5, elbow: 2.1, outR: 0.1, twist: 0.45, lean: 0 }, hit: { arm: 1.55, elbow: 0, outR: 0, twist: -0.45, lean: 0.18 } }, // jab
       { back: { arm: -0.35, elbow: 1.3, outR: 0.15, twist: 0.35, lean: 0.35 }, hit: { arm: 1.9, elbow: 0.9, outR: -0.1, twist: -0.35, lean: -0.2 } }, // uppercut
       { back: { arm: 0.2, elbow: 0.5, outR: 1.5, twist: 0.7, lean: 0 }, hit: { arm: 1.4, elbow: 0.15, outR: -0.5, twist: -0.8, lean: 0.1 } }, // slap
@@ -1050,11 +1100,6 @@ export const CONFIG = {
       medium: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 0.85, post: true, crowdMul: 0.8, scaling: 1.15 },
       high: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 1, post: true, crowdMul: 1, scaling: 1 },
     },
-    // Auto resolution. The target is the frame cap (60 when uncapped). Below slowFrac of it for slowSec coarsens a step, above fastFrac
-    // for fastSec refines one, never finer than the chosen resolution or coarser than maxLevel. Coarsening again within holdSec of
-    // a refine means the machine cannot hold the finer level: stop refining until the settings change. If a coarser step did not
-    // raise the frame rate by minGain (the machine is slow on the CPU, not on pixels), it is undone and no more are tried.
-    adapt: { slowFrac: 0.85, fastFrac: 0.95, slowSec: 1, fastSec: 4, holdSec: 6, step: 0.25, maxLevel: 3, uncappedFps: 60, minGain: 0.05 },
     lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
   },
   night: {
@@ -1255,6 +1300,8 @@ export const CONFIG = {
     sixSeven: { arm: 0.35, swing: 0.28, elbow: 1.5, bend: 0.5, out: 0.14, rate: 10 },
   },
   furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
+  // Accounts (Supabase).
+  account: { ...SUPABASE, emailDomain: "vanderbilt.edu", codeLength: 6, passwordMin: 8, resendSec: 60 },
   net: { url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2, tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
   junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25,
@@ -1314,6 +1361,7 @@ export const CONFIG = {
     plane: { everySec: [50, 110], firstSec: [20, 45], alt: [800, 1100], speed: 190, radius: 2400, scale: 70, trail: 900 },
     minElevDeg: -6, // helicopters and planes fly while the sun is above this, birds from ambient.minElevDeg
   },
+  stats: { saveSec: 30, syncSec: 60, maxSpeedMps: 80, crashGapSec: 1 }, // how often progress is saved here and to the account, and the fastest movement that still counts as travel
   features: { soloModes: false, flight: !!import.meta.env?.DEV || (typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname)) }, // flight (double tap Space) is for dev and localhost only; the drone and helicopter stay // speedrun (T), squirrel hunt (G) and snowballs (H): code kept, switched off for players for now
   audio: {
     slap: { sec: 0.12, cutoff: 1800, gain: 1.2 }, // The punch stays above what laptop speakers drop: a mid crack over a falling thump.
@@ -1339,10 +1387,19 @@ export const CONFIG = {
     minimapScale: 1.3, minimapCorner: 0.2, minimapZoom: { min: 0.5, max: 3, step: 1.25 },
     // Full map (M): start zoom as a multiple of the whole-map fit, reticle snap reach in screen pixels (capped in meters, pinned landmarks reach farther),
     // arrow key pan speed, ease speed per second, zoom per +/- press and per wheel pixel, seconds idle before the view settles on a locked place, scale bar target width, fraction of the window the whole map fills at the smallest zoom
-    map: { maxDpr: 1.5, startZoom: 2.2, snapPx: 34, snapMaxM: 70, landmarkSnapMul: 1.6, panPxPerSec: 650, easePerSec: 9, zoomKeyStep: 1.35, wheelSens: 0.002, lockIdleSec: 0.35, scaleBarPx: 130, fitMargin: 0.92 },
+    map: { maxDpr: 1.5, startZoom: 2.2, snapPx: 34, snapMaxM: 70, landmarkSnapMul: 1.6, panPxPerSec: 650, easePerSec: 9, zoomKeyStep: 1.35, wheelSens: 0.002, pinchMul: 8, lockIdleSec: 0.35, scaleBarPx: 130, fitMargin: 0.92 },
     // Waypoint: arrival radius, beacon size (it widens with distance by beaconFarWidth meters per meter, so it stays a visible bar from far away) and color, height of the distance label above the ground, edge arrow inset from the screen edge (more at the bottom, to clear the hotbar), how far outside an entrance the target sits
     waypoint: { reachM: 6, beaconHeightM: 700, beaconRadiusM: 1.4, beaconFarWidth: 0.012, beaconColor: [1, 0.78, 0.2] as const, labelHeightM: 7, edgeMarginPx: 56, edgeBottomPx: 130, entranceOffsetM: 3 },
-    menuTour: { dwellSec: 12, sweepDeg: 55, holdSec: 1.4, fadeSec: 1.6, fovDeg: 62, radiusMul: 1.5, heightMul: 1.7, lookHeightMul: 0.5, minClearanceM: 8 }, // title screen camera: seconds per building, orbit sweep, seconds the old frame is held after a jump, seconds it cross fades into the new view; radiusMul and heightMul pull every stop's orbit out and up to show more campus, lookHeightMul lowers the aim point (a steeper look down means less haze and more ground), minClearanceM keeps the lens above the terrain
+    // Title screen background: a tour rendered offline at full detail by tools/title-video/record.mjs, so re-record after changing shots.
+    // Each shot orbits a building at radius r and camera height h (meters above its ground), sweeping sweepDeg over shotSec.
+    titleVideo: { src: "/title/tour.mp4", poster: "/title/tour.jpg", shotSec: 8, fadeSec: 1.2, fps: 30, sweepDeg: 38, fovDeg: 62, lookHeightM: 8, minClearanceM: 8, shots: [
+      { name: "Kirkland Hall", x: -1, z: 1, r: 120, h: 70 },
+      { name: "Wyatt Center", x: 344, z: -904, r: 130, h: 70 },
+      { name: "E. Bronson Ingram College", x: -72, z: 50, r: 140, h: 80 },
+      { name: "Rand Hall", x: -21, z: -195, r: 120, h: 65 },
+      { name: "Rothschild College", x: -349, z: -118, r: 200, h: 100 },
+      { name: "Commons Houses", x: 430, z: -855, r: 230, h: 120 },
+    ] },
     // Waypoint route (the golden GPS line): which ways it may follow and their cost multipliers (1 or more, so a straight line is never beaten), gaps up to joinM meters between ways are bridged, the start and goal snap to a way within snapM, it re-routes when the player is more than offRouteM off the line but no more often than minRerouteSec, the line is redrawn only after the player moved trimStepM, and its look: minimap width in px, outline extra px, full map width in meters (clamped to min and max px), colors
     route: { kinds: { road: 1.15, sidewalk: 1, steps: 1.3 } as Record<string, number>, joinM: 4, snapM: 80, offRouteM: 18, minRerouteSec: 2.5, trimStepM: 0.4, miniPx: 3, outlinePx: 1.6, fullWidthM: 3.5, fullMinPx: 3, fullMaxPx: 9, color: "#ffc933", outline: "#5a3d00", dotM: 6 },
     settingsPanelPx: 520,
@@ -1369,6 +1426,10 @@ export const CONFIG = {
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
+      // Keep the Village parking stalls and bottom steps below the raised terrace.
+      { grid: 6.5, u: [-940, -913], w: [510, 516], y: 12.78, y1: 13.18, ease: 3, paved: true },
+      // Village pool terrace behind the clubhouse.
+      { grid: 6.5, u: [-937, -916], w: [519, 532.5], y: 15.95, ease: 1.2 },
       { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
       // Rothschild public court. The baked slope spans both floors of the
       // covered walk. Set the lawn just below the paving and return to grade
@@ -1376,6 +1437,28 @@ export const CONFIG = {
       { grid: 58.9, u: [-341, -313], w: [-76, -54.3], y: -4.75 },
       { grid: 58.9, u: [-351, -338.412], w: [-65.7, -55.7], y: -6.22, y1: -4.79 },
       { grid: 58.9, u: [-315.586, -304.7], w: [-65.7, -55.7], y: -4.79, y1: -3.88 },
+      // South Tower basement. Keep the garden above the inner retaining wall.
+      { grid: 7.1, u: [-977, -928], w: [413, 431], y: 9.2, ease: 2.2 },
+      { grid: 7.1, u: [-977, -958], w: [430, 485], y: 9.2, ease: 1.7 },
+      { grid: 7.1, u: [-977, -929], w: [484, 502], y: 9.2, ease: 2.8 },
+      // Village beach volleyball court, aligned to the four mapped corners.
+      { grid: 26.75, u: [-702.6, -678.2], w: [622.1, 636.4], y: 10.63, ease: 2.4 },
+      // The Village garage exits at street level, below the east parking deck.
+      { grid: 7.1, u: [-997, -982], w: [356.4, 375.5], y: 5.23, y1: 5.41, ease: 2.1 },
+      // Remove the terrain mound inside the circular planter at 21st and the south sidewalk.
+      { grid: 7.1, u: [-995, -983], w: [337.5, 355.1], y: 5.51, ease: 2 },
+      // Beta court and pavilion, with a graded transition into the east drive.
+      { grid: 58.6, u: [-282, -242.5], w: [84.3, 97], y: -1.03, ease: 3.5 },
+      { grid: 58.6, u: [-282, -270], w: [82, 86], y: -1.03, ease: 1.4 },
+      { grid: 58.6, u: [-264, -243], w: [108, 112.8], y: -0.61, ease: 1.5 },
+      // Grade the 2304B service bay independently of the lower Beta gate.
+      { grid: 59, u: [-243.05, -238.45], w: [83.6, 88.55], y: -0.32, ease: 1.15 },
+      { grid: 59, u: [-243.48, -236.55], w: [90.6, 93.7], y: -1.03, y1: 0.52, ease: 1.1 },
+      { grid: 59, u: [-237.84, -236.24], w: [85.4, 88.95], y: 0.54, y1: 0.68, ease: 0.84 },
+      // KA patio and its gate sit on the same lower terrace.
+      { grid: 59.4, u: [-348.1, -321], w: [29.45, 36.48], y: -4.69, ease: 1.55 },
+      // Lower Lambda Chi concrete apron ends at the brick wall below Beta.
+      { grid: 59.1, u: [-271.2, -259.3], w: [65, 84.85], y: -1.74, ease: 0.55 },
       // Rand. The lidar surface blends both sides of the ramp and bridges the lower entrances.
       { grid: 58.8, u: [-130, -109], w: [99, 105.9], y: 4.65, y1: 5.6 },
       // Below the dining terrace, the west steps and the east walkway ramp.

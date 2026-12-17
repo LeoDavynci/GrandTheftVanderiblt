@@ -2,7 +2,7 @@ import type { Scene } from "@babylonjs/core";
 import { chunkOf } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
-import { chunkKey, parseChunkKey, planStreaming, type ChunkId } from "./chunkStreamer";
+import { chunkKey, parseChunkKey, planStreaming, } from "./chunkStreamer";
 
 /** Enable collisions only on terrain/building chunks within `radius` chunks of `(cx, cz)`, saving ~5x collision checks. */
 export function updateChunkCollisions(scene: Scene, cx: number, cz: number, radius: number): void {
@@ -36,7 +36,6 @@ export interface ChunkLayer {
 export class ChunkManager implements System {
   private loaded = new Set<string>();
   private job: { key: string; steps: Generator<void>; ms: number } | null = null; // chunk load in progress
-  private retainedCenter: ChunkId | null = null;
   revision = 0; // bumped whenever a chunk finishes loading or unloads
   /** Longest single chunk load or unload so far, in ms. The perf check reads this. */
   maxOpMs = 0;
@@ -62,10 +61,6 @@ export class ChunkManager implements System {
     }).load.length === 0;
   }
 
-  // Keep the area the player will return to while the menu tour streams other chunks.
-  retainArea(position: { x: number; z: number }): void { this.retainedCenter ??= chunkOf(position); }
-  releaseArea(): void { this.retainedCenter = null; }
-
   update(): void {
     const t0 = performance.now();
     this.stream();
@@ -75,7 +70,7 @@ export class ChunkManager implements System {
   private stream(): void {
     const s = CONFIG.streaming;
     const plan = planStreaming(chunkOf(this.position()), this.loaded, this.available, {
-      loadRadius: this.loadRadius, unloadRadius: this.loadRadius + s.unloadRadiusChunks - s.loadRadiusChunks, maxLoads: s.maxLoadsPerFrame, retainedCenter: this.retainedCenter,
+      loadRadius: this.loadRadius, unloadRadius: this.loadRadius + s.unloadRadiusChunks - s.loadRadiusChunks, maxLoads: s.maxLoadsPerFrame,
     });
     // Time-sliced: the first step always runs, more only while this frame's budget lasts, so a border crossing spreads over frames.
     const start = performance.now();

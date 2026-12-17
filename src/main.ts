@@ -1,3 +1,4 @@
+import { betaGateController } from "./world/betaGates";
 import { groundSnowAt, isGroundSnowMaterial } from "./world/snowPlugin";
 import { isMountedHit, isSlapHit } from "./player/mountedStrike";
 import { EmoteWheel } from "./ui/emoteWheel";
@@ -33,7 +34,6 @@ import { WheelTrails } from "./systems/wheelTrails";
 import { Speedometer } from "./ui/speedometer";
 import { SkyTraffic } from "./systems/skyTraffic";
 import { Weather } from "./systems/weather";
-import type { WeatherKind } from "./world/weatherMath";
 import { loadLamps } from "./world/lamps";
 import { loadStreetProps } from "./world/streetProps";
 import { loadCylinderInPrism } from "./world/cylinderInPrism";
@@ -74,13 +74,13 @@ import { Furniture } from "./systems/furniture";
 import { sameSeat, type FurnitureSeat } from "./props/furnitureSeats";
 import { Crowd } from "./systems/crowd";
 import { Barks } from "./npc/barks";
-import { funSettings, loadSave } from "./core/save";
+import { funSettings, loadSave, writeSave } from "./core/save";
+import { Account } from "./core/account";
 import { Hud } from "./ui/hud";
 import { mixLevel } from "./core/mixer";
 import { Crosshair } from "./ui/crosshair";
 import { SwingTip } from "./systems/swingTip";
 import { TouchControls } from "./ui/touch";
-import { LoadingScreen } from "./ui/loading";
 import { Menus, type MenuHost } from "./ui/menus";
 import { Backdrop } from "./ui/backdrop";
 import { Waypoints } from "./systems/waypoint";
@@ -91,6 +91,7 @@ import { MinimapZoom } from "./systems/minimapZoom";
 import { WaypointHud } from "./ui/waypointHud";
 import { MapData } from "./ui/mapView";
 import { LandmarkDiscovery } from "./systems/landmarks";
+import { StatsTracker } from "./systems/stats";
 import { TimeOfDay } from "./systems/timeOfDay";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
@@ -120,9 +121,11 @@ game.add(new DebugOverlay(game, input, {
   physics: () => ({ ms: walker.physicsMs, steps: walker.physicsSteps }),
   position: () => ({ x: walker.body.position.x, y: walker.body.position.y - CONFIG.student.height / 2, z: walker.body.position.z }),
 }));
-if (import.meta.env.DEV) Object.assign(window, { game, walker, streamerStats: (reset = false) => streamer && (reset && (streamer.maxFrameMs = streamer.maxOpMs = 0), { loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs, maxFrameMs: streamer.maxFrameMs, layerMs: streamer.layerMs }) }); // console debugging only
-new LoadingScreen(game.events);
+if (import.meta.env.DEV) Object.assign(window, { game, walker, groundAt: (x: number, z: number) => groundAt(x, z), streamerStats: (reset = false) => streamer && (reset && (streamer.maxFrameMs = streamer.maxOpMs = 0), { loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs, maxFrameMs: streamer.maxFrameMs, layerMs: streamer.layerMs }) }); // console debugging only
+for (const face of ["400 1em Barlow", "700 1em Barlow", "900 1em Barlow"]) void document.fonts.load(face); // canvas text (name tags, speech) cannot wait for CSS to ask
 const save = loadSave();
+const account = new Account();
+void account.start(); // guests carry on; a saved session is restored in the background
 // All players join the shared lobby. ?mp can point the game to a local relay.
 const netUrl = query.get("mp") ?? CONFIG.net.url;
 let multiplayerRoom: string = CONFIG.net.lobby;
@@ -161,9 +164,11 @@ const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () =>
 }) }));
 hud.minimap.others = () => net.positions;
 let fading = false;
-const chat = new Chat({ send: (t) => net.say(t), setGameInput: (on) => input.setEnabled(on), name: () => net.name, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
+const chat = new Chat({ send: (t) => { if (!net.online) return false; void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => account.email !== null, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
   pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) canvas.requestPointerLock().catch(() => {}); } } }); // a refused lock just waits for the next click
 net.onChat = (name, text) => chat.push(name, text);
+net.onUnsent = () => chat.notSent();
+game.events.on("accountChanged", ({ name }) => { chat.refresh(); if (name) net.setName(name); });
 game.events.on("fade", ({ on }) => {
   fading = on;
   if (on) chat.close();
@@ -196,33 +201,36 @@ if (import.meta.env.DEV) Object.assign(window, { waypoints, route }); // screens
 game.add(new MinimapZoom(input, hud.minimap)); // = and - zoom the minimap
 game.add(new WaypointBeacon(scene, waypoints, (x, z) => groundAt(x, z), () => !walker.indoors));
 game.add(new WaypointHud(scene, waypoints, (x, z) => groundAt(x, z), () => walker.body.position, () => !walker.indoors, game.events));
-const backdrop = game.add(new Backdrop(walker, arrival, (x, z) => groundAt(x, z)));
+const backdrop = new Backdrop();
 let startupComplete = false;
-const startTitleTour = (): void => {
+game.covered = () => startupComplete && backdrop.active; // the title video hides the world, so do not draw it (startup still does, to build its shaders)
+const parkPlayer = (): void => { // behind the title menu the player stands still
   input.setEnabled(false);
-  streamer?.retainArea(walker.pose);
-  backdrop.start();
+  walker.enabled = false;
+  walker.hideAvatar();
 };
 let played = false;
-const menus = game.add(new Menus(game.events, save, canvas, {
+const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   backdrop: (on) => {
     if (on) {
-      if (startupComplete) startTitleTour();
+      backdrop.show();
+      if (startupComplete) parkPlayer();
     } else {
       played = true;
-      backdrop.stop();
-      streamer?.releaseArea();
+      backdrop.hide();
+      walker.enabled = true; // the first live frame puts the camera and avatar back
       input.setEnabled(true);
     }
   },
   front: (on) => {
     if (on && backdrop.active) {
-      backdrop.hold();
+      backdrop.hide();
       if (!played) walker.placeAt(arrival.x, groundAt(arrival.x, arrival.z), arrival.z, arrival.yaw); // later visits dress you where you left off
     }
     walker.showFront(on);
   },
   look: (l) => { walker.setLook(l); net.setLook(l); },
+  account,
   multiplayer: {
     state: () => net.lobbyState,
     count: async () => {
@@ -238,12 +246,16 @@ const menus = game.add(new Menus(game.events, save, canvas, {
     game.events.emit("modeChanged", { mode: build === null ? "student" : "squirrel" });
   },
   map: () => mapInfo,
+  progress: () => discovery.progress(),
+  syncState: () => stats.state,
+  teleport: import.meta.env.DEV ? (x, z) => {
+    buildingAccess.leave();
+    walker.placeAt(x, groundAt(x, z) + 0.3, z, walker.pose.yaw);
+  } : undefined,
   pose: () => mapPose.pose,
   others: () => net.positions,
   me: () => (net.online ? net.name : null),
   meId: () => net.id,
-  weather: { get: () => weather.forcedKind, set: (k) => weather.setWeather(k as WeatherKind | null) },
-  time: { hour: () => time.hour, set: (h) => time.set(h), frozen: () => time.frozen, setFrozen: (on) => { time.frozen = on; } },
   waypoint: {
     get: () => waypoints.current,
     set: (w) => waypoints.set(w),
@@ -256,6 +268,7 @@ const menus = game.add(new Menus(game.events, save, canvas, {
     },
   },
 }));
+document.getElementById("loading-screen")?.remove(); // the menu is up, and shows the rest of the loading on its Play button
 game.add({ // K: reset when stuck, to the closest open ground, or the inside of the entrance when indoors
   update: () => {
     if (!input.pressed("KeyK")) return;
@@ -266,6 +279,14 @@ game.add({ // K: reset when stuck, to the closest open ground, or the inside of 
 });
 new Screenshot(scene, input, game.events);
 const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
+const stats: StatsTracker = game.add(new StatsTracker(save, account, () => writeSave(save), () => menus.playing, () => walker.body.position, () => ({
+  swinging: walker.funState === "swing", driving: walker.carState !== null, own: walker.enabled && !walker.flying && walker.heliYaw === null,
+  speed: walker.motion.speed, height: walker.body.position.y - CONFIG.student.height / 2 - groundAt(walker.body.position.x, walker.body.position.z),
+}), (ids) => discovery.restore(ids), game.events));
+walker.onViewChange = (first) => { save.settings.firstPerson = first; writeSave(save); }; // the V key and the View setting are one choice
+account.beforeSignOut = () => stats.flush();
+document.addEventListener("visibilitychange", () => { if (document.hidden) void stats.flush(); });
+window.addEventListener("pagehide", () => writeSave(save));
 if (CONFIG.features.soloModes) game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
 const time = game.add(new TimeOfDay(game.events, save.timeOfDay));
 game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "ambience"), () => time.hour));
@@ -298,11 +319,11 @@ game.add(new TireSmoke(scene, slidingCars));
 game.add(new LandingDust(scene, () => walker.landing));
 game.add(new Speedometer(() => walker.carState));
 if (import.meta.env.DEV) void import("./dev/tuningPanel").then(({ TuningPanel }) => game.add(new TuningPanel(input))); // F2, never in the production build
-const quality = game.add(new Quality(game.engine, post));
+const quality = new Quality(game.engine, post);
 const applyFrame = (): void => {
   const cap = save.settings.fpsCap ?? CONFIG.frame.capFps;
   game.fpsCap = cap;
-  quality.apply(resolveTier(save.settings.quality), save.settings.resolution, save.settings.autoResolution !== false, cap);
+  quality.apply(resolveTier(save.settings.quality), save.settings.resolution);
 };
 applyFrame();
 walker.sensitivityScale = save.settings.sensitivity;
@@ -317,7 +338,7 @@ const setRenderDistance = (chunks: number): void => { // fog ends inside the str
   lighting.fogMul = chunks / CONFIG.streaming.loadRadiusChunks;
 };
 setRenderDistance(save.settings.renderDistance ?? CONFIG.streaming.loadRadiusChunks);
-game.events.on("settingsChanged", (s) => { setRenderDistance(s.renderDistance ?? CONFIG.streaming.loadRadiusChunks); walker.setFun(s.fun ?? funSettings(save)); walker.sensitivityScale = s.sensitivity; walker.fovDeg = s.fov ?? CONFIG.camera.fovThirdDeg; walker.speedFovOn = s.speedFov !== false; walker.reduceMotion = s.reduceMotion === true; applyFrame(); });
+game.events.on("settingsChanged", (s) => { setRenderDistance(s.renderDistance ?? CONFIG.streaming.loadRadiusChunks); walker.setFun(s.fun ?? funSettings(save)); walker.sensitivityScale = s.sensitivity; walker.fovDeg = s.fov ?? CONFIG.camera.fovThirdDeg; walker.setFirstPerson(s.firstPerson); walker.speedFovOn = s.speedFov !== false; walker.reduceMotion = s.reduceMotion === true; applyFrame(); });
 game.events.emit("modeChanged", { mode: "student" });
 const progress = (done: number): void => game.events.emit("loadProgress", { done, total: 3 });
 progress(0);
@@ -342,6 +363,7 @@ async function prepareWorld(): Promise<void> {
   const heightAt = terrain?.heightAt;
   if (heightAt) {
     groundAt = heightAt;
+    game.add(betaGateController(scene, colliders, heightAt, () => walker.body.position));
     buildPeabodyBridge(scene, heightAt);
   }
   if (import.meta.env.DEV) Object.assign(window, { heightAt: groundAt }); // screenshot cameras sit relative to ground
@@ -377,7 +399,7 @@ async function prepareWorld(): Promise<void> {
       if (k !== colScope) { colScope = k; updateChunkCollisions(scene, c.cx, c.cz, r); updateChunkDetails(scene, c.cx, c.cz, r); }
     } });
     game.add(new SafeGround(walker, terrain.available, holeAwareHeight(configuredHoles(), terrain.heightAt))); // a sunken areaway is not a fall
-    if (map) { mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }
+    if (map) { map.discovered = (name) => discovery.knows(name); mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }
   }
   if (CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   snowballs = game.add(new Snowballs(scene, input, game.events, walker, groundAt, {
@@ -442,11 +464,11 @@ async function prepareWorld(): Promise<void> {
     if (body) game.events.emit("toast", { title: "Squirrel business", body });
   } });
   walker.punchTarget = (x, y, z) => net.inReach(x, y, z) ?? crowd.inReach(x, y, z); // other players are fair game too
-  walker.onPunch = (x, z, yaw, move) => { if (net.strike(x, walker.pose.y, z, yaw, move, P.punch.reach, P.punch.coneCos) || crowd.punch(x, z, yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
+  walker.onPunch = (x, z, yaw, move) => { if (net.strike(x, walker.pose.y, z, yaw, move, P.punch.reach, P.punch.coneCos) || crowd.punch(x, walker.pose.y, z, yaw, move)) game.events.emit("bop", { slap: move === 2, mine: true }); };
   walker.onMountedHit = (x, y, z, yaw, move) => {
     const M = P.mountedStrike;
     if (net.strike(x, y, z, yaw, move, M.reach, M.coneCos) || crowd.mountedHit(x, y, z, yaw, move)) {
-      game.events.emit("bop", { slap: isSlapHit(move) });
+      game.events.emit("bop", { slap: isSlapHit(move), mine: true });
     }
   };
   walker.onRam = (x, z, yaw, speed) => { if (net.strike(x, walker.pose.y, z, yaw, P.ram.launch, P.ram.reach, 0) || crowd.ram(x, z, yaw, speed)) game.events.emit("bop", { slap: false }); };
@@ -504,7 +526,7 @@ async function prepareWorld(): Promise<void> {
   task("area", "done");
   if (terrain) ground.dispose();
   startupComplete = true;
-  startTitleTour();
+  parkPlayer();
   progress(3);
 }
 
@@ -512,6 +534,6 @@ game.start();
 void prepareWorld().catch((error: unknown) => {
   console.error("Could not prepare the starting area", error);
   startupComplete = true;
-  startTitleTour();
+  parkPlayer();
   progress(3);
 });

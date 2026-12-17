@@ -1,4 +1,13 @@
 import { ROTHSCHILD_FITS } from "../../shared/rothschildFit";
+import { townhouses } from "../../shared/villageTownhouses";
+import { southTower } from "../../shared/villageApartments";
+import { villagePlanters } from "../../shared/villageMain";
+import { KA } from "../../shared/offcampus/kappa-alpha";
+import { COMMUNITY_EVENT_SPACE } from "../../shared/offcampus/community-event-space";
+import { THETA } from "../../shared/offcampus/theta";
+import { inGreekRow } from "../props/greekRow";
+import { BETA } from "../../shared/offcampus/beta-theta-pi";
+import { LAMBDA_CHI } from "../../shared/offcampus/lambda-chi-alpha";
 import { KD, KD_PLANTERS } from "../../shared/offcampus/kappa-delta";
 import { ST_AUGUSTINE } from "../../shared/offcampus/st-augustine";
 import { TRI_DELTA } from "../../shared/offcampus/tri-delta";
@@ -38,8 +47,7 @@ import { roadTest } from "../props/roadSurface";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
-const rothCourt = ROTHSCHILD_FITS[CONFIG.rothschildInterior.buildingId]!;
-const SHRUB_FITS = [rothCourt, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
+const SHRUB_FITS = [southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 
@@ -168,7 +176,8 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     if ([rand, sarratt].some((fit) => fit?.pavements?.some((p) => (p.foundation || p.tone === "yardBrick") && pointInRing(u, w, p.points)))) return false;
     return !deck.some((slab) => u >= slab.u[0] && u <= slab.u[1] && w >= slab.w[0] && w <= slab.w[1]);
   });
-  const r = { ...raw, hedges: keep(raw.hedges), flowers: keep(raw.flowers), bins: keep(raw.bins), bollards: keep(raw.bollards), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z)) };
+  const ambient = ({ x, z }: PropPoint) => !inGreekRow(x, z);
+  const r = { ...raw, hedges: keep(raw.hedges).filter(ambient), flowers: keep(raw.flowers).filter(ambient), bins: keep(raw.bins), bollards: keep(raw.bollards), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z)) };
   const CC = CONFIG.colliders;
   for (const [list, rad, h] of [[r.bins, CC.binR, S.binSize[1]], [r.bollards, CC.bollardR, S.bollardSize[1]], [r.racks, CC.rackR, S.rackSize[1]]] as const)
     for (const q of list) colliders?.add({ x: q.x, z: q.z, r: rad, y0: heightAt(q.x, q.z), h });
@@ -176,7 +185,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   try { const gr = await fetch("/world/ground.json"); if (gr.ok) ground = await gr.json(); } catch { /* optional, beds then stay bare */ }
   const B = CONFIG.ground.cover.shrubs;
   const open = makeGroundTest(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S.pathMargin);
-  const shrubs: Item[] = keep(bedPlants(ground, B.spacing, B.seed)).filter((p) => open.free(p.x, p.z)).map((p) => {
+  const shrubs: Item[] = keep(bedPlants(ground, B.spacing, B.seed)).filter(ambient).filter((p) => open.free(p.x, p.z)).map((p) => {
     const q = (p.t * 7.31) % 1; // second draw, so size and color vary independently of the kind
     return { p, size: vary(p.t > 1 - B.leafyFrac ? B.leafy : B.size, q), color: pick(LEAF, q) }; // the same greens as the trees
   });
@@ -185,7 +194,6 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();
   const campusShrubs: Item[] = [];
-  const courtBeds: Item[] = [];
   const kd = buildings.find((building) => building.id === "way/856050859");
   if (kd) {
     const { baseY } = buildingBase(kd.footprint, heightAt);
@@ -207,8 +215,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   for (const fit of SHRUB_FITS) (fit.shrubs ?? []).forEach(({ u, w, size }, i) => {
     const [x, z] = gridPoint(fit.grid, u, w);
     const t = i % LEAF.length / LEAF.length;
-    // The court clearing removes old GIS plants, leaving the fitted beds.
-    (fit === rothCourt ? courtBeds : campusShrubs).push({ p: { x, z, t, yaw: i * 2.4 }, size, color: pick(LEAF, t) });
+    campusShrubs.push({ p: { x, z, t, yaw: i * 2.4 }, size, color: pick(LEAF, t) });
   });
   const hedges: Item[] = [
     ...campusShrubs,
@@ -231,8 +238,33 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     colliders?.add({ x, z, r: S.kissamRack.collisionRadius, y0: y, h: S.kissamRack.size[1] });
     return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
   });
+  const planting = [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z) && Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR);
+  // Preserve the fitted beds within the townhouse and Rothschild clearings.
+  const court = CONFIG.rothschildInterior.buildingId;
+  const beds = { ...townhouses, [court]: { massing: ROTHSCHILD_FITS[court] } };
+  for (const [id, fit] of Object.entries(beds)) {
+    const building = buildings.find(b => b.id === id);
+    if (!building || !fit.massing) continue;
+    const { baseY } = buildingBase(building.footprint, heightAt);
+    const { grid, shrubs } = fit.massing;
+    shrubs?.forEach(({ u, w, size, y }, i) => {
+      const [x, z] = gridPoint(grid, u, w);
+      const t = i % LEAF.length / LEAF.length;
+      planting.push({ p: { x, z, t, yaw: i * 2.4 }, y: y === undefined ? heightAt(x, z) : baseY + y, size, color: pick(LEAF, t) });
+    });
+  }
+  // These shrubs sit on constructed beds inside the clearing for the Village drive.
+  const village = buildings.find((building) => building.id === "way/234871502");
+  if (village) {
+    const { baseY } = buildingBase(village.footprint, heightAt);
+    villagePlanters.planters.forEach(({ u, w, y, size }, i) => {
+      const [x, z] = gridPoint(villagePlanters.grid, u, w);
+      const t = i % LEAF.length / LEAF.length;
+      planting.push({ p: { x, z, t, yaw: i * 2.4 }, y: baseY + y, size, color: pick(LEAF, t) });
+    });
+  }
   const sets = [
-    makeSet(scene, shrubLevels(scene, foliage.mat), [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z) && Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR).concat(courtBeds), heightAt, foliage.mat),
+    makeSet(scene, shrubLevels(scene, foliage.mat), planting, heightAt, foliage.mat),
     makeSet(scene, flowerLevels(scene), blooms.filter(({ p }) => Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR), heightAt, mat),
     makeSet(scene, postLevels(scene), posts, heightAt, mat),
     makeSet(scene, rackLevels(scene), racks, heightAt, mat),

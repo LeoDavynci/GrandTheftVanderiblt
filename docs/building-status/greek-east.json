@@ -1,15 +1,18 @@
 {
-  "date": "2026-12-08",
+  "date": "2026-12-16",
   "places": [
     {
       "name": "Beta Theta Pi House",
       "buildings": [
-        "way/544597201"
+        "way/544597201",
+        "way/1052259459"
       ],
       "score": 56,
       "done": false,
       "pushes": [
-        "Dec 8: PR #28 greek-row"
+        "Dec 8: PR #28 greek-row",
+        "Dec 16: fit/beta-court adds the fitted house, ramp, level basketball court, sliding gates and pavilion.",
+        "Dec 16: fit/ka-and-event-walk grounds both utility cabinets on the side lawn."
       ]
     },
     {
@@ -20,6 +23,8 @@
       "score": 51,
       "done": false,
       "pushes": [
+        "Dec 16: Lambda Chi lower garage court and retaining wall from IMG_5829 and IMG_5831.",
+        "Dec 16: Fit Lambda Chi Alpha to IMG_5824 through 5828 and 5831, including the rear courtyard.",
         "Dec 8: PR #28 greek-row"
       ]
     },
@@ -44,6 +49,14 @@
       "pushes": [
         "Dec 8: PR #28 greek-row"
       ]
+    },
+    {
+      "name": "Community Event Space 2304B",
+      "buildings": [
+        "way/1052259461"
+      ],
+      "score": null,
+      "pushes": []
     }
   ]
 }

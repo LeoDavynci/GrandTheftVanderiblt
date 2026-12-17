@@ -454,8 +454,9 @@ export class BuildingAccess implements System {
     return true;
   }
 
-  private leave(via?: BuildingEntrance): void {
-    const room = this.room!;
+  leave(via?: BuildingEntrance): void {
+    if (!this.room) return;
+    const room = this.room;
     const matched = via && room.outsideFor?.(via, room.outsideDoors ?? []);
     const out = matched ?? room.outside;
     const step = E.interaction.arriveStep;

@@ -115,3 +115,22 @@ describe("walker on foot", () => {
     } finally { w.end(); }
   });
 });
+
+describe("punch tracking", () => {
+  it("faces a crossing target at contact and hits once per click", () => {
+    const w = world();
+    try {
+      let crossing = false;
+      w.walker.punchTarget = (x, y, z) => crossing ? { x: x + 0.8, y, z } : { x, y, z: z + 0.8 };
+      const hit = vi.fn();
+      w.walker.onPunch = hit;
+      w.key("keydown", "Mouse0");
+      w.run(0.17);
+      expect(hit).not.toHaveBeenCalled();
+      crossing = true;
+      w.run(0.5);
+      expect(hit).toHaveBeenCalledTimes(1);
+      expect(hit.mock.calls[0]![2]).toBeCloseTo(Math.PI / 2);
+    } finally { w.end(); }
+  });
+});

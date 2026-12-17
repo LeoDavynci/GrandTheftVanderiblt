@@ -1,3 +1,4 @@
+import { mayReceiveToken } from "../core/relayTrust";
 import { sphereContact, type V3 } from "../modes/snow";
 import { isMountedHit, isSlapHit } from "../player/mountedStrike";
 import { sameSeat } from "../props/furnitureSeats";
@@ -35,6 +36,7 @@ export class Net implements System {
   onHit: (yaw: number, move: number, from: string) => void = () => {};
   /** Someone in the room said something. */
   onChat: (name: string, text: string) => void = () => {};
+  onUnsent: () => void = () => {};
   onSnowThrow: (shot: SnowThrown) => void = () => {};
   /** Shared helicopter h changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
   onHeli: (h: number, state: HeliState, take: number) => void = () => {};
@@ -277,11 +279,17 @@ export class Net implements System {
     this.ws!.send(JSON.stringify({ t: "hit", to: id, yaw, move }));
   }
 
-  /** Send a chat line to the room. False when we are not in one. */
-  say(text: string): boolean {
-    if (!this.online) return false;
-    this.ws!.send(JSON.stringify({ t: "say", text }));
-    return true;
+  /** Send a chat line to the room with the login token the relay checks. */
+  say(text: string, token: string | null): void {
+    if (!this.online) return;
+    const trusted = mayReceiveToken(this.opts.url, import.meta.env.DEV);
+    this.ws!.send(JSON.stringify({ t: "say", text, ...(trusted && token ? { token } : {}) }));
+  }
+
+  /** Signed in or renamed while in the room: tell the room. */
+  setName(name: string): void {
+    this.opts = { ...this.opts, name };
+    this.hi();
   }
 
   /** The character screen changed our look: tell the room. */
@@ -351,6 +359,7 @@ export class Net implements System {
     if (m.t === "fsae") { this.fsaeHooks?.rest((this.fsaeRest = m.at)); return; }
     if (m.t === "heli") { if (m.h !== undefined) this.sharedHelis = HELI_COUNT; this.setHeli(m.h ?? 0, m.state, m.take); return; }
     if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
+    if (m.t === "unsent") { this.onUnsent(); return; }
     if (m.t === "say") { if (m.id !== this.selfId) this.onChat(m.name, m.text); return; }
     if (m.t === "hit") { this.onHit(m.yaw, m.move, this.nameOf(m.from)); return; }
     if (m.t === "hello") { this.selfId = m.id; this.social = m.social === true; return; }

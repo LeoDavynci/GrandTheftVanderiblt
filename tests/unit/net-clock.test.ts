@@ -70,7 +70,7 @@ describe("chat", () => {
     expect(cleanSay("  hi\u0007 there  ")).toBe("hi there");
     expect(cleanSay("x".repeat(500))).toHaveLength(140);
     expect(parseSayOut('{"t":"say","text":"   "}')).toBeNull();
-    expect(parseSayOut('{"t":"say","text":"yo"}')).toBe("yo");
+    expect(parseSayOut('{"t":"say","text":"yo"}')).toEqual({ text: "yo", token: "" });
   });
   it("reads a relayed line", () => {
     expect(parseServerMsg('{"t":"say","id":3,"name":"Ann","text":"hey"}')).toEqual({ t: "say", id: 3, name: "Ann", text: "hey" });
