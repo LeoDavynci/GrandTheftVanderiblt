@@ -489,7 +489,9 @@ export const CONFIG = {
       { grid: 7.1, u: [-896, -889], w: [406, 504] },
       { grid: 7.1, u: [-919.8, -915], w: [417, 437] },
       { grid: 7.1, u: [-927, -916], w: [473, 495] },
-      { grid: 7.1, u: [-874, -861.5], w: [302, 377] },
+      { grid: 7.1, u: [-874, -861.5], w: [302, 345] },
+      { grid: 7.1, u: [-882, -875], w: [341, 377] },
+      { grid: 26.75, u: [-703.6, -677.2], w: [621, 637.5] },
       // Village commercial: keep the bridge deck, service apron, drive and raised terrace clear.
       { grid: 7.1, u: [-980, -902], w: [337.8, 358] },
       { grid: 7.1, u: [-998, -980], w: [336, 382] },
@@ -1372,6 +1374,8 @@ export const CONFIG = {
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
       { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
+      // Village beach volleyball court, aligned to the four mapped corners.
+      { grid: 26.75, u: [-702.6, -678.2], w: [622.1, 636.4], y: 10.63, ease: 2.4 },
       // The Village garage exits at street level, below the east parking deck.
       { grid: 7.1, u: [-997, -982], w: [356.4, 375.5], y: 5.23, y1: 5.41, ease: 2.1 },
       // Remove the terrain mound inside the circular planter at 21st and the south sidewalk.

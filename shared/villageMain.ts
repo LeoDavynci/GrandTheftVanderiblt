@@ -338,21 +338,19 @@ for (let i = 0; i < 15; i++) {
 }
 sign(...radial(1.2 * Math.PI, 9.06), 2.23, 7.98, 1.55, "THE VILLAGE AT VANDERBILT", 216, "#864636", "1500");
 
-// North bridge runs from the corner landing to the raised walk by the volleyball court.
+// IMG_5929: the windows continue past the turn toward the garage.
 for (const b of [-11.8, -3.1, 5.6, 14.3])
-  for (const y of [8.58, 12.92]) {
-    const besideDoor = b === 14.3 && y < 10;
-    pane(56.04, besideDoor ? 12.93 : b, y, besideDoor ? 4.62 : 7.35, 2.34, besideDoor ? 3 : 5, "u", false);
-  }
+  for (const y of [8.58, 12.92]) pane(56.04, b, y, 7.35, 2.34, 5, "u", false);
 for (const b of [-9, -1, 7, 14]) pane(56.04, b, 3.01, 5.72, 3.21, 4, "u", false);
-entry(56.05, 17.39, 7.03, "u");
-// IMG_5929 and the aerial show a short link and a separate truss over 21st.
 // Garage grid (6.5 degrees, -871, 297.4) projects to (70.2,-51.5) here.
 // Its fourth landing is 0.82 + 4 * 3.2 above datum, Village base is 5.41.
 mass.ramps.push(
-  { ...bounds(56, 68.8, 16.12, 18.78), y: [7.03, 5.18], boards: true, tone: "slate" },
+  { ...bounds(58, 60.8, 16.12, 18.78), y: [7.03, 7.03], boards: true, tone: "slate" },
+  { ...bounds(60.8, 68.8, 16.12, 18.78), y: [7.03, 5.18], boards: true, tone: "slate" },
   { ...bounds(68.8, 71.6, 16.12, 18.78), y: [5.18, 5.18], boards: true, tone: "slate" },
-  { ...bounds(68.8, 71.6, -16, 16.12), axis: "w", y: [8.65, 5.18], boards: true, tone: "patio" },
+  // Follow the mapped L around the south and west sidelines, keeping the sand clear.
+  { ...bounds(58, 60.8, -13.2, 16.12), axis: "w", y: [8.65, 7.03], boards: true, tone: "patio" },
+  { ...bounds(58, 71.6, -16, -13.2), y: [8.65, 8.65], boards: true, tone: "patio" },
   { ...bounds(68.8, 71.6, -51.62, -16), axis: "w", y: [8.21, 8.65], boards: true, tone: "slate" },
 );
 function truss(start: number, end: number, low: number, high: number, across: boolean, count: number) {
@@ -376,16 +374,24 @@ function truss(start: number, end: number, low: number, high: number, across: bo
     beam(...at(count, 0), ...at(count, height(count)), 0.12, 0.12, "garlandMetal");
   }
 }
-truss(56, 68.8, 7.03, 5.18, false, 7);
+rail(58.08, 18.72, 60.8, 18.72, 7.03, 1.25);
+rail(58.08, 16.12, 58.08, 18.72, 7.03, 1.25);
+truss(60.8, 68.8, 7.03, 5.18, false, 5);
 truss(-51.62, -16, 8.21, 8.65, true, 16);
-for (const a of [68.88, 71.52]) {
-  fences.push({ points: [point([a, -16]), point([a, 16.12])], y: [8.65, 5.18], height: 1.19, pitch: 0.16, tone: "iron" });
-  for (const w of [-16.6, -6.3, 4.2, 14.5]) {
-    const y = 8.65 - ((w + 16) * 3.47) / 32.12;
+for (const a of [58.08, 60.72]) {
+  fences.push({ points: [point([a, -13.2]), point([a, 16.12])], y: [8.65, 7.03], height: 1.19, pitch: 0.16, tone: "iron" });
+  for (const w of [-14.6, -5, 4.5, 14.5]) {
+    const y = 8.65 - (Math.max(0, w + 13.2) * 1.62) / 29.32;
     box(a - 0.43, a + 0.43, w - 0.54, w + 0.54, 2.45, y - 2.47, "brick", true);
     box(a - 0.52, a + 0.52, w - 0.61, w + 0.61, y - 0.28, 0.23, "limestone");
   }
 }
+rail(58.08, -13.2, 58.08, -15.92, 8.65, 1.19);
+rail(58.08, -15.92, 68.88, -15.92, 8.65, 1.19);
+rail(60.72, -13.28, 71.52, -13.28, 8.65, 1.19);
+rail(71.52, -13.28, 71.52, -16, 8.65, 1.19);
+for (const a of [68.88, 71.52]) box(a - 0.43, a + 0.43, -16.65, -15.6, 2.45, 6.12, "brick", true);
+rail(68.88, 16.18, 71.52, 16.18, 5.18, 1.22);
 rail(71.52, 16.12, 71.52, 18.74, 5.18, 1.22);
 mass.walks = [{ points: [point([70.2, 18.78]), point([71, 26]), point([76.5, 28.2])], width: 2.44, tone: "sidewalk" }];
 // IMG_5930, 5933 and 5949: two parking rows along the east elevation, with a gap at the drive.
@@ -415,7 +421,44 @@ mass.groundPaint = groundPaint;
 for (const a of [14, 26]) box(a - 0.085, a + 0.085, 29.9, 30.07, 2.47, 3.68, "slate");
 beam(14, 30, 6.15, 26, 30, 6.15, 0.16, 0.18, "slate");
 for (let i = 0; i < 12; i++) box(14.1 + i, 14.54 + i, 30.09, 30.11, 6.11, 0.076, i % 2 ? "white" : "divinityBrick");
-for (const w of [16.61, 18.31]) box(57.13, 57.83, w - 0.35, w + 0.35, 2.46, 4.33, "brick", true);
+for (const w of [16.61, 18.31]) box(58.12, 58.82, w - 0.35, w + 0.35, 2.46, 4.33, "brick", true);
+// The mapped sand rectangle measures 23.47 x 13.38 m. The playing lines and
+// net are estimated from a 16 x 8 m doubles court centered inside that apron.
+function beachCourt() {
+  const turn = 19.65,
+    angle = (turn * Math.PI) / 180,
+    cos = Math.cos(angle),
+    sin = Math.sin(angle);
+  const sand = 5.34;
+  function part(a: number, b: number, length: number, width: number, y: number, h: number, tone: SlabTone, walkable = false) {
+    const u = 76.2 + a * cos - b * sin,
+      w = 2.45 + a * sin + b * cos;
+    slabs.push({
+      ...bounds(u - length / 2, u + length / 2, w - width / 2, w + width / 2),
+      turn,
+      y0: sand + y,
+      h,
+      tone,
+      facadeGrade: walkable,
+    });
+  }
+  part(0, 0, 23.47, 13.38, -0.24, 0.24, "recSand", true);
+  for (const side of [-1, 1]) {
+    part(0, side * 6.66, 23.47, 0.11, -0.23, 0.26, "garlandBronze");
+    part(side * 11.68, 0, 0.11, 13.22, -0.23, 0.26, "garlandBronze");
+    part(side * 8, 0, 0.065, 8.06, 0.003, 0.014, "iron");
+    part(0, side * 4, 16, 0.065, 0.003, 0.014, "iron");
+    part(0, side * 4.93, 0.124, 0.124, 0, 2.64, "recPole");
+    part(0, side * 4.93, 0.22, 0.22, 0, 1.78, "stadiumCharcoal");
+    part(0, side * 4.93, 0.15, 0.15, 2.64, 0.06, "white");
+    part(0, side * 4.25, 0.04, 0.054, 1.43, 1, "white");
+  }
+  for (let i = -34; i <= 34; i++) part(0, i * 0.125, 0.024, 0.024, 1.46, 0.92, "iron");
+  for (let i = 1; i < 8; i++) part(0, 0, 0.024, 8.5, 1.43 + i * 0.125, 0.024, "iron");
+  part(0, 0, 0.036, 9.86, 2.36, 0.07, "white");
+  part(0, 0, 0.032, 9.86, 1.43, 0.045, "white");
+}
+beachCourt();
 export const villagePlanters = { grid, planters };
 export const villageMain: Override = {
   recipe: "village-commercial",

@@ -32,10 +32,11 @@ it("leaves both Village drive lanes open through both arches but retains the cen
   expect(clear(20)).toBe(false);
 });
 
-it("connects the bridge deck to the elevated north entrance and the drive ramps to the passage", () => {
+it("keeps the bridge turn separate from the north windows and aligns the drive ramps", () => {
   const walk = buildingWalkSurfaces([building], new Map([[building.id, spec]]), () => 0);
-  const door = massing.doors!.find((d) => d.u === 56.05 - 938)!;
-  expect(walk(...at(56.01, 17.39))).toBeCloseTo(door.y, 2);
+  expect(massing.doors!.some((d) => d.u >= 56 - 938 && d.w > 16 + 358)).toBe(false);
+  expect(walk(...at(56.1, 17.39))).toBe(-Infinity);
+  expect(massing.featureWindows!.some((p) => p.w === 14.3 + 358 && p.y === 8.58 && p.width === 7.35)).toBe(true);
   expect(walk(...at(70.99, 17.39))).toBeCloseTo(5.18, 2);
   for (const u of [16, 24])
     for (const w of [-14, 18.9]) {
@@ -45,11 +46,22 @@ it("connects the bridge deck to the elevated north entrance and the drive ramps 
 
 it("provides a continuous walking surface from the north link across 21st to the garage", () => {
   const walk = buildingWalkSurfaces([building], new Map([[building.id, spec]]), () => 0);
+  const route = [
+    [70.2, 17.4],
+    [59.4, 17.4],
+    [59.4, -14.6],
+    [70.2, -14.6],
+    [70.2, -51.6],
+  ] as const;
   let previous = 5.18;
-  for (let i = 0; i <= 690; i++) {
-    const y = walk(...at(70.2, 17.4 - i / 10));
-    expect(Math.abs(y - previous)).toBeLessThan(0.02);
-    previous = y;
+  for (let i = 1; i < route.length; i++) {
+    const [u, w] = route[i - 1]!,
+      [v, x] = route[i]!;
+    for (let k = 0; k <= 400; k++) {
+      const y = walk(...at(u + ((v - u) * k) / 400, w + ((x - w) * k) / 400));
+      expect(Math.abs(y - previous)).toBeLessThan(0.025);
+      previous = y;
+    }
   }
   expect(previous).toBeCloseTo(8.21, 2);
 });
@@ -58,9 +70,21 @@ it("keeps the storefront sidelights and neighboring glass panels separate", () =
   for (const door of massing.doors!) {
     for (const pane of massing.featureWindows!) {
       if (pane.axis !== door.axis || pane.y >= door.y + door.height || pane.y + pane.height <= door.y) continue;
-      const du = Math.abs(door.u - pane.u), dw = Math.abs(door.w - pane.w);
+      const du = Math.abs(door.u - pane.u),
+        dw = Math.abs(door.w - pane.w);
       const [depth, distance] = door.axis === "u" ? [du, dw] : [dw, du];
       if (depth < 0.1) expect(distance).toBeGreaterThan((door.width + pane.width) / 2 + 0.9);
     }
   }
+});
+
+it("keeps the mapped sand court level and free of bridge decks and supports", () => {
+  const walk = buildingWalkSurfaces([building], new Map([[building.id, spec]]), () => 0);
+  const theta = (19.65 * Math.PI) / 180;
+  for (const a of [-11.7, -6, 0, 6, 11.7])
+    for (const b of [-6.65, 0, 6.65]) {
+      const u = 76.2 + a * Math.cos(theta) - b * Math.sin(theta);
+      const w = 2.45 + a * Math.sin(theta) + b * Math.cos(theta);
+      expect(walk(...at(u, w))).toBeCloseTo(5.34, 3);
+    }
 });
