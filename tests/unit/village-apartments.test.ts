@@ -10,7 +10,7 @@ it("keeps the garden route between both pairs of stair towers", () => {
     for (const v of mass.volumes) {
       expect(v.u[1] <= 15.5 - 938 || v.u[0] >= 17.9 - 938).toBe(true);
     }
-    expect(mass.doors?.map(d => d.w - 358)).toEqual([60.65, 136.45].map(w => (w + 358) - 358));
+    expect(mass.doors?.map(d => d.w - 358)).toEqual([61.8, 137.4].map(w => (w + 358) - 358));
   }
 });
 
@@ -55,4 +55,33 @@ it("parks each South Tower car inside a distinct marked bay, facing the aisle", 
     used.add([u, w].join(","));
   }
   expect(used.size).toBe(15);
+});
+
+it("connects each Village stair entrance to the top floor with clear headroom over every tread", () => {
+  for (const tower of [southTower, northTower]) {
+    const north = tower === northTower;
+    for (const east of [false, true]) {
+      const c = east ? 132.2 : 56.6;
+      const mid = north ? (east ? 20.475 : 20.825) : east ? 12.025 : 12.325;
+      const floor = north ? 5.04 : 4.74;
+      const slabs = tower.massing!.slabs!;
+      let feet = east ? floor : north ? 1.16 : 1.25;
+      const sample = (u: number, w: number) => {
+        const stack = slabs.filter(s => s.y0 !== undefined && u - 938 >= s.u[0] && u - 938 <= s.u[1] &&
+          w + 358 >= s.w[0] && w + 358 <= s.w[1]);
+        const next = Math.max(...stack.map(s => s.y0! + s.h).filter(h => h <= feet + 0.21));
+        if (Math.abs(next - feet) > 0.21) throw new Error(`Missing tread at ${u}, ${w} above ${feet}`);
+        if (stack.some(s => s.y0! < next + 2 && s.y0! + s.h > next + 0.001))
+          throw new Error(`Blocked stair at ${u}, ${w} above ${next}`);
+        feet = next;
+      };
+      for (let level = east ? 0 : -1; level < 2; level++) {
+        for (let i = 0; i <= 80; i++) sample(mid - 0.78, c + 5.15 - i * 0.05);
+        for (let i = -7; i <= 7; i++) sample(mid + i / 10, c + 1.15);
+        for (let i = 0; i <= 80; i++) sample(mid + 0.78, c + 1.15 + i * 0.05);
+        for (let i = 7; i >= -7; i--) sample(mid + i / 10, c + 5.15);
+        expect(feet).toBeCloseTo(floor + (level + 1) * 3.02, 3);
+      }
+    }
+  }
 });

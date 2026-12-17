@@ -289,28 +289,84 @@ function apartments(north: boolean): Override {
         bands: [],
       }),
     );
-    for (let k = 0; k < 3; k++) {
-      const y = floor + k * storey;
-      // Landings at the ends leave a stairwell between them. East doors open at deck level.
-      if (k === 0) {
-        box(a, b, c + 0.44, d - 0.44, y - 0.19, 0.19, "slate");
-      } else {
-        box(a, b, c + 0.44, c + 2.35, y - 0.19, 0.19, "slate");
-        box(a, b, c + 6.19, d - 0.44, y - 0.19, 0.19, "slate");
-        box(a, mid - 0.65, c + 2.35, c + 6.19, y - 0.19, 0.19, "slate");
-        box(mid + 0.65, b, c + 2.35, c + 6.19, y - 0.19, 0.19, "slate");
-      }
-      for (const w of [c + 0.49, d - 0.49])
-        fences.push({ points: [point([a, w]), point([b, w])], y, height: 0.98, pitch: 0.15, tone: "iron" });
-      const x = north ? a + 0.04 : b - 0.04;
-      if (!east || k > 0) fences.push({ points: [point([x, c + 2.33]), point([x, d - 2.33])], y, height: 1, pitch: 0.15, tone: "iron" });
-      if (k < 2)
-        for (let j = 0; j < 16; j++)
-          box(mid - 0.65, mid + 0.65, c + 2.35 + j * 0.24, c + 2.6 + j * 0.24, y + ((k ? 15 - j : j) * storey) / 16, 0.13, "slate");
+    // IMG_5960/5961 show the steel landing across the opening and a recessed door.
+    // Infer paired return flights in the west half. Successive floors must never
+    // reverse over the same strip of treads: the underside would cut off the turn.
+    const wallU = north ? b : a, outside = north ? a : b;
+    const turn = c + 1.81, start = c + 4.24, doorW = start + 0.96;
+    const entry = east ? floor : base;
+    const levels = east ? [floor, floor + storey, floor + 2 * storey]
+      : [base, floor, floor + storey, floor + 2 * storey];
+    const near = a + 0.43, far = b - 0.43;
+    // Return the pier to the landing and fill the space below the first flight.
+    wall(side, side + 0.36, c + 2.33, start);
+    box(a, b, c + 0.43, start, -0.3, entry + 0.3, "patio");
+    box(a, b, start, d - 0.43, -0.3, entry + 0.14, "towerConcrete");
+    for (const w of [c, d - 0.43])
+      box(mid - 0.79, mid + 0.79, w - 0.045, w + 0.475, base + 1.27, 0.075, "limestone");
+    const inner = north ? b - 0.08 : a;
+    box(inner, inner + 0.08, c + 0.43, d - 0.43, entry, top - entry, "stadiumWhite");
+    for (const w of [start, d - 2.33]) {
+      const jamb = w === start ? w - 0.13 : w;
+      box(side - 0.035, side + 0.395, jamb, jamb + 0.13, entry, top - entry, "limestone");
     }
-    const wallU = north ? b : a;
+    const guard = (u: number, w: number, v: number, z: number, y: number) =>
+      fences.push({ points: [point([u, w]), point([v, z])], y, height: 1.02, pitch: 0.135, tone: "garlandBronze" });
+    function landing(l: number, r: number, y: number) {
+      box(a, b, l, r, y - 0.16, 0.16, "slate");
+      for (const w of [l, r - 0.12]) box(a, b, w, w + 0.12, y - 0.25, 0.12, "garlandBronze");
+      for (let w = l + 0.32; w < r - 0.13; w += 0.34)
+        box(a, b, w, w + 0.065, y - 0.21, 0.06, "garlandBronze");
+    }
+    function flight(left: number, right: number, from: number, to: number, low: number, high: number) {
+      const count = Math.ceil((high - low) / 0.195);
+      const rise = (high - low) / count, run = (to - from) / (count - 1);
+      for (let t = 0; t < count - 1; t++) {
+        const w = from + t * run, next = w + run;
+        const y = low + (t + 1) * rise;
+        box(left, right, Math.min(w, next), Math.max(w, next), y - rise - 0.025, rise + 0.025, "slate");
+        const lip = w + Math.sign(run) * 0.045;
+        box(left, right, Math.min(w, lip), Math.max(w, lip), y - 0.009, 0.016, "oldCentralRidge");
+      }
+      for (const u of [left + 0.065, right - 0.065]) {
+        beam(u, from, low - 0.09, u, to, high - rise - 0.09, 0.12, 0.24, "garlandBronze");
+        beam(u, from, low + 1.02, u, to, high + 1.02, 0.066, 0.066, "garlandBronze");
+        for (let t = 0; t <= 2 * (count - 1); t++) {
+          const w = from + t * run / 2, y = low + t * rise / 2;
+          const width = t % (count - 1) === 0 ? 0.055 : 0.027;
+          box(u - width / 2, u + width / 2, w - width / 2, w + width / 2, y - 0.05, 1.08, "garlandBronze");
+        }
+      }
+    }
+    for (let k = 0; k < levels.length; k++) {
+      const y = levels[k]!, next = levels[k + 1];
+      landing(start, d - 0.43, y);
+      guard(mid - 0.77, d - 0.49, mid + 0.77, d - 0.49, y);
+      if (k > 0) guard(outside, start, outside, d - 2.33, y);
+      // Close only the unused half of the well on the lowest and highest floors.
+      if (!k) guard(mid, start, far, start, y);
+      if (next === undefined) guard(near, start, mid, start, y);
+      if (next !== undefined) {
+        const half = (y + next) / 2;
+        landing(c + 0.43, turn, half);
+        guard(mid - 0.77, c + 0.49, mid + 0.77, c + 0.49, half);
+        flight(near, mid - 0.035, start, turn, y, half);
+        flight(mid + 0.035, far, turn, start, half, next);
+      }
+      // All floors share the dark door and narrow vision panel in IMG_5961.
+      {
+        const face = wallU + (north ? -0.12 : 0.12);
+        box(face - 0.035, face + 0.035, doorW - 0.64, doorW + 0.64, y, 2.27, "limestone");
+        box(face - 0.06, face + 0.06, doorW - 0.55, doorW + 0.55, y, 2.18, "stadiumCharcoal");
+        box(face - 0.071, face + 0.071, doorW - 0.34, doorW - 0.19, y + 1.17, 0.78, "garlandPane");
+        box(face - 0.1, face + 0.1, doorW - 0.43, doorW - 0.33, y + 1, 0.09, "garlandMetal");
+      }
+    }
+    // The upper east sidewalk meets the north entrance below the first floor.
+    if (north && east) for (let t = 0; t < 2; t++)
+      box(a - 0.64 + t * 0.32, a - 0.32 + t * 0.32, start, d - 2.33, 4.2, 0.52 + 0.16 * t, "slate");
     box(north ? b : a - 0.3, north ? b + 0.3 : a, c, d, -0.35, floor + 0.35, "brick", true);
-    doors.push({ ...loc(wallU, (c + d) / 2), axis: "u", flip: north, width: 1.18, height: 2.25, y: east ? floor : base });
+    doors.push({ ...loc(wallU, doorW), axis: "u", flip: north, width: 1.18, height: 2.25, visual: false, y: entry });
   }
   if (!north) {
     paint(3, 30, 39.32, 52.2, "deck");
@@ -385,7 +441,7 @@ function apartments(north: boolean): Override {
       [14.4, 66.9, 1.28],
       [13.8, 82, 3.18],
       [19.5, 112, 3.1],
-      [14.8, 138, 4.66],
+      [14.8, 139.75, 4.66],
     ] as const) {
       beam(a, b, y - 0.42, a, b, y + 3.72, 0.085, 0.085);
       for (let j = 0; j < 8; j++) {
