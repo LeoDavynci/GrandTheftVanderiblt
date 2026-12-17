@@ -242,21 +242,6 @@ signs.push({
 });
 for (const w of [117.04, 125.69])
   box(-306.46, w, 1.81, 0.1, 0.1, 3.15, "white");
-// Winter event banner, IMG_6028.
-signs.push({
-  u: -307.85,
-  w: 122.26,
-  axis: "u",
-  motif: "ski",
-  text: "APRÈS-SKI",
-  subtitle: "ΚΣ",
-  bg: "#ece9e5",
-  fg: "#253e6a",
-  border: "#993137",
-  width: 2.71,
-  height: 1.93,
-  y0: 5.49,
-});
 // Clerestory wraps all four sides of the brick tower.
 box(-311.35, 127.535, 8.02, 5.71, 3.58, 1.24, "towerGlassPale");
 for (const u of [-314.18, -308.52])

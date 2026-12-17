@@ -162,29 +162,6 @@ function paintSignSlot(ctx: CanvasRenderingContext2D, sign: FittedSign, rect: Si
   ctx.translate(rect.slotX, rect.slotY);
   ctx.scale(rect.cellW / drawW, rect.cellH / drawH);
 
-  if (sign.motif === "ski") {
-    ctx.scale(drawW / 140, drawH / 100);
-    ctx.fillStyle = sign.bg;
-    ctx.fillRect(0, 0, 140, 100);
-    ctx.textAlign = "center";
-    ctx.font = "18px sans-serif";
-    ctx.fillStyle = "#7198c6";
-    for (const x of [16, 124]) ctx.fillText("❄", x, 22);
-    for (const [r, color] of [[30, sign.fg], [25, sign.border ?? sign.fg], [19, sign.bg]] as const) {
-      ctx.fillStyle = color;
-      ctx.fillRect(0, 50 - r * 0.47, 140, r * 0.94);
-      ctx.beginPath();
-      ctx.ellipse(70, 50, r * 1.81, r, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = sign.fg;
-    ctx.font = "italic 900 17px Arial";
-    ctx.fillText(sign.text, 70, 56, 91);
-    ctx.font = "bold 11px Georgia";
-    ctx.fillText(sign.subtitle ?? "", 70, 42);
-    ctx.restore();
-    return;
-  }
   if (sign.motif === "medallion") {
     ctx.scale(drawW / 100, drawH / 100);
     for (const [radius, color] of [[49, "#86735c"], [47, "#e2d6bd"], [42, "#ab997d"], [41, "#e8dec9"]] as const) {
