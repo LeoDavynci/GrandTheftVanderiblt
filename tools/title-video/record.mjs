@@ -72,6 +72,7 @@ try {
       const pose = orbitPose(t + index * 7.3, s, s.r, s.h, (V.shotSec * 360) / V.sweepDeg);
       const [x, up, z] = pose.pos;
       camera.fov = (V.fovDeg * Math.PI) / 180;
+      camera.minZ = V.nearM; // after the systems, which set their own
       camera.position.set(x, Math.max(ground + up, window.groundAt(x, z) + V.minClearanceM), z);
       camera.setTarget(camera.position.clone().set(s.x, ground + V.lookHeightM, s.z));
       const c = chunkOf({ x: s.x, z: s.z });

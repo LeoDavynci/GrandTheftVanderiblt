@@ -1,3 +1,4 @@
+import { onKsigSteps } from "../../shared/offcampus/kappa-sigma";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Circle, Colliders } from "../props/colliders";
 import { Matrix, type Mesh, type Scene, type TransformNode } from "@babylonjs/core";
@@ -187,7 +188,10 @@ export class Crowd implements System {
     if (walks) this.graph = buildGraph(walks.lines, CONFIG.schedule.bridge);
     this.props = buildCrowdProps(scene);
     this.rides = new RidePool(scene, K.ride.pool);
-    this.seats = walks ? seatsAlong(walks.lines, K.seats.spacing, K.seats.offset, K.seats.odds, (n) => rand01(K.seed, n)) : [];
+    this.seats = walks
+      ? seatsAlong(walks.lines, K.seats.spacing, K.seats.offset, K.seats.odds, (n) => rand01(K.seed, n))
+          .filter(({ x, z }) => !onKsigSteps(x, z))
+      : [];
     this.seatOk = new Array<boolean | undefined>(this.seats.length).fill(undefined);
     this.seatOwner = new Array<number>(this.seats.length).fill(-1);
     this.lawns = lawnPolys.filter((poly) => polyArea(poly) >= K.lawn.minArea).map((poly) => {

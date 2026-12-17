@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-08",
+  "date": "2026-12-17",
   "places": [
     {
       "name": "Sigma Alpha Epsilon House",
@@ -28,9 +28,10 @@
       "buildings": [
         "way/544597217"
       ],
-      "score": 74,
-      "done": false,
+      "score": null,
+      "done": true,
       "pushes": [
+        "Dec 17: fit/ka-and-event-walk, KKG promenade entry, rear stair and garden from IMG_6113 through IMG_6135 and aerials.",
         "Dec 8: PR #28 greek-row"
       ]
     },

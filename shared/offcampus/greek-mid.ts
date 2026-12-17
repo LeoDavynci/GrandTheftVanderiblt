@@ -1,10 +1,11 @@
+import { NPHC } from "./nphc";
 import type { FeatureWindow, FittedDoor, Override, Slab } from "../buildingSpecs";
 
 // Keyed by OSM id. Type imports only from buildingSpecs, a value import would be a cycle.
 // Greek row middle block on Kensington Promenade (data/reference/greek-mid). Each house keeps its own lidar grid:
 // +u runs ENE, +w runs SSE. Plans follow the OSM rings, heights the raw lidar grid (0.5 m cells, heights above base).
 // Street View inside the block is Feb 2017 only, before ZTA and NPHC were built (2019), so those two come from
-// Google Earth 3D (Oct 2025) and lidar. Letters, crests and signs are left off.
+// Google Earth 3D (Oct 2025) and lidar. NPHC was later surveyed on foot (IMG_6044 to IMG_6083).
 
 const house = (o: Partial<Override>): Override => ({
   family: "F7", recipe: "greek-mid", wall: "brick_rect", trim: "white_column", roof: "flat", parapet: false, parts: [],
@@ -97,28 +98,6 @@ const ZETA_TAU_ALPHA = house({
       { u: -386.9, w: ZTA_FRONT, y: 7.6, width: 1.0, height: 1.0, axis: "w", flip: true, round: true }, // round window in the front gable
     ],
     doors: [glazedDoor(-388.0, ZTA_FRONT, 1.8, 2.5, { flip: true })],
-  },
-});
-
-// NPHC House (2019): three-storey red brick block with a hip roof (lidar eave 11.7 m, ridge 14.5 m), a cross gable over
-// the centre of the promenade (NNW) front with an arched recessed entry, and a lower gabled rear wing to the SSE.
-// A white balcony under a cross gable on the ENE side.
-const NPHC_FRONT = 15.2; // NNW face on the promenade (Earth NW and W obliques show the gable bay and arched entry there)
-const NPHC = house({
-  levels: 3, floorHeight: 3.9,
-  massing: {
-    grid: 58.9, baseH: 0.5, // low stone water table, brick above (default plinth is 3 m)
-    volumes: [
-      { u: [-376.0, -360.5], w: [NPHC_FRONT, 38.1], eave: 11.7, roof: "hip", ridge: 2.8, ridgeAlong: "w", roofColor: "slate" },
-      { u: [-369.0, -360.5], w: [38.1, 48.3], eave: 11.2, roof: "gable", ridge: 1.6, ridgeAlong: "w", roofColor: "slate" },
-      { u: [-371.5, -364.9], w: [NPHC_FRONT - 0.4, 21.0], eave: 11.7, roof: "gable", ridge: 2.4, ridgeAlong: "w", roofColor: "slate" }, // front cross gable
-      { u: [-365.5, -360.1], w: [23.5, 30.0], eave: 11.7, roof: "gable", ridge: 2.2, ridgeAlong: "u", roofColor: "slate" }, // rear cross gable
-    ],
-    slabs: [
-      { u: [-360.1, -358.9], w: [24.2, 29.3], y0: 3.9, h: 0.15, tone: "white" }, // ENE balcony deck
-      { u: [-359.0, -358.9], w: [24.2, 29.3], y0: 4.05, h: 1.0, tone: "white" },
-    ],
-    doors: [{ u: -368.2, w: NPHC_FRONT - 0.4, y: 0, width: 2.4, height: 3.2, axis: "w", flip: true, arch: 1.2, glazed: true }],
   },
 });
 

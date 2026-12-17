@@ -31,6 +31,7 @@ export type WallKind = keyof typeof VARIETY | "brick_alumni_lawn_plain" | "brick
   | "brick_rec" | "brick_rec_group" | "brick_rec_ribbon" | "rec_fieldhouse" | "rec_glass"
   | "brick_branscomb" | "brick_branscomb_plain" | "breeze_branscomb" | "louver_branscomb"
   | "brick_mcgugin" | "brick_mcgugin_hall" | "brick_mcgugin_plain" | "glass_mcgugin"
+  | "brick_nphc_buff" | "brick_nphc_brown"
   | "brick_schulman_plain" | "metal_schulman"
   | "brick_zerfoss"
   | "brick_mcn" | "brick_mcn_pair" | "brick_mcn_plain" | "glass_mcn";
@@ -39,7 +40,7 @@ export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" |
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 export function masonryTexture(wall: WallKind) {
-  return wall === "brick_alumni_lawn_plain" || wall === "brick_student_center" || wall === "brick_wilson" || wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain" || wall === "brick_paint_pink" || wall === "brick_garage_paint" ? F.rothschildMasonry : undefined;
+  return wall === "brick_nphc_buff" || wall === "brick_nphc_brown" || wall === "brick_alumni_lawn_plain" || wall === "brick_student_center" || wall === "brick_wilson" || wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain" || wall === "brick_paint_pink" || wall === "brick_garage_paint" ? F.rothschildMasonry : undefined;
 }
 
 export function wallPalette(wall: WallKind) {
@@ -54,6 +55,7 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "brick_wilson_windows") return { wall, trim: "stone", style: "wilson" };
   if (wall === "brick_alumni_lawn_plain" || wall === "brick_student_center" || wall === "brick_wilson" || wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain") return { wall, trim: "stone", style: "punched" };
   if (wall === "brick_paint_pink") return { wall, trim: "stone", style: "punched" }; // opt-in: Hillsboro Village painted pink brick, plain masonry, no windows
+  if (wall === "brick_nphc_buff" || wall === "brick_nphc_brown") return { wall, trim: "stone", style: "none" };
   if (wall === "brick_garage_tan") return { wall, trim: "stone", style: "none" }; // opt-in: brick garage way/823263997 tan brick, no windows (openings are slabs)
   if (wall === "brick_garage_paint") return { wall, trim: "stone", style: "none" }; // opt-in: VA Medical Center Garage white painted brick north wall, no windows (openings are slabs)
   if (wall === "brick_peabody") return { wall, trim: "white", style: "sash" };
@@ -326,7 +328,7 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
 function drawMasonry(ctx: CanvasRenderingContext2D, wall: WallKind): void {
   const m = F.rothschildMasonry, pal = wallPalette(wall);
   const random = rng(m.seed);
-  const clinker = wall === "brick_mayfield" ? F.palette.brick_rect.base : wall === "brick_paint_pink" || wall === "brick_garage_paint" ? pal.base : m.clinker; // painted brick has no dark clinkers
+  const clinker = wall === "brick_mayfield" ? F.palette.brick_rect.base : wall === "brick_paint_pink" || wall === "brick_garage_paint" || wall === "brick_nphc_buff" ? pal.base : m.clinker; // painted brick has no dark clinkers
   const width = m.size / m.columns, height = m.size / m.courses;
   ctx.fillStyle = css(pal.line);
   ctx.fillRect(0, 0, m.size, m.size);

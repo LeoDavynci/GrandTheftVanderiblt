@@ -229,7 +229,7 @@ export class Walker implements System {
 
     this.camera = new UniversalCamera("walkerCam", Vector3.Zero(), scene);
     this.camera.fov = C.fovThirdDeg * DEG;
-    this.camera.minZ = 0.1;
+    this.camera.minZ = CONFIG.camera.nearM;
     this.camera.maxZ = 5000;
     this.camera.layerMask = CONFIG.render.outdoorLayerMask;
     scene.activeCamera = this.camera;
@@ -242,6 +242,8 @@ export class Walker implements System {
 
   /** Told when the player changes the view with the V key. */
   onViewChange: (first: boolean) => void = () => {};
+
+  get inFirstPerson(): boolean { return this.firstPerson; }
 
   setFirstPerson(on: boolean, snap = false): void {
     this.firstPerson = on;
