@@ -268,7 +268,7 @@ export function buildChunkSignsMesh(scene: Scene, name: string, placed: readonly
   const mat = new StandardMaterial(`${name}_mat`, scene);
   mat.diffuseTexture = tex;
   // The V and crossing diamond leave parts of its slot empty. Leave transparencyMode unset: setting it stops the diffuse alpha from being tested.
-  if (placed.some((p) => p.sign.motif === "vee" || p.sign.motif === "crossing")) tex.hasAlpha = true;
+  if (placed.some((p) => p.sign.bg === "transparent" || p.sign.motif === "vee" || p.sign.motif === "crossing")) tex.hasAlpha = true;
   mat.specularColor = Color3.Black();
   mat.backFaceCulling = true;
 

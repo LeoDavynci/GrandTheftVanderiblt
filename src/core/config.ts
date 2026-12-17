@@ -70,6 +70,8 @@ export const CONFIG = {
       stone_stevenson_stair: { base: [0.78, 0.71, 0.58], line: [0.66, 0.6, 0.5] }, // tan concrete stair towers // pale precast on the chemistry block north face
       brick_paint_pink: { base: [0.86, 0.57, 0.62], line: [0.8, 0.52, 0.57] }, // opt-in: painted pink brick, Hillsboro Village shop row
       brick_garage_paint: { base: [0.95, 0.95, 0.93], line: [0.88, 0.88, 0.86] }, // opt-in: VA Medical Center Garage white painted brick (sv-n 2021)
+      brick_nphc_buff: { base: [0.76,0.65,0.53], line: [0.82,0.75,0.66] },
+      brick_nphc_brown: { base: [0.45,0.32,0.28], line: [0.72,0.63,0.57] },
       brick_garage_tan: { base: [0.79, 0.55, 0.33], line: [0.76, 0.70, 0.60] }, // opt-in: brick garage way/823263997 golden tan brick upper walls (sv-e 2025-01)
       stone_kirkland: { base: [0.66, 0.66, 0.64], line: [0.8, 0.79, 0.75] }, // Kirkland Hall grey stone ground storey
       stone_kirkland_plain: { base: [0.66, 0.66, 0.64], line: [0.8, 0.79, 0.75] },
@@ -494,6 +496,9 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      // NPHC chapter markers and western stair landing.
+      { grid: 58.9, u: [-360, -351], w: [20, 44] },
+      { grid: 58.9, u: [-381, -377], w: [5, 10] },
       // Narrow walks between the townhouse returns and the south court.
       { grid: 6.5, u: [-986, -974], w: [531, 585] },
       { grid: 6.5, u: [-931, -924], w: [542, 563] },
