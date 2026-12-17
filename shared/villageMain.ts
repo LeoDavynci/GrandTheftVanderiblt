@@ -122,13 +122,96 @@ const notch = (south: number, north: number, west: number, east: number, top: nu
 notch(-39.4, 56, -16.3, 18.9, roof, soffit);
 notch(-22.4, 39.6, -12.6, 15.45, penthouse, roof);
 wall(-47.5, -39.4, -15.9, 18.9, 13.54, soffit);
-volumes.push(
-  plant(-8, 11, 1, 6, penthouse, 24.1),
-  plant(17, 24, 0, 4, penthouse, 23.2),
-  plant(28, 36, -0.8, 2.8, penthouse, 23.5),
-  plant(41, 47, -1, 3, roof, 19.6),
-  plant(-34, -26, -1, 3, roof, 19.6),
-);
+// The oblique aerial shows dark stepped decks, pale perimeter caps and a central
+// service spine. Panel spacing, fans, ducts and maintenance clearances are inferred.
+function coping(a: number, b: number, c: number, d: number, y: number) {
+  box(a, b, c, d, y, 0.34, "brick", true);
+  box(a - 0.045, b + 0.045, c - 0.045, d + 0.045, y + 0.34, 0.085, "limestone");
+}
+function deck(s: number, n: number, w: number, e: number, y: number) {
+  coping(s, s + 0.27, w, e, y);
+  coping(n - 0.27, n, w, e, y);
+  coping(s + 0.32, n - 0.32, e - 0.27, e, y);
+  coping(s + 0.32, -4.32, w, w + 0.27, y);
+  coping(5.32, n - 0.32, w, w + 0.27, y);
+  for (const u of [-4.27, 5]) coping(u, u + 0.27, w, y === roof ? -12.6 : -2.65, y);
+  // The upper floor occupies the inside edge of the lower light well.
+  if (y === penthouse) coping(-3.95, 4.95, -2.65, -2.38, y);
+  for (let a = s + 2.8; a < n - 0.5; a += 2.8) {
+    const start = a >= -4 && a <= 5 ? -2.65 : w;
+    box(a, a + 0.035, start, e, y, 0.018, "garlandBronze");
+  }
+}
+deck(-39.4, 56, -16.3, 18.9, roof);
+deck(-22.4, 39.6, -12.6, 15.45, penthouse);
+coping(-47.5, -47.23, -5.5, 18.9, 13.54);
+coping(-47.18, -39.4, 18.63, 18.9, 13.54);
+coping(-43, -39.4, -15.9, -15.63, 13.54);
+for (let w = -4; w < 18; w += 2.8) box(-47.23, -39.4, w, w + 0.035, 13.54, 0.018, "garlandBronze");
+
+// The aerial shows two smaller peaks and windows on the south setback.
+for (const w of [-4.2, 6.9]) peak(-22.44, w, penthouse, 5.9, 1.53, true, "u");
+for (const w of [-10.4, -7.45, -4.2, -1.05, 2.25, 6.9, 10.1, 13.22])
+  pane(-22.44, w, 18.02, 1.96, 1.51, 2, "u", true);
+
+// Round condenser openings with a raised rim, hub and crossed guards.
+function fan(a: number, w: number, y: number) {
+  const disc = (radius: number, base: number, top: number, dark: boolean) => {
+    volumes.push(polygon(Array.from({ length: 12 }, (_, i) => {
+      const angle = i * Math.PI / 6;
+      return [a + radius * Math.cos(angle), w + radius * Math.sin(angle)] as [number, number];
+    }), top, { y0: base, solidWall: "garlandMetal", roofColor: dark ? "stadiumCharcoal" : "membrane" }));
+  };
+  disc(0.76, y, y + 0.12, false);
+  disc(0.68, y + 0.12, y + 0.14, true);
+  disc(0.16, y + 0.14, y + 0.22, false);
+  for (let i = 0; i < 4; i++) {
+    const x = 0.71 * Math.cos(i * Math.PI / 4), z = 0.71 * Math.sin(i * Math.PI / 4);
+    beam(a - x, w - z, y + 0.16, a + x, w + z, y + 0.16, 0.035, 0.034, "oldCentralRidge");
+  }
+}
+function airHandler(a: number, w: number, y: number, count: number, h: number) {
+  const b = a + count * 1.95 + 1.42, top = y + h;
+  volumes.push(plant(a, b, w - 1.3, w + 1.3, y, top));
+  box(a - 0.12, b + 0.12, w - 1.42, w + 1.42, y, 0.23, "garlandBronze");
+  box(a - 0.06, b + 0.06, w - 1.36, w + 1.36, top - 0.07, 0.11, "oldCentralTin");
+  for (const side of [-1, 1]) {
+    const f = w + side * 1.31;
+    box(a + 0.14, b - 1.39, f - 0.024, f + 0.024, y + 0.39, h - 0.59, "garlandBronze");
+    for (let k = 1; k < 6; k++)
+      box(a + 0.14, b - 1.39, f - 0.047, f + 0.047, y + 0.39 + (h - 0.59) * k / 6, 0.045, "oldCentralRidge");
+    for (let i = 1; i <= count; i++)
+      box(a + i * 1.95 - 0.04, a + i * 1.95 + 0.04, f - 0.05, f + 0.05, y + 0.24, h - 0.31, "garlandMetal");
+  }
+  for (let i = 0; i < count; i++) fan(a + 1.025 + i * 1.95, w, top + 0.04);
+  // Supply plenum turns down through the membrane at the service end.
+  box(b, b + 1.56, w - 0.62, w + 0.62, y + 0.45, 0.79, "oldCentralTin");
+  box(b + 0.76, b + 1.56, w - 0.62, w + 0.62, y, 0.45, "oldCentralTin");
+  for (const t of [0.18, 0.76, 1.47]) box(b + t, b + t + 0.054, w - 0.66, w + 0.66, y + 0.4, 0.88, "oldCentralRidge");
+  for (let u = a - 0.7; u < b + 1; u += 1.06) box(u, u + 1, w + 1.6, w + 2.61, y, 0.042, "oldCentralRidge");
+}
+airHandler(-34, 1, roof, 3, 1.85);
+airHandler(41, 1, roof, 2, 1.57);
+airHandler(-17, 1.5, penthouse, 2, 1.75);
+airHandler(3, 2, penthouse, 3, 1.94);
+airHandler(17, 1, penthouse, 2, 1.61);
+airHandler(30, 1, penthouse, 2, 1.78);
+
+// Brick stair headhouses separate the equipment banks on the upper deck.
+for (const a of [-10, 25]) {
+  wall(a, a + 4.6, -1.23, 3.67, penthouse + 2.86, penthouse);
+  box(a - 0.1, a + 4.7, -1.33, 3.77, penthouse + 2.86, 0.14, "oldCentralRidge");
+  box(a + 1, a + 2.2, 3.67, 3.75, penthouse, 2.22, "garlandBronze");
+  box(a + 1.08, a + 2.12, 3.75, 3.78, penthouse + 0.05, 2.09, "oldCentralRidge");
+  box(a + 1.9, a + 2.07, 3.78, 3.85, penthouse + 1, 0.055, "iron");
+  box(a + 0.7, a + 2.5, 3.75, 4.94, penthouse, 0.09, "patio");
+}
+for (const [u, w, y] of [[-31, -4, roof], [-32, 12, roof], [45, 8, roof], [-16, 9, penthouse], [18, -6, penthouse], [34, 7, penthouse]] as const) {
+  box(u - 0.63, u + 0.63, w - 0.63, w + 0.63, y, 0.24, "garlandBronze");
+  box(u - 0.43, u + 0.43, w - 0.43, w + 0.43, y + 0.24, 0.52, "oldCentralTin");
+  box(u - 0.36, u + 0.36, w - 0.36, w + 0.36, y + 0.76, 0.2, "garlandBronze");
+  box(u - 0.57, u + 0.57, w - 0.57, w + 0.57, y + 0.96, 0.13, "garlandMetal");
+}
 
 // IMG_5933 and 5938 show different spans and spring heights on the two sides.
 mass.arcade = [
