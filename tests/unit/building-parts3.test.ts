@@ -30,6 +30,13 @@ describe("entrance parts", () => {
     const xs = w.positions.filter((_, k) => k % 3 === 0);
     expect((Math.max(...xs) + Math.min(...xs)) / 2).toBeCloseTo(20, 3); // centered
   });
+  it("fits double doors between the jambs without sidelights", () => {
+    const m = emptyMesh();
+    addEntranceDoor(m, plan, "F3", 0, 0, 10, "a", { width: 1.76, height: 2.94, storefront: "double" });
+    const xs = m.positions.filter((_, i) => i % 3 === 0);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(1.96);
+    expect(valid(m)).toBe(true);
+  });
   it("skips doors on walls too low and lifts them by the sill", () => {
     const low = emptyMesh();
     addEntranceDoor(low, plan, "F1", 0, 0, 2, "a");

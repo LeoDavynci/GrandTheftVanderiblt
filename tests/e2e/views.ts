@@ -406,6 +406,8 @@ function featheringillViews(): View[] {
     oblique("bird-south", -467, 10, 70, -379, 9, 6),
     oblique("tower-top", -388, 62, 37, -406.7, 39.4, 19),
     oblique("under-tower", -409.3, 39.4, 1.67, -403.7, 39.4, 1.75),
+    { ...oblique("bryan-0", -358.7, -17.85, 1.6, -367.3, -17.85, 3), hfov: 85 },
+    { ...oblique("bryan-1", -358, -23, 1.65, -367.3, -17.85, 3.6), hfov: 85 },
     oblique("cafe", -360, 33.3, 2.2, -370.3, 30.4, 4.3),
     oblique("patio-north", -359.6, 34.9, 1.9, -370.3, 31.1, 3.5),
     oblique("patio-north-overview", -350, 22, 13, -364, 28, 1),

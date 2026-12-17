@@ -26,7 +26,7 @@ export interface BuildingEntrance {
   pointed?: boolean;
   paint?: "green" | "black" | "cream";
   glazed?: boolean;
-  storefront?: true | "ivory" | "green";
+  storefront?: FittedDoor["storefront"];
   painted?: true;
   fanlight?: true;
   iron?: boolean;
