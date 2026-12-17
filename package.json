@@ -27,10 +27,12 @@
     "@babylonjs/core": "9.38.1",
     "@babylonjs/loaders": "9.38.1",
     "@supabase/supabase-js": "2.120.0",
+    "clipper-lib": "6.4.2",
     "earcut": "3.2.4",
     "proj4": "2.23.0"
   },
   "devDependencies": {
+    "@types/clipper-lib": "6.4.0",
     "@types/earcut": "3.0.0",
     "@types/node": "26.6.11",
     "@types/proj4": "2.5.6",

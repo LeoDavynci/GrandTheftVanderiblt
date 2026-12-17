@@ -38,13 +38,13 @@ const CELL = 16;
 interface Seg { ax: number; az: number; bx: number; bz: number; half: number }
 export interface SegIndex { cells: Map<string, Seg[]> }
 
-export function buildSegIndex(lines: readonly { points: readonly Pt[]; half: number }[]): SegIndex {
+export function buildSegIndex(lines: readonly { points: readonly Pt[]; half: number }[], reach = 24): SegIndex {
   const cells = new Map<string, Seg[]>();
   for (const l of lines)
     for (let i = 0; i + 1 < l.points.length; i++) {
       const [ax, az] = l.points[i]!, [bx, bz] = l.points[i + 1]!;
       const seg = { ax, az, bx, bz, half: l.half };
-      const r = l.half + 24; // query reach is below this
+      const r = l.half + reach;
       for (let cx = Math.floor((Math.min(ax, bx) - r) / CELL); cx <= Math.floor((Math.max(ax, bx) + r) / CELL); cx++)
         for (let cz = Math.floor((Math.min(az, bz) - r) / CELL); cz <= Math.floor((Math.max(az, bz) + r) / CELL); cz++) {
           const k = `${cx},${cz}`;
