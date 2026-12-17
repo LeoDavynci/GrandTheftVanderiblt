@@ -80,3 +80,5 @@ Baptist Collegiate Ministries uses original geometry and procedural materials. U
 Alpha Delta Pi House uses original procedural geometry and existing game materials. User photos IMG_6082, IMG_6090, IMG_6170, IMG_6172, IMG_6174, IMG_6176 and IMG_6178–6186 and Google Earth views ADPi-001 and ADPi-002 served as visual references only. The game includes no reference imagery.
 
 Alpha Epsilon Pi House uses original procedural geometry and existing game materials. The supplied Vanderbilt Hustler photo AEPi-001, Google Earth views AEPi-002 and AEPi-003 and user photos IMG_6021, IMG_6023, IMG_6036, IMG_6038–6040 and IMG_6043 were visual references only. No reference images are bundled in the game.
+
+Alpha Chi Omega House uses original procedural geometry and existing game materials. The supplied photos IMG_6167, IMG_6169, IMG_6171–6173, IMG_6090, IMG_6180, IMG_6181 and IMG_6185 and Google Earth images AXO-001 and AXO-002 served as visual references only. No photographs or aerial images are distributed with the game.

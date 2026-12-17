@@ -1,10 +1,11 @@
+import { AXO } from "./axo";
 import { ADPI } from "./adpi";
 import type { FeatureWindow, FittedDoor, Massing, Override, Slab, SlabTone, Stair } from "../buildingSpecs";
 
 // Keyed by OSM id. Type imports only from buildingSpecs, a value import would be a cycle.
 // Greek row, south-west end on Vanderbilt Pl, from 25th Ave S: Sigma Chi, Chi Omega, Alpha Chi Omega, Alpha Delta Pi.
 // References: data/reference/greek-north (Street View Jan 2025, Maps satellite). Each massing uses its own lidar grid bearing
-// (about 59 degrees), so +u runs east-north-east along the row and +w faces the street (south-south-east). For the three houses below, the rears were not
+// (about 59 degrees), so +u runs east-north-east along the row and +w faces the street (south-south-east). For the first two houses below, the rears were not
 // seen (no Street View on the campus path), so they follow the satellite and lidar only. Letters, banners and crests are left out.
 
 const house = (massing: Massing, extra: Partial<Override> = {}): Override => ({
@@ -80,28 +81,6 @@ const CHI_OMEGA = house({
     ...[-444.6, -440.0, -434.8].map((u) => win(u, CO_W[0], 1.5, 1.2, 1.8, { flip: true })),
   ],
 }, { levels: 1, floorHeight: 6.8, roof: "flat" });
-
-// Alpha Chi Omega (way/544597243), grid 58.9. Red-brown brick, two storeys. Two front gables: the west one comes forward
-// as a lower bay with big ground-floor windows, the east one is a full two-storey gable. A flat white-trimmed porch roof
-// spans the recessed centre, a chimney rises at the east gable's shoulder. Lidar: 8 m ridges over both gables and the
-// centre, 5 to 6 m over the forward west bay.
-const AXO = house({
-  grid: 58.9, baseH: 0.4,
-  volumes: [
-    { u: [-425.4, -418.8], w: [90.7, 105.8], eave: 5.9, roof: "gable", ridge: 2.3, ridgeAlong: "w", roofColor: "slate" },
-    { u: [-425.4, -418.8], w: [105.8, 112.8], eave: 4.0, roof: "gable", ridge: 2.3, ridgeAlong: "w", roofColor: "slate", floors: 1 },
-    { u: [-418.8, -414.6], w: [90.8, 105.9], eave: 5.9, roof: "gable", ridge: 2.1, ridgeAlong: "u", roofColor: "slate" },
-    { u: [-414.6, -409.0], w: [89.6, 105.9], eave: 5.9, roof: "gable", ridge: 2.3, ridgeAlong: "w", roofColor: "slate" },
-  ],
-  slabs: [
-    { u: [-418.8, -414.6], w: [105.9, 107.6], y0: 3.0, h: 0.35, tone: "white" }, // porch roof over the recessed centre
-    post(-418.5, 107.4, 3.0, "white", 0.25), post(-414.9, 107.4, 3.0, "white", 0.25),
-    { u: [-415.0, -414.1], w: [99.5, 100.5], h: 9.6, tone: "brick" }, // chimney, photo estimate
-  ],
-  stairs: [steps(-416.7, 107.6, 2.4, 0.4)],
-  doors: [door(-416.7, 105.9, 1.1, 2.4, { glazed: true })],
-  featureWindows: [-424.1, -422.1, -420.1].map((u) => win(u, 112.8, 0.6, 1.5, 2.2)),
-});
 
 export const GREEK_NORTH: Record<string, Override> = {
   "way/544597246": SIGMA_CHI,
