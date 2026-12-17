@@ -133,6 +133,18 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
         }
       });
 
+      it("walks from the tower doors past the art bench to the elevator hall", () => {
+        const scene = world(plan);
+        try {
+          const route = [[835, 871], [805, 832], [754, 832], [754, 789]] as const;
+          const end = scene.walk(0, route.map(([x, y]) => toUw(plan.frame, [x, y])));
+          expect(end.stuck).toBeUndefined();
+          expect(end.y).toBeCloseTo(0, 1);
+        } finally {
+          scene.dispose();
+        }
+      });
+
       it("fits the player through the teaching rooms and leaves each door approach clear", () => {
         const built = buildPlanInterior(plan);
         const doors = built.roomDoors!.filter((d) => ["134", "136", "138", "110", "132", "129"].includes(d.name));
