@@ -426,7 +426,7 @@ export const CONFIG = {
         { grid: 59, u: [-436, -301], w: [137, 356] }, // Branscomb Quad demolition gravel: the quad is modelled as it stood, so its lawns stay green
       ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall; Owen court and south forecourt beds; FirstBank Stadium Huber plaza, Dudley Field, and South End Zone plaza; the two turf practice fields by the Recreation Center (painted by shared/fitRecFields.ts)
       round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
-      y: 0.02, maxEdge: 2, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
+      y: 0.02, maxEdge: 3, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
       shrubs: { spacing: 1.4, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
         flowers: { count: 22, size: 0.1, lift: 0.03 } }, // round flower heads on a blooming shrub, lift is how far past the leaf ellipsoid they sit, enough to peek out without floating
       colors: { mulch: [0.42, 0.28, 0.2], rock: [0.6, 0.59, 0.56], gravel: [0.68, 0.64, 0.56], dirt: [0.58, 0.45, 0.31], sand: [0.86, 0.77, 0.55], turf: [0.28, 0.55, 0.25] } as Record<string, readonly [number, number, number]>,
@@ -959,8 +959,6 @@ export const CONFIG = {
     yellow: [0.9, 0.72, 0.15] as const, white: [0.9, 0.9, 0.88] as const,
     zebra: { bar: 0.5, pitch: 1, depth: 3, margin: 0.8 },
     cross: { minRoad: 5, maxCos: 0.6, tol: 1, dedupe: 5 }, // maxCos: reject footways that run along the road
-    road: { edgeInset: 0.5, edgeMul: 0.8, wornHalf: 0, wornMul: 1, step: 3, maxGap: 2, tint: 0.03 },
-    sidewalk: { edgeInset: 0.12, edgeMul: 0.92, joint: 0, jointHalf: 0.03, jointMul: 0.72, tint: 0.015 },
     steps: { joint: 0.32, jointHalf: 0.03, jointMul: 0.6 }, // treads as dark nosing lines, not real risers
   },
   // Ground-level entrance parts (src/world/buildingParts3.ts): doors, P32 canopy, P33 loading dock, P36 steeple.
@@ -1144,6 +1142,7 @@ export const CONFIG = {
     dryEdge: { inset: 0.3, feather: 0.35, scale: 0.46, tint: 0.65 }, // clearance, outer fade width, and tuft width and tan tint at the dry edge
     flower: { chance: 1 / 150, minSize: 0.03, maxSize: 0.05, height: 0.045, max: 128, colors: [[1, 0.99, 0.88], [1, 0.81, 0.25]] as const },
     taperNear: 6, taperFar: 46, taperPow: 1.5, denseDist: 14, denseOffset: 0.5, refreshStep: 3, // density is full inside taperNear, falls to none at taperFar (curve power taperPow); inside denseDist every tuft gets a second bunch at denseOffset m; the field refreshes every refreshStep m of camera travel
+    pavingSearchRadius: 3, // covers grass blade and shadow reach plus the paving bevel
     spotRadius: 0.32, spotAlpha: 0.055, spotColor: [0.04, 0.05, 0.02] as const, // faint dark spot under each tuft
     rootShade: 0.97, tipShades: [0.89, 1.08, 1.23] as const, // shade multipliers on the local lawn color
     brownScale: 14, brownAt: 0.45, brownSoft: 0.25, // shared lawn wear patches
@@ -1426,9 +1425,12 @@ export const CONFIG = {
     defaultRoadWidth: 6,
     defaultPathWidth: 1.5,
     laneWidth: 3.2, // used when OSM gives lanes but no width
-    // Heights above the base ground, meters. Ordered so layers never z-fight.
-    heights: { lawn: 0.01, plaza: 0.014, road: 0.02, sidewalk: 0.03, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
+    // Adjacent paving shares one height. Only raised details need extra clearance.
+    heights: { lawn: 0, plaza: 0.02, road: 0.02, sidewalk: 0.02, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
     zOffsetUnits: 12, // polygon offset that keeps the thin pavement layers over the terrain
+    surfaceTile: 8,
+    bevel: 0.18,
+    grassEdge: { width: 0.01, wave: 0.18, frequency: 4 },
     tierLift: 0.008, // vertical lift (m) per path tier so merged layers stack without z-fighting
     drapeMargin: 0.004, // paving triangles the ground would come within this (m) of poking through are cut to follow it (src/world/drape.ts)
     maxSegment: 2, // path segments are split to this length (m) so the ribbon follows the terrain grid

@@ -73,7 +73,7 @@ function flowerMesh(scene: Scene): Mesh {
 }
 
 /** Instanced grass tufts on free ground near the camera, rebuilt a few cells at a time as the camera moves. */
-export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0): Promise<(System & { readonly ready: boolean }) | null> {
+export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pavementClearance?: HeightAt): Promise<(System & { readonly ready: boolean }) | null> {
   let paths: PathJson[], buildings: { footprint: [number, number][] }[];
   try {
     const [pr, br] = await Promise.all([fetch("/world/paths.json"), fetch("/world/buildings.json")]);
@@ -120,6 +120,10 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0): Pro
   flowerMat.disableLighting = true;
   flowerMat.emissiveColor = Color3.White();
   const tufts = G.variants.map((_, v) => ({ mesh: tuftMesh(scene, v), m: new Float32Array(G.max * 16), c: new Float32Array(G.max * 4), n: 0, mat }));
+  const tuftRadii = tufts.map(({ mesh }) => {
+    const { minimum, maximum } = mesh.getBoundingInfo().boundingBox;
+    return Math.hypot(Math.max(-minimum.x, maximum.x), Math.max(-minimum.z, maximum.z));
+  });
   const spots = { mesh: spotMesh(scene), m: new Float32Array(G.max * 16), c: new Float32Array(G.max * 4).fill(1), n: 0, mat: spotMat };
   const flowers = { mesh: flowerMesh(scene), m: new Float32Array(G.flower.max * 16), c: new Float32Array(G.flower.max * 4), n: 0, mat: flowerMat };
   for (const { mesh } of tufts) mesh.receiveShadows = true;
@@ -139,8 +143,8 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0): Pro
   let total = 0;
   // Everything about a tuft except the camera taper is fixed, so it is computed once per point and only copied on rebuild.
   interface Baked { vi: number; m: Float32Array; c: Float32Array; sm: Float32Array; flower: { m: Float32Array; c: [number, number, number, number] } | null; extra?: GrassPoint | null }
-  const baked = new WeakMap<GrassPoint, Baked>();
-  const bake = ({ x, z, t, yaw, edgeDry }: GrassPoint): Baked => {
+  const baked = new WeakMap<GrassPoint, Baked | null>();
+  const bake = ({ x, z, t, yaw, edgeDry }: GrassPoint): Baked | null => {
     // Dry straw grows in big coherent patches (low-frequency noise, wrapped every 240 m), taller than the green lawn, like the Stanford fields.
     const u = ((x / 240) % 1 + 1) % 1, v = ((z / 240) % 1 + 1) % 1;
     const nz = 0.65 * tileNoise(u, v, 6, G.seed) + 0.35 * tileNoise(u, v, 24, G.seed + 1);
@@ -156,6 +160,9 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0): Pro
     const base = (0.7 + 0.8 * t1) * (1 + dry * G.dryTall);
     const spread = base * (1 - edgeDry * (1 - G.dryEdge.scale));
     const sx = spread * (0.7 + 0.6 * t2), sz = spread * (0.7 + 0.6 * t3), sy = base * (0.65 + 0.7 * hash(t * 313 + 5));
+    const r = G.spotRadius * (0.8 + 0.5 * hash(t * 313 + 6)) * Math.max(sx, sz);
+    const reach = Math.max(r, tuftRadii[vi]! * Math.max(sx, sz), G.flower.maxSize / 2);
+    if (pavementClearance && pavementClearance(x, z) <= reach) return null;
     const y = heightAt(x, z);
     const m = new Float32Array(16), c = new Float32Array(4), sm = new Float32Array(16);
     writeMatrix(m, 0, x, y - G.rootDepth, z, yaw, sx, sy, sz);
@@ -164,7 +171,6 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0): Pro
       c[k] = green + (straw[k]! - green) * dry;
     }
     c[3] = 1;
-    const r = G.spotRadius * (0.8 + 0.5 * hash(t * 313 + 6)) * Math.max(sx, sz);
     writeMatrix(sm, 0, x, y + 0.02, z, 0, r, 1, r);
     let flower: Baked["flower"] = null;
     if (hash(t * 313 + 7) < G.flower.chance) {
@@ -177,10 +183,11 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0): Pro
   let bakeDeadline = Infinity, pending = false; // tufts not yet baked when the frame budget ran out show up on the next rebuild
   const place = (p: GrassPoint, near: boolean): Baked | null => {
     let B = baked.get(p);
-    if (!B) {
+    if (B === undefined) {
       if (performance.now() > bakeDeadline) { pending = true; return null; }
       baked.set(p, (B = bake(p)));
     }
+    if (!B) return null;
     const T = tufts[B.vi]!;
     T.m.set(B.m, T.n * 16);
     T.c.set(B.c, T.n * 4);
