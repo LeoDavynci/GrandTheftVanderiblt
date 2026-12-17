@@ -1,9 +1,10 @@
+import { ADPI } from "./adpi";
 import type { FeatureWindow, FittedDoor, Massing, Override, Slab, SlabTone, Stair } from "../buildingSpecs";
 
 // Keyed by OSM id. Type imports only from buildingSpecs, a value import would be a cycle.
 // Greek row, south-west end on Vanderbilt Pl, from 25th Ave S: Sigma Chi, Chi Omega, Alpha Chi Omega, Alpha Delta Pi.
 // References: data/reference/greek-north (Street View Jan 2025, Maps satellite). Each massing uses its own lidar grid bearing
-// (about 59 degrees), so +u runs east-north-east along the row and +w faces the street (south-south-east). The rears were not
+// (about 59 degrees), so +u runs east-north-east along the row and +w faces the street (south-south-east). For the three houses below, the rears were not
 // seen (no Street View on the campus path), so they follow the satellite and lidar only. Letters, banners and crests are left out.
 
 const house = (massing: Massing, extra: Partial<Override> = {}): Override => ({
@@ -101,24 +102,6 @@ const AXO = house({
   doors: [door(-416.7, 105.9, 1.1, 2.4, { glazed: true })],
   featureWindows: [-424.1, -422.1, -420.1].map((u) => win(u, 112.8, 0.6, 1.5, 2.2)),
 });
-
-// Alpha Delta Pi (way/544597241), grid 58.4. Red brick, two storeys and an attic under a hip roof along the row, with a
-// front-facing gable wing at the east end (half-round gable window) and a tall chimney on the wing's west side. Lidar: hip ridge 10 m,
-// wing ridge 10 m. The 4 to 7 m returns in front of the wing (w 107 to 110) read as shrubs and the entry stoop, since the
-// photo shows one flush gable face to the ground, so the wing front stops at w 107.
-const ADPI = house({
-  grid: 58.4, baseH: 0.4,
-  volumes: [
-    { u: [-403.6, -386.0], w: [89.0, 102.4], eave: 6.3, roof: "hip", ridge: 3.7, ridgeAlong: "u", roofColor: "slate" },
-    { u: [-396.3, -386.1], w: [94.0, 107.0], eave: 6.3, roof: "gable", ridge: 3.6, ridgeAlong: "w", roofColor: "slate" },
-  ],
-  slabs: [
-    { u: [-397.6, -396.3], w: [103.0, 104.6], h: 11.2, tone: "brick" }, // west chimney of the gable wing, photo estimate
-  ],
-  stairs: [steps(-391.4, 107.0, 2.4, 0.4)],
-  doors: [door(-391.4, 107.0, 1.2, 2.4, { glazed: true })],
-  featureWindows: [win(-391.2, 107.0, 7.4, 1.8, 1.0, { arch: 0.9 })],
-}, { roof: "hip" });
 
 export const GREEK_NORTH: Record<string, Override> = {
   "way/544597246": SIGMA_CHI,
