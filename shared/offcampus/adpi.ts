@@ -55,21 +55,21 @@ function wing(
 }
 const volumes = [
   wing([-402.85, -389.9], [90.85, 102.4], 7.05, 2.92, true),
-  wing([-393.65, -386], [89, 105.8], 7.09, 2.88),
-  wing([-396.1, -386.05], [105.8, 109.94], 4.05, 3.03),
+  wing([-393.65, -386], [89, 106.52], 7.09, 2.88),
+  wing([-396.1, -386.05], [106.52, 109.94], 4.05, 3.03),
   wing([-403.55, -398.6], [95.8, 104.02], 7.04, 1.84),
 ];
 box(-403.2, 94.2, -0.15, 0.7, 3.2, 7.19, "brick");
 // Fill the setback between the chimney and upstairs return below the sloping roof.
-box(-394.88, 104.1, 0, 2.46, 3.4, 4.05, "brick");
-box(-395.65, 109.27, 0, 1.15, 1.54, 8.46, "brick");
-box(-395.65, 109.27, 8.46, 1.25, 1.63, 0.16, "brick");
-box(-395.65, 109.27, 8.62, 1.28, 1.68, 0.06, "slate");
-box(-395.65, 109.27, 0, 1.19, 1.58, 1.78, "stone");
+box(-394.88, 104.46, 0, 2.46, 4.12, 4.05, "brick");
+box(-395.65, 109.27, 0, 1.45, 1.72, 8.86, "brick");
+box(-395.65, 109.27, 8.86, 1.55, 1.81, 0.16, "brick");
+box(-395.65, 109.27, 9.02, 1.58, 1.86, 0.06, "slate");
+box(-395.65, 109.27, 0, 1.48, 1.75, 1.78, "stone");
 for (const u of [-396.12, -386.03])
   box(u, 107.86, 3.98, 0.31, 4.38, 0.16, "limestone");
 for (const u of [-386.02, -393.64])
-  box(u, 97.4, 7, 0.29, 16.97, 0.15, "limestone");
+  box(u, 97.76, 7, 0.29, 17.69, 0.15, "limestone");
 for (const w of [90.84, 102.41])
   box(-398.25, w, 6.98, 9.28, 0.28, 0.15, "limestone");
 
@@ -201,7 +201,8 @@ for (const x of [-1, 0, 1]) {
   street.window(-391.08 + x * 1.2, 1.04, 1.06, 0.97, x !== 1);
 }
 for (const x of [-0.6, 0.6]) street.window(-391.08 + x, 3.42, 1.05, 0.93, true);
-wall("w", 105.8).arch(-389.825, 7.62, 0.68, false);
+wall("u", -393.65, true).window(104.22, 4.86, 1.04, 1.46);
+wall("w", 106.52).arch(-389.825, 7.62, 0.68, false);
 street.arch(-391.08, 4.76, 1.1, true);
 for (const [i, text] of [..."ΑΔΠ"].entries())
   signs.push({
@@ -213,11 +214,10 @@ for (const [i, text] of [..."ΑΔΠ"].entries())
     bg: "transparent",
     fg: "#fff3d6",
   });
-bay.arch(-401.07, 7.18, 1.1, false);
+bay.arch(-401.07, 6.85, 0.99, false);
 for (const [i, x] of [-1.5, -0.5, 0.5, 1.5].entries()) {
-  bay.window(-401.07 + x, 5.22 - (i > 1 ? 1.04 : 0), 0.91, 0.91, true);
-  if (i === 1 || i === 2)
-    bay.window(-401.07 + x, 5.22 + (i === 1 ? 1.04 : 0), 0.91, 0.91, true);
+  if (i < 3) bay.window(-401.07 + x, 5.59, 0.91, 0.91, true);
+  if (i > 0) bay.window(-401.07 + x, 4.55, 0.91, 0.91, true);
   if (i > 1) bay.window(-401.07 + x, 2.52, 0.91, 0.98, true);
 }
 bay.window(-399.57, 1.36, 0.91, 0.96, true);
@@ -249,24 +249,56 @@ east.panel(104.5, 3.96, 0.21, 0.18, "festoon", 0.17, 0.26);
 east.entry(91.42, 0.56, "white");
 east.awning(91.42, 3.14, 2.58);
 box(-385.27, 91.42, -0.95, 1.5, 2.76, 1.51, "patio");
-// Freestanding lawn letters with open counters and a second face visible from the sidewalk.
+// IMG_6174: pale blue faces on thick white cutouts, within the chimney bed.
+// Turn the row toward the diagonal approach, keeping the first foot off the ramp.
+const turn = 31;
+const angle = (turn * Math.PI) / 180;
+function letterPoint(x: number, offset: number): [number, number] {
+  return [
+    -396.04 + x * Math.cos(angle) - offset * Math.sin(angle),
+    110.47 + x * Math.sin(angle) + offset * Math.cos(angle),
+  ];
+}
 function stroke(x: number, y: number, a: number, b: number) {
-  beams.push({
-    from: [x, 110.94, 0.41 + y],
-    to: [a, 110.94, 0.41 + b],
-    width: 0.15,
-    depth: 0.15,
-    tone: "white",
-  });
+  for (const face of [false, true]) {
+    const offset = face ? 0.126 : 0;
+    beams.push({
+      from: [...letterPoint(x, offset), 0.48 + y],
+      to: [...letterPoint(a, offset), 0.48 + b],
+      width: face ? 0.018 : 0.24,
+      depth: face ? 0.21 : 0.3,
+      tone: face ? "stripBlue" : "white",
+    });
+  }
 }
-for (const x of [-396.53, -395.26]) {
-  stroke(x, 0, x + 0.51, 1.49);
-  stroke(x + 0.51, 1.49, x + 1.02, 0);
-  const y = x === -396.53 ? 0.55 : 0.06;
-  stroke(x + y * 0.34, y, x + 1.02 - y * 0.34, y);
+for (const x of [0, 1.18]) {
+  stroke(x, 0, x + 0.47, 1.46);
+  stroke(x + 0.47, 1.46, x + 0.94, 0);
+  const y = x === 0 ? 0.51 : 0.13;
+  stroke(x + y * 0.32, y, x + 0.94 - y * 0.32, y);
 }
-for (const x of [-393.94, -393.04]) stroke(x, 0, x, 1.5);
-stroke(-394.02, 1.47, -392.96, 1.47);
+for (const x of [2.37, 3.16]) {
+  for (const face of [false, true]) {
+    const [u, w] = letterPoint(x, face ? 0.126 : 0);
+    const half = face ? 0.105 : 0.15,
+      depth = face ? 0.009 : 0.12;
+    slabs.push({
+      u: [u - half, u + half],
+      w: [w - depth, w + depth],
+      turn,
+      y0: 0.46,
+      h: 1.44,
+      tone: face ? "stripBlue" : "white",
+    });
+  }
+}
+stroke(2.13, 1.4, 3.4, 1.4);
+for (let i = 0; i < 12; i++) {
+  const [u, w] = letterPoint(i * 0.31, 0.32);
+  shrubs.push({ u, w, size: [0.52, 0.51, 0.14] });
+}
+for (let i = 0; i < 9; i++)
+  shrubs.push({ u: -395.87, w: 105.99 + i * 0.48, size: [0.65, 0.71, 0.49] });
 
 // IMG_6082 and 6183–6186: raised garden terrace, railed access and navy shades.
 rear.entry(-401.24, deck, "white");
@@ -449,10 +481,11 @@ export const ADPI: Override = {
       },
       {
         points: [
-          [-392.74, 109.95],
+          [-396.26, 109.95],
           [-385.28, 109.95],
           [-385.28, 111.29],
-          [-392.6, 111.68],
+          [-392.6, 112.8],
+          [-396.26, 111.11],
         ],
         layer: 1,
         tone: "mulch",
@@ -484,19 +517,19 @@ export const ADPI: Override = {
       {
         points: [
           [-397.36, 111.36],
-          [-397.36, 114.4],
-          [-395.2, 117.33],
-          [-390.72, 119.58],
+          [-397.36, 112.55],
+          [-394.75, 114.35],
+          [-391.03, 116.84],
           [-388.8, 120.35],
         ],
-        width: 1.98,
+        width: 1.48,
         tone: "sidewalk",
       },
       {
         points: [
           [-397.36, 112.55],
-          [-401.14, 113.48],
-          [-406.34, 113.27],
+          [-401.14, 111.01],
+          [-406.34, 109.72],
         ],
         width: 1.48,
         tone: "sidewalk",

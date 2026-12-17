@@ -706,6 +706,9 @@ export const CONFIG = {
       [60.2, -321.23, 123.4, 6.4, 1.26], [60.2, -304, 97.3, 5.8, 1.22], // Kappa Sigma side walks
       [60.4, -457.86, -10.48, 8.6, 1.92], [60.4, -435.42, -12.46, 6.6, 1.44],
       [60.4, -438.6, -38.4, 5.4, 1.05], [60.4, -446.98, -38.6, 6.8, 1.21],
+      // ADPi entry garden, IMG_6170 and IMG_6174.
+      [58.4, -400.94, 108.74, 15.4, 2.18, "Acer"],
+      [58.4, -404.65, 105.89, 6.4, 1.36, "Magnolia"],
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
