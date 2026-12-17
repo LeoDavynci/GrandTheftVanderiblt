@@ -3,7 +3,10 @@
 // weight, and the crosshair sees past them. Pure math plus one small stateful helper, no engine imports.
 import { CONFIG } from "../core/config";
 
-const R = CONFIG.camera.rig;
+const C = CONFIG.camera, R = C.rig;
+
+/** The camera's near plane: pushed out only for a view in the air and high over the ground. */
+export const nearPlane = (inAir: boolean, heightM: number): number => (inAir && heightM > C.airAboveM ? C.airNearM : C.nearM);
 
 export interface V3 { x: number; y: number; z: number }
 

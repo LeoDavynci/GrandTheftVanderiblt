@@ -7,6 +7,7 @@ import { chunkOf } from "../shared/coords";
 import { chunkKey } from "./world/chunkStreamer";
 import { PLAYER_SPAWN, SPAWN } from "../shared/world";
 import { CONFIG } from "./core/config";
+import { nearPlane } from "./player/cameraRig";
 import { LOAD_TASKS, type LoadTaskId, type LoadTaskState } from "./core/loadTasks";
 import { Game } from "./core/game";
 import { Input } from "./core/input";
@@ -183,6 +184,10 @@ game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
 game.add(new SwingTip(save, () => walker.swingMode)); // first-time note about the swing and zip markers
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
 helicopter.attach(net);
+game.add({ update: () => { // shortcut: not on foot up on a roof, where walls are close; depth precision there needs a different fix
+  const c = walker.camera, inAir = !walker.indoors && (!!drone?.active || helicopter.seat !== "none" || (walker.flying && !walker.inFirstPerson));
+  c.minZ = nearPlane(inAir, c.position.y - groundAt(c.position.x, c.position.z));
+} });
 const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.events, () =>
   net.roomSettled && (walker.indoors || (streamer?.areaReady ?? true)),
 ));
