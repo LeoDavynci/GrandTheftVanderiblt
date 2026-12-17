@@ -513,8 +513,8 @@ function addFittedPortico(mesh: MeshData, grid: number, portico: Portico, baseY:
   const ornate = portico.capital === "corinthian" ? k.corinthian : undefined;
   const entablature = ornate?.entablature ?? k.entablature;
   const capital = ornate?.capital ?? k.capital;
-  const radius = ornate?.radius ?? k.shaftRadius;
-  const baseRadius = ornate?.base ?? k.baseRadius;
+  const radius = ornate?.radius ?? k.shaftRadius * (portico.columnScale ?? 1);
+  const baseRadius = ornate?.base ?? k.baseRadius * (portico.columnScale ?? 1);
   const capitalY = top - entablature - capital;
   const yaw = Math.atan2(nx, nz);
   addBox(mesh, cx, top - entablature, cz, portico.width, entablature, portico.depth, yaw, M.tones.stone);
@@ -735,7 +735,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   if (mass.westEndTower) addWestEndTower(roofs, mass.grid, baseY, earcut);
   if (mass.stadiumBowl) addStadiumBowl(roofs, mass.grid, baseY, groundAt);
   for (const p of mass.passages ?? []) addCoveredVault(walls, roofs, mass.grid + (p.bearingOffset ?? 0), p, baseY, facade.textureMeters, facade.foundation);
-  for (const { u, w, y, top, bays, axis, cover, bearingOffset, trim, stone } of [mass.arcade ?? []].flat()) {
+  for (const { u, w, y, top, bays, axis, cover, bearingOffset, trim, stone, segmental } of [mass.arcade ?? []].flat()) {
     const grid = mass.grid + (axis === "w" ? 90 : bearingOffset ?? 0);
     const along = axis === "w" ? w : u;
     const perpendicular = (span: [number, number]): [number, number] => axis === "w" ? [-span[1], -span[0]] : span;
@@ -744,7 +744,8 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     for (let i = 0; i < bays; i++) {
       const bay: [number, number] = [along[0] + width * i, along[0] + width * (i + 1)];
       const cloister = cover !== undefined;
-      addPassage(roofs, grid, bay, depth, baseY + y, baseY + top, true, trim, stone ?? cloister, cloister);
+      addPassage(roofs, grid, bay, depth, baseY + y, baseY + top, true, trim, stone ?? cloister, cloister, segmental,
+        segmental && !stone && facade.textureMeters ? { data: walls, ...facade.textureMeters } : undefined);
       if (cover) addCloisterBay(roofs, grid, bay, perpendicular(cover), baseY + y, baseY + top);
     }
   }
@@ -852,7 +853,8 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     addEntranceStair(roofs, plan, foot, rise, color, cheek, st.minW, st.tread, exactRise, st.bare, st.risers, st.landing);
     if (st.rails) {
       const profile = stairProfile(rise, exactRise, st.risers);
-      const landing = st.landing ?? S.landing, reach = landing + (profile.n - 1) * (st.tread ?? S.tread);
+      const landing = st.landing ?? S.landing;
+      const reach = landing + (profile.n - 1) * (st.tread ?? S.tread);
       const width = Math.min(S.maxWidth, Math.max(st.minW ?? S.minWidth, st.width));
       const at = (d: number, o: number): Pt => [cx + d * nx + o * ax, cz + d * nz + o * az];
       for (const side of [-width / 2, width / 2]) {

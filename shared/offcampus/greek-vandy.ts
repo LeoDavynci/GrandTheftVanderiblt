@@ -1,8 +1,10 @@
+import { KA } from "./kappa-alpha";
+import { THETA } from "./theta";
 import { KD } from "./kappa-delta";
 import { ST_AUGUSTINE } from "./st-augustine";
 import { TRI_DELTA } from "./tri-delta";
 import { PHI_PSI } from "./phi-psi";
-import type { Override, Slab, Volume } from "../buildingSpecs";
+import type { Override } from "../buildingSpecs";
 
 // Keyed by OSM id. Type imports only from buildingSpecs, a value import would be a cycle.
 // Greek row on 24th Ave S by the St Augustine's lot (data/reference/greek-vandy). Each house keeps the lidar grid of its
@@ -10,64 +12,6 @@ import type { Override, Slab, Volume } from "../buildingSpecs";
 // KA and KD face it on their east (+u) side. Heights are from the raw lidar grid (0.5 m cells, above the building base), not the
 // fitted seeds. The ground climbs toward 24th Ave, so front doors and porches sit on the sampled grade (G_ values, game terrain).
 
-
-const house = (wall: string, massing: Override["massing"], extra: Partial<Override> = {}): Override => ({
-  family: "F9", recipe: "greek-vandy", levels: 2, floorHeight: 3.4, wall, trim: "white_column", roof: "gable", parapet: false,
-  parts: [], confidence: "medium", needsPhoto: false, massing, ...extra,
-});
-
-const two = (v: Volume): Volume => ({ floors: 2, ...v });
-const painted = (v: Volume): Volume => two({ gableTone: "white", ...v }); // painted gable ends on the light houses
-
-// Kappa Alpha Theta: two storey buff brick, hip roof (lidar eaves 7.3, top 10.1 over a flat deck about 8 m square, drawn as a
-// dark box on the hip), a one storey white portico with a balustrade balcony on the 24th Ave front, a lower east wing.
-const TH_FRONT = -279.7;
-const TH_DOOR = 39.8;
-const TH_PORCH = TH_FRONT - 2.2;
-const THETA: Override = house("limestone", {
-  grid: 58.8, baseH: 0.5,
-  volumes: [
-    two({ u: [TH_FRONT, -258.1], w: [29.6, 49.9], eave: 7.3, roof: "hip", ridge: 2.8, ridgeAlong: "u", roofColor: "bronze" }),
-    two({ u: [-258.1, -254.3], w: [30, 37], eave: 7.0, roof: "flat", roofColor: "membrane" }),
-  ],
-  porticos: [{ u: TH_FRONT, w: TH_DOOR, flip: true, width: 6.5, depth: 2.2, base: 0, eave: 4.4, ridge: 0, columns: 2, cornice: true }],
-  slabs: [
-    { u: [-272, -264], w: [36.5, 45], y0: 9.0, h: 1.1, tone: "slate" }, // flat roof deck (satellite and lidar)
-    { u: [TH_PORCH, TH_PORCH + 0.15], w: [TH_DOOR - 3.25, TH_DOOR + 3.25], y0: 4.4, h: 0.9, tone: "white" }, // balustrade
-    ...[-3.25, 3.1].map((d): Slab => ({ u: [TH_PORCH, TH_FRONT], w: [TH_DOOR + d, TH_DOOR + d + 0.15], y0: 4.4, h: 0.9, tone: "white" })),
-  ],
-  doors: [
-    { u: TH_FRONT, w: TH_DOOR, y: 0, width: 1.5, height: 2.5, flip: true },
-    { u: TH_FRONT, w: TH_DOOR, y: 4.45, width: 1.2, height: 2.2, flip: true, glazed: true }, // balcony door
-  ],
-});
-
-// Kappa Alpha: two storey light painted walls (2019; grey in 2013), gable roof along u (lidar ridge 10.4, eaves 7.3) with a gable
-// end west and a hipped east end, a cross gable at mid length (ridge 11.2 along w) with a chimney on its south end,
-// a raised one storey porch on the 24th Ave front with a small pediment over the steps.
-const KA_FRONT = -315.8;
-const KA_STEP = 19;
-const KA_G = 2.7; // grade along the porch front above base (2.8 to 3.1)
-const KA_DECK = KA_G + 0.9; // porch floor about 0.9 m over the walk, estimate
-const KA: Override = house("greek_vandy_paint", {
-  grid: 59.4, baseH: 0.5,
-  volumes: [
-    painted({ u: [-347, -321], w: [14.3, 29.5], eave: 7.3, roof: "gable", ridge: 3.1, ridgeAlong: "u", roofColor: "slate" }),
-    painted({ u: [-325, KA_FRONT], w: [14.3, 29.5], eave: 7.3, roof: "hip", ridge: 3.1, ridgeAlong: "u", roofColor: "slate" }),
-    painted({ u: [-328, -320.5], w: [13.1, 31], eave: 7.3, roof: "gable", ridge: 3.9, ridgeAlong: "w", roofColor: "slate" }),
-    painted({ u: [-346.5, -339.7], w: [10.9, 14.3], eave: 6.8, roof: "gable", ridge: 1.0, ridgeAlong: "w", roofColor: "slate" }),
-  ],
-  porticos: [
-    { u: KA_FRONT, w: 22, width: 13.5, depth: 2.6, base: KA_DECK, eave: KA_DECK + 3.2, ridge: 0, columns: 6, cornice: true },
-    { u: KA_FRONT, w: KA_STEP, width: 4.6, depth: 2.9, base: KA_DECK, eave: KA_DECK + 3.2, ridge: 1.2, columns: 2, cornice: true, roofColor: "slate", gableTone: "white" },
-  ],
-  slabs: [
-    { u: [KA_FRONT, KA_FRONT + 2.6], w: [15.25, 28.75], y0: KA_G, h: KA_DECK - KA_G, tone: "white", foundation: true }, // porch on a light plinth wall
-    { u: [-324.6, -323.4], w: [29.4, 30.6], y0: 0, h: 12.3, tone: "brick" }, // chimney (lidar spike 12.2)
-  ],
-  stairs: [{ u: KA_FRONT + 2.6, w: KA_STEP, width: 2.2, y0: KA_G, rise: KA_DECK - KA_G, light: true }],
-  doors: [{ u: KA_FRONT, w: KA_STEP, y: KA_DECK, width: 1.4, height: 2.4, glazed: true }],
-});
 
 export const GREEK_VANDY: Record<string, Override> = {
   "way/544597229": PHI_PSI,

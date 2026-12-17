@@ -1,4 +1,5 @@
 // Stone crown and passage geometry for the Zeppos massing.
+import type { Arcade } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import { addBand, addBox, addParapet, addPyramid } from "./buildingParts";
@@ -77,12 +78,13 @@ export function addStoneRibs(mesh: MeshData, ring: readonly Pt[], bottom: number
   }
 }
 
-/** Open passage under a raised wing with solid jambs and a pointed soffit. */
-export function addPassage(mesh: MeshData, grid: number, u: [number, number], w: [number, number], base: number, top: number, arcade = false, trim: number = arcade ? K.arcadeTrim : K.gateTrim, stone = false, cloister = false): void {
+/** Open passage under a raised wing with solid jambs and a pointed or segmental soffit. */
+export function addPassage(mesh: MeshData, grid: number, u: [number, number], w: [number, number], base: number, top: number, arcade = false, trim: number = arcade ? K.arcadeTrim : K.gateTrim, stone = false, cloister = false, segmental?: Arcade["segmental"],
+  skin?: { data: MeshData; width: number; height: number }): void {
   const color = stone ? S.stone : S.brick;
   const frameColor = stone && !cloister ? S.white : S.stone;
   const centerU = (u[0] + u[1]) / 2;
-  const halfOpening = (u[1] - u[0]) * (arcade ? K.arcadeOpening : K.gateOpening) / 2;
+  const halfOpening = (segmental?.opening ?? (u[1] - u[0]) * (arcade ? K.arcadeOpening : K.gateOpening)) / 2;
   const left = centerU - halfOpening, right = centerU + halfOpening;
   const [fx, fz] = gridPoint(grid, 0, 1);
   const [tx, tz] = gridPoint(grid, 1, 0);
@@ -91,12 +93,14 @@ export function addPassage(mesh: MeshData, grid: number, u: [number, number], w:
     addBox(mesh, x, base, z, w[1] - w[0], top - base, hi - lo, grid * RAD, color);
   }
   const springFraction = cloister ? K.cloisterSpring : arcade ? K.arcadeSpring : K.archSpring;
-  const spring = base + (top - base) * springFraction;
-  const rise = (top - base) * (K.archTip - springFraction);
-  // Two circular arcs meet at the center. A vertical tangent joins each jamb.
+  const spring = base + (segmental?.spring ?? (top - base) * springFraction);
+  const rise = segmental?.rise ?? (top - base) * (K.archTip - springFraction);
+  // A shallow circular segment spans the drive. Other arcades retain their pointed profile.
+  const radius = segmental ? (halfOpening ** 2 + rise ** 2) / (2 * rise) : 0;
   const arch = Array.from({ length: K.archSegments + 1 }, (_, i): [number, number] => {
     const t = 2 * i / K.archSegments - 1;
-    return [centerU + halfOpening * t, spring + rise * gothicArch(t)];
+    const height = segmental ? rise - radius + Math.sqrt(Math.max(0, radius ** 2 - (halfOpening * t) ** 2)) : rise * gothicArch(t);
+    return [centerU + halfOpening * t, spring + height];
   });
   const pt = (across: number, y: number, depth: number): V => {
     const [x, z] = gridPoint(grid, across, depth);
@@ -109,8 +113,10 @@ export function addPassage(mesh: MeshData, grid: number, u: [number, number], w:
       [tx * dy / length, -run / length, tz * dy / length], S.stone);
     for (const sign of [-1, 1]) {
       const depth = sign < 0 ? w[0] : w[1];
-      face(mesh, [pt(a, ya, depth), pt(b, yb, depth), pt(b, top, depth), pt(a, top, depth)],
-        [fx * sign, 0, fz * sign], color);
+      // Use the same world-space course heights as the adjoining masonry.
+      face(skin?.data ?? mesh, [pt(a, ya, depth), pt(b, yb, depth), pt(b, top, depth), pt(a, top, depth)],
+        [fx * sign, 0, fz * sign], skin ? undefined : color,
+        skin ? ([x, y, z]) => [(x * tx + z * tz) / skin.width, y / skin.height] : undefined);
       const d = depth + sign * K.trimOut;
       const outer = (v: number) => centerU + (v - centerU) * (1 + trim / halfOpening);
       face(mesh, [pt(a, ya, d), pt(b, yb, d), pt(outer(b), yb + trim, d), pt(outer(a), ya + trim, d)],

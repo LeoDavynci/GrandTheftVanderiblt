@@ -1,6 +1,7 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
 import { SUPABASE } from "../../shared/supabase";
 export const CONFIG = {
+  swim: { pace: 1.15, sprint: 2.15, drag: 7, strokeHz: 1.18, eye: .29 },
   flight: { doubleTapMs: 275, speed: 65, verticalSpeed: 20 }, // double tap Space to toggle, m/s
   // Player and ride physics run in fixed steps of 1 / hz s whatever the frame rate. maxSteps per frame caps catch up after a stall
   // (below hz / maxSteps fps the game runs slower rather than spending more frames on physics). Each step is a collision move against
@@ -308,6 +309,7 @@ export const CONFIG = {
       // opt-in Recreation and Wellness Center: red brick, cream stone, blue-grey curtain glass, pale mullions and fins, dark roof slots,
       // brown and white membrane roofs, the pale teal pool bay roof, black iron fence and lamp posts
       recBrick: [0.64, 0.34, 0.26, 1] as const, recStone: [0.86, 0.82, 0.72, 1] as const, recGlass: [0.24, 0.32, 0.41, 1] as const, recMullion: [0.86, 0.87, 0.86, 1] as const,
+      villagePool: [0.31, 0.78, 0.85, 1] as const,
       recSlot: [0.36, 0.37, 0.38, 1] as const, recBrown: [0.50, 0.36, 0.27, 1] as const, recWhite: [0.86, 0.85, 0.82, 1] as const, recTeal: [0.45, 0.62, 0.58, 1] as const,
       // opt-in McGugin Center (shared/fitMcGuginCenter.ts): rust brown membrane roofs and the grey olive strip on the hall's south edge (Earth top 10/2025)
       mcguginRust: [0.60, 0.42, 0.29, 1] as const, mcguginOlive: [0.56, 0.56, 0.49, 1] as const,
@@ -406,6 +408,7 @@ export const CONFIG = {
     brickWalk: { tile: 1.6, cells: 16, mortar: "#987869", colors: ["#a66e50", "#b17c5e", "#b88365", "#9f6853", "#8c6960"], seed: 224, courtWidth: 2.75 },
     cover: { // GIS planting areas: height above terrain, longest triangle edge, color by kind
       removed: [
+        { grid: 58.6, u: [-490, -237], w: [-57, 122] },
         { grid: 5.5, u: [-303, -294], w: [174, 203] },
         { grid: 96.5, u: [236, 268], w: [64, 96] },
         { grid: 96.5, u: [272, 290], w: [128, 157] },
@@ -492,6 +495,33 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      // Narrow walks between the townhouse returns and the south court.
+      { grid: 6.5, u: [-986, -974], w: [531, 585] },
+      { grid: 6.5, u: [-931, -924], w: [542, 563] },
+      { grid: 6.5, u: [-924, -914], w: [572, 594] },
+      { grid: 6.5, u: [-946, -907], w: [554, 564] },
+      // Townhouse balconies, pool terrace and the parking court (IMG_5990).
+      { grid: 6.5, u: [-940, -913], w: [513, 545] },
+      { grid: 6.5, u: [-974, -937], w: [534, 541] },
+      { grid: 6.5, u: [-978, -921], w: [570, 586] },
+      { grid: 6.5, u: [-971, -951], w: [543, 557] },
+      { grid: 6.5, u: [-999, -981], w: [555, 565] },
+      // Village apartments: keep the cross walk, pergola and parking aisle open.
+      { grid: 7.1, u: [-923, -919.8], w: [407, 506] },
+      { grid: 7.1, u: [-935, -929], w: [443, 456] },
+      { grid: 7.1, u: [-982, -892], w: [505, 522] },
+      { grid: 7.1, u: [-929, -923], w: [436, 448] },
+      { grid: 7.1, u: [-896, -889], w: [406, 504] },
+      { grid: 7.1, u: [-919.8, -915], w: [417, 437] },
+      { grid: 7.1, u: [-927, -916], w: [473, 495] },
+      { grid: 7.1, u: [-874, -861.5], w: [302, 345] },
+      { grid: 7.1, u: [-882, -875], w: [341, 377] },
+      { grid: 26.75, u: [-703.6, -677.2], w: [621, 637.5] },
+      // Village commercial: keep the bridge deck, service apron, drive and raised terrace clear.
+      { grid: 7.1, u: [-980, -902], w: [337.8, 358] },
+      { grid: 7.1, u: [-998, -980], w: [336, 382] },
+      { grid: 7.1, u: [-985, -882], w: [374, 386] },
+      { grid: 7.1, u: [-882, -866], w: [373, 377.3] },
       // Phi Psi: open lawn at the glass front, rear service strip and patio edge.
       { grid: 58.9, u: [-361, -343], w: [-14.2, -9.5] },
       { grid: 58.9, u: [-340, -321], w: [-17.1, -15.6] },
@@ -533,6 +563,10 @@ export const CONFIG = {
       // IMG_5642-44: clear the service enclosure and spurious crowns on the paved court.
       { grid: 59, u: [-47, -40], w: [13.8, 18.8] },
       { grid: 59, u: [-30, -23], w: [-16, 8] },
+      // Lambda Chi Alpha: keep the walk and south service court open.
+      { grid: 59.1, u: [-297.2, -296.2], w: [75, 76.2] },
+      { grid: 59.1, u: [-293.4, -292.2], w: [79, 80.2] },
+      { grid: 59.1, u: [-288.4, -287.2], w: [84.3, 85.5] },
       // Kappa Delta: entrance walk, courtyard seating and stair landings.
       { grid: 58.9, u: [-320.2, -319.1], w: [49, 50.2] },
       { grid: 58.9, u: [-346.4, -345.2], w: [50.2, 51.4] },
@@ -566,6 +600,21 @@ export const CONFIG = {
     planted: [
       // The tall stand in the middle patio bed.
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
+      [59, -236.5, 65.5, 6, 1.35], // 2304B terrace approach
+      // KA lawn, rear walk and two trees inside the iron fence (5901–03, 5917–20).
+      [59.4, -306, 13.9, 14, 3.2], [59.4, -312.7, 10.45, 11.4, 3.64],
+      [59.4, -334.6, 9.6, 10.6, 2.41], [59.4, -345.4, 31.28, 12.2, 2.51],
+      [59.4, -336, 35.54, 12.7, 2.65], [59.4, -310.5, 33.8, 11, 2.65],
+      // Lambda street tree (5827) and Kappa Delta lawn beside the ramp (5912-13).
+      [59.1, -290, 65.4, 6.3, 1.65], [58.9, -318.7, 39.83, 14.8, 3.65],
+      [58.9, -320.4, 36.6, 8.6, 1.9], [58.9, -320, 56.8, 6.5, 1.65],
+      // Theta terrace, south walk, rear magnolias and lawn saplings (5847-55).
+      [58.8, -285, 44.7, 10, 2.6], [58.8, -287, 33, 8, 2.1],
+      [58.8, -282, 30.7, 7.4, 2.1, "Magnolia"], [58.8, -282, 49.6, 7, 1.65],
+      [58.8, -276, 51.5, 6.2, 1.55], [58.8, -271, 51.6, 5.7, 1.5],
+      [58.8, -260, 51.7, 7, 1.9, "Magnolia"], [58.8, -256.5, 48.3, 7, 1.9, "Magnolia"],
+      [58.8, -256.6, 44.9, 6, 1.6, "Magnolia"], [58.8, -252.1, 30.4, 6.5, 1.8, "Magnolia"],
+      [58.8, -247, 39, 5, 1.1], [58.8, -241, 35.2, 5.4, 1.15], [58.8, -241, 42, 5, 1.1],
       // Magnolia trunks inside the boardwalk bends (0610, 0614, 0618, 0663). The aerial shows one evergreen canopy.
       [58.8, -128.1, 95, 17, 5.2, "Magnolia"], [58.8, -127, 96.6, 15, 4.6, "Magnolia"], [58.8, -117.2, 89, 15, 4.1, "Magnolia"],
       // The old tree that grows through the upper deck (0610, 0614, 0662, 0664).
@@ -827,7 +876,7 @@ export const CONFIG = {
     // the stance until the foot is flat, and from where the heel lifts.
     // Left click near someone attacks (one of three at random); farther away the click fires the web. The windup steps in to contact distance, so the fist lands. sec for the whole move; windup, strike and recover are shares of it; reach and cone say who gets bopped.
     // Each move is the right arm drawn back (back) then struck (hit): swing, elbow bend, outR splays that arm sideways, shoulder twist, trunk lean.
-    punch: { sec: 0.4, windup: 0.35, strike: 0.15, recover: 0.3, reach: 1.7, coneCos: 0.5, markY: 1.2, contact: 0.75, moves: [
+    punch: { sec: 0.4, windup: 0.35, strike: 0.15, recover: 0.3, reach: 2.1, coneCos: 0.5, markY: 1.2, contact: 0.75, moves: [
       { back: { arm: -0.5, elbow: 2.1, outR: 0.1, twist: 0.45, lean: 0 }, hit: { arm: 1.55, elbow: 0, outR: 0, twist: -0.45, lean: 0.18 } }, // jab
       { back: { arm: -0.35, elbow: 1.3, outR: 0.15, twist: 0.35, lean: 0.35 }, hit: { arm: 1.9, elbow: 0.9, outR: -0.1, twist: -0.35, lean: -0.2 } }, // uppercut
       { back: { arm: 0.2, elbow: 0.5, outR: 1.5, twist: 0.7, lean: 0 }, hit: { arm: 1.4, elbow: 0.15, outR: -0.5, twist: -0.8, lean: 0.1 } }, // slap
@@ -1361,7 +1410,33 @@ export const CONFIG = {
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
+      // Keep the Village parking stalls and bottom steps below the raised terrace.
+      { grid: 6.5, u: [-940, -913], w: [510, 516], y: 12.78, y1: 13.18, ease: 3, paved: true },
+      // Village pool terrace behind the clubhouse.
+      { grid: 6.5, u: [-937, -916], w: [519, 532.5], y: 15.95, ease: 1.2 },
       { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
+      // South Tower basement. Keep the garden above the inner retaining wall.
+      { grid: 7.1, u: [-977, -928], w: [413, 431], y: 9.2, ease: 2.2 },
+      { grid: 7.1, u: [-977, -958], w: [430, 485], y: 9.2, ease: 1.7 },
+      { grid: 7.1, u: [-977, -929], w: [484, 502], y: 9.2, ease: 2.8 },
+      // Village beach volleyball court, aligned to the four mapped corners.
+      { grid: 26.75, u: [-702.6, -678.2], w: [622.1, 636.4], y: 10.63, ease: 2.4 },
+      // The Village garage exits at street level, below the east parking deck.
+      { grid: 7.1, u: [-997, -982], w: [356.4, 375.5], y: 5.23, y1: 5.41, ease: 2.1 },
+      // Remove the terrain mound inside the circular planter at 21st and the south sidewalk.
+      { grid: 7.1, u: [-995, -983], w: [337.5, 355.1], y: 5.51, ease: 2 },
+      // Beta court and pavilion, with a graded transition into the east drive.
+      { grid: 58.6, u: [-282, -242.5], w: [84.3, 97], y: -1.03, ease: 3.5 },
+      { grid: 58.6, u: [-282, -270], w: [82, 86], y: -1.03, ease: 1.4 },
+      { grid: 58.6, u: [-264, -243], w: [108, 112.8], y: -0.61, ease: 1.5 },
+      // Grade the 2304B service bay independently of the lower Beta gate.
+      { grid: 59, u: [-243.05, -238.45], w: [83.6, 88.55], y: -0.32, ease: 1.15 },
+      { grid: 59, u: [-243.48, -236.55], w: [90.6, 93.7], y: -1.03, y1: 0.52, ease: 1.1 },
+      { grid: 59, u: [-237.84, -236.24], w: [85.4, 88.95], y: 0.54, y1: 0.68, ease: 0.84 },
+      // KA patio and its gate sit on the same lower terrace.
+      { grid: 59.4, u: [-348.1, -321], w: [29.45, 36.48], y: -4.69, ease: 1.55 },
+      // Lower Lambda Chi concrete apron ends at the brick wall below Beta.
+      { grid: 59.1, u: [-271.2, -259.3], w: [65, 84.85], y: -1.74, ease: 0.55 },
       // Rand. The lidar surface blends both sides of the ramp and bridges the lower entrances.
       { grid: 58.8, u: [-130, -109], w: [99, 105.9], y: 4.65, y1: 5.6 },
       // Below the dining terrace, the west steps and the east walkway ramp.

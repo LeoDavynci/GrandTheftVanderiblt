@@ -30,6 +30,7 @@ export interface WorldMapHost {
   available: ReadonlySet<string>;
   pose: () => MapPose;
   others: () => readonly OtherPlayer[];
+  teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
   close: () => void;
 }
@@ -44,7 +45,7 @@ const hint = (parent: HTMLElement, keys: string, text: string): void => { const 
 /**
  * Full screen map (M). The live game shows through, blurred, around the land; the land is cut off where the playable area ends.
  * The map pans and zooms under a reticle at the screen center. The reticle locks onto the building near it; the waypoint action
- * (Enter or the button) places or removes a waypoint there. There is no teleport.
+ * (Enter or the button) places or removes a waypoint there. Development builds also allow Shift-click travel.
  */
 export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const data = host.data, b = data.bounds, wp = host.waypoint;
@@ -68,6 +69,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const foot = el("div", "u-map-foot u-panel", "", wrap);
   const hints = el("div", "u-map-hints", "", foot);
   hint(hints, "Drag or arrows", "pan"); hint(hints, "Scroll, pinch or + -", "zoom"); hint(hints, "Click", "select a place"); hint(hints, keyLabel("KeyM"), "close");
+  if (host.teleport) hint(hints, "Shift + click", "teleport (dev)");
   const note = el("div", "u-map-note", "", foot);
   const act = el("button", "u-btn primary u-map-act", "", foot);
   const actText = el("span", "", "SET WAYPOINT", act);
@@ -164,6 +166,15 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       idle = 0;
       if (dragging) { dragging = false; return; }
       const r = cv.getBoundingClientRect(), [x, z] = viewToWorld(view, u.clientX - r.left, u.clientY - r.top); // a click: the reticle slides there and locks onto what is near it
+      if (host.teleport && u.shiftKey) {
+        const available = (px: number, pz: number) => chunkAvailable(host.available, px, pz);
+        if (!available(x, z)) { say("Outside the playable area"); return; }
+        const spot = data.landing(x, z, available);
+        if (!spot) { say("No open ground nearby"); return; }
+        host.teleport(spot.x, spot.z);
+        host.close();
+        return;
+      }
       const hit = data.snap(x, z, snapRadius());
       slideTo(hit ? hit.x : x, hit ? hit.z : z, hit);
     };

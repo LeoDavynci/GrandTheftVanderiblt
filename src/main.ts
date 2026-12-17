@@ -1,3 +1,4 @@
+import { betaGateController } from "./world/betaGates";
 import { groundSnowAt, isGroundSnowMaterial } from "./world/snowPlugin";
 import { isMountedHit, isSlapHit } from "./player/mountedStrike";
 import { EmoteWheel } from "./ui/emoteWheel";
@@ -243,6 +244,10 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   map: () => mapInfo,
   progress: () => discovery.progress(),
   syncState: () => stats.state,
+  teleport: import.meta.env.DEV ? (x, z) => {
+    buildingAccess.leave();
+    walker.placeAt(x, groundAt(x, z) + 0.3, z, walker.pose.yaw);
+  } : undefined,
   pose: () => mapPose.pose,
   others: () => net.positions,
   me: () => (net.online ? net.name : null),
@@ -353,6 +358,7 @@ async function prepareWorld(): Promise<void> {
   const heightAt = terrain?.heightAt;
   if (heightAt) {
     groundAt = heightAt;
+    game.add(betaGateController(scene, colliders, heightAt, () => walker.body.position));
     buildPeabodyBridge(scene, heightAt);
   }
   if (import.meta.env.DEV) Object.assign(window, { heightAt: groundAt }); // screenshot cameras sit relative to ground
@@ -453,7 +459,7 @@ async function prepareWorld(): Promise<void> {
     if (body) game.events.emit("toast", { title: "Squirrel business", body });
   } });
   walker.punchTarget = (x, y, z) => net.inReach(x, y, z) ?? crowd.inReach(x, y, z); // other players are fair game too
-  walker.onPunch = (x, z, yaw, move) => { if (net.strike(x, walker.pose.y, z, yaw, move, P.punch.reach, P.punch.coneCos) || crowd.punch(x, z, yaw, move)) game.events.emit("bop", { slap: move === 2, mine: true }); };
+  walker.onPunch = (x, z, yaw, move) => { if (net.strike(x, walker.pose.y, z, yaw, move, P.punch.reach, P.punch.coneCos) || crowd.punch(x, walker.pose.y, z, yaw, move)) game.events.emit("bop", { slap: move === 2, mine: true }); };
   walker.onMountedHit = (x, y, z, yaw, move) => {
     const M = P.mountedStrike;
     if (net.strike(x, y, z, yaw, move, M.reach, M.coneCos) || crowd.mountedHit(x, y, z, yaw, move)) {
