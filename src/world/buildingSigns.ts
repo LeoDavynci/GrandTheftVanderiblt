@@ -251,6 +251,11 @@ function paintSignSlot(ctx: CanvasRenderingContext2D, sign: FittedSign, rect: Si
     for (let i = 0; i < chars.length; i++) {
       ctx.fillText(chars[i]!, drawW / 2, topStart + (i + 0.5) * stepY);
     }
+  } else if (sign.text.includes("\n")) {
+    const lines = sign.text.split("\n");
+    const step = (drawH - padY) / lines.length;
+    ctx.font = `900 ${(step * 0.94 * scale).toFixed(1)}px ${fontFam}`;
+    lines.forEach((line, i) => ctx.fillText(line, drawW / 2, padY / 2 + (i + 0.5) * step, drawW - padX));
   } else {
     const usableW = drawW - padX * 1.4;
     const mainY = sign.subtitle ? drawH * 0.40 : drawH * 0.52;

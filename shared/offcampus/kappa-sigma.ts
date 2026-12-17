@@ -104,7 +104,7 @@ function face(u: number, w: number, axis: "u" | "w", flip = false) {
     panel(y + h, a + 0.18, 0.12, "limestone", 0.17, 0.08);
     panel(y - 0.05, a + 0.09, 0.09, "limestone", 0.18, 0.08);
   }
-  function door(y: number, cream = false) {
+  function door(y: number, cream = false, tone: SlabTone = "divinityBrick") {
     doors.push({
       u,
       w,
@@ -116,10 +116,10 @@ function face(u: number, w: number, axis: "u" | "w", flip = false) {
       visual: false,
     });
     panel(y, 1.14, 2.28, "iron");
-    panel(y, 1.04, 2.22, cream ? "limestone" : "divinityBrick", 0.068, 0.113);
+    panel(y, 1.04, 2.22, cream ? "limestone" : tone, 0.068, 0.113);
     panel(y + 2.25, 1.23, 0.13, "limestone", 0.18, 0.1);
     if (cream) panel(y + 1, 0.7, 0.91, "towerGlass", 0.04, 0.17);
-    panel(y + 0.94, 0.15, 0.055, "iron", 0.13, 0.2, -0.36);
+    panel(y + 0.94, 0.15, 0.055, tone === "garlandCoralDeep" ? "towerGlassPale" : "iron", 0.13, 0.2, -0.36);
   }
   return { panel, sash, door };
 }
@@ -268,12 +268,34 @@ signs.push({
   axis: "w", u: -311.35, w: 130.66, y0: 6.32, width: 1.26, height: 0.88,
   text: "ΚΣ", bg: "transparent", fg: "#eeeae3",
 });
-face(-319.62, 120.4, "u", true).door(1.55);
-face(-319.62, 121.33, "u", true).panel(1.99, 9.22, 0.13, "limestone");
-box(-319.74, 122.58, 1.3, 0.13, 0.13, 6.7, "white");
+// IMG_6030: the fire door faces the approach on the short return.
+// The separate alley door is around the corner on the long wall.
+const fireU = -321.86, fireW = 116.7, fireY = 1.51;
+const fire = face(fireU, fireW, "w");
+fire.door(fireY, false, "garlandCoralDeep");
+signs.push({
+  axis: "w", u: fireU, w: fireW + 0.16, y0: fireY + 1.38,
+  width: 0.31, height: 0.33, text: "FIRE\nSPRINKLER\nROOM",
+  bg: "#a32931", fg: "#ffffff",
+});
+for (const y of [0.18, 1.04, 1.94])
+  fire.panel(fireY + y, 0.036, 0.12, "garlandMetal", 0.044, 0.15, 0.5);
+fire.panel(fireY + 1.04, 0.046, 0.046, "towerGlassPale", 0.045, 0.16, -0.41);
+fire.panel(3.61, 0.15, 0.15, "garlandCoralDeep", 0.14, 0.1, -0.99);
+fire.panel(3.68, 0.11, 0.04, "white", 0.04, 0.18, -0.99);
+box(-322.95, fireW, 2.04, 1, 0.12, 0.12, "limestone");
+box(-320.46, fireW, 2.04, 1.68, 0.12, 0.12, "limestone");
+box(-321.54, 116.82, 7.68, 4.05, 0.26, 0.17, "white");
+box(-323.43, 116.81, 1.4, 0.11, 0.13, 6.39, "white");
+box(-319.74, 118.11, 1.36, 0.13, 0.13, 6.58, "white");
+face(-319.62, 121.33, "u", true).panel(2.04, 9.22, 0.12, "limestone");
 for (const w of [106.9, 111.4, 114.7]) face(-323.45, w, "u", true).sash(5.51);
-face(-323.45, 114.7, "u", true).door(1.56);
-face(-323.45, 110.62, "u", true).panel(1.93, 12.13, 0.14, "limestone");
+face(-323.45, 112.5, "u", true).door(1.5);
+face(-323.45, 110.62, "u", true).panel(2.04, 12.13, 0.12, "limestone");
+box(fireU, 118.87, fireY - 0.18, 1.28, 4.34, 0.18, "patio");
+box(-323.87, 120.4, fireY - 0.18, 2.74, 1.28, 0.18, "patio");
+for (const u of [-322.98, -323.92, -324.72])
+  shrubs.push({ u, w: 117.62, size: [1.08, 1.17, 1.12] });
 // Low brick terrace and stairs with a continuous walking surface.
 box(-309.42, 121.27, 0.74, 9.42, 9.14, 0.95, "brick", brick);
 box(-309.42, 121.27, 1.69, 9.42, 9.14, 0.12, "patio");
@@ -482,11 +504,8 @@ export const KAPPA_SIGMA: Override = {
         width: 1.53,
       },
       {
-        points: [
-          [-326, 120.4],
-          [-319.62, 120.4],
-        ],
-        width: 1.28,
+        points: [[-325.235, 112.5], [-323.45, 112.5]],
+        width: 1.1,
       },
     ],
   },

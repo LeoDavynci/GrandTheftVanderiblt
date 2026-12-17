@@ -66,3 +66,16 @@ it("joins the rear door and both railing runs to the raised balcony", () => {
     for (const w of [95.89, 98, door.w - 0.05])
       expect(walk(...at(u, w))).toBeCloseTo(door.y);
 });
+it("places the fire door on the short return facing the west walk", () => {
+  const sign = massing.signs!.find((s) => s.text === "FIRE\nSPRINKLER\nROOM")!;
+  const door = massing.doors!.find((d) => d.u === sign.u)!;
+  const wing = massing.volumes.find((v) => v.u[0] === -323.45)!;
+  expect(door.axis).toBe("w");
+  expect(door.flip).toBe(false);
+  expect(door.w).toBe(wing.w[1]);
+  expect(sign.w).toBeGreaterThan(door.w);
+  for (let u = -325.2; u < door.u; u += 0.1)
+    expect(walk(...at(u, 120.4))).toBeCloseTo(door.y);
+  for (let w = door.w + 0.02; w <= 120.4; w += 0.1)
+    expect(walk(...at(door.u, w))).toBeCloseTo(door.y);
+});
