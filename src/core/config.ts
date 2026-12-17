@@ -267,7 +267,7 @@ export const CONFIG = {
     },
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
-  massing: { roofPickTris: 1500,
+  massing: { collisionTris: 300, // triangles per block in the collision copy of buildings and ground (src/world/collisionTwin.ts)
     // opt-in curved ramps (Massing.pathRamps, src/world/pathRamp.ts; Buttrick Hall north door): sides reach skirt under the
     // lowest point, curb height over the walk and width, railing height over the curb, post and top rail sizes, post spacing.
     pathRamp: { skirt: 0.6, curb: 0.15, curbWidth: 0.2, railHeight: 0.85, post: 0.05, rail: 0.05, postSpacing: 1.5 },
@@ -1430,6 +1430,7 @@ export const CONFIG = {
     heights: { lawn: 0.01, plaza: 0.014, road: 0.02, sidewalk: 0.03, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
     zOffsetUnits: 12, // polygon offset that keeps the thin pavement layers over the terrain
     tierLift: 0.008, // vertical lift (m) per path tier so merged layers stack without z-fighting
+    drapeMargin: 0.004, // paving triangles the ground would come within this (m) of poking through are cut to follow it (src/world/drape.ts)
     maxSegment: 2, // path segments are split to this length (m) so the ribbon follows the terrain grid
     curbWidth: 0.25,
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled

@@ -21,7 +21,7 @@ export async function launchBrowser(extraArgs: string[] = []): Promise<Browser> 
   if (software) return chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", ...extraArgs] });
   if (platform() === "darwin") return chromium.launch({ headless: true, args: ["--enable-gpu", "--use-angle=metal", "--ignore-gpu-blocklist", ...extraArgs] });
   const exe = linuxChrome();
-  return chromium.launch({ ...(exe ? { executablePath: exe } : { channel: "chromium" }), headless: true, args: ["--enable-gpu", "--use-angle=vulkan", ...extraArgs] });
+  return chromium.launch({ ...(exe ? { executablePath: exe } : { channel: "chromium" }), headless: true, args: ["--enable-gpu", "--use-angle=vulkan", "--disable-accelerated-video-decode", ...extraArgs] });
 }
 
 /** The WebGL renderer string. Throws if a GPU run fell back to software, since speed and some effects would be wrong. */

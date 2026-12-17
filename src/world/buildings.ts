@@ -1,4 +1,5 @@
-import { Color3, DynamicTexture, Mesh, Scene, StandardMaterial, SubMesh, Texture, VertexData } from "@babylonjs/core";
+import { collisionTwin } from "./collisionTwin";
+import { Color3, DynamicTexture, Mesh, Scene, StandardMaterial, Texture, VertexData } from "@babylonjs/core";
 import earcut from "earcut";
 import { chunkOf } from "../../shared/coords";
 import { CONFIG } from "../core/config";
@@ -328,24 +329,12 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       for (const w of built.walls) {
         const m = toMesh(`buildings_${cx}_${cz}_${w.id}`, w.mesh, scene);
         m.material = facades.get(w.key);
-        m.metadata = { ...m.metadata, collidableChunk: { cx, cz } };
-        made.push(m);
+        made.push(m, collisionTwin(m, cx, cz));
       }
       const r = toMesh(`buildings_${cx}_${cz}_roof`, built.roofs, scene);
       r.material = roofMat;
       made.push(r);
-      // Rays and collisions use an invisible twin of the roof cut into small submeshes with an octree: the merged roof alone made every ray test all its triangles.
-      const twin = r.clone(`buildings_${cx}_${cz}_roofpick`, null, true) as Mesh;
-      twin.isVisible = false;
-      twin.layerMask = 0;
-      twin.metadata = { ...twin.metadata, collidableChunk: { cx, cz } };
-      r.checkCollisions = false;
-      r.isPickable = false;
-      twin.releaseSubMeshes();
-      const total = twin.getTotalIndices(), per = 3 * CONFIG.massing.roofPickTris;
-      for (let o = 0; o < total; o += per) SubMesh.CreateFromIndices(0, o, Math.min(per, total - o), twin);
-      twin.createOrUpdateSubmeshesOctree(32, 2);
-      made.push(twin);
+      made.push(collisionTwin(r, cx, cz));
       if (built.roofDetail) { // roof tiles are drawn only: ray tests and collisions use the plain roof planes under them
         const t = toMesh(`buildings_${cx}_${cz}_roofdetail`, built.roofDetail, scene);
         t.material = detailMat;

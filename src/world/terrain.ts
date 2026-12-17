@@ -6,6 +6,7 @@ import { chunkName } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
+import { collisionTwin } from "./collisionTwin";
 import { gradeToPaths, type GradePath } from "./pathGrading";
 import { applyTerrainCuts, cutPaved } from "./terrainCuts";
 import { configuredHoles, cutHoles, type TerrainHole } from "./terrainHoles";
@@ -117,8 +118,8 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
   vd.positions = cut.mesh.positions; vd.normals = cut.mesh.normals; vd.indices = cut.lists[0]!; vd.uvs = cut.mesh.uvs; vd.colors = cut.mesh.colors;
   vd.applyToMesh(mesh);
   mesh.material = mat;
-  mesh.checkCollisions = true;
-  mesh.metadata = { ...mesh.metadata, collidableChunk: { cx, cz } };
+  const twin = collisionTwin(mesh, cx, cz, chunkName({ cx, cz }) + "_pick_terrain"); // the name keeps the "_terrain" ending that marks ground
+  twin.freezeWorldMatrix();
   mesh.freezeWorldMatrix();
   const far = new Mesh(chunkName({ cx, cz }) + "_lod_terrain", scene), fv = new VertexData();
   fv.positions = cut.mesh.positions; fv.normals = cut.mesh.normals; fv.indices = cut.lists[1]!; fv.uvs = cut.mesh.uvs; fv.colors = cut.mesh.colors;
@@ -127,6 +128,6 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
   far.isPickable = false;
   far.freezeWorldMatrix();
   mesh.addLODLevel(CONFIG.terrain.lodFarM, far);
-  mesh.onDisposeObservable.addOnce(() => far.dispose());
+  mesh.onDisposeObservable.addOnce(() => { far.dispose(); twin.dispose(); });
   return mesh;
 }

@@ -48,3 +48,13 @@ export const respawn = (s: HeliState): HeliState => (s.phase === "wreck" ? padHe
 
 /** Whether `from` is within `range` meters of the helicopter on the ground plane: the check for climbing in. */
 export const nearHeli = (x: number, z: number, at: { x: number; z: number }, range: number): boolean => Math.hypot(x - at.x, z - at.z) < range;
+
+export type HeliRole = "none" | "pilot" | "rider";
+/**
+ * What we are in a state. `leaving`: we got out and the relay has not said so yet, so a state sent before it heard (someone else got out
+ * at the same moment) must not put us back in. Cleared by the first state without us.
+ */
+export function myRole(s: HeliState, id: number, leaving: boolean): { role: HeliRole; leaving: boolean } {
+  const role = s.pilot === id ? "pilot" : s.riders.includes(id) ? "rider" : "none";
+  return leaving && role !== "none" ? { role: "none", leaving: true } : { role, leaving: false };
+}

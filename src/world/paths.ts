@@ -1,4 +1,5 @@
 import { offRoad, roadTest } from "../props/roadSurface";
+import { drapeOnTerrain } from "./drape";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { brickWalkTexture, speckleTexture } from "./groundTextures";
 import { areaMesh, featherMesh, isRemovedGroundArea, type GroundArea } from "./groundCover";
@@ -237,9 +238,10 @@ function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx:
     for (const c of colorsT[t]!) mergedColors.push(c);
   }
   const name = `paths_${cx}_${cz}`;
+  const lay = (d: MeshData, colors: number[] = []) => (heightAt ? drapeOnTerrain(d.positions, d.indices, colors, heightAt, C.drapeMargin) : { ...d, colors });
   const meshes: Mesh[] = [];
-  if (merged.indices.length) meshes.push(pathMesh(scene, `${name}_t`, merged, pathMat, mergedColors));
-  if (brick.indices.length) meshes.push(pathMesh(scene, `${name}_brick`, brick, brickMat));
+  if (merged.indices.length) { const d = lay(merged, mergedColors); meshes.push(pathMesh(scene, `${name}_t`, d, pathMat, d.colors)); }
+  if (brick.indices.length) meshes.push(pathMesh(scene, `${name}_brick`, lay(brick), brickMat));
   return meshes;
 }
 

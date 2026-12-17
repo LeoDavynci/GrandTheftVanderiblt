@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { board, HELI_RIDERS, leave, padHeli, respawn, type HeliPose, type HeliState } from "../../src/net/heli";
+import { board, HELI_RIDERS, leave, padHeli, respawn, type HeliPose, type HeliState , myRole } from "../../src/net/heli";
 
 const at: HeliPose = { x: 1, y: 50, z: 2, yaw: 0.5, vx: 3, vy: 0, vz: 1 };
 const crew = (ids: number[]): HeliState => ids.slice(1).reduce((s, id) => board(s, id)!, board(padHeli(), ids[0]!)!);
@@ -41,5 +41,15 @@ describe("shared helicopter", () => {
 
   it("someone who drops off the network with no pose crashes it where it was last known", () => {
     expect(leave(crew([1]), 1, false, null).state.phase).toBe("wreck");
+  });
+});
+
+describe("leaving", () => {
+  it("does not climb back in on a state sent before the relay heard we left", () => {
+    // A pilot and rider 2 both get out: the handoff to 2 arrives while 2's own leave is still on the way.
+    const handoff = leave(board(board(padHeli(), 1)!, 2)!, 1, true, null).state;
+    expect(myRole(handoff, 2, false).role).toBe("pilot");
+    expect(myRole(handoff, 2, true)).toEqual({ role: "none", leaving: true });
+    expect(myRole(leave(handoff, 2, true, null).state, 2, true)).toEqual({ role: "none", leaving: false });
   });
 });

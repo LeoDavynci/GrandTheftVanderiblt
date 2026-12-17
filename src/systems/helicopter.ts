@@ -11,7 +11,7 @@ import type { Input } from "../core/input";
 import type { HeliPad } from "../props/heliPad";
 import type { Walker } from "../player/walker";
 import { type DroneState, stepDrone } from "./drone";
-import { board, HELI_COUNT, HELI_RESPAWN_SEC, HELI_RIDERS, leave, nearHeli, padHeli, respawn, type HeliPose, type HeliState } from "../net/heli";
+import { board, HELI_COUNT, HELI_RESPAWN_SEC, HELI_RIDERS, leave, myRole, nearHeli, padHeli, respawn, type HeliPose, type HeliState } from "../net/heli";
 import { bodyVelocity, heliTilt, liftShare, spool } from "../vehicles/heliFlight";
 import type { Net } from "./net";
 
@@ -50,6 +50,7 @@ interface Unit {
   spin: number; // rotor angle
   wreck: { vx: number; vy: number; vz: number; rest: boolean } | null;
   wreckSec: number;
+  leaving: boolean; // got out, waiting for the relay to agree
 }
 
 // Three helicopters on rooftop pads (CONFIG.helicopter.pads: Zeppos tower, VA Medical Center, Medical Center North), shared by the room:
@@ -104,7 +105,7 @@ export class Helicopter implements System {
     if (i >= HELI_COUNT || this.units[i]) return;
     const paint = H.pads[i]?.paint ?? H.paint;
     const u: Unit = { i, pad, mesh: build(this.scene, paint, i), model: padHeli(), drawn: { x: pad.x, y: pad.y, z: pad.z, yaw: pad.yaw }, vel: { x: 0, y: 0, z: 0 }, acc: { x: 0, z: 0 },
-      yawRate: 0, tilt: { pitch: 0, bank: 0 }, rotor: 0, spin: 0, wreck: null, wreckSec: 0 };
+      yawRate: 0, tilt: { pitch: 0, bank: 0 }, rotor: 0, spin: 0, wreck: null, wreckSec: 0, leaving: false };
     this.units[i] = u;
     this.apply(u, this.net?.sharesHeli(i) ? this.net.helis[i]! : u.model, 0);
   }
@@ -124,7 +125,8 @@ export class Helicopter implements System {
   private apply(u: Unit, state: HeliState, take: number): void {
     const prev = u.model, mine = this.cur === u, was = mine ? this.role : "none";
     u.model = state;
-    const role = state.pilot === this.me ? "pilot" : state.riders.includes(this.me) ? "rider" : "none";
+    const { role, leaving } = myRole(state, this.me, u.leaving);
+    u.leaving = leaving;
     if (state.phase === "wreck" && prev.phase !== "wreck") {
       const p = state.at ?? this.padPose(u);
       u.drawn = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
@@ -170,15 +172,22 @@ export class Helicopter implements System {
 
   private startRider(u: Unit): void { this.takeCockpit(u.drawn.yaw); }
 
-  /** We are no longer aboard (the relay says so, or the room went away): back on our feet at the pad if we were still in. */
+  /** We are no longer aboard (the relay says so, or the room went away): back on our feet beside it if we were still in. */
   private release(u: Unit): void {
-    if (this.walker.enabled) return;
+    if (!this.walker.enabled) this.stepOut(u);
+  }
+
+  /** On our feet out the right side of wherever it is now. In the air we jump with its speed. */
+  private stepOut(u: Unit): boolean {
+    const d = u.drawn, grounded = this.groundedAt(u, d);
+    const side = grounded ? H.exitSide : H.jumpOut, x = d.x + Math.cos(d.yaw) * side, z = d.z - Math.sin(d.yaw) * side;
     this.sound.pause();
     this.walker.heliYaw = null;
     this.walker.enabled = true;
-    const p = this.padPose(u), x = p.x + Math.cos(p.yaw) * H.exitSide, z = p.z - Math.sin(p.yaw) * H.exitSide;
-    this.walker.placeAt(x, this.ground(u, x, z), z, p.yaw);
+    this.walker.placeAt(x, grounded ? Math.max(d.y, this.heightAt(x, z)) : d.y, z, d.yaw); // its own level: a deck holds us even past the pad circle
+    if (!grounded) this.walker.leap(u.vel.x, u.vel.y, u.vel.z);
     this.events.emit("modeChanged", { mode: "student" });
+    return grounded;
   }
 
   /** The cabin of a helicopter someone else is flying, for webs: where a ray along `look` from `o` first meets one within `reach`. */
@@ -233,20 +242,14 @@ export class Helicopter implements System {
     if (next) this.apply(u, next, 0);
   }
 
-  /** Get out: on the ground we step out the right side, in the air we jump with the helicopter's speed. */
+  /** Get out, and tell the others. */
   private getOut(u: Unit): void {
-    const d = u.drawn, grounded = this.groundedAt(u, d), pilot = this.role === "pilot";
-    const side = grounded ? H.exitSide : H.jumpOut, x = d.x + Math.cos(d.yaw) * side, z = d.z - Math.sin(d.yaw) * side;
+    const d = u.drawn, pilot = this.role === "pilot";
     const at: HeliPose = { x: d.x, y: d.y, z: d.z, yaw: d.yaw, vx: u.vel.x, vy: u.vel.y, vz: u.vel.z };
-    this.sound.pause();
-    this.walker.heliYaw = null;
-    this.walker.enabled = true;
-    this.walker.placeAt(x, grounded ? this.ground(u, x, z) : d.y, z, d.yaw);
-    if (!grounded) this.walker.leap(at.vx, at.vy, at.vz);
-    this.events.emit("modeChanged", { mode: "student" });
+    const grounded = this.stepOut(u);
     this.role = "none";
     this.cur = null;
-    if (this.shared(u)) { this.net!.heliLeave(u.i, grounded, pilot ? at : null); return; }
+    if (this.shared(u)) { u.leaving = true; this.net!.heliLeave(u.i, grounded, pilot ? at : null); return; }
     const r = leave(u.model, this.me, grounded, pilot ? at : null);
     this.apply(u, r.state, r.takeover);
   }
