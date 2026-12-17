@@ -1,10 +1,11 @@
-import type { FeatureWindow, FittedDoor, Massing, Override, Slab } from "../buildingSpecs";
+import { KKG } from "./kappa-kappa-gamma";
+import type { FeatureWindow, Massing, Override, Slab } from "../buildingSpecs";
 
 // Keyed by OSM id. Type imports only from buildingSpecs, a value import would be a cycle.
 // Greek row west block, 25th Ave S at Kensington Pl (data/reference/greek-west). Each house keeps its own lidar grid.
 // Heights from the raw class 6 lidar grid (data/lidar/out/building-chm.json, 0.5 m cells read on a 1 m u/w raster).
-// Street View: SAE and ATO Jan 2025, PiKA front Jan 2025, KKG, ZBT and the PiKA north side only Feb 2017 (older).
-// Letters, crests and banners are left off. OSM way/544597220 is the house Google now labels Phi Delta Theta.
+// Street View: SAE and ATO Jan 2025, PiKA front Jan 2025, ZBT and the PiKA north side only Feb 2017 (older).
+// OSM way/544597220 is the house Google now labels Phi Delta Theta.
 
 const house = (massing: Massing, extra: Partial<Override> = {}): Override => ({
   family: "F7", recipe: "greek-west", levels: 2, floorHeight: 3.4, wall: "brick_warm", trim: "white_column", roof: "gable", parapet: false,
@@ -63,28 +64,6 @@ const ATO: Override = house({
   doors: [{ u: -472.1, w: -25.3, y: 0.3, width: 1.8, height: 2.3, axis: "w" }],
   stairs: [{ u: -464.5, w: -25.3, axis: "w", width: 1.6, minW: 1.6, rise: 0.4, light: true }],
 }, { wall: "greek_west_buff", trim: "stone", levels: 1, floorHeight: 3.6 });
-
-// Kappa Kappa Gamma (grid 60.4). Red brick, grey shingle gable with the ridge along u (lidar peak 8.4 m, eaves 5 to 5.6 m),
-// two-storey gable ends east and west, a cross gable at the west end running south (lidar 8.4 m along w), chimney 9.2 m.
-// Front gable and open porch on the long south side (+w), lidar 6.6 to 7.2 m there (2017 photo from the south-east). Replaces the old rough draft removed in 419d3d1.
-const KKG_DOOR: FittedDoor = { u: -450.0, w: -11.1, y: 0.2, width: 1.1, height: 2.2, axis: "w" };
-const KKG: Override = house({
-  grid: 60.4, baseH: 0.5,
-  volumes: [
-    { u: [-457.3, -436.1], w: [-29.5, -13.0], eave: 5.2, roof: "gable", ridge: 3.2, ridgeAlong: "u", roofColor: "slate", floors: 2 },
-    { u: [-457.3, -452.3], w: [-21.0, -11.1], eave: 5.2, roof: "gable", ridge: 3.2, ridgeAlong: "w", roofColor: "slate", floors: 2 },
-    { u: [-452.3, -447.8], w: [-14.0, -11.1], eave: 4.6, roof: "gable", ridge: 2.6, ridgeAlong: "w", roofColor: "slate", floors: 1 }, // front gable (lidar 7.2 m)
-    { u: [-452.3, -447.8], w: [-11.1, -9.0], y0: 2.6, eave: 3.0, roof: "gable", ridge: 1.2, ridgeAlong: "w", roofColor: "slate", solidWall: "white" }, // open porch
-    { u: [-441.5, -436.1], w: [-14.7, -12.9], eave: 3.0, roof: "flat", floors: 1 },
-  ],
-  slabs: [
-    post(-447.6, -20.2, 3.2, 1.0, "brick", 6.0), // chimney
-    { u: [-452.3, -447.8], w: [-11.1, -9.0], h: 0.2, tone: "stone" }, // porch floor
-    post(-452.15, -9.15, 2.6, 0.2, "white", 0.2),
-    post(-447.95, -9.15, 2.6, 0.2, "white", 0.2),
-  ],
-  doors: [KKG_DOOR],
-});
 
 // Pi Kappa Alpha per OSM (grid 58.5, -u faces 25th Ave S). Red brick, two storeys, gable with its ridge along u
 // (lidar peak 9.7 m, eaves 7 m), a full-width white pediment on four giant columns over a brick porch (2025 photo),
