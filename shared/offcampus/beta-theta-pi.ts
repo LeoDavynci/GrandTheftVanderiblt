@@ -93,7 +93,16 @@ for (const u of [-278.63, -277.24]) box(u, 91.36, 0.02, 0.09, 0.54, 0.99, "iron"
 box(-277.94, 91.36, 0.97, 1.89, 0.68, 0.12, "recPole");
 box(-277.94, 91.36, 1.08, 1.14, 0.65, 0.41, "recIron");
 box(-277.94, 90.99, 1.28, 0.91, 0.095, 0.055, "recApron");
-for (const w of [96.9, 99]) box(-242.42, w, 1.16, 1.31, 1.34, 1.56, "calhounOlive");
+// The side lawn slopes toward the fence. Sample the same center for each
+// cabinet and its cap, with a buried footing that meets the downhill edge.
+for (const w of [96.9, 99]) {
+  const u = -242.42;
+  slabs.push(
+    { u: [u - 0.75, u + 0.75], w: [w - 0.76, w + 0.76], onGround: true, rise: -0.7, h: 0.82, tone: "towerConcrete" },
+    { u: [u - 0.655, u + 0.655], w: [w - 0.67, w + 0.67], onGround: true, rise: 0.12, h: 1.56, tone: "calhounOlive" },
+    { u: [u - 0.686, u + 0.686], w: [w - 0.69, w + 0.69], onGround: true, rise: 1.68, h: 0.055, tone: "garlandBronze" },
+  );
+}
 
 // Adirondack chairs on the patio, clear of the door and sideline (IMG_5846).
 for (const u of [-268.22, -266.94]) {

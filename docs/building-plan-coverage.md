@@ -8,9 +8,9 @@ Excluded after demolition: Community Partnership House. See [sources and scope](
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 136 |
+| Existing landmark massing | 140 |
 | Individually reviewed LiDAR drafts | 54 |
-| Automatic LiDAR fit | 686 |
+| Automatic LiDAR fit | 682 |
 | OSM footprint fallback | 240 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 177 |
-| name | 176 |
+| landmark | 181 |
+| name | 172 |
 | type | 63 |
 | zone | 700 |
 
-Landmark recipes: 177. Buildings flagged needsPhoto: 252.
+Landmark recipes: 181. Buildings flagged needsPhoto: 248.
 
 ## Largest named footprint fallbacks
 
@@ -181,10 +181,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Vanderbilt University Special Collections and Archives | way/463653434 | F9 | family default |
 | Vaughn Home | way/544597162 | F1 | vaughn-house |
 | Veterans Administration | relation/10268615 | F11 | family default |
-| Village Townhomes | way/544597184 | F7 | townhomes-west |
-| Village Townhomes | way/544597185 | F7 | townhomes-south |
-| Village Townhomes | way/544597188 | F7 | townhomes-east |
-| Village Townhomes | way/544597190 | F7 | townhomes-north |
 | Werthan Building | way/544597155 | F2 | werthan |
 | Wesley Place Retail | way/544597194 | F9 | family default |
 | Whiteman Chapel | way/558056306 | F11 | family default |

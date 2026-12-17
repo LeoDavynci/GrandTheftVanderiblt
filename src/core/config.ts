@@ -302,6 +302,7 @@ export const CONFIG = {
       // opt-in Recreation and Wellness Center: red brick, cream stone, blue-grey curtain glass, pale mullions and fins, dark roof slots,
       // brown and white membrane roofs, the pale teal pool bay roof, black iron fence and lamp posts
       recBrick: [0.64, 0.34, 0.26, 1] as const, recStone: [0.86, 0.82, 0.72, 1] as const, recGlass: [0.24, 0.32, 0.41, 1] as const, recMullion: [0.86, 0.87, 0.86, 1] as const,
+      villagePool: [0.31, 0.78, 0.85, 1] as const,
       recSlot: [0.36, 0.37, 0.38, 1] as const, recBrown: [0.50, 0.36, 0.27, 1] as const, recWhite: [0.86, 0.85, 0.82, 1] as const, recTeal: [0.45, 0.62, 0.58, 1] as const,
       // opt-in McGugin Center (shared/fitMcGuginCenter.ts): rust brown membrane roofs and the grey olive strip on the hall's south edge (Earth top 10/2025)
       mcguginRust: [0.60, 0.42, 0.29, 1] as const, mcguginOlive: [0.56, 0.56, 0.49, 1] as const,
@@ -481,6 +482,12 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      // Townhouse balconies, pool terrace and the parking court (IMG_5990).
+      { grid: 6.5, u: [-938, -915], w: [515, 545] },
+      { grid: 6.5, u: [-974, -937], w: [534, 541] },
+      { grid: 6.5, u: [-978, -921], w: [570, 586] },
+      { grid: 6.5, u: [-971, -951], w: [543, 557] },
+      { grid: 6.5, u: [-999, -981], w: [555, 565] },
       // Village apartments: keep the cross walk, pergola and parking aisle open.
       { grid: 7.1, u: [-923, -919.8], w: [407, 506] },
       { grid: 7.1, u: [-935, -929], w: [443, 456] },
@@ -1373,6 +1380,8 @@ export const CONFIG = {
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
+      // Village pool terrace behind the clubhouse.
+      { grid: 6.5, u: [-937, -916], w: [517, 532.5], y: 15.95, ease: 1.2 },
       { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
       // South Tower basement. Keep the garden above the inner retaining wall.
       { grid: 7.1, u: [-977, -928], w: [413, 431], y: 9.2, ease: 2.2 },

@@ -455,7 +455,7 @@ function apartments(north: boolean): Override {
       box(a + 0.65, a + 1.07, b - 0.21, b + 0.21, y + 3.55, 0.17, "iron");
       box(a + 0.72, a + 1, b - 0.14, b + 0.14, y + 3.45, 0.11, "stadiumWhite");
     }
-    // Timber pergola, masonry counter, benches and fire ring.
+    // Timber pergola, masonry counter, benches and courtyard grill.
     paint(3.1, 8.9, 85, 91, "patio");
     for (const a of [3.5, 8.5]) for (const b of [85.5, 90.5]) box(a - 0.13, a + 0.13, b - 0.13, b + 0.13, 3.08, 3.05, "woodOrange");
     for (const a of [3.5, 8.5]) box(a - 0.14, a + 0.14, 85, 91, 6.04, 0.26, "garlandBronze");
@@ -480,14 +480,23 @@ function apartments(north: boolean): Override {
     paint(3, 8, 93.1, 98, "patio");
     box(3, 3.44, 93.1, 98, 3.18, 1.23, "cobble");
     box(3.44, 8, 97.56, 98, 3.18, 1.23, "cobble");
-    for (let i = 0; i < 16; i++) {
-      const at = (k: number): [number, number, number] => [
-        5.45 + 0.83 * Math.cos((k * Math.PI) / 8),
-        95.4 + 0.83 * Math.sin((k * Math.PI) / 8),
-        3.55,
-      ];
-      beam(...at(i), ...at(i + 1), 0.25, 0.55, "cobble");
+    // Freestanding grill on the masonry pad. The grate faces the pergola.
+    box(5.06, 5.84, 95.08, 95.72, 3.04, 0.34, "towerConcrete");
+    box(5.32, 5.58, 95.27, 95.53, 3.38, 0.59, "iron");
+    box(4.81, 6.09, 95, 95.8, 3.97, 0.21, "garlandBronze");
+    box(4.85, 6.05, 95.04, 95.76, 4.18, 0.05, "iron");
+    box(4.81, 6.09, 95.76, 95.82, 4.18, 0.41, "iron");
+    for (const x of [4.81, 6.03]) {
+      box(x, x + 0.06, 95, 95.76, 4.18, 0.39, "iron");
+      const left = x < 5 ? x - 0.33 : x + 0.06;
+      box(left, left + 0.33, 95.05, 95.73, 4.13, 0.055, "garlandMetal");
+      box(x, x + 0.06, 94.85, 95.75, 4.27, 0.044, "garlandMetal");
     }
+    for (let i = 0; i < 10; i++) {
+      const z = 95.02 + i * 0.079;
+      box(4.84, 6.06, z, z + 0.029, 4.27, 0.032, "garlandMetal");
+    }
+    box(4.8, 6.1, 94.8, 94.86, 4.26, 0.065, "iron");
   } else {
     paint(43, 47, 53, 144, "deck");
     for (const w of [55, 63, 71, 79, 87, 95, 103, 111]) paint(38, 43, w, w + 0.09, "white", 2);

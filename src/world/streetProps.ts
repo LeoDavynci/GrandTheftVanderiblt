@@ -1,3 +1,4 @@
+import { townhouses } from "../../shared/villageTownhouses";
 import { southTower } from "../../shared/villageApartments";
 import { villagePlanters } from "../../shared/villageMain";
 import { KA } from "../../shared/offcampus/kappa-alpha";
@@ -234,6 +235,18 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
   });
   const planting = [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z) && Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR);
+  // The fitted beds stay inside the townhouse clearings, including the raised planter.
+  for (const [id, fit] of Object.entries(townhouses)) {
+    const building = buildings.find(b => b.id === id);
+    if (!building || !fit.massing) continue;
+    const { baseY } = buildingBase(building.footprint, heightAt);
+    const { grid, shrubs } = fit.massing;
+    shrubs?.forEach(({ u, w, size, y }, i) => {
+      const [x, z] = gridPoint(grid, u, w);
+      const t = i % LEAF.length / LEAF.length;
+      planting.push({ p: { x, z, t, yaw: i * 2.4 }, y: y === undefined ? heightAt(x, z) : baseY + y, size, color: pick(LEAF, t) });
+    });
+  }
   // These shrubs sit on constructed beds inside the clearing for the Village drive.
   const village = buildings.find((building) => building.id === "way/234871502");
   if (village) {

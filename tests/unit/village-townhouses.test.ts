@@ -1,0 +1,54 @@
+import { gridPoint } from "../../shared/grid";
+import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
+import { expect, it } from "vitest";
+import { townhouses } from "../../shared/villageTownhouses";
+
+it("keeps a front walk, door and supported balcony for every townhouse", () => {
+  for (const [id, count] of [
+    [184, 8],
+    [185, 4],
+    [186, 5],
+    [188, 10],
+    [189, 4],
+    [190, 3],
+    [191, 3],
+  ] as const) {
+    const m = townhouses["way/544597" + id]!.massing!;
+    expect(m.doors).toHaveLength(count);
+    expect(m.walks).toHaveLength(count);
+    const balconies = m.fences!.filter((f) => f.points.length === 4);
+    expect(balconies).toHaveLength(count);
+    m.doors!.forEach((door, i) => {
+      const axis = door.axis === "u" ? 0 : 1;
+      const face = axis === 0 ? door.u : door.w;
+      const balcony = balconies[i]!;
+      expect(balcony.points[0]![axis]).toBeCloseTo(face);
+      expect(balcony.points[1]![axis] - face).toBeCloseTo(door.flip ? -1.35 : 1.35);
+      expect(balcony.y).toBeCloseTo(door.y + 3.12);
+    });
+  }
+});
+
+it("connects both clubhouse approaches to the same floor above the pool", () => {
+  const m = townhouses["way/544597192"]!.massing!;
+  const water = m.slabs!.find((s) => s.tone === "villagePool")!;
+  expect(m.doors).toHaveLength(2);
+  m.doors!.forEach((door, i) => {
+    const stair = m.stairs![i]!;
+    expect(stair.y0! + stair.rise!).toBeCloseTo(door.y);
+    expect(door.y).toBeGreaterThan(water.y0! + water.h);
+  });
+});
+
+it("descends from the clubhouse landing after one tread without crossing the footpath", () => {
+  const fit = townhouses["way/544597192"]!;
+  const massing = fit.massing!;
+  const at = (w: number) => gridPoint(massing.grid, 23.55 - 950, w + 560);
+  const b = { id: "way/544597192", height: 8, footprint: [at(-21), at(-27), gridPoint(6.5, -933, 533)] };
+  const spec = { id: b.id, massing, wall: fit.wall!, floorHeight: 3, roof: "gable", trim: "stone" };
+  const walk = buildingWalkSurfaces([b], new Map([[b.id, spec]]), () => 0);
+  expect(walk(...at(-19.3))).toBeCloseTo(2.56);
+  expect(walk(...at(-19.1))).toBeLessThan(2.56);
+  // Beyond the final riser the terrain takes over from the fitted walk.
+  expect(walk(...at(-17.37))).toBe(-Infinity);
+});

@@ -843,14 +843,15 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const exactRise = st.y0 !== undefined;
     const foot = stairBase(mass.grid, st, baseY, groundAt);
     const color = st.tone ? M.tones[st.tone] : st.light ? M.tones.stone : K.stone;
-    addEntranceStair(roofs, plan, foot, rise, color, cheek, st.minW, st.tread, exactRise, st.bare, st.risers);
+    addEntranceStair(roofs, plan, foot, rise, color, cheek, st.minW, st.tread, exactRise, st.bare, st.risers, st.landing);
     if (st.rails) {
       const profile = stairProfile(rise, exactRise, st.risers);
-      const reach = S.landing + (profile.n - 1) * (st.tread ?? S.tread);
+      const landing = st.landing ?? S.landing;
+      const reach = landing + (profile.n - 1) * (st.tread ?? S.tread);
       const width = Math.min(S.maxWidth, Math.max(st.minW ?? S.minWidth, st.width));
       const at = (d: number, o: number): Pt => [cx + d * nx + o * ax, cz + d * nz + o * az];
       for (const side of [-width / 2, width / 2]) {
-        addHandrail(roofs, at(S.landing / 2, side), at(reach, side), foot + profile.top, foot + profile.rise, earcut, st.railSpacing);
+        addHandrail(roofs, at(landing / 2, side), at(reach, side), foot + profile.top, foot + profile.rise, earcut, st.railSpacing);
       }
     }
     if (st === mass.stair && mass.portal) addPortal(roofs, plan, baseY, stairProfile(rise, exactRise, st.risers).top, K.stone);

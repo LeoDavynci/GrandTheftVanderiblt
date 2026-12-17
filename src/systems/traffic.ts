@@ -1,5 +1,5 @@
 import { type InstancedMesh, type Mesh, type Scene, type StandardMaterial, TransformNode } from "@babylonjs/core";
-import { garageCars } from "../../shared/villageGarage";
+import { garageCars, townhouseCars } from "../../shared/villageGarage";
 import { CONFIG } from "../core/config";
 import { vertexColorMaterial } from "../player/avatar";
 import { hillPitch } from "../player/rideFit";
@@ -55,7 +55,7 @@ export class Traffic implements System {
     junctions: readonly Junction[] = [], clock: () => number = () => 0,
   ) {
     this.sim = new TrafficSim(roads, heightAt, loaded, junctions, clock);
-    for (const { x, z, yaw } of garageCars) this.sim.park(x, z, yaw);
+    for (const { x, z, yaw } of [...garageCars, ...townhouseCars]) this.sim.park(x, z, yaw);
     this.cars = this.sim.cars;
     const mat = this.mat = vertexColorMaterial(scene, "car");
     const bodies = new Map<string, Mesh>(), wheelSrc = new Map<CarKind, Mesh>();
