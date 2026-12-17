@@ -381,7 +381,7 @@ async function prepareWorld(): Promise<void> {
     startupAsset("lamps", () => loadLamps(scene, heightAt, colliders)),
     startupAsset("props", () => loadStreetProps(scene, heightAt, colliders)),
     startupAsset("trees", () => loadTrees(scene, heightAt, tierSettings(tier).lodMul, colliders, tierSettings(tier).shadows)),
-    startupAsset("grass", () => loadGrass(scene, heightAt)),
+    startupAsset("grass", () => loadGrass(scene, heightAt && ((x, z) => terrainSurfaceAt(heightAt, x, z)))),
     startupAsset("ambient", () => loadAmbientLife(scene, groundAt, () => walker.body.position, () => time.hour)),
     terrain ? startupAsset("map", () => MapData.load(terrain.available)) : null,
     loadGoldenSquirrels(scene, game.events, save, groundAt, () => walker.body.position),
