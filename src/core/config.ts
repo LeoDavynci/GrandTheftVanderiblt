@@ -481,6 +481,11 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      // Village commercial: keep the bridge deck, service apron, drive and raised terrace clear.
+      { grid: 7.1, u: [-980, -902], w: [337.8, 358] },
+      { grid: 7.1, u: [-998, -980], w: [336, 382] },
+      { grid: 7.1, u: [-985, -882], w: [375, 386] },
+      { grid: 7.1, u: [-882, -866], w: [373, 377.3] },
       // Phi Psi: open lawn at the glass front, rear service strip and patio edge.
       { grid: 58.9, u: [-361, -343], w: [-14.2, -9.5] },
       { grid: 58.9, u: [-340, -321], w: [-17.1, -15.6] },
@@ -1358,6 +1363,10 @@ export const CONFIG = {
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
       { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
+      // The Village garage exits at street level, below the east parking deck.
+      { grid: 7.1, u: [-997, -982], w: [356.4, 375.5], y: 5.23, y1: 5.41, ease: 2.1 },
+      // Remove the terrain mound inside the circular planter at 21st and the south sidewalk.
+      { grid: 7.1, u: [-995, -983], w: [337.5, 355.1], y: 5.51, ease: 2 },
       // Beta court and pavilion, with a graded transition into the east drive.
       { grid: 58.6, u: [-282, -242.5], w: [84.3, 97], y: -1.03, ease: 3.5 },
       { grid: 58.6, u: [-282, -270], w: [82, 86], y: -1.03, ease: 1.4 },

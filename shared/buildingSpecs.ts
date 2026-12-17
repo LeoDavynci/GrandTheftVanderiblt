@@ -126,7 +126,7 @@ export interface Fence { points: [number, number][]; height: number; pitch: numb
 export interface Loggia { points: [number, number][]; width: number; roofY: number; rails?: true }
 export interface Dome { u: number; w: number; base: number; radius: number; drum: number; rise: number }
 // The cover extends from the arch face to the backing wall on the perpendicular axis.
-export interface Arcade { u: [number, number]; w: [number, number]; y: number; top: number; bays: number; bearingOffset?: 90; trim?: number; stone?: boolean; axis?: "w"; cover?: [number, number] }
+export interface Arcade { segmental?: { opening: number; spring: number; rise: number }; u: [number, number]; w: [number, number]; y: number; top: number; bays: number; bearingOffset?: 90; trim?: number; stone?: boolean; axis?: "w"; cover?: [number, number] }
 // Stone arch hood over a recessed brick panel, set on a wall face. Axis and flip pick the outward normal like FeatureWindow. Rise defaults to a semicircle.
 export interface ArchHood { u: number; w: number; axis?: "u" | "w"; flip?: boolean; y: number; width: number; height: number; rise?: number; frame?: number; pointed?: true; panel?: SlabTone; frameTone?: SlabTone; opening?: ArchOpening; ring?: true; point?: number; drop?: number; ringLines?: { tone: SlabTone; outer: number; inner: number; shade?: number } } // pointed: Gothic head; panel overrides the recessed panel tone; frameTone overrides the stone hood (brick corbel arches)
 // ring (opt-in, Calhoun Hall): the panel is concentric with the hood and runs down to its foot, so the stone reads as an even arch ring

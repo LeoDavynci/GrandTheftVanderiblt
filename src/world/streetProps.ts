@@ -1,3 +1,4 @@
+import { villagePlanters } from "../../shared/villageMain";
 import { KA } from "../../shared/offcampus/kappa-alpha";
 import { COMMUNITY_EVENT_SPACE } from "../../shared/offcampus/community-event-space";
 import { THETA } from "../../shared/offcampus/theta";
@@ -231,8 +232,19 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     colliders?.add({ x, z, r: S.kissamRack.collisionRadius, y0: y, h: S.kissamRack.size[1] });
     return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
   });
+  const planting = [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z) && Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR);
+  // These shrubs sit on constructed beds inside the clearing for the Village drive.
+  const village = buildings.find((building) => building.id === "way/234871502");
+  if (village) {
+    const { baseY } = buildingBase(village.footprint, heightAt);
+    villagePlanters.planters.forEach(({ u, w, y, size }, i) => {
+      const [x, z] = gridPoint(villagePlanters.grid, u, w);
+      const t = i % LEAF.length / LEAF.length;
+      planting.push({ p: { x, z, t, yaw: i * 2.4 }, y: baseY + y, size, color: pick(LEAF, t) });
+    });
+  }
   const sets = [
-    makeSet(scene, shrubLevels(scene, foliage.mat), [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z) && Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR), heightAt, foliage.mat),
+    makeSet(scene, shrubLevels(scene, foliage.mat), planting, heightAt, foliage.mat),
     makeSet(scene, flowerLevels(scene), blooms.filter(({ p }) => Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR), heightAt, mat),
     makeSet(scene, postLevels(scene), posts, heightAt, mat),
     makeSet(scene, rackLevels(scene), racks, heightAt, mat),

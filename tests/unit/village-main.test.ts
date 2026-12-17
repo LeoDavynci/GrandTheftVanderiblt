@@ -1,0 +1,44 @@
+import { Ray, Vector3 } from "@babylonjs/core";
+import { expect, it } from "vitest";
+import { gridPoint } from "../../shared/grid";
+import { villageMain } from "../../shared/villageMain";
+import { appendBuildingGeometry } from "../../src/world/buildings";
+import { emptyMesh } from "../../src/world/buildingGeometry";
+import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
+
+const massing = villageMain.massing!;
+const at = (north: number, east: number) => gridPoint(massing.grid, north - 938, east + 358);
+const building = { id: "way/234871502", height: 15.7, footprint: [at(-47, -16), at(-47, 19), at(56, 19), at(56, -16)] };
+const spec = { id: building.id, massing, wall: villageMain.wall!, floorHeight: 4.12, roof: "flat", trim: "stone" };
+
+it("leaves both Village drive lanes open through both arches but retains the central piers", () => {
+  const walls = emptyMesh(),
+    roofs = emptyMesh();
+  appendBuildingGeometry(walls, roofs, building, spec, () => 0);
+  const [dx, dz] = gridPoint(massing.grid, 0, 1);
+  const clear = (u: number) => {
+    const [x, z] = at(u, -23);
+    const ray = new Ray(new Vector3(x, 5, z), new Vector3(dx, 0, dz), 46);
+    for (const mesh of [walls, roofs]) {
+      const vertices = Array.from({ length: mesh.positions.length / 3 }, (_, i) => Vector3.FromArray(mesh.positions, i * 3));
+      for (let i = 0; i < mesh.indices.length; i += 3) {
+        const hit = ray.intersectsTriangle(vertices[mesh.indices[i]!]!, vertices[mesh.indices[i + 1]!]!, vertices[mesh.indices[i + 2]!]!);
+        if (hit && hit.distance >= 0 && hit.distance < ray.length) return false;
+      }
+    }
+    return true;
+  };
+  for (const lane of [15, 17, 23, 25]) expect(clear(lane)).toBe(true);
+  expect(clear(20)).toBe(false);
+});
+
+it("connects the bridge deck to the elevated north entrance and the drive ramps to the passage", () => {
+  const walk = buildingWalkSurfaces([building], new Map([[building.id, spec]]), () => 0);
+  const door = massing.doors!.find((d) => d.u === 56.05 - 938)!;
+  expect(walk(...at(56.01, 17.39))).toBeCloseTo(door.y, 2);
+  expect(walk(...at(70.99, 17.39))).toBeCloseTo(5.18, 2);
+  for (const u of [16, 24])
+    for (const w of [-14, 18.9]) {
+      expect(Math.abs(walk(...at(u, w - 0.01)) - walk(...at(u, w + 0.01)))).toBeLessThan(0.05);
+    }
+});

@@ -36,7 +36,7 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | type | 63 |
 | zone | 701 |
 
-Landmark recipes: 174. Buildings flagged needsPhoto: 254.
+Landmark recipes: 174. Buildings flagged needsPhoto: 253.
 
 ## Largest named footprint fallbacks
 
@@ -170,7 +170,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | University Catholic | way/543962488 | F11 | family default |
 | University School of Nashville | way/544413715 | F2 | university-school |
 | VA Medical Center | way/544597165 | F6 | va-medical |
-| Vanderbilt - Village Commercial | way/234871502 | F9 | village-commercial |
 | Vanderbilt Eye Institute | way/370044482 | F6 | family default |
 | Vanderbilt Home Care Services | way/734884685 | F9 | family default |
 | Vanderbilt Hospital | relation/14747569 | F6 | family default |

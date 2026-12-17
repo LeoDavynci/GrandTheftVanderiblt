@@ -1,10 +1,10 @@
 import type { Override } from "./buildingSpecs";
 import { exterior, site } from "./siteFit";
+import { villageMain } from "./villageMain";
 
 const garage = site(59.1, 351, -52);
 const power = site(60.5, -208, 198);
 const maintenance = site(7, -547, 608);
-const village = site(7.1, -938, 358);
 const marriott = site(59.4, -660, -18);
 const loews = site(58.8, 190, -199);
 const holiday = site(58.7, -827, -68);
@@ -46,15 +46,7 @@ export const COMMERCIAL_SITES: Record<string, Override> = {
       maintenance.plant(3, 23, -22, -15, 7.9, 16.3),
     ],
   }),
-  "way/234871502": exterior("village-commercial", "F9", "var_shop_cream", 4, {
-    ...village.entry("west", [0, -16], 2.13, [[-0.2, -23.9]], 2.5, 3.23, 2.1),
-    volumes: [
-      village.flat(-47, 56, -16, 19, 15.2, { groundFacade: "var_storefront", parapet: true }),
-      village.polygon([[-30, -16], [-30, -20], [-47, -20], [-52, -18], [-55, -15], [-56, -10], [-55, -7], [-52, -4], [-47, -2], [-47, -16]], 13.4, { groundFacade: "var_storefront" }),
-      village.plant(-32, -24, -12, 2, 15.2, 15.9),
-      village.plant(-24, -1, -12, -9, 15.2, 15.9),
-    ],
-  }),
+  "way/234871502": villageMain,
   "way/544397720": exterior("marriott", "F9", "var_mid_buff", 10, {
     ...marriott.entry("east", [0, 25], 0.56, [[-0.4, 27.4]], 2.8, 3.15, 1.8),
     volumes: [

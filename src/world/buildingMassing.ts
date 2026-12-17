@@ -729,7 +729,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   if (mass.westEndTower) addWestEndTower(roofs, mass.grid, baseY, earcut);
   if (mass.stadiumBowl) addStadiumBowl(roofs, mass.grid, baseY, groundAt);
   for (const p of mass.passages ?? []) addCoveredVault(walls, roofs, mass.grid + (p.bearingOffset ?? 0), p, baseY, facade.textureMeters, facade.foundation);
-  for (const { u, w, y, top, bays, axis, cover, bearingOffset, trim, stone } of [mass.arcade ?? []].flat()) {
+  for (const { u, w, y, top, bays, axis, cover, bearingOffset, trim, stone, segmental } of [mass.arcade ?? []].flat()) {
     const grid = mass.grid + (axis === "w" ? 90 : bearingOffset ?? 0);
     const along = axis === "w" ? w : u;
     const perpendicular = (span: [number, number]): [number, number] => axis === "w" ? [-span[1], -span[0]] : span;
@@ -738,7 +738,8 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     for (let i = 0; i < bays; i++) {
       const bay: [number, number] = [along[0] + width * i, along[0] + width * (i + 1)];
       const cloister = cover !== undefined;
-      addPassage(roofs, grid, bay, depth, baseY + y, baseY + top, true, trim, stone ?? cloister, cloister);
+      addPassage(roofs, grid, bay, depth, baseY + y, baseY + top, true, trim, stone ?? cloister, cloister, segmental,
+        segmental && !stone && facade.textureMeters ? { data: walls, ...facade.textureMeters } : undefined);
       if (cover) addCloisterBay(roofs, grid, bay, perpendicular(cover), baseY + y, baseY + top);
     }
   }
