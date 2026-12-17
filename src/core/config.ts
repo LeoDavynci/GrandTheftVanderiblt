@@ -80,6 +80,8 @@ export const CONFIG = {
       // frames in the private reference folder (sunlit gable ends read warmer, shaded faces purple-grey; this sits between)
       brick_divinity: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // punched windows
       brick_divinity_plain: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // no windows (tower, gable ends, plain bays)
+      // opt-in: Buttrick Hall, orange red brick read from the sunlit Street View and web photos (lighter and warmer than Divinity), no windows
+      brick_buttrick_plain: { base: [0.75, 0.42, 0.33], line: [0.72, 0.66, 0.6] },
       brick_divinity_aisle: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // chapel side aisles, tall narrow windows
       brick_divinity_small: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // north range, smaller punched windows in tighter rows
       brick_benton_pierced: { base: [0.62, 0.31, 0.255], line: [0.66, 0.6, 0.55] }, // chapel nave: pierced brick screen, a dense grid of small openings
@@ -262,6 +264,9 @@ export const CONFIG = {
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
   massing: { roofPickTris: 1500,
+    // opt-in curved ramps (Massing.pathRamps, src/world/pathRamp.ts; Buttrick Hall north door): sides reach skirt under the
+    // lowest point, curb height over the walk and width, railing height over the curb, post and top rail sizes, post spacing.
+    pathRamp: { skirt: 0.6, curb: 0.15, curbWidth: 0.2, railHeight: 0.85, post: 0.05, rail: 0.05, postSpacing: 1.5 },
     // opt-in mansard roofs and mansard dormers (src/world/buildingMansard.ts, Benson Science Hall): eave overhang and cornice
     // depth, deck seam pitch, rib width, lift and shade; dormer face proud of the wall line, roof overhang, frame and sill widths,
     // gap between lights, how far the glass stands proud and the arc samples. Meters, read by eye from the Google Earth frames.
@@ -277,7 +282,7 @@ export const CONFIG = {
       garlandBronze: [0.23, 0.25, 0.26, 1] as const, garlandPane: [0.2, 0.27, 0.32, 1] as const, garlandMetal: [0.8, 0.82, 0.83, 1] as const, garlandGableBrick: [0.57, 0.33, 0.26, 1] as const,
       // opt-in Divinity School: pale green weathered copper (verdigris) roofs and spire, the gable-end brick, the dark of the pierced and
       // louvered openings, and its pale slat tone (read by eye from the Google Earth frames, data/reference/divinity)
-      verdigris: [0.5, 0.72, 0.64, 1] as const, divinityBrick: [0.57, 0.29, 0.235, 1] as const, divinityLanding: [0.44, 0.43, 0.41, 1] as const, divinityDark: [0.12, 0.11, 0.11, 1] as const, divinitySlat: [0.6, 0.5, 0.45, 1] as const,
+      verdigris: [0.5, 0.72, 0.64, 1] as const, divinityBrick: [0.57, 0.29, 0.235, 1] as const, buttrickBrick: [0.72, 0.4, 0.315, 1] as const, buttrickStone: [0.95, 0.89, 0.76, 1] as const, buttrickBronze: [0.22, 0.19, 0.165, 1] as const, buttrickGlass: [0.27, 0.37, 0.51, 1] as const, buttrickGranite: [0.62, 0.56, 0.52, 1] as const, buttrickBronzeCast: [0.3, 0.22, 0.15, 1] as const, /* buttrick*: opt-in Buttrick Hall cream limestone, bronze sash frames, blue grey glass, statue pedestal granite and cast bronze */ divinityLanding: [0.44, 0.43, 0.41, 1] as const, divinityDark: [0.12, 0.11, 0.11, 1] as const, divinitySlat: [0.6, 0.5, 0.45, 1] as const,
       // opt-in Benson Science Hall and Old Central: brick to match brick_benson, the grey-blue mansard slate, pale painted cornice
       // and dormers, Old Central's deeper brick and its pale grey standing-seam tin roof
       bensonBrick: [0.79, 0.41, 0.29, 1] as const, bensonBase: [0.6, 0.31, 0.23, 1] as const, bensonSlate: [0.54, 0.57, 0.62, 1] as const, bensonSpire: [0.36, 0.4, 0.48, 1] as const,
@@ -430,6 +435,9 @@ export const CONFIG = {
     cylR: 0.33, cylH: 6.72,
     bronze: [0.32, 0.225, 0.19] as const, bronzeBright: [0.54, 0.33, 0.17] as const, stone: [0.29, 0.205, 0.16] as const,
   },
+  // Harold Stirling Vanderbilt statue east of Buttrick Hall (src/world/buttrickStatue.ts; user-statue-front.png). grid, u, w match
+  // the pedestal in shared/fitButtrick.ts. An original stylized robed figure, no likeness: meters, figure scale over its 2.1 m profile.
+  buttrickStatue: { grid: 5.7, u: -252.0, w: 98.3, pedestal: 2.3, scale: 1.08, color: [0.3, 0.22, 0.15] as const, specular: [0.35, 0.3, 0.24] as const, power: 18 },
   streetProps: {
     seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
     lewisApproach: { x: -277.6, z: -856.4, clearRadius: 3 },
@@ -450,7 +458,10 @@ export const CONFIG = {
     gothic: { size: 4, shaft: 20, bandAt: 0.75, bandH: 0.5, slotW: 0.6, slotH: 2.2, cap: 7 },
     tan: [0.72, 0.6, 0.42, 1] as const, dark: [0.12, 0.12, 0.14, 1] as const,
     // opt-in picket fence and roof railing (Massing.fences, Branscomb Quad): rail and picket thickness, post thickness and spacing, bottom rail lift, ornament panel size
-    fence: { rail: 0.045, picket: 0.025, post: 0.07, postEvery: 2.4, bottom: 0.1, ornamentW: 0.5, ornamentH: 0.38, ornamentT: 0.03 },
+    fence: { rail: 0.045, picket: 0.025, post: 0.07, postEvery: 2.4, bottom: 0.1, ornamentW: 0.5, ornamentH: 0.38, ornamentT: 0.03,
+      // opt-in open scroll panels (Fence.scroll, Buttrick Hall areaway): share of the fence height they fill, stem width, leaf
+      // count up the stem, leaf size and how far a leaf sits off the stem (alternating sides), all in metres
+      scroll: { fill: 0.78, stem: 0.025, leaves: 6, leaf: 0.075, reach: 0.055 } },
     // Pointed-arch portal (stone frame, dark opening, side piers with pinnacles) and the low semicircular seat wall. Meters.
     portal: { width: 4.6, sideH: 5.5, apexH: 8.8, openW: 2.6, openSide: 3.0, openApex: 5.0, pierW: 0.9, pierH: 6.5, pinnacle: 1.7, out: 0.18 },
     arcWall: { height: 0.9, thick: 0.5, segs: 16 },
@@ -893,6 +904,20 @@ export const CONFIG = {
   // Spiral stair part for photo-fit massing (src/world/spiralStair.ts).
   spiralStair: { riser: 0.18, tread: 0.2, overlap: 1.15, parapet: 1.0, wall: 0.15, drumCap: 1.0, openTop: 3 },
   entrances: {
+    // opt-in Buttrick Hall door looks (FittedDoor.buttrick; web/east-entrance.jpg, web/south-courtyard.jpg, sv-west.png), meters
+    buttrick: {
+      wood: [0.25, 0.14, 0.08, 1] as const, woodFrame: [0.16, 0.09, 0.05, 1] as const, panel: [0.31, 0.18, 0.1, 1] as const,
+      pane: [0.15, 0.17, 0.19, 1] as const, bronze: [0.2, 0.17, 0.15, 1] as const, darkGlass: [0.13, 0.16, 0.2, 1] as const,
+      glass: [0.25, 0.34, 0.45, 1] as const, rust: [0.4, 0.19, 0.11, 1] as const, metal: [0.46, 0.45, 0.43, 1] as const,
+      frame: 0.12, bar: 0.07, step: 0.025,
+      // entrance: small panes in rows and columns per leaf between the two height fractions of the spring; panels below
+      entrance: { rows: 4, columns: 3, paneFrom: 0.46, paneTo: 0.9, gap: 0.05, panelTo: 0.4, headBars: 3 },
+      court: { rail: 0.42, headBars: 2, pull: 0.32 }, // rail: mid rail as a fraction of the spring; pull: handle length
+      side: { leaf: 0.64, transom: 0.5, transomLights: 3 }, // leaf: glass leaf share of the width, the rest is a sidelight; transom split into lights
+      flush: { color: [0.33, 0.21, 0.14, 1] as const, lever: 0.95 }, // metal door: one flush brown leaf and its lever height
+      pair: { rail: 0.32, pull: 0.3 }, // glazed double doors: push rail height as a fraction of the leaf, pull length
+      service: { transom: 0.45, light: [0.55, 0.85] as const, kick: 0.25 }, // light: vision light height fractions of each leaf
+    },
     painted: { color: [0.72, 0.1, 0.09, 1] as const, frame: 0.08, handle: 0.38 }, // opt-in painted door (Stevenson Mathematics), meters and fraction of the leaf width
     storefront: { metal: [0.17, 0.16, 0.15, 1] as const, frame: 0.1, transom: 0.55, sidelight: 0.8 }, // opt-in storefront door (Featheringill atrium), meters
     door: { w: 1.8, h: 2.6, proud: 0.1, surround: 0.35, lintel: 0.4, houseW: 1.0, houseH: 2.1, houseOffset: 0.2, minWallH: 2.8 },
@@ -1372,7 +1397,22 @@ export const CONFIG = {
       { grid: 59.9, u: [196.69, 197.59], w: [180.3, 187.3], y: -10.17, y1: -10.65, paved: true }, { grid: 59.9, u: [191.29, 196.69], w: [180.3, 187.3], y: -10.01, paved: true }, { grid: 59.9, u: [190.09, 191.29], w: [180.3, 187.3], y: -9.37, y1: -10.01, paved: true },
       { grid: 59.9, u: [183.09, 190.09], w: [180.3, 193.3], y: -9.21, paved: true }, { grid: 59.9, u: [179.19, 183.09], w: [186.3, 193.3], y: -7.2, y1: -9.21, paved: true }, { grid: 59.9, u: [168.09, 179.19], w: [186.3, 193.3], y: -7.05, paved: true },
     ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; paved?: true; polygon?: readonly (readonly [number, number])[]; ease?: number }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
-     buildingSkirt: 4 },
+     buildingSkirt: 4,
+    // Holes cut out of the terrain mesh (src/world/terrainHoles.ts), in a building grid frame: convex parts in (u, w), and the
+    // drop to the floor below the rim (fall checks only; the owner's massing draws the walls, floor and stairs). Heights are
+    // untouched, so building bases stay put. Buttrick Hall west areaway (plans.md; AREAWAY_HOLE in shared/fitButtrick.ts): the
+    // well from the wall to the retaining wall's centre line, out round the stair tower, open at the south stair head and
+    // running 0.6 m inside the building so no sliver shows at the wall.
+    holes: [
+      { grid: 5.7, depth: 2.3, parts: [
+        [[-259.45, 31.05], [-237.9, 31.05], [-237.9, 33.2], [-259.45, 33.2]],
+        [[-254.8, 31.3], [-254.8, 31.05], [-253.3, 29.3], [-249.7, 29.3], [-248.0, 31.05], [-248.0, 31.3]],
+      ] },
+    ] as readonly { grid: number; depth: number; parts: readonly (readonly (readonly [number, number])[])[] }[],
+    holeClear: 0.8, // street shrubs and bed plants keep this far from a hole (m)
+    holeBenchClear: 9, // walkside benches keep this far from a hole and its fence (m)
+    holeEps: 1e-7, // clipping tolerance in square meters: slivers smaller than this are dropped, points on an edge count as outside
+  },
   funMode: {
     // The swing key picks anchors by itself, the mouse swings or zips at the crosshair. dive is its key held in the air. Never Ctrl: Ctrl+W closes the browser tab.
     keys: { swing: "KeyR", swingMouse: "Mouse0", glider: "KeyZ", ledgeGrab: "KeyY", dive: "KeyQ" }, // doubleJump has no key, it is Space in the air

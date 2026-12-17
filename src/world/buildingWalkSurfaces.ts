@@ -9,6 +9,7 @@ import { stairBase } from "./buildingMassing";
 import { pointInRing } from "./buildingParts";
 import { stairProfile } from "./buildingParts2";
 import { pavementLift } from "./buildingPaving";
+import { pathRampHeight } from "./pathRamp";
 import type { BuildingJson, SpecJson } from "./buildings";
 import { chunkKey } from "./chunkStreamer";
 
@@ -69,7 +70,18 @@ export function buildingWalkSurfaces(data: readonly BuildingJson[], specs: Reado
       if (ramp.canopyThickness !== undefined) continue;
       const alongW = ramp.axis === "w", [start, end] = alongW ? ramp.w : ramp.u;
       const grade = (ramp.y[1] - ramp.y[0]) / (end - start);
-      rect(grid, ramp.u, ramp.w, (u, w) => baseY + ramp.y[0] + ((alongW ? w : u) - start) * grade);
+      if (ramp.turn) {
+        const cu = (ramp.u[0] + ramp.u[1]) / 2, cw = (ramp.w[0] + ramp.w[1]) / 2;
+        rect(grid + ramp.turn, [ramp.u[0] - cu, ramp.u[1] - cu], [ramp.w[0] - cw, ramp.w[1] - cw],
+          (u, w) => baseY + ramp.y[0] + ((alongW ? w + cw : u + cu) - start) * grade, gridPoint(grid, cu, cw));
+      } else rect(grid, ramp.u, ramp.w, (u, w) => baseY + ramp.y[0] + ((alongW ? w : u) - start) * grade);
+    }
+    for (const ramp of mass.pathRamps ?? []) {
+      const height = pathRampHeight(grid, ramp), ribbon = ramp.points.map(([u, w]) => gridPoint(grid, u, w));
+      const pad = ramp.width; // the ring only picks chunks; the height test does the exact reach
+      const xs = ribbon.map(([x]) => x), zs = ribbon.map(([, z]) => z);
+      const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, z0 = Math.min(...zs) - pad, z1 = Math.max(...zs) + pad;
+      add([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], (x, z) => baseY + height(x, z));
     }
     for (const vault of mass.passages ?? []) {
       if (vault.foundation) rect(grid + (vault.bearingOffset ?? 0), vault.u, vault.w, (u) => baseY + passageGrade(vault, u));
@@ -78,7 +90,7 @@ export function buildingWalkSurfaces(data: readonly BuildingJson[], specs: Reado
       const foot = stairBase(grid, stair, baseY, heightAt);
       const { n, rise, top } = stairProfile(stair.rise ?? CONFIG.landmarkParts.plinthH, stair.y0 !== undefined, stair.risers);
       const tread = stair.tread ?? S.tread;
-      const reach = S.landing + (n - 1) * tread;
+      const landing = stair.landing ?? S.landing, reach = landing + (n - 1) * tread;
       const half = Math.min(S.maxWidth, Math.max(stair.minW ?? S.minWidth, stair.width)) / 2;
       // A turned flight is laid out in its own frame centred on (u, w).
       const turned = stair.turn !== undefined, center = turned ? gridPoint(grid, stair.u, stair.w) : undefined;
@@ -88,7 +100,7 @@ export function buildingWalkSurfaces(data: readonly BuildingJson[], specs: Reado
       const width: Pt = [across - half, across + half];
       rect(grid + (stair.turn ?? 0), alongW ? width : run, alongW ? run : width, (u, w) => {
         const distance = ((alongW ? w : u) - start) * sign;
-        const step = Math.min(n - 1, Math.max(0, 1 + Math.floor((distance - S.landing) / tread)));
+        const step = Math.min(n - 1, Math.max(0, 1 + Math.floor((distance - landing) / tread)));
         return foot + top - step * rise;
       }, center);
     }

@@ -20,6 +20,7 @@ import { doorOpening, openingsOverlap, windowAgainstCorner, windowBeyondWall, ty
 import type { BuildingEntrance } from "./buildingEntrances";
 import { addArcWall, addBattlement, addEntranceStair, addParapetGable, addPicketFence, addPortal, stairProfile } from "./buildingParts2";
 import { bufferPolyline } from "./pathsGeometry";
+import { addPathRamp } from "./pathRamp";
 import { addBand, addBox, addClockTower, addCylinder, addDome, addParapet, addPlinthAndBands, addPyramid } from "./buildingParts";
 
 import { addWestEndTower } from "./westEndTower";
@@ -321,8 +322,13 @@ function addRamp(mesh: MeshData, grid: number, ramp: Ramp, baseY: number, earcut
   const alongU = ramp.axis !== "w";
   const [start, end] = alongU ? ramp.u : ramp.w;
   const across = alongU ? ramp.w : ramp.u;
-  const at = (a: number, b: number): [number, number] => alongU ? gridPoint(grid, a, b) : gridPoint(grid, b, a);
-  const slope = slopePlane(alongU ? gridPoint(grid, 1, 0) : gridPoint(grid, 0, 1), start, (ramp.y[1] - ramp.y[0]) / (end - start));
+  // A turned ramp is laid out in its own frame, rotated about its centre (cu, cw).
+  const frame = grid + (ramp.turn ?? 0), cu = ramp.turn ? (ramp.u[0] + ramp.u[1]) / 2 : 0, cw = ramp.turn ? (ramp.w[0] + ramp.w[1]) / 2 : 0;
+  const [ox, oz] = ramp.turn ? gridPoint(grid, cu, cw) : [0, 0];
+  const local = (u: number, w: number): [number, number] => { const [px, pz] = gridPoint(frame, u - cu, w - cw); return [px + ox, pz + oz]; };
+  const at = (a: number, b: number): [number, number] => alongU ? local(a, b) : local(b, a);
+  const dir = alongU ? gridPoint(frame, 1, 0) : gridPoint(frame, 0, 1);
+  const slope = slopePlane(dir, start - (alongU ? cu : cw) + ox * dir[0] + oz * dir[1], (ramp.y[1] - ramp.y[0]) / (end - start));
   const top = baseY + ramp.y[0];
   const [lo, hi] = across;
   const surface = [at(start, lo), at(end, lo), at(end, hi), at(start, hi)];
@@ -814,6 +820,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     addGroundPavement(roofs, ring, M.groundPaint.lift + paint.layer * M.groundPaint.step, M.tones[paint.tone], groundAt);
   }
   for (const ramp of mass.ramps ?? []) addRamp(roofs, mass.grid, ramp, baseY, earcut);
+  for (const ramp of mass.pathRamps ?? []) addPathRamp(roofs, mass.grid, ramp, baseY, M.tones[ramp.tone ?? "patio"], M.tones[ramp.curbTone ?? ramp.tone ?? "patio"], M.tones.iron); // opt-in curved ramps
   const railGround = (p: Pt) => terrainSurfaceAt(groundAt, ...p) + M.plazaLift - M.checkerH;
   for (const line of mass.groundRails ?? []) {
     const points = line.map(([u, w]) => gridPoint(mass.grid, u, w));
@@ -827,7 +834,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const level = fence.y;
     const foot = level === undefined ? (p: Pt) => terrainSurfaceAt(groundAt, ...p)
       : (_: Pt, i: number) => baseY + (typeof level === "number" ? level : level[Math.min(i, level.length - 1)] ?? 0);
-    addPicketFence(roofs, points, foot, fence.height, fence.pitch, M.tones[fence.tone ?? "iron"], fence.ornament);
+    addPicketFence(roofs, points, foot, fence.height, fence.pitch, M.tones[fence.tone ?? "iron"], fence.ornament, fence.scroll);
   }
   const stairs = [...(mass.stair ? [mass.stair] : []), ...(mass.stairs ?? [])];
   const slabs = [...(mass.slabs ?? [])];
@@ -842,14 +849,14 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const exactRise = st.y0 !== undefined;
     const foot = stairBase(mass.grid, st, baseY, groundAt);
     const color = st.tone ? M.tones[st.tone] : st.light ? M.tones.stone : K.stone;
-    addEntranceStair(roofs, plan, foot, rise, color, cheek, st.minW, st.tread, exactRise, st.bare, st.risers);
+    addEntranceStair(roofs, plan, foot, rise, color, cheek, st.minW, st.tread, exactRise, st.bare, st.risers, st.landing);
     if (st.rails) {
       const profile = stairProfile(rise, exactRise, st.risers);
-      const reach = S.landing + (profile.n - 1) * (st.tread ?? S.tread);
+      const landing = st.landing ?? S.landing, reach = landing + (profile.n - 1) * (st.tread ?? S.tread);
       const width = Math.min(S.maxWidth, Math.max(st.minW ?? S.minWidth, st.width));
       const at = (d: number, o: number): Pt => [cx + d * nx + o * ax, cz + d * nz + o * az];
       for (const side of [-width / 2, width / 2]) {
-        addHandrail(roofs, at(S.landing / 2, side), at(reach, side), foot + profile.top, foot + profile.rise, earcut, st.railSpacing);
+        addHandrail(roofs, at(landing / 2, side), at(reach, side), foot + profile.top, foot + profile.rise, earcut, st.railSpacing);
       }
     }
     if (st === mass.stair && mass.portal) addPortal(roofs, plan, baseY, stairProfile(rise, exactRise, st.risers).top, K.stone);

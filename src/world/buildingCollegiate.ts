@@ -130,7 +130,7 @@ export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number)
   const normalGrid = grid + (w.turn ?? 0);
   const [nx, nz] = w.axis === "w" ? gridPoint(normalGrid, 0, sign) : gridPoint(normalGrid, sign, 0);
   return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, depth: w.depth, columns: w.columns, profile: w.profile, mullions: w.mullions, transomFraction: w.transomFraction, lancets: w.lancets, diamondLights: w.diamondLights, round: w.round, clearGlass: w.clearGlass,
-    wheel: w.wheel, doubleRing: w.doubleRing, stone: w.trimTone ? S[w.trimTone] : undefined, glass: w.glassTone ? S[w.glassTone] : undefined };
+    wheel: w.wheel, doubleRing: w.doubleRing, trim: w.trim, stone: w.trimTone ? S[w.trimTone] : undefined, glass: w.glassTone ? S[w.glassTone] : undefined };
 }
 export function towerWindows(ring: Pt[], base: number): WindowFace[] {
   const windows: WindowFace[] = [];

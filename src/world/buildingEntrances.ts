@@ -1,6 +1,6 @@
 import { gridPoint } from "../../shared/grid";
 import { passageDoor } from "../../shared/buildingPassage";
-import type { FittedDoor, Massing } from "../../shared/buildingSpecs";
+import type { ButtrickDoor, FittedDoor, Massing } from "../../shared/buildingSpecs";
 import { CONFIG } from "../core/config";
 import type { HeightAt } from "./buildingBase";
 import { signedArea, type GablePlan, type Pt, type RoofSlope } from "./buildingGeometry";
@@ -32,6 +32,7 @@ export interface BuildingEntrance {
   iron?: boolean;
   hood?: boolean;
   visual?: false;
+  buttrick?: ButtrickDoor;
   travel?: { x: number; y: number; z: number; yaw: number; prompt: string };
 }
 
@@ -58,7 +59,7 @@ function fittedEntrance(b: EntranceBuilding, grid: number, baseY: number, door: 
   const t = door.travel;
   const destination = t ? gridPoint(grid, t.u, t.w) : undefined;
   return { building: b.id, name: door.name ?? b.name, x, z, y: baseY + door.y, nx, nz, width: door.width, height: door.height,
-    paint: door.paint, arch: door.arch, pointed: door.pointed, glazed: door.glazed, storefront: door.storefront, painted: door.painted, fanlight: door.fanlight, iron: door.iron, hood: door.hood, visual: door.visual,
+    paint: door.paint, arch: door.arch, pointed: door.pointed, glazed: door.glazed, storefront: door.storefront, painted: door.painted, fanlight: door.fanlight, iron: door.iron, hood: door.hood, visual: door.visual, buttrick: door.buttrick,
     travel: t && destination ? { x: destination[0], y: baseY + t.y, z: destination[1], yaw: (grid + t.turn) * Math.PI / 180, prompt: t.prompt } : undefined };
 }
 

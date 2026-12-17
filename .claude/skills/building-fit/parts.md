@@ -31,7 +31,7 @@ can be hidden with a box in `CONFIG.ground.cover.removed`.
 | `volumes` | boxes or outlines: `u`, `w`, `eave`, `roof` flat, gable or hip, `ridge`, `ridgeAlong` |
 | `stair`, `stairs` | straight flights (faces +u; `axis: "w"`, `flip`, `turn`, `rails`, `brickCheeks`) |
 | `spirals` | round or curved stairs |
-| `ramps` | sloped slab with `y: [low, high]` |
+| `ramps` | sloped slab with `y: [low, high]`; `turn` rotates it about its centre, so chained legs can follow a curve |
 | `slabs` | plain boxes: walls, planters, trim, copings. `tone`, `y0`, `cap`, `onGround`, `rise` |
 | `pavements`, `walks` | ground polygons and ribbons; `foundation` for raised decks |
 | `fences` | picket fence or roof railing along points; `y` for a raised run, `ornament` panels |
