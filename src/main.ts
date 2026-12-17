@@ -81,7 +81,6 @@ import { mixLevel } from "./core/mixer";
 import { Crosshair } from "./ui/crosshair";
 import { SwingTip } from "./systems/swingTip";
 import { TouchControls } from "./ui/touch";
-import { LoadingScreen } from "./ui/loading";
 import { Menus, type MenuHost } from "./ui/menus";
 import { Backdrop } from "./ui/backdrop";
 import { Waypoints } from "./systems/waypoint";
@@ -118,8 +117,7 @@ game.add(new DebugOverlay(game, input, {
   physics: () => ({ ms: walker.physicsMs, steps: walker.physicsSteps }),
   position: () => ({ x: walker.body.position.x, y: walker.body.position.y - CONFIG.student.height / 2, z: walker.body.position.z }),
 }));
-if (import.meta.env.DEV) Object.assign(window, { game, walker, streamerStats: (reset = false) => streamer && (reset && (streamer.maxFrameMs = streamer.maxOpMs = 0), { loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs, maxFrameMs: streamer.maxFrameMs, layerMs: streamer.layerMs }) }); // console debugging only
-new LoadingScreen(game.events);
+if (import.meta.env.DEV) Object.assign(window, { game, walker, groundAt: (x: number, z: number) => groundAt(x, z), streamerStats: (reset = false) => streamer && (reset && (streamer.maxFrameMs = streamer.maxOpMs = 0), { loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs, maxFrameMs: streamer.maxFrameMs, layerMs: streamer.layerMs }) }); // console debugging only
 for (const face of ["400 1em Barlow", "700 1em Barlow", "900 1em Barlow"]) void document.fonts.load(face); // canvas text (name tags, speech) cannot wait for CSS to ask
 const save = loadSave();
 const account = new Account();
@@ -199,28 +197,30 @@ if (import.meta.env.DEV) Object.assign(window, { waypoints, route }); // screens
 game.add(new MinimapZoom(input, hud.minimap)); // = and - zoom the minimap
 game.add(new WaypointBeacon(scene, waypoints, (x, z) => groundAt(x, z), () => !walker.indoors));
 game.add(new WaypointHud(scene, waypoints, (x, z) => groundAt(x, z), () => walker.body.position, () => !walker.indoors, game.events));
-const backdrop = game.add(new Backdrop(walker, PLAYER_SPAWN, (x, z) => groundAt(x, z)));
+const backdrop = new Backdrop();
 let startupComplete = false;
-const startTitleTour = (): void => {
+game.covered = () => startupComplete && backdrop.active; // the title video hides the world, so do not draw it (startup still does, to build its shaders)
+const parkPlayer = (): void => { // behind the title menu the player stands still
   input.setEnabled(false);
-  streamer?.retainArea(walker.pose);
-  backdrop.start();
+  walker.enabled = false;
+  walker.hideAvatar();
 };
 let played = false;
 const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   backdrop: (on) => {
     if (on) {
-      if (startupComplete) startTitleTour();
+      backdrop.show();
+      if (startupComplete) parkPlayer();
     } else {
       played = true;
-      backdrop.stop();
-      streamer?.releaseArea();
+      backdrop.hide();
+      walker.enabled = true; // the first live frame puts the camera and avatar back
       input.setEnabled(true);
     }
   },
   front: (on) => {
     if (on && backdrop.active) {
-      backdrop.hold();
+      backdrop.hide();
       if (!played) walker.placeAt(PLAYER_SPAWN.x, groundAt(PLAYER_SPAWN.x, PLAYER_SPAWN.z), PLAYER_SPAWN.z, PLAYER_SPAWN.yaw); // later visits dress you where you left off
     }
     walker.showFront(on);
@@ -264,6 +264,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     },
   },
 }));
+document.getElementById("loading-screen")?.remove(); // the menu is up, and shows the rest of the loading on its Play button
 game.add({ // K: reset when stuck, to the closest open ground, or the inside of the entrance when indoors
   update: () => {
     if (!input.pressed("KeyK")) return;
@@ -521,7 +522,7 @@ async function prepareWorld(): Promise<void> {
   task("area", "done");
   if (terrain) ground.dispose();
   startupComplete = true;
-  startTitleTour();
+  parkPlayer();
   progress(3);
 }
 
@@ -529,6 +530,6 @@ game.start();
 void prepareWorld().catch((error: unknown) => {
   console.error("Could not prepare the starting area", error);
   startupComplete = true;
-  startTitleTour();
+  parkPlayer();
   progress(3);
 });

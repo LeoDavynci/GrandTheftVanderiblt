@@ -1,9 +1,10 @@
+import { LOAD_TASKS } from "../core/loadTasks";
 import { backTarget, escapeTarget, isSubScreen, type Screen } from "./menuNav";
 import { MIX_KEYS, MIX_LABELS, mixLevel } from "../core/mixer";
 import "./ui.css";
 import credits from "../../CREDITS.md?raw";
 import { CONFIG } from "../core/config";
-import { formatPlayed } from "./format";
+import { formatPlayed, loadPercent } from "./format";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { keyLabel } from "../core/input";
@@ -89,6 +90,8 @@ export class Menus implements System {
   private stopCapture: (() => void) | null = null;
   private look: Look;
   private fading = false;
+  private ready = false; // the world is loaded
+  private tasksDone = 0;
   private displayedConnection: LobbyState | null = null;
   private joiningFromTitle = false;
   private guide: GuideView | null = null;
@@ -105,8 +108,20 @@ export class Menus implements System {
       if (name) { save.name = name; writeSave(save); }
       events.emit("accountChanged", { name: name || null });
     };
-    // The title waits for the loading screen so it never covers the progress bar.
-    events.on("loadProgress", ({ done, total }) => { if (total > 0 && done >= total && this.screen === "none" && this.inTitle) this.show("title"); });
+    // The title is up at once; Play and the character screen wait for the world, with the progress on the Play button.
+    events.on("loadTask", ({ state }) => {
+      if (state !== "done") return;
+      this.tasksDone++;
+      const play = this.screen === "title" ? this.root.querySelector(".u-btn.primary") : null;
+      if (play) play.textContent = this.loadingLabel();
+    });
+    events.on("loadProgress", ({ done, total }) => {
+      if (this.ready || !(total > 0) || done < total) return;
+      this.ready = true;
+      if (this.screen === "title") this.show("title");
+      else this.events.emit("screenChanged", { screen: this.screen }); // systems built during loading missed the screen that is up
+    });
+    this.show("title");
     events.on("openScreen", ({ screen }) => { if (this.screen === "none") this.show(screen); else if (screen === "settings" && this.screen === "settings") this.resume(); });
     // A click anywhere outside the settings panel (the game view, the gear) resumes.
     this.root.addEventListener("click", (e) => { if (this.screen === "settings" && e.target === this.root) this.resume(); });
@@ -243,21 +258,24 @@ export class Menus implements System {
     return card;
   }
 
+  private loadingLabel(): string { return `LOADING ${Math.min(99, loadPercent(this.tasksDone, Object.keys(LOAD_TASKS).length))}%`; }
+
   private titleScreen(): HTMLElement {
     const box = el("div", "u-title-box");
     const mid = el("div", "u-title-mid", "", box);
     el("h1", "u-title", "Vanderbilt Simulator", mid);
     const menu = el("div", "u-menu", "", mid);
-    const play = this.btn(menu, "PLAY", () => { this.host.squirrel(null); this.play(); }, "primary");
+    const play = this.btn(menu, this.ready ? "PLAY" : this.loadingLabel(), () => { this.host.squirrel(null); this.play(); }, "primary");
+    play.disabled = !this.ready;
     const refreshCount = async (): Promise<void> => {
       const count = await this.host.multiplayer.count();
-      if (!play.isConnected) return;
+      if (!play.isConnected || !this.ready) return;
       play.textContent = count === null ? "PLAY" : `PLAY · ${count} ONLINE`;
       setTimeout(() => { if (play.isConnected) void refreshCount(); }, CONFIG.net.statusPollSec * 1000);
     };
     void refreshCount();
     this.btn(menu, "HOW TO PLAY", () => this.show("howto"));
-    this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
+    this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); }).disabled = !this.ready;
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
   }

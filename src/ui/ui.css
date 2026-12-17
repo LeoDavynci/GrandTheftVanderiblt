@@ -47,6 +47,7 @@ body.is-title .u-hud { display: none; }
 
 /* Screens */
 .u-screen { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: auto; background: color-mix(in oklab, var(--bg), transparent 35%); }
+.u-btn:disabled { opacity: .55; cursor: default; }
 .u-screen.s-title { background: linear-gradient(180deg, rgba(36, 30, 70, .35), rgba(20, 16, 40, .55)); }
 .u-screen.s-settings, .u-screen.s-account { background: transparent; place-items: start end; padding: 76px 18px 18px; }
 .u-screen.s-character { background: transparent; place-items: center start; padding: 18px; }
@@ -186,12 +187,12 @@ body.is-title .u-hud { display: none; }
 .u-cross.hit { border-color: var(--success); }
 @media (prefers-reduced-motion: reduce) { #ui * { transition: none !important; } }
 
-/* Title screen tour: black dip between buildings and the building name */
-/* Same dusk gradient as the loading screen (colors copied from loading.css) so the tour fades through it instead of black. */
-.u-tour-fade { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 1; background-color: #14141e;
+/* Title screen video and the building name. The dusk gradient (colors copied from loading.css) stands in until the first frame. */
+.u-tour { position: absolute; inset: 0; pointer-events: none; background-color: #14141e;
   background-image: radial-gradient(ellipse 79% 91% at 102% 108%, #b47b59 0%, #855545 26%, #553b45 53%, transparent 82%),
     radial-gradient(ellipse 72% 84% at 5% 5%, #24273d, transparent 83%),
     linear-gradient(128deg, #14141e 12%, #1c1b2a 48%, #3b2d38 100%); }
+.u-tour-video { width: 100%; height: 100%; object-fit: cover; }
 .u-tour-cap { position: absolute; left: 22px; bottom: 18px; font-size: 11px; letter-spacing: .04em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .7); pointer-events: none; }
 
 /* Drone FPV overlay: white telemetry, corner brackets, scanlines and static over the feed. */
