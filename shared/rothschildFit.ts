@@ -36,7 +36,7 @@ const door = (x: number, planY: number, y: number, direction: Pick<FittedDoor, "
 
 const passage = (x: Span, y: Span, floor: Span, top: number, mouth: VaultSection,
   vault: VaultSection, bands: number[], doors: [number, -1 | 1][]): CoveredPassage => ({
-  ...bounds(x, y), floor, top, mouth, vault, bands,
+  ...bounds(x, y), floor, top, mouth, vault, bands, lanterns: [0.18, 0.5, 0.82],
   recesses: doors.map(([x, side]) => ({ u: u(x), side, depth: 0.64, width: 1.7, height: 2.7, rise: 0.64 })),
 });
 
@@ -136,6 +136,11 @@ const mainWing: Massing = {
         roof: "flat", roofColor: "membrane", bands: [24.5] })),
   ],
   passages: [westGate, eastGate],
+  // Low hedges on the north and east returns of the public court.
+  shrubs: [
+    ...Array.from({ length: 19 }, (_, i) => ({ u: u(629 + 9 * i), w: w(442), size: [0.98, 0.58 + (i % 3) * 0.04, 0.82] as [number, number, number] })),
+    ...[493, 501, 509, 517].map((y) => ({ u: u(827), w: w(y), size: [0.78, 0.56, 0.88] as [number, number, number] })),
+  ],
   featureWindows: [
     ...sash("w", true, 31, [182, 280, 823], tallSills, [280]),
     ...sash("w", true, 31, [929, 961], raisedEastSills),
@@ -193,6 +198,12 @@ const mainWing: Massing = {
   ],
   pavements: [
     paved([313, 574], [364, 555], [424, 541], [484, 541], [484, 575], [423, 574], [359, 590], [318, 605]),
+    // Walk around the lawn, meeting the landing below the Great Room arch.
+    paved([609, 449], [812, 449], [812, 465], [627, 465], [627, 500], [609, 500]),
+    paved([625, 465], [638, 465], [659, 541], [641, 541]),
+    paved([765, 465], [781, 465], [722, 545], [700, 545]),
+    { tone: "mulch", points: [point([622, 435]), point([799, 435]), point([799, 448]), point([622, 448])] },
+    { tone: "mulch", points: [point([821, 489]), point([834, 489]), point([834, 523]), point([821, 523])] },
     paved([608, 542], [650, 541], [726, 546], [801, 542], [834, 543], [834, 571], [800, 571], [730, 568], [650, 570], [608, 573]),
     paved([616, 579], [809, 579], [809, 594], [616, 594]),
     paved([620, 560], [638, 556], [662, 582], [635, 588], [620, 570]),

@@ -13,6 +13,7 @@ import { buildAlumniInterior } from "../world/alumniInterior";
 import { buildEbiInterior } from "../world/ebiInterior";
 import { buildKirklandInterior } from "../world/kirklandInterior";
 import type { InteriorBuild, InteriorElevator, InteriorStorey, RoomDoor } from "../world/interiorParts";
+import { buildRothschildInterior } from "../world/rothschildInterior";
 import { buildKissamInterior } from "../world/kissamInterior";
 import { buildMayfieldInterior } from "../world/mayfieldInterior";
 import { buildPlanInterior } from "../world/planInterior";
@@ -29,6 +30,10 @@ const INTERIORS: Record<string, InteriorSource> = {
   [I.buildingId]: { name: "ebiInterior", elevation: I.elevation, build: () => buildEbiInterior(), lightColor: [1.0, 0.92, 0.78] },
   [CONFIG.alumniInterior.buildingId]: {
     name: "alumniInterior", elevation: CONFIG.alumniInterior.elevation, build: () => buildAlumniInterior(), lightColor: CONFIG.alumniInterior.pointLightColor,
+  },
+  [CONFIG.rothschildInterior.buildingId]: {
+    name: "rothschildInterior", elevation: CONFIG.rothschildInterior.elevation,
+    build: buildRothschildInterior, lightColor: CONFIG.rothschildInterior.lightColor,
   },
   [CONFIG.kissamInterior.buildingId]: {
     name: "kissamInterior", elevation: CONFIG.kissamInterior.elevation, build: () => buildKissamInterior(), lightColor: CONFIG.kissamInterior.pointLightColor,

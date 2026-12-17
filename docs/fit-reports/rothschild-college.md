@@ -1,10 +1,10 @@
-# Rothschild College exterior fit
+# Rothschild College exterior and public rooms
 
 Rothschild sits between Nicholas S. Zeppos College and 24th Avenue South. Its West End frontage is four stories above the visible sublevel in places. Two enclosed residential courts sit behind that frontage. A third court opens onto the campus promenade through the turreted west gateway and the passage toward 24th Avenue. [Design architect](https://www.dmsas.com/project/rothschild-college/) · [Vanderbilt courtyard description](https://news.vanderbilt.edu/2024/11/26/watch-5-things-you-didnt-know-about-vanderbilts-west-end-neighborhood/)
 
 ## Architectural plan used in the game
 
-The supplied six Vanderbilt Facilities Information Services sheets cover sublevels 1 and 0 and floors 1 through 4. The above-grade sheets register the wing edges, jogs, upper setbacks, and court openings. The sublevel 0 sheet identifies the entrance approach. The lower sheets help distinguish grade-level openings from lower floors. The game uses the existing generated lobby when the player enters a door, in keeping with the PRD scope for residence halls.
+The supplied six Vanderbilt Facilities Information Services sheets cover sublevels 1 and 0 and floors 1 through 4. The above-grade sheets register the wing edges, jogs, upper setbacks, and court openings. The sublevel 0 sheet identifies the entrance approach. The lower sheets help distinguish grade-level openings from lower floors. The December 16 interior pass uses the registered wing outlines, courtyard dimensions and openings in `shared/rothschildFit.ts`. The original drawings were unavailable for this pass.
 
 The two OpenStreetMap records anchor the model in the 58.9-degree campus grid. Registering the plot to those records gives an overall footprint envelope of about 82 by 74 m. The split between the records has a 0.49 m difference in baked terrain datums. The fitted west wing compensates for that offset at the roof and window lines. The model uses the following approximate clear spans.
 
@@ -48,3 +48,18 @@ The game mesh validator passed for all 1,117 campus buildings. All 305 unit test
 The façade renderer now clears floor-line bands around visible windows, door frames, and the two passage mouths. Inside each passage the matching band follows the wall and vault. Raised wings have a downward-facing underside. Where windows compete for the same face, the larger fitting window wins, and space taken by a door or a projecting corner remains masonry.
 
 The follow-up camera views look through the 24th Avenue mouth, under both vaults, into each side doorway, and across the public court. A collision-enabled walk traversed both passages from the Zeppos sidewalk to 24th Avenue. The player stepped past the wall into each of the four recesses, entered the lobby with B, and returned to the exterior landing. All 310 unit tests, the production build, and validation of all 1,117 building meshes passed.
+
+## Public rooms, December 16
+
+The three court entrances and four vaulted passage entrances of the main record use the game's normal E interaction. The two doors under the dining windows open onto the long tables. The court's east return leads into the Great Room. The south doors in the passages lead to opposite ends of the dining wing. Both north doors serve the lobby. The separate west residential record is unchanged.
+
+| Owner footage | Camera tag | Observations used |
+| --- | --- | --- |
+| IMG_5693, 00:00 to 00:37 | 26 mm equivalent | Vault lanterns, diamond tile bands, vestibule display, paired table rows and timber ceiling |
+| IMG_5694 and IMG_5696 | 26 mm equivalent | Broad wood arch, stainless counters, tile insets, tall glazing and kitchen hoods |
+| IMG_5697, 00:00 to 00:35 | 13 mm equivalent | Lawn edges and walkways, honey-toned boards, upper galleries, lamps and study groups |
+| IMG_5698, 00:00 to 00:41 | 13 mm equivalent | Diamond glazing, reception counter, leather seating groups and light plaster corridor |
+
+GPS accuracy was approximately 10 to 28 m. The camera tags identify the starting lenses. Facing was inferred from successive views of arches, glazing and furniture. The placement of unfilmed doors, corridor length, gallery depth, ceiling heights, and furniture counts are estimates. The gallery is decorative. Windows use dark glazing to match the evening footage. The three interiors load separately, so the player crosses the outdoor court between them. No footage, voices, people or photographs are included.
+
+The interior tests check seven return destinations, room meshes, light counts, and collision-enabled walking from each spawn. The earlier score above covers only the exterior.

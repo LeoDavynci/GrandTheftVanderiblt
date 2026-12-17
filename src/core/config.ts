@@ -1814,6 +1814,15 @@ export const CONFIG = {
   },
   // Kissam Center levels 1 and 2 (way/1050096510). Layout from shared/kissamInteriorPlan.ts; finishes from the
   // 2016 FoodService Director tour, Vanderbilt event photos and a C210 photo the user supplied.
+  rothschildInterior: {
+    buildingId: "relation/14057334#1",
+    elevation: 600,
+    lightColor: [1, 0.92, 0.82],
+    hallHeight: 7.55,
+    galleryHeight: 3.65,
+    arrival: 1.65,
+    lights: { high: 0.86, low: 0.72, kitchen: 1.1 },
+  },
   kissamInterior: {
     buildingId: "way/1050096510",
     elevation: 600,
