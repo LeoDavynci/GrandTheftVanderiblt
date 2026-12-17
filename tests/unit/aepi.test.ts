@@ -1,0 +1,38 @@
+import { expect, it } from "vitest";
+import { gridPoint } from "../../shared/grid";
+import { GREEK_EAST } from "../../shared/offcampus/greek-east";
+import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
+
+const id = "way/544597235";
+const fit = GREEK_EAST[id]!;
+const massing = fit.massing!;
+const at = (u: number, w: number) => gridPoint(massing.grid, u, w);
+const building = {
+  id,
+  height: 8.15,
+  footprint: [at(-346, 64), at(-319, 63), at(-320, 74)],
+};
+const spec = {
+  id,
+  massing,
+  wall: fit.wall!,
+  floorHeight: 3.2,
+  roof: "hip",
+  trim: "white_column",
+};
+const walk = buildingWalkSurfaces([building], new Map([[id, spec]]), () => 0);
+
+it("joins the sloped drive to the three front thresholds", () => {
+  const doors = massing.doors!.filter((d) => d.u === -319.4);
+  expect(doors).toHaveLength(3);
+  for (const d of doors) expect(walk(...at(d.u + 0.1, d.w))).toBeCloseTo(d.y);
+  expect(walk(...at(-316.12, 69))).toBeCloseTo(walk(...at(-316.14, 69)));
+  expect(walk(...at(-310.01, 69))).toBeCloseTo(1.06);
+});
+it("connects the west steps to the landing and keeps the court level", () => {
+  expect(walk(...at(-347.17, 67.7))).toBeCloseTo(1.24);
+  expect(walk(...at(-347.17, 68.8))).toBeCloseTo(1.24);
+  expect(walk(...at(-347.17, 66.1))).toBeCloseTo(0.39);
+  for (const u of [-345.8, -336, -328])
+    expect(walk(...at(u, 82.3))).toBeCloseTo(1.15);
+});

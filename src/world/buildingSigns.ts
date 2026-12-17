@@ -162,6 +162,23 @@ function paintSignSlot(ctx: CanvasRenderingContext2D, sign: FittedSign, rect: Si
   ctx.translate(rect.slotX, rect.slotY);
   ctx.scale(rect.cellW / drawW, rect.cellH / drawH);
 
+  if (sign.motif === "medallion") {
+    ctx.scale(drawW / 100, drawH / 100);
+    for (const [radius, color] of [[49, "#86735c"], [47, "#e2d6bd"], [42, "#ab997d"], [41, "#e8dec9"]] as const) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(50, 50, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.textAlign = "center";
+    ctx.font = "bold 33px Georgia, serif";
+    ctx.fillStyle = sign.fg;
+    ctx.fillText(sign.text, 50, 61, 72);
+    ctx.fillStyle = "#fff5df";
+    ctx.fillText(sign.text, 49, 60, 72);
+    ctx.restore();
+    return;
+  }
   if (sign.motif === "crossing") {
     ctx.scale(drawW / 100, drawH / 100);
     ctx.fillStyle = sign.bg;

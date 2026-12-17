@@ -1,3 +1,4 @@
+import { AEPI } from "./aepi";
 import { COMMUNITY_EVENT_SPACE } from "./community-event-space";
 import { BETA, BETA_PAVILION } from "./beta-theta-pi";
 import { LAMBDA_CHI } from "./lambda-chi-alpha";
@@ -6,27 +7,11 @@ import type { FittedDoor, Override } from "../buildingSpecs";
 // Keyed by OSM id. Type imports only from buildingSpecs, a value import would be a cycle.
 // Greek row east block between 24th Ave S (now a footpath) and Vanderbilt Pl (data/reference/greek-east).
 // Each house keeps its own lidar grid: +u runs ENE (bearing about 59), +w runs SSE toward Vanderbilt Pl.
-// Heights from the raw lidar grid (0.5 m cells, bldg05 minus dtm). Letters, crests and flags are left off.
-// The 24th Ave S Street View is 2021 construction imagery, so the AEPi east side is estimated.
+// Heights from the raw lidar grid (0.5 m cells, bldg05 minus dtm).
 
 const house = (grid: number, massing: Omit<NonNullable<Override["massing"]>, "grid">, extra: Partial<Override> = {}): Override => ({
   family: "F7", recipe: "greek-east", levels: 2, floorHeight: 3.2, wall: "brick_peabody", trim: "white_column", roof: "gable", parapet: false,
   parts: [], confidence: "medium", needsPhoto: false, massing: { grid, baseH: 0, ...massing }, ...extra,
-});
-
-// Alpha Epsilon Pi: two storey brick with grey low hip roofs (satellite), main body 7 to 8 m, a lower east end and a one storey
-// wing toward Vanderbilt Pl (lidar 5 to 6 m), and a white octagonal glazed conservatory with a lantern roof at the south-west
-// corner (placed from the Street View bearing, the lidar predates or misses it, so its size is a photo estimate).
-const AEPI: Override = house(58.1, {
-  volumes: [
-    { u: [-346.5, -326], w: [64.3, 73.8], eave: 6.6, roof: "hip", ridge: 1.4, ridgeAlong: "u", roofColor: "slate" },
-    { u: [-326, -319.3], w: [62.5, 73.8], eave: 4.6, roof: "hip", ridge: 1.3, ridgeAlong: "w", roofColor: "slate" },
-    { u: [-332.7, -326], w: [62.5, 64.3], eave: 3.4, roof: "flat", roofColor: "slate", floors: 1 },
-    { u: [-340.4, -325.9], w: [73.8, 77.7], eave: 4.4, roof: "hip", ridge: 0.8, ridgeAlong: "u", roofColor: "slate", floors: 1 },
-    { u: [-345.9, -340.7], w: [74.9, 80.1], eave: 3.0, roof: "hip", ridge: 1.3, ridgeAlong: "u", solidWall: "white", glazedHip: true, chamfer: 1.5, floors: 1 },
-  ],
-  slabs: [{ u: [-341.4, -327.5], w: [77.7, 79.4], y0: 3.4, h: 0.25, tone: "white" }], // terrace roof along the wing (lidar 4 m)
-  doors: [{ u: -333, w: 77.7, y: 0, width: 1.1, height: 2.3, axis: "w", glazed: true }],
 });
 
 // Kappa Sigma: two storey brick. A cross gable body (ridge 10 m along u at w 111) with a front wing toward Vanderbilt Pl.

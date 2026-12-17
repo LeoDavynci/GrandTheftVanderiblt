@@ -1416,6 +1416,10 @@ export const CONFIG = {
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
+      // AEPi court and drive run below the uphill lawn.
+      { grid: 58.1, u: [-346.2, -327], w: [77.3, 84.5], y: -2.46, ease: 1.8 },
+      { grid: 58.1, u: [-319.7, -316], w: [62.6, 74], y: -2.12, ease: 1.5 },
+      { grid: 58.1, u: [-316, -310], w: [66.8, 74], y: -2.12, y1: -2.35, ease: 1.4 },
       // Keep the Village parking stalls and bottom steps below the raised terrace.
       { grid: 6.5, u: [-940, -913], w: [510, 516], y: 12.78, y1: 13.18, ease: 3, paved: true },
       // Village pool terrace behind the clubhouse.
