@@ -4,6 +4,7 @@ import { KKG } from "../../shared/offcampus/kappa-kappa-gamma";
 import { KAPPA_SIGMA } from "../../shared/offcampus/kappa-sigma";
 import { AEPI } from "../../shared/offcampus/aepi";
 import { NPHC } from "../../shared/offcampus/nphc";
+import { ROTHSCHILD_FITS } from "../../shared/rothschildFit";
 import { townhouses } from "../../shared/villageTownhouses";
 import { southTower } from "../../shared/villageApartments";
 import { villagePlanters } from "../../shared/villageMain";
@@ -249,8 +250,10 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
   });
   const planting = [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z) && Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR);
-  // The fitted beds stay inside the townhouse clearings, including the raised planter.
-  for (const [id, fit] of Object.entries(townhouses)) {
+  // Preserve the fitted beds within the townhouse and Rothschild clearings.
+  const court = CONFIG.rothschildInterior.buildingId;
+  const beds = { ...townhouses, [court]: { massing: ROTHSCHILD_FITS[court] } };
+  for (const [id, fit] of Object.entries(beds)) {
     const building = buildings.find(b => b.id === id);
     if (!building || !fit.massing) continue;
     const { baseY } = buildingBase(building.footprint, heightAt);

@@ -76,3 +76,7 @@ Cuninggim Center, K.C. Potter Center, Cumberland House, 2304G and 2304I Vanderbi
 2402 Vanderbilt Place (Leadership and Service Space) uses original procedural geometry and existing game materials. User-supplied photographs IMG_6029, IMG_6031, IMG_6032 and IMG_6036 and Google Earth views 2402-001 and 2402-002 served as visual references only. No photographs or aerial imagery are bundled in the game.
 
 Baptist Collegiate Ministries uses original geometry and procedural materials. User-provided photos IMG_6033–6035, IMG_6041–6042, IMG_6077, IMG_6081, IMG_6175, IMG_6177, IMG_6190–6191 and Google Earth views BCM-001 and BCM-002 served as visual references only. No photos are bundled in the game.
+
+## Rothschild College public rooms
+
+Original procedural geometry and colors for this project. Based on the existing plan registration and five owner-supplied video references used with permission for this game. The source media remain private.
