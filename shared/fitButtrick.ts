@@ -198,7 +198,8 @@ const tower = (y0: number, eave: number, out: number, wall: Partial<Volume>): Vo
   return { u: [stairU - h, stairU + h], w: [front, 35.6], y0, eave, roof: "flat", roofColor: "bronze",
     outline: [[stairU - h, 35.6], [stairU + h, 35.6], [stairU + h, faceW], [stairU + f, front], [stairU - f, front], [stairU - h, faceW]], bands: [], ...wall };
 };
-volumes.push(tower(AREA_FLOOR - 0.3, 17.7, 0, { facade: BRICK }), // down to the areaway floor tower(17.7, 21.34, 0, { solidWall: "stadiumCharcoal" }),
+// Brick shaft down to the areaway floor, the dark lantern, then the pale sill and lid.
+volumes.push(tower(AREA_FLOOR - 0.3, 17.7, 0, { facade: BRICK }), tower(17.7, 21.34, 0, { solidWall: "stadiumCharcoal" }),
   tower(21.34, 21.54, 0.16, { solidWall: "stadiumCharcoal" }), tower(21.54, 21.65, 0.21, { solidWall: "garlandMetal" }));
 const SIDE = Math.hypot(projection, projection);
 for (const [u, w, deg, length] of [[stairU, TOWER_FRONT, 0, 2 * frontHalf], [stairU + (half + frontHalf) / 2, faceW - projection / 2, 45, SIDE],
