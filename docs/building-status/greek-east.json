@@ -2,11 +2,21 @@
   "date": "2026-12-17",
   "places": [
     {
+      "name": "Baptist Collegiate Ministries",
+      "buildings": ["way/544597238"],
+      "score": null,
+      "done": true,
+      "pushes": [
+        "Dec 17: fit/ka-and-event-walk adds the curved roof, glazed entrances, covered patios and lawn approach from eleven ground photos and BCM-001 and BCM-002. Roof profile, grades and steps estimated."
+      ]
+    },
+    {
       "name": "2402 Vanderbilt Place (Leadership and Service Space)",
       "buildings": ["way/1052134888"],
       "score": null,
       "done": true,
       "pushes": [
+        "Dec 17: fit/ka-and-event-walk corrects the gallery door, eaves and paired windows from IMG_6036 and adds the raised backyard basketball court. Court markings, hoop positions and gate dimensions estimated.",
         "Dec 17: fit/ka-and-event-walk adds the brick gables, porch, west gallery and service wing from IMG_6029, IMG_6031, IMG_6032, IMG_6036 and two aerials. Rear openings and heights estimated."
       ]
     },

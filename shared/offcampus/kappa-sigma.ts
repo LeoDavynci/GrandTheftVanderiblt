@@ -708,16 +708,15 @@ export const KAPPA_SIGMA: Override = {
       foundation: true,
       tone: "paving",
     }],
-    // Keep the lawn on the high side of the AEPi retaining wall.
+    // Stop the raised lawn at 2402's court and follow the AEPi retaining wall.
     pavements: [
       { points: terrace, y: 1.81, tone: "patio", foundation: true },
       {
         points: [
-          [-342.61, 96.86],
+          [-329.7, 96.39],
           [-323.48, 96.16],
           [-323.48, 105],
-          [-329.6, 105],
-          [-342.61, 101],
+          [-329.7, 105],
         ],
         y: 1.41,
         tone: "lawn",

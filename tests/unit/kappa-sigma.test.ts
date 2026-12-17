@@ -132,3 +132,8 @@ it("steps up from Vanderbilt Place through the parapet without a sidewalk bench"
   }
   expect(onKsigSteps(...at(-317, 129))).toBe(false);
 });
+
+it("keeps the raised lawn outside the basketball court behind 2402", () => {
+  for (const u of [-342, -337, -330])
+    expect(walk(...at(u, 100))).toBeLessThan(0.81);
+});

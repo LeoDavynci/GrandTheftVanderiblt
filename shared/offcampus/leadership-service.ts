@@ -4,6 +4,8 @@ import type { Massing, Override, SlabTone, Volume } from "../buildingSpecs";
 // Estimated architectural heights are relative to the rear lawn. The
 // engine instead anchors to the lowest vertex of the survey footprint.
 const datum = 0.68;
+const courtY = 1.21,
+  deck = courtY - datum;
 const brick = "brick_nphc_brown";
 const volumes: Volume[] = [];
 const slabs: NonNullable<Massing["slabs"]> = [];
@@ -198,22 +200,54 @@ for (const a of [-3.15, -1.1])
     height: 2.32,
     paint: "black",
   });
-const west = face("west", -342.3, 116.5);
-for (const a of [-2, 1.35, 4.36]) west.sash(a, 0.96, 1.68, 1.72);
+
+// IMG_6036 looks into a brick recess. The door faces the street from
+// the short return, perpendicular to the paired rear-wing windows.
+const galleryDoor = face("front", 111.4, -343.6);
 doors.push({
-  ...west.point(-4.32),
+  ...galleryDoor.point(),
   y: 0.36 + datum,
-  width: 1.08,
-  height: 2.36,
-  paint: "cream",
-  glazed: true,
+  width: 1.04,
+  height: 2.4,
+  visual: false,
 });
-for (const a of [-1.65, 1.65]) face("west", -344.5, 107).sash(a, 1, 1.65, 1.85);
+box(-343.6, 111.46, 0.36, 1.04, 0.12, 2.4, "limestone");
+box(-343.6, 111.48, 2.76, 1.21, 0.16, 0.19, "limestone");
+for (const y of [0.5, 1.65])
+  box(-343.6, 111.54, y, 0.74, 0.05, 0.96, "garlandGlass");
+box(-343.16, 111.6, 1.44, 0.055, 0.07, 0.19, "iron");
+box(-342.74, 111.53, 2.54, 0.13, 0.21, 0.14, "festoon");
+box(-343.4, 116.5, 3.6, 2.2, 10.2, 0.08, "garlandBronze");
+for (const w of [105.23, 108.65]) {
+  featureWindows.push({
+    ...face("west", -344.5, w).point(),
+    y: datum + 1.02,
+    width: 1.55,
+    height: 1.83,
+    columns: 2,
+    trim: 0.05,
+    trimTone: "slate",
+    glassTone: "towerGlassPale",
+    transomFraction: 0.98,
+  });
+  box(-344.56, w, 0.93, 0.15, 1.7, 0.1, "limestone");
+  box(-344.56, w, 2.85, 0.15, 1.7, 0.2, "limestone");
+}
+box(-344.77, 107, 3.58, 0.55, 7.54, 0.22, "garlandBronze");
+box(-345.06, 107, 3.79, 0.15, 7.64, 0.17, "slate");
+for (const w of [103.54, 110.48])
+  beams.push({
+    from: [-344.55, w, datum + 3.32],
+    to: [-345.08, w, datum + 3.79],
+    width: 0.09,
+    depth: 0.09,
+    tone: "slate",
+  });
 for (const a of [-4.9, -2.45, 2.45, 4.9])
   face("rear", 103.4, -337.45).sash(a, 1);
 doors.push({
   ...face("rear", 103.4, -337.45).point(),
-  y: 0.81,
+  y: courtY,
   width: 1.15,
   height: 2.38,
   paint: "black",
@@ -223,7 +257,7 @@ doors.push({
 box(-343.4, 116.5, 0, 2.2, 10.2, 0.36, "patio");
 box(-344.33, 115.1, 0.36, 0.34, 7.4, 0.76, "brick");
 for (const w of [111.6, 115.2, 118.72, 121.4])
-  box(-344.29, w, 0.36, 0.42, 0.4, 3.32, "brick");
+  box(-344.29, w, 0.36, 0.53, 0.54, 3.32, "brick");
 box(-343.4, 122.2, 0, 2.2, 1.2, 0.36, "patio");
 box(-343.275, 123.4, 0, 2.45, 1.2, 0.36, "patio");
 box(-330.6, 123.4, 0, 2.4, 1.2, 0.36, "patio");
@@ -278,6 +312,85 @@ for (const u of [
   shrubs.push({ u, w: 127.12, size: [0.95, u > -333 ? 1.28 : 0.64, 0.83] });
 for (const w of [118, 119.1, 120.2, 121.3])
   shrubs.push({ u: -328.67, w, size: [0.84, 0.78, 1] });
+// A separate raised yard between the service wing and the AEPi wall.
+// The west gate is visible in IMG_6036. Hoop spacing is estimated.
+const mid = -337.45,
+  centreW = 100.25;
+box(mid, centreW, -1.65, 15.5, 6.3, 1.65 + courtY - datum - 0.12, "brick");
+box(mid, centreW, courtY - datum - 0.12, 15.5, 6.3, 0.12, "patio");
+const iron = { height: 1.68, pitch: 0.135, tone: "iron", y: courtY } as const;
+const fences: NonNullable<Massing["fences"]> = [
+  {
+    ...iron,
+    points: [
+      [-345.14, 101.68],
+      [-345.14, 97.17],
+      [-329.76, 97.17],
+      [-329.76, 103.33],
+      [-330.4, 103.33],
+    ],
+  },
+  {
+    ...iron,
+    points: [
+      [-345.14, 103.2],
+      [-345.14, 103.34],
+      [-344.5, 103.34],
+    ],
+  },
+];
+for (const w of [97.48, 103.02])
+  box(mid, w, deck + 0.004, 13.2, 0.055, 0.013, "white");
+box(mid, centreW, deck + 0.004, 0.055, 5.54, 0.013, "white");
+for (const s of [-1, 1]) {
+  const pole = mid + s * 7.1,
+    board = pole - s * 0.78,
+    rim = board - s * 0.31;
+  box(pole, centreW, deck, 0.13, 0.13, 3.45, "iron");
+  box(pole - s * 0.39, centreW, deck + 3.29, 0.82, 0.1, 0.11, "iron");
+  box(board, centreW, deck + 2.88, 0.075, 1.78, 1.04, "towerGlassPale");
+  box(board - s * 0.08, centreW, deck + 3.02, 0.2, 0.13, 0.06, "terracotta");
+  box(mid + s * 6.6, centreW, deck + 0.004, 0.055, 5.54, 0.013, "white");
+  box(mid + s * 3.15, centreW, deck + 0.004, 0.055, 2.6, 0.013, "white");
+  for (const t of [-1, 1]) {
+    box(
+      mid + s * 4.875,
+      centreW + t * 1.3,
+      deck + 0.004,
+      3.45,
+      0.055,
+      0.013,
+      "white",
+    );
+    box(board, centreW + t * 0.88, deck + 2.88, 0.09, 0.046, 1.04, "iron");
+    box(board, centreW, deck + 3.38 + t * 0.51, 0.09, 1.79, 0.045, "iron");
+  }
+  function point(i: number, r: number, h: number): [number, number, number] {
+    const angle = (i * Math.PI) / 8;
+    return [
+      rim + r * Math.cos(angle),
+      centreW + r * Math.sin(angle),
+      courtY + h,
+    ];
+  }
+  for (let i = 0; i < 16; i++) {
+    beams.push({
+      from: point(i, 0.23, 3.05),
+      to: point(i + 1, 0.23, 3.05),
+      width: 0.035,
+      depth: 0.035,
+      tone: "terracotta",
+    });
+    if (i % 2 === 0)
+      beams.push({
+        from: point(i, 0.23, 3.05),
+        to: point(i + 1, 0.15, 2.67),
+        width: 0.016,
+        depth: 0.016,
+        tone: "white",
+      });
+  }
+}
 export const LEADERSHIP_SERVICE: Override = {
   family: "F7",
   recipe: "greek-east",
@@ -300,7 +413,37 @@ export const LEADERSHIP_SERVICE: Override = {
     parapetGables,
     shrubs,
     beams,
+    fences,
+    stairs: [
+      {
+        axis: "u",
+        flip: true,
+        u: -345.2,
+        w: 102.44,
+        width: 1.48,
+        minW: 1.48,
+        landing: 0.33,
+        tread: 0.36,
+        risers: 6,
+        y0: 0.13,
+        rise: courtY - 0.13,
+        rails: true,
+        bare: true,
+        tone: "patio",
+      },
+    ],
     groundPaint: [
+      {
+        points: [
+          [-344.5, 103.4],
+          [-344.5, 110.9],
+          [-346.6, 110.9],
+          [-347.5, 103.4],
+        ],
+        layer: 1,
+        tone: "mulch",
+        paved: true,
+      },
       {
         points: [
           [-344.5, 126.56],
