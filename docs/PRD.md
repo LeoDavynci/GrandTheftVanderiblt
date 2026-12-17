@@ -6,7 +6,7 @@ Dec 3, 2026 · @Vince Lin
 
 A browser, GTA-style open-world game set on a 1:1 recreation of Vanderbilt's campus: play a student on foot or hijack a scooter off another student, in first or third person, or run around as a squirrel, through a campus full of walking people.
 
-**Pitch.** Open a link, spawn in front of Kirkland Hall, and wander a campus that looks and feels like the real one: red brick and limestone, big old trees, bell sounds, students crossing the lawn between classes. No install, no account.
+**Pitch.** Open a link, spawn in front of Kirkland Hall, and wander a campus that looks and feels like the real one: red brick and limestone, big old trees, bell sounds, students crossing the lawn between classes. No install, and no account needed to play.
 
 **Why build it.** It is a personal maker project that combines 3D web tech, environment art, and a recognizable place. It is also a strong portfolio piece and something other Vanderbilt students would actually share.
 
@@ -26,7 +26,7 @@ The project succeeds if a Vanderbilt student recognizes the place within seconds
 
 **Non-goals (for now)**
 
-- Accounts. Multiplayer is a small friends lobby (up to 16 players, poses only for now), see DECISIONS.md and server/README.md.
+- Vanderbilt single sign-on. Accounts are covered in the Accounts section. Multiplayer stays a small friends lobby (up to 16 players), see DECISIONS.md and server/README.md.
 - Building interiors, except maybe a few landmarks later.
 - Mobile support.
 - Photoreal streaming of Google 3D Tiles for anything the player touches.
@@ -55,7 +55,7 @@ The core loop is free exploration: pick a mode, move through the campus, find pl
 **Supporting experience**
 
 - Time of day and weather toggle (morning, golden hour, night, light rain).
-- Landmark discovery: a quiet log of places visited, with a short fact each.
+- Place discovery: the map shows "?" on a building until you have walked up to it, then its name. No separate log. The settings Profile tab counts places found alongside your other statistics.
 - Photo mode: free camera, depth of field, hide the HUD.
 - Optional goals later: acorn hunt as the squirrel, delivery route on the scooter.
 
@@ -86,7 +86,7 @@ The MVP is one area with one mode working well, then modes and polish layered on
 | Priority | Feature |
 | --- | --- |
 | MVP | Terrain from lidar, paths and roads from OSM, extruded buildings, 5 to 8 hero landmarks, student walk and run, scooter riding and hijacking, first and third person cameras, basic NPC reactions, trees, basic sky and sun, 30 to 50 walking NPCs |
-| v1 | Squirrel mode, tree climbing, campus safety chase system, time of day, ambient audio, crowd schedules, procedural facade generator for all campus buildings, landmark log |
+| v1 | Squirrel mode, tree climbing, campus safety chase system, time of day, ambient audio, crowd schedules, procedural facade generator for all campus buildings, place discovery on the map |
 | v2 | Weather, night lighting, photo mode, more NPC variety, minimap, expand to the full campus |
 | Later | A few building interiors, seasonal themes, multiplayer, mobile controls |
 
@@ -196,7 +196,7 @@ Each phase ends with a gate. Do not start the next phase until the gate is met. 
 2. **Phase 1, Terrain and world data (2 to 3 weeks).** Lidar heightmap, paths and roads as flat meshes, trees placed from data, chunk streaming. *Gate:* walk across the slice with no jitter and stable memory.
 3. **Phase 2, Hero landmarks and look (3 to 5 weeks).** 5 to 8 landmarks, first procedural generator, facade textures from own photos, sky, sun, and shadows. *Gate:* Vanderbilt friends recognize the slice in a blind screenshot test.
 4. **Phase 3, People and modes (3 to 4 weeks).** NPC crowds with schedules, scooter, squirrel with tree climbing, ambient audio. *Gate:* all three modes are fun for 5 minutes without instructions.
-5. **Phase 4, Polish and share (2 to 3 weeks).** Loading screen, performance pass, landmark log, photo mode, credits, hosting. *Gate:* shareable link that runs on a typical student laptop.
+5. **Phase 4, Polish and share (2 to 3 weeks).** Loading screen, performance pass, place discovery on the map, photo mode, credits, hosting. *Gate:* shareable link that runs on a typical student laptop.
 6. **Phase 5, Expand.** Add areas outward from the slice, one chunk of campus at a time, driven by the generator.
 
 ## Building interiors (much later, Phase 6)
@@ -219,6 +219,36 @@ Interiors are out of scope until the outdoor game is fun, stable, and shared. Th
 
 **Gate.** One landmark interior and a handful of generic interiors work end to end (enter, move, NPCs inside, exit) with no frame rate drop in the outdoor world.
 
+## Accounts
+
+**Who can do what**
+
+- **Guests** play without signing in. Their progress stays in the browser. They cannot send chat messages.
+- **Accounts** need a vanderbilt.edu email address. They save to the server.
+- **Admins** are accounts that have been granted abilities.
+
+**Where.** Sign up and sign in open from the Profile tab in settings, in place of the settings panel with a Back button, and return there once signed in. A signed-in player has Log out there, and renames themselves in the Name box, which saves to the account on leaving it. The title screen has no account button. A guest's chat box reads "Create an account to use chat".
+
+**Chat log.** The relay shows a chat line only after it is recorded in Supabase under a verified account: the account, its email, the name shown, the text and the time. The name on the line is the account's name, not one the browser claims. Lines are deleted after 30 days, players cannot read or change them, and the sign-up screen says chat is recorded. Name tags over heads are not verified or recorded.
+
+**Sign-in.** To create an account the player enters a name (changeable later), a vanderbilt.edu address, and a password of at least 8 characters, then proves the address with a 6 digit emailed code. After that they sign in with email and password. A forgotten password is reset with another emailed code. The password is one made for the game: the screen tells players not to use their Vanderbilt password, and we never ask for a VUnetID. Supabase Auth stores passwords and creates the codes, and a database trigger rejects other email domains (compared in lowercase). Vanderbilt mail runs on Microsoft 365, so Google sign-in cannot prove the address. Sign in with Microsoft may be added later if Vanderbilt allows it.
+
+**Email.** Supabase's built-in sender only reaches the project's own team, 2 emails an hour. Instead, custom SMTP sends from a Gmail account made for the game (smtp.gmail.com, port 465, app password). The limit starts at 30 an hour and can be raised. The email template sends the code, not a link. No domain is needed.
+
+**Server.** Supabase (free plan) holds accounts, saves, permissions, and events (sign-ins and playtime). Row level security is on for every table: a player reads and writes only their own save and cannot change permissions. The service key and the app password never go in the repo or the browser. The multiplayer relay stays on the Cloudflare Worker and checks each player's Supabase login. A free project pauses after a quiet week, so a scheduled job queries the database to keep it awake.
+
+**Saves.** Everything: settings, name, look, landmarks, squirrels, best scores, position, mode or vehicle, time of day, and later quests. The save is versioned so new sections can be added without losing old ones. The Profile tab shows places and golden squirrels as progress bars, plus time played, distance travelled, webs swung, people bonked, fender benders, top speed and highest point; all of these are kept on the account. Graphics settings stay per device. On first sign-in, browser progress merges into the account (combine discoveries, keep best scores). If a saved position is no longer safe, spawn on the nearest safe ground.
+
+**Permissions.** One flag per ability, starting with `flight` and `teleport`, plus `admin` to grant them. Flight currently works only in local development; on the live site the permission is what grants it, solo or multiplayer. Teleport is new (pick a spot on the world map). The server decides what an account holds and the relay takes names and permissions from the Supabase login. Movement runs in the browser, so a modified client can still cheat; the relay can only refuse to share it. The first admin is set directly in the database.
+
+**My NPC.** An account holder can enter their own class schedule (building, days, start and end) and gets an NPC that walks it, using the game clock and today's real weekday. A real schedule shows where a person will be, so only the owner sees it unless they turn on sharing, and guests never see it. Nobody can make an NPC for someone else.
+
+**Privacy.** A short notice lists what is stored. Players can delete their account and everything with it.
+
+**Later.** Quests and other account features.
+
+**Undecided.** Whether guests get automatic names in place of typed ones.
+
 ## Risks, open questions, and decisions
 
 **Decisions made**
@@ -238,7 +268,7 @@ Interiors are out of scope until the outdoor game is fun, stable, and shared. Th
 - **Realism.** Realistic look guided by public photos of Vanderbilt as reference only. Own photos for textures come later, so early phases use generic materials.
 - **NPCs.** Realistic-looking people actually walking around campus.
 - **Vehicles.** Scooter (hijackable) and a flyable drone, first and third person for all.
-- **Saves.** Progress saved per browser. Cookies are too small for this (about 4 KB), so use localStorage, which behaves the same way for players.
+- **Saves.** Guests save per browser; accounts also save to the server (see Accounts). Cookies are too small for this (about 4 KB), so use localStorage, which behaves the same way for players.
 
 **Risks**
 
@@ -637,10 +667,19 @@ Each task is one commit. Do not start a task until the previous one's acceptance
 **Phase 4: Polish and share**
 
 - [ ] **P4-1 Loading screen and performance pass.**
-- [ ] **P4-2 Landmark log, credits screen, and settings menu.**
+- [ ] **P4-2 Place discovery on the map, credits screen, and settings menu.**
 - [ ] **P4-3 Private hosting.** Suggested: Cloudflare Pages with Cloudflare Access (an allowlist of friends' emails), or any static host with basic auth. No public indexing, and add a noindex tag.
 
 **Gate:** a shareable private link that runs on a typical student laptop.
+
+**Accounts track**
+
+- [ ] **A-1 Supabase and Gmail.** Create the project, the game's Gmail account, and custom SMTP. *Done when* a code reaches a vanderbilt.edu inbox, not junk.
+- [ ] **A-2 Sign in and sign out.** *Done when* only vanderbilt.edu addresses can make an account, a new account needs the emailed code, sign in and password reset work, the session survives a reload, and guests play as before.
+- [ ] **A-3 Cloud saves.** *Done when* signing in on a second laptop puts you where you were with your progress, and guest progress merges without loss.
+- [ ] **A-4 Accounts in multiplayer.** *Done when* the relay shows the account's name, ignores a name or permission claimed by the browser, and drops chat from guests.
+- [ ] **A-5 Permissions and admin page.** Flight and teleport. *Done when* granting and revoking works, and guests and ordinary accounts have neither.
+- [ ] **A-6 My NPC.** *Done when* an entered schedule drives an NPC between buildings, hidden from others unless shared.
 
 **Phase 5: Expand.** Add areas outward from the main campus (rest of Vanderbilt), one chunk region at a time, using the generator. Then missions, then interiors (Phase 6).
 

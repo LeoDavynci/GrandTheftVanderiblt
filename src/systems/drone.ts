@@ -193,6 +193,8 @@ export class Drone implements System {
     const goal = at.subtract(look.scale(C.distance.drone));
     goal.y = Math.max(goal.y, this.heightAt(goal.x, goal.z) + 0.5);
     cam.position.copyFrom(Vector3.Lerp(from, goal, k));
+    // In first person the body is hidden: show it once the camera has pulled out of the head.
+    if (Vector3.Distance(cam.position, from) > CONFIG.student.radius + 0.3) this.walker.avatarView.setVisible(true);
     cam.setTarget(Vector3.Lerp(aim, at, k));
     cam.fov *= 1 - T.zoomFov * Math.sin(Math.PI * k); // the walker sets the field of view afresh every frame, so this does not pile up
   }

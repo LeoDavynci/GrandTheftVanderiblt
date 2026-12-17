@@ -36,6 +36,7 @@ export class LandmarkDiscovery implements System {
   private footprints = new Map<string, readonly Pt[]>();
   private heroes = new Map<string, readonly Pt[]>();
   private found: Set<string>;
+  private names = new Set<string>(); // OSM names of the found places, for the map
   private timer = 0;
 
   constructor(private events: EventBus, discovered: readonly string[], private pos: () => { x: number; z: number }) {
@@ -50,12 +51,27 @@ export class LandmarkDiscovery implements System {
       if (b) { this.footprints.set(l.id, b.footprint); if (LANDMARKS.includes(l)) this.heroes.set(l.id, b.footprint); }
       else console.warn(`landmark ${l.id}: no OSM building named "${l.osmName}"`);
     }
+    this.restore([...this.found]);
+  }
+
+  /** Replace what has been found, when the map data or an account's progress arrives. */
+  restore(ids: readonly string[]): void {
+    this.found = new Set(ids);
+    this.names = new Set(allLandmarks().filter((l) => this.found.has(l.id)).map((l) => l.osmName));
   }
 
   /** Footprints of the hero landmarks that matched a building: the speedrun and the hunt use only these, not every named building. */
   get targets(): ReadonlyMap<string, readonly Pt[]> { return this.heroes; }
 
   isFound(id: string): boolean { return this.found.has(id); }
+
+  /** Has the player found the place with this OSM building name? */
+  knows(osmName: string): boolean { return this.names.has(osmName); }
+
+  /** How many of the places in the loaded map have been found. */
+  progress(): { found: number; total: number } {
+    return { found: [...this.footprints.keys()].filter((id) => this.found.has(id)).length, total: this.footprints.size };
+  }
 
   update(dt: number): void {
     if ((this.timer -= dt) > 0 || this.footprints.size === 0) return;
@@ -64,6 +80,7 @@ export class LandmarkDiscovery implements System {
     for (const id of landmarksInRange(x, z, CONFIG.ui.discoverRadiusM, this.footprints, this.found)) {
       this.found.add(id);
       const l = allLandmarks().find((m) => m.id === id)!;
+      this.names.add(l.osmName);
       this.events.emit("landmarkFound", { id, name: l.name });
     }
   }

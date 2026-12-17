@@ -2,8 +2,9 @@ import { isMountedHit, isSlapHit } from "../../src/player/mountedStrike";
 // Multiplayer relay: one Durable Object per room. It tells players who is here and passes poses between them.
 // Poses are relayed as they arrive (about 5 a second per player), so a room with nobody in it does no work.
 import { hasRoom } from "../../src/net/seat";
+import { logChat } from "./chatLog";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
-import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Fsae, type FsaeRest, type Heli, type Say, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown } from "../../src/net/protocol";
+import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Fsae, type FsaeRest, type Heli, type Say, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
 
 export interface Env { ROOM: DurableObjectNamespace }
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
@@ -91,9 +92,9 @@ export class Room implements DurableObject {
         return;
       }
       const say = parseSayOut(data);
-      if (say) { // chat is relayed and forgotten, so no database; at most one line every 400 ms per player
+      if (say) { // at most one line every 400 ms per player
         const now = Date.now();
-        if (me.hi && now - me.sayAt >= 400) { me.sayAt = now; this.broadcast(JSON.stringify({ t: "say", id: me.id, name: me.name, text: say } satisfies Say), from); }
+        if (me.hi && now - me.sayAt >= 400) { me.sayAt = now; void this.chat(from, me.id, say); }
         return;
       }
       const into = parseHeliBoard(data);
@@ -117,6 +118,13 @@ export class Room implements DurableObject {
     const out = relayPose(data, me.id);
     if (out) this.broadcast(out, from, legacyRelayedPose(out));
     if (out && (ride === 3 || this.fsaeDriver === me.id)) this.trackFsae(me, decodePose(data));
+  }
+
+  /** Show a line to the room only once it is recorded under a signed in account, with that account's name. */
+  private async chat(from: WebSocket, id: number, say: SayOut): Promise<void> {
+    const name = say.token ? await logChat(say.token, say.text) : null;
+    if (name !== null) { this.broadcast(JSON.stringify({ t: "say", id, name, text: say.text } satisfies Say), from); return; }
+    try { from.send(JSON.stringify({ t: "unsent" } satisfies Unsent)); } catch { /* closing */ }
   }
 
   /** Follow the FSAE car from its driver's poses, and tell the room where it was left when they get out. */

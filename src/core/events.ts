@@ -5,6 +5,7 @@ import type { FunSettings } from "./save";
 // Typed event bus so systems never import each other. Add events to GameEvents as systems appear.
 export interface GameEvents {
   screenChanged: { screen: string }; // a menu screen opened or closed, "none" means the world
+  accountChanged: { name: string | null }; // signed in, signed out, renamed or a session restored; name is null without an account name
   modeChanged: { mode: "student" | "scooter" | "squirrel" | "drone" };
   hijack: { by: "player"; victimId: string };
   timeChanged: { hour: number };
@@ -22,13 +23,13 @@ export interface GameEvents {
   fade: { on: boolean };
   indoorsChanged: { indoors: boolean; room?: string };
   modeStarted: { kind: string }; // solo modes are exclusive: starting one stops the others
-  bop: { slap: boolean }; // a punch or slap connected
+  bop: { slap: boolean; mine?: boolean }; // a punch or slap connected; mine: the player landed it on someone
   honk: { x: number; z: number }; // a car horn at a place; the player's own, or a traffic car
   crash: { x: number; z: number; force: number }; // the player's car hit something hard; force is 0..1
   scrape: { x: number; z: number; force: number }; // the player's car scraped a wall; force is 0..1
   toast: { title: string; body: string };
   pauseChanged: { paused: boolean };
-  settingsChanged: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; renderDistance?: number; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings };
+  settingsChanged: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; renderDistance?: number; fun?: FunSettings };
   openScreen: { screen: "settings" | "map" }; // HUD buttons ask the menus to open
   waypointChanged: { waypoint: { x: number; z: number; name: string | null } | null }; // the map placed, moved or cleared the waypoint, or the player arrived (null)
 }

@@ -1,22 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { applyToggle, resetKeys, setKey } from "../../src/ui/menus";
+import { resetKeys, setKey } from "../../src/ui/menus";
 import { defaultFun } from "../../src/core/save";
 
-describe("fun menu logic", () => {
-  it("toggles toys without mutating input", () => {
-    const f = defaultFun();
-    expect(applyToggle(f, "glider", false).toys.glider).toBe(false);
-    expect(applyToggle(f, "glider", false).toys.swing).toBe(true);
-    expect(f.toys.glider).toBe(true);
-  });
-  it("setKey rebinds one toy", () => {
-    const f = setKey(defaultFun(), "dive", "KeyZ");
+describe("web swing keys", () => {
+  it("setKey rebinds one toy without mutating input", () => {
+    const d = defaultFun(), f = setKey(d, "dive", "KeyZ");
     expect(f.keys.dive).toBe("KeyZ");
-    expect(f.keys.glider).toBe(defaultFun().keys.glider);
+    expect(f.keys.glider).toBe(d.keys.glider);
+    expect(d.keys.dive).toBe(defaultFun().keys.dive);
   });
-  it("resetKeys restores keys and keeps toggles", () => {
-    const f = resetKeys(applyToggle(setKey(defaultFun(), "dive", "KeyZ"), "swing", false));
-    expect(f.keys).toEqual(defaultFun().keys);
-    expect(f.toys.swing).toBe(false);
+  it("resetKeys restores the default keys", () => {
+    expect(resetKeys(setKey(defaultFun(), "dive", "KeyZ")).keys).toEqual(defaultFun().keys);
   });
 });

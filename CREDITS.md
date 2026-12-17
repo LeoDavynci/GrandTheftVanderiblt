@@ -52,8 +52,9 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Leaf rustle sounds (rustle-01 to 04, converted to mp3) | [20 Rustles (dry leaves), qubodup, OpenGameArt](https://opengameart.org/content/20-rustles-dry-leaves) | CC0 |
 | Wind rush loop (air.ogg) | wind.ogg from [Icy Heights, OpenGameArt](https://opengameart.org/content/icy-heights) | CC0 |
 | Helicopter rotor loop (public/assets/audio/sfx/helicopter.mp3) | [Helicopter Sounds by aquinn, OpenGameArt](https://opengameart.org/content/helicopter-sounds) | CC0 |
+| Barlow font (public/fonts/barlow-*) | [Barlow, Google Fonts](https://fonts.google.com/specimen/Barlow) by The Barlow Project Authors | SIL OFL 1.1 (public/fonts/OFL-barlow.txt) |
 
-Add one row per model, texture, sound, and font.
+<!-- Add one row per model, texture, sound, and font. -->
 
 Cole, Tolman, and McGill Hall use original geometry and drawn materials. Exterior references include Vanderbilt's [Cole and Tolman photographs](https://www.vanderbilt.edu/student-affairs/housing/traditional-housing/), [McGill photograph](https://cdn.vanderbilt.edu/vu-wpfsx/wp-content/uploads/sites/122/2025/11/McGill-House.jpg), and [Metro Nashville's 2026 aerial imagery](https://maps.nashville.gov/arcgis/rest/services/Imagery/2026Imagery_WGS84/MapServer). Photograph and aerial copyrights remain with their respective owners. Reference imagery is not distributed in the game.
 

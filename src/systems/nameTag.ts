@@ -11,7 +11,7 @@ export function makeNameTag(scene: Scene, key: string, text: string): Mesh {
   const ctx = tex.getContext() as CanvasRenderingContext2D;
   ctx.clearRect(0, 0, 512, 128);
   let size = N.tagFont; // as big as fits: long names shrink instead of running off the plate
-  for (ctx.font = `bold ${size}px sans-serif`; ctx.measureText(text).width > 480 && size > 24; ctx.font = `bold ${size}px sans-serif`) size -= 4;
+  for (ctx.font = `bold ${size}px Barlow, sans-serif`; ctx.measureText(text).width > 480 && size > 24; ctx.font = `bold ${size}px Barlow, sans-serif`) size -= 4;
   ctx.textAlign = "center";
   ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = 10; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4; // a soft shadow behind white text, no outline
   ctx.fillStyle = "#fff"; ctx.fillText(text, 256, 64 + size * 0.35);
