@@ -57,6 +57,24 @@ it("descends from the clubhouse landing after one tread without crossing the foo
     expect(height(6.5)).toBeLessThan(height(4.5));
     expect(height(7.5)).toBeCloseTo(.15);
   }
+  // From the parking lot each flight climbs to a flat turn outside the fence.
+  for (const side of [-1, 1]) {
+    const corner = side < 0 ? 13 : 34;
+    const grade = (d: number, w: number) => walk(...gridPoint(6.5, corner + side * d - 950, 560 + w));
+    let previous = grade(-6.4, -45.21);
+    expect(previous).toBeLessThan(-2.7);
+    for (let i = 1; i <= 74; i++) {
+      const h = grade(i / 10 - 6.4, -45.21);
+      expect(h - previous).toBeGreaterThanOrEqual(-1e-6);
+      expect(h - previous).toBeLessThan(.19);
+      previous = h;
+    }
+    expect(previous).toBeCloseTo(.15);
+    for (let w = -45; w <= -28; w++) {
+      expect(grade(1, w)).toBeGreaterThanOrEqual(.119);
+      expect(grade(1, w)).toBeLessThanOrEqual(.151);
+    }
+  }
   expect(walk(...at(-19.3))).toBeCloseTo(2.56);
   expect(walk(...at(-19.1))).toBeLessThan(2.56);
   // Beyond the final riser the terrain takes over from the fitted walk.

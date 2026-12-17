@@ -367,7 +367,7 @@ function clubhouse(): Override {
     });
   }
   // Continuous pool surround, pale coping, deck chairs and stainless ladders.
-  box(13, 34, -44.3, -27.6, -0.97, 1.12, "patio");
+  box(13, 34, -44.3, -27.6, -3.7, 3.85, "patio");
   box(16.2, 30.9, -41.6, -31, 0.15, 0.07, "white");
   box(pool.left, pool.right, pool.back, pool.front, pool.bottom, pool.thickness, "villagePool");
   for (const x of [14.2, 32.8])
@@ -389,49 +389,60 @@ function clubhouse(): Override {
       box(a, a + 0.05, -30.98, -30.93, 0.15, 0.71, "garlandMetal");
       box(a, a + 0.05, -31.55, -30.93, 0.86, 0.05, "garlandMetal");
     }
-  rail(
-    [
-      [13, -30.5],
-      [13, -44],
-      [34, -44],
-      [34, -27.7],
-      [30.8, -27.7],
-    ],
-    0.27,
-    1.51,
-  );
-  rail(
-    [
-      [13, -28.94],
-      [13, -27.7],
-      [16.3, -27.7],
-    ],
-    0.27,
-    1.51,
-  );
-  for (const x of [13, 34]) box(x - 0.14, x + 0.14, -44, x === 13 ? -30.5 : -27.7, -0.47, 0.75, "brick");
-  box(13, 34, -44.36, -43.92, -3.7, 4, "brick");
-  box(13, 34, -44.4, -43.88, 0.3, 0.09, "stone");
-  for (const s of [-1, 1]) {
-    const x = c + s * 10;
+  // IMG_5962 and IMG_5964. The lot stairs turn onto the walks outside
+  // the pool fence. The rear brick parapet also carries the handrails.
+  rail([[13, -30.5], [13, -44]], 0.27, 1.51);
+  rail([[34, -44], [34, -27.7], [30.8, -27.7]], 0.27, 1.51);
+  rail([[13, -28.94], [13, -27.7], [16.3, -27.7]], 0.27, 1.51);
+  box(13, 34, -44.39, -43.92, -3.7, 5.25, "brick");
+  box(13, 34, -44.4, -43.88, 1.55, 0.09, "stone");
+  mass.ramps = [];
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? 13 : 34;
+    const outer = x + side * 2.1;
+    const l = Math.min(x, outer), r = Math.max(x, outer);
+    const foot = side < 0 ? -3.02 : -2.78;
+    const width = 1.7, landing = 0.45, tread = 0.32, risers = 18;
+    const run = landing + (risers - 1) * tread;
+    const atRun = (d: number) => x - side * d;
     mass.stairs!.push({
-      ...loc(x, -45.33),
-      axis: "u",
-      flip: s > 0,
-      width: 1.8,
-      y0: -3.12,
-      rise: 3.27,
-      risers: 19,
-      landing: 0.4,
-      tread: 0.33,
-      bare: true,
-      rails: true,
+      ...loc(x, -44.36 - width / 2), axis: "u", flip: side > 0,
+      width, minW: width, y0: foot, rise: 0.15 - foot, risers, landing, tread,
+      brickCheeks: true, slopedCheeks: true, cheekTone: "limestone",
+      cheekHeight: 0.89, cheekWidth: 0.36, tone: "cobble2",
     });
-    for (let i = 0; i < 19; i++) {
-      const p = x - s * (i + 0.5) * 0.33;
-      box(p - 0.165, p + 0.165, -46.42, -46.2, -3.7, 4.38 - i * 0.17, "stone");
+    // Short wall brackets keep the rail clear of the walking line.
+    const hand = (d: number) => 1.05 - (d - landing) / tread * (0.15 - foot) / risers;
+    mass.beams!.push({
+      from: [...at(atRun(landing), -44.5), hand(landing)],
+      to: [...at(atRun(run), -44.5), hand(run)], width: 0.055, depth: 0.055, tone: "iron",
+    });
+    for (let i = 0; i <= 4; i++) {
+      const d = landing + (run - landing) * i / 4;
+      box(atRun(d) - 0.025, atRun(d) + 0.025, -44.52, -44.35, hand(d) - 0.045, 0.05);
     }
-    box(x - 0.62, x + 0.62, -46.23, -44, -3.7, 3.85, "patio");
+    box(l, r, -46.06, -43.9, -3.7, 3.85, "patio");
+    box(l, r, -46.42, -46.06, -3.7, 4.65, "limestone");
+    box(l, r, -46.45, -46.03, 0.95, 0.09, "stone");
+    box(x - 0.14, x + 0.14, -44, side < 0 ? -30.5 : -27.7, -1.5, 1.78, "brick");
+    mass.ramps.push({ ...rect(l, r, -43.9, -27.7), axis: "w", y: [0.15, 0.12], foundation: true, tone: "patio" });
+    rail([[outer, -46.06], [outer, -37]], 0.15, 1.04);
+    // Stagger the stone courses beneath the continuous sloped coping.
+    for (let row = 0; row < 13; row++) {
+      const bottom = -3.14 + row * 0.31;
+      const limit = Math.min(run, landing + (0.93 - bottom - 0.31) * tread * risers / (0.15 - foot));
+      for (let d = -2.1, col = 0; d < limit; col++) {
+        const next = Math.min(limit, d + 0.45 + ((row * 5 + col * 3) % 7) * 0.07);
+        const a = atRun(d), b = atRun(next);
+        if (next - d > 0.05) {
+          box(Math.min(a, b) + 0.01, Math.max(a, b) - 0.01, -46.44, -46.41, bottom, 0.29,
+            (row + col) % 3 === 0 ? "olinConcrete" : "patio");
+        }
+        d = next;
+      }
+    }
+    const end = atRun(run), apron = end - side * 1.24;
+    box(Math.min(end, apron), Math.max(end, apron), -47.12, -44.36, -3.7, 3.7 + foot, "patio");
   }
   mass.signs = [
     { ...loc(c, -44.4), axis: "w", flip: true, width: 1.04, height: 0.94, y0: -1.04, text: "V", bg: "#393830", fg: "#ead5ab" },

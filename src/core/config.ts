@@ -489,7 +489,7 @@ export const CONFIG = {
       { grid: 6.5, u: [-924, -914], w: [572, 594] },
       { grid: 6.5, u: [-946, -907], w: [554, 564] },
       // Townhouse balconies, pool terrace and the parking court (IMG_5990).
-      { grid: 6.5, u: [-938, -915], w: [515, 545] },
+      { grid: 6.5, u: [-940, -913], w: [513, 545] },
       { grid: 6.5, u: [-974, -937], w: [534, 541] },
       { grid: 6.5, u: [-978, -921], w: [570, 586] },
       { grid: 6.5, u: [-971, -951], w: [543, 557] },
@@ -1386,8 +1386,10 @@ export const CONFIG = {
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
+      // Keep the Village parking stalls and bottom steps below the raised terrace.
+      { grid: 6.5, u: [-940, -913], w: [510, 516], y: 12.78, y1: 13.18, ease: 3, paved: true },
       // Village pool terrace behind the clubhouse.
-      { grid: 6.5, u: [-937, -916], w: [517, 532.5], y: 15.95, ease: 1.2 },
+      { grid: 6.5, u: [-937, -916], w: [519, 532.5], y: 15.95, ease: 1.2 },
       { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
       // South Tower basement. Keep the garden above the inner retaining wall.
       { grid: 7.1, u: [-977, -928], w: [413, 431], y: 9.2, ease: 2.2 },
