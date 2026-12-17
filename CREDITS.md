@@ -78,3 +78,5 @@ Cuninggim Center, K.C. Potter Center, Cumberland House, 2304G and 2304I Vanderbi
 Baptist Collegiate Ministries uses original geometry and procedural materials. User-provided photos IMG_6033–6035, IMG_6041–6042, IMG_6077, IMG_6081, IMG_6175, IMG_6177, IMG_6190–6191 and Google Earth views BCM-001 and BCM-002 served as visual references only. No photos are bundled in the game.
 
 Alpha Delta Pi House uses original procedural geometry and existing game materials. User photos IMG_6082, IMG_6090, IMG_6170, IMG_6172, IMG_6174, IMG_6176 and IMG_6178–6186 and Google Earth views ADPi-001 and ADPi-002 served as visual references only. The game includes no reference imagery.
+
+Alpha Epsilon Pi House uses original procedural geometry and existing game materials. The supplied Vanderbilt Hustler photo AEPi-001, Google Earth views AEPi-002 and AEPi-003 and user photos IMG_6021, IMG_6023, IMG_6036, IMG_6038–6040 and IMG_6043 were visual references only. No reference images are bundled in the game.
