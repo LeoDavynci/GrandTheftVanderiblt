@@ -3,6 +3,7 @@ import { ROTHSCHILD_FITS } from "../../shared/rothschildFit";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { CONFIG } from "../../src/core/config";
 import { planBuildingEntrances, walkingDoor } from "../../src/world/buildingEntrances";
+import { signedArea } from "../../src/world/buildingGeometry";
 import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
 import { buildRothschildInterior } from "../../src/world/rothschildInterior";
 import { Mesh, NullEngine, Scene, Vector3, VertexData } from "@babylonjs/core";
@@ -60,6 +61,22 @@ describe("Rothschild public rooms", () => {
     }
     expect(seen.size).toBe(7);
   });
+  it("covers the hall and servery once, leaving narrow grout lines", () => {
+    const { positions, indices } = buildRothschildInterior(doors[1]!).detail;
+    let hall = 0, servery = 0;
+    for (let i = 0; i < indices.length; i += 3) {
+      const corners = [indices[i]! * 3, indices[i + 1]! * 3, indices[i + 2]! * 3];
+      if (!corners.every((k) => positions[k + 1] === 0.004 && positions[k]! <= 12)) continue;
+      const area = Math.abs(signedArea(corners.map((k) => [positions[k]!, positions[k + 2]!])));
+      if (corners.every((k) => positions[k]! <= -12)) servery += area;
+      else hall += area;
+    }
+    for (const coverage of [hall / (24 * 10.5), servery / (11 * 10.5)]) {
+      expect(coverage).toBeGreaterThan(0.95);
+      expect(coverage).toBeLessThan(1);
+    }
+  });
+
   it("keeps geometry, lighting and seats within room budgets", () => {
     for (const i of [0, 1, 5]) {
       const room = buildRothschildInterior(doors[i]!);

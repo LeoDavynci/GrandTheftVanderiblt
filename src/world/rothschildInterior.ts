@@ -218,7 +218,8 @@ export function buildRothschildInterior(door: BuildingEntrance): InteriorBuild {
     box((a + b) / 2, 0, -0.16, b - a, 2 * r, 0.16, kitchen ? 0x978d7b : 0x864c38, solid);
     const repeat = kitchen ? 4 : 9,
       step = p / (repeat * 2),
-      pad = step - R.groutGap,
+      // Adjacent centers differ by one step on both axes. A diamond reaches one step along either axis.
+      radius = step - R.groutGap,
       mid = (a + b) / 2;
     const max = Math.ceil(((b - a) / 2 + r) / (2 * step));
     const stoneware = kitchen ? [0xd8cebc, 0xd7c9b7, 0xe1d5bb, 0xe1d1b7] : [0xc47956, 0xbf714f, 0xc47a58, 0xc68160, 0xb96850];
@@ -227,7 +228,7 @@ export function buildRothschildInterior(door: BuildingEntrance): InteriorBuild {
       for (let j = -max; j <= max; j++) {
         const x = mid + (i + j) * step,
           w = (i - j) * step;
-        if (x + pad * 2 <= a || x - pad * 2 >= b || Math.abs(w) - pad * 2 >= r) continue;
+        if (x + radius <= a || x - radius >= b || Math.abs(w) - radius >= r) continue;
         const u = Math.abs(i % repeat),
           v = Math.abs(j % repeat);
         const d = Math.min(u, repeat - u) + Math.min(v, repeat - v);
@@ -244,14 +245,14 @@ export function buildRothschildInterior(door: BuildingEntrance): InteriorBuild {
                 ? 0xa6987f
                 : stoneware[shade]!;
         let diamond: [number, number][] = [
-          [x - 2 * pad, w],
-          [x, w + 2 * pad],
-          [x + 2 * pad, w],
-          [x, w - 2 * pad],
+          [x - radius, w],
+          [x, w + radius],
+          [x + radius, w],
+          [x, w - radius],
         ];
-        if (x - 2 * pad < a) diamond = clipHalfPlane(diamond, -1, 0, -a);
-        if (x + 2 * pad > b) diamond = clipHalfPlane(diamond, 1, 0, b);
-        if (Math.abs(w) + 2 * pad > r) diamond = clipHalfPlane(diamond, 0, Math.sign(w), r);
+        if (x - radius < a) diamond = clipHalfPlane(diamond, -1, 0, -a);
+        if (x + radius > b) diamond = clipHalfPlane(diamond, 1, 0, b);
+        if (Math.abs(w) + radius > r) diamond = clipHalfPlane(diamond, 0, Math.sign(w), r);
         const ids = diamond.map(([cx, cw]) => {
           const c = rgb(tone);
           const edge = Math.min(cx - a, b - cx, r - Math.abs(cw));
