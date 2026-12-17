@@ -390,7 +390,7 @@ function featheringillViews(): View[] {
     doorView("jacobs-west", -337.5, 36.4, "w", -1), doorView("westbay", -427.3, -29.85, "u", -1),
     doorView("tower-passage", -409.7, 39.4, "u", -1), doorView("northwest", -367.3, -17.85, "u", 1),
     doorView("southwest", -407.1, -16.7, "u", -1), doorView("patio", -408, 6.95, "u", -1),
-    doorView("north-stair", -317.6, 36.4, "w", -1), doorView("court-ramp", -359.3, 14, "u", 1),
+    doorView("north-stair", -317.6, 36.4, "w", -1), doorView("court-ramp", -366.3, 14, "u", 1),
   ];
   const oblique = (name: string, u: number, w: number, up: number, tu: number, tw: number, ty: number): View => {
     const [x, z] = gridPoint(5.9, u, w), [tx, tz] = gridPoint(5.9, tu, tw);

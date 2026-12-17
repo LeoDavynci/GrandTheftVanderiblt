@@ -271,7 +271,6 @@ deck([-412, -408], [23.5, 29.2]);
 deck([-411.6, -408], [-18.1, 1]);
 deck([-408, -407.1], [-18.1, -15.3]);
 
-deck([-360.8, -358.8], [21, 25]);
 deck([-359.2, -335], [34, 36.4]);
 deck([-338.6, -333.6], [52.8, 55.6]);
 slabs.push({ u: [-321, -315.2], w: [34, 36.4], y0: 1.28, h: 0.16, foundation: true, facadeGrade: true, tone: "patio" });
@@ -280,9 +279,9 @@ for (const run of [[-359.2, -348.6], [-345.4, -335]] satisfies Range[]) {
   for (const u of bays(...run, 7)) box(span(u, 0.07), [34, 34.08], floor, 1.04, "iron");
 }
 
-// Capped seat walls leave the stair and both ramp landings open.
+// Capped seat walls leave the wall-side ramp and Jacobs walk open.
 for (const [u, w] of [
-  [[-367.3, -361], [19, 19.4]], [[-361.2, -360.8], [25, 26.6]], [[-360.8, -359.2], [30.4, 30.78]],
+  [[-365.3, -360.8], [19, 19.4]], [[-361.2, -360.8], [19.4, 30.4]], [[-360.8, -359.2], [30.4, 30.78]],
   [[-359.58, -359.2], [30.78, 34]],
 ] satisfies [Range, Range][]) {
   box(u, w, 0, 2.44, "terracotta");
@@ -291,8 +290,8 @@ for (const [u, w] of [
 const tables = [
   // Grassl E17 shows a straight row beside the south glazing. Leave the stair axis clear.
   ...[3.5, 10.55, 14.25, 17.95, 21.65].map(w => ({ u: -411.05, w, shade: "teal" as const })),
-  // The café tables wrap around the outer corner. Keep the cross aisle behind the row.
-  ...[21.45, 24.85, 28.25, 31.65].map(w => ({ u: -365.32, w, shade: "umbrellaGreen" as const })),
+  // The café tables wrap around the outer corner. Keep the aisle along the north wall clear.
+  ...[21.45, 24.85, 28.25, 31.65].map(w => ({ u: -363.95, w, shade: "umbrellaGreen" as const })),
   { u: -360.98, w: 32.08, shade: "umbrellaGreen" as const },
 ];
 const pavement = (u: Range, w: Range, tone: "patio" | "terraceBrick" | "cobble2" = "patio"): Pavement => ({
@@ -316,13 +315,12 @@ export const FEATHERINGILL: Massing = {
     u: -414.7 + Math.sin(i) * 0.25, w, h: 0.56 + Math.sin(i * 5) * 0.18, r: 0.32, seed: 72 + i,
   })),
   ramps: [
-    { u: [-360.8, -358.8], w: [4, 21], y: [0.78, floor], axis: "w", rails: true, foundation: true, tone: "patio" },
+    { u: [-367.3, -365.3], w: [4, 19], y: [0.78, floor], axis: "w", rails: true, foundation: true, tone: "patio" },
     { u: [-335, -321], w: [34, 36.4], y: [floor, 1.43], rails: true, foundation: true, tone: "patio" },
     { u: [-338.3, -333.9], w: [55.6, 57.8], y: [floor, 1.79], axis: "w", foundation: true, tone: "patio" },
   ],
   stairs: [
     { u: -394, w: -40.6, width: 2.75, y0: 0.64, rise: floor - 0.64, light: true, bare: true, rails: true },
-    { u: -360.8, w: 28.5, width: 3.4, y0: 1.49, rise: floor - 1.49, light: true, rails: true },
     { u: -367.3, w: -17.4, width: 4.3, y0: 0.05, rise: 2, risers: 12, landing: 1.55, tread: 0.3,
       light: true, brickCheeks: true, slopedCheeks: true, cheekHeight: 0.22, cheekWidth: 0.42 },
     { u: -347, w: 34, axis: "w", flip: true, width: 3, y0: 1.34, rise: floor - 1.34, light: true, rails: true },
@@ -343,8 +341,7 @@ export const FEATHERINGILL: Massing = {
     pavement([-424, -369.8], [-43.8, -39.1]),
     pavement([-369.8, -363.2], [-39.1, -20.3]),
     pavement([-363.2, -359.8], [-21, -15.6]),
-    pavement([-360.8, -355.6], [1.6, 4]),
-    pavement([-359.7, -356.9], [26.8, 31.9]),
+    pavement([-367.3, -355.6], [1.6, 4]),
     pavement([-323, -315.2], [31.4, 34]),
     pavement([-403.7, -382.5], [52.8, 53.54], "cobble2"),
   ],
