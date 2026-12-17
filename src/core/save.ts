@@ -17,15 +17,14 @@ export const defaultFun = (): FunSettings => {
 };
 
 /**
- * Resolves a missing or partial fun block to full defaults per field. An explicit null key is kept.
- * Fun mode itself is not a setting: the swing slot on the hotbar turns it on (Walker.swingMode). Ledge grab works in every mode.
+ * The web swing toys are always on; only their keys are the player's choice, and an explicit null key is kept.
+ * The swing slot on the hotbar turns them on (Walker.swingMode). Ledge grab works in every mode.
  */
 export function funSettings(save: Pick<SaveData, "settings">): FunSettings {
   const d = defaultFun();
   const f = save.settings.fun as Partial<{ toys: Partial<FunSettings["toys"]>; keys: Partial<FunSettings["keys"]> }> | undefined;
   if (!f) return d;
   for (const t of TOYS) {
-    d.toys[t] = f.toys?.[t] ?? d.toys[t];
     const key = f.keys?.[t];
     const moved = (t === "glider" && key === "KeyX") || (t === "ledgeGrab" && key === "KeyC"); // old defaults now belong to slide and zoom
     if (key !== undefined && !moved) d.keys[t] = key;
@@ -40,12 +39,20 @@ export interface SaveData {
   timeOfDay: number;
   discovered: string[];
   goldenSquirrels?: number[]; // indexes of the hidden golden squirrels found so far
+  timePlayedSec?: number;
+  distanceM?: number;
+  websSwung?: number;
+  bonks?: number;
+  crashes?: number;
+  topSpeedMps?: number;
+  highestM?: number;
+  statsOwner?: string; // the account id these counters and finds were last combined with
   bestRunSec?: number;
   bestSnowScore?: number;
   swingTipSeen?: boolean; // the first-time web swing tip has been shown
   name?: string;
   look?: Look; // character screen choice, normalized on load
-  settings: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; quality?: Tier; resolution?: number; fpsCap?: number; autoResolution?: boolean; renderDistance?: number; showFps?: boolean; showHints?: boolean; northUp?: boolean; fun?: FunSettings }; // quality unset means pick from hardware
+  settings: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; quality?: Tier; resolution?: number; fpsCap?: number; renderDistance?: number; fun?: FunSettings }; // quality unset means pick from hardware
 }
 
 export const defaultSave = (): SaveData => ({

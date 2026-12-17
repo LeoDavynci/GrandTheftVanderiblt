@@ -3,7 +3,7 @@ import { backTarget, escapeTarget, isSubScreen } from "../../src/ui/menuNav";
 
 describe("menu navigation", () => {
   it("returns to the game from a screen opened in the world", () => {
-    for (const s of ["map", "log", "character", "credits", "howto"] as const) {
+    for (const s of ["map", "character", "credits", "howto"] as const) {
       expect(isSubScreen(s)).toBe(true);
       const back = backTarget("none", false);
       expect(back).toBe("none");
@@ -18,6 +18,9 @@ describe("menu navigation", () => {
     expect(backTarget("title", true)).toBe("title");
     expect(escapeTarget("howto", "title")).toBe("title");
     expect(escapeTarget("name", "settings")).toBe("title");
+  });
+  it("returns from the account forms to the settings panel", () => {
+    expect(escapeTarget("account", "none")).toBe("settings");
   });
   it("still opens and closes settings with Esc", () => {
     expect(escapeTarget("none", "none")).toBe("settings");

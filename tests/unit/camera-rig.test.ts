@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { CameraFollow, followAxis, recenterYaw, shoulderAt } from "../../src/player/cameraRig";
+import { CameraFollow, followAxis, nearPlane, recenterYaw, shoulderAt } from "../../src/player/cameraRig";
 
 const R = CONFIG.camera.rig;
 
 describe("camera rig", () => {
+  it("pushes the near plane out only for a view high in the air", () => {
+    const { nearM, airNearM, airAboveM } = CONFIG.camera;
+    expect(nearPlane(true, airAboveM + 1)).toBe(airNearM);
+    expect(nearPlane(true, airAboveM - 1)).toBe(nearM);
+    expect(nearPlane(false, 100)).toBe(nearM);
+  });
+
   it("trails a steady mover by speed / rate, the same at any frame rate", () => {
     for (const fps of [30, 60, 144]) {
       const dt = 1 / fps;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { distToFootprint, landmarksInRange } from "../../src/systems/landmarks";
+import { EventBus } from "../../src/core/events";
+import { distToFootprint, LandmarkDiscovery, landmarksInRange } from "../../src/systems/landmarks";
 
 const square = [[0, 0], [10, 0], [10, 10], [0, 10]] as const;
 
@@ -23,5 +24,21 @@ describe("landmarksInRange", () => {
     expect(landmarksInRange(12, 5, 15, fps, new Set())).toEqual(["kirkland"]);
     expect(landmarksInRange(12, 5, 15, fps, new Set(["kirkland"]))).toEqual([]);
     expect(landmarksInRange(500, 500, 15, fps, new Set())).toEqual([]);
+  });
+});
+
+describe("LandmarkDiscovery", () => {
+  it("knows a place by its building name once walked to, and counts progress", () => {
+    const square = (x: number): [number, number][] => [[x, 0], [x + 10, 0], [x + 10, 10], [x, 10]];
+    const buildings = [{ id: "a", name: "Kirkland Hall", footprint: square(0) }, { id: "b", name: "Test Lab", footprint: square(500) }];
+    const at = { x: 5, z: 5 };
+    const d = new LandmarkDiscovery(new EventBus(), [], () => at);
+    d.setBuildings(buildings as unknown as Parameters<typeof d.setBuildings>[0]);
+    expect(d.progress()).toEqual({ found: 0, total: 2 });
+    expect(d.knows("Kirkland Hall")).toBe(false);
+    d.update(1);
+    expect(d.knows("Kirkland Hall")).toBe(true);
+    expect(d.knows("Test Lab")).toBe(false);
+    expect(d.progress()).toEqual({ found: 1, total: 2 });
   });
 });

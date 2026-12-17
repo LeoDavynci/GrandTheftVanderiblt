@@ -172,7 +172,10 @@ export interface HitOut { t: "hit"; to: number; yaw: number; move: number }
 export interface Hit { t: "hit"; from: number; yaw: number; move: number }
 /** Someone sits on another player's ride (`on` is the driver's id) or gets off (`on` is 0). The server decides who fits and tells everyone. */
 export interface Seat { t: "seat"; id: number; on: number }
-/** A chat line. Client to server it is just the text; the server adds who said it. Nothing is stored: the room only relays it. */
+/** A chat line. Client to server it is the text and the sender's login token; the server records it, then adds who said it. */
+export interface SayOut { text: string; token: string } // token "" when none was sent
+/** Only to the sender: the line could not be recorded, so nobody saw it. */
+export interface Unsent { t: "unsent" }
 export interface Say { t: "say"; id: number; name: string; text: string }
 /** A shared helicopter after any change (and each one to everyone who joins). `h` is which (src/net/heli.ts HELI_COUNT); a relay that leaves it out
  * only knows one. `take` is the rider who now flies after the pilot left, 0 otherwise; `state.at` then carries the pose to continue from. */
@@ -184,7 +187,7 @@ export interface Fsae { t: "fsae"; at: FsaeRest | null }
 export interface SnowThrow { t: "snow"; origin: V3; direction: V3 }
 export interface SnowThrown extends SnowThrow { id: number }
 export const SNOW_RELAY_MIN_MS = 250;
-export type ServerMsg = Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae;
+export type ServerMsg = Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -255,10 +258,14 @@ function cleanHeliState(raw: unknown): HeliState | null {
 export const CHAT_MAX = 140;
 /** A chat line the server will relay: control characters dropped, trimmed, at most CHAT_MAX. Empty when nothing is left. */
 export const cleanSay = (raw: unknown): string => (typeof raw === "string" ? raw.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, CHAT_MAX) : "");
-export function parseSayOut(text: string): string | null {
+const TOKEN_MAX = 4096;
+export function parseSayOut(text: string): SayOut | null {
   try {
-    const m = JSON.parse(text) as { t?: unknown; text?: unknown };
-    return m && m.t === "say" ? cleanSay(m.text) || null : null;
+    const m = JSON.parse(text) as { t?: unknown; text?: unknown; token?: unknown };
+    if (!m || m.t !== "say") return null;
+    const line = cleanSay(m.text), t = m.token;
+    const token = typeof t === "string" && t.length <= TOKEN_MAX && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(t) ? t : "";
+    return line ? { text: line, token } : null;
   } catch { return null; }
 }
 
@@ -303,6 +310,7 @@ export function parseServerMsg(text: string): ServerMsg | null {
       if (at === null) return { t: "fsae", at };
       return at && finite(at.x) && finite(at.z) && finite(at.yaw) ? { t: "fsae", at: { x: at.x, z: at.z, yaw: at.yaw } } : null;
     }
+    if (m.t === "unsent") return { t: "unsent" };
     if (typeof m.id !== "number") return null;
     if (m.t === "snow") { const shot = snowThrow(m); return shot && { ...shot, id: m.id }; }
     if (m.t === "say") { const text = cleanSay(m.text); return text ? { t: "say", id: m.id, name: cleanName(m.name), text } : null; }

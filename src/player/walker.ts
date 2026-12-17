@@ -229,7 +229,7 @@ export class Walker implements System {
 
     this.camera = new UniversalCamera("walkerCam", Vector3.Zero(), scene);
     this.camera.fov = C.fovThirdDeg * DEG;
-    this.camera.minZ = 0.1;
+    this.camera.minZ = CONFIG.camera.nearM;
     this.camera.maxZ = 5000;
     this.camera.layerMask = CONFIG.render.outdoorLayerMask;
     scene.activeCamera = this.camera;
@@ -239,6 +239,11 @@ export class Walker implements System {
     this.indoors = on;
     this.camera.layerMask = on ? CONFIG.render.interiorLayerMask : CONFIG.render.outdoorLayerMask;
   }
+
+  /** Told when the player changes the view with the V key. */
+  onViewChange: (first: boolean) => void = () => {};
+
+  get inFirstPerson(): boolean { return this.firstPerson; }
 
   setFirstPerson(on: boolean, snap = false): void {
     this.firstPerson = on;
@@ -286,6 +291,7 @@ export class Walker implements System {
   private pilotTick(dt: number): void {
     const a = this.droneAct!;
     this.time += dt;
+    this.avatar.setVisible(true); // first person hid it, but the camera is on the drone now
     this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(a.at.x - this.body.position.x, a.at.z - this.body.position.z), dt * 2);
     const state: AvatarState = {
       mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: this.phase, time: this.time, climbT: 0, glide: false,
@@ -338,7 +344,7 @@ export class Walker implements System {
       this.grounded = false;
       this.endFun();
     }
-    if (this.input.pressed("KeyV")) this.firstPerson = !this.firstPerson;
+    if (this.input.pressed("KeyV")) { this.firstPerson = !this.firstPerson; this.onViewChange(this.firstPerson); }
     if (this.input.pressed(C.rig.shoulderKey)) this.shoulderSign = this.shoulderSign > 0 ? -1 : 1;
     this.blend = stepBlend(this.blend, this.firstPerson ? 1 : 0, dt, C.blendSec);
     const { dx, dy } = this.input.look();

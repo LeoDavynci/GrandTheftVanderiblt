@@ -12,14 +12,14 @@ import { boundsOfChunks, centroid, minimapOffset, nearestNamed, playerColor, sna
 type Pt = readonly [number, number];
 const U = CONFIG.ui;
 
-// Landmark pins on the map, matched by exact OSM name. Missing names are skipped.
-const PIN_NAMES: readonly [string, string][] = [
+// The well known buildings, by exact OSM name, with the short name the map uses. They are marked even when zoomed out.
+const WELL_KNOWN = new Map<string, string>([
   ["Kirkland Hall", "Kirkland Hall"], ["Jean & Alexander Heard Library", "Heard Library"], ["Sarratt Student Center", "Sarratt"],
   ["Commons Center", "Commons Center"], ["Rand Hall", "Rand Hall"], ["Alumni Hall", "Alumni Hall"], ["Kissam Center", "Kissam Center"],
   ["Memorial Gymnasium", "Memorial Gym"], ["Blair School of Music", "Blair School of Music"], ["Buttrick Hall", "Buttrick Hall"],
   ["Featheringill / Jacobs Hall", "Featheringill Hall"], ["Rothschild College", "Rothschild College"], ["Nicolas S. Zeppos College", "Zeppos College"],
   ["Oliver C. Carmichael College", "Carmichael College"], ["Vanderbilt Recreation and Wellness Center", "Rec Center"],
-];
+]);
 
 /** Colors of the vector map. The HUD minimap uses WARM; the full map uses NIGHT, a dark GTA style where the game shows through around the land. */
 export interface MapTheme { land: string; lawn: string; plaza: string; sidewalk: string; roadEdge: string; road: string; building: string; buildingEdge: string; text: string; halo: string }
@@ -38,7 +38,10 @@ const boxOf = (pts: readonly Pt[]): Box => {
 export class MapData {
   readonly canvas = document.createElement("canvas");
   readonly pxPerM = U.mapPxPerM;
-  readonly places: Named[] = [];
+  /** Has the player found the building with this OSM name? The game sets it; until then the map shows "?". */
+  discovered: (osmName: string) => boolean = () => false;
+  label(osmName: string): string { return this.discovered(osmName) ? WELL_KNOWN.get(osmName) ?? osmName : "?"; }
+  wellKnown(osmName: string): boolean { return WELL_KNOWN.has(osmName); }
   /** The wider area behind the full map (Centennial Park, downtown), fetched the first time the map opens. Null until then, or if it is missing. */
   context: MapContext | null = null;
   private contextLoad: Promise<MapContext | null> | null = null;
@@ -63,9 +66,7 @@ export class MapData {
       this.footprints.push(b.footprint);
       if (b.name) this.names.push({ name: b.name, ...centroid(b.footprint) });
     }
-    for (const [osm, label] of PIN_NAMES) { const n = this.names.find((m) => m.name === osm); if (n) this.places.push({ ...n, name: label }); }
-    const pinned = new Map(PIN_NAMES);
-    for (const b of buildings) this.snaps.push({ id: b.id, name: b.name ? pinned.get(b.name) ?? b.name : null, ...centroid(b.footprint), landmark: !!b.name && pinned.has(b.name), footprint: b.footprint });
+    for (const b of buildings) this.snaps.push({ id: b.id, name: b.name ?? null, ...centroid(b.footprint), landmark: !!b.name && WELL_KNOWN.has(b.name), footprint: b.footprint });
   }
 
   /** The building the full map reticle at (x, z) locks onto, within maxM meters (landmarks reach farther). Null in the open. */
@@ -135,7 +136,7 @@ function loadZoom(): number {
   return 1;
 }
 
-// Rounded square HUD minimap with a place label. Heading up unless north-up is on. = and - zoom it (see systems/minimapZoom.ts).
+// Rounded square HUD minimap with a place label. Heading up. = and - zoom it (see systems/minimapZoom.ts).
 export class Minimap implements System {
   readonly runWhenPaused = true;
   private readonly box: HTMLElement;
@@ -156,7 +157,7 @@ export class Minimap implements System {
   /** The golden route line to the waypoint, clipped to the minimap shape. */
   route: () => RouteView | null = () => null;
 
-  constructor(parent: HTMLElement, private pose: () => MapPose, private northUp: () => boolean) {
+  constructor(parent: HTMLElement, private pose: () => MapPose) {
     this.box = el("div", "u-mini-box", "", parent);
     const px = Math.round(U.minimapPx * U.minimapScale), dpr = this.dpr;
     this.box.style.setProperty("--mini", `${px}px`);
@@ -188,7 +189,7 @@ export class Minimap implements System {
     if (!d) return;
     const p = this.pose(), g = this.cv.getContext("2d")!, W = this.cv.width, R = W / 2, Rs = R * this.inset, corner = U.minimapCorner;
     const radiusM = (U.minimapRadiusM * U.minimapScale) / this.zoomLevel; // meters from the center to the middle of an edge
-    const rot = this.northUp() ? 0 : -p.camYaw, z = Rs / radiusM, k = z / d.pxPerM;
+    const rot = -p.camYaw, z = Rs / radiusM, k = z / d.pxPerM;
     const [mx, my] = worldToMap(d.bounds, d.pxPerM, p.x, p.z);
     g.clearRect(0, 0, W, W);
     g.save();
@@ -214,7 +215,7 @@ export class Minimap implements System {
       }, 0.05);
     }
     // Player arrow: always at the center, pointing up in heading-up mode.
-    g.save(); g.translate(R, R); g.rotate(this.northUp() ? p.yaw : p.yaw - p.camYaw); // the map turns with the camera, so the arrow shows how far you face from it
+    g.save(); g.translate(R, R); g.rotate(p.yaw - p.camYaw); // the map turns with the camera, so the arrow shows how far you face from it
     g.fillStyle = "#fff"; g.strokeStyle = "#3b3a36"; g.lineWidth = W * 0.012;
     g.beginPath(); g.moveTo(0, -W * 0.06); g.lineTo(W * 0.04, W * 0.045); g.lineTo(0, W * 0.025); g.lineTo(-W * 0.04, W * 0.045); g.closePath(); g.fill(); g.stroke();
     g.restore();
@@ -222,7 +223,7 @@ export class Minimap implements System {
     // The N rides the border where north points.
     const e = rrectEdge(Math.sin(rot), -Math.cos(rot), corner);
     this.north.style.left = `${50 + e.x * this.inset * 50}%`; this.north.style.top = `${50 + e.y * this.inset * 50}%`;
-    const name = (d.nameAt(p.x, p.z) ?? "Campus").toUpperCase();
+    const near = d.nameAt(p.x, p.z), name = (near ? d.label(near) : "Campus").toUpperCase();
     if (this.title.textContent !== name) this.title.textContent = name;
   }
 }

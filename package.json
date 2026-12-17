@@ -26,6 +26,7 @@
   "dependencies": {
     "@babylonjs/core": "9.38.1",
     "@babylonjs/loaders": "9.38.1",
+    "@supabase/supabase-js": "2.120.0",
     "earcut": "3.2.4",
     "proj4": "2.23.0"
   },
