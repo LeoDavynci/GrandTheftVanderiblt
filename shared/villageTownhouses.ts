@@ -1,11 +1,12 @@
+import { pool } from "./villagePool";
 import type { Massing, Override, SlabTone, Volume } from "./buildingSpecs";
 import { stallWidth, townhouseStalls } from "./villageGarage";
 import { site } from "./siteFit";
 
 // Survey axes follow the central walk. Each row uses frontage and signed depth
 // so that its balconies always face the court, including the two rotated rows.
-const grid = 6.5;
-const { point, bounds } = site(grid, -950, 560);
+const grid = pool.grid;
+const { point, bounds } = site(grid, pool.north, pool.east);
 type Pair = [number, number];
 type Axis = "u" | "w";
 type Run = [start: number, end: number, back: number, front: number, units: number, floor: number, pathGrade: number];
@@ -332,7 +333,7 @@ function clubhouse(): Override {
     bush(c + s * 2.27, -19.37, 1.85);
   }
   for (const s of [-1, 1]) {
-    const z = s > 0 ? -19.46 : -29.12;
+    const z = s > 0 ? -19.46 : -29.95;
     gable(c - 2.35, c + 2.35, -24.3, z, y + 2.98, y + 3.47, 1.87, true, true);
     for (const x of [c - 2.12, c + 2.12]) box(x - 0.23, x + 0.23, z, z - 0.38 * s, 0, y + 3, "brick");
     box(c - 2.35, c + 2.35, z, s > 0 ? -20.9 : -27.6, 0, y, "patio");
@@ -356,31 +357,19 @@ function clubhouse(): Override {
   }
   steps(c, -19.46, y, 1.18, 3.32);
   walk(c, -17.76, -15);
-  rail(
-    [
-      [c - 2, -27.6],
-      [c - 2, -29.12],
-      [c + 2, -29.12],
-    ],
-    y,
-  );
-  mass.stairs!.push({
-    ...loc(c + 2.35, -28.44),
-    axis: "u",
-    width: 1.36,
-    minW: 1.36,
-    y0: 0.16,
-    rise: y - 0.16,
-    risers: 14,
-    landing: 0.32,
-    tread: 0.3,
-    bare: true,
-    rails: true,
-  });
+  rail([[c-2.35,-29.95],[c+2.35,-29.95]],y);
+  // Wide return flights flank the pool-facing porch. Both sides stay open.
+  for (const sign of [-1,1]) {
+    mass.stairs!.push({
+      ...loc(c + sign*2.35, -28.8), axis:"u", flip: sign<0,
+      width:2.3, minW:2.3, y0:.15, rise:y-.15, risers:14,
+      landing:.42,tread:.3,bare:true,rails:true,
+    });
+  }
   // Continuous pool surround, pale coping, deck chairs and stainless ladders.
   box(13, 34, -44.3, -27.6, -0.97, 1.12, "patio");
   box(16.2, 30.9, -41.6, -31, 0.15, 0.07, "white");
-  box(16.53, 30.57, -41.27, -31.33, 0.22, 0.028, "villagePool");
+  box(pool.left, pool.right, pool.back, pool.front, pool.bottom, pool.thickness, "villagePool");
   for (const x of [14.2, 32.8])
     for (const z of [-40, -38.65, -37.3, -35.95, -34.6, -33.25]) {
       const sign = x < 20 ? 1 : -1;

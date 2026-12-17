@@ -1,3 +1,6 @@
+import { immersion, waterY } from "../../shared/villagePool";
+import { avatarPose } from "../../src/player/avatarAnim";
+import { CONFIG } from "../../src/core/config";
 import { gridPoint } from "../../shared/grid";
 import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
 import { expect, it } from "vitest";
@@ -47,8 +50,36 @@ it("descends from the clubhouse landing after one tread without crossing the foo
   const b = { id: "way/544597192", height: 8, footprint: [at(-21), at(-27), gridPoint(6.5, -933, 533)] };
   const spec = { id: b.id, massing, wall: fit.wall!, floorHeight: 3, roof: "gable", trim: "stone" };
   const walk = buildingWalkSurfaces([b], new Map([[b.id, spec]]), () => 0);
+  for (const side of [-1, 1]) {
+    const height = (d: number) => walk(...gridPoint(6.5, 23.55 + side * d - 950, 560 - 28.8));
+    expect(height(2.5)).toBeCloseTo(2.56);
+    expect(height(4.5)).toBeLessThan(height(3.5));
+    expect(height(6.5)).toBeLessThan(height(4.5));
+    expect(height(7.5)).toBeCloseTo(.15);
+  }
   expect(walk(...at(-19.3))).toBeCloseTo(2.56);
   expect(walk(...at(-19.1))).toBeLessThan(2.56);
   // Beyond the final riser the terrain takes over from the fitted walk.
   expect(walk(...at(-17.37))).toBe(-Infinity);
+});
+
+it("immerses only at the pool surface and eases upright at the coping", () => {
+  const depth = (u: number, w: number, y = waterY) => {
+    const [x, z] = gridPoint(6.5, u - 950, w + 560);
+    return immersion(x, y, z);
+  };
+  expect(depth(23, -36)).toBe(1);
+  expect(depth(23, -36, waterY + 1)).toBe(0);
+  expect(depth(23, -31)).toBe(0);
+  expect(depth(23, -31.72)).toBeCloseTo(.5);
+  expect(depth(16, -36)).toBe(0);
+});
+
+it("alternates dog paddle strokes and flutter kicks while keeping the head level", () => {
+  const stroke = (cycle: number) => avatarPose({ mode: "walk", swim: 1, speed: 1, grounded: true,
+    vy: 0, slide: false, ride: null, phase: 0, time: cycle / CONFIG.swim.strokeHz, climbT: 0 });
+  expect(stroke(.25).armL).toBeGreaterThan(stroke(.25).armR);
+  expect(stroke(.75).armL).toBeCloseTo(stroke(.25).armR);
+  expect(stroke(.125).kneeL).toBeLessThan(stroke(.125).kneeR);
+  expect(stroke(.25).nod).toBeCloseTo(-stroke(.25).pitch);
 });

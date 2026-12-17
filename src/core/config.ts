@@ -1,5 +1,6 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
 export const CONFIG = {
+  swim: { pace: 1.15, sprint: 2.15, drag: 7, strokeHz: 1.18, eye: .29 },
   flight: { doubleTapMs: 275, speed: 65, verticalSpeed: 20 }, // double tap Space to toggle, m/s
   // Player and ride physics run in fixed steps of 1 / hz s whatever the frame rate. maxSteps per frame caps catch up after a stall
   // (below hz / maxSteps fps the game runs slower rather than spending more frames on physics). Each step is a collision move against
@@ -482,6 +483,11 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      // Narrow walks between the townhouse returns and the south court.
+      { grid: 6.5, u: [-986, -974], w: [531, 585] },
+      { grid: 6.5, u: [-931, -924], w: [542, 563] },
+      { grid: 6.5, u: [-924, -914], w: [572, 594] },
+      { grid: 6.5, u: [-946, -907], w: [554, 564] },
       // Townhouse balconies, pool terrace and the parking court (IMG_5990).
       { grid: 6.5, u: [-938, -915], w: [515, 545] },
       { grid: 6.5, u: [-974, -937], w: [534, 541] },

@@ -14,6 +14,8 @@ import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
 import { jumpSpeed, moveDir } from "./math";
 import { airStep, cutJump, fallStep, landDip } from "./jumpPhysics";
+import { immersion } from "../../shared/villagePool";
+import { PoolWake } from "./poolWake";
 import { approachVel, groundStep, paceSpeed } from "./locomotion";
 import type { NetRoll, NetSkid, NetWeb } from "../net/protocol";
 import { carAfterHit, carAir, carAt, carChaseYaw, carStep, type CarState } from "../vehicles/carPhysics";
@@ -554,6 +556,7 @@ export class Walker implements System {
 
   private updateAvatar(dt: number): void {
     if (this.squirrel) {
+      this.wake.hide();
       const hs = Math.hypot(this.vx, this.vz);
       if (hs > A.turnMinSpeed && !this.trunk) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
       if (this.trunk) this.avatarYaw = Math.atan2(this.trunk.x - this.body.position.x, this.trunk.z - this.body.position.z) || this.avatarYaw;
@@ -593,7 +596,7 @@ export class Walker implements System {
     }
     const state: AvatarState = {
       mountedStrike: this.mountedAction, emote: this.emote, seat: this.furniture ? (this.furniture.seat.kind === "bench" ? "bench" : "chair") : this.carRider && this.ride ? "racecar" : undefined, seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
-      mode: this.mode, speed: hs, grounded: this.grounded, vy: this.vy, slide: this.slideT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined,
+      swim: this.swimDepth, mode: this.mode, speed: hs, grounded: this.grounded, vy: this.vy, slide: this.slideT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined,
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,
       glide: this.gliding && !this.swinging,
@@ -602,6 +605,8 @@ export class Walker implements System {
       punchP: this.punchT > 0 ? 1 - this.punchT / A.punch.sec : null, punchMove: this.punchMove,
       ...(this.droneAct ? { throwP: this.droneAct.throwP, pilot: this.droneAct.pilot, pilotUp: this.droneAct.gaze } : {}),
     };
+    this.wake.update(this.scene, this.body.position.x, this.body.position.z, this.avatarYaw,
+      state.swim ?? 0, this.time * 2 * Math.PI * CONFIG.swim.strokeHz, hs);
     const kind = poseKind(state);
     if (kind !== g.kind) { g.kind = kind; g.blendT = A.blendSec; }
     g.blendT = Math.max(0, g.blendT - dt);
@@ -625,6 +630,14 @@ export class Walker implements System {
     this.avatar.root.rotation.z += this.lean; // rolls about the ground, with the ride under it, on top of the pose's turn bank
   }
 
+  private readonly wake = new PoolWake();
+
+  private get swimDepth(): number {
+    if (this.ride || this.squirrel || this.flying || this.ko >= 0 || this.mode !== "walk" || !this.grounded) return 0;
+    const p = this.body.position;
+    return immersion(p.x, this.feetY(), p.z);
+  }
+
   private updateWalk(dt: number): void {
     const i = this.input;
     this.coyote = this.grounded ? M.coyoteSec : tick(this.coyote, dt);
@@ -634,6 +647,17 @@ export class Walker implements System {
     if (!this.grounded && this.slideT > 0) { this.slideT = 0; this.slideCool = M.slideCooldownSec; }
 
     const dir = moveDir(this.yaw, +i.held("KeyW") - +i.held("KeyS"), +i.held("KeyD") - +i.held("KeyA"));
+    if (this.swimDepth > 0) {
+      this.endFun();
+      this.diving = this.jumped = this.jumpCuttable = this.sprinting = false;
+      this.slideT = this.rollT = this.buffer = this.coyote = this.zipPoseT = 0;
+      const swim = CONFIG.swim;
+      const speed = i.held("ShiftLeft") || i.held("ShiftRight") ? swim.sprint : swim.pace;
+      const v = capSpeed(this.vx, this.vz, swim.sprint);
+      ({ x: this.vx, z: this.vz } = approachVel({x:v.vx,z:v.vz}, dir.x*speed, dir.z*speed, swim.drag*dt));
+      this.move(dt,true);
+      return;
+    }
     const fun = this.swingMode && !this.indoors;
     if (!fun || this.grounded) this.gliding = false;
     if (this.grounded) { this.jumpsLeft = FM.doubleJump.count; this.swingFly = false; this.jumped = this.jumpCuttable = false; }
@@ -1317,7 +1341,7 @@ export class Walker implements System {
 
   /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, and a counter that ticks each time a web is fired. */
   get motion(): { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number } {
-    return { hs: Math.hypot(this.vx, this.vz), speed: Math.hypot(this.vx, this.vy, this.vz), grounded: this.grounded, swinging: this.swinging, riding: !!this.ride, shots: this.shots };
+    return { hs: Math.hypot(this.vx, this.vz), speed: Math.hypot(this.vx, this.vy, this.vz), grounded: this.grounded && !this.swimDepth, swinging: this.swinging, riding: !!this.ride, shots: this.shots };
   }
 
   /** What other players need to draw us: facing, speeds and the flags the pose depends on. ride: 0 on foot, 1 scooter, 2 bike, 3 car. */
@@ -1707,7 +1731,7 @@ export class Walker implements System {
       return;
     }
     const seat = this.furniture?.seat;
-    const eye = seat ? seat.height + CONFIG.furniture.seatedEyeLift : this.squirrel ? Q.eyeHeight + Q.camLift : S.eyeHeight;
+    const eye = seat ? seat.height + CONFIG.furniture.seatedEyeLift : this.squirrel ? Q.eyeHeight + Q.camLift : S.eyeHeight - this.swimDepth * (S.eyeHeight - CONFIG.swim.eye);
     const head = this.body.position.add(new Vector3(0, eye - S.height / 2, 0));
     const cp = Math.cos(this.pitch);
     const look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
