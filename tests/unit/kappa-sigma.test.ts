@@ -1,3 +1,4 @@
+import { onKsigSteps } from "../../shared/offcampus/kappa-sigma";
 import { expect, it } from "vitest";
 import { gridPoint } from "../../shared/grid";
 import { GREEK_EAST } from "../../shared/offcampus/greek-east";
@@ -120,4 +121,14 @@ it("keeps the enlarged deck level and the route to the door clear of party furni
     const approach = slab.w[1] > 99.35 && slab.w[0] < 100.45;
     expect(across && approach).toBe(false);
   }
+});
+
+it("steps up from Vanderbilt Place through the parapet without a sidewalk bench", () => {
+  for (const u of [-314.85, -313.95, -313.05]) {
+    expect(onKsigSteps(...at(u, 128.85))).toBe(true);
+    for (const [i, w] of [129.03, 128.68, 128.28].entries())
+      expect(walk(...at(u, w))).toBeCloseTo(1.28 + (i + 1) * 0.53 / 3);
+    expect(walk(...at(u, 127.93))).toBeCloseTo(1.81);
+  }
+  expect(onKsigSteps(...at(-317, 129))).toBe(false);
 });

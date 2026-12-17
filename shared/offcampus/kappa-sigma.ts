@@ -1,3 +1,4 @@
+import { toGrid } from "../grid";
 import type { Massing, Override, SlabTone, Volume } from "../buildingSpecs";
 
 const slabs: NonNullable<Massing["slabs"]> = [],
@@ -329,10 +330,20 @@ const terrace: [number, number][] = [
   [towerU, 116.7], [-304.71, 116.7], [-304.78, 120.81],
   [-312.03, 128.06], [towerU + 0.1, 128.06], [towerU + 0.1, towerEnd], [towerU, towerEnd],
 ];
+// The Vanderbilt Place flight cuts through the capped wall opposite the tower.
+const streetU = -313.95, streetW = 128.06, streetWidth = 2.18;
+const leftEnd = streetU - streetWidth / 2;
+const rightEnd = streetU + streetWidth / 2;
+export function onKsigSteps(x: number, z: number): boolean {
+  const [u, w] = toGrid(60.2, x, z);
+  // Include the half-length of a generated bench, so neither end overlaps.
+  return Math.abs(u - streetU) < streetWidth / 2 + 0.85 && w > streetW - 0.3 && w < 130.4;
+}
 for (const [u, w, length, turn] of [
   [-304.84, 120.17, 1.46, 0],
   [-308.39, 124.51, 10.31, 45],
-  [(towerU - 312) / 2, 128.06, -312 - towerU, 90],
+  [(towerU + leftEnd) / 2, streetW, leftEnd - towerU, 90],
+  [(rightEnd - 312) / 2, streetW, -312 - rightEnd, 90],
   [towerU + 0.1, 127.67, 0.96, 0],
 ] as const) {
   box(u, w, 0.25, 0.26, length, 1.82, "brick", brick, turn);
@@ -653,6 +664,23 @@ export const KAPPA_SIGMA: Override = {
     beams,
     stairs: [
       {
+        u: streetU,
+        w: streetW,
+        axis: "w",
+        y0: 1.28,
+        rise: 0.53,
+        width: streetWidth,
+        minW: streetWidth,
+        risers: 3,
+        landing: 0.44,
+        tread: 0.35,
+        brickCheeks: true,
+        slopedCheeks: true,
+        cheekWidth: 0.24,
+        cheekHeight: 0.15,
+        tone: "patio",
+      },
+      {
         u: -304.71,
         w: 118.38,
         axis: "u",
@@ -698,6 +726,11 @@ export const KAPPA_SIGMA: Override = {
       },
     ],
     walks: [
+      {
+        points: [[streetU, streetW + 1.14], [streetU, 130.95]],
+        width: streetWidth,
+        tone: "sidewalk",
+      },
       {
         points: [
           [-302.35, 118.38],
