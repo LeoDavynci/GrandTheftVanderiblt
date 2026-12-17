@@ -38,16 +38,14 @@ it("leaves the arcade open below the white gable", () => {
       (v) => v.u[1] > -307 && v.w[0] < 118.4 && v.w[1] > 118.4 && !v.y0,
     ),
   ).toBe(false);
-  expect(walk(...at(-319, 98))).toBeCloseTo(0.14);
 });
-it("keeps the west walk above the lawn without raising either sunken yard", () => {
+it("keeps the west walk above the lawn without raising the court", () => {
   for (let w = 96.5; w < 104.75; w += 0.25) {
     for (const u of [-326.7, -326, -325.3])
       expect(walk(...at(u, w))).toBeCloseTo(1.49);
     expect(walk(...at(-327, w))).toBeCloseTo(1.41);
   }
   expect(walk(...at(-326, 95))).toBeLessThan(1);
-  expect(walk(...at(-319, 98))).toBeCloseTo(0.14);
 });
 it("aligns the round window with the angled bay above the entry", () => {
   const porch = massing.volumes.find((v) => v.solidWall === "white" && v.outline)!;
@@ -57,4 +55,14 @@ it("aligns the round window with the angled bay above the entry", () => {
   expect(light.turn).toBeCloseTo((angle * 180) / Math.PI);
   expect(light.u).toBeCloseTo((a![0] + b![0]) / 2, 1);
   expect(light.w).toBeCloseTo((a![1] + b![1]) / 2, 1);
+});
+it("joins the rear door and both railing runs to the raised balcony", () => {
+  const door = massing.doors!.find((d) => d.flip && d.axis === "w")!;
+  const rail = massing.fences![0]!;
+  expect(door.y).toBeCloseTo(1.8);
+  expect(rail.y).toBe(door.y);
+  expect(rail.points).toHaveLength(3);
+  for (const u of [-323.35, door.u, -315.2])
+    for (const w of [95.89, 98, door.w - 0.05])
+      expect(walk(...at(u, w))).toBeCloseTo(door.y);
 });

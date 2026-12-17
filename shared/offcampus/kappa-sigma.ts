@@ -306,21 +306,37 @@ for (let i = 0; i <= 12; i++)
 box(-305.28, 122.395, 2.76, 0.08, 1.93, 0.08, "stone");
 for (const w of [98.8, 105.4, 113.55])
   shrubs.push({ u: -305.56, w, size: [1.27, 0.82, 1.34] });
-// Enclosed rear yard at the lower grade.
+// IMG_6022: the brick base carries a balcony level with the stone course.
+const balconyY = 1.8;
+const fences: NonNullable<Massing["fences"]> = [{
+  points: [[-315.1, 95.84], [-323.42, 95.84], [-323.42, 101.08]],
+  height: 1.08,
+  pitch: 0.12,
+  y: balconyY,
+  tone: "iron",
+}];
 for (const [u, w, a, b] of [
   [-319.32, 95.84, 8.5, 0.29],
   [-323.42, 98.49, 0.3, 5.28],
 ] as const) {
   box(u, w, -0.23, a, b, 1.94, "brick", brick);
-  box(u, w, 1.71, a + 0.08, b + 0.08, 0.09, "stone");
 }
-box(-319.25, 98.49, -0.18, 8.4, 5.26, 0.32, "patio");
+// One walkable slab caps the masonry and supports both railing runs.
+box(-319.355, 98.37, balconyY - 0.10, 8.51, 5.42, 0.10, "patio");
 box(-310.61, 93.31, -0.24, 1.52, 0.81, 1.47, "garlandMetal");
 box(-310.61, 93.31, 1.23, 1.57, 0.86, 0.07, "slate");
 box(-310.61, 92.89, 0.01, 0.043, 0.04, 1.22, "iron");
-for (const u of [-322, -320, -318])
-  box(u, 98.6, 0.14, 0.12, 0.12, 3.02, "deck");
-box(-320, 98.6, 3.16, 4.13, 0.15, 0.13, "deck");
+// Timber frame and slatted counter at the gable end. Leave the door clear.
+for (const u of [-317.88, -315.6]) {
+  for (const w of [96.55, 97.65])
+    box(u, w, balconyY, 0.095, 0.095, 2.03, "limestone");
+  box(u, 97.1, balconyY + 2.03, 0.1, 1.21, 0.12, "paving");
+}
+for (const w of [96.55, 97.65])
+  box(-316.74, w, balconyY + 2.03, 2.28, 0.095, 0.12, "paving");
+for (let i = 0; i < 13; i++)
+  box(-317.76 + i * 0.17, 96.56, balconyY, 0.155, 0.08, 0.94, "terracotta");
+box(-316.74, 96.75, balconyY + 0.94, 2.46, 0.61, 0.085, "paving");
 // White rakes and short cornice returns visible from the promenade.
 for (const [u, w, height, rise, half] of [
   [-306.52, 110.625, 7.85, 2.53, 6.075],
@@ -354,7 +370,7 @@ for (const side of [-1, 1])
     depth: 0.22,
     tone: "white",
   });
-// The far wall and rear yard are partly hidden. Carry the sash spacing around the return.
+// The far wall and balcony are partly hidden. Carry the sash spacing around the return.
 for (const u of [-318.32, -315.63]) {
   face(u, 125.83, "w").sash(5.55);
   face(u, 125.83, "w").sash(2.13);
@@ -363,10 +379,16 @@ face(-316.86, 125.83, "w").panel(1.96, 5.52, 0.14, "limestone");
 face(-319.62, 123.85, "u", true).sash(5.48);
 face(-319.62, 118.06, "u", true).sash(5.48);
 for (const u of [-321.58, -317.44]) face(u, 101.08, "w", true).sash(2.33);
-face(-319.4, 101.08, "w", true).door(0.14);
-for (const u of [-322, -318]) {
-  box(u, 98.58, 0.14, 0.29, 0.32, 0.31, "stone");
+face(-319.4, 101.08, "w", true).door(balconyY);
+// Small table and benches on the far side of the balcony.
+for (const u of [-322.15, -321.05]) {
+  box(u, 97.96, balconyY, 0.09, 0.72, 0.74, "iron");
+  for (const w of [97.22, 98.7])
+    box(u, w, balconyY, 0.09, 0.32, 0.42, "iron");
 }
+box(-321.6, 97.96, balconyY + 0.74, 1.79, 0.83, 0.08, "deck");
+for (const w of [97.22, 98.7])
+  box(-321.6, w, balconyY + 0.42, 1.79, 0.34, 0.075, "deck");
 for (const w of [118.5, 122.8, 124])
   shrubs.push({ u: -320.46, w, size: [1.23, 0.88, 1.41] });
 for (const w of [121.23, 122.37, 123.51, 124.65, 125.55])
@@ -390,6 +412,7 @@ export const KAPPA_SIGMA: Override = {
     volumes,
     doors,
     slabs,
+    fences,
     signs,
     shrubs,
     featureWindows,
