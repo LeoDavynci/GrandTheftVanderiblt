@@ -667,6 +667,7 @@ Each task is one commit. Do not start a task until the previous one's acceptance
 **Phase 4: Polish and share**
 
 - [ ] **P4-1 Loading screen and performance pass.**
+  - Title screen: a looping video rendered offline at full detail (`node tools/title-video/record.mjs`, needs a dev server and ffmpeg). Re-record when the campus changes enough to notice. The menu shows at once, and Play waits for the world to load.
 - [ ] **P4-2 Place discovery on the map, credits screen, and settings menu.**
 - [ ] **P4-3 Private hosting.** Suggested: Cloudflare Pages with Cloudflare Access (an allowlist of friends' emails), or any static host with basic auth. No public indexing, and add a noindex tag.
 

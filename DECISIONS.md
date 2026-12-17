@@ -21,3 +21,4 @@ Format: date | decision | reason
 2026-12-17 | Profile also counts people bonked, fender benders, top speed and highest point. Primary buttons are white with black text; selected tabs and options are a brighter highlight | user decision
 2026-12-17 | Sign up and sign in live only in Settings > Profile, in place of the settings panel; no account button on the title screen and no "Continue as guest". Guests see "Create an account to use chat" | user decision
 2026-12-17 | Chat is recorded in Supabase under the sender's account and kept 30 days; the relay shows a line only once it is recorded | user decision, so a defamatory message can be traced
+2026-12-17 | The title screen plays a video of the campus rendered offline at full detail (tools/title-video) and the world is not drawn behind it; the menu appears at once and Play waits for loading | user decision, the live camera tour lagged
