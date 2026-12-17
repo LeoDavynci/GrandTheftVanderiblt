@@ -496,6 +496,7 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      { grid: 60.2, u: [-316, -300], w: [122, 133] }, // Kappa Sigma veranda
       // NPHC chapter markers and western stair landing.
       { grid: 58.9, u: [-360, -351], w: [20, 44] },
       { grid: 58.9, u: [-381, -377], w: [5, 10] },
@@ -698,6 +699,7 @@ export const CONFIG = {
       [59, -72.9, 25.4, .82, .63, "Ilex"],
       // Phi Psi: small deciduous trees beside the east gate and rear screen.
       [58.9, -303.9, -18.35, 5.6, 1.85], [58.9, -345.3, -34.5, 4.2, 1.1],
+      [60.2, -321.23, 123.4, 6.4, 1.26], [60.2, -304, 97.3, 5.8, 1.22], // Kappa Sigma side walks
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
@@ -1416,6 +1418,9 @@ export const CONFIG = {
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
+      // Kappa Sigma rear yard and foot of the promenade steps.
+      { grid: 60.2, u: [-324.45, -314.24], w: [95.05, 102.18], y: -2.33, ease: 1.5 },
+      { grid: 60.2, u: [-302.85, -301.85], w: [116.99, 119.77], y: -1.86, ease: 1.2 },
       // AEPi court and drive run below the uphill lawn.
       { grid: 58.1, u: [-346.2, -327], w: [77.3, 84.5], y: -2.46, ease: 1.8 },
       { grid: 58.1, u: [-319.7, -316], w: [62.6, 74], y: -2.12, ease: 1.5 },

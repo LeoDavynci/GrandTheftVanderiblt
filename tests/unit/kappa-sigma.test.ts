@@ -1,0 +1,42 @@
+import { expect, it } from "vitest";
+import { gridPoint } from "../../shared/grid";
+import { GREEK_EAST } from "../../shared/offcampus/greek-east";
+import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
+
+const id = "way/1052134889";
+const fit = GREEK_EAST[id]!;
+const massing = fit.massing!;
+const at = (u: number, w: number) => gridPoint(massing.grid, u, w);
+const building = {
+  id,
+  height: 10.38,
+  footprint: [at(-323, 104), at(-307, 96), at(-312, 126)],
+};
+const spec = {
+  id,
+  massing,
+  wall: fit.wall!,
+  floorHeight: 3.2,
+  roof: "gable",
+  trim: "white_column",
+};
+const walk = buildingWalkSurfaces([building], new Map([[id, spec]]), () => 0);
+it("joins each of the seven steps to the recessed entrance without a lip", () => {
+  const entry = massing.doors!.find((d) => d.axis === "u" && !d.flip)!;
+  for (let i = 0; i < 7; i++)
+    expect(walk(...at(-302.48 - i * 0.31, entry.w))).toBeCloseTo(
+      0.55 + (i + 1) * 0.18,
+    );
+  for (let u = -304.65; u > entry.u; u -= 0.1)
+    expect(walk(...at(u, entry.w))).toBeCloseTo(entry.y);
+});
+it("leaves the arcade open below the white gable", () => {
+  const upper = massing.volumes.find((v) => v.solidWall === "white")!;
+  expect(upper.y0! - walk(...at(-307, 118.4))).toBeGreaterThan(2.5);
+  expect(
+    massing.volumes.some(
+      (v) => v.u[1] > -307 && v.w[0] < 118.4 && v.w[1] > 118.4 && !v.y0,
+    ),
+  ).toBe(false);
+  expect(walk(...at(-319, 98))).toBeCloseTo(0.14);
+});

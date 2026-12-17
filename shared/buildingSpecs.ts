@@ -200,7 +200,7 @@ export interface FittedSign {
   text: string;
   subtitle?: string;
   layout?: "horizontal" | "stacked";
-  motif?: "masks" | "vee" | "crossing" | "medallion";
+  motif?: "masks" | "vee" | "crossing" | "medallion" | "ski";
   bg: string;
   fg: string;
   border?: string;

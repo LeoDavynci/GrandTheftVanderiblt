@@ -1,49 +1,13 @@
+import { KAPPA_SIGMA } from "./kappa-sigma";
 import { AEPI } from "./aepi";
 import { COMMUNITY_EVENT_SPACE } from "./community-event-space";
 import { BETA, BETA_PAVILION } from "./beta-theta-pi";
 import { LAMBDA_CHI } from "./lambda-chi-alpha";
-import type { FittedDoor, Override } from "../buildingSpecs";
+import type { Override } from "../buildingSpecs";
 
 // Keyed by OSM id. Type imports only from buildingSpecs, a value import would be a cycle.
 // Greek row east block between 24th Ave S (now a footpath) and Vanderbilt Pl (data/reference/greek-east).
 // Each house keeps its own lidar grid: +u runs ENE (bearing about 59), +w runs SSE toward Vanderbilt Pl.
-// Heights from the raw lidar grid (0.5 m cells, bldg05 minus dtm).
-
-const house = (grid: number, massing: Omit<NonNullable<Override["massing"]>, "grid">, extra: Partial<Override> = {}): Override => ({
-  family: "F7", recipe: "greek-east", levels: 2, floorHeight: 3.2, wall: "brick_peabody", trim: "white_column", roof: "gable", parapet: false,
-  parts: [], confidence: "medium", needsPhoto: false, massing: { grid, baseH: 0, ...massing }, ...extra,
-});
-
-// Kappa Sigma: two storey brick. A cross gable body (ridge 10 m along u at w 111) with a front wing toward Vanderbilt Pl.
-// The front has a brick stair tower with a glazed clerestory and a white cornice (lidar 9 m flat) on its west half, and a white
-// sided upper storey with a gable and oculus over an arched brick loggia on its east half, with a brick-walled patio in front
-// (Street View Jan 2025). A lower 1.5 storey wing runs north (lidar 5 to 7 m).
-const KAPPA_SIGMA: Override = house(60.2, {
-  volumes: [
-    { u: [-323.7, -306.6], w: [104.5, 117.5], eave: 7.4, roof: "gable", ridge: 2.6, ridgeAlong: "u", roofColor: "slate" },
-    { u: [-315.2, -305.6], w: [95.7, 104.5], eave: 5.2, roof: "gable", ridge: 1.9, ridgeAlong: "w", roofColor: "slate" },
-    { u: [-320, -314.2], w: [117.5, 123.4], eave: 7.8, roof: "gable", ridge: 2.2, ridgeAlong: "w", roofColor: "slate" },
-    { u: [-320, -314.6], w: [123.4, 127.4], eave: 9.0, roof: "flat", roofColor: "slate", solidWall: "brick" },
-    { u: [-314.2, -307.6], w: [117.5, 124.6], eave: 3.6, roof: "flat", roofColor: "slate", floors: 1 },
-    { u: [-314.2, -307.6], w: [117.5, 124.6], y0: 3.6, eave: 7.0, roof: "gable", ridge: 1.4, ridgeAlong: "w", roofColor: "slate", solidWall: "white", gableTone: "white", floors: 1 },
-  ],
-  slabs: [
-    { u: [-320.1, -314.5], w: [123.3, 127.5], y0: 8.0, h: 0.9, tone: "glass" }, // tower clerestory
-    { u: [-320.25, -314.35], w: [123.15, 127.65], y0: 8.9, h: 0.35, tone: "white" }, // tower cornice
-    { u: [-314.2, -307.6], w: [124.6, 124.75], y0: 3.3, h: 0.35, tone: "white" }, // loggia cornice
-    // brick-walled patio in front of the loggia (approximate, from Street View)
-    { u: [-312.5, -303.5], w: [132.7, 133], h: 0.9, tone: "brick", cap: true },
-    { u: [-303.8, -303.5], w: [124.8, 133], h: 0.9, tone: "brick", cap: true },
-  ],
-  featureWindows: [
-    { u: -310.9, w: 124.62, y: 7.3, width: 0.7, height: 0.7, axis: "w", round: true },
-    ...[-312.6, -309.2].map((u) => ({ u, w: 124.62, y: 4.4, width: 1.0, height: 1.6, axis: "w" as const })),
-  ],
-  doors: [
-    { u: -317.1, w: 127.4, y: 0, width: 1.0, height: 2.3, axis: "w", glazed: true },
-    ...[-312.6, -309.2].map((u): FittedDoor => ({ u, w: 124.6, y: 0, width: 2.4, height: 2.9, axis: "w", arch: 1.2, glazed: true })), // loggia arches
-  ],
-});
 
 export const GREEK_EAST: Record<string, Override> = {
   "way/1052259461": COMMUNITY_EVENT_SPACE,
