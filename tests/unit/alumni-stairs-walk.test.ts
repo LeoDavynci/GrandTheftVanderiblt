@@ -82,3 +82,13 @@ it("walks from E1 through both gym doors and past the seating to the cross corri
   expect(trip.stuck).toBeUndefined();
   expect(trip.y).toBeCloseTo(A.levels.B, 1);
 }, 20000);
+
+it("walks from the Kirkland entrance through 106 and behind the Local Java counter in both directions", () => {
+  const route = [
+    [-53.626, -0.733], [-53.626, 3.1], [-53.62, 4.6],
+    [-55.55, 4.6], [-57.1, 4.17], [-58.84, 4.17],
+  ] as const;
+  const trip = walk(0, [...route, ...route.slice(0, -1).reverse()]);
+  expect(trip.stuck).toBeUndefined();
+  expect(trip.y).toBeCloseTo(0, 1);
+}, 20000);

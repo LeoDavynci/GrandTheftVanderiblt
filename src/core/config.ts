@@ -1815,7 +1815,7 @@ export const CONFIG = {
     strapworkSpacing: 1.9,
     slatSoffitHeight: 3.15,
     pendantDrop: 0.73,
-    cafe: { hatchSeconds: 0.85, serviceCeiling: 2.76, tableWidth: 1.26, chairCenter: 1.55, endClearance: 2.54, ceilingBoards: 25, pendants: [0.23, 0.51, 0.77] },
+    cafe: { atlasSize: 1024, hatchSeconds: 0.85, serviceCeiling: 2.76, tableWidth: 1.26, chairCenter: 1.55, endClearance: 2.54, ceilingBoards: 25, pendants: [0.23, 0.51, 0.77] },
     banquetteSeat: 0.46,
     stairRiser: 0.17,
     basement: {
@@ -1882,7 +1882,7 @@ export const CONFIG = {
       { zone: "lounge", along: 0.8, y: 3.9, range: 13, intensity: 0.85 },
       { zone: "bistro", along: 0.2, y: 3.1, range: 12, intensity: 0.8 },
       { zone: "bistro", along: 0.5, y: 3.1, range: 12, intensity: 0.8 },
-      { zone: "bistro", along: 0.8, y: 3.1, range: 12, intensity: 0.8 },
+      { zone: "bistro", along: 0.8, y: 2.25, range: 12, intensity: 0.9 },
       { zone: "hallWest", along: 0.55, y: 3.2, range: 10, intensity: 0.7 },
       { zone: "hallEast", along: 0.55, y: 3.2, range: 10, intensity: 0.7 },
       { zone: "grad", along: 0.3, y: 3.3, range: 11, intensity: 0.75 },
