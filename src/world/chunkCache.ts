@@ -16,6 +16,7 @@ export interface CachedBuildingChunk {
   walls: Array<{ id: string; key: FacadeKey; mesh: PackedMesh }>;
   roofs: PackedMesh;
   roofDetail: PackedMesh | null;
+  glass?: PackedMesh;
   roofAccent: PackedMesh | null;
   signs: PlacedSign[];
   casters: { positions: Float32Array; normals: Float32Array; indices: Uint32Array } | null;
