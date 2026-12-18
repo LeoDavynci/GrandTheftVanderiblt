@@ -130,13 +130,9 @@ export class MeteorSandbox implements System {
     for (const debris of this.debris) debris.mesh.dispose();
     this.debris = [];
     this.finishRise();
-    if (animate) {
-      const buildings = this.buildings.beginRestore();
-      if (buildings || this.scenery.length) this.rising = { buildings, scenery: this.scenery, age: 0 };
-    } else {
-      for (const move of this.scenery) move(1);
-      if (this.buildings.restore()) this.onChunksChanged();
-    }
+    const buildings = this.buildings.beginRestore(animate);
+    if (buildings || this.scenery.length) this.rising = { buildings, scenery: this.scenery, age: 0 };
+    if (!animate) this.finishRise();
     this.scenery = [];
   }
 

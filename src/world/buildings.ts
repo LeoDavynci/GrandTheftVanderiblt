@@ -244,9 +244,8 @@ export interface RisingBuildings {
 }
 export interface DestructibleBuildings extends ChunkLayer {
   destroy(x: number, z: number, radius: number): BlastedBuilding[];
-  beginRestore(): RisingBuildings | null;
+  beginRestore(animate: boolean): RisingBuildings | null;
   openGround(x: number, z: number): boolean;
-  restore(): boolean;
 }
 
 export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onData?: (b: BuildingJson[]) => void,
@@ -360,11 +359,11 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       if (hit.length) replaceAffected(hit);
       return blasted;
     },
-    beginRestore: () => {
+    beginRestore: (animate) => {
       if (!destroyed.size) return null;
       const hit = data.filter((b) => destroyed.has(b.id));
       const risingShells = entranceObstacles(hit, specs, heightAt);
-      const rising = hit.filter((b) => {
+      const rising = (animate ? hit : []).filter((b) => {
         const { cx, cz } = chunkOf(centroid(b.footprint));
         return meshes.has(chunkKey(cx, cz));
       }).map((b) => {
@@ -403,7 +402,6 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         },
       };
     },
-    restore: () => restoreBuildings(data),
     load: (cx, cz) => { for (const _ of steps(cx, cz)); },
     loadSteps: (cx, cz) => steps(cx, cz),
     unload: (cx, cz) => {
