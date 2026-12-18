@@ -1,5 +1,5 @@
 import type { FurnitureSeat } from "../props/furnitureSeats";
-import { Color3, Mesh, PointLight, type Scene, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
+import { Color3, DynamicTexture, Mesh, PointLight, type Scene, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
 import { skyState } from "../world/sky";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
@@ -350,6 +350,22 @@ export class BuildingAccess implements System {
     ].filter((m): m is Mesh => m !== null));
     const clear = built.clear ? buildMesh(`${source.name}Clear`, built.clear, this.clearMaterial, this.scene, y, true) : null;
     const meshes = partMeshes.flat().concat(clear ? [clear] : []);
+    // One static sheet for small printed details. Its lifetime matches the fitted room.
+    if (built.decals) {
+      const { mesh, size, paint } = built.decals;
+      const texture = new DynamicTexture(source.name + "Print", size, this.scene, true);
+      paint(texture.getContext() as unknown as CanvasRenderingContext2D);
+      texture.hasAlpha = true;
+      texture.update();
+      const print = new StandardMaterial(source.name + "Print", this.scene);
+      print.diffuseTexture = texture;
+      print.disableLighting = true;
+      print.emissiveColor = Color3.White();
+      print.fogEnabled = false;
+      const labels = buildMesh(source.name + "Labels", mesh, print, this.scene, y, false)!;
+      labels.onDisposeObservable.addOnce(() => print.dispose(false, true));
+      meshes.push(labels);
+    }
     for (const [name, data, material] of [
       ["ExteriorWindows", built.exteriorWindows, this.exteriorMaterial],
       ["TintedWindows", built.tintedWindows, this.tintedMaterial],
@@ -419,7 +435,9 @@ export class BuildingAccess implements System {
       const panel = buildMesh(source.name + "Shutter", mesh, this.material, this.scene, y, true)!;
       panel.unfreezeWorldMatrix();
       meshes.push(panel);
-      shutter = { target, lift, seconds, panel, open: false, progress: 0 };
+      const open = built.shutter.initiallyOpen ?? false;
+      panel.position.y = target.y + (open ? lift : 0);
+      shutter = { target, lift, seconds, panel, open, progress: Number(open) };
     }
     const arrival = built.spawn(door);
     const outsideDoors = this.entrances.filter((e) => e.building === door.building);

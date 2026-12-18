@@ -45,7 +45,8 @@ describe("Alumni Hall level 1 interior", () => {
     expect(area / (1791 * 0.0929)).toBeLessThan(1.1);
 
     const built = buildAlumniInterior();
-    const tris = (built.solid.indices.length + built.detail.indices.length + built.glass.indices.length + built.glow.indices.length + built.shutter!.mesh.indices.length) / 3;
+    const tris = [built.solid, built.detail, built.glass, built.glow, built.clear!, built.shutter!.mesh, built.decals!.mesh]
+      .reduce((count, mesh) => count + mesh.indices.length / 3, 0);
     expect(tris).toBeGreaterThan(5000);
     expect(tris).toBeLessThan(50000);
     expect(built.lights.length).toBeLessThanOrEqual(10);
@@ -101,7 +102,8 @@ describe("Alumni Hall level 1 interior", () => {
   });
 
   it("opens the serving hatch from the booth aisle only and lifts it clear of the counter", () => {
-    const { target, lift, mesh } = buildAlumniInterior().shutter!;
+    const { target, lift, mesh, initiallyOpen } = buildAlumniInterior().shutter!;
+    expect(initiallyOpen).toBe(true);
     const pass = PLAN.passes.find(r => r.u[1] - r.u[0] > 1)!;
     const [u, w] = center(pass);
     const near = (offset: number, y = Number(A.elevation)) => {
