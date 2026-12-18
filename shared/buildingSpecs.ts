@@ -1,3 +1,4 @@
+import { CHILDRENS_FRONT, CLINIC, EAST_GARAGE, EAST_NORTH, EAST_SOUTH, HOSPITAL } from "./fitMedicalDrive";
 import { OFFCAMPUS } from "./offcampus";
 import { CAMPUS_SITES } from "./fitCampusSites";
 // Reconstruction plan for every building. Pure functions, no I/O.
@@ -8,6 +9,9 @@ import { BUTTRICK } from "./fitButtrick";
 import { FEATHERINGILL } from "./fitFeatheringill";
 import { FINANCIAL_AID } from "./fitFinancialAid";
 import { FURMAN } from "./fitFurman";
+import { ESKIND } from "./fitEskindBiomedicalLibrary";
+import { MCTYEIRE } from "./fitMcTyeire";
+import { STUDENT_WELLBEING } from "./fitStudentWellbeing";
 import { LANGFORD } from "./fitLangford";
 import { NEELY } from "./fitNeely";
 import { SCARRITT } from "./fitScarritt";
@@ -805,8 +809,16 @@ export const LANDMARKS: Record<string, Override> = {
   "E. Bronson Ingram Studio Art Center": { family: "F3", recipe: "studio-art", levels: 3, floorHeight: 4.8, wall: "brick_sac", confidence: "medium", needsPhoto: false, massing: STUDIO_ART },
   "Owen Graduate School of Management": { family: "F4", recipe: "owen", levels: 3, parts: ["P01", "P14", "P30", "P32"], confidence: "medium" },
   "Jean & Alexander Heard Library": { family: "F3", recipe: "central-library", levels: 4, wall: "brick_library_plain", parapet: true, confidence: "medium", needsPhoto: false, notes: "1941 Collegiate Gothic brick west block + 1969 Brutalist concrete Flowers Wing (shared/fitCentralLibrary.ts).", massing: CENTRAL_LIBRARY },
-  "Eskind Biomedical Library": { family: "F3", recipe: "eskind", confidence: "low", needsPhoto: true },
-  "Langford Auditorium": { family: "F3", recipe: "langford", levels: 2, wall: "brick_wilson_windows", confidence: "low", needsPhoto: true, massing: LANGFORD },
+  "McTyeire Hall": { family: "F3", recipe: "mctyeire", levels: 2, wall: "brick_divinity_plain", parts: [], confidence: "medium", needsPhoto: false, massing: MCTYEIRE },
+  "Center for Student Wellbeing": { family: "F3", recipe: "student-wellbeing", levels: 1, wall: "brick_garland_plain", parts: [], confidence: "medium", needsPhoto: false, massing: STUDENT_WELLBEING },
+  "Children's Hospital at Vanderbilt": { family: "F6", recipe: "childrens", levels: 14, roof: "flat", wall: "stone_owen_plain", parts: [], confidence: "medium", needsPhoto: true, massing: CHILDRENS_FRONT },
+  "Vanderbilt Hospital": { family: "F6", recipe: "vuh", levels: 12, roof: "flat", wall: "brick_owen_ribbon", parts: [], confidence: "medium", needsPhoto: false, massing: HOSPITAL },
+  "The Vanderbilt Clinic": { family: "F6", recipe: "tvc", levels: 5, roof: "flat", wall: "brick_owen_ribbon", parts: [], confidence: "medium", needsPhoto: false, massing: CLINIC },
+  "East Garage": { family: "F6", recipe: "east-garage", levels: 15, roof: "flat", wall: "brick_owen_ribbon", parts: [], confidence: "medium", needsPhoto: false, massing: EAST_GARAGE },
+  "Medical Center East North Tower": { family: "F6", recipe: "mce-north", levels: 9, roof: "flat", wall: "brick_owen_ribbon", parts: [], confidence: "medium", needsPhoto: false, massing: EAST_NORTH },
+  "Medical Center East South Tower": { family: "F6", recipe: "mce-south", levels: 12, roof: "flat", wall: "brick_owen_ribbon", parts: [], confidence: "medium", needsPhoto: false, massing: EAST_SOUTH },
+  "Eskind Biomedical Library": { family: "F3", recipe: "eskind", levels: 4, roof: "flat", parts: [], confidence: "medium", needsPhoto: false, massing: ESKIND },
+  "Langford Auditorium": { family: "F3", recipe: "langford", levels: 2, wall: "brick_wilson_windows", confidence: "medium", needsPhoto: false, massing: LANGFORD },
   "Light Hall": { family: "F3", recipe: "light-hall", levels: 5, confidence: "low", needsPhoto: true },
   "Stevenson Center Complex": { family: "F3", recipe: "stevenson", levels: 8, wall: "brick_stevenson", confidence: "low", needsPhoto: true },
   "Stevenson Center for Mathematics": { family: "F3", recipe: "stevenson", levels: 3, wall: "brick_stevenson_math", confidence: "low", needsPhoto: true },
@@ -816,8 +828,6 @@ export const LANDMARKS: Record<string, Override> = {
   "Kissam Center": { family: "F3", recipe: "kissam", levels: 2, floorHeight: 5, wall: "brick_ebi", confidence: "medium", needsPhoto: false, massing: KISSAM },
   "Memorial Gymnasium": { family: "F3", recipe: "memorial-gym", levels: 2, wall: "brick_garland_plain", parts: ["P01", "P30", "P33"], confidence: "medium", needsPhoto: true },
   "Vanderbilt Recreation and Wellness Center": { family: "F8", recipe: "rec-center", levels: 3, floorHeight: 5.0, wall: "brick_rec", parts: ["P30", "P32", "P33"], confidence: "medium", needsPhoto: false, notes: "Photo-fit from Google Earth 3D, Street View and lidar (shared/fitRecCenter.ts). North face and main entrance hidden by trees, inferred.", massing: REC_CENTER },
-  "Medical Center East North Tower": { family: "F6", recipe: "med-center-tower", levels: 12, confidence: "low", needsPhoto: true },
-  "Medical Center East South Tower": { family: "F6", recipe: "med-center-tower", levels: 12, confidence: "low", needsPhoto: true },
   "VA Medical Center": { family: "F6", recipe: "va-medical", levels: 8, confidence: "low", needsPhoto: true },
   "Moore College": { family: "F5", recipe: "warren-moore", levels: 6, floorHeight: 3.9, wall: "brick_ebi", confidence: "medium", needsPhoto: false, massing: MOORE },
   "Warren College": { family: "F5", recipe: "warren-moore", levels: 5, floorHeight: 4.25, wall: "brick_ebi", confidence: "medium", needsPhoto: false, massing: WARREN },

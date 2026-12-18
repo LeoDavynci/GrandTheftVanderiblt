@@ -1,3 +1,8 @@
+import { MEDICAL_DRIVE_VIEWS } from "./viewsMedicalDrive";
+import { LANGFORD_VIEWS } from "./viewsLangford";
+import { ESKIND_VIEWS } from "./viewsEskindBiomedicalLibrary";
+import { MCTYEIRE_VIEWS } from "./viewsMcTyeire";
+import { STUDENT_WELLBEING_VIEWS } from "./viewsStudentWellbeing";
 import { gridPoint } from "../../shared/grid";
 import { toLocal } from "../../shared/coords";
 import { CAMPUS_SITES } from "../../shared/fitCampusSites";
@@ -757,7 +762,7 @@ export const VIEWS: View[] = [
   { name: "fit-ebi-ginkgo", pos: photoPoint(-2, -28, 1.65, 59), target: photoPoint(-8, -50, 8, 59), hour: 12 },
   ...siteViews,
   ...landmarkViews("ingram-center", 7.3, -1082, -110, 50, 27, [-1071, -136, 1, -9]),
-  ...landmarkViews("langford", 6, -605, 94, 78, 74, [-576.4, 104, 7, 1]),
+  ...MEDICAL_DRIVE_VIEWS, ...LANGFORD_VIEWS, ...ESKIND_VIEWS, ...MCTYEIRE_VIEWS, ...STUDENT_WELLBEING_VIEWS,
   ...landmarkViews("scarritt", 8.4, -124, 593, 128, 34, [-153.9, 575.7, 0, -13]),
   ...landmarkViews("vaughn", 82.3, -65, 307, 24, 13, [-55.4, 307.9, 13, 0]),
   ...academicApproaches(),

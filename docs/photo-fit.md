@@ -200,3 +200,7 @@ Round 1 scored 78 (rubric only). Round 2 applied the fixes and was not re-scored
 Fitted in `shared/fitMedicalCenterNorth.ts` and the `shared/medicalCenterNorth*.ts` files, with opt-in `brick_mcn*` and `glass_mcn` wall kinds. Sources: Google Earth 3D (imagery 2025-10-12), Street View (2013 to 2025) and three web photos (1979 and 2018), private reference only. No floor plans were read.
 
 Round 1 scored 76 (rubric only). Round 2 applied the fixes and was not re-scored. The Werthan Building on 21st Ave S is a separate map building and was not modelled. Open items are in `docs/fit-reports/medical-center-north.md`.
+
+## Medical Center Drive, Garland and Stevenson Center Lane
+
+See [Medical Center Drive and the Garland walk](fit-reports/medical-drive.md) for the hospital corridor, plaza sculptures, Eskind, Langford, McTyeire and the Center for Student Wellbeing. The report lists the comparison views, source dates and remaining estimates.

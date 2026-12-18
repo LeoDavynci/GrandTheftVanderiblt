@@ -8,9 +8,9 @@ Excluded after demolition: Community Partnership House. See [sources and scope](
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 142 |
-| Individually reviewed LiDAR drafts | 54 |
-| Automatic LiDAR fit | 680 |
+| Existing landmark massing | 151 |
+| Individually reviewed LiDAR drafts | 47 |
+| Automatic LiDAR fit | 678 |
 | OSM footprint fallback | 240 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
@@ -19,9 +19,9 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 |---|---|
 | F1 | 24 |
 | F10 | 65 |
-| F11 | 12 |
+| F11 | 11 |
 | F2 | 39 |
-| F3 | 98 |
+| F3 | 99 |
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 33 |
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 183 |
-| name | 170 |
+| landmark | 189 |
+| name | 165 |
 | type | 63 |
-| zone | 700 |
+| zone | 699 |
 
-Landmark recipes: 183. Buildings flagged needsPhoto: 247.
+Landmark recipes: 189. Buildings flagged needsPhoto: 239.
 
 ## Largest named footprint fallbacks
 
@@ -80,7 +80,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Bishop Joseph Johnson Center | way/544597161 | F3 | bishop-johnson |
 | Blakemore House | way/780388689 | F9 | family default |
 | Cathedral of the Incarnation | way/543962489 | F11 | family default |
-| Children's Hospital at Vanderbilt | way/370044426 | F6 | family default |
+| Children's Hospital at Vanderbilt | way/370044426 | F6 | childrens |
 | Children's Hospital Outpatient Clinics | way/370044425 | F6 | family default |
 | Cole Hall | way/207111375 | F1 | cole-hall |
 | Commons Center | way/370608816 | F2 | commons-center |
@@ -88,10 +88,8 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Crawford House | way/544597175 | F2 | peabody-dorm |
 | Curb Center/John Seigenthaler Center | way/544597169 | F2 | curb-center |
 | Dean's Residence | way/544597170 | F2 | commons-dean |
-| East Garage | way/370611106 | F6 | family default |
 | East House | way/370613542 | F2 | peabody-dorm |
 | Embassy Suites by Hilton Nashville at Vanderbilt | way/592153795 | F9 | family default |
-| Eskind Biomedical Library | way/510204324 | F3 | eskind |
 | Fidelity Hall | way/543948935 | F9 | family default |
 | Fifth Third Bank | way/544658933 | F9 | family default |
 | FISI Building | way/592153794 | F9 | family default |
@@ -112,7 +110,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Jack C. Massey College of Business | way/543948936 | F9 | family default |
 | Kennedy Center | way/544597179 | F2 | kennedy-center |
 | Kimpton Aertson Hotel | way/558056309 | F9 | family default |
-| Langford Auditorium | way/370611111 | F3 | langford |
 | Leu Center for the Visual Arts | way/723292108 | F9 | family default |
 | Lewis House | way/544413646 | F6 | lewis-house |
 | Light Hall | way/544597164 | F3 | light-hall |
@@ -125,15 +122,12 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Mayborn Building | way/370608830 | F2 | mayborn |
 | McGill Hall | way/207111363 | F1 | mcgill-hall |
 | Medical Arts | way/370611108 | F6 | medical-arts |
-| Medical Center East North Tower | way/370608822 | F6 | med-center-tower |
-| Medical Center East South Tower | way/370608823 | F6 | med-center-tower |
 | Medical Child Care | way/830622037 | F6 | family default |
 | Memorial Gymnasium | way/544597209 | F3 | memorial-gym |
 | Memorial House | way/422239142 | F2 | peabody-dorm |
 | Moxy Nashville Vanderbilt Area | way/301635501 | F9 | family default |
 | Murray House | way/544597174 | F2 | peabody-dorm |
 | North House | way/307017789 | F2 | peabody-dorm |
-| Office of the University Chaplain and Religious Life | way/544597159 | F11 | family default |
 | Oliver C. Carmichael College | relation/19167610 | F1 | carmichael |
 | Parmer Field House | way/544597255 | F8 | ne-gatehouse-pavilion |
 | Payne Building | way/370608831 | F2 | payne |
@@ -162,7 +156,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | The Grilled Cheeserie | way/544397688 | F9 | family default |
 | The Moore Building | way/1115328363 | F9 | family default |
 | The Upper Room | way/766475989 | F11 | family default |
-| The Vanderbilt Clinic | relation/14747568 | F6 | family default |
 | Tolman Hall | way/207111369 | F1 | tolman-hall |
 | United States Post Office | way/544397693 | F9 | family default |
 | Universal Music Publishing Group Nashville | way/450607590 | F9 | family default |
@@ -171,7 +164,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | VA Medical Center | way/544597165 | F6 | va-medical |
 | Vanderbilt Eye Institute | way/370044482 | F6 | family default |
 | Vanderbilt Home Care Services | way/734884685 | F9 | family default |
-| Vanderbilt Hospital | relation/14747569 | F6 | family default |
 | Vanderbilt Law School | relation/7779786 | F3 | law-school |
 | Vanderbilt Psychiatric Hospital | way/544658951 | F6 | psychiatric-hospital |
 | Vanderbilt Stallworth Rehabilitation Hospital | way/544658950 | F6 | stallworth |
