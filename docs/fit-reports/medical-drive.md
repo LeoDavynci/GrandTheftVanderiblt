@@ -2,6 +2,15 @@
 
 December 17, 2026. Exterior work on `fit/medical-center-drive`. The reference route runs between the Garland approach and Pierce Avenue. Private walking videos supply the close views. Street View supplies the road sequence, sightlines and opposite sides of the buildings. The existing campus survey provides plan coordinates and most roof levels.
 
+## In-game comparisons
+
+Each pair uses the same camera position with the HUD and foreground trees hidden. Traffic and sunlight vary between runs.
+
+| Before | After |
+|---|---|
+| ![Original Medical Center Drive](../images/medical-drive-before.png) | ![Hospital and East tower with the stepped bridges](../images/medical-drive-after.png) |
+| ![Original approach to the plaza](../images/medical-plaza-before.png) | ![Langford and Eskind from the sloping walk](../images/medical-plaza-after.png) |
+
 ## What to look for
 
 | Stretch | Details to check in the game | Reference |
