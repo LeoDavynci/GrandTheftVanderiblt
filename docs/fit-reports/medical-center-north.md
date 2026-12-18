@@ -102,3 +102,5 @@ would poke into a wall, canopy or sail is shrunk to fit or left out (`src/props/
 - Brick and pale concrete still read darker than the photos on shaded faces.
 - Round Wing lean (0.55 m), floor lines and base heights are estimates from photos.
 - Other buildings can still have tree crowns brushing their walls: only the ids in `CONFIG.trees.crownKeepOut` are kept clear.
+
+The [December 17 south plaza pass](medical-drive.md) updates the entrance canopy, landscape, bronze marker and loop sculpture.

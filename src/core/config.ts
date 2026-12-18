@@ -1444,6 +1444,12 @@ export const CONFIG = {
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
+      // Clear the former East Garage bank from the new Ayers sidewalk.
+      // The pavement falls north to the emergency crossing, then the valet.
+      { grid: 6.7, u: [-811, -703], w: [218, 229], y: 1.12, y1: 0.29, ease: 3.8, paved: true },
+      { grid: 6.7, u: [-703, -660], w: [218, 229], y: 0.29, y1: -0.18, ease: 2.7, paved: true },
+      { grid: 6.7, u: [-642, -583], w: [218, 240], y: -0.32, y1: -0.4, ease: 3, paved: true },
+      { grid: 6.8, u: [-611, -594], w: [196.2, 206], y: -0.14, y1: -0.31, ease: 1.6, paved: true },
       // KKG garden and upper entrance apron.
       { grid: 60.4, u: [-456.6, -437.7], w: [-35.9, -27.1], y: -7.53, ease: 1.25 },
       { grid: 60.4, u: [-441.6, -435.8], w: [-14.5, -10], y: -5.41, ease: 1.65 },

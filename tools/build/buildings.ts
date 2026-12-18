@@ -1,3 +1,4 @@
+import { campusName } from "./campusNames";
 // OSM buildings -> public/world/buildings.json (local meters, counter-clockwise footprints).
 // Run: npm run build:world. Heights come from OSM tags, else lidar estimate if present, else 3 floors at 3.5 m.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -41,7 +42,7 @@ export function osmToBuildings(els: OsmEl[], lidar: Record<string, number> = {})
       const id = `way/${e.id}`;
       const [dx, dz] = FOOTPRINT_SHIFT[id] ?? [0, 0];
       const footprint = ccw(toRing(e.geometry)).map(([x, z]): [number, number] => [+(x + dx).toFixed(2), +(z + dz).toFixed(2)]);
-      out.push({ id, name: e.tags.name, footprint, height: heightOf(e, id, lidar) });
+      out.push({ id, name: campusName(id, e.tags.name), footprint, height: heightOf(e, id, lidar) });
     } else if (e.type === "relation" && e.members) {
       const outers = e.members.filter((m) => m.role === "outer" && (m.geometry?.length ?? 0) >= 4).map((m) => ccw(toRing(m.geometry!)));
       const inners = e.members.filter((m) => m.role === "inner" && (m.geometry?.length ?? 0) >= 4).map((m) => cw(toRing(m.geometry!)));

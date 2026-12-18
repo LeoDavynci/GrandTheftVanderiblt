@@ -53,7 +53,9 @@ export function osmToPaths(els: OsmWay[]): PathOut[] {
     const c = classify(e.tags, closed);
     if (!c) continue;
     const points = correctPath(`way/${e.id}`, g.map((p) => { const l = toLocal(p); return [+l.x.toFixed(2), +l.z.toFixed(2)] as [number, number]; }));
-    out.push({ id: `way/${e.id}`, kind: c.kind, width: c.area ? 0 : +widthFor(e.tags).toFixed(2), points, ...(c.area ? { area: true as const } : {}) });
+    // Medical Center Drive runs three lanes between the two hospital fronts.
+    const width = e.id === 750333729 ? 10.8 : +widthFor(e.tags).toFixed(2);
+    out.push({ id: `way/${e.id}`, kind: c.kind, width: c.area ? 0 : width, points, ...(c.area ? { area: true as const } : {}) });
   }
   return out;
 }
