@@ -7,6 +7,8 @@ import { chunkOf } from "../shared/coords";
 import { chunkKey } from "./world/chunkStreamer";
 import { PLAYER_SPAWN, SPAWN } from "../shared/world";
 import { CONFIG } from "./core/config";
+import { sharedHour } from "./net/clock";
+import type { WeatherKind } from "./world/weatherMath";
 import { nearPlane } from "./player/cameraRig";
 import { LOAD_TASKS, type LoadTaskId, type LoadTaskState } from "./core/loadTasks";
 import { Game } from "./core/game";
@@ -142,9 +144,12 @@ net.onChange = (others, on) => { // each player who joins takes some of your cro
   if (!walker.canFly) walker.flying = false;
   time.synced = on; // everyone in a room sees the same time of day
   weather.synced = on; // and the same weather
-  if (on) weather.setWeather(null);
-  else snowballs?.clear();
+  if (on) applySky();
+  else { weather.setWeather(null); snowballs?.clear(); }
 };
+let sky: { offset: number; weather: WeatherKind | null } = { offset: 0, weather: null }; // what the room's admins set
+const applySky = (): void => { time.offset = sky.offset; weather.setWeather(sky.weather); };
+net.onSky = (offset, kind) => { sky = { offset, weather: kind }; applySky(); };
 let dismountOnHit: (() => void) | undefined;
 net.onHit = (yaw, move, from) => {
   if (move === BITE_HIT) { // a squirrel got our ankle: a startled hop, no knockdown
@@ -259,6 +264,16 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   map: () => mapInfo,
   progress: () => discovery.progress(),
   syncState: () => stats.state,
+  get sky() { // admins set the room's sky from the settings; offline it just sets yours
+    if (!account.admin) return undefined;
+    const push = (offset: number, kind: WeatherKind | null): void => { void account.token().then((token) => net.setSky(offset, kind, token)); };
+    return {
+      hour: () => time.hour,
+      weather: () => weather.forcedKind,
+      setHour: (h: number) => { if (net.online) push((h - sharedHour(Date.now(), CONFIG.net.dayMinutes, CONFIG.time.startHour) + 24) % 24, sky.weather); else time.set(h); },
+      setWeather: (k: WeatherKind | null) => { if (net.online) push(sky.offset, k); else weather.setWeather(k); },
+    };
+  },
   get teleport() {
     return import.meta.env.DEV || account.admin ? (x: number, z: number) => {
       buildingAccess.leave();

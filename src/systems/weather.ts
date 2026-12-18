@@ -81,13 +81,13 @@ export class Weather implements System {
     this.cover = fx.snow;
   }
 
-  /** In a multiplayer room the weather follows the shared wall clock with the fixed seed, the same for everyone; a forced weather is ignored. */
+  /** In a multiplayer room the weather follows the shared wall clock with the fixed seed, the same for everyone; a forced weather (an admin's) wins over the schedule. */
   synced = false;
 
   update(dt: number): void {
     this.t += dt;
     this.hours += (dt * 24) / (CONFIG.time.dayLengthMinutes * 60);
-    this.kind = this.synced ? scheduleKind(sharedTotalHours(Date.now(), CONFIG.net.dayMinutes), W.seed) : this.forced ?? scheduleKind(this.hours, this.seed);
+    this.kind = this.forced ?? (this.synced ? scheduleKind(sharedTotalHours(Date.now(), CONFIG.net.dayMinutes), W.seed) : scheduleKind(this.hours, this.seed));
     this.w = stepWeights(this.w, targetWeights(this.kind), dt);
     const fx = weatherEffects(this.w);
     this.wet = stepWet(this.wet, fx.rain, dt);

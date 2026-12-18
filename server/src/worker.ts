@@ -2,9 +2,9 @@ import { isMountedHit, isSlapHit } from "../../src/player/mountedStrike";
 // Multiplayer relay: one Durable Object per room. It tells players who is here and passes poses between them.
 // Poses are relayed as they arrive (about 5 a second per player), so a room with nobody in it does no work.
 import { hasRoom } from "../../src/net/seat";
-import { logChat } from "./chatLog";
+import { isAdmin, logChat } from "./chatLog";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
-import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Fsae, type FsaeRest, type Heli, type Say, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
+import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
 
 export interface Env { ROOM: DurableObjectNamespace }
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
@@ -39,6 +39,7 @@ export class Room implements DurableObject {
   private ids = new Set<number>();
   private helis: HeliState[] = Array.from({ length: HELI_COUNT }, padHeli);
   private fsaeAt: FsaeRest | null = null; // the one FSAE car: where it is, or was left
+  private sky: Sky = { t: "sky", offset: 0, weather: null }; // what an admin set: the room keeps it until they change it or everyone leaves
   private fsaeDriver = 0; // id of who is in it, or 0
   private wreckTimers: (ReturnType<typeof setTimeout> | null)[] = Array.from({ length: HELI_COUNT }, () => null);
 
@@ -55,6 +56,7 @@ export class Room implements DurableObject {
     for (const other of this.players.values()) if (other.hi) server.send(JSON.stringify({ t: "join", id: other.id, name: other.name, look: other.look } satisfies Join));
     this.helis.forEach((state, h) => server.send(JSON.stringify({ t: "heli", h, state, take: 0 } satisfies Heli)));
     server.send(JSON.stringify({ t: "fsae", at: this.fsaeAt } satisfies Fsae));
+    server.send(JSON.stringify(this.sky));
     for (const other of this.players.values()) if (other.hi && other.seat) server.send(JSON.stringify({ t: "seat", id: other.id, on: other.seat } satisfies Seat));
     server.addEventListener("message", (e) => this.onMessage(server, player, e.data));
     const drop = (): void => this.drop(server, player);
@@ -97,6 +99,8 @@ export class Room implements DurableObject {
         if (me.hi && now - me.sayAt >= 400) { me.sayAt = now; void this.chat(from, me.id, say); }
         return;
       }
+      const sky = parseSkyOut(data);
+      if (sky) { if (me.hi) void isAdmin(sky.token).then((ok) => { if (ok) this.tell(this.sky = { t: "sky", offset: sky.offset, weather: sky.weather }); }); return; }
       const into = parseHeliBoard(data);
       if (into) { const next = me.hi && aboardAny(this.helis, me.id) < 0 ? board(this.helis[into.h]!, me.id) : null; if (next) this.setHeli(into.h, next, 0); return; }
       const out = parseHeliLeave(data);
@@ -172,7 +176,7 @@ export class Room implements DurableObject {
     this.wreckTimers[h] = state.phase === "wreck" ? setTimeout(() => { this.wreckTimers[h] = null; this.setHeli(h, respawn(this.helis[h]!), 0); }, HELI_RESPAWN_SEC * 1000) : null;
   }
 
-  private tell(msg: Seat | Heli | Fsae): void {
+  private tell(msg: Seat | Heli | Fsae | Sky): void {
     const text = JSON.stringify(msg);
     for (const s of this.players.keys()) { try { s.send(text); } catch { /* closing */ } }
   }

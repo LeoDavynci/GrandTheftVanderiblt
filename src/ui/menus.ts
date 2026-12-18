@@ -4,7 +4,8 @@ import { MIX_KEYS, MIX_LABELS, mixLevel } from "../core/mixer";
 import "./ui.css";
 import credits from "../../CREDITS.md?raw";
 import { CONFIG } from "../core/config";
-import { formatPlayed, loadPercent } from "./format";
+import { formatClock, formatPlayed, loadPercent } from "./format";
+import { WEATHER_KINDS, type WeatherKind } from "../world/weatherMath";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { keyLabel } from "../core/input";
@@ -44,6 +45,8 @@ export interface MenuHost {
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
   pose(): MapPose;
   teleport?: (x: number, z: number) => void;
+  /** Admins only: the hour and held weather (null: the schedule), for the whole room when online. */
+  sky?: { hour(): number; weather(): WeatherKind | null; setHour(h: number): void; setWeather(k: WeatherKind | null): void };
   waypoint: WaypointAccess; // the one waypoint the map places and removes
   others(): readonly OtherPlayer[]; // other players in the room, for the map
   me(): string | null; // your name while online, null when playing alone
@@ -482,6 +485,12 @@ export class Menus implements System {
     this.slider(body, "Resolution", s.resolution ?? CONFIG.ui.resolutionDefault, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
     this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? CONFIG.frame.capFps), (v) => { s.fpsCap = Number(v); });
     el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
+    const sky = this.host.sky;
+    if (!sky) return;
+    el("div", "u-lbl u-sect", "SKY (ADMIN)", body);
+    this.choice(body, "Weather", [["auto", "Auto"], ...WEATHER_KINDS.map((k) => [k, k[0]!.toUpperCase() + k.slice(1)] as const)], sky.weather() ?? "auto", (v) => sky.setWeather(v === "auto" ? null : (v as WeatherKind)));
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    this.slider(body, "Time of day", sky.hour(), [0, 24], 0.25, (v) => { clearTimeout(wait); wait = setTimeout(() => sky.setHour(v % 24), 300); }, formatClock); // one message after the slider rests
   }
 
   /** A setting with a few choices side by side, lowest on the left. */

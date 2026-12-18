@@ -10,6 +10,7 @@ import type { Walker } from "../player/walker";
 import { fetchStatus, isFull } from "../net/lobby";
 import { hasRoom, seatSpot } from "../net/seat";
 import { aboardAny, HELI_COUNT, padHeli, type HeliPose, type HeliState } from "../net/heli";
+import type { WeatherKind } from "../world/weatherMath";
 import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
 import { RemoteKit, RemotePlayer } from "./remotePlayer";
 
@@ -38,6 +39,7 @@ export class Net implements System {
   onChat: (name: string, text: string) => void = () => {};
   /** Someone new came in after we did. */
   onJoin: (name: string) => void = () => {};
+  onSky: (offset: number, weather: WeatherKind | null) => void = () => {};
   onUnsent: () => void = () => {};
   onSnowThrow: (shot: SnowThrown) => void = () => {};
   /** Shared helicopter h changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
@@ -288,6 +290,11 @@ export class Net implements System {
     this.ws!.send(JSON.stringify({ t: "say", text, ...(trusted && token ? { token } : {}) }));
   }
 
+  /** Admin only (the relay checks the token): set the room's clock offset and held weather. */
+  setSky(offset: number, weather: WeatherKind | null, token: string | null): void {
+    if (this.online && token && mayReceiveToken(this.opts.url, import.meta.env.DEV)) this.ws!.send(JSON.stringify({ t: "sky", offset, weather, token }));
+  }
+
   /** Signed in or renamed while in the room: tell the room. */
   setName(name: string): void {
     this.opts = { ...this.opts, name };
@@ -362,6 +369,7 @@ export class Net implements System {
     if (m.t === "heli") { if (m.h !== undefined) this.sharedHelis = HELI_COUNT; this.setHeli(m.h ?? 0, m.state, m.take); return; }
     if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
+    if (m.t === "sky") { this.onSky(m.offset, m.weather); return; }
     if (m.t === "say") { if (m.id !== this.selfId) this.onChat(m.name, m.text); return; }
     if (m.t === "hit") { this.onHit(m.yaw, m.move, this.nameOf(m.from)); return; }
     if (m.t === "hello") { this.selfId = m.id; this.social = m.social === true; return; }
