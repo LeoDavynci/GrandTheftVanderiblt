@@ -31,12 +31,16 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
   const heights = new TerrainHeights();
   try {
     manifest = (await (await fetch(CONFIG.terrain.manifest)).json()) as Manifest;
-    await Promise.all(manifest.chunks.map(async (c) => {
-      const res = await fetch(`/world/${c.terrain}`);
-      if (!res.ok) throw new Error(`${c.terrain}: ${res.status}`);
-      const grid = decodeChunk(await res.arrayBuffer());
-      heights.set(c.cx, c.cz, repairPeabodyTerrainChunk(c.cx, c.cz, grid));
-    }));
+    // Limit in-flight chunk fetches so mobile browsers do not stall opening hundreds of connections at once.
+    const limit = CONFIG.streaming.terrainFetchConcurrency;
+    for (let i = 0; i < manifest.chunks.length; i += limit) {
+      await Promise.all(manifest.chunks.slice(i, i + limit).map(async (c) => {
+        const res = await fetch(`/world/${c.terrain}`);
+        if (!res.ok) throw new Error(`${c.terrain}: ${res.status}`);
+        const grid = decodeChunk(await res.arrayBuffer());
+        heights.set(c.cx, c.cz, repairPeabodyTerrainChunk(c.cx, c.cz, grid));
+      }));
+    }
   } catch (e) {
     console.warn("terrain missing, run npm run data:terrain", e); // missing data must never blank the screen
     return null;

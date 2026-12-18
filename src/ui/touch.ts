@@ -4,15 +4,27 @@ import { el, uiRoot } from "./dom";
 
 const T = CONFIG.ui.touch;
 
-/** Phone and tablet controls: left stick walks, dragging anywhere else looks, buttons on the right.
- *  Everything is sent to the game as ordinary key events, so walker, drone, rides and menus need no changes. */
+/** Phone and tablet controls: left stick walks, dragging anywhere else looks, jump button on the right.
+ *  Everything is sent to the game as ordinary key events, so walker and camera need no changes. */
 export function isTouchDevice(): boolean {
-  return matchMedia("(pointer: coarse)").matches || new URLSearchParams(location.search).has("touch"); // ?touch for testing on a desktop
+  if (typeof window === "undefined") return false;
+  const mobileUa = typeof navigator !== "undefined" && navigator.maxTouchPoints > 0 && /iPad|iPhone|iPod|Android|Mobile/i.test(navigator.userAgent);
+  return matchMedia("(pointer: coarse)").matches || mobileUa || new URLSearchParams(location.search).has("touch"); // ?touch for testing on a desktop
 }
 
-// [label, key, hold]. Hold buttons stay down while touched (jump, slide); the rest are a tap.
+/** Request pointer lock without throwing on browsers where the API is missing (iOS Safari) or returns void. */
+export function safeRequestPointerLock(canvas: HTMLCanvasElement): void {
+  if (isTouchDevice() || typeof canvas.requestPointerLock !== "function") return;
+  try {
+    void Promise.resolve(canvas.requestPointerLock()).catch(() => {});
+  } catch {
+    // Refused or unsupported in this browser context.
+  }
+}
+
+// Reduced mobile controls: walk/sprint stick, look drag, and jump.
 const BUTTONS: readonly (readonly [string, string, string])[] = [
-  ["JUMP", "Space", "big"], ["USE", "KeyE", ""], ["BIKE", "KeyB", ""], ["SLIDE", "KeyX", ""], ["DRONE", "KeyP", ""], ["MAP", "KeyM", "top"],
+  ["JUMP", "Space", "big"],
 ];
 
 export class TouchControls {
@@ -32,9 +44,9 @@ export class TouchControls {
       const up = (): void => { this.key(code, false); b.classList.remove("on"); };
       b.onpointerup = up; b.onpointercancel = up;
     }
-    // Fullscreen needs a user gesture, so ask on the first touch (and again if the player leaves it). iPhone Safari has no fullscreen API: use Add to Home Screen.
+    // Fullscreen needs an in-world user gesture; attach to the touch overlay so menu taps and text inputs are untouched.
     const goFull = (): void => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => undefined); };
-    window.addEventListener("pointerdown", goFull, { capture: true });
+    root.addEventListener("pointerdown", goFull, { once: true });
     for (const t of ["gesturestart", "dblclick"]) document.addEventListener(t, (e) => e.preventDefault(), { passive: false }); // iOS pinch zoom and double-tap zoom
     window.addEventListener("blur", () => { for (const c of [...this.held]) this.key(c, false); });
   }
