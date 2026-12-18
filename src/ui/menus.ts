@@ -38,7 +38,7 @@ export interface MenuHost {
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
   look(l: Look): void;
-  meteorSandbox?: { available(): boolean; start(): void };
+  meteorSandbox?: { available(): boolean; active(): boolean; start(): void };
   multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(name: string): void; leave(): void };
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   progress(): { found: number; total: number }; // places discovered, out of the named buildings
@@ -236,6 +236,7 @@ export class Menus implements System {
   }
 
   private get canPlay(): boolean {
+    if (this.host.meteorSandbox?.active()) return true;
     const state = this.host.multiplayer.state();
     return state === "online" || state === "quota";
   }

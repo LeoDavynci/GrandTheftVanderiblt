@@ -251,6 +251,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   account,
   meteorSandbox: {
     available: () => !!meteor,
+    active: () => meteor?.active ?? false,
     start: () => { net.leave(); meteor?.setSession(true); },
   },
   multiplayer: {
