@@ -11,9 +11,9 @@ const scale = 1000; // Integer millimetres keep shared edges coincident.
 const edge = CONFIG.paths.grassEdge;
 const bevel = CONFIG.paths.bevel;
 const layoutPad = 2 * (bevel + edge.width);
-const priority = ["road", "steps", "brick", "sidewalk", "plaza", "rock", "gravel", "sand", "mulch", "dirt", "turf"];
+const priority = ["road", "steps", "brick", "sidewalk", "plaza", "water", "rock", "gravel", "sand", "mulch", "dirt", "turf"];
 
-export function indexSurfaces(paths: readonly { kind: string; points: Pt[]; width: number; area?: boolean; brick?: boolean }[], ground: GroundArea[], padding = layoutPad) {
+export function indexSurfaces(paths: readonly { kind: string; points: Pt[]; holes?: Pt[][]; width: number; area?: boolean; brick?: boolean }[], ground: GroundArea[], padding = layoutPad) {
   const chunks = new Map<string, GroundArea[]>();
   function put(a: GroundArea) {
     const outer = a.rings[0];
@@ -29,7 +29,7 @@ export function indexSurfaces(paths: readonly { kind: string; points: Pt[]; widt
   for (const p of paths) {
     if (p.kind === "lawn") continue; // The terrain already supplies the lawn.
     const kind = p.brick ? "brick" : p.kind;
-    if (p.area) put({ kind, rings: [p.points] });
+    if (p.area) put({ kind, rings: p.holes ? [p.points, ...p.holes] : [p.points] });
     else {
       const r = bufferPolyline(p.points, p.width, CONFIG.paths.maxMitre);
       if (r) put({ kind, rings: [[...r.left, ...r.right.reverse()]] });

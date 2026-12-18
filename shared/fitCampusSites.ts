@@ -1,6 +1,7 @@
 import type { Override } from "./buildingSpecs";
 import { COMMERCIAL_SITES } from "./fitCommercialSites";
 import { MEDICAL_SITES } from "./fitMedicalSites";
+import { PARTHENON_FIT } from "./fitParthenon";
 import { VILLAGE_SITES } from "./fitVillageSites";
 import { exterior, site } from "./siteFit";
 
@@ -86,4 +87,10 @@ export const CAMPUS_SITES: Record<string, Override> = {
       u: [u - 0.14, u + 0.14], w: [w - 0.14, w + 0.14], tone: "towerConcrete", y0: 0, h: 5.2,
     })),
   }),
+  "way/130913355": PARTHENON_FIT,
+  "way/544658964": { recipe: "centennial-arts-center", family: "F8", wall: "brick_red", levels: 1, floorHeight: 4.8, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false },
+  "way/544658963": { recipe: "centennial-performing-arts", family: "F7", wall: "brick_red", levels: 1, floorHeight: 4.2, roof: "hip", parapet: false, parts: ["P03", "P31", "P34"], confidence: "medium", needsPhoto: false },
+  "way/490448785": { recipe: "centennial-event-shelter", family: "F7", wall: "stone", levels: 1, floorHeight: 4.2, roof: "gable", parapet: false, parts: ["P03", "P31"], confidence: "medium", needsPhoto: false },
+  "way/633664647": { recipe: "centennial-pavilion", family: "F7", wall: "stone", levels: 1, floorHeight: 4.2, roof: "gable", parapet: false, parts: ["P03", "P31"], confidence: "medium", needsPhoto: false },
+  "way/490448839": { recipe: "park-police-station", family: "F7", wall: "brick_red", levels: 1, floorHeight: 4.2, roof: "gable", parapet: false, parts: ["P03", "P31"], confidence: "medium", needsPhoto: false },
 };

@@ -29,6 +29,7 @@ import { KENSINGTON_GARAGE_VIEWS } from "./viewsKensingtonGarage";
 import { RAISED_DECK_682961621_VIEWS } from "./viewsRaisedDeck682961621";
 import { BRICK_GARAGE_823263997_VIEWS } from "./viewsBrickGarage823263997";
 import { BUTTRICK_VIEWS } from "./viewsButtrick";
+import { PARTHENON_VIEWS } from "./viewsParthenon";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number; hfov?: number; eye?: number }
@@ -784,6 +785,7 @@ export const VIEWS: View[] = [
   ...lawSchoolViews(),
   ...commonsViews(),
   ...BUTTRICK_VIEWS,
+  ...PARTHENON_VIEWS,
   ...garlandViews(),
   ...divinityViews(),
   ...bensonViews(),

@@ -19,7 +19,7 @@ import { chunkKey } from "./chunkStreamer";
 import { appendMesh, bufferPolyline, clipPolylineToChunks, densify, ribbonMesh, type MeshData, type Pt } from "./pathsGeometry";
 import { findCrossings, roadMarkings, styledStrip, zebraMesh, type RoadRef, type Strip } from "./pathsStyle";
 
-export interface PathJson { id: string; kind: string; width: number; points: Pt[]; area?: true; brick?: true }
+export interface PathJson { id: string; kind: string; width: number; points: Pt[]; holes?: Pt[][]; area?: true; brick?: true }
 type HeightAt = (x: number, z: number) => number;
 
 const C = CONFIG.paths;

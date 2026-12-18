@@ -25,10 +25,19 @@ const inside = ([x, z]: [number, number], poly: Ring): boolean => {
   return c;
 };
 
+const CENTENNIAL_HEIGHTS: Record<string, number> = {
+  "way/130913355": 18.5, // Parthenon
+  "way/544658964": 4.8,  // Centennial Arts Center
+  "way/544658963": 5.2,  // Centennial Performing Art Studios
+  "way/490448785": 4.2,  // Centennial Event Shelter
+  "way/633664647": 4.2,  // Centennial Pavilion
+  "way/490448839": 4.2,  // Park Police Station
+};
+
 function heightOf(e: OsmEl, id: string, lidar: Record<string, number>): number {
   const tagH = parseFloat(e.tags?.height ?? "");
   const levels = parseFloat(e.tags?.["building:levels"] ?? "");
-  const h = Number.isFinite(tagH) ? tagH : Number.isFinite(levels) ? levels * 3.5 : (lidar[id] ?? 10.5);
+  const h = Number.isFinite(tagH) ? tagH : Number.isFinite(levels) ? levels * 3.5 : (lidar[id] ?? CENTENNIAL_HEIGHTS[id] ?? 10.5);
   return +h.toFixed(1);
 }
 
