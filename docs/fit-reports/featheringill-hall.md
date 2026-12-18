@@ -57,6 +57,18 @@ The [conference guide, page 5](https://isorc.github.io/2023/html/resources/CFP/C
 
 Four matched ground and oblique views cover the two courts. With collisions enabled the walker reached the café via the steps, west ramp and Jacobs walk. It also reached the south and southwest doors from the tower and traversed the south stairs in both directions. The prior 93/100 review predates these changes. The targeted follow-up uses visual comparison and walk checks without a new score.
 
+## Northwest entrance by Bryan
+
+On December 17, 2026, the owner's IMG_0686.MOV showed the approach from the landing and the foot of the stairs. The model now has a wider flight, a rail mounted to the brick return, a low stone cap on the opposite side, and ivory double doors beneath a stair window. The lanterns, side door, bin and downpipe follow the same footage. The two Bryan views show the front and side approaches. The prior score remains 93/100.
+
+## North café ramp
+
+On December 17, 2026, the owner confirmed the café approach runs against the north wall without steps. The ramp now meets the terrace at its west edge, and the tables leave a clear route along the wall. The seat wall replaces the former café steps. The separate Bryan flight is unchanged.
+
+## Still open
+
+The stair width, return depth and rail heights are estimates from the video. The side service door is decorative. The clip does not resolve the west laboratory window counts or dock details.
+
 ## Previous fit, archived
 
 <details>

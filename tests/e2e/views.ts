@@ -390,7 +390,7 @@ function featheringillViews(): View[] {
     doorView("jacobs-west", -337.5, 36.4, "w", -1), doorView("westbay", -427.3, -29.85, "u", -1),
     doorView("tower-passage", -409.7, 39.4, "u", -1), doorView("northwest", -367.3, -17.85, "u", 1),
     doorView("southwest", -407.1, -16.7, "u", -1), doorView("patio", -408, 6.95, "u", -1),
-    doorView("north-stair", -317.6, 36.4, "w", -1), doorView("court-ramp", -359.3, 14, "u", 1),
+    doorView("north-stair", -317.6, 36.4, "w", -1), doorView("court-ramp", -366.3, 14, "u", 1),
   ];
   const oblique = (name: string, u: number, w: number, up: number, tu: number, tw: number, ty: number): View => {
     const [x, z] = gridPoint(5.9, u, w), [tx, tz] = gridPoint(5.9, tu, tw);
@@ -406,6 +406,8 @@ function featheringillViews(): View[] {
     oblique("bird-south", -467, 10, 70, -379, 9, 6),
     oblique("tower-top", -388, 62, 37, -406.7, 39.4, 19),
     oblique("under-tower", -409.3, 39.4, 1.67, -403.7, 39.4, 1.75),
+    { ...oblique("bryan-0", -358.7, -17.85, 1.6, -367.3, -17.85, 3), hfov: 85 },
+    { ...oblique("bryan-1", -358, -23, 1.65, -367.3, -17.85, 3.6), hfov: 85 },
     oblique("cafe", -360, 33.3, 2.2, -370.3, 30.4, 4.3),
     oblique("patio-north", -359.6, 34.9, 1.9, -370.3, 31.1, 3.5),
     oblique("patio-north-overview", -350, 22, 13, -364, 28, 1),

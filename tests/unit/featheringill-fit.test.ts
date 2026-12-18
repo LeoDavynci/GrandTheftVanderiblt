@@ -31,8 +31,17 @@ describe("Featheringill and Jacobs Hall", () => {
     }
   });
 
+  it("runs the café ramp against the north wall with no front steps", () => {
+    const ramp = FEATHERINGILL.ramps!.find(r => r.axis === "w" && r.w[1] === 19)!;
+    expect(ramp.u[0]).toBe(-367.3);
+    expect(FEATHERINGILL.stairs!.some(s => s.u === -360.8)).toBe(false);
+    for (let w = 4; w <= 19; w++) {
+      expect(floorAt(...at(-366.3, w))).toBeCloseTo(base + 0.78 + (w - 4) * 1.27 / 15);
+    }
+  });
+
   it("joins the ramps to the north patio without a step or gap", () => {
-    for (const [u, w] of [[-359.8, 21], [-360.8, 23], [-360.8, 35], [-335, 35], [-321, 35]] as const) {
+    for (const [u, w] of [[-366.3, 19], [-366.3, 23], [-360.8, 35], [-335, 35], [-321, 35]] as const) {
       for (const [du, dw] of [[0.02, 0], [0, 0.02]] as const) {
         const left = floorAt(...at(u - du, w - dw));
         const right = floorAt(...at(u + du, w + dw));
@@ -53,8 +62,8 @@ describe("Featheringill and Jacobs Hall", () => {
         expect(floorAt(...at(seat.u + side * reach, seat.w))).toBeCloseTo(base + seat.y);
         expect(floorAt(...at(seat.u, seat.w + side * reach))).toBeCloseTo(base + seat.y);
       }
-      // The north ramp crosses behind the tables. The south walk runs along the glass.
-      const aisle = seat.u > -400 ? -363.1 : -409.1;
+      // The north aisle follows the wall. The south walk runs along the glass.
+      const aisle = seat.u > -400 ? -366.3 : -409.1;
       expect(Math.abs(seat.u - aisle) - reach).toBeGreaterThan(0.6);
     }
   });
@@ -76,7 +85,7 @@ describe("Featheringill and Jacobs Hall", () => {
   });
 
   it("keeps surveyed trunks off the Jacobs steps, court ramp and south walkway", () => {
-    for (const [u, w] of [[-347.26, 32.01], [-347.86, 30.73], [-360.34, 11.01], [-410.31, -13.33], [-409.41, -6.82]] as const) {
+    for (const [u, w] of [[-347.26, 32.01], [-347.86, 30.73], [-366.3, 11.01], [-410.31, -13.33], [-409.41, -6.82]] as const) {
       expect(inTreeClearing(...at(u, w))).toBe(true);
     }
     expect(inTreeClearing(...at(-405.74, 30.54))).toBe(false);
