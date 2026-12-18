@@ -24,7 +24,7 @@ const garden = (u: Slab["u"], w: Slab["w"], top: number): Slab[] => [
 export const LANGFORD: Massing = {
   grid: 6, bayWidth: 3.55, baseH: 0, langford: true,
   volumes: [
-    // The 0.5 m CHM puts the low perimeter cap at 16.1, and the reflective
+    // The 0.5 m CHM puts the low perimeter cap at 16.1, and the glazed
     // lab floors back from it at u=-579.5, w=124.3. The west and rear plant
     // retain their original lidar elevations. See langfordExterior for skins.
     { u: [-617, -576.4], w: [69, 125.45], roof: "flat", eave: 14.85, solidWall: "libraryDarkGlass", roofColor: "membrane" },
