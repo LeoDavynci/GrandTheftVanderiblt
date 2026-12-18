@@ -404,6 +404,20 @@ function fittings(level: number): PlanFixture[] {
     for (const b of [836, 863]) block([a, a + 1.6, b, b + 1.6], 3.21, 0.04, porcelain, "glow");
   }
 
+  // Freestanding pier between the art bench and the window seating (11-16 s).
+  block([793, 807, 843, 856], 0, 3.24, porcelain, "solid");
+  block([792.9, 807.1, 842.9, 856.1], 0, 0.92, sage);
+  for (const h of [0, 0.92]) block([792.6, 807.4, 842.6, 856.4], h, 0.13, oak);
+  block([807.1, 807.5, 848, 851], 0.14, 0.77, silver);
+  block([807, 808, 847, 852], 1.18, 0.52, laminate);
+  block([808, 808.1, 847.6, 851.4], 1.25, 0.38, [0.64, 0.1, 0.06, 1]);
+  block([792.8, 794.8, 842, 843], 2.21, 0.22, porcelain);
+  block([793.3, 794.3, 841.9, 842], 2.26, 0.12, [0.64, 0.1, 0.06, 1]);
+  // The directory stands just off the west face.
+  block([790, 791, 846, 853], 0.14, 1.88, graphite, "solid");
+  for (const h of [0.4, 0.55, 0.7, 0.85, 1.34, 1.75]) block([789.9, 790, 847, 852], h, 0.04, parchment);
+  block([788, 792, 846, 853], 0, 0.14, metal);
+
   // Maple bench and three rows of small patterned panels opposite the entrance.
   block([776, 823, 814, 819], 0, 0.42, oak, "solid");
   block([776, 823, 814, 819.4], 0.42, 0.05, maple);
@@ -513,7 +527,7 @@ function fittings(level: number): PlanFixture[] {
     block([a, a + 0.08, 577, a < 764 ? 814 : 640], 0.009, 0.002, ash);
   block([733, 764, 640, 751], 3.25, 0.09, projection);
   block([733, 807, 577, 640], 3.25, 0.09, projection);
-  for (const b of [591, 616, 641, 666, 691, 716, 741]) {
+  for (const b of [591, 608, 641, 666, 691, 716, 741]) {
     block([748, 749.6, b, b + 1.6], 3.22, 0.04, porcelain, "glow");
     if (b < 640) block([781, 782.6, b, b + 1.6], 3.22, 0.04, porcelain, "glow");
   }
@@ -521,9 +535,9 @@ function fittings(level: number): PlanFixture[] {
     block([733, 733.6, lo, hi], 0, 2.45, oak);
     for (const h of [0.1, 0.96, 2.39]) block([733.6, 734, lo, hi], h, 0.07, maple);
   }
-  dado(763.5, 745, [683], 6, 640);
-  for (const [lo, hi] of [[640, 677], [689, 745]] as const) block([763.6, 764, lo, hi], 1.13, 2.12, sage);
-  block([763.6, 764, 677, 689], 2.4, 0.85, sage);
+  dado(763.5, 745, [627, 683], 6, 618);
+  for (const [lo, hi] of [[618, 621], [633, 677], [689, 745]] as const) block([763.6, 764, lo, hi], 1.13, 2.12, sage);
+  for (const b of [621, 677]) block([763.6, 764, b, b + 12], 2.4, 0.85, sage);
   block([763.2, 763.6, 694, 731], 1.26, 1.17, oak);
   block([763, 763.2, 695, 730], 1.34, 1.01, parchment);
   for (const b of [647, 659, 671]) {
@@ -552,34 +566,39 @@ function fittings(level: number): PlanFixture[] {
     block([a, a + 5, 578, 583], 0.89, 0.08, metal);
     block([a + 1.7, a + 3.3, 583, 583.1], 0.65, 0.12, porcelain);
   }
-  // Three dark-framed panels behind the service counter, display case and cooler.
+  // Plan 140A wraps around the east and south edges of 140. Keep the cooler flush
+  // with the corridor corner so both cases face the entry mat (34-39 s).
   for (const b of [582, 592, 602]) {
     block([806, 807, b, b + 10], 0, 2.94, graphite);
     block([805.9, 806, b + 0.5, b + 9.5], 0.93, 1.94, sage);
   }
-  block([788, 795, 587, 610], 0, 1, walnut, "solid");
-  block([787.4, 795.6, 586.5, 610.5], 1, 0.07, cream);
-  block([787.8, 788, 595, 602], 0.17, 0.68, graphite);
-  for (const h of [0.32, 0.48, 0.64]) block([787.7, 787.8, 596, 601], h, 0.06, maple);
-  block([790, 793, 590, 594], 1.07, 0.33, metal);
-  block([789.9, 790, 590.3, 593.7], 1.12, 0.22, silver);
-  for (const a of [782, 791]) {
-    const h = a === 782 ? 2.11 : 1.44;
-    block([a, a + 8.8, 611, 619], 0, h, graphite, "solid");
-    block([a + 0.5, a + 8.3, 610.8, 611], 0.24, h - 0.35, zinc);
-    for (let row = 0; row < (a === 782 ? 5 : 3); row++) {
+  block([786, 793, 586, 610], 0, 1, walnut, "solid");
+  block([786, 802, 610, 617], 0, 1, walnut, "solid");
+  block([785.5, 793.5, 585.5, 609.5], 1, 0.07, cream);
+  block([785.5, 802.5, 609.5, 617], 1, 0.07, cream);
+  block([785.8, 786, 593, 600], 0.17, 0.68, graphite);
+  for (const h of [0.32, 0.48, 0.64]) block([785.7, 785.8, 594, 599], h, 0.06, maple);
+  block([788, 791, 588, 592], 1.07, 0.33, metal);
+  block([787.9, 788, 588.3, 591.7], 1.12, 0.22, silver);
+  block([786, 787, 596, 598], 1.07, 0.23, porcelain);
+  block([765, 807, 616.6, 617], 0, 3.25, sage);
+  for (const [a, end, h, rows] of [[765, 774, 2.11, 5], [774, 786, 1.44, 3]] as const) {
+    block([a, end, 610, 616.6], 0, h, graphite, "solid");
+    block([a + 0.5, end - 0.5, 609.8, 610], 0.24, h - 0.35, zinc);
+    for (let row = 0; row < rows; row++) {
       const y = 0.29 + row * 0.33;
-      block([a + 0.5, a + 8.3, 610.5, 610.8], y, 0.04, silver);
+      block([a + 0.5, end - 0.5, 609.5, 609.8], y, 0.04, silver);
       for (let i = 0; i < 5; i++) {
-        const x = a + 1 + i * 1.42;
-        block([x, x + 0.88, 610.6, 610.8], y + 0.04, a === 782 ? 0.22 : 0.1, a === 782 ? prints[(row + i) % prints.length]! : maple);
+        const x = a + 1 + i * (end - a - 1.5) / 5;
+        block([x, x + 0.88, 609.6, 609.8], y + 0.04, rows === 5 ? 0.22 : 0.1, rows === 5 ? prints[(row + i) % prints.length]! : maple);
       }
     }
   }
-  block([778, 804, 619, 620], 0, 3.25, sage, "solid");
-  block([791, 799, 618.5, 619], 1.65, 0.71, graphite);
-  for (const h of [1.78, 1.94, 2.1]) block([792, 798, 618.4, 618.5], h, 0.03, parchment);
-  table(779, 620, 12, 6);
+  block([765.5, 773.5, 609.4, 609.6], 1.95, 0.05, porcelain, "glow");
+  block([776, 785, 616.1, 616.6], 1.82, 0.71, graphite);
+  for (const h of [1.95, 2.11, 2.27]) block([777, 784, 616, 616.1], h, 0.03, parchment);
+  table(759, 611, 6, 6);
+  block([755, 759, 613, 617], 0, 0.68, graphite, "solid");
 
   // Recessed maple panels around the classroom entrances beside the brick wall.
   for (const [lo, hi] of [
@@ -857,8 +876,8 @@ const ground: PlanFloor = {
     y(732, 837, 883),
     x(837, 589, 732, shut(607), shut(643), shut(679), shut(716)),
     // The café opens directly onto the hallway to the elevators.
-    y(765, 640, 745, shut(683)),
-    x(640, 765, 808),
+    y(765, 618, 745, shut(627), shut(683)),
+    x(618, 765, 808),
     x(745, 765, 808),
     y(808, 576, 813, shut(630), shut(703)),
     x(813, 808, 882, shut(835)),

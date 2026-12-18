@@ -136,7 +136,11 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
       it("walks from the tower doors through the atrium entrance to the café and north doors", () => {
         const scene = world(plan);
         try {
-          const route = [[835, 871], [805, 832], [754, 832], [754, 789], [749, 730], [749, 617], [779, 602], [772, 587]] as const;
+          const route = [
+            [835, 871], [782, 866], [782, 832], [814, 832], [814, 866], [835, 871],
+            [805, 832], [754, 832], [754, 789], [749, 730], [749, 617],
+            [749, 602], [769, 602], [779, 602], [772, 587],
+          ] as const;
           const end = scene.walk(0, route.map(([x, y]) => toUw(plan.frame, [x, y])));
           expect(end.stuck).toBeUndefined();
           expect(end.y).toBeCloseTo(0, 1);
