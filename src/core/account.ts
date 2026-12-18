@@ -8,7 +8,7 @@ import type { Stats } from "./stats";
 const A = CONFIG.account;
 
 export interface AuthError { message: string; status?: number; code?: string }
-export interface AuthUser { id: string; email: string; name: string | null }
+export interface AuthUser { id: string; email: string; name: string | null; admin?: boolean }
 type Reply = Promise<AuthError | null>;
 /** The few Supabase calls the game needs, so tests can stand in for it. */
 export interface AuthBackend {
@@ -51,7 +51,8 @@ async function supabaseBackend(): Promise<AuthBackend> {
     watch: (onUser) => {
       auth.onAuthStateChange((_event, session) => {
         const user = session?.user, name: unknown = user?.user_metadata.name;
-        onUser(user?.email ? { id: user.id, email: user.email, name: typeof name === "string" ? name : null } : null);
+        // app_metadata is set from the Supabase dashboard only; players cannot edit it, unlike user_metadata.
+        onUser(user?.email ? { id: user.id, email: user.email, name: typeof name === "string" ? name : null, admin: user.app_metadata.admin === true } : null);
       });
     },
     signUp: async (email, password, name, emailRedirectTo) => {
@@ -92,6 +93,8 @@ export class Account {
   email: string | null = null;
   name: string | null = null;
   id: string | null = null;
+  /** May fly and teleport. */
+  admin = false;
   /** Runs before signing out, while the session can still write. */
   beforeSignOut: () => Promise<void> = async () => {};
   /** Called whenever someone signs in, signs out or is renamed, including a session restored on load. */
@@ -185,9 +188,10 @@ export class Account {
   private connect(): Promise<AuthBackend> {
     this.backend ??= this.load().then((b) => {
       b.watch((user) => {
-        const email = user?.email ?? null, name = user?.name ?? null;
+        const email = user?.email ?? null, name = user?.name ?? null, admin = user?.admin ?? false;
         this.id = user?.id ?? null;
-        if (email === this.email && name === this.name) return;
+        if (email === this.email && name === this.name && admin === this.admin) return;
+        this.admin = admin;
         this.email = email;
         this.name = name;
         this.onChange();
