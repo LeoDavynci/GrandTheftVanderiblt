@@ -127,7 +127,7 @@ export class Menus implements System {
       else this.events.emit("screenChanged", { screen: this.screen }); // systems built during loading missed the screen that is up
     });
     this.show("title");
-    events.on("openScreen", ({ screen }) => { if (this.screen === "none") this.show(screen); else if (screen === "settings" && this.screen === "settings") this.resume(); });
+    events.on("openScreen", ({ screen }) => { if (this.screen === "none") this.show(screen); else if (screen === this.screen) this.resume(); });
     // A click anywhere outside the settings panel (the game view, the gear) resumes.
     this.root.addEventListener("click", (e) => { if (this.screen === "settings" && e.target === this.root) this.resume(); });
     // Character screen camera: drags and scrolls on the world beside the panel move around the avatar.

@@ -66,6 +66,17 @@ export class Input {
   /** Drops pending taps so a press consumed elsewhere cannot fire twice. */
   clearTaps(): void { this.taps.clear(); }
 
+  /** Trigger a virtual mouse button from touch controls without requiring pointer lock. */
+  setButton(code: "Mouse0" | "Mouse2", down: boolean): void {
+    if (!this.enabled) return;
+    if (down) {
+      if (!this.down.has(code)) this.taps.add(code);
+      this.down.add(code);
+    } else {
+      this.down.delete(code);
+    }
+  }
+
   held(code: string): boolean { return this.down.has(code) || this.down.has(ARROWS[code] ?? ""); }
 
   /** True once per key press (not while held). Call at most once per code per frame. */

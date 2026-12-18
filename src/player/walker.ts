@@ -172,6 +172,7 @@ export class Walker implements System {
   /** Diving: falling fast on purpose (charge key held in the air). */
   diving = false;
   mouseSwingBlocked = false; // set by the snowball fight, which owns left click while a round runs
+  meteorAiming: () => boolean = () => false; // set by meteor sandbox while aiming, so clicks/ACT drop meteors instead of punching
   private rope: LinesMesh;
   sensitivityScale = 1; // from the settings menu
   fovDeg: number = C.fovThirdDeg; // third person vertical field of view from the settings menu, first person keeps its offset
@@ -551,7 +552,7 @@ export class Walker implements System {
     const P = A.punch, before = this.punchT;
     this.punchT = tick(this.punchT, dt);
     // Left click throws snowballs during a round (mouseSwingBlocked), so leave it to that.
-    if (!this.mouseSwingBlocked && this.input.pressed("Mouse0") && this.near && this.ko < 0 && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
+    if (!this.mouseSwingBlocked && !this.meteorAiming() && this.input.pressed("Mouse0") && this.near && this.ko < 0 && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
       this.punchT = P.sec;
       this.avatarYaw = Math.atan2(this.near.x - this.body.position.x, this.near.z - this.body.position.z);
       this.punchMove = Math.floor(Math.random() * P.moves.length);
@@ -773,7 +774,7 @@ export class Walker implements System {
    */
   private updateSwing(dt: number, fun: boolean, dir: { x: number; z: number }): boolean {
     const r = this.funKey("swing", true), click = this.input.held(FM.keys.swingMouse);
-    const m = click && !this.mouseSwingBlocked && !this.near && this.punchT === 0; // next to someone the click punches instead
+    const m = click && !this.mouseSwingBlocked && !this.meteorAiming() && !this.near && this.punchT === 0; // next to someone the click punches instead
     const freshR = r && !this.rPrev, freshM = m && !this.mousePrev;
     this.rPrev = r; this.mousePrev = click; // the raw button, so a held punch click cannot turn into a web later
     if (freshR) this.webAuto = true;
@@ -956,7 +957,7 @@ export class Walker implements System {
   /** Points the web can reach inside the window, as screen fractions: circles boost, diamonds swing. `best` is where a click would go. */
   get webMarkers(): { x: number; y: number; kind: "zip" | "swing" | "hit"; best: boolean }[] {
     const n = this.near;
-    if (n && this.enabled && !this.mouseSwingBlocked && !this.squirrel && !this.ride && !this.flying && this.mode === "walk" && this.ko < 0) {
+    if (n && this.enabled && !this.mouseSwingBlocked && !this.meteorAiming() && !this.squirrel && !this.ride && !this.flying && this.mode === "walk" && this.ko < 0) {
       const sp = this.project(new Vector3(n.x, n.y + CONFIG.avatar.punch.markY, n.z));
       return sp ? [{ x: sp.x, y: sp.y, kind: "hit", best: true }] : [];
     }

@@ -22,15 +22,15 @@ export function safeRequestPointerLock(canvas: HTMLCanvasElement): void {
   }
 }
 
-// Reduced mobile controls: walk/sprint stick, look drag, and jump.
+// [label, code, cls]. Hold buttons stay down while touched; ACT drives Mouse0 directly through Input.
 const BUTTONS: readonly (readonly [string, string, string])[] = [
-  ["JUMP", "Space", "big"],
+  ["USE", "KeyE", ""], ["ACT", "Mouse0", ""], ["SLIDE", "KeyX", ""], ["DOWN", "KeyC", ""], ["JUMP", "Space", "big"],
 ];
 
 export class TouchControls {
   private held = new Set<string>();
 
-  constructor(input: Input) {
+  constructor(private readonly input: Input) {
     if (!isTouchDevice()) return;
     document.body.classList.add("is-touch");
     HTMLCanvasElement.prototype.requestPointerLock = () => Promise.resolve(); // no pointer lock on phones, and the menus ask for it after every close
@@ -54,6 +54,10 @@ export class TouchControls {
   private key(code: string, down: boolean): void {
     if (down === this.held.has(code)) return;
     if (down) this.held.add(code); else this.held.delete(code);
+    if (code === "Mouse0" || code === "Mouse2") {
+      this.input.setButton(code, down);
+      return;
+    }
     window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { code }));
   }
 

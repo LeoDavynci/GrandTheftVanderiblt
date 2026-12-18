@@ -26,7 +26,11 @@ export class ModeSwitch implements System {
   private readonly transition: ModeTransition;
 
   constructor(events: EventBus, private input: Input, private walker: Walker, private rides: Rides, private drone: () => Drone | null, scene: Scene, private meteor?: MeteorSandbox) {
-    this.view = new Hotbar(meteor && (() => this.toggleMeteor()));
+    this.view = new Hotbar(
+      meteor && (() => this.toggleMeteor()),
+      (id) => { if (this.walker.enabled || this.droneUp) this.select(id); },
+      () => events.emit("openScreen", { screen: "map" }),
+    );
     this.off.push(events.on("screenChanged", ({ screen }) => this.view.setVisible(screen === "none")));
     this.fx = new TransitionFx(scene);
     this.transition = new ModeTransition({ walker, rides, drone, fx: this.fx, events, warn: (text) => this.view.warn(text), allowed: () => !this.blocked });
