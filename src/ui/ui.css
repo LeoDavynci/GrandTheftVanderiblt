@@ -38,8 +38,10 @@ body.is-title .u-hud { display: none; }
 .u-gear { pointer-events: auto; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--fg); background: var(--panel); border: 1px solid var(--border-soft); backdrop-filter: blur(12px); cursor: pointer; padding: 0; }
 .u-gear:hover { background: rgba(255, 255, 255, .16); }
 .u-prompt { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 15px; color: var(--fg); text-shadow: 0 1px 8px rgba(0, 0, 0, .9); transition: opacity .25s ease, visibility .25s; }
-.u-prompt.out { opacity: 0; visibility: hidden; }
-.u-prompt kbd { font: inherit; font-weight: 700; min-width: 34px; padding: 5px 0; text-align: center; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; corner-shape: squircle; }
+.u-prompt.tappable { pointer-events: auto; cursor: pointer; }
+.u-prompt.out { opacity: 0; visibility: hidden; pointer-events: none; }
+.u-prompt kbd, .u-prompt .u-elev-btn { font: inherit; font-weight: 700; min-width: 34px; padding: 5px 8px; text-align: center; color: var(--fg); background: var(--panel); border: 1px solid var(--border); border-radius: 8px; corner-shape: squircle; }
+.u-prompt .u-elev-btn { pointer-events: auto; cursor: pointer; }
 .u-credit { position: absolute; bottom: 8px; right: 12px; font-size: 11px; color: rgba(255, 255, 255, .6); text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
 .u-ring { --t: 0; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--accent) calc(var(--t) * 360deg), var(--border) 0); }
 .u-ring b { width: 68px; height: 68px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; font-size: 20px; }
@@ -229,6 +231,7 @@ body.is-title .u-hud { display: none; }
 .u-dh-cross::before { left: -1px; top: -3.2vh; width: 2px; height: 6.4vh; } .u-dh-cross::after { left: -3.2vh; top: -1px; width: 6.4vh; height: 2px; }
 .u-dh-cross i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; background: #b3283a; border: 1px solid #fff; }
 body.is-drone .u-hud { display: none; }
+body.is-touch.is-drone .u-hotbar-root { display: block; }
 
 /* Key reminders, bottom left. */
 .u-br { position: absolute; right: 18px; bottom: 34px; display: grid; gap: 10px; justify-items: start; }
@@ -246,27 +249,39 @@ body.is-touch.is-title .u-touch { display: none; }
 .u-tstick { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); width: 170px; height: 170px; pointer-events: auto; display: grid; place-items: center; }
 .u-tbase { width: 130px; height: 130px; border-radius: 50%; background: var(--panel); border: 1px solid var(--border); display: grid; place-items: center; }
 .u-tknob { width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 255, 255, .35); border: 1px solid rgba(255, 255, 255, .5); }
-.u-tpad { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, 64px); gap: 10px; justify-items: end; }
-.u-tbtn { pointer-events: auto; width: 64px; height: 64px; border-radius: 50%; font: inherit; font-size: 10px; letter-spacing: .04em; color: var(--fg); background: var(--panel); border: 1px solid var(--border); padding: 0; backdrop-filter: blur(10px); }
-.u-tbtn.big { width: 86px; height: 86px; grid-column: 1 / -1; font-size: 12px; background: rgba(255, 255, 255, .2); }
+.u-tpad { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, 54px); gap: 8px; justify-items: end; }
+.u-tbtn { pointer-events: auto; width: 54px; height: 54px; border-radius: 50%; font: inherit; font-size: 10px; letter-spacing: .04em; color: var(--fg); background: var(--panel); border: 1px solid var(--border); padding: 0; backdrop-filter: blur(10px); }
+.u-tbtn.big { width: 76px; height: 76px; grid-column: 1 / -1; font-size: 12px; background: rgba(255, 255, 255, .2); }
 .u-tbtn.top { position: absolute; top: 18px; right: 70px; width: 40px; height: 40px; font-size: 9px; letter-spacing: 0; }
 .u-tbtn.on { background: rgba(255, 255, 255, .45); }
 
-/* HUD on phones: reduced view with no minimap, fps, key hints, chat, or credit text. */
-body.is-touch .u-fps, body.is-touch .u-keys, body.is-touch .u-chat, body.is-touch .u-credit, body.is-touch .u-mini-box { display: none; }
-body.is-touch .u-mini-box { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); width: 110px; }
-body.is-touch .u-mini { width: 110px !important; height: 110px !important; }
-body.is-touch .u-mini-name { width: 110px; margin-left: 0; font-size: 10px; }
+/* HUD on phones: compact minimap, no keyboard hints, hotbar reachable at bottom center. */
+body.is-touch .u-fps, body.is-touch .u-keys, body.is-touch .u-chat, body.is-touch .u-credit, body.is-touch .u-mini-sub { display: none; }
+body.is-touch .u-mini-box { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); width: 96px; }
+body.is-touch .u-mini { width: 96px !important; height: 96px !important; }
+body.is-touch .u-mini-name { width: 96px; margin-left: 0; font-size: 10px; }
 body.is-touch .u-top { top: 10px; }
 body.is-touch .u-clock { font-size: 16px; }
 body.is-touch .u-topright { top: 10px; right: max(10px, env(safe-area-inset-right)); }
 body.is-touch .u-toast { right: auto !important; left: 50%; bottom: auto !important; top: 56px; transform: translateX(-50%); max-width: 70vw !important; }
 body.is-touch .u-toast.out { transform: translateX(-50%) translateY(-8px); }
+body.is-touch .u-tstick { bottom: calc(64px + env(safe-area-inset-bottom)); }
+body.is-touch .u-tpad { bottom: calc(64px + env(safe-area-inset-bottom)); }
+@media (max-width: 680px) {
+  body.is-touch .u-tstick { width: 142px; height: 142px; }
+  body.is-touch .u-tbase { width: 108px; height: 108px; }
+  body.is-touch .u-tknob { width: 46px; height: 46px; }
+  .u-map-side { width: min(200px, calc(100vw - 28px)); max-height: 48vh; overflow-y: auto; }
+  .u-map-foot { width: min(220px, calc(100vw - 28px)); }
+  .u-map-hints { display: none; }
+}
 @media (orientation: landscape) and (max-height: 520px) {
   body.is-touch .u-mini-box, body.is-touch .u-mini { width: 84px !important; } body.is-touch .u-mini { height: 84px !important; }
   body.is-touch .u-mini-name { display: none; }
-  .u-tstick { width: 150px; height: 150px; } .u-tbase { width: 112px; height: 112px; } .u-tknob { width: 48px; height: 48px; }
-  .u-tpad { grid-template-columns: repeat(3, 56px); gap: 8px; } .u-tbtn { width: 56px; height: 56px; } .u-tbtn.big { width: 76px; height: 76px; grid-column: auto; grid-row: span 2; }
+  .u-tstick { width: 142px; height: 142px; } .u-tbase { width: 108px; height: 108px; } .u-tknob { width: 46px; height: 46px; }
+  .u-tpad { grid-template-columns: repeat(3, 50px); gap: 6px; } .u-tbtn { width: 50px; height: 50px; } .u-tbtn.big { width: 70px; height: 70px; grid-column: auto; grid-row: span 2; }
+  .u-map-side { max-height: calc(100dvh - 120px); overflow-y: auto; }
+  .u-map-hints { display: none; }
 }
 .u-fade { position: absolute; inset: 0; z-index: 100; background: #000; pointer-events: none; transition: opacity .25s ease; } .u-fade.out { opacity: 0; }
 
@@ -351,7 +366,7 @@ body.is-title .u-speedo, body.is-drone .u-speedo { display: none; }
 /* While the speedometer is up (driving a car) the bar parts around it: slots 1 to 4 on its left, 5 to 7 and the map on its right, a gap as wide as the dial. */
 body.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-gap { width: var(--speedo-w); }
 body.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-cap { visibility: hidden; } /* the name would sit on the dial */
-.u-slot { position: relative; width: 50px; height: 50px; display: grid; place-items: center; color: var(--fg-2); background: var(--panel); border: 1px solid var(--border-soft); border-radius: 14px; corner-shape: squircle; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0, 0, 0, .3); transition: transform .14s ease, border-color .14s ease, color .14s ease, opacity .14s ease; }
+.u-slot { position: relative; pointer-events: auto; cursor: pointer; font: inherit; width: 50px; height: 50px; padding: 0; display: grid; place-items: center; color: var(--fg-2); background: var(--panel); border: 1px solid var(--border-soft); border-radius: 14px; corner-shape: squircle; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0, 0, 0, .3); transition: transform .14s ease, border-color .14s ease, color .14s ease, opacity .14s ease; }
 .u-slot svg { width: 27px; height: 27px; margin-top: 3px; }
 .u-slot-n { position: absolute; top: 2px; left: 5px; font-size: 10px; font-weight: 700; color: var(--warn); text-shadow: none; }
 .u-slot.on { transform: translateY(-4px) scale(1.14); color: var(--warn); border: 2px solid var(--warn); background: rgba(46, 36, 20, .82); }
@@ -366,7 +381,20 @@ body.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-cap { visibility: hidden
 .u-hotbar-warn { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; pointer-events: none; opacity: 0; padding: 6px 14px; font-size: 13px; letter-spacing: .04em; color: var(--fg); background: var(--panel); border: 1px solid var(--border-soft); border-radius: 10px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }
 .u-hotbar-warn.show { animation: u-warn 2.2s ease forwards; }
 @keyframes u-warn { 0% { opacity: 0; transform: translateX(-50%) translateY(6px); } 8% { opacity: 1; transform: translateX(-50%) translateY(0); } 78% { opacity: 1; } 100% { opacity: 0; } }
-body.is-touch .u-hotbar-root { display: none; }
+body.is-touch .u-hotbar { bottom: max(8px, env(safe-area-inset-bottom)); gap: 0; }
+body.is-touch .u-hotbar-cap { position: absolute; bottom: calc(100% + 4px); left: 0; right: 0; text-align: center; white-space: nowrap; }
+body.is-touch .u-hotbar-bar { padding: 4px 2px; }
+body.is-touch .u-hotbar-side { gap: 4px; }
+body.is-touch .u-hotbar-side.left { padding-left: 0; }
+body.is-touch .u-hotbar-gap { width: 4px; }
+body.is-touch.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-gap { width: 4px; }
+body.is-touch.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-cap { visibility: visible; }
+body.is-touch .u-slot { width: 38px; height: 38px; border-radius: 10px; }
+body.is-touch .u-hotbar-bar:has(.u-meteor-slot:not([hidden])) .u-slot { width: min(36px, calc((100vw - 44px) / 9)); height: min(36px, calc((100vw - 44px) / 9)); }
+body.is-touch .u-slot svg { width: 21px; height: 21px; }
+body.is-touch .u-slot-n { font-size: 9px; left: 4px; }
+body.is-touch .u-map { margin-left: 4px; }
+body.is-touch .u-speedo { --speedo-w: 112px; bottom: calc(60px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { .u-slot, .u-hotbar-gap { transition: none; } .u-slot.nope { animation: none; } .u-hotbar-warn.show { animation-name: u-warn-fade; } .u-hotbar-cap.show { animation-name: u-warn-fade; } @keyframes u-warn-fade { 0% { opacity: 0; } 8% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } } }
 
 /* Waypoint: the distance beside the beacon when it is on screen, an arrow with the distance on the screen edge when it is not */
@@ -478,4 +506,6 @@ body.is-title .u-swingtip { display: none; }
 .u-aim { pointer-events: none; }
 .u-cross.meteor { width: 15px; height: 15px; background: transparent; border: 2px solid white; box-shadow: 0 0 0 1px #19120d, inset 0 0 0 1px #19120d; }
 .u-meteor-slot { pointer-events: auto; cursor: pointer; }
-.u-meteor-notice { position: absolute; top: auto; right: auto; bottom: 92px; left: 50%; transform: translateX(-50%); padding: 7px 12px; color: var(--fg); background: var(--panel); border-radius: 8px; pointer-events: none; }
+.u-meteor-notice { position: absolute; top: auto; right: auto; bottom: 92px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; padding: 7px 12px; color: var(--fg); background: var(--panel); border-radius: 8px; pointer-events: none; }
+.u-meteor-restore { pointer-events: auto; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--fg); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; }
+body.is-touch .u-meteor-notice { top: calc(56px + env(safe-area-inset-top)); bottom: auto; max-width: calc(100vw - 24px); }
