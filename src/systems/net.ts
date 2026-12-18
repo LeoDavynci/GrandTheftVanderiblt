@@ -36,6 +36,8 @@ export class Net implements System {
   onHit: (yaw: number, move: number, from: string) => void = () => {};
   /** Someone in the room said something. */
   onChat: (name: string, text: string) => void = () => {};
+  /** Someone new came in after we did. */
+  onJoin: (name: string) => void = () => {};
   onUnsent: () => void = () => {};
   onSnowThrow: (shot: SnowThrown) => void = () => {};
   /** Shared helicopter h changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
@@ -365,6 +367,8 @@ export class Net implements System {
     if (m.t === "hello") { this.selfId = m.id; this.social = m.social === true; return; }
     if (m.t === "leave") { this.remove(m.id); this.seats.delete(m.id); this.changed(); return; }
     if (m.id === this.selfId) return;
+    // The relay lists who was already there before it sends the car, so a join after that is someone arriving.
+    if (!this.remotes.has(m.id) && this.fsaeRest !== undefined) this.onJoin(m.name);
     this.remove(m.id); // a join for someone we know is a new look
     this.kit ??= new RemoteKit(this.scene);
     const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z) => this.heightAt(x, z));

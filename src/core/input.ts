@@ -24,6 +24,7 @@ export class Input {
   constructor(canvas: HTMLCanvasElement) {
     window.addEventListener("keydown", (e) => {
       if (!this.enabled || e.repeat || this.down.has(e.code)) return;
+      if (e.code === "Backspace" && e.target instanceof HTMLInputElement) return; // erasing a typed name must not queue a flight toggle
       this.down.add(e.code);
       this.taps.add(e.code);
       if (e.code === "Space") {

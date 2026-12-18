@@ -139,7 +139,7 @@ net.onChange = (others, on) => { // each player who joins takes some of your cro
   crowdScale = on ? npcScale(others.length, CONFIG.net.npcBase, CONFIG.net.npcStep, CONFIG.net.npcMin) : 1;
   setCrowdScale?.(crowdScale);
   walker.noFly = on;
-  if (on) walker.flying = false;
+  if (!walker.canFly) walker.flying = false;
   time.synced = on; // everyone in a room sees the same time of day
   weather.synced = on; // and the same weather
   if (on) weather.setWeather(null);
@@ -168,8 +168,14 @@ let fading = false;
 const chat = new Chat({ send: (t) => { if (!net.online) return false; void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => account.email !== null, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
   pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) canvas.requestPointerLock().catch(() => {}); } } }); // a refused lock just waits for the next click
 net.onChat = (name, text) => chat.push(name, text);
+net.onJoin = (name) => chat.joined(name);
 net.onUnsent = () => chat.notSent();
-game.events.on("accountChanged", ({ name }) => { chat.refresh(); if (name) net.setName(name); });
+game.events.on("accountChanged", ({ name }) => {
+  chat.refresh();
+  if (name) net.setName(name);
+  walker.admin = account.admin;
+  if (!walker.canFly) walker.flying = false;
+});
 game.events.on("fade", ({ on }) => {
   fading = on;
   if (on) chat.close();
@@ -253,10 +259,12 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   map: () => mapInfo,
   progress: () => discovery.progress(),
   syncState: () => stats.state,
-  teleport: import.meta.env.DEV ? (x, z) => {
-    buildingAccess.leave();
-    walker.placeAt(x, groundAt(x, z) + 0.3, z, walker.pose.yaw);
-  } : undefined,
+  get teleport() {
+    return import.meta.env.DEV || account.admin ? (x: number, z: number) => {
+      buildingAccess.leave();
+      walker.placeAt(x, groundAt(x, z) + 0.3, z, walker.pose.yaw);
+    } : undefined;
+  },
   pose: () => mapPose.pose,
   others: () => net.positions,
   me: () => (net.online ? net.name : null),

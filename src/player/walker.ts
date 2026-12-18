@@ -33,6 +33,7 @@ import { dollyScale, SpeedFov, stateFovExtra, swingCamRollRad, swingPullBack, wi
 import { CameraFollow, ease, recenterYaw, shoulderAt } from "./cameraRig";
 import { FixedStep, lerpAngle } from "./fixedStep";
 import { type AnchorCand, fanRay, fanSize, pickAnchor, swingHeading } from "./swingAnchor";
+import { WallStop } from "./wallStop";
 
 const F = CONFIG.flight;
 const Q = CONFIG.squirrel;
@@ -83,6 +84,8 @@ export class Walker implements System {
   private zoomTarget = 1;
   private shots = 0; // webs fired so far
   private collided = false;
+  private readonly wall = new WallStop();
+  private pushHeld = false; // this step repeats a push a wall already stopped
   private wallBlocked = false; // horizontal motion was impeded by a collision this step
   private groundT = 0; // time since the last real ground hit
   private coyote = 0;
@@ -122,6 +125,9 @@ export class Walker implements System {
   private airT = 0; // seconds since last grounded
   flying = false;
   noFly = false; // multiplayer: no flight (the drone is still allowed)
+  admin = false; // flies anywhere, the lobby included
+  /** Flight is for admins, and for everyone on dev and localhost while alone. */
+  get canFly(): boolean { return this.admin || (CONFIG.features.flight && !this.noFly); }
   private gliding = false;
   private swinging = false;
   private swingPivot: V3 = { x: 0, y: 0, z: 0 };
@@ -330,9 +336,10 @@ export class Walker implements System {
   update(dt: number): void {
     // With double jump on, an air Space is a jump. The exception is the second tap of a double tap that began with a ground jump (airborne under the tap window, no air jump used), which toggles flight.
     this.airT = this.grounded ? 0 : this.airT + dt;
-    const flightTap = CONFIG.features.flight && this.airT * 1000 < F.doubleTapMs && this.jumpsLeft === FM.doubleJump.count;
+    const flightTap = this.canFly && this.airT * 1000 < F.doubleTapMs && this.jumpsLeft === FM.doubleJump.count;
     const airJump = !this.flying && !this.grounded && !this.indoors && this.toy("doubleJump") && !flightTap;
-    const toggleFlight = this.input.doubleSpace(F.doubleTapMs) && !airJump && !this.noFly && CONFIG.features.flight;
+    const flyKey = this.input.pressed("Backspace"), doubleTap = this.input.doubleSpace(F.doubleTapMs) && !airJump;
+    const toggleFlight = this.canFly && (flyKey || doubleTap);
     if (!this.enabled && this.droneAct) this.pilotTick(dt); // the camera is on the drone, the body stands there flying it
     if (!this.enabled) { this.mountedAction = undefined; this.emote = undefined; this.webBuffer = 0; this.stopSwing(); this.speedFov.reset(true); this.speedExtra = 0; return; }
     if (toggleFlight && !this.indoors && !this.ride && !this.furniture && !this.squirrel) {
@@ -731,7 +738,7 @@ export class Walker implements System {
     this.move(dt, falls && !shaped);
     if (this.grounded) this.diving = false;
 
-    if (this.regrab === 0 && this.toy("ledgeGrab") && ((!this.grounded && (i.held("KeyW") || (this.vy <= 0 && i.held("Space")) || this.funKey("ledgeGrab", false))) || (this.grounded && i.held("KeyW") && hs > 0.8))) {
+    if (this.regrab === 0 && !this.pushHeld && this.toy("ledgeGrab") && ((!this.grounded && (i.held("KeyW") || (this.vy <= 0 && i.held("Space")) || this.funKey("ledgeGrab", false))) || (this.grounded && i.held("KeyW") && hs > 0.8))) {
       this.tryLedge(i.held("KeyW"), hs);
     }
   }
@@ -1108,6 +1115,8 @@ export class Walker implements System {
     const d = disp ?? new Vector3(this.vx * dt, this.vy * dt, this.vz * dt);
 
     const before = this.body.position.y, bx = this.body.position.x, bz = this.body.position.z, wasAir = !this.grounded, falling = -this.vy;
+    this.pushHeld = this.wall.holds(this.body.position, d.x, d.z);
+    if (this.pushHeld) d.x = d.z = 0;
     this.collided = false;
     this.collide(d);
     // Small curbs, stairs and thresholds under stepHeight snag the ellipsoid below its equator; step up cleanly on foot.
@@ -1133,11 +1142,12 @@ export class Walker implements System {
         }
       }
     }
+    this.wall.check(this.body.position, { x: bx, y: before, z: bz }, d.x, d.z, this.collided, () => this.wallAhead(d));
     this.pushOffProps();
     const onRamp = !disp && !this.squirrel && this.onRamp(bx, bz, before - S.height / 2);
     const moved = this.body.position.y - before;
     const movedH = Math.hypot(this.body.position.x - bx, this.body.position.z - bz);
-    this.wallBlocked = wantH > 1e-4 && movedH < wantH * 0.85;
+    this.wallBlocked = this.pushHeld || (wantH > 1e-4 && movedH < wantH * 0.85);
     // Babylon discards tiny moves even in midair. Only an actual collision can stop vertical velocity.
     const hit = onRamp || (this.collided && d.y < 0 && moved > d.y + 1e-4);
     this.groundT = hit ? 0 : this.groundT + dt;
@@ -1150,6 +1160,15 @@ export class Walker implements System {
     }
   }
 
+
+  /** Something upright just ahead of the body, across its width, the way d pushes. */
+  private wallAhead(d: Vector3): boolean {
+    const c = this.body.position.add(this.body.ellipsoidOffset), r = this.body.ellipsoid.x, dir = new Vector3(d.x, 0, d.z).normalize();
+    return [0, -0.8, 0.8].some((side) => {
+      const hit = this.scene.pickWithRay(new Ray(new Vector3(c.x + dir.z * side * r, c.y, c.z - dir.x * side * r), dir, r + 0.6), this.solid);
+      return !!hit?.hit && Math.abs(hit.getNormal(true)?.y ?? 1) < 0.5;
+    });
+  }
 
   private pushOffProps(): void {
     if (!this.colliders) return; // thin-instanced props and the crowd are not meshes, so resolve via collide() to never push into a wall
@@ -1174,8 +1193,10 @@ export class Walker implements System {
     // frames and each report eats a centimeter of the way forward, which the car takes for hitting something and crawls.
     const press = this.air.airborne ? 0 : S.gravity * dt * dt;
     const p = this.body.position, bx = p.x, bz = p.z, before = p.y, d = new Vector3(this.vx * dt, this.air.vy * dt - press, this.vz * dt);
+    if (this.wall.holds(p, d.x, d.z)) d.x = d.z = 0;
     this.collided = false;
     this.collide(d);
+    this.wall.check(p, { x: bx, y: before, z: bz }, d.x, d.z, this.collided, () => this.wallAhead(d));
     this.pushOffProps();
     const onRamp = this.onRamp(bx, bz, before - S.height / 2), rise = p.y - before;
     if (!onRamp && this.collided && d.y > 0 && rise < d.y - 1e-4) this.air = { ...this.air, vy: 0, climb: 0 }; // bumped from above
