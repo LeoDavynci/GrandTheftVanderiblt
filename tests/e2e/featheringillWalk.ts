@@ -44,42 +44,54 @@ try {
     }, { east, north, y: plan.elevation + height, yaw: plan.grid * Math.PI / 180 + turn });
   }
 
-  for (const [x, z, name, turn] of [[484, 761, "134", 0], [630, 761, "136", 0], [742, 612, "138", -Math.PI / 2], [401, 755, "office", 0]] as const) {
+  for (const [x, z, name, turn] of [
+    [484.5, 737, "134", 0], [578.5, 737, "134", 0],
+    [452, 739, "132", -Math.PI / 2], [742, 741, "136", -Math.PI / 2],
+    [742, 625, "138", -Math.PI / 2], [742, 643, "138", -Math.PI / 2],
+    [401, 755, "office", 0],
+  ] as const) {
     await place(x, z, name === "office" ? 4.25 : 0, turn);
     await page.waitForFunction((name) => (window as unknown as Hooks).buildingAccess.prompt === "Open " + name, name);
+    // Several classroom doors have the same label. Track the one at this approach.
+    const index = await page.evaluate((name) => {
+      const { walker, buildingAccess } = window as unknown as Hooks;
+      return buildingAccess.room.hinged.findIndex(({ door }) =>
+        door.name === name && Math.hypot(walker.pose.x - door.x, walker.pose.y - door.y, walker.pose.z - door.z) < 1.3);
+    }, name);
+    assert.ok(index >= 0, name);
     // Hold forward long enough to walk through an unblocked doorway.
     await page.keyboard.down("w");
     await page.waitForTimeout(1050);
     await page.keyboard.up("w");
-    const distance = await page.evaluate((name) => {
+    const distance = await page.evaluate((index) => {
       const { walker, buildingAccess } = window as unknown as Hooks;
-      const d = buildingAccess.room.hinged.find((s) => s.door.name === name)!.door;
+      const d = buildingAccess.room.hinged[index]!.door;
       return (walker.pose.z - d.z) * d.tx - (walker.pose.x - d.x) * d.tz;
-    }, name);
+    }, index);
     assert.ok(distance < 0 && distance > -0.6, name + " should stop the player at the closed leaf");
     await page.keyboard.press("e");
-    await page.waitForFunction((name) => {
+    await page.waitForFunction((index) => {
       const { buildingAccess } = window as unknown as Hooks;
-      return buildingAccess.room.hinged.find((s) => s.door.name === name)?.angle === 1;
-    }, name);
+      return buildingAccess.room.hinged[index]?.angle === 1;
+    }, index);
     await page.keyboard.down("w");
     try {
-      await page.waitForFunction((name) => {
+      await page.waitForFunction((index) => {
         const { walker, buildingAccess } = window as unknown as Hooks;
-        const d = buildingAccess.room.hinged.find((s) => s.door.name === name)!.door;
+        const d = buildingAccess.room.hinged[index]!.door;
         return (walker.pose.z - d.z) * d.tx - (walker.pose.x - d.x) * d.tz > 1.35;
-      }, name);
+      }, index);
     } finally {
       await page.keyboard.up("w");
     }
     await page.keyboard.press("e");
-    await page.waitForFunction((name) => {
+    await page.waitForFunction((index) => {
       const { buildingAccess } = window as unknown as Hooks;
-      return buildingAccess.room.hinged.find((s) => s.door.name === name)?.angle === 0;
-    }, name);
+      return buildingAccess.room.hinged[index]?.angle === 0;
+    }, index);
     console.log(name, "opened, walked through, closed");
   }
-  for (const [x, z] of [[603, 790], [495, 606], [631, 680], [631, 574]] as const) {
+  for (const [x, z] of [[603, 790], [495, 606], [631, 680], [621, 574]] as const) {
     await place(x, z);
     await page.waitForFunction(() => (window as unknown as Hooks).walker.canSit);
     await page.keyboard.press("e");
