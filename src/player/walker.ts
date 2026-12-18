@@ -99,6 +99,8 @@ export class Walker implements System {
   readonly landing = { n: 0, x: 0, y: 0, z: 0, speed: 0 };
   /** Settings: no camera dip, roll, kick or speed lines. */
   reduceMotion = false;
+  meteorRumble = 0;
+  get meteorRig() { return { head: this.avatar.bones.head[0]!, hand: this.avatar.rightHand, skin: this.avatar.skinTone }; }
   private regrab = 0;
   private slideT = 0;
   private slideCool = 0;
@@ -1835,5 +1837,9 @@ export class Walker implements System {
       this.camera.upVector.set(0, 1, 0);
     }
     this.camera.setTarget(this.camera.position.add(look)); // aim along the look vector, valid even at distance 0
+    if (!this.reduceMotion && this.meteorRumble) {
+      this.camera.rotation.x += this.meteorRumble;
+      this.camera.rotation.z += this.meteorRumble * CONFIG.meteor.shakeRoll;
+    }
   }
 }

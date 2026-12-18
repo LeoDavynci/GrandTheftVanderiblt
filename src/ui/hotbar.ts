@@ -5,6 +5,7 @@ import { el, uiRoot } from "./dom";
 import { icon } from "./hotbarIcons";
 import { SLOTS, slotNumber, type ModeId } from "./hotbarMath";
 
+type HotbarId = ModeId | "meteor";
 const H = CONFIG.hotbar;
 const LEFT_SLOTS = 4; // while the speedometer is up the bar splits after this many slots: 1 to 4 on its left, the rest and the map chip on its right
 
@@ -12,12 +13,12 @@ const LEFT_SLOTS = 4; // while the speedometer is up the bar splits after this m
 // While a car is driven the speedometer sits at the bottom center, so the bar parts around it (body.has-speedo, set by the Speedometer, see ui.css).
 export class Hotbar {
   private readonly root = el("div", "u-hud u-hotbar-root", "", uiRoot());
-  private readonly slots = new Map<ModeId, HTMLElement>();
+  private readonly slots = new Map<HotbarId, HTMLElement>();
   private readonly caption: HTMLElement;
   private readonly warning: HTMLElement;
-  private active: ModeId | null = null;
+  private active: HotbarId | null = null;
 
-  constructor() {
+  constructor(meteor?: () => void) {
     this.root.style.setProperty("--split-sec", `${H.splitSec}s`);
     const dock = el("div", "u-hotbar", "", this.root);
     this.warning = el("div", "u-hotbar-warn", "", dock);
@@ -35,6 +36,17 @@ export class Hotbar {
       b.appendChild(icon(slot.id));
       this.slots.set(slot.id, b);
     });
+    if (meteor) {
+      const button = el("button", "u-slot u-meteor-slot", "", right);
+      button.type = "button";
+      button.hidden = true;
+      button.title = "Meteor (8)";
+      button.setAttribute("aria-label", button.title);
+      el("span", "u-slot-n", "8", button);
+      button.appendChild(icon("meteor"));
+      button.onclick = meteor;
+      this.slots.set("meteor", button);
+    }
     const map = el("div", "u-slot u-map", "", right); // not a mode: a reminder that M opens the map
     map.title = "Map (M)";
     el("span", "u-slot-n", keyLabel("KeyM"), map);
@@ -43,12 +55,13 @@ export class Hotbar {
   }
 
   /** Light up one slot and name it above the bar; the name fades out slowly and returns on the next pick. */
-  set(mode: ModeId): void {
+  set(mode: HotbarId): void {
     if (mode === this.active) return;
     const first = this.active === null;
     this.active = mode;
     for (const [id, node] of this.slots) node.classList.toggle("on", id === mode);
-    this.caption.textContent = (SLOTS.find((s) => s.id === mode)?.name ?? "").toUpperCase();
+    this.slots.get("meteor")?.setAttribute("aria-pressed", String(mode === "meteor"));
+    this.caption.textContent = mode === "meteor" ? "METEOR" : (SLOTS.find((s) => s.id === mode)?.name ?? "").toUpperCase();
     if (first) return; // the opening state shows no caption
     this.caption.style.animationDuration = `${H.captionSec}s`;
     this.caption.classList.remove("show");
@@ -75,6 +88,11 @@ export class Hotbar {
     this.warning.classList.remove("show");
     void this.warning.offsetWidth; // restart the animation
     this.warning.classList.add("show");
+  }
+
+  setMeteorVisible(on: boolean): void {
+    const slot = this.slots.get("meteor");
+    if (slot) slot.hidden = !on;
   }
 
   setVisible(on: boolean): void { this.root.hidden = !on; }

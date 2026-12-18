@@ -352,6 +352,17 @@ export class Crowd implements System {
     return hits;
   }
 
+  meteorBlast(x: number, y: number, z: number, radius: number): void {
+    this.st.forEach((s, i) => {
+      if (!s.live || s.ko >= 0) return;
+      const px = s.x + s.offX, pz = s.z + s.offZ;
+      const distance = Math.hypot(px - x, this.floorAt(px, pz) - y, pz - z);
+      if (distance > radius) return;
+      this.fall(i, CONFIG.avatar.ram.launch, Math.atan2(px - x, pz - z), CONFIG.meteor.npcPower * (1 - distance / (2 * radius)));
+      s.diving = true; // recover without blaming the player
+    });
+  }
+
   private knockDown(i: number, move: number, yaw: number, power: number): void {
     const s = this.st[i]!;
     s.grudge = K.memory.sec; s.grudgeSaid = false; // they will remember this
