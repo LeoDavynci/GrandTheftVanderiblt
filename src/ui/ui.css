@@ -20,7 +20,7 @@ body.is-title .u-hud { display: none; }
 .u-kbd { font-size: 13px; border-radius: 10px; corner-shape: squircle; padding: 6px 12px; background: var(--surface); text-align: center; min-width: 92px; color: var(--fg); border: 0; }
 
 /* HUD */
-.u-hud { position: absolute; inset: 0; }
+.u-hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .u-mini-box { --mini: 208px; position: absolute; top: 18px; left: 18px; width: var(--mini); text-align: center; }
 .u-mini-frame { position: relative; width: 100%; }
 .u-mini { display: block; width: var(--mini); height: var(--mini); filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .4)); } /* the squircle is drawn on the canvas, border included, so the shadow follows its alpha */
@@ -46,7 +46,7 @@ body.is-title .u-hud { display: none; }
 .u-toast { padding: 12px 16px; transition: opacity .25s, transform .25s; } .u-toast.out { opacity: 0; transform: translateY(8px); }
 
 /* Screens */
-.u-screen { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: auto; background: color-mix(in oklab, var(--bg), transparent 35%); }
+.u-screen { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; pointer-events: auto; background: color-mix(in oklab, var(--bg), transparent 35%); }
 .u-btn:disabled { opacity: .55; cursor: default; }
 .u-screen.s-title { background: linear-gradient(180deg, rgba(36, 30, 70, .35), rgba(20, 16, 40, .55)); }
 .u-screen.s-settings, .u-screen.s-account { background: transparent; place-items: start end; padding: 76px 18px 18px; }
@@ -82,7 +82,7 @@ body.is-title .u-hud { display: none; }
 .u-corner-l { position: absolute; left: 22px; bottom: 18px; font-size: 11px; letter-spacing: .04em; color: var(--fg-2); }
 
 /* Settings panel */
-.u-side { width: var(--panel-w, 380px); max-height: calc(100vh - 94px); display: flex; flex-direction: column; }
+.u-side { width: min(var(--panel-w, 380px), calc(100vw - 36px)); max-height: calc(100vh - 94px); max-height: calc(100dvh - 94px); display: flex; flex-direction: column; }
 .u-tabs { display: flex; gap: 3px; margin: 0 -20px 10px; padding: 0 20px; border-bottom: 1px solid var(--border); } /* the line spans the whole panel */
 .u-tab { flex: 1 1 auto; font: inherit; font-size: 11px; letter-spacing: .02em; white-space: nowrap; color: var(--muted); background: none; border: 0; border-radius: 10px 10px 0 0; padding: 10px 6px; cursor: pointer; }
 .u-tab:hover { color: var(--fg); background: rgba(255, 255, 255, .08); }
@@ -162,7 +162,7 @@ body.is-title .u-hud { display: none; }
 .u-online-row i { vertical-align: 0; }
 
 /* Character */
-.u-char { width: 340px; } .u-char .u-body { padding: 4px; margin: 0; scrollbar-color: rgba(255, 255, 255, .35) transparent; }
+.u-char { width: min(340px, calc(100vw - 36px)); } .u-char .u-body { padding: 4px; margin: 0; scrollbar-color: rgba(255, 255, 255, .35) transparent; }
 .u-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .u-seg .u-btn { margin-top: 0; }
 .u-name { width: 100%; box-sizing: border-box; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border-soft); background: transparent; color: inherit; font: inherit; }
 .u-range { width: 100%; accent-color: #fff; }
@@ -238,7 +238,7 @@ body.is-drone .u-hud { display: none; }
 .u-keyrow kbd { font: inherit; font-weight: 600; min-width: 46px; padding: 3px 8px; text-align: center; color: var(--fg); background: var(--panel); border: 1px solid var(--border-soft); border-radius: 8px; corner-shape: squircle; backdrop-filter: blur(8px); text-shadow: none; }
 
 /* Touch controls (body.is-touch, set by ui/touch.ts). Stick bottom left, look drag everywhere else, buttons bottom right. */
-.u-touch { display: none; position: absolute; inset: 0; }
+.u-touch { display: none; position: absolute; inset: 0; z-index: 1; }
 body.is-touch .u-touch { display: block; }
 body.is-touch.is-title .u-touch { display: none; }
 .u-touch * { touch-action: none; -webkit-tap-highlight-color: transparent; }
@@ -252,8 +252,8 @@ body.is-touch.is-title .u-touch { display: none; }
 .u-tbtn.top { position: absolute; top: 18px; right: 70px; width: 40px; height: 40px; font-size: 9px; letter-spacing: 0; }
 .u-tbtn.on { background: rgba(255, 255, 255, .45); }
 
-/* HUD on phones: no keyboard hints, smaller minimap, name text tucked away. */
-body.is-touch .u-fps, body.is-touch .u-keys, body.is-touch .u-chat, body.is-touch .u-credit, body.is-touch .u-mini-sub { display: none; }
+/* HUD on phones: reduced view with no minimap, fps, key hints, chat, or credit text. */
+body.is-touch .u-fps, body.is-touch .u-keys, body.is-touch .u-chat, body.is-touch .u-credit, body.is-touch .u-mini-box { display: none; }
 body.is-touch .u-mini-box { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); width: 110px; }
 body.is-touch .u-mini { width: 110px !important; height: 110px !important; }
 body.is-touch .u-mini-name { width: 110px; margin-left: 0; font-size: 10px; }

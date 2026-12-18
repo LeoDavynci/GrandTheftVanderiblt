@@ -1118,10 +1118,10 @@ export const CONFIG = {
   frame: { capFps: 0, capChoices: [30, 60, 0] as const, idleFps: 5, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
   quality: {
     tiers: {
-      mobile: { shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, crowdMul: 0.4, scaling: 1.5 }, // phones: no shadow pass, no post-process
-      low: { shadowMapMul: 0.5, cascades: 1, shadows: true, lodMul: 0.6, post: false, crowdMul: 0.5, scaling: 1.5 },
-      medium: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 0.85, post: true, crowdMul: 0.8, scaling: 1.15 },
-      high: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 1, post: true, crowdMul: 1, scaling: 1 },
+      mobile: { shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, crowdMul: 0.4, scaling: 1.5, renderDistance: 1 }, // phones: no shadow pass, no post-process, 1-chunk radius
+      low: { shadowMapMul: 0.5, cascades: 1, shadows: true, lodMul: 0.6, post: false, crowdMul: 0.5, scaling: 1.5, renderDistance: 3 },
+      medium: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 0.85, post: true, crowdMul: 0.8, scaling: 1.15, renderDistance: 3 },
+      high: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 1, post: true, crowdMul: 1, scaling: 1, renderDistance: 3 },
     },
     lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
   },
@@ -1385,7 +1385,7 @@ export const CONFIG = {
     flameCount: 7, flameSpacing: 2.7, skyHeight: 310, skyOffset: 120, descentSec: 3.6, smokeSize: 24, smokeRise: 29,
     wizard: { brim: 0.27, brimThickness: 0.012, crown: 0.22, hatY: 0.294, staff: 1.68, staffTilt: 0.48, view: [0.23, -0.18, 0.55] as const, hand: 0.09, orb: 0.13 },
     radius: 18, range: 500, size: 4, fragmentSpan: 7, fragmentSpeed: 7, fragmentLift: 8, fragmentSinkSec: 0.9, fragmentSpin: 2, fireSec: 0.55, smokeSec: 5, puffCount: 6, blastSize: 13, scorchGrid: 12, scorchOffset: 0.09, debrisCount: 48, debrisSec: 2.2, debrisSpeed: 18, debrisLift: 18, debrisGravity: 24, debrisSize: 1.2 },
-  streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, opBudgetMs: 4, startupRenderTimeoutMs: 30000 },
+  streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, opBudgetMs: 4, startupRenderTimeoutMs: 30000, terrainFetchConcurrency: 16 },
   // Things crossing the sky now and then. Times are random seconds between passes, altitudes meters above the player, radius is how far out a pass starts.
   skyTraffic: {
     birds: { everySec: [30, 70], firstSec: [8, 20], count: [5, 9], alt: [150, 240], speed: 9, radius: 450, size: 3.5, flapHz: 2.4, spread: 14 },
