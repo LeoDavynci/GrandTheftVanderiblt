@@ -45,7 +45,7 @@ const hint = (parent: HTMLElement, keys: string, text: string): void => { const 
 /**
  * Full screen map (M). The live game shows through, blurred, around the land; the land is cut off where the playable area ends.
  * The map pans and zooms under a reticle at the screen center. The reticle locks onto the building near it; the waypoint action
- * (Enter or the button) places or removes a waypoint there. Development builds also allow Shift-click travel.
+ * (Enter or the button) places or removes a waypoint there. Admins and development builds also get a teleport button and Shift-click travel.
  */
 export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const data = host.data, b = data.bounds, wp = host.waypoint;
@@ -69,8 +69,9 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const foot = el("div", "u-map-foot u-panel", "", wrap);
   const hints = el("div", "u-map-hints", "", foot);
   hint(hints, "Drag or arrows", "pan"); hint(hints, "Scroll, pinch or + -", "zoom"); hint(hints, "Click", "select a place"); hint(hints, keyLabel("KeyM"), "close");
-  if (host.teleport) hint(hints, "Shift + click", "teleport (dev)");
+  if (host.teleport) hint(hints, "Shift + click", "teleport");
   const note = el("div", "u-map-note", "", foot);
+  const warp = host.teleport ? el("button", "u-btn u-map-act", "TELEPORT", foot) : null;
   const act = el("button", "u-btn primary u-map-act", "", foot);
   const actText = el("span", "", "SET WAYPOINT", act);
 
@@ -107,6 +108,15 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   void data.loadContext().then((c) => { if (c && wrap.isConnected) { wide = c; vb = c.bounds; resize(); liveT = 1; } }); // the wider map arrives a moment after the map opens
 
   const say = (text: string): void => { note.textContent = text; noteT = 3; };
+  const travel = (x: number, z: number): void => { // to the open ground nearest (x, z)
+    const available = (px: number, pz: number) => chunkAvailable(host.available, px, pz);
+    if (!available(x, z)) return say("Outside the playable area");
+    const spot = data.landing(x, z, available);
+    if (!spot) return say("No open ground nearby");
+    host.teleport!(spot.x, spot.z);
+    host.close();
+  };
+  if (warp) warp.onclick = () => travel(sel?.x ?? view.cx, sel?.z ?? view.cz); // where the reticle is
 
   // ---- the waypoint action
   /** Where the action would put the waypoint: the locked building's door (or center), else the view center. */
@@ -166,15 +176,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       idle = 0;
       if (dragging) { dragging = false; return; }
       const r = cv.getBoundingClientRect(), [x, z] = viewToWorld(view, u.clientX - r.left, u.clientY - r.top); // a click: the reticle slides there and locks onto what is near it
-      if (host.teleport && u.shiftKey) {
-        const available = (px: number, pz: number) => chunkAvailable(host.available, px, pz);
-        if (!available(x, z)) { say("Outside the playable area"); return; }
-        const spot = data.landing(x, z, available);
-        if (!spot) { say("No open ground nearby"); return; }
-        host.teleport(spot.x, spot.z);
-        host.close();
-        return;
-      }
+      if (host.teleport && u.shiftKey) { travel(x, z); return; }
       const hit = data.snap(x, z, snapRadius());
       slideTo(hit ? hit.x : x, hit ? hit.z : z, hit);
     };

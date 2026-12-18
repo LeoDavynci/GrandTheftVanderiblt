@@ -1,6 +1,7 @@
 import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import {
   ALUMNI_INTERIOR_PLAN,
+  type AlumniDoor,
   type AlumniInteriorPlan,
   type AlumniPortal,
   type AlumniRect,
@@ -13,7 +14,8 @@ import type { BuildingEntrance } from "./buildingEntrances";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
 import { addCylinder } from "./buildingParts";
 import { buildElevators, buildStairs, buildStoreys, holesAt, ramp, rectMinus, stairWell } from "./alumniFloors";
-import { addBeam, addPolygon, uwAngledSpan, uwBox, type InteriorBuild } from "./interiorParts";
+import { cafePrint, paintLocalJava } from "./localJavaPrint";
+import { addBeam, uwAngledSpan, uwBox, type InteriorBuild } from "./interiorParts";
 
 const A = CONFIG.alumniInterior;
 const RAD = Math.PI / 180;
@@ -92,6 +94,7 @@ function zoneAt(plan: AlumniInteriorPlan, r: AlumniRect): FinishZone {
 
 class Builder {
   shutter?: InteriorBuild["shutter"];
+  readonly print = emptyMesh();
   readonly seats: FurnitureSeat[] = [];
   readonly m: Meshes = { solid: emptyMesh(), detail: emptyMesh(), glass: emptyMesh(), glow: emptyMesh(), clear: emptyMesh() };
   readonly g: number;
@@ -249,7 +252,7 @@ function buildShell(b: Builder): void {
       continue;
     }
     b.box(solid, pass.u, pass.w, 0, pass.sill - 0.05, tone("steel", 0.9));
-    b.box(solid, pass.u, [pass.w[0] - 0.18, pass.w[1]], pass.sill - 0.05, 0.05, tone("granite"));
+    b.box(solid, pass.u, [pass.w[0] - 0.18, pass.w[1]], pass.sill - 0.05, 0.05, tone("plaster"));
     b.finishedWall(pass.u, pass.w, "bistro", pass.head);
   }
 
@@ -307,9 +310,9 @@ function buildShell(b: Builder): void {
   }
 }
 
-function casing(b: Builder, d: AlumniRect, head: number): void {
+function casing(b: Builder, d: AlumniDoor, head: number): void {
   const thinU = len(d.u) < len(d.w);
-  const c = tone("oakTrim");
+  const c = d.access ? tone("stoneBorder") : tone("oakTrim");
   const t = A.doorCasing;
   if (thinU) {
     b.box(b.m.solid, [d.u[0] - 0.03, d.u[1] + 0.03], [d.w[0], d.w[0] + t], 0, head, c);
@@ -610,20 +613,14 @@ function cafeScreens(b: Builder, island: AlumniRect, start: number, end: number)
   for (const y of [1.1, 1.8, 2.54, top - 0.06]) b.at(detail, glass, (corner + end) / 2, 0.105, end - corner, y, 0.05, oak);
   for (let i = 0; i <= 5; i++) b.at(solid, glass, lerp([corner, end], i / 5), 0.12, 0.075, 1.085, top - 1.085, oak);
 
-  // Three suspended felt panels. The diagonal slots are surface marks on each face.
+  // Each perforated felt face shares one printed pattern.
   const x = right - 0.06, pitch = (end - start) / 3;
   for (let panel = 0; panel < 3; panel++) {
     const w = start + (panel + 0.5) * pitch;
     for (const side of [-1, 1]) b.at(detail, x, w + side * 0.48, 0.014, 0.014, 1.085, top - 1.085, tone("steel"));
     b.at(solid, x, w, 0.056, pitch - 0.22, 1.155, 1.72, tone("felt", 0.62));
     for (const side of [-1, 1]) {
-      const face = x + side * 0.031;
-      for (let row = 0; row < 12; row++) for (let col = 0; col < 13; col++) {
-        const y = 1.245 + row * 0.14, v = w + (col - 6) * (pitch - 0.37) / 12;
-        const skew = Math.sin(row * 0.73 + col * 0.56) * 0.033;
-        addPolygon(detail, b.g, [[face, v - skew - 0.007, y - 0.043], [face, v - skew + 0.007, y - 0.043],
-          [face, v + skew + 0.007, y + 0.043], [face, v + skew - 0.007, y + 0.043]], tone("limestone"));
-      }
+      cafePrint(b.print, "felt", x + side * 0.032, w, 1.16, pitch - 0.23, 1.71, side < 0 ? "-u" : "+u");
     }
   }
 }
@@ -658,72 +655,217 @@ function cafeCeiling(b: Builder, island: AlumniRect, height: number): void {
   }
 }
 
-// Keep the service ledge low and the middle clear for pickup.
-function buildCoffeeBar(b: Builder, sv: AlumniRect): void {
-  const { detail: d, glow, clear } = b.m;
-  const front = sv.w[0] + 0.25, back = sv.w[1] - 0.3, center = mid(sv.u);
-  const dark = tone("iron"), brass = tone("bronze"), milk = tone("cream"), metal = tone("steel");
-  const cup = (u: number, w: number, y: number, stack: number) => {
-    b.cyl(d, u, w, y, 0.045, 0.11 + stack * 0.018, 10, milk);
-    b.cyl(d, u, w, y + 0.028, 0.047, 0.052, 10, tone("cafeTop"));
-    for (let i = 0; i <= stack; i++) b.cyl(d, u, w, y + 0.11 + i * 0.018, 0.05, 0.007, 10, milk);
-  };
-
-  // Twin group espresso machine, drip tray, portafilters and steam wand.
-  const machine = center - 0.49;
-  b.at(d, machine, back, 1.1, 0.55, 0.965, 0.07, metal);
-  b.at(d, machine, back + 0.11, 1.08, 0.28, 1.035, 0.44, dark);
-  b.at(d, machine, back, 1.15, 0.54, 1.36, 0.23, tone("bookA"));
-  b.at(d, machine, back - 0.28, 1.13, 0.035, 1.4, 0.13, metal);
-  for (const sign of [-1, 1]) {
-    const u = machine + sign * 0.235;
-    b.cyl(d, u, back - 0.16, 1.26, 0.076, 0.1, 10, brass);
-    b.at(d, u + sign * 0.073, back - 0.26, 0.038, 0.22, 1.29, 0.035, dark);
-    for (let i = -1; i <= 1; i++) b.at(glow, u + i * 0.066, back - 0.302, 0.043, 0.014, 1.445, 0.038, glowColor("drum"));
-    cup(u, back - 0.17, 1.035, 0);
-    cup(u, back, 1.59, 3);
-  }
-  addBeam(d, b.g, [machine + 0.45, back - 0.22, 1.37], [machine + 0.59, back - 0.29, 1.09], 0.022, 0.022, metal);
-
-  // Bean hoppers and grinders below a floating shelf of foil coffee bags.
-  for (const u of [center - 1.76, center - 1.36]) {
-    b.at(d, u, back, 0.29, 0.36, 0.965, 0.43, dark);
-    b.at(d, u, back - 0.21, 0.14, 0.08, 1.23, 0.1, metal);
-    b.cyl(d, u, back, 1.395, 0.134, 0.23, 12, tone("oakTrim", 0.64));
-    b.cyl(d, u, back, 1.625, 0.149, 0.035, 12, dark);
-  }
-  b.at(d, machine - 0.56, back + 0.09, 2.18, 0.35, 1.99, 0.05, tone("cafeTop"));
-  b.at(glow, machine - 0.56, back - 0.06, 2.1, 0.022, 1.97, 0.021, glowColor("drum"));
-  for (let i = 0; i < 9; i++) {
-    const u = center - 1.99 + i * 0.23;
-    const bag = tone(i < 3 ? "bookA" : i < 6 ? "bronze" : "bookC");
-    b.at(d, u, back + 0.08, 0.17, 0.135, 2.04, 0.255, bag);
-    b.at(d, u, back + 0.08, 0.18, 0.04, 2.295, 0.039, bag);
-    b.at(d, u, back + 0.008, 0.105, 0.009, 2.12, 0.083, milk);
+// Photos 5720 and 5721. The open grey door leads into 106. Turn right
+// through the second opening to reach the staff side of the counter.
+function javaEntry(b: Builder, entry: AlumniDoor, inner: AlumniDoor): void {
+  const { solid, detail: d, glow } = b.m;
+  const w = entry.w[1], hinge = entry.u[1] - 0.04, u = entry.u[0] - 0.24;
+  const steel = tone("steel", 0.83), trim = tone("stoneBorder"), ink = tone("iron");
+  const depth = len(entry.u) - 0.14;
+  b.at(solid, hinge, w + depth / 2, 0.05, depth, 0.02, entry.head - 0.12, steel);
+  b.at(d, hinge - 0.053, w + depth - 0.13, 0.1, 0.04, 1, 0.04, ink);
+  b.at(d, hinge - 0.097, w + depth - 0.19, 0.024, 0.15, 1, 0.036, steel);
+  addBeam(d, b.g, [hinge, w + 0.42, entry.head - 0.16], [hinge - 0.34, w, entry.head - 0.08], 0.025, 0.025, ink);
+  cafePrint(b.print, "staff", u, entry.w[0] - 0.009, 1.59, 0.18, 0.103);
+  for (let i = 0; i < 4; i++) {
+    b.at(d, u - i * 0.14, entry.w[0] - 0.017, 0.082, 0.032, 1.16, 0.126, tone("plaster"));
+    b.at(d, u - i * 0.14, entry.w[0] - 0.04, 0.037, 0.021, 1.18, 0.073, steel);
   }
 
-  // Glass pastry case with two illuminated trays of muffins.
-  const display = center - 1.02;
-  for (const sign of [-1, 1]) {
-    b.at(d, display + sign * 0.49, front, 0.029, 0.46, 0.965, 0.52, brass);
-    b.at(d, display, front, 1, 0.46, sign < 0 ? 0.965 : 1.485, 0.036, dark);
+  // Wall-mounted bottle filler, catch tray, cable and dispenser at the window.
+  const wall = inner.u[1], tap = w - 0.61;
+  b.at(solid, wall + 0.09, tap, 0.18, 0.4, 0.77, 0.64, steel);
+  cafePrint(b.print, "filler", wall + 0.186, tap, 0.83, 0.326, 0.48, "+u");
+  b.at(d, wall + 0.16, tap, 0.2, 0.34, 1.3, 0.074, trim);
+  b.at(d, wall + 0.16, tap, 0.26, 0.348, 0.8, 0.04, ink);
+  b.at(d, wall + 0.022, tap - 0.16, 0.034, 0.083, 0.31, 0.12, tone("plaster"));
+  addBeam(d, b.g, [wall + 0.1, tap, 0.78], [wall + 0.045, tap - 0.16, 0.39], 0.014, 0.014, ink);
+  const stand = entry.u[1] + 0.19;
+  b.at(d, stand, w - 0.7, 0.045, 0.045, 0, 1.35, trim);
+  b.at(d, stand, w - 0.7, 0.16, 0.16, 1, 0.32, ink);
+  b.at(d, stand, w - 0.79, 0.12, 0.045, 1.14, 0.15, steel);
+  b.at(d, stand, w - 0.76, 0.2, 0.25, 0.89, 0.03, steel);
+
+  // Back prep corridor. Keep the turn at the inner door clear of the oven.
+  const end = b.plan.features.servery.w[1] + 2.73, prep = hinge + 0.06;
+  b.box(d, [wall, -52.73], [w, end], 0, 0.014, tone("stoneTile", 0.91));
+  for (let i = 1; i < 8; i++) b.at(d, wall + i * 0.25, mid([w, end]), 0.02, end - w, 0.014, 0.004, tone("fabric"));
+  for (let i = 0; i < 6; i++) b.at(d, wall + 1, w + i * 0.84, 2, 0.02, 0.014, 0.004, tone("fabric"));
+  b.at(solid, prep, 6.6, 0.63, 2.87, 0, 0.89, trim);
+  b.at(d, prep, 6.6, 0.69, 2.9, 0.89, 0.055, steel);
+  b.at(solid, prep, 5.67, 0.62, 0.73, 0.945, 0.59, ink);
+  cafePrint(b.print, "oven", prep - 0.318, 5.67, 0.97, 0.69, 0.53, "-u");
+  b.at(d, prep - 0.36, 5.67, 0.06, 0.57, 1.39, 0.036, steel);
+  b.at(solid, wall + 0.33, 7.35, 0.62, 1.98, 0, 0.88, steel);
+  b.at(d, wall + 0.33, 7.35, 0.68, 2, 0.88, 0.055, tone("plaster"));
+  // Return wall of the prep space, just beyond the turn into the servery.
+  b.box(d, [-57.09, wall], [6.1, end], 0, 0.014, tone("stoneTile", 0.91));
+  b.box(d, [-57.09, wall], [6.1, end], A.cafe.serviceCeiling, 0.06, tone("ceilingTile"));
+  b.at(solid, -56.68, 7.52, 0.74, 1.67, 0, 2.12, trim);
+  for (let i = 0; i < 2; i++) {
+    b.at(d, -56.29, 7.11 + i * 0.82, 0.04, 0.802, 0.08, 2, steel);
+    b.at(d, -56.24, 7.45 + i * 0.14, 0.06, 0.04, 0.82, 0.47, ink);
   }
-  b.at(clear, display, front - 0.23, 0.95, 0.008, 1.001, 0.484, [0.34, 0.42, 0.47, 1]);
-  for (const y of [1.005, 1.24]) {
-    b.at(d, display, front, 0.95, 0.42, y, 0.019, metal);
-    b.at(glow, display, front - 0.19, 0.94, 0.02, y + 0.225, 0.012, glowColor("drum"));
-    for (let i = -2; i <= 2; i++) {
-      const u = display + i * 0.182;
-      b.cyl(d, u, front - 0.077, y + 0.019, 0.061, 0.071, 8, tone("oakTrim"));
-      b.cyl(d, u, front - 0.077, y + 0.09, 0.073, 0.041, 8, tone(y > 1.2 ? "bronze" : "cafeTop", 1.25));
+  for (const y of [1.41, 1.83]) {
+    b.at(d, -54.14, end - 0.13, 1.13, 0.29, y, 0.04, trim);
+    for (let i = 0; i < 5; i++) {
+      const a = -54.55 + i * 0.2;
+      b.at(d, a, end - 0.13, 0.164, 0.18, y + 0.04, 0.227, tone(i % 2 ? "tableWood" : "oakPanel"));
+      b.at(d, a, end - 0.231, 0.115, 0.02, y + 0.09, 0.09, tone("plaster"));
     }
   }
-  for (let i = 0; i < 3; i++) cup(center + 1.21 + 0.135 * i, front, 0.965, 6 + i * 2);
-  for (const offset of [0, 0.17]) cup(center + offset, front - 0.12, 0.965, 0);
-  const till = center + 0.76;
-  b.at(d, till, front, 0.26, 0.24, 0.965, 0.18, dark);
-  b.at(d, till, front, 0.45, 0.07, 1.1, 0.29, dark);
-  b.at(glow, till, front - 0.04, 0.4, 0.01, 1.125, 0.24, glowColor("notice"));
+  for (const v of [5.16, 7.35]) b.at(glow, wall + 1, v, 0.2, 1.09, A.cafe.serviceCeiling - 0.03, 0.035, glowColor("drum"));
+  b.box(d, [wall, -52.73], [w, end], A.cafe.serviceCeiling, 0.06, tone("ceilingTile"));
+}
+
+// Photo 5719. Local coordinates run from the register toward pickup.
+// Use the same solid counters as before. Small fittings only enter the detail batch.
+function buildCoffeeBar(b: Builder, sv: AlumniRect): void {
+  const { detail: d, glow } = b.m;
+  const front = sv.w[0] + 0.25, back = sv.w[1] - 0.3, center = mid(sv.u);
+  const dark = tone("iron", 0.68), brass = tone("bronze"), milk = tone("plaster"), metal = tone("steel");
+  const top = 0.965, red = [0.72, 0.065, 0.056, 1];
+  const cup = (u: number, w: number, y: number, h: number) => {
+    b.cyl(d, u, w, y, 0.052, h, 8, milk);
+    b.cyl(d, u, w, y + h - 0.012, 0.058, 0.012, 8, milk);
+    if (h > 0.2) cafePrint(b.print, "cup", u, w - 0.054, y, 0.089, h * 0.85);
+  };
+
+  // Back bar, boiler with twin taps, burr grinder and red two-group machine.
+  const machine = center - 1.42;
+  b.at(d, machine, back, 1.04, 0.55, top, 0.07, metal);
+  b.at(d, machine, back + 0.11, 1.04, 0.28, 1.035, 0.44, red);
+  b.at(d, machine, back, 1.06, 0.54, 1.36, 0.23, red);
+  b.at(d, machine, back - 0.275, 1.06, 0.03, 1.384, 0.045, metal);
+  cafePrint(b.print, "espresso", machine, back - 0.287, 1.43, 1.03, 0.15);
+  for (const sign of [-1, 1]) {
+    const u = machine + sign * 0.235;
+    b.cyl(d, u, back - 0.16, 1.26, 0.076, 0.1, 8, brass);
+    b.at(d, u + sign * 0.073, back - 0.26, 0.038, 0.22, 1.29, 0.035, dark);
+    cup(u, back - 0.17, 1.035, 0.11);
+    cup(u, back, 1.59, 0.135);
+    b.at(d, machine, back + sign * 0.18, 0.99, 0.025, 1.62, 0.032, metal);
+  }
+  addBeam(d, b.g, [machine + 0.45, back - 0.22, 1.37], [machine + 0.48, back - 0.29, 1.09], 0.022, 0.022, metal);
+  const boiler = center + 0.48;
+  b.at(d, boiler, back + 0.08, 0.65, 0.35, top, 0.79, metal);
+  b.at(d, boiler, back - 0.09, 0.69, 0.35, 1.6, 0.16, metal);
+  b.at(glow, boiler, back - 0.273, 0.057, 0.02, 1.636, 0.07, glowColor("notice"));
+  for (const sign of [-1, 1]) {
+    const u = boiler + sign * 0.158;
+    b.cyl(d, u, back - 0.15, top, 0.125, 0.49, 10, sign > 0 ? dark : metal);
+    b.cyl(d, u, back - 0.15, 1.45, 0.105, 0.049, 8, dark);
+    b.at(d, u, back - 0.16, 0.05, 0.06, 1.52, 0.08, dark);
+  }
+  const grinder = center - 0.18;
+  b.at(d, grinder, back, 0.23, 0.33, top, 0.39, dark);
+  b.at(d, grinder, back - 0.17, 0.12, 0.12, 1.23, 0.1, metal);
+  b.cyl(d, grinder, back, 1.355, 0.128, 0.23, 10, tone("oakTrim", 0.64));
+  b.cyl(d, grinder, back, 1.585, 0.14, 0.03, 10, dark);
+  b.at(d, center - 0.58, back + 0.07, 0.44, 0.45, 1.32, 0.036, milk);
+  for (let i = 0; i < 3; i++) cup(center - 0.44 - i * 0.14, back, top, 0.19 + i * 0.037);
+
+  // Suspended white fascia with dimensional lettering, seasonal poster and screens.
+  const signW = back - 0.19;
+  b.at(d, center, back + 0.04, len(sv.u), 0.41, 1.955, 0.805, milk);
+  cafePrint(b.print, "name", center - 1.11, signW, 2.12, 1.86, 0.345);
+  cafePrint(b.print, "fall", center + 0.10, signW - 0.012, 1.925, 0.46, 0.64);
+  for (const [i, key] of (["drinks", "food", null] as const).entries()) {
+    const u = center + 1.916 - i * 0.621;
+    b.at(d, u, signW - 0.03, 0.61, 0.065, 2.01, 0.38, dark);
+    if (key) cafePrint(b.print, key, u, signW - 0.069, 2.025, 0.584, 0.344);
+  }
+
+  // Pastry case and card reader on the window side.
+  const display = center + 1.62;
+  for (const sign of [-1, 1]) {
+    b.at(d, display + sign * 0.344, front, 0.032, 0.46, top, 0.46, dark);
+    b.at(d, display, front, 0.72, 0.46, sign < 0 ? top : 1.425, 0.032, dark);
+  }
+  b.at(b.m.clear, display, front - 0.23, 0.66, 0.012, 1, 0.422, [0.34, 0.42, 0.47, 1]);
+  for (const y of [1, 1.213]) {
+    b.at(d, display, front, 0.68, 0.42, y, 0.02, metal);
+    b.at(glow, display, front - 0.19, 0.68, 0.02, y + 0.2, 0.012, glowColor("drum"));
+    for (let i = -1; i <= 1; i++) {
+      b.cyl(d, display + i * 0.195, front - 0.048, y + 0.02, 0.058, 0.058, 7, tone("oakTrim"));
+      b.cyl(d, display + i * 0.195, front - 0.048, y + 0.078, 0.075, 0.046, 8, tone("cafeTop", 1.38));
+    }
+  }
+  const till = center + 0.96;
+  b.at(d, till, front, 0.26, 0.24, top, 0.18, dark);
+  b.at(d, till, front, 0.39, 0.07, 1.1, 0.23, dark);
+  cafePrint(b.print, "till", till, front - 0.041, 1.125, 0.345, 0.174);
+  b.at(d, till, front - 0.23, 0.12, 0.16, top, 0.09, dark);
+  b.at(d, till, front - 0.24, 0.08, 0.07, 1.056, 0.01, metal);
+
+  // Twin black dispensers, tea cartons, nested cups and pump bottles.
+  for (const u of [center + 0.265, center - 0.265]) {
+    b.at(d, u, front, 0.47, 0.49, top, 0.54, dark);
+    b.at(d, u, front, 0.435, 0.44, 1.505, 0.138, tone("iron", 1.36));
+    b.at(d, u, front, 0.45, 0.45, 1.643, 0.025, dark);
+    cafePrint(b.print, "cooler", u, front - 0.253, 1, 0.44, 0.623);
+    b.at(d, u, front + 0.276, 0.44, 0.12, 1.369, 0.142, metal);
+    b.at(d, u, front + 0.275, 0.42, 0.14, top, 0.035, dark);
+    for (const side of [-1, 1]) b.at(d, u + side * 0.105, front + 0.3, 0.037, 0.048, 1.281, 0.09, dark);
+  }
+  const rack = center + 0.612;
+  b.at(d, rack, front - 0.12, 0.21, 0.22, top, 0.43, dark);
+  cafePrint(b.print, "rack", rack, front - 0.236, 0.99, 0.194, 0.39);
+  for (let i = 0; i < 3; i++) cup(center - 0.608, front - 0.17 + 0.128 * i, top, 0.39 + 0.09 * i);
+  for (let i = 0; i < 6; i++) {
+    const u = center - 0.77 - i % 3 * 0.124, w = front - 0.145 + Math.floor(i / 3) * 0.217;
+    const y = top + 0.21 + Math.floor(i / 3) * 0.088;
+    b.cyl(d, u, w, top, 0.052, y - top, 7, tone(i % 2 ? "bronze" : "oakTrim"));
+    b.cyl(d, u, w, y, 0.024, 0.097, 6, milk);
+    b.at(d, u, w + 0.033, 0.028, 0.115, y + 0.097, 0.018, milk);
+    cafePrint(b.print, i % 2 ? "caramel" : "vanilla", u, w - 0.054, top + 0.035, 0.082, 0.135);
+  }
+  for (const side of [-1, 1]) b.at(d, center - 0.89, front + side * 0.236, 0.415, 0.021, 1.07, 0.02, dark);
+
+  // Wire basket on the customer side, outside the moving shutter and the main aisle.
+  const snack = center + 0.22, lip = front - 0.79;
+  b.at(d, snack, lip, 0.61, 0.31, 0.86, 0.038, tone("tableWood"));
+  for (const s of [-1, 1]) {
+    b.at(d, snack + s * 0.245, lip + 0.12, 0.028, 0.05, 0.47, 0.39, dark);
+    b.at(d, snack + s * 0.245, lip + 0.034, 0.026, 0.22, 0.818, 0.034, dark);
+    for (const y of [0.922, 1.01]) {
+      b.at(d, snack, lip + s * 0.119, 0.54, 0.018, y, 0.014, dark);
+      b.at(d, snack + s * 0.26, lip, 0.02, 0.25, y, 0.014, dark);
+    }
+  }
+  for (let i = -3; i <= 3; i++) {
+    const u = snack + i * 0.076, height = 0.148 + 0.026 * Math.sin(i * 2.4);
+    b.at(d, u, lip - 0.119, 0.012, 0.018, 0.897, 0.12, dark);
+    b.at(d, u, lip, 0.072, 0.097, 0.898, height, i % 2 ? brass : milk);
+    b.at(d, u, lip, 0.075, 0.035, 0.898 + height, 0.014, milk);
+    b.at(d, u, lip - 0.052, 0.059, 0.013, 0.955, 0.042, tone("oakTrim"));
+  }
+  for (const side of [-1, 1]) {
+    b.at(d, center - 0.89 + side * 0.2, front, 0.02, 0.476, 1.07, 0.02, dark);
+    for (const s of [-1, 1]) b.at(d, center - 0.89 + side * 0.2, front + s * 0.235, 0.02, 0.02, top, 0.12, dark);
+  }
+
+  // Rinse sink, goose-neck tap and under-shelf work light.
+  const sink = center + 1.49;
+  b.at(d, sink, back, 0.74, 0.51, top, 0.018, metal);
+  b.at(d, sink, back, 0.65, 0.41, top + 0.018, 0.008, tone("stoneBorder"));
+  b.cyl(d, sink, back, top + 0.026, 0.048, 0.006, 8, dark);
+  b.cyl(d, sink, back + 0.23, top, 0.026, 0.35, 8, metal);
+  b.at(d, sink, back + 0.1, 0.044, 0.31, 1.297, 0.042, metal);
+  b.cyl(d, sink, back - 0.04, 1.246, 0.025, 0.07, 8, metal);
+  for (const side of [-1, 1]) b.cyl(d, sink + side * 0.116, back + 0.22, 0.98, 0.033, 0.074, 8, metal);
+  b.at(glow, center, back - 0.085, 4.29, 0.037, 1.943, 0.014, glowColor("panel"));
+  for (let i = 0; i < 3; i++) {
+    const u = center - 0.45 - i * 0.13;
+    b.at(d, u, back, 0.11, 0.135, 1.356, 0.12, dark);
+    b.at(d, u, back - 0.07, 0.07, 0.013, 1.398, 0.026, metal);
+  }
+  // Narrow spirals hung from the drop ceiling, as in 5719.
+  for (const offset of [-1.47, 0.78, 1.66]) {
+    const point = (i: number): [number, number, number] =>
+      [center + offset + 0.051 * Math.cos(i), front + 1.24 + 0.051 * Math.sin(i), A.cafe.serviceCeiling - i * 0.028];
+    for (let i = 0; i < 18; i++) addBeam(d, b.g, point(i), point(i + 1), 0.013, 0.006, milk);
+  }
 }
 
 function buildBistro(b: Builder): void {
@@ -790,7 +932,8 @@ function buildBistro(b: Builder): void {
     b.at(detail, binU - 0.125, w + side * 0.25, 0.012, 0.18, 1.05, 0.035, tone("steel"));
   }
   // Carry the tile to the grey service door at the end of the passage.
-  const endDoor = p.closedDoors.find(d => d.label === "106 terrace")!;
+  const endDoor = p.openDoors.find(d => d.access === "terrace")!;
+  javaEntry(b, endDoor, p.openDoors.find(d => d.access === "counter")!);
   for (let i = 0; i < 7; i++) {
     const pitch = (aisle - 0.14) / 7;
     const from = east - A.boothGap;
@@ -825,7 +968,7 @@ function buildBistro(b: Builder): void {
     const [x, z] = gridPoint(b.g, u, hatch.w[0]);
     const [nx, nz] = gridPoint(b.g, 0, -1);
     const mesh = emptyMesh();
-    b.shutter = { mesh, lift, seconds: A.cafe.hatchSeconds,
+    b.shutter = { mesh, initiallyOpen: true, lift, seconds: A.cafe.hatchSeconds,
       target: { building: A.buildingId, x, y: A.elevation, z, nx, nz, width, height: lift } };
     b.at(mesh, u, w, width, 0.024, hatch.sill, lift, tone("oakTrim", 0.55));
     for (let i = 0; i < 15; i++) {
@@ -836,13 +979,28 @@ function buildBistro(b: Builder): void {
     for (const edge of hatch.u) b.at(detail, edge, w, 0.065, 0.14, hatch.sill, lift, iron);
     b.at(detail, u, w - 0.06, width + 0.14, 0.2, hatch.head, 0.13, iron);
     b.at(glow, u, w - 0.115, width - 0.12, 0.028, hatch.head - 0.015, 0.016, glowColor("drum"));
-    for (let i = 0; i < 32; i++) b.at(detail, lerp(hatch.u, (i + 0.5) / 32), w - 0.065, width / 32 - 0.009, 0.026, 0.05, 0.90, tone("cafeTop", 0.82 + i % 3 * 0.06));
+    b.at(detail, u, w - 0.066, width, 0.03, 0.05, 0.9, tone("stoneBorder", 0.86));
+    b.at(detail, u, w - 0.072, width, 0.028, 0.018, 0.041, steel);
   }
   b.box(detail, sv.u, sv.w, 0, 0.012, tone("stoneTile", 0.79));
-  b.box(solid, sv.u, sv.w, A.cafe.serviceCeiling, A.ceilingThickness, tone("plaster"));
-  for (let i = 0; i < 8; i++) b.at(detail, mid(sv.u), lerp(sv.w, (i + 0.5) / 8), len(sv.u), 0.008, 0.012, 0.003, steel);
+  const ceiling = A.cafe.serviceCeiling;
+  b.box(solid, sv.u, sv.w, ceiling, A.ceilingThickness, tone("plaster"));
+  for (let i = 1; i < 6; i++) {
+    const w = lerp(sv.w, i / 6);
+    b.at(detail, mid(sv.u), w, len(sv.u), 0.02, 0.012, 0.003, steel);
+    b.at(detail, mid(sv.u), w, len(sv.u), 0.02, ceiling - 0.007, 0.01, steel);
+  }
+  for (let i = 1; i < 8; i++) {
+    const u = lerp(sv.u, i / 8);
+    b.at(detail, u, mid(sv.w), 0.02, len(sv.w), ceiling - 0.008, 0.01, steel);
+    b.at(detail, u, mid(sv.w), 0.02, len(sv.w), 0.012, 0.003, steel);
+  }
   for (const u of [south + 1.1, north - 1.1]) {
-    b.at(glow, u, mid(sv.w), 0.93, 0.1, A.cafe.serviceCeiling - 0.021, 0.02, glowColor("panel"));
+    const w = front + 0.93;
+    for (const side of [-1, 1]) b.at(detail, u + side * 0.68, w, 0.016, 0.016, ceiling - 0.31, 0.31, steel);
+    b.at(detail, u, w, 1.86, 0.128, ceiling - 0.36, 0.096, iron);
+    b.at(glow, u, w, 1.84, 0.12, ceiling - 0.373, 0.014, glowColor("panel"));
+    for (const side of [-1, 1]) b.at(glow, u + side * 0.49, rear - 0.96, 0.15, 0.15, ceiling - 0.023, 0.025, glowColor("panel"));
   }
   const vent = mid(sv.w);
   b.at(detail, mid(sv.u), vent, 0.63, 0.63, A.cafe.serviceCeiling - 0.043, 0.04, steel);
@@ -854,55 +1012,11 @@ function buildBistro(b: Builder): void {
     b.at(detail, mid(sv.u), w, len(sv.u), 0.76, 0.90, 0.065, tone("plaster"));
     for (let i = 0; i < 6; i++) {
       const u = lerp(sv.u, (i + 0.5) / 6);
-      b.at(detail, u, face, 0.695, 0.032, 0.085, 0.78, tone("steel", 0.87));
+      cafePrint(b.print, "fridge", u, face, 0.085, 0.731, 0.78, side < 0 ? "+w" : "-w");
       b.at(detail, u, face - side * 0.035, 0.2, 0.032, 0.74, 0.027, iron);
     }
   }
   buildCoffeeBar(b, sv);
-  for (let i = 0; i < 4; i++) {
-    const u = south + 0.13 + i * 0.102;
-    b.cyl(detail, u, front + 0.41, 0.965, 0.042, 0.215, 8, tone(i % 2 ? "bronze" : "bookA"));
-    b.cyl(detail, u, front + 0.41, 1.18, 0.017, 0.089, 6, iron);
-    b.at(detail, u, front + 0.44, 0.03, 0.1, 1.26, 0.02, iron);
-  }
-  // Two insulated airpots under the drinks menu.
-  for (const u of [north - 0.84, north - 1.32]) {
-    const w = rear - 0.31;
-    b.cyl(detail, u, w, 0.965, 0.17, 0.18, 12, iron);
-    b.cyl(detail, u, w, 1.145, 0.16, 0.41, 12, steel);
-    b.cyl(detail, u, w, 1.555, 0.17, 0.06, 12, iron);
-    b.at(detail, u, w, 0.17, 0.08, 1.615, 0.05, iron);
-    b.at(detail, u, w - 0.17, 0.12, 0.024, 1.32, 0.1, tone("cafeTop"));
-    b.at(detail, u, w - 0.19, 0.052, 0.12, 1.17, 0.089, iron);
-  }
-  coffeeMenu(b, north, rear);
-}
-
-// Three-bit rows for the lettering. Flat strokes share the room's existing mesh.
-function coffeeMenu(b: Builder, north: number, rear: number): void {
-  const font: Record<string, string> = {
-    A: "25755", B: "65656", C: "74447", E: "74647", H: "55755", I: "72227",
-    L: "44447", M: "57755", O: "75557", P: "75744", R: "75655", S: "74717", T: "72222",
-  };
-  const { detail, glow } = b.m;
-  const ink = tone("iron"), pitch = 0.024;
-  for (const [i, lines] of [["ESPRESSO", "LATTE"], ["MOCHA", "CHAI"]].entries()) {
-    const u = north - 0.69 - i * 0.92;
-    b.at(detail, u, rear - 0.22, 0.9, 0.1, 2, 0.53, ink);
-    b.at(glow, u, rear - 0.278, 0.83, 0.018, 2.035, 0.46, glowColor("drum"));
-    for (const [line, word] of lines.entries()) {
-      for (const [index, letter] of [...word].entries()) {
-        for (const [row, bits] of [...font[letter]!].entries()) {
-          for (let col = 0; col < 3; col++) {
-            if (!(Number(bits) & (4 >> col))) continue;
-            const x = u + (word.length * 2 - 0.5 - index * 4 - col) * pitch;
-            const y = 2.42 - line * 0.208 - row * pitch, w = rear - 0.291;
-            addPolygon(detail, b.g, [[x, w, y], [x - pitch, w, y], [x - pitch, w, y - pitch], [x, w, y - pitch]], ink);
-          }
-        }
-      }
-    }
-  }
 }
 
 function buildGrad(b: Builder): void {
@@ -1016,5 +1130,5 @@ export function buildAlumniInterior(plan: AlumniInteriorPlan = ALUMNI_INTERIOR_P
     return [...doors].sort((p, q) => distance(p) - distance(q))[0];
   };
 
-  return { ...b.m, shutter: b.shutter, seats: b.seats, exits, outsideFor, lights, spawn, storeys, walk, elevators };
+  return { ...b.m, decals: { mesh: b.print, size: A.cafe.atlasSize, paint: paintLocalJava }, shutter: b.shutter, seats: b.seats, exits, outsideFor, lights, spawn, storeys, walk, elevators };
 }

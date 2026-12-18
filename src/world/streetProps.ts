@@ -15,6 +15,7 @@ import { KKG } from "../../shared/offcampus/kappa-kappa-gamma";
 import { KAPPA_SIGMA } from "../../shared/offcampus/kappa-sigma";
 import { AEPI } from "../../shared/offcampus/aepi";
 import { NPHC } from "../../shared/offcampus/nphc";
+import { ROTHSCHILD_FITS } from "../../shared/rothschildFit";
 import { townhouses } from "../../shared/villageTownhouses";
 import { southTower } from "../../shared/villageApartments";
 import { villagePlanters } from "../../shared/villageMain";
@@ -57,13 +58,17 @@ import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import { fittedTerracePaths, type PathJson } from "./paths";
 import { bedPlants, type GroundArea } from "./groundCover";
 import { createFoliageMaterial } from "./foliageMaterial";
+import { LANGFORD } from "../../shared/fitLangford";
+import { MCTYEIRE } from "../../shared/fitMcTyeire";
+import { STUDENT_WELLBEING } from "../../shared/fitStudentWellbeing";
+import { ESKIND } from "../../shared/fitEskindBiomedicalLibrary";
 import { LEAF, shrubLevels } from "./trees";
 import { inTreeClearing } from "../props/treeClearings";
 import { roadTest } from "../props/roadSurface";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
-const SHRUB_FITS = [ATO.massing!, SIGMA_NU.massing!, PI_BETA_PHI.massing!, SAE.massing!, PHI_DELTA_THETA.massing!, ZBT.massing!, AXO.massing!, ADPI.massing!, BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
+const SHRUB_FITS = [ATO.massing!, SIGMA_NU.massing!, PI_BETA_PHI.massing!, SAE.massing!, PHI_DELTA_THETA.massing!, ZBT.massing!, AXO.massing!, ADPI.massing!, LANGFORD, MCTYEIRE, STUDENT_WELLBEING, ESKIND, BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 
@@ -270,8 +275,10 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
   });
   const planting = [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z) && Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR);
-  // Place raised planters relative to their building floors.
-  for (const [id, fit] of Object.entries({ ...townhouses, "way/544597244": CHI_OMEGA })) {
+  // Preserve the fitted beds within the townhouse and Rothschild clearings.
+  const court = CONFIG.rothschildInterior.buildingId;
+  const beds = { ...townhouses, "way/544597244": CHI_OMEGA, [court]: { massing: ROTHSCHILD_FITS[court] } };
+  for (const [id, fit] of Object.entries(beds)) {
     const building = buildings.find(b => b.id === id);
     if (!building || !fit.massing) continue;
     const { baseY } = buildingBase(building.footprint, heightAt);

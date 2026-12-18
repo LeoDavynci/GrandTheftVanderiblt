@@ -1,6 +1,17 @@
 import { SUPABASE } from "../../shared/supabase";
 import { cleanName } from "../../src/net/protocol";
 
+/** True when Supabase says the login token belongs to an admin account (app_metadata.admin, which a user cannot edit). */
+export async function isAdmin(token: string, send: typeof fetch = fetch): Promise<boolean> {
+  try {
+    const r = await send(`${SUPABASE.url}/auth/v1/user`, { headers: { apikey: SUPABASE.key, authorization: `Bearer ${token}` } });
+    const user = r.ok ? (await r.json() as { app_metadata?: { admin?: unknown } }) : null;
+    return user?.app_metadata?.admin === true;
+  } catch {
+    return false;
+  }
+}
+
 /** Record a chat line under the sender's account; Supabase checks the login token. Returns the account's name, or null when the line must not be shown. */
 export async function logChat(token: string, message: string, send: typeof fetch = fetch): Promise<string | null> {
   try {

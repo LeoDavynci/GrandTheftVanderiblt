@@ -73,6 +73,8 @@ export class Chat {
   /** A line from someone else. */
   push(name: string, text: string, color?: string): void { this.line(name, text, color); }
 
+  joined(name: string): void { this.line("", `${name} joined the world`, undefined, true); }
+
   private say(text: string): void {
     if (this.o.send(text)) this.line(this.o.name(), text, "#fff");
     else this.line("", "Chat is available when connected to the lobby.", undefined, true);

@@ -1,0 +1,49 @@
+# Medical Center Drive and the Garland walk
+
+December 17, 2026. Exterior work on `fit/medical-center-drive`. The reference route runs between the Garland approach and Pierce Avenue. Private walking videos supply the close views. Street View supplies the road sequence, sightlines and opposite sides of the buildings. The existing campus survey provides plan coordinates and most roof levels.
+
+## In-game comparisons
+
+Each pair uses the same camera position with the HUD and foreground trees hidden. Traffic and sunlight vary between runs.
+
+| Before | After |
+|---|---|
+| ![Original Medical Center Drive](../images/medical-drive-before.png) | ![Hospital and East tower with the stepped bridges](../images/medical-drive-after.png) |
+| ![Original approach to the plaza](../images/medical-plaza-before.png) | ![Langford and Eskind from the sloping walk](../images/medical-plaza-after.png) |
+
+## What to look for
+
+| Stretch | Details to check in the game | Reference |
+|---|---|---|
+| Drive entrance | Splayed hospital corner, three links stepping down toward the valet court, bronze ribbons and the curved East tower over open parking slots | [Garland turn](https://www.google.com/maps/@?api=1&map_action=pano&pano=u2HF9EU5m24XtUvdK3XnwA&heading=122.67&pitch=2) and [reverse view](https://www.google.com/maps/@?api=1&map_action=pano&pano=MQ8HoEnYC2xSLLsztoXW7g&heading=261.19) |
+| Hospital and Clinic | Sheltered drive with piers, reception setback, emergency awnings, fourth link, two-level truss, angled clinic entrance and dark garage bridge | January 2025 drive, earlier emergency frontage and [VUMC tower description](https://news.vumc.org/2024/10/22/vumc-tower-2024/) |
+| Pierce Avenue | Parking garage on the east, Children's Hospital window pairs and curved upper glazing on the west, enclosed link over Pierce | [South end](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=36.1398008,-86.8016222&heading=235&pitch=32) |
+| Medical Center North | Stone and bronze marker, sloped brick walk, low planted walls, fence, canopy and a loop sculpture | IMG_5715 near 17 s, IMG_5716 near 5 s and [the south court](https://www.google.com/maps/@?api=1&map_action=pano&pano=sGXB_YIfTEMHYePNu6MK4w&heading=313.49&pitch=-16.73) |
+| Langford and MRB IV | Recessed entrance, mint glass canopy, north steps, laboratory glazing and the bronze on the lawn | IMG_5715 near 40 s, IMG_5716 at 1 to 12 s and [VUMC on Herb Alpert's Guardian Spirit](https://news.vumc.org/2018/07/30/wait-minute-sculpture-outside-medical-center-north-created-guy-theme-dating-game/) |
+| Eskind | Red steel sculpture, inscription, book return, 1994 stone and transparent lobby. Three projecting bays on the bowed Garland wall | IMG_5716 at 13 to 31 s and [Garland Avenue](https://www.google.com/maps/@?api=1&map_action=pano&pano=aygMwOI72dcgGBTfN507hA&heading=146.78&pitch=-10.2) |
+| McTyeire | Stepped brick gables, copper roofs, stair and ramp landings, arch and courtyard | IMG_5718 and [campus map](https://publicsafety.vanderbilt.edu/wp-content/uploads/sites/288/2024/06/Evacuation_McTyeire2020.pdf) |
+| Center for Student Wellbeing | Residence 7, 1211 Stevenson Center Lane. Cross gables, pointed tower, arched windows, porch and iron fence | IMG_5718, [campus directory](https://printingservices.vanderbilt.edu/campusprint_locations/) and [Vanderbilt campus GIS photograph](https://boc-gis.app.vanderbilt.edu/portal/sharing/rest/content/items/dbb66049d2e5436d952ddda70193a3a1/data) |
+
+## Still open
+
+The panoramas have different dates. The Jim Ayers Tower and two-level link follow the later [VUMC lobby update](https://news.vumc.org/2026/10/12/ayers-tower-lobby-open-to-patients-and-employees/) where older images show construction. The tower is part of the East Garage record because the campus snapshot predates it. The newer tower height, crossing heights, width of the drive, sidewalk and planter boundaries, signs and sculpture profiles are estimates. The loop near the entrance was partly obscured. The street-facing portion of Children's Hospital was the limit of the southern comparison. Rear service faces and hidden roofs retain simplified geometry.
+
+The library has transparent panels, lighting strips, floor edges and furniture visible behind the glass. The shader blends the view through the pane with reflections from simplified nearby building envelopes, the sky and sunlight. It does not capture moving objects. Bridge decks and façades have collision geometry. This pass adds exterior views and preserves the game's entrance behavior. It does not add hospital interiors or accessible bridge routes.
+
+First independent comparison before corrections, out of the 65 points that could be judged without floor plans or calibrated height checks.
+
+| Building | Roof | Façade | Site | Materials | Defects | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| Eskind | 9 | 13 | 22 | 8 | 5 | 57 |
+| McTyeire | 8 | 13 | 16 | 8 | 5 | 50 |
+| Student Wellbeing | 8 | 12 | 22 | 8 | 5 | 55 |
+
+The follow-up revised the library thresholds and plaza, McTyeire brick steps and curb, and the wellbeing porch, tower and trim. These changes have no second score. The new drive and Langford work also have no independent score.
+
+## Reproduce the checks
+
+Run `npm run build:specs` after changing the shared fits. Run `npm test` and `npm run build`. The unit tests cover the road crossings, open bays, curved geometry, glass layers, bronze mesh, and walking heights at the entrances.
+
+Run `node --import tsx tests/e2e/screenshots.ts fit-drive- --clean`. Other view prefixes are `fit-eskind-photo`, `fit-langford-photo`, `fit-mctyeire-photo` and `fit-student-wellbeing-photo`. The clean preset removes foreground trees and the HUD. A long jump can require extra streaming time before the first capture.
+
+The separate `npm run validate:buildings` check flags an entrance conflict at Branscomb Quad Market, way/544597206. The same finding occurs on unchanged upstream 0de52cb.

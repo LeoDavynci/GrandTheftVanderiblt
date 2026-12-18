@@ -15,7 +15,7 @@ const volumes: Volume[] = [
   { u: [-408, -388.5], w: [-15.3, 29.2], eave: 15.65, ridge: 4.25, ...cross },
   { u: [-407, -389.5], w: [-9.5, 23.5], y0: 15.65, eave: 18.85, ridge: 1.1, solidWall: "stadiumCharcoal", ...cross },
   { u: [-388.5, -367.3], w: [-15.3, 29.2], eave: 15.1, coping: true, ...flat },
-  { u: [-377, -363.9], w: [-15.4, -10], eave: 15.3, ridge: 3.6, ...cross },
+  { u: [-377, -362.45], w: [-15.4, -10], eave: 15.3, ridge: 3.6, ...cross },
   { u: [-369.8, -367.3], w: [-20.3, -15.4], eave: 9.8, ...flat },
   // The short cross gable joins the Jacobs ridge. Both ends of the link are brick.
   { u: [-404.6, -370.3], w: [29.2, 36.4], eave: 13.7, ...flat },
@@ -190,7 +190,7 @@ for (const y of [2.14, 5.13, 8.09]) {
   for (const w of [-36.1, -31.6, -27.1, -22.6]) light("north", -369.8, w, y, 2.9, 1.92, 3, 0.66);
   if (y > 5) light("south", -427.3, -29.85, y, 3.25, 1.95, 3, 0.64);
 }
-for (const y of [3.15, 7.3, 11.45]) light("north", -363.9, -12.7, y, 2.2, 2.73, 2, 0.34);
+for (const y of [3.15, 7.3, 11.45]) light("north", -362.45, -12.7, y, 2.2, 2.73, 2, 0.34);
 box([-399.5, -394.5], [-39.24, -39.1], 1.2, 3.7, "slate");
 for (const y of bays(1.4, 4.9, 10)) box([-399.5, -394.5], [-39.28, -39.24], y, 0.04, "olinGlass");
 box([-400, -394], [-42, -39.1], 4.95, 0.25, "olinGlass");
@@ -202,12 +202,34 @@ const doors: FittedDoor[] = [
   { ...store, ...face("north", -370.3, 32.8), width: 2.36 },
   { ...store, ...face("south", -408, 6.95), width: 2.35 },
   { ...face("south", -407.1, -16.7), y: floor, width: 1.75, height: 2.7, glazed: true },
-  { ...store, ...face("north", -367.3, -17.85) },
+  { ...store, ...face("north", -367.3, -17.85), width: 1.76, height: 2.94, storefront: "double" },
   { ...store, ...face("west", 36.4, -337.5) },
   { ...store, ...face("east", 52.8, -336.1) },
   { ...face("west", 36.4, -317.6), y: 1.44, width: 1.86, height: 2.7, glazed: true },
   { ...face("south", -427.3, -29.85), y: floor, width: 1.93, height: 2.7, glazed: true },
 ];
+// Bryan approach: the upper stair light lines up with the doors between two lanterns.
+light("north", -367.3, -17.85, 5.83, 2.08, 3.03, 2, 0.21);
+for (const sign of [-1, 1]) {
+  box([-367.3, -367.07], span(-17.85 + sign * 1.05, 0.14), floor, 3.04, "limestone");
+  const w = -17.85 + sign * 1.69;
+  box([-367.3, -367.07], span(w, 0.27), 5.02, 1.06, "iron");
+  box([-367.07, -367.01], span(w, 0.17), 5.17, 0.76, "white");
+}
+box([-367.3, -367.07], span(-17.85, 2.24), 5.09, 0.16, "limestone");
+light("west", -15.4, -363.65, 4.07, 1.42, 2.58, 2, 0.22);
+box([-367.1, -366.14], [-15.46, -15.4], floor, 2.43, "door");
+box([-366.34, -366.25], [-15.55, -15.46], 2.98, 0.16, "stone");
+box([-362.45, -362.31], span(-10.43, 0.14), -0.2, 15.5, "calhounJamb");
+slabs.push(
+  { u: [-362.43, -361.86], w: [-14.43, -13.86], onGround: true, h: 0.87, tone: "stone" },
+  { u: [-362.45, -361.84], w: [-14.45, -13.84], onGround: true, rise: 0.87, h: 0.16, tone: "iron" },
+);
+
+for (const [u, y] of [[-365.75, 3], [-364.15, 2.11], [-362.55, 1.22]] as const) {
+  box(span(u, 0.05), [-15.52, -15.4], y - 0.03, 0.05, "iron");
+  box(span(u, 0.05), span(-19.76, 0.05), y - 0.76, 0.76, "iron");
+}
 // Rain leader on the Jacobs return and the narrow litter bin by the café doors.
 box([-365.99, -365.85], [36.24, 36.4], floor, 14.6 - floor, "calhounJamb");
 box([-370.08, -369.61], [29.77, 30.24], floor, 0.87, "calhounJamb");
@@ -249,7 +271,6 @@ deck([-412, -408], [23.5, 29.2]);
 deck([-411.6, -408], [-18.1, 1]);
 deck([-408, -407.1], [-18.1, -15.3]);
 
-deck([-360.8, -358.8], [21, 25]);
 deck([-359.2, -335], [34, 36.4]);
 deck([-338.6, -333.6], [52.8, 55.6]);
 slabs.push({ u: [-321, -315.2], w: [34, 36.4], y0: 1.28, h: 0.16, foundation: true, facadeGrade: true, tone: "patio" });
@@ -258,9 +279,9 @@ for (const run of [[-359.2, -348.6], [-345.4, -335]] satisfies Range[]) {
   for (const u of bays(...run, 7)) box(span(u, 0.07), [34, 34.08], floor, 1.04, "iron");
 }
 
-// Capped seat walls leave the stair and both ramp landings open.
+// Capped seat walls leave the wall-side ramp and Jacobs walk open.
 for (const [u, w] of [
-  [[-367.3, -361], [19, 19.4]], [[-361.2, -360.8], [25, 26.6]], [[-360.8, -359.2], [30.4, 30.78]],
+  [[-365.3, -360.8], [19, 19.4]], [[-361.2, -360.8], [19.4, 30.4]], [[-360.8, -359.2], [30.4, 30.78]],
   [[-359.58, -359.2], [30.78, 34]],
 ] satisfies [Range, Range][]) {
   box(u, w, 0, 2.44, "terracotta");
@@ -269,8 +290,8 @@ for (const [u, w] of [
 const tables = [
   // Grassl E17 shows a straight row beside the south glazing. Leave the stair axis clear.
   ...[3.5, 10.55, 14.25, 17.95, 21.65].map(w => ({ u: -411.05, w, shade: "teal" as const })),
-  // The café tables wrap around the outer corner. Keep the cross aisle behind the row.
-  ...[21.45, 24.85, 28.25, 31.65].map(w => ({ u: -365.32, w, shade: "umbrellaGreen" as const })),
+  // The café tables wrap around the outer corner. Keep the aisle along the north wall clear.
+  ...[21.45, 24.85, 28.25, 31.65].map(w => ({ u: -363.95, w, shade: "umbrellaGreen" as const })),
   { u: -360.98, w: 32.08, shade: "umbrellaGreen" as const },
 ];
 const pavement = (u: Range, w: Range, tone: "patio" | "terraceBrick" | "cobble2" = "patio"): Pavement => ({
@@ -283,20 +304,25 @@ const rocks: Boulder[] = Array.from({ length: 144 }, (_, i) => ({
 
 export const FEATHERINGILL: Massing = {
   grid: 5.9, baseH: 0, closedEaves: true, volumes: volumes.map(v => ({ ...v, bands: [] })), featureWindows: windows, slabs, hoods, doors,
+  // The east rail mounts to brick. The west rail stands on the stone coping.
+  beams: [
+    { from: [-365.75, -15.5, 3], to: [-362.55, -15.5, 1.22], width: 0.05, depth: 0.05, tone: "iron" },
+    { from: [-365.75, -19.76, 3], to: [-362.55, -19.76, 1.22], width: 0.05, depth: 0.05, tone: "iron" },
+  ],
   patioTables: tables.map(p => ({ ...p, y: floor, tone: "iron" })),
   boulders: rocks,
   tufts: bays(1, 23.5, 35).filter(w => w < 4.7 || w > 9.2).map((w, i) => ({
     u: -414.7 + Math.sin(i) * 0.25, w, h: 0.56 + Math.sin(i * 5) * 0.18, r: 0.32, seed: 72 + i,
   })),
   ramps: [
-    { u: [-360.8, -358.8], w: [4, 21], y: [0.78, floor], axis: "w", rails: true, foundation: true, tone: "patio" },
+    { u: [-367.3, -365.3], w: [4, 19], y: [0.78, floor], axis: "w", rails: true, foundation: true, tone: "patio" },
     { u: [-335, -321], w: [34, 36.4], y: [floor, 1.43], rails: true, foundation: true, tone: "patio" },
     { u: [-338.3, -333.9], w: [55.6, 57.8], y: [floor, 1.79], axis: "w", foundation: true, tone: "patio" },
   ],
   stairs: [
     { u: -394, w: -40.6, width: 2.75, y0: 0.64, rise: floor - 0.64, light: true, bare: true, rails: true },
-    { u: -360.8, w: 28.5, width: 3.4, y0: 1.49, rise: floor - 1.49, light: true, rails: true },
-    { u: -367.3, w: -17.85, width: 3.5, y0: 0.05, rise: 2, light: true, rails: true, brickCheeks: true, slopedCheeks: true },
+    { u: -367.3, w: -17.4, width: 4.3, y0: 0.05, rise: 2, risers: 12, landing: 1.55, tread: 0.3,
+      light: true, brickCheeks: true, slopedCheeks: true, cheekHeight: 0.22, cheekWidth: 0.42 },
     { u: -347, w: 34, axis: "w", flip: true, width: 3, y0: 1.34, rise: floor - 1.34, light: true, rails: true },
     { u: -317.6, w: 34, axis: "w", flip: true, width: 3, y0: 1.1, rise: 0.34, light: true, rails: true },
     { u: -414, w: 6.95, flip: true, width: 3.2, y0: 1.64, rise: floor - 1.64, light: true, rails: true },
@@ -315,8 +341,7 @@ export const FEATHERINGILL: Massing = {
     pavement([-424, -369.8], [-43.8, -39.1]),
     pavement([-369.8, -363.2], [-39.1, -20.3]),
     pavement([-363.2, -359.8], [-21, -15.6]),
-    pavement([-360.8, -355.6], [1.6, 4]),
-    pavement([-359.7, -356.9], [26.8, 31.9]),
+    pavement([-367.3, -355.6], [1.6, 4]),
     pavement([-323, -315.2], [31.4, 34]),
     pavement([-403.7, -382.5], [52.8, 53.54], "cobble2"),
   ],

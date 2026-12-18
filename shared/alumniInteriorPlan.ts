@@ -14,7 +14,7 @@ export interface AlumniRect { u: Span; w: Span }
 export interface AlumniWall extends AlumniRect { zone: AlumniZoneId | "service" }
 export interface AlumniWindow extends AlumniRect { sill: number; head: number }
 export interface AlumniAngledWindow { a: Span; b: Span; sill: number; head: number }
-export interface AlumniDoor extends AlumniRect { head: number }
+export interface AlumniDoor extends AlumniRect { head: number; access?: "terrace" | "counter" }
 export interface AlumniClosedDoor extends AlumniDoor { kind: "wood" | "steel" | "glass"; label: string }
 export interface AlumniPortal extends AlumniRect {
   id: string; label: string; at: Span; axis: "u" | "w"; flip: boolean;
@@ -48,13 +48,13 @@ const THICK = 8, THIN = 3;
 type Side = "north" | "south" | "west" | "east";
 type Opening =
   | { kind: "window"; a: number; b: number; head?: number }
-  | { kind: "open"; a: number; b: number }
+  | { kind: "open"; a: number; b: number; access?: AlumniDoor["access"] }
   | { kind: "door"; a: number; b: number; door: "wood" | "steel" | "glass"; label: string }
   | { kind: "pass"; a: number; b: number }
   | { kind: "exit"; a: number; b: number; id: string; label: string; out: Side; inset?: number; turn?: number };
 
 const win = (a: number, b: number, head?: number): Opening => ({ kind: "window", a, b, head });
-const open = (a: number, b: number): Opening => ({ kind: "open", a, b });
+const open = (a: number, b: number, access?: AlumniDoor["access"]): Opening => ({ kind: "open", a, b, access });
 const door = (a: number, b: number, label: string, type: "wood" | "steel" | "glass" = "wood"): Opening => ({ kind: "door", a, b, door: type, label });
 const exit = (a: number, b: number, id: string, label: string, out: Side, inset?: number, turn?: number): Opening => ({ kind: "exit", a, b, id, label, out, inset, turn });
 
@@ -80,7 +80,7 @@ const LINES: Line[] = [
   across(307, 372, 508, THIN, [door(450, 497, "Elevator 100E1", "steel")]),
   across(610, 372, 575, THICK, [exit(450, 515, "lawnWest", LAWN, "south")]),
   // Bistro (103), its restrooms, the servery (105) and 106.
-  across(310, 575, 1272, THICK, [win(650, 700), win(735, 785), exit(905, 950, "kirkland", TERRACE, "north", 0.9, 90), win(970, 1020), win(1135, 1190)]),
+  across(310, 575, 1272, THICK, [win(650, 700), win(735, 785), exit(905, 950, "kirkland", TERRACE, "north", 0.9, 90), win(970, 1020), win(1036, 1074), win(1135, 1190)]),
   across(625, 575, 1272, THICK, [win(640, 690), win(720, 770), win(790, 840), exit(905, 950, "lawnCenter", LAWN, "south", 1.0, 90), win(985, 1035), win(1065, 1115), win(1160, 1210)]),
   down(575, 310, 330, THICK),
   down(575, 394, 625, THICK, [open(560, 606)]),
@@ -91,9 +91,9 @@ const LINES: Line[] = [
   down(700, 388, 553, THIN),
   across(553, 575, 700, THIN, [door(635, 665, "103A")]),
   down(1040, 388, 555, THIN, [{ kind: "pass", a: 405, b: 540 }]),
-  across(388, 1040, 1172, THIN, [door(1100, 1140, "106")]),
+  across(388, 1040, 1172, THIN, [open(1100, 1140, "counter")]),
   across(555, 1040, 1172, THIN, [{ kind: "pass", a: 1061, b: 1150 }]),
-  down(1087, 310, 388, THIN, [door(330, 366, "106 terrace", "steel")]),
+  down(1087, 310, 388, THIN, [open(326, 368, "terrace")]),
   down(1172, 388, 555, THIN),
   across(470, 1172, 1272, THIN),
   across(555, 1172, 1272, THIN, [door(1215, 1250, "Restroom 104")]),
@@ -168,10 +168,10 @@ function assemble(): AlumniInteriorPlan {
       at = o.b;
       const r = rect(o.a, o.b);
       if (o.kind === "window") windows.push({ ...r, sill: SILL, head: o.head ?? HEAD });
-      else if (o.kind === "pass") passes.push({ ...r, sill: 1.0, head: 2.35 });
+      else if (o.kind === "pass") passes.push({ ...r, sill: 1.0, head: line.dir === "y" ? 2.68 : 2.35 });
       else if (o.kind === "door") closedDoors.push({ ...r, head: DOOR_H, kind: o.door, label: o.label });
       else if (o.kind === "exit") portals.push(portal(line, o, r));
-      else if (line.t === THIN || (o.b - o.a) < 80) openDoors.push({ ...r, head: DOOR_H }); // wider gaps are bay windows
+      else if (line.t === THIN || (o.b - o.a) < 80) openDoors.push({ ...r, head: DOOR_H, access: o.access }); // wider gaps are bay windows
     }
     solid(at, line.to + pad(line.meetTo));
   }

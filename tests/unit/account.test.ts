@@ -96,3 +96,16 @@ describe("Account", () => {
     expect(tries).toBe(2);
   });
 });
+
+describe("admin", () => {
+  it("follows the signed in user, even when nothing else about them changed", async () => {
+    const f = fake(), user = { id: "1", email: EMAIL, name: "Ann" };
+    await f.account.start();
+    f.restore(user);
+    expect(f.account.admin).toBe(false);
+    f.restore({ ...user, admin: true });
+    expect(f.account.admin).toBe(true);
+    f.restore(null as never);
+    expect(f.account.admin).toBe(false);
+  });
+});

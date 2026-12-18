@@ -6,6 +6,7 @@ import { chunkName } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
+import { collisionTwin } from "./collisionTwin";
 import { gradeToPaths, type GradePath } from "./pathGrading";
 import { applyTerrainCuts, cutPaved } from "./terrainCuts";
 import { configuredHoles, cutHoles, type TerrainHole } from "./terrainHoles";
@@ -16,6 +17,8 @@ interface Manifest { chunks: { cx: number; cz: number; terrain: string }[] }
 export interface Terrain {
   /** Meters above origin ground. 0 outside the baked area. Height grids are all in memory (about 4 MB), only meshes stream. */
   heightAt(x: number, z: number): number;
+  meshHeightAt(x: number, z: number): number;
+  keepFullDetail(key: string): void;
   /** Keys ("cx,cz") of every baked chunk, the extent of the world. */
   available: ReadonlySet<string>;
   /** Builds a chunk's ground mesh on load and disposes it on unload. */
@@ -53,13 +56,14 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
   mat.diffuseColor = Color3.White();
   mat.specularColor = Color3.Black();
   const meshes = new Map<string, Mesh>();
+  const fullDetail = new Set<string>();
   const holes = configuredHoles();
   const layer: ChunkLayer = {
     name: "terrain",
     load: (cx, cz) => {
       const k = chunkKey(cx, cz);
       if (meshes.has(k) || !available.has(k)) return;
-      meshes.set(k, buildChunk(scene, heights, cx, cz, mat, holes));
+      meshes.set(k, buildChunk(scene, heights, cx, cz, mat, holes, fullDetail.has(k)));
     },
     unload: (cx, cz) => {
       const k = chunkKey(cx, cz);
@@ -68,22 +72,19 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
     },
   };
   const available = new Set(manifest.chunks.map((c) => chunkKey(c.cx, c.cz)));
-  return { heightAt: (x, z) => { const h = heights.heightAt(x, z); return Number.isNaN(h) ? 0 : h; }, available, layer };
+  return { heightAt: (x, z) => { const h = heights.heightAt(x, z); return Number.isNaN(h) ? 0 : h; }, meshHeightAt: (x, z) => heights.meshHeightAt(x, z),
+    keepFullDetail: (key) => { fullDetail.add(key); }, available, layer };
 }
 
-function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial, holes: readonly TerrainHole[]): Mesh {
+function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial, holes: readonly TerrainHole[], fullDetail: boolean): Mesh {
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, d = TERRAIN_SPACING;
   const positions = new Float32Array(VERTS * VERTS * 3);
   const normals = new Float32Array(VERTS * VERTS * 3);
   const uvs = new Float32Array(VERTS * VERTS * 2);
   const colors = new Float32Array(VERTS * VERTS * 4);
-  // Edge chunks overlap the data boundary, where heights are NaN. A NaN vertex breaks picking and collisions, so fill with the chunk mean.
-  let sum = 0, n = 0;
-  for (let iz = 0; iz < VERTS; iz++) for (let ix = 0; ix < VERTS; ix++) { const h = heights.heightAt(x0 + ix * d, z0 + iz * d); if (!Number.isNaN(h)) { sum += h; n++; } }
-  const fallback = n ? sum / n : 0;
   for (let iz = 0; iz < VERTS; iz++) for (let ix = 0; ix < VERTS; ix++) {
-    const x = x0 + ix * d, z = z0 + iz * d, o = (iz * VERTS + ix) * 3, h0 = heights.heightAt(x, z);
-    positions.set([x, Number.isNaN(h0) ? fallback : h0, z], o);
+    const x = x0 + ix * d, z = z0 + iz * d, o = (iz * VERTS + ix) * 3, h0 = heights.meshHeightAt(x, z);
+    positions.set([x, h0, z], o);
     const vi = iz * VERTS + ix;
     uvs.set([x / CONFIG.ground.grassTile, z / CONFIG.ground.grassTile], vi * 2);
     // Normals from the global sampler so lighting is continuous across chunk seams.
@@ -103,23 +104,25 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
     k += 6;
   }
   // Far away the ground drops to every other vertex: a quarter of the triangles, same vertices so the seams stay put.
-  const STEP = 2, coarse = new Uint32Array((CELLS / STEP) * (CELLS / STEP) * 6);
+  const STEP = 2, coarse = new Uint32Array(fullDetail ? 0 : (CELLS / STEP) * (CELLS / STEP) * 6);
   k = 0;
-  for (let iz = 0; iz < CELLS; iz += STEP) for (let ix = 0; ix < CELLS; ix += STEP) {
+  if (!fullDetail) for (let iz = 0; iz < CELLS; iz += STEP) for (let ix = 0; ix < CELLS; ix += STEP) {
     const a = iz * VERTS + ix, b = a + STEP, c = a + STEP * VERTS, e = c + STEP;
     coarse.set([a, b, c, b, e, c], k);
     k += 6;
   }
   // Opt-in holes (CONFIG.terrain.holes) are clipped out of both levels; the clipped pieces share the appended vertices.
-  const cut = cutHoles({ positions, normals, uvs, colors }, [indices, coarse], holes);
+  const cut = cutHoles({ positions, normals, uvs, colors }, fullDetail ? [indices] : [indices, coarse], holes);
   const mesh = new Mesh(chunkName({ cx, cz }) + "_terrain", scene);
   const vd = new VertexData();
   vd.positions = cut.mesh.positions; vd.normals = cut.mesh.normals; vd.indices = cut.lists[0]!; vd.uvs = cut.mesh.uvs; vd.colors = cut.mesh.colors;
   vd.applyToMesh(mesh);
   mesh.material = mat;
-  mesh.checkCollisions = true;
-  mesh.metadata = { ...mesh.metadata, collidableChunk: { cx, cz } };
+  const twin = collisionTwin(mesh, cx, cz, chunkName({ cx, cz }) + "_pick_terrain"); // the name keeps the "_terrain" ending that marks ground
+  twin.freezeWorldMatrix();
   mesh.freezeWorldMatrix();
+  mesh.onDisposeObservable.addOnce(() => twin.dispose());
+  if (fullDetail) return mesh;
   const far = new Mesh(chunkName({ cx, cz }) + "_lod_terrain", scene), fv = new VertexData();
   fv.positions = cut.mesh.positions; fv.normals = cut.mesh.normals; fv.indices = cut.lists[1]!; fv.uvs = cut.mesh.uvs; fv.colors = cut.mesh.colors;
   fv.applyToMesh(far);

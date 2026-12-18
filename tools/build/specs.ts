@@ -1,3 +1,4 @@
+import { campusName } from "./campusNames";
 // OSM buildings -> public/world/building-specs.json (one reconstruction spec per building)
 // and docs/building-plan-coverage.md (counts, plus the buildings that still need photos).
 // Run: npm run build:specs
@@ -37,7 +38,7 @@ export function osmToInputs(els: OsmWay[]): BuildingInput[] {
       const levels = parseFloat(e.tags!["building:levels"] ?? "");
       out.push({
         id: rings.length > 1 ? `${base}#${i}` : base,
-        ...(e.tags!.name ? { name: e.tags!.name } : {}),
+        ...(e.tags!.name ? { name: campusName(base, e.tags!.name) } : {}),
         type: e.tags!.building,
         ...(Number.isFinite(levels) ? { levels } : {}),
         ...(e.tags!["roof:shape"] ? { roofShape: e.tags!["roof:shape"] } : {}),

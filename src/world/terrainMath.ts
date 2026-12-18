@@ -55,6 +55,18 @@ export class TerrainHeights {
     }
   }
 
+  // Same diagonal and planar interpolation as the rendered terrain mesh.
+  meshHeightAt(x: number, z: number): number {
+    const gx = x / TERRAIN_SPACING, gz = z / TERRAIN_SPACING;
+    const i = Math.floor(gx), j = Math.floor(gz);
+    const fx = gx - i, fz = gz - j;
+    const h = (dx: number, dz: number) => this.vertex(i + dx, j + dz) || 0;
+    if (fx === 0 && fz === 0) return h(0, 0);
+    return fx + fz <= 1
+      ? h(0, 0) * (1 - fx - fz) + h(1, 0) * fx + h(0, 1) * fz
+      : h(1, 1) * (fx + fz - 1) + h(1, 0) * (1 - fz) + h(0, 1) * (1 - fx);
+  }
+
   // Bilinear height in meters above origin ground. NaN where no chunk covers the point.
   heightAt(x: number, z: number): number {
     const gx = x / TERRAIN_SPACING, gz = z / TERRAIN_SPACING;

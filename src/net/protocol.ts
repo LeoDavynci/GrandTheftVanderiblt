@@ -1,6 +1,7 @@
 import type { V3 } from "../modes/snow";
 import { MOUNTED_KICK, MOUNTED_STRIKES, type MountedStrike } from "../player/mountedStrike";
 import { EMOTES, type Emote } from "../player/emotes";
+import { WEATHER_KINDS, type WeatherKind } from "../world/weatherKinds";
 import { heliIndex, type HeliPose, type HeliState } from "./heli";
 // Wire format shared by the game and the multiplayer server. No engine imports. Units are meters and seconds.
 // Poses are binary and sent about 10 times a second; everything else is a small JSON message.
@@ -184,10 +185,13 @@ export interface Heli { t: "heli"; h?: number; state: HeliState; take: number }
  * Sent to everyone who joins, and to the whole room when its driver gets out or drops. */
 export interface FsaeRest { x: number; z: number; yaw: number }
 export interface Fsae { t: "fsae"; at: FsaeRest | null }
+/** The sky an admin set for the room: hours added to the shared clock, and a held weather (null: the schedule). */
+export interface Sky { t: "sky"; offset: number; weather: WeatherKind | null }
+export interface SkyOut { offset: number; weather: WeatherKind | null; token: string }
 export interface SnowThrow { t: "snow"; origin: V3; direction: V3 }
 export interface SnowThrown extends SnowThrow { id: number }
 export const SNOW_RELAY_MIN_MS = 250;
-export type ServerMsg = Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent;
+export type ServerMsg = Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -195,6 +199,17 @@ export function parseSeatOut(text: string): SeatOut | null {
     const m = JSON.parse(text) as { t?: unknown; to?: unknown };
     if (m.t === "unboard") return { t: "unboard" };
     return m.t === "board" && Number.isInteger(m.to) ? { t: "board", to: m.to as number } : null;
+  } catch { return null; }
+}
+const cleanSky = (m: { offset?: unknown; weather?: unknown }): Omit<Sky, "t"> | null =>
+  finite(m.offset) && (m.weather === null || WEATHER_KINDS.includes(m.weather as WeatherKind))
+    ? { offset: ((m.offset % 24) + 24) % 24, weather: m.weather as WeatherKind | null } : null;
+/** An admin's request to set the room's sky. The relay checks the token before it believes it. */
+export function parseSkyOut(text: string): SkyOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; token?: unknown; offset?: unknown; weather?: unknown };
+    const sky = m.t === "sky" ? cleanSky(m) : null, t = m.token;
+    return sky && typeof t === "string" && t.length <= TOKEN_MAX && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(t) ? { ...sky, token: t } : null;
   } catch { return null; }
 }
 /** A squirrel's ankle bite: the bitten player hops, nobody falls over. Only a player who is a squirrel may send it. */
@@ -311,6 +326,7 @@ export function parseServerMsg(text: string): ServerMsg | null {
       return at && finite(at.x) && finite(at.z) && finite(at.yaw) ? { t: "fsae", at: { x: at.x, z: at.z, yaw: at.yaw } } : null;
     }
     if (m.t === "unsent") return { t: "unsent" };
+    if (m.t === "sky") { const sky = cleanSky(m); return sky && { t: "sky", ...sky }; }
     if (typeof m.id !== "number") return null;
     if (m.t === "snow") { const shot = snowThrow(m); return shot && { ...shot, id: m.id }; }
     if (m.t === "say") { const text = cleanSay(m.text); return text ? { t: "say", id: m.id, name: cleanName(m.name), text } : null; }

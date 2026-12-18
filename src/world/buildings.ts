@@ -1,4 +1,6 @@
-import { Color3, DynamicTexture, Mesh, Scene, StandardMaterial, SubMesh, Texture, VertexData } from "@babylonjs/core";
+import { architecturalGlass } from "./architecturalGlass";
+import { collisionTwin } from "./collisionTwin";
+import { Color3, DynamicTexture, Mesh, Scene, StandardMaterial, Texture, VertexData } from "@babylonjs/core";
 import earcut from "earcut";
 import { chunkOf } from "../../shared/coords";
 import { CONFIG } from "../core/config";
@@ -250,7 +252,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   onData?.(data);
   const groups = groupByChunk(data);
   const specs = await fetchSpecs();
-  const ver = `${fnv1a(rawBuildings)}-${fnv1a(JSON.stringify([...specs.values()]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}-s4`;
+  const ver = `${fnv1a(rawBuildings)}-${fnv1a(JSON.stringify([...specs.values()]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}-s6`;
   const chunkCache = new BuildingChunkCache();
   const cachedChunks = await chunkCache.loadAll(ver);
   const neighborAt = entranceObstacles(data, specs, heightAt);
@@ -259,6 +261,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
     return mass ? massingSeats(mass, buildingBase(b.footprint, heightAt).baseY, heightAt) : [];
   }));
   const facades = new FacadeMaterials(scene);
+  const glassMat = architecturalGlass(scene);
   const roofMat = new StandardMaterial("roofs", scene);
   roofMat.specularColor = new Color3(0, 0, 0);
   const detailMat = new StandardMaterial("roofDetail", scene); // window glass, tiles and trim: the pane texture repeats over the glass, everything else samples its white corner
@@ -315,6 +318,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         built = {
           walls: [...walls.entries()].filter(([, w]) => w.data.indices.length > 0).map(([id, w]) => ({ id, key: w.key, mesh: packMesh(w.data) })),
           roofs: packMesh(roofs),
+          glass: roofs.glass?.indices.length ? packMesh(roofs.glass) : undefined,
           roofDetail: roofs.detail?.indices.length ? packMesh(roofs.detail) : null,
           roofAccent: roofs.accent?.indices.length ? packMesh(roofs.accent) : null,
           signs,
@@ -328,24 +332,12 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       for (const w of built.walls) {
         const m = toMesh(`buildings_${cx}_${cz}_${w.id}`, w.mesh, scene);
         m.material = facades.get(w.key);
-        m.metadata = { ...m.metadata, collidableChunk: { cx, cz } };
-        made.push(m);
+        made.push(m, collisionTwin(m, cx, cz));
       }
       const r = toMesh(`buildings_${cx}_${cz}_roof`, built.roofs, scene);
       r.material = roofMat;
       made.push(r);
-      // Rays and collisions use an invisible twin of the roof cut into small submeshes with an octree: the merged roof alone made every ray test all its triangles.
-      const twin = r.clone(`buildings_${cx}_${cz}_roofpick`, null, true) as Mesh;
-      twin.isVisible = false;
-      twin.layerMask = 0;
-      twin.metadata = { ...twin.metadata, collidableChunk: { cx, cz } };
-      r.checkCollisions = false;
-      r.isPickable = false;
-      twin.releaseSubMeshes();
-      const total = twin.getTotalIndices(), per = 3 * CONFIG.massing.roofPickTris;
-      for (let o = 0; o < total; o += per) SubMesh.CreateFromIndices(0, o, Math.min(per, total - o), twin);
-      twin.createOrUpdateSubmeshesOctree(32, 2);
-      made.push(twin);
+      made.push(collisionTwin(r, cx, cz));
       if (built.roofDetail) { // roof tiles are drawn only: ray tests and collisions use the plain roof planes under them
         const t = toMesh(`buildings_${cx}_${cz}_roofdetail`, built.roofDetail, scene);
         t.material = detailMat;
@@ -353,6 +345,12 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         t.isPickable = false;
         t.metadata = { ...t.metadata, detailChunk: { cx, cz } };
         made.push(t);
+      }
+      if (built.glass) {
+        const panes = toMesh(`buildings_${cx}_${cz}_glass`, built.glass, scene);
+        panes.material = glassMat;
+        panes.hasVertexAlpha = true;
+        made.push(panes, collisionTwin(panes, cx, cz));
       }
       if (built.roofAccent) {
         const accent = toMesh(`buildings_${cx}_${cz}_towerStone`, built.roofAccent, scene);

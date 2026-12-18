@@ -49,3 +49,5 @@ The 2026 [Metro Nashville aerials](https://maps.nashville.gov/arcgis/rest/servic
 The `fit-academic-` presets cover street and oblique views. Clean renders were inspected before final trim and grade corrections. The normal browser pass was stopped for CPU usage. A local Babylon NullEngine probe walked 11 routes on the final building meshes and graded terrain, including both Mathematics and Wilson Hall doors. Each reached the correct building via `walkingDoor`. That probe excludes dynamic crowds, props and nearby building meshes. Unregistered interiors display "Interior coming soon"; no indoor round trips were tested.
 
 At `f63a6b3`, `npm run validate:buildings` accepted 1,117 meshes and 1,224 entrances. The first batch passed 722 tests and the production build.
+
+The [December 17 follow-up](medical-drive.md) revises Langford, the MRB IV glazing and the bronze on the lawn.

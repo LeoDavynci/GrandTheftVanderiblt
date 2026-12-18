@@ -1,3 +1,8 @@
+import { MEDICAL_DRIVE_VIEWS } from "./viewsMedicalDrive";
+import { LANGFORD_VIEWS } from "./viewsLangford";
+import { ESKIND_VIEWS } from "./viewsEskindBiomedicalLibrary";
+import { MCTYEIRE_VIEWS } from "./viewsMcTyeire";
+import { STUDENT_WELLBEING_VIEWS } from "./viewsStudentWellbeing";
 import { gridPoint } from "../../shared/grid";
 import { toLocal } from "../../shared/coords";
 import { CAMPUS_SITES } from "../../shared/fitCampusSites";
@@ -24,6 +29,7 @@ import { KENSINGTON_GARAGE_VIEWS } from "./viewsKensingtonGarage";
 import { RAISED_DECK_682961621_VIEWS } from "./viewsRaisedDeck682961621";
 import { BRICK_GARAGE_823263997_VIEWS } from "./viewsBrickGarage823263997";
 import { BUTTRICK_VIEWS } from "./viewsButtrick";
+import { PARTHENON_VIEWS } from "./viewsParthenon";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number; hfov?: number; eye?: number }
@@ -390,7 +396,7 @@ function featheringillViews(): View[] {
     doorView("jacobs-west", -337.5, 36.4, "w", -1), doorView("westbay", -427.3, -29.85, "u", -1),
     doorView("tower-passage", -409.7, 39.4, "u", -1), doorView("northwest", -367.3, -17.85, "u", 1),
     doorView("southwest", -407.1, -16.7, "u", -1), doorView("patio", -408, 6.95, "u", -1),
-    doorView("north-stair", -317.6, 36.4, "w", -1), doorView("court-ramp", -359.3, 14, "u", 1),
+    doorView("north-stair", -317.6, 36.4, "w", -1), doorView("court-ramp", -366.3, 14, "u", 1),
   ];
   const oblique = (name: string, u: number, w: number, up: number, tu: number, tw: number, ty: number): View => {
     const [x, z] = gridPoint(5.9, u, w), [tx, tz] = gridPoint(5.9, tu, tw);
@@ -406,6 +412,8 @@ function featheringillViews(): View[] {
     oblique("bird-south", -467, 10, 70, -379, 9, 6),
     oblique("tower-top", -388, 62, 37, -406.7, 39.4, 19),
     oblique("under-tower", -409.3, 39.4, 1.67, -403.7, 39.4, 1.75),
+    { ...oblique("bryan-0", -358.7, -17.85, 1.6, -367.3, -17.85, 3), hfov: 85 },
+    { ...oblique("bryan-1", -358, -23, 1.65, -367.3, -17.85, 3.6), hfov: 85 },
     oblique("cafe", -360, 33.3, 2.2, -370.3, 30.4, 4.3),
     oblique("patio-north", -359.6, 34.9, 1.9, -370.3, 31.1, 3.5),
     oblique("patio-north-overview", -350, 22, 13, -364, 28, 1),
@@ -755,7 +763,7 @@ export const VIEWS: View[] = [
   { name: "fit-ebi-ginkgo", pos: photoPoint(-2, -28, 1.65, 59), target: photoPoint(-8, -50, 8, 59), hour: 12 },
   ...siteViews,
   ...landmarkViews("ingram-center", 7.3, -1082, -110, 50, 27, [-1071, -136, 1, -9]),
-  ...landmarkViews("langford", 6, -605, 94, 78, 74, [-576.4, 104, 7, 1]),
+  ...MEDICAL_DRIVE_VIEWS, ...LANGFORD_VIEWS, ...ESKIND_VIEWS, ...MCTYEIRE_VIEWS, ...STUDENT_WELLBEING_VIEWS,
   ...landmarkViews("scarritt", 8.4, -124, 593, 128, 34, [-153.9, 575.7, 0, -13]),
   ...landmarkViews("vaughn", 82.3, -65, 307, 24, 13, [-55.4, 307.9, 13, 0]),
   ...academicApproaches(),
@@ -777,6 +785,7 @@ export const VIEWS: View[] = [
   ...lawSchoolViews(),
   ...commonsViews(),
   ...BUTTRICK_VIEWS,
+  ...PARTHENON_VIEWS,
   ...garlandViews(),
   ...divinityViews(),
   ...bensonViews(),

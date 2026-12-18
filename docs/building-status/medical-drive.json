@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-17",
+  "places": [
+    {
+      "name": "Eskind Biomedical Library",
+      "buildings": [
+        "way/510204324"
+      ],
+      "score": 57,
+      "outOf": 65,
+      "pushes": [
+        "Dec 17: fit/medical-center-drive, fixes applied, not re-scored"
+      ]
+    },
+    {
+      "name": "McTyeire Hall",
+      "buildings": [
+        "way/261715430"
+      ],
+      "score": 50,
+      "outOf": 65,
+      "pushes": [
+        "Dec 17: fit/medical-center-drive, fixes applied, not re-scored"
+      ]
+    },
+    {
+      "name": "Center for Student Wellbeing",
+      "buildings": [
+        "way/544597159"
+      ],
+      "score": 55,
+      "outOf": 65,
+      "pushes": [
+        "Dec 17: fit/medical-center-drive, fixes applied, not re-scored"
+      ]
+    },
+    {
+      "name": "Vanderbilt Hospital",
+      "buildings": [
+        "relation/14747569"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage"
+      ]
+    },
+    {
+      "name": "The Vanderbilt Clinic",
+      "buildings": [
+        "relation/14747568"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage"
+      ]
+    },
+    {
+      "name": "Medical Center East North Tower",
+      "buildings": [
+        "way/370608822"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage"
+      ]
+    },
+    {
+      "name": "Medical Center East South Tower",
+      "buildings": [
+        "way/370608823"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage"
+      ]
+    },
+    {
+      "name": "East Garage and Jim Ayers Tower",
+      "buildings": [
+        "way/370611106"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage"
+      ]
+    },
+    {
+      "name": "Children's Hospital at Vanderbilt",
+      "buildings": [
+        "way/370044426"
+      ],
+      "score": null,
+      "done": false,
+      "pushes": [
+        "Dec 17: fit/medical-center-drive, Pierce Avenue frontage only"
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 // Run: npm run data:osm   (delete the cache file to refetch)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-export const BBOX = { s: 36.133, w: -86.812, n: 36.151, e: -86.794 }; // south lowered from 36.139 to include Blair, Wilson Music, Baskin Law
+export const BBOX = { s: 36.133, w: -86.819, n: 36.155, e: -86.794 }; // expanded west/north to encompass all of Centennial Park
 const OUT = "data/osm/campus.json";
 
 const b = `${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}`;

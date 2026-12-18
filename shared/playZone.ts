@@ -1,7 +1,7 @@
 // Hand-drawn with playzone.html (open it in the dev server). Local meters, +x east, +z north, origin Kirkland Hall.
 // Props outside this polygon are not built, so nothing renders where players cannot go.
 export const PLAY_ZONE: ReadonlyArray<readonly [number, number]> = [
-  [-751, 307], [134, 255], [702, -130], [539, -1176], [-725, -1049], [-1341, 190],
+  [-1370, 680], [-510, 680], [-450, 320], [134, 255], [702, -130], [539, -1176], [-725, -1049], [-1380, 190],
 ];
 
 export function inPlayZone(x: number, z: number, zone: ReadonlyArray<readonly [number, number]> = PLAY_ZONE): boolean {

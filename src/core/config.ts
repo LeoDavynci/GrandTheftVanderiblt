@@ -268,7 +268,7 @@ export const CONFIG = {
     },
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
-  massing: { roofPickTris: 1500,
+  massing: { collisionTris: 300, // triangles per block in the collision copy of buildings and ground (src/world/collisionTwin.ts)
     // opt-in curved ramps (Massing.pathRamps, src/world/pathRamp.ts; Buttrick Hall north door): sides reach skirt under the
     // lowest point, curb height over the walk and width, railing height over the curb, post and top rail sizes, post spacing.
     pathRamp: { skirt: 0.6, curb: 0.15, curbWidth: 0.2, railHeight: 0.85, post: 0.05, rail: 0.05, postSpacing: 1.5 },
@@ -288,6 +288,7 @@ export const CONFIG = {
       // opt-in Divinity School: pale green weathered copper (verdigris) roofs and spire, the gable-end brick, the dark of the pierced and
       // louvered openings, and its pale slat tone (read by eye from the Google Earth frames, data/reference/divinity)
       verdigris: [0.5, 0.72, 0.64, 1] as const, divinityBrick: [0.57, 0.29, 0.235, 1] as const, buttrickBrick: [0.72, 0.4, 0.315, 1] as const, buttrickStone: [0.95, 0.89, 0.76, 1] as const, buttrickBronze: [0.22, 0.19, 0.165, 1] as const, buttrickGlass: [0.27, 0.37, 0.51, 1] as const, buttrickGranite: [0.62, 0.56, 0.52, 1] as const, buttrickBronzeCast: [0.3, 0.22, 0.15, 1] as const, /* buttrick*: opt-in Buttrick Hall cream limestone, bronze sash frames, blue grey glass, statue pedestal granite and cast bronze */ divinityLanding: [0.44, 0.43, 0.41, 1] as const, divinityDark: [0.12, 0.11, 0.11, 1] as const, divinitySlat: [0.6, 0.5, 0.45, 1] as const,
+      parthenonStone: [0.87, 0.77, 0.56, 1] as const, parthenonDeep: [0.76, 0.66, 0.46, 1] as const, parthenonRoof: [0.72, 0.65, 0.50, 1] as const, parthenonPlaza: [0.80, 0.74, 0.62, 1] as const,
       // opt-in Benson Science Hall and Old Central: brick to match brick_benson, the grey-blue mansard slate, pale painted cornice
       // and dormers, Old Central's deeper brick and its pale grey standing-seam tin roof
       bensonBrick: [0.79, 0.41, 0.29, 1] as const, bensonBase: [0.6, 0.31, 0.23, 1] as const, bensonSlate: [0.54, 0.57, 0.62, 1] as const, bensonSpire: [0.36, 0.4, 0.48, 1] as const,
@@ -413,6 +414,8 @@ export const CONFIG = {
     brickWalk: { tile: 1.6, cells: 16, mortar: "#987869", colors: ["#a66e50", "#b17c5e", "#b88365", "#9f6853", "#8c6960"], seed: 224, courtWidth: 2.75 },
     cover: { // GIS planting areas: height above terrain, longest triangle edge, color by kind
       removed: [
+        // Rothschild: campus GIS beds cross the new walks and gateway.
+        { grid: 58.9, u: [-342, -316.9], w: [-75, -55.9] },
         { grid: 58.6, u: [-490, -237], w: [-57, 122] },
         { grid: 5.5, u: [-303, -294], w: [174, 203] },
         { grid: 96.5, u: [236, 268], w: [64, 96] },
@@ -425,7 +428,7 @@ export const CONFIG = {
         { grid: 59, u: [-436, -301], w: [137, 356] }, // Branscomb Quad demolition gravel: the quad is modelled as it stood, so its lawns stay green
       ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall; Owen court and south forecourt beds; FirstBank Stadium Huber plaza, Dudley Field, and South End Zone plaza; the two turf practice fields by the Recreation Center (painted by shared/fitRecFields.ts)
       round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
-      y: 0.02, maxEdge: 2, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
+      y: 0.02, maxEdge: 3, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
       shrubs: { spacing: 1.4, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
         flowers: { count: 22, size: 0.1, lift: 0.03 } }, // round flower heads on a blooming shrub, lift is how far past the leaf ellipsoid they sit, enough to peek out without floating
       colors: { mulch: [0.42, 0.28, 0.2], rock: [0.6, 0.59, 0.56], gravel: [0.68, 0.64, 0.56], dirt: [0.58, 0.45, 0.31], sand: [0.86, 0.77, 0.55], turf: [0.28, 0.55, 0.25] } as Record<string, readonly [number, number, number]>,
@@ -505,6 +508,8 @@ export const CONFIG = {
       // NPHC chapter markers and western stair landing.
       { grid: 58.9, u: [-360, -351], w: [20, 44] },
       { grid: 58.9, u: [-381, -377], w: [5, 10] },
+      // Remove GIS tree returns in the masonry and shrubs on the court walk.
+      { grid: 58.9, u: [-342, -316.9], w: [-75, -58.1] },
       // Narrow walks between the townhouse returns and the south court.
       { grid: 6.5, u: [-986, -974], w: [531, 585] },
       { grid: 6.5, u: [-931, -924], w: [542, 563] },
@@ -602,7 +607,7 @@ export const CONFIG = {
       { grid: 5.9, u: [-414.6, -408], w: [2, 23.5] },
       { grid: 5.9, u: [-411.65, -408], w: [-18.1, 2] },
       { grid: 5.9, u: [-348.9, -345.1], w: [30.55, 34] },
-      { grid: 5.9, u: [-360.8, -358.8], w: [4, 21] },
+      { grid: 5.9, u: [-367.3, -365.3], w: [4, 19] },
       { grid: 5.9, u: [-367.3, -359], w: [12, 36.4] },
       { grid: 5.9, u: [-359, -320], w: [33.8, 36.4] },
       { grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }, { grid: 6.6, u: [-150, -134], w: [141.5, 161] }, { grid: 9.2, u: [-492, -415], w: [-536, -424] }, { grid: 9.2, u: [-665, -478], w: [-552, -402] }, { grid: 9.2, u: [-575, -528], w: [-385, -358] }, { grid: 60.7, u: [-575, -534], w: [200, 224] }, { grid: 60.7, u: [-506, -497], w: [135, 166] }, { grid: 5.6, u: [-281, -270], w: [215, 224] }, { grid: 59, u: [-88.5, -81.5], w: [54.0, 77.5] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
@@ -718,6 +723,9 @@ export const CONFIG = {
       // Chi Omega lawn, IMG_6164 through IMG_6168.
       [59.3, -446.89, 114.96, 8.7, 1.65, "Acer"],
       [59.3, -429.33, 112.36, 16.4, 3.15, "Acer"],
+      // Smaller trees on Rothschild's triangular lawn, clear of the east path.
+      [58.9, -320.65, -65.9, 3.6, 1.05, "Amelanchier"],
+      [58.9, -333.64, -65.1, 3.4, 1.12, "Amelanchier"],
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
@@ -964,8 +972,6 @@ export const CONFIG = {
     yellow: [0.9, 0.72, 0.15] as const, white: [0.9, 0.9, 0.88] as const,
     zebra: { bar: 0.5, pitch: 1, depth: 3, margin: 0.8 },
     cross: { minRoad: 5, maxCos: 0.6, tol: 1, dedupe: 5 }, // maxCos: reject footways that run along the road
-    road: { edgeInset: 0.5, edgeMul: 0.8, wornHalf: 0, wornMul: 1, step: 3, maxGap: 2, tint: 0.03 },
-    sidewalk: { edgeInset: 0.12, edgeMul: 0.92, joint: 0, jointHalf: 0.03, jointMul: 0.72, tint: 0.015 },
     steps: { joint: 0.32, jointHalf: 0.03, jointMul: 0.6 }, // treads as dark nosing lines, not real risers
   },
   // Ground-level entrance parts (src/world/buildingParts3.ts): doors, P32 canopy, P33 loading dock, P36 steeple.
@@ -1149,6 +1155,7 @@ export const CONFIG = {
     dryEdge: { inset: 0.3, feather: 0.35, scale: 0.46, tint: 0.65 }, // clearance, outer fade width, and tuft width and tan tint at the dry edge
     flower: { chance: 1 / 150, minSize: 0.03, maxSize: 0.05, height: 0.045, max: 128, colors: [[1, 0.99, 0.88], [1, 0.81, 0.25]] as const },
     taperNear: 6, taperFar: 46, taperPow: 1.5, denseDist: 14, denseOffset: 0.5, refreshStep: 3, // density is full inside taperNear, falls to none at taperFar (curve power taperPow); inside denseDist every tuft gets a second bunch at denseOffset m; the field refreshes every refreshStep m of camera travel
+    pavingSearchRadius: 3, // covers grass blade and shadow reach plus the paving bevel
     spotRadius: 0.32, spotAlpha: 0.055, spotColor: [0.04, 0.05, 0.02] as const, // faint dark spot under each tuft
     rootShade: 0.97, tipShades: [0.89, 1.08, 1.23] as const, // shade multipliers on the local lawn color
     brownScale: 14, brownAt: 0.45, brownSoft: 0.25, // shared lawn wear patches
@@ -1431,14 +1438,18 @@ export const CONFIG = {
     defaultRoadWidth: 6,
     defaultPathWidth: 1.5,
     laneWidth: 3.2, // used when OSM gives lanes but no width
-    // Heights above the base ground, meters. Ordered so layers never z-fight.
-    heights: { lawn: 0.01, plaza: 0.014, road: 0.02, sidewalk: 0.03, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
+    // Adjacent paving shares one height. Only raised details need extra clearance.
+    heights: { lawn: 0, plaza: 0.02, water: 0.01, road: 0.02, sidewalk: 0.02, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
     zOffsetUnits: 12, // polygon offset that keeps the thin pavement layers over the terrain
+    surfaceTile: 8,
+    bevel: 0.18,
+    grassEdge: { width: 0.01, wave: 0.18, frequency: 4 },
     tierLift: 0.008, // vertical lift (m) per path tier so merged layers stack without z-fighting
+    drapeMargin: 0.004, // paving triangles the ground would come within this (m) of poking through are cut to follow it (src/world/drape.ts)
     maxSegment: 2, // path segments are split to this length (m) so the ribbon follows the terrain grid
     curbWidth: 0.25,
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled
-    colors: { lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
+    colors: { lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], water: [0.13, 0.31, 0.41], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
   },
   terrain: {
     // Terraforming: ground is levelled across every path so grass meets the paving. Meters.
@@ -1446,6 +1457,12 @@ export const CONFIG = {
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
+      // Clear the former East Garage bank from the new Ayers sidewalk.
+      // The pavement falls north to the emergency crossing, then the valet.
+      { grid: 6.7, u: [-811, -703], w: [218, 229], y: 1.12, y1: 0.29, ease: 3.8, paved: true },
+      { grid: 6.7, u: [-703, -660], w: [218, 229], y: 0.29, y1: -0.18, ease: 2.7, paved: true },
+      { grid: 6.7, u: [-642, -583], w: [218, 240], y: -0.32, y1: -0.4, ease: 3, paved: true },
+      { grid: 6.8, u: [-611, -594], w: [196.2, 206], y: -0.14, y1: -0.31, ease: 1.6, paved: true },
       // KKG garden and upper entrance apron.
       { grid: 60.4, u: [-456.6, -437.7], w: [-35.9, -27.1], y: -7.53, ease: 1.25 },
       { grid: 60.4, u: [-441.6, -435.8], w: [-14.5, -10], y: -5.41, ease: 1.65 },
@@ -1463,6 +1480,12 @@ export const CONFIG = {
       // Village pool terrace behind the clubhouse.
       { grid: 6.5, u: [-937, -916], w: [519, 532.5], y: 15.95, ease: 1.2 },
       { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
+      // Rothschild public court. The baked slope spans both floors of the
+      // covered walk. Set the lawn just below the paving and return to grade
+      // under the passage floors. The main wing datum is -7.54 m.
+      { grid: 58.9, u: [-341, -313], w: [-76, -54.3], y: -4.75 },
+      { grid: 58.9, u: [-351, -338.412], w: [-65.7, -55.7], y: -6.22, y1: -4.79 },
+      { grid: 58.9, u: [-315.586, -304.7], w: [-65.7, -55.7], y: -4.79, y1: -3.88 },
       // South Tower basement. Keep the garden above the inner retaining wall.
       { grid: 7.1, u: [-977, -928], w: [413, 431], y: 9.2, ease: 2.2 },
       { grid: 7.1, u: [-977, -958], w: [430, 485], y: 9.2, ease: 1.7 },
@@ -1814,7 +1837,7 @@ export const CONFIG = {
     strapworkSpacing: 1.9,
     slatSoffitHeight: 3.15,
     pendantDrop: 0.73,
-    cafe: { hatchSeconds: 0.85, serviceCeiling: 2.76, tableWidth: 1.26, chairCenter: 1.55, endClearance: 2.54, ceilingBoards: 25, pendants: [0.23, 0.51, 0.77] },
+    cafe: { atlasSize: 1024, hatchSeconds: 0.85, serviceCeiling: 2.76, tableWidth: 1.26, chairCenter: 1.55, endClearance: 2.54, ceilingBoards: 25, pendants: [0.23, 0.51, 0.77] },
     banquetteSeat: 0.46,
     stairRiser: 0.17,
     basement: {
@@ -1881,7 +1904,7 @@ export const CONFIG = {
       { zone: "lounge", along: 0.8, y: 3.9, range: 13, intensity: 0.85 },
       { zone: "bistro", along: 0.2, y: 3.1, range: 12, intensity: 0.8 },
       { zone: "bistro", along: 0.5, y: 3.1, range: 12, intensity: 0.8 },
-      { zone: "bistro", along: 0.8, y: 3.1, range: 12, intensity: 0.8 },
+      { zone: "bistro", along: 0.8, y: 2.25, range: 12, intensity: 0.9 },
       { zone: "hallWest", along: 0.55, y: 3.2, range: 10, intensity: 0.7 },
       { zone: "hallEast", along: 0.55, y: 3.2, range: 10, intensity: 0.7 },
       { zone: "grad", along: 0.3, y: 3.3, range: 11, intensity: 0.75 },
@@ -1934,6 +1957,17 @@ export const CONFIG = {
       ember: [1.0, 0.45, 0.15] as const,
       exit: [0.25, 0.95, 0.45] as const,
     },
+  },
+  rothschildInterior: {
+    buildingId: "relation/14057334#1",
+    elevation: 600,
+    lightColor: [1, 0.92, 0.82],
+    courtStart: { x: -306.3823, z: -108.1575, yaw: -31.1 * Math.PI / 180 },
+    groutGap: 0.0015,
+    hallHeight: 7.55,
+    galleryHeight: 3.65,
+    arrival: 1.65,
+    lights: { high: 0.86, low: 0.72, kitchen: 1.1 },
   },
   // Kissam Center levels 1 and 2 (way/1050096510). Layout from shared/kissamInteriorPlan.ts; finishes from the
   // 2016 FoodService Director tour, Vanderbilt event photos and a C210 photo the user supplied.

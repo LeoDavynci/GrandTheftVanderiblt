@@ -133,19 +133,59 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
         }
       });
 
-      it("fits the player through the teaching rooms and leaves each door approach clear", () => {
-        const built = buildPlanInterior(plan);
-        const doors = built.roomDoors!.filter((d) => ["134", "136", "138", "110", "132", "129"].includes(d.name));
+      it("walks from the tower doors through the atrium entrance to the café and north doors", () => {
         const scene = world(plan);
         try {
-          expect(doors.filter((d) => d.name === "134")).toHaveLength(2);
+          const route = [
+            [835, 871], [782, 866], [782, 832], [814, 832], [814, 866], [835, 871],
+            [805, 832], [754, 832], [754, 789], [749, 730], [749, 617],
+            [749, 602], [769, 602], [779, 602], [772, 587],
+          ] as const;
+          const end = scene.walk(0, route.map(([x, y]) => toUw(plan.frame, [x, y])));
+          expect(end.stuck).toBeUndefined();
+          expect(end.y).toBeCloseTo(0, 1);
+        } finally {
+          scene.dispose();
+        }
+      });
+
+      it("walks both atrium approaches and the open fishbowl entrance", () => {
+        const scene = world(plan);
+        try {
+          for (const lane of [816, 828]) {
+            const route = [[753, lane], [661, lane], [646, 808], [533, 808], [533, 867]] as const;
+            const path = route.map(([x, y]) => toUw(plan.frame, [x, y]));
+            expect(scene.walk(0, path).stuck, String(lane)).toBeUndefined();
+            expect(scene.walk(0, path.reverse()).stuck, String(lane)).toBeUndefined();
+          }
+        } finally {
+          scene.dispose();
+        }
+      });
+
+      it("fits the player through the teaching rooms and leaves each door approach clear", () => {
+        const built = buildPlanInterior(plan);
+        const doors = built.roomDoors!.filter((d) => ["134", "136", "138", "110", "132", "129", "172"].includes(d.name));
+        const scene = world(plan);
+        try {
+          // Ready shows paired side entrances to 132 and 136 around the recessed auditorium.
+          const locations = doors.map((d) => {
+            const [x, y] = toPlanPx(plan.frame, toGrid(plan.grid, d.x, d.z));
+            return [d.name, Math.round(x * 2) / 2, Math.round(y), d.leaves.length];
+          });
+          expect(locations.sort()).toEqual([
+            ["132", 333, 740, 1], ["132", 442, 739, 1], ["136", 620, 739, 1], ["136", 732, 741, 1],
+            ["134", 484.5, 727, 2], ["134", 578.5, 727, 2],
+            ["138", 732, 625, 1], ["138", 732, 643, 1], ["110", 427, 837, 1], ["110", 327, 847, 1],
+            ["129", 371, 632, 1], ["129", 444, 625, 1],
+            ["172", 867, 74, 2], ["172", 867, 160, 2], ["172", 873, 184, 1],
+          ].sort());
           for (const door of doors) {
             expect(door.height).toBeGreaterThan(S.height);
             expect(door.width / door.leaves.length).toBeGreaterThan(2 * S.radius);
-            expect(door.leaves).toHaveLength(["134", "110"].includes(door.name) ? 2 : 1);
             const approach = (offset: number) => toGrid(plan.grid, door.x - door.tz * offset, door.z + door.tx * offset);
             const through = scene.walk(0, [approach(-1.1), approach(1.1)]);
-            expect(through.stuck, door.name).toBeUndefined();
+            expect(through.stuck, JSON.stringify([door.name, ...toPlanPx(plan.frame, approach(0))])).toBeUndefined();
           }
         } finally {
           scene.dispose();
@@ -186,10 +226,10 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
         const scene = world(plan);
         const at = (row: number) => toUw(plan.frame, [456, row]);
         try {
-          const rear = scene.walk(0, [toUw(plan.frame, [484, 765]), toUw(plan.frame, [484, 740]), at(740), at(721)]);
+          const rear = scene.walk(0, [toUw(plan.frame, [484, 765]), toUw(plan.frame, [484, 699]), at(699)]);
           expect(rear.stuck).toBeUndefined();
           expect(rear.y).toBeCloseTo(1.085, 1);
-          const front = scene.walk(rear.y, [at(721), at(685), toUw(plan.frame,[469,630]), toUw(plan.frame,[486,580])]);
+          const front = scene.walk(rear.y, [at(699), at(685), toUw(plan.frame,[469,630]), toUw(plan.frame,[486,580])]);
           expect(front.stuck).toBeUndefined();
           expect(front.y).toBeCloseTo(0, 1);
         } finally {
