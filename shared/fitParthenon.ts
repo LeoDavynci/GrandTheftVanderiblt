@@ -78,7 +78,6 @@ export const PARTHENON_FIT: Override = exterior("parthenon", "F1", "limestone", 
     }),
   ],
   doors: [
-    { u: -659.2, w: -666.68, axis: "u", flip: false, width: 3.4, height: 2.8, y: 0, glazed: true, storefront: true },
     { u: -676.0, w: -666.68, axis: "u", flip: false, width: 3.6, height: 6.0, y: 1.8, glazed: false },
   ],
   pavements: [
