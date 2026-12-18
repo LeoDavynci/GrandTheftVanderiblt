@@ -1,7 +1,7 @@
 import type { V3 } from "../modes/snow";
 import { MOUNTED_KICK, MOUNTED_STRIKES, type MountedStrike } from "../player/mountedStrike";
 import { EMOTES, type Emote } from "../player/emotes";
-import { WEATHER_KINDS, type WeatherKind } from "../world/weatherMath";
+import { WEATHER_KINDS, type WeatherKind } from "../world/weatherKinds";
 import { heliIndex, type HeliPose, type HeliState } from "./heli";
 // Wire format shared by the game and the multiplayer server. No engine imports. Units are meters and seconds.
 // Poses are binary and sent about 10 times a second; everything else is a small JSON message.

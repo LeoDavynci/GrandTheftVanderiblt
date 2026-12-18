@@ -1,10 +1,10 @@
 // Pure weather model: a deterministic slow schedule, smooth blending, and the multipliers lighting and rendering read.
 import { CONFIG } from "../core/config";
 
-export type WeatherKind = "clear" | "cloudy" | "rain" | "fog" | "snow";
+import type { WeatherKind } from "./weatherKinds";
+export { WEATHER_KINDS, type WeatherKind } from "./weatherKinds";
 /** Fog distance multiplier for a camera `alt` meters above the ground: the streamed edge is hypot(end, alt) away from a raised camera, so fog can reach that far. 1 on the ground. */
 export const fogAltitudeMul = (alt: number, end: number): number => Math.hypot(end, Math.max(0, alt)) / end;
-export const WEATHER_KINDS: readonly WeatherKind[] = ["clear", "cloudy", "rain", "fog", "snow"];
 /** Blend weight per non-clear kind, 0..1. Clear is whatever is left. */
 export interface Weights { cloudy: number; rain: number; fog: number; snow: number }
 export interface WeatherEffects {
