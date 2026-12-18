@@ -66,7 +66,9 @@ export const SOUTH_WINGS: Part = {
     box([-506, LINK_S], [111.5, 141.5], 15.6, 0.4, "white"),
     ...[113, 121, 133, 140].map((w) => box([-505.6, -505.25], [w - 0.17, w + 0.17], 11, 4.6, "recSlot")),
     // Main doors: flat canopy on tan piers, stone panels between the bays.
-    box([-536, -515], [139.2, WEST], 14.8, 0.45, "white"),
+    box([-541, -515], [136.8, WEST], 14.8, 0.38, "white"),
+    box([-541, -515], [136.77, 136.83], 15.08, 0.1, "stone"),
+    box([-540.7, -540.1], [139.5, 140.1], 10.8, 4, "blairBuff"),
     ...[-515.4, -522.2, -529, -535.6].map((u) => box([u - 0.3, u + 0.3], [139.5, 140.1], 10.8, 4, "blairBuff")),
     ...[F2 + 1.8, F3 - 0.5].map((y) => onFace("w", WEST, [-516.8, -515.4], y, 1.3, 0.08, "stone")),
     // Downpipes on the west face.
