@@ -97,7 +97,7 @@ export function addLangford(roofs: MeshData, grid: number, baseY: number, ground
   towerNorth.rib(61.52, 61.644, 0.3, 54.13, -0.04, 0.078, metal);
   towerNorth.rib(61.52, 124.38, 54.1, 54.78, -0.31, 0.08, metal);
   towerEast.rib(-604.5, -579.82, 54.1, 54.78, -0.31, 0.08, metal);
-  // Pale elevator spine in the east reflection, with a mint strip alongside.
+  // Pale elevator spine on the east façade, with a mint strip alongside.
   towerEast.rib(-610.1, -604.7, 16.1, 65.24, 0.1, 0.47, stone);
   towerEast.panel(-612.6, -610.1, 16.1, 65.1, 0.11, [0.58, 0.77, 0.73, 1]);
   for (let h = 16.9; h < 65; h += 0.88) {
