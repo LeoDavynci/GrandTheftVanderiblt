@@ -12,8 +12,8 @@ import { chromium } from "playwright-core";
 const URL_ = process.env.GAME_URL ?? "http://localhost:5173";
 const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
 const CRF = process.env.CRF ?? "31";
-const HOUR = 18.4; // golden hour
-const WIDTH = 1920, HEIGHT = 1080, WARMUP_SEC = 4;
+const HOUR = 18.85; // peak golden hour (~10 deg sun elevation)
+const WIDTH = 1920, HEIGHT = 1080, WARMUP_SEC = 5;
 const stillsDir = process.argv[2] === "--stills" ? resolve(process.argv[3] ?? "stills") : null;
 
 // Appended to the game's config module as it is served, so the world loads at settings far past what a laptop could play.
@@ -23,7 +23,8 @@ Object.assign(CONFIG.fog, { start: 900, end: 3600 });
 Object.assign(CONFIG.props, { treeLodFar: [700, 1700, 2300], treeBlobFar: 5000, benchLodFar: [300, 900], nearRadius: 250, refillSec: 0 });
 Object.assign(CONFIG.lighting, { shadowMapSize: 8192, shadowHalfExtent: 600 });
 Object.assign(CONFIG.quality.tiers.high, { cascades: 1 }); // one huge shadow map: no visible seam between cascades
-Object.assign(CONFIG.crowd, { count: 260, range: 220, recycleRange: 240, spawnMin: 0 });
+Object.assign(CONFIG.crowd, { count: 650, range: 220, recycleRange: 240, spawnMin: 0, spawnAttempts: 40 });
+Object.assign(CONFIG.schedule, { spawnEvery: 0, rushEvery: 0 });
 Object.assign(CONFIG.traffic, { count: 40, range: 500, recycleRange: 560 });
 Object.assign(CONFIG.grass, { radiusCells: 10, max: 160000 });
 `;
@@ -77,8 +78,8 @@ try {
       camera.setTarget(camera.position.clone().set(s.x, ground + V.lookHeightM, s.z));
       const c = chunkOf({ x: s.x, z: s.z });
       updateChunkDetails(scene, c.cx, c.cz, 99); // trim and window detail everywhere, not just around the player
-      scene.render();
       if (!keep) return null;
+      scene.render();
       ctx.drawImage(game.engine.getRenderingCanvas(), 0, 0, out.width, out.height); // same task as the render, while the buffer is readable
       return out.toDataURL("image/jpeg", 0.95);
     };
@@ -89,7 +90,8 @@ try {
   const frames = Math.round((shotSec + fadeSec) * fps);
   for (let i = 0; i < shots; i++) {
     await page.evaluate((i) => window.titleShot(i), i);
-    for (let f = -WARMUP_SEC * 10; f < 0; f++) await page.evaluate(([i]) => window.titleFrame(i, 0, false), [i]); // let people and cars settle
+    for (let f = -WARMUP_SEC * fps; f < 0; f++) await page.evaluate(([i]) => window.titleFrame(i, 0, false), [i]); // let people and cars settle
+    const liveNpcs = await page.evaluate(() => window.game.systems.find((s) => s.stats && "reacting" in s.stats)?.stats?.live ?? "?");
     if (stillsDir) {
       mkdirSync(stillsDir, { recursive: true });
       save(join(stillsDir, `shot${i}.jpg`), await page.evaluate(([i, t]) => window.titleFrame(i, t, true), [i, shotSec / 2]));
@@ -97,7 +99,7 @@ try {
       mkdirSync(join(work, `shot${i}`), { recursive: true });
       for (let f = 0; f < frames; f++) save(join(work, `shot${i}`, `${String(f).padStart(5, "0")}.jpg`), await page.evaluate(([i, t]) => window.titleFrame(i, t, true), [i, f / fps]));
     }
-    console.log(`shot ${i + 1}/${shots} done`);
+    console.log(`shot ${i + 1}/${shots} done (live NPCs: ${liveNpcs})`);
   }
   await browser.close();
 
