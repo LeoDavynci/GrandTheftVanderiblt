@@ -86,7 +86,7 @@ const zinc: Tint = [0.43, 0.53, 0.6, 1];
 const porcelain: Tint = [0.96, 0.97, 1, 1];
 const carpet: Tint = [0.385, 0.4, 0.425, 1];
 const sage: Tint = [0.52, 0.59, 0.585, 1];
-const stairFinish = { cap: oak, post: zinc, band: teal, apron: metal };
+const stairFinish = { cap: silver, post: zinc, band: metal, apron: metal };
 const rows = [600.3, 613.7, 625.9, 638.1, 650.3, 662.4, 674.7, 686.9];
 const widths = [31, 45, 54, 57, 59, 62, 65, 67];
 const rise = 0.155;
@@ -254,13 +254,6 @@ function fittings(level: number): PlanFixture[] {
     block([a - 3, a + 3, b + facing * 2.8 - 0.6, b + facing * 2.8 + 0.6], 0.39, 0.48, parchment);
     for (const edge of [a - 3.4, a + 2.4]) block([edge, edge + 1, b - 2.7, b + 2.7], 0.1, 0.54, parchment);
   }
-  function lounge(a: number, b: number) {
-    table(a, b, 14, 8);
-    for (const c of [a + 3, a + 11]) {
-      chair(c, b - 4, 0, -1, seatGrey);
-      chair(c, b + 12, 0, 1, seatGrey);
-    }
-  }
   if (level < 3) {
     block([678, 681, 787.5, 790.5], 0, 2.04, teal, "solid");
     block([676, 683, 786.5, 791.5], 1.75, 0.22, metal);
@@ -306,6 +299,7 @@ function fittings(level: number): PlanFixture[] {
   // Polished concrete posts, gallery fascia, baseboards and light strips.
   for (const a of [383, 444, 505, 566, 618, 712]) {
     for (const b of [754, 833]) {
+      if (level === 1 && b === 833) continue;
       block([a - 2, a + 2, b - 2, b + 2], 0, 4.1, silver, "solid");
       block([a - 2.3, a + 2.3, b - 2.3, b + 2.3], 0, 0.13, metal);
     }
@@ -329,25 +323,6 @@ function fittings(level: number): PlanFixture[] {
       block([382, 712, b, b + 1.5], -0.94, 0.72, maple);
       block([382, 712, b - 0.2, b + 1.7], -0.22, 0.22, silver);
       for (let a = 383; a < 712; a += 14) block([a, a + 0.3, b - 0.1, b + 1.6], -0.94, 0.72, oak);
-    }
-    if (level === 3) {
-      // Hanging pennants with alternating geometric motifs on both faces.
-      for (const [a, b] of [
-        [498, 769],
-        [552, 815],
-        [606, 769],
-      ] as const) {
-        const gold: Tint = [0.84, 0.61, 0.24, 1];
-        block([a - 9, a + 9, b - 0.25, b + 0.25], 0.86, 0.07, metal);
-        block([a - 8, a + 8, b - 0.09, b + 0.09], -3.95, 4.81, porcelain);
-        for (const x of [a - 8, a + 7.4]) block([x, x + 0.6, b - 0.12, b + 0.12], -3.95, 4.81, gold);
-        for (const h of [-3.8, 0.4]) block([a - 7.4, a + 7.4, b - 0.13, b + 0.13], h, 0.26, teal);
-        for (let j = 0; j < 12; j++) {
-          const w = 6 - Math.abs(j - 5.5);
-          block([a - w, a + w, b - 0.14, b + 0.14], -1.45 + j * 0.12, 0.12, j % 3 ? teal : gold);
-        }
-        for (let j = 0; j < 4; j++) block([a - 5 + j, a + 5 - j, b - 0.14, b + 0.14], -2.1 - j * 0.24, 0.08, zinc);
-      }
     }
     if (level === 3)
       for (const b of [745, 850]) {
@@ -495,7 +470,7 @@ function fittings(level: number): PlanFixture[] {
   block([955.6, 955.8, 847, 876], 1.45, 0.06, porcelain);
 
   // FGHSouthEntrance.MOV, 18-24 s. The brick piers frame the stair opposite the lifts.
-  for (const b of [752, 808]) {
+  for (const b of [752, 806]) {
     block([731, 737, b, b + 6], 0, 3.3, brick, "solid");
     for (let i = 1; i < 36; i++) block([730.96, 737.04, b - 0.04, b + 6.04], i * 0.09, 0.008, parchment);
   }
@@ -618,37 +593,91 @@ function fittings(level: number): PlanFixture[] {
         block([start + 0.22, end - 0.22, 752.29, 752.44], bottom, top - bottom, maple);
     }
   }
-  // Low tables in the window bays, with a route past the two lounge doors.
-  for (const start of [476, 508, 547]) {
+  // FGHAtrium.MOV, 7-15 s. Short steps beside the longer sloped lane.
+  parts.push({ rect: [663, 720, 821, 836], y: 0, h: 0.24, uphill: "right", color: galleryStone });
+  block([720, 736, 807, 836], 0, 0.24, galleryStone, "platform");
+  parts.push({ rect: [736, 757, 807, 836], y: 0, h: 0.24, uphill: "left", color: galleryStone });
+  for (const [a, h] of [[714, 0.08], [717, 0.16]] as const) {
+    block([a, a + 3, 807, 820], 0, h, galleryStone, "platform");
+    block([a, a + 0.35, 807, 820], h, 0.004, ash);
+  }
+  for (const b of [807, 820]) {
+    block([669, 724, b, b + 1], 0, 0.38, maple, "solid");
+    block([669, 724, b, b + 1], 0.94, 0.06, silver);
+    for (const a of [669, 687, 705, 723]) block([a, a + 0.45, b, b + 0.45], 0.38, 0.56, silver);
+  }
+  for (const a of [684, 690, 696]) {
+    block([a, a + 5, 799, 805], 0, 0.87, teal, "solid");
+    block([a, a + 5, 799, 805], 0.87, 0.09, zinc);
+    block([a + 1, a + 4, 800, 804], 0.96, 0.01, metal);
+  }
+
+  // Low tables in the window bays, clear of both fishbowl entrances.
+  for (const start of [476, 501, 547]) {
     table(start, 827, 12, 5, 0, laminate);
     chair(start + 6, 823, 0, -1, seatGrey);
   }
   block([355, 663, 752, 836], 0.001, 0.002, tile);
-  block([478.2, 584.6, 752, 791.2], 0.013, 0.011, fabric);
-  block([411, 472.6, 752, 791.2], 0.013, 0.011, fabric);
-  block([590.2, 651.8, 752, 791.2], 0.013, 0.011, fabric);
-  for (const a of [413, 601]) lounge(a, 771);
-  for (const a of [505, 544]) {
-    armchair(a, 759, -1);
-    armchair(a + 13, 759, -1);
-    block([a + 4, a + 9, 756, 762], 0, 0.46, maple, "solid");
+  // Leave the tiled south aisle and both lecture hall approaches open.
+  for (const [lo, hi] of [[377, 471], [496, 566], [590, 663]] as const) {
+    block([lo, hi, 752, 797], 0.013, 0.011, fabric);
+    for (const edge of [lo, hi]) block([edge - 1, edge + 1, 752, 799], 0.024, 0.003, cream);
   }
-  // Two pairs of joined tables below the auditorium, dark tops toward the brick.
-  for (const a of [487, 539]) {
-    for (const b of [769, 780]) {
-      for (const start of [a, a + 15]) {
-        table(start, b, 15, 7, 0, b === 769 ? walnut : oak);
-        chair(start + 4, b === 769 ? b - 3.7 : b + 10.7, 0, b === 769 ? -1 : 1, seatGrey);
-        chair(start + 11, b === 769 ? b - 3.7 : b + 10.7, 0, b === 769 ? -1 : 1, seatGrey);
-      }
+  block([355, 663, 797, 800], 0.013, 0.01, cream);
+  for (const a of [383, 411, 600, 634]) {
+    table(a, 777, 13, 9, 0, walnut);
+    for (const x of [a + 3, a + 10]) {
+      chair(x, 773, 0, -1, seatGrey);
+      chair(x, 790, 0, 1, seatGrey);
     }
   }
-  for (const a of [379, 491, 559, 617]) {
-    block([a - 6, a + 26, 806, 832], 0.014, 0.012, fabric);
-    lounge(a, 811);
+  for (const a of [513, 533]) armchair(a, 758, -1);
+  block([520, 526, 755, 761], 0, 0.48, maple, "solid");
+  for (const a of [395, 638]) {
+    table(a, 754, 14, 5, 0, walnut);
+    chair(a + 7, 763, 0, 1, seatGrey);
   }
-  block([439, 588, 873, 908], 0.008, 0.012, fabric);
-  for (const a of [454, 503, 551]) lounge(a, 888);
+
+  // Fishbowl: pale worktops, perimeter seating and a central group of study tables.
+  block([438, 588, 838, 917], 0.008, 0.012, carpet);
+  for (let a = 440; a < 588; a += 6) block([a, a + 0.07, 838, 917], 0.02, 0.002, seatGrey);
+  for (const a of [451, 485, 545]) {
+    for (const b of [858, 887]) {
+      table(a, b, 21, 9, 0, porcelain);
+      for (const x of [a + 5, a + 16]) {
+        chair(x, b - 4, 0, -1, silver);
+        chair(x, b + 13, 0, 1, silver);
+      }
+    }
+    block([a, a + 22, 850, 901], 3.49, 0.05, whitePanel, "glow");
+  }
+  table(473, 910, 48, 6, 0, porcelain);
+  for (const a of [478, 490, 502, 514]) chair(a, 906, 0, -1, silver);
+  block([438, 588, 838, 917], 3.55, 0.06, projection);
+  block([438, 439, 863, 888], 1, 1.26, maple);
+  block([439, 439.3, 864, 887], 1.08, 1.1, porcelain);
+  // Recessed brick frontage, downlights and paired information screens.
+  block([436, 612, 752, 766], 3.41, 0.18, oak);
+  block([436, 612, 765, 768], 3.4, 0.7, maple);
+  for (const a of [448, 612]) block([a - 2, a + 2, 764, 768], 0, 4.1, silver, "solid");
+  for (const a of [452, 480, 508, 536, 564, 592]) block([a, a + 1.6, 760, 761.6], 3.38, 0.04, cream, "glow");
+  for (const a of [442, 606]) {
+    block([a - 0.6, a + 0.6, 767.8, 768.3], 3.18, 0.28, metal);
+    block([a - 6, a + 6, 768, 768.6], 2.47, 0.74, graphite);
+    block([a - 5.6, a + 5.6, 768.6, 768.8], 2.52, 0.64, whitePanel, "glow");
+    block([a - 5.6, a + 5.6, 768.8, 769], 2.52, 0.1, teal);
+  }
+  // The fishbowl and 110 share a low white soffit with recessed lights.
+  block([328, 731, 818, 836], 3.27, 0.13, projection);
+  for (let a = 342; a < 731; a += 23) block([a, a + 1.4, 824, 825.4], 3.24, 0.04, porcelain, "glow");
+  // Bulletin board and continuous chair rail beside 110.
+  block([371, 406, 835, 836], 1.06, 1.17, oak);
+  block([372, 405, 834.8, 835], 1.13, 1.03, graphite);
+  for (const a of [373, 378, 388, 397, 401]) block([a, a + 3, 834.6, 834.8], a % 2 ? 1.24 : 1.69, 0.36, parchment);
+  for (const [lo, hi] of [[370, 413], [590, 601], [649, 673], [685, 710]] as const) {
+    block([lo, hi, 835.5, 836], 0, 0.9, sage);
+    block([lo, hi, 835, 836], 0.9, 0.11, oak);
+  }
   block([444, 608, 752.1, 752.5], 2.32, 1.34, brick);
   for (const [a, b] of [
     [444, 475],
@@ -868,13 +897,13 @@ const ground: PlanFloor = {
     x(648, 619, 732, hinged("136 / 138", 707)),
     y(732, 576, 751, hinged("138", 612), hinged("136", 698)),
     // South classroom, lounge and reception.
-    x(837, 327, 437, hinged("110", 351, 17)),
+    x(837, 327, 437, hinged("110", 351, 17), { kind: "fullGlass", a: 361, b: 370 }, { kind: "fullGlass", a: 414, b: 436 }),
     y(327, 837, 906),
     y(437, 837, 918),
-    { ...x(837, 437, 589, hinged("lounge", 465, 18), hinged("lounge", 533, 18)), style: "glass" },
+    { ...x(837, 437, 589, hinged("lounge", 465, 18), door(533, 18)), style: "glass" },
     y(589, 837, 918),
     y(732, 837, 883),
-    x(837, 589, 732, shut(607), shut(643), shut(679), shut(716)),
+    x(837, 589, 732, shut(607), { kind: "fullGlass", a: 614, b: 637 }, shut(643), shut(679), shut(716)),
     // The café opens directly onto the hallway to the elevators.
     y(765, 618, 745, shut(627), shut(683)),
     x(618, 765, 808),
@@ -913,6 +942,8 @@ const ground: PlanFloor = {
   lights: [
     [399, 800],
     [615, 758],
+    [518, 796],
+    [549, 869],
     [529, 603],
     [380, 702],
     [671, 693],

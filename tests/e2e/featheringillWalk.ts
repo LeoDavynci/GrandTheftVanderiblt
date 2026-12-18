@@ -79,7 +79,7 @@ try {
     }, name);
     console.log(name, "opened, walked through, closed");
   }
-  for (const [x, z] of [[496, 790], [495, 606], [631, 680], [631, 574]] as const) {
+  for (const [x, z] of [[603, 790], [495, 606], [631, 680], [631, 574]] as const) {
     await place(x, z);
     await page.waitForFunction(() => (window as unknown as Hooks).walker.canSit);
     await page.keyboard.press("e");

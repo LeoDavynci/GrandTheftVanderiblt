@@ -149,6 +149,20 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
         }
       });
 
+      it("walks both atrium approaches and the open fishbowl entrance", () => {
+        const scene = world(plan);
+        try {
+          for (const lane of [816, 828]) {
+            const route = [[753, lane], [661, lane], [646, 808], [533, 808], [533, 867]] as const;
+            const path = route.map(([x, y]) => toUw(plan.frame, [x, y]));
+            expect(scene.walk(0, path).stuck, String(lane)).toBeUndefined();
+            expect(scene.walk(0, path.reverse()).stuck, String(lane)).toBeUndefined();
+          }
+        } finally {
+          scene.dispose();
+        }
+      });
+
       it("fits the player through the teaching rooms and leaves each door approach clear", () => {
         const built = buildPlanInterior(plan);
         const doors = built.roomDoors!.filter((d) => ["134", "136", "138", "110", "132", "129"].includes(d.name));
