@@ -480,6 +480,107 @@ function fittings(level: number): PlanFixture[] {
   for (const b of [854, 868]) block([955.6, 955.8, b, b + 0.5], 0.18, 2.64, porcelain);
   block([955.6, 955.8, 847, 876], 1.45, 0.06, porcelain);
 
+  // FGHSouthEntrance.MOV, 18-24 s. The brick piers frame the stair opposite the lifts.
+  for (const b of [752, 808]) {
+    block([731, 737, b, b + 6], 0, 3.3, brick, "solid");
+    for (let i = 1; i < 36; i++) block([730.96, 737.04, b - 0.04, b + 6.04], i * 0.09, 0.008, parchment);
+  }
+  block([731, 737, 758, 808], 2.85, 0.45, oak);
+  block([731, 775, 751, 814], 3.25, 0.1, maple);
+  block([737, 775, 751, 756], 2.88, 0.37, oak);
+  block([733, 774, 751, 814], 0.003, 0.005, cream);
+  for (const b of [767, 787, 807]) {
+    block([752, 752.5, b, b + 0.5], 2.87, 0.38, silver);
+    block([750, 754.5, b - 2, b + 2.5], 2.82, 0.08, porcelain, "glow");
+    block([751, 753.5, b - 1, b + 1.5], 2.74, 0.08, cream);
+  }
+  for (const [lo, hi] of [[762, 768.5], [781.5, 792.5], [805.5, 812]] as const) {
+    block([773.6, 774, lo, hi], 0, 2.55, maple);
+    for (const h of [0.14, 0.97, 1.04]) block([773.5, 773.6, lo, hi], h, 0.025, oak);
+  }
+  block([773.6, 774, 762, 812], 2.55, 0.7, maple);
+  block([772, 773.6, 762, 812], 2.74, 0.08, porcelain, "glow");
+  block([765, 775, 761, 762], 0, 3.25, maple);
+  block([773.3, 773.6, 786, 788], 0.93, 0.34, silver);
+  for (const h of [1, 1.14]) block([773.1, 773.3, 786.7, 787.3], h, 0.06, graphite);
+
+  // Continuous tiled route to the patio. Keep the classroom doors clear of the maple panels.
+  block([733, 764, 640, 751], 0.002, 0.004, parchment);
+  block([733, 807, 577, 640], 0.002, 0.004, parchment);
+  for (let b = 580; b < 814; b += 6)
+    block([733, b < 640 ? 807 : b < 751 ? 764 : 774, b, b + 0.08], 0.009, 0.002, ash);
+  for (let a = 736; a < 807; a += 6)
+    block([a, a + 0.08, 577, a < 764 ? 814 : 640], 0.009, 0.002, ash);
+  block([733, 764, 640, 751], 3.25, 0.09, projection);
+  block([733, 807, 577, 640], 3.25, 0.09, projection);
+  for (const b of [591, 616, 641, 666, 691, 716, 741]) {
+    block([748, 749.6, b, b + 1.6], 3.22, 0.04, porcelain, "glow");
+    if (b < 640) block([781, 782.6, b, b + 1.6], 3.22, 0.04, porcelain, "glow");
+  }
+  for (const [lo, hi] of [[587, 606], [618, 633], [643, 692], [704, 751]] as const) {
+    block([733, 733.6, lo, hi], 0, 2.45, oak);
+    for (const h of [0.1, 0.96, 2.39]) block([733.6, 734, lo, hi], h, 0.07, maple);
+  }
+  dado(763.5, 745, [683], 6, 640);
+  for (const [lo, hi] of [[640, 677], [689, 745]] as const) block([763.6, 764, lo, hi], 1.13, 2.12, sage);
+  block([763.6, 764, 677, 689], 2.4, 0.85, sage);
+  block([763.2, 763.6, 694, 731], 1.26, 1.17, oak);
+  block([763, 763.2, 695, 730], 1.34, 1.01, parchment);
+  for (const b of [647, 659, 671]) {
+    block([763.2, 763.6, b, b + 9], 1.37, 0.83, graphite);
+    block([763.1, 763.2, b + 0.3, b + 8.7], 1.4, 0.77, porcelain);
+    block([763, 763.1, b + 1.4, b + 7.6], 1.53, 0.5, teal);
+  }
+  for (const [b, h] of [[633, 0.75], [638, 0.9]] as const) {
+    block([733, 738, b, b + 4.6], h - 0.25, 0.25, silver, "solid");
+    block([734, 737, b + 0.6, b + 4], h, 0.02, metal);
+    block([734, 734.5, b + 0.6, b + 1], h, 0.1, silver);
+  }
+
+  // North doors, mat and sorting bins. The café is on the right when walking out.
+  block([759, 785, 577, 577.5], 0, 2.94, porcelain);
+  for (const a of [761.7, 772.7]) {
+    block([a, a + 9.6, 577.5, 577.7], 0.2, 2.04, laminate, "exteriorWindow");
+    block([a, a + 9.6, 577.5, 577.7], 2.36, 0.46, laminate, "exteriorWindow");
+  }
+  block([761, 783, 577.7, 578.2], 1, 0.06, silver);
+  block([769, 775, 577.5, 578], 2.93, 0.16, [1, 0.08, 0.04, 1], "glow");
+  block([761, 783, 580, 593], 0.013, 0.012, graphite);
+  for (const [i, color] of [graphite, teal, zinc, seatGrey].entries()) {
+    const a = 735 + 5.4 * i;
+    block([a, a + 5, 578, 583], 0, 0.89, color, "solid");
+    block([a, a + 5, 578, 583], 0.89, 0.08, metal);
+    block([a + 1.7, a + 3.3, 583, 583.1], 0.65, 0.12, porcelain);
+  }
+  // Three dark-framed panels behind the service counter, display case and cooler.
+  for (const b of [582, 592, 602]) {
+    block([806, 807, b, b + 10], 0, 2.94, graphite);
+    block([805.9, 806, b + 0.5, b + 9.5], 0.93, 1.94, sage);
+  }
+  block([788, 795, 587, 610], 0, 1, walnut, "solid");
+  block([787.4, 795.6, 586.5, 610.5], 1, 0.07, cream);
+  block([787.8, 788, 595, 602], 0.17, 0.68, graphite);
+  for (const h of [0.32, 0.48, 0.64]) block([787.7, 787.8, 596, 601], h, 0.06, maple);
+  block([790, 793, 590, 594], 1.07, 0.33, metal);
+  block([789.9, 790, 590.3, 593.7], 1.12, 0.22, silver);
+  for (const a of [782, 791]) {
+    const h = a === 782 ? 2.11 : 1.44;
+    block([a, a + 8.8, 611, 619], 0, h, graphite, "solid");
+    block([a + 0.5, a + 8.3, 610.8, 611], 0.24, h - 0.35, zinc);
+    for (let row = 0; row < (a === 782 ? 5 : 3); row++) {
+      const y = 0.29 + row * 0.33;
+      block([a + 0.5, a + 8.3, 610.5, 610.8], y, 0.04, silver);
+      for (let i = 0; i < 5; i++) {
+        const x = a + 1 + i * 1.42;
+        block([x, x + 0.88, 610.6, 610.8], y + 0.04, a === 782 ? 0.22 : 0.1, a === 782 ? prints[(row + i) % prints.length]! : maple);
+      }
+    }
+  }
+  block([778, 804, 619, 620], 0, 3.25, sage, "solid");
+  block([791, 799, 618.5, 619], 1.65, 0.71, graphite);
+  for (const h of [1.78, 1.94, 2.1]) block([792, 798, 618.4, 618.5], h, 0.03, parchment);
+  table(779, 620, 12, 6);
+
   // Recessed maple panels around the classroom entrances beside the brick wall.
   for (const [lo, hi] of [
     [328, 427],
@@ -755,8 +856,7 @@ const ground: PlanFloor = {
     y(589, 837, 918),
     y(732, 837, 883),
     x(837, 589, 732, shut(607), shut(643), shut(679), shut(716)),
-    // Glazed north lobby and long east corridor through Jacobs.
-    { ...x(619, 732, 808, hinged("lobby", 771, 18)), style: "glass" },
+    // The café opens directly onto the hallway to the elevators.
     y(765, 640, 745, shut(683)),
     x(640, 765, 808),
     x(745, 765, 808),
@@ -789,6 +889,7 @@ const ground: PlanFloor = {
     room("172", 890, 133),
     room("Tower lobby", 835, 860),
     room("North lobby", 770, 597),
+    room("Café", 781, 603),
   ],
   lights: [
     [399, 800],
@@ -801,6 +902,9 @@ const ground: PlanFloor = {
     [905, 247],
     [940, 576],
     [760, 740],
+    [750, 682],
+    [777, 600],
+    [754, 786],
     [796, 833],
     [838, 860],
     [904, 865],
