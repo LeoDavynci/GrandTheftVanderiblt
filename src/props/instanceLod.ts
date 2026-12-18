@@ -40,7 +40,7 @@ export function bucketInstances(
     const m = i * 16;
     const dx = matrices[m + 12]! - cam.x, dy = matrices[m + 13]! - cam.y, dz = matrices[m + 14]! - cam.z;
     const d2 = dx * dx + dy * dy + dz * dz;
-    if (d2 > maxFar2) continue;
+    if (!Number.isFinite(d2) || d2 > maxFar2) continue;
     if (d2 > near2 && dx * forward.x + dy * forward.y + dz * forward.z < cosHalf * Math.sqrt(d2)) continue;
     let k = 0;
     while (far2[k]! < d2) k++; // terminates: d2 <= maxFar2

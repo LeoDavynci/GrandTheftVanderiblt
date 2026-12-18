@@ -7,6 +7,7 @@ import type { Walker } from "../player/walker";
 import { Hotbar } from "../ui/hotbar";
 import { activeMode, SLOTS, targetMode, type ModeId } from "../ui/hotbarMath";
 import type { Drone } from "./drone";
+import type { MeteorSandbox } from "./meteorSandbox";
 import { ModeTransition } from "./modeTransition";
 import type { Rides } from "./rides";
 import { TransitionFx } from "./transitionFx";
@@ -18,13 +19,14 @@ const H = CONFIG.hotbar;
 // you are in goes back on foot. Swing is what turns fun mode on: web swing, double jump and the glider (Walker.swingMode). P flies the drone like slot 6, and Esc lands it.
 // A switch plays as an animation (transitionPlan.ts, ModeTransition); a press while one plays is ignored. Refusals float above the hotbar.
 export class ModeSwitch implements System {
-  private readonly view = new Hotbar();
+  private readonly view: Hotbar;
   private poll = 0;
   private off: Array<() => void> = [];
   private readonly fx: TransitionFx;
   private readonly transition: ModeTransition;
 
-  constructor(events: EventBus, private input: Input, private walker: Walker, private rides: Rides, private drone: () => Drone | null, scene: Scene) {
+  constructor(events: EventBus, private input: Input, private walker: Walker, private rides: Rides, private drone: () => Drone | null, scene: Scene, private meteor?: MeteorSandbox) {
+    this.view = new Hotbar(meteor && (() => this.toggleMeteor()));
     this.off.push(events.on("screenChanged", ({ screen }) => this.view.setVisible(screen === "none")));
     this.fx = new TransitionFx(scene);
     this.transition = new ModeTransition({ walker, rides, drone, fx: this.fx, events, warn: (text) => this.view.warn(text), allowed: () => !this.blocked });
@@ -46,7 +48,9 @@ export class ModeSwitch implements System {
     this.transition.update(dt);
     const now = this.current();
     if (this.walker.swingMode && now !== "swing" && now !== "walk" && !this.transition.busy) this.walker.swingMode = false; // got on a ride by hand: swing is off
-    this.view.set(this.transition.target ?? now);
+    if (this.meteor?.selected && now !== "walk") this.meteor.selected = false;
+    this.view.setMeteorVisible(this.meteor?.active ?? false);
+    this.view.set(this.meteor?.selected ? "meteor" : this.transition.target ?? now);
     if ((this.poll -= dt) <= 0) {
       this.poll = H.pollSec;
       for (const slot of SLOTS) {
@@ -56,6 +60,7 @@ export class ModeSwitch implements System {
     }
     if (!this.walker.enabled && !this.droneUp) return; // a menu, the helicopter or a door scene has the keys
     for (const slot of SLOTS) if (this.input.pressed(slot.code)) { this.select(slot.id); break; }
+    if (this.meteor && this.input.pressed("Digit8")) this.toggleMeteor();
     if (this.input.pressed("KeyP")) this.select("drone");
   }
 
@@ -66,7 +71,14 @@ export class ModeSwitch implements System {
     return true;
   }
 
+  private toggleMeteor(): void {
+    if (!this.meteor?.active || this.busy || this.blocked || !this.walker.enabled || this.walker.squirrel || this.walker.riding) return;
+    this.walker.swingMode = false;
+    this.meteor.selected = !this.meteor.selected;
+  }
+
   select(pressed: ModeId): void {
+    if (this.meteor) this.meteor.selected = false;
     if (this.busy) return; // one switch at a time: no stacked vehicles, no half finished states
     const cur = this.current(), target = targetMode(cur, pressed);
     if (target === cur) return;

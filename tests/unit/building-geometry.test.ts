@@ -64,3 +64,23 @@ describe("building geometry", () => {
     expect(planGable(l)!.rectangularity).toBeLessThan(0.7);
   });
 });
+
+it("cuts recessed windows from only the matching face and preserves brick alignment", () => {
+  for (const ring of [sq, cw]) {
+    const m = emptyMesh();
+    addWalls(m, ring, 2, 7, 2, 3, false, {
+      textureMeters: { width: 2, height: 1 },
+      earcut,
+      cuts: [2, 6].map(x => ({ center: [x, 0], width: 1, low: 3, high: 5 })),
+    });
+    expect(facingOk(m)).toBe(true);
+    let area = 0;
+    for (let i = 0; i < m.indices.length; i += 3) {
+      const [a, b, c] = m.indices.slice(i, i + 3).map(j => j * 2) as [number, number, number];
+      const uv = m.uvs;
+      // One UV unit covers two metres horizontally and one vertically.
+      area += Math.abs((uv[b]! - uv[a]!) * (uv[c+1]! - uv[a+1]!) - (uv[c]! - uv[a]!) * (uv[b+1]! - uv[a+1]!));
+    }
+    expect(area).toBeCloseTo(32 * 5 - 4);
+  }
+});

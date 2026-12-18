@@ -1,3 +1,15 @@
+import { ATO_VIEWS } from "./ato";
+import { SNU_VIEWS } from "./snu";
+import { PBP_VIEWS } from "./pbp";
+import { SAE_VIEWS } from "./sae";
+import { PDT_VIEWS } from "./pdt";
+import { ZBT_VIEWS } from "./zbt";
+import { MCS_VIEWS } from "./mcs";
+import { ZTA_VIEWS } from "./zta";
+import { SIG_VIEWS } from "./sig";
+import { CHI_OMEGA_VIEWS } from "./chio";
+import { AXO_VIEWS } from "./axo";
+import { ADPI_VIEWS } from "./adpi";
 import { BCM_VIEWS } from "./bcm";
 import { LSS_VIEWS } from "./lss";
 import { KKG_VIEWS } from "./kkg";
@@ -27,4 +39,4 @@ import { GREEK_VANDY_VIEWS } from "./greek-vandy";
 import { GREEK_NORTH_VIEWS } from "./greek-north";
 import { GREEK_EAST_VIEWS } from "./greek-east";
 
-export const OFFCAMPUS_VIEWS: View[] = [...BCM_VIEWS, ...LSS_VIEWS, ...KKG_VIEWS, ...KSIG_VIEWS, ...AEPI_VIEWS, ...NPHC_VIEWS, ...KA_VIEWS, ...EVENT_SPACE_VIEWS, ...GREEK_WEST_VIEWS, ...GREEK_MID_VIEWS, ...GREEK_VANDY_VIEWS, ...GREEK_NORTH_VIEWS, ...ROW_VIEWS, ...BETA_THETA_PI_VIEWS, ...LAMBDA_CHI_VIEWS, ...KAPPA_DELTA_VIEWS, ...ST_AUGUSTINE_VIEWS, ...TRI_DELTA_VIEWS, ...GREEK_EAST_VIEWS, ...TOWERS_WESTEND_VIEWS, ...TOWERS_ELLISTON_VIEWS, ...TOWERS_LOEWS_VIEWS, ...TOWERS_MIDTOWN_VIEWS, ...HILLSBORO_ROW_VIEWS, ...PANCAKE_BELCOURT_VIEWS, ...MIDTOWN_STRIP_VIEWS, ...WESTEND_STRIP_VIEWS];
+export const OFFCAMPUS_VIEWS: View[] = [...ATO_VIEWS, ...SNU_VIEWS, ...PBP_VIEWS, ...SAE_VIEWS, ...PDT_VIEWS, ...ZBT_VIEWS, ...MCS_VIEWS, ...ZTA_VIEWS, ...SIG_VIEWS, ...CHI_OMEGA_VIEWS, ...AXO_VIEWS, ...ADPI_VIEWS, ...BCM_VIEWS, ...LSS_VIEWS, ...KKG_VIEWS, ...KSIG_VIEWS, ...AEPI_VIEWS, ...NPHC_VIEWS, ...KA_VIEWS, ...EVENT_SPACE_VIEWS, ...GREEK_WEST_VIEWS, ...GREEK_MID_VIEWS, ...GREEK_VANDY_VIEWS, ...GREEK_NORTH_VIEWS, ...ROW_VIEWS, ...BETA_THETA_PI_VIEWS, ...LAMBDA_CHI_VIEWS, ...KAPPA_DELTA_VIEWS, ...ST_AUGUSTINE_VIEWS, ...TRI_DELTA_VIEWS, ...GREEK_EAST_VIEWS, ...TOWERS_WESTEND_VIEWS, ...TOWERS_ELLISTON_VIEWS, ...TOWERS_LOEWS_VIEWS, ...TOWERS_MIDTOWN_VIEWS, ...HILLSBORO_ROW_VIEWS, ...PANCAKE_BELCOURT_VIEWS, ...MIDTOWN_STRIP_VIEWS, ...WESTEND_STRIP_VIEWS];

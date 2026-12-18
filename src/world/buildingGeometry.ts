@@ -28,7 +28,10 @@ export function signedArea(ring: readonly Pt[]): number {
 
 export type V = [number, number, number];
 export interface RoofSlope { normal: V; offset(x: number, z: number): number }
-interface WallSurface { slope?: RoofSlope; slopeBase?: boolean; color?: readonly number[]; textureMeters?: { width: number; height: number } }
+interface WallSurface {
+  cuts?: { center: Pt; width: number; low: number; high: number }[];
+  earcut?: Earcut;
+  slope?: RoofSlope; slopeBase?: boolean; color?: readonly number[]; textureMeters?: { width: number; height: number } }
 
 export function vert(m: MeshData, p: V, n: V, uv: [number, number], rgba?: readonly number[]): number {
   m.positions.push(...p);
@@ -73,6 +76,29 @@ export function addWalls(m: MeshData, ring: readonly Pt[], baseY: number, topY: 
     const b = vert(m, [x1, bY, z1], n, [right, texture ? bY / texture.height : v0], color);
     const c = vert(m, [x1, topY + y1, z1], n, [right, texture ? (topY + y1) / texture.height : v1], color);
     const d = vert(m, [x0, topY + y0, z0], n, [left, texture ? (topY + y0) / texture.height : v1], color);
+    // Triangulate in wall coordinates, preserving the masonry UV origin across openings.
+    if (surface?.cuts && surface.earcut) {
+      const flat = [0, aY, len, bY, len, topY + y1, 0, topY + y0];
+      const holes: number[] = [];
+      for (const { center: [x, z], width, low, high } of surface.cuts) {
+        if (Math.abs((x - x0) * n[0] + (z - z0) * n[2]) > 0.001) continue;
+        const t = ((x - x0) * dx + (z - z0) * dz) / len;
+        const l = t - width / 2, r = t + width / 2;
+        if (l <= 0 || r >= len || low <= Math.max(aY, bY) || high >= topY + Math.min(y0, y1)) continue;
+        holes.push(flat.length / 2);
+        flat.push(l, low, r, low, r, high, l, high);
+      }
+      if (holes.length) {
+        for (let j = 8; j < flat.length; j += 2) {
+          const t = flat[j]! / len, y = flat[j + 1]!;
+          vert(m, [x0 + dx * t, y, z0 + dz * t], n,
+            [left + (right - left) * t, texture ? y / texture.height : (y - baseY) * v1 / (topY - baseY)], color);
+        }
+        const ids = surface.earcut(flat, holes);
+        for (let j = 0; j < ids.length; j += 3) tri(m, a + ids[j]!, a + ids[j + 1]!, a + ids[j + 2]!, n);
+        continue;
+      }
+    }
     tri(m, a, b, c, n);
     tri(m, a, c, d, n);
   }

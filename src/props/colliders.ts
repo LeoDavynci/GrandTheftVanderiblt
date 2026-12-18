@@ -7,6 +7,7 @@ const key = (cx: number, cz: number): number => cx * 100003 + cz;
 
 export class Colliders {
   private cells = new Map<number, Circle[]>();
+  private missing = new Set<Circle>();
   private dynamic: Array<(visit: (c: Circle) => void) => void> = [];
   count = 0;
 
@@ -17,12 +18,27 @@ export class Colliders {
     this.count++;
   }
 
+  /** Unlink a thin-instanced prop's collision until the owner has restored its transform. */
+  hideAt(x: number, z: number): () => void {
+    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+    const hidden: Circle[] = [];
+    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) {
+      for (const c of this.cells.get(key(i, j)) ?? []) {
+        if (!this.missing.has(c) && Math.hypot(c.x - x, c.z - z) < 0.001) {
+          this.missing.add(c);
+          hidden.push(c);
+        }
+      }
+    }
+    return () => { for (const c of hidden) this.missing.delete(c); };
+  }
+
   /** Horizontal distance from (x, z) to the closest tree trunk within maxDist, or Infinity. */
   nearestTree(x: number, z: number, maxDist: number): number {
     let best = Infinity;
     const r = Math.ceil(maxDist / CELL), cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
     for (let ix = cx - r; ix <= cx + r; ix++) for (let iz = cz - r; iz <= cz + r; iz++)
-      for (const c of this.cells.get(key(ix, iz)) ?? []) if (c.tree) best = Math.min(best, Math.hypot(c.x - x, c.z - z));
+      for (const c of this.cells.get(key(ix, iz)) ?? []) if (c.tree && !this.missing.has(c)) best = Math.min(best, Math.hypot(c.x - x, c.z - z));
     return best <= maxDist ? best : Infinity;
   }
 
@@ -43,7 +59,7 @@ export class Colliders {
     for (let s = 0; s <= maxDist * hl + CELL; s += CELL / 2) {
       const cx = Math.floor((o.x + (d.x / hl) * s) / CELL), cz = Math.floor((o.z + (d.z / hl) * s) / CELL);
       for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iz = cz - 1; iz <= cz + 1; iz++) for (const c of this.cells.get(key(ix, iz)) ?? []) {
-        if (seen.has(c) || c.h < minH) continue;
+        if (this.missing.has(c) || seen.has(c) || c.h < minH) continue;
         seen.add(c);
         const t = ((c.x - o.x) * d.x + (c.z - o.z) * d.z) / (hl * hl); // closest approach in the horizontal plane
         if (t <= 0 || t > maxDist) continue;
@@ -61,7 +77,7 @@ export class Colliders {
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
     let px = x, pz = z;
     const push = (c: Circle): void => {
-      if (feetY > c.y0 + c.h - 0.05) return;
+      if (this.missing.has(c) || feetY > c.y0 + c.h - 0.05) return;
       const dx = px - c.x, dz = pz - c.z, min = pr + c.r, d2 = dx * dx + dz * dz;
       if (d2 >= min * min) return;
       const d = Math.sqrt(d2);

@@ -1,4 +1,5 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
+import { courtCut } from "../../shared/offcampus/mcsCourt";
 import { SUPABASE } from "../../shared/supabase";
 export const CONFIG = {
   swim: { pace: 1.15, sprint: 2.15, drag: 7, strokeHz: 1.18, eye: .29 },
@@ -287,6 +288,7 @@ export const CONFIG = {
       // opt-in Divinity School: pale green weathered copper (verdigris) roofs and spire, the gable-end brick, the dark of the pierced and
       // louvered openings, and its pale slat tone (read by eye from the Google Earth frames, data/reference/divinity)
       verdigris: [0.5, 0.72, 0.64, 1] as const, divinityBrick: [0.57, 0.29, 0.235, 1] as const, buttrickBrick: [0.72, 0.4, 0.315, 1] as const, buttrickStone: [0.95, 0.89, 0.76, 1] as const, buttrickBronze: [0.22, 0.19, 0.165, 1] as const, buttrickGlass: [0.27, 0.37, 0.51, 1] as const, buttrickGranite: [0.62, 0.56, 0.52, 1] as const, buttrickBronzeCast: [0.3, 0.22, 0.15, 1] as const, /* buttrick*: opt-in Buttrick Hall cream limestone, bronze sash frames, blue grey glass, statue pedestal granite and cast bronze */ divinityLanding: [0.44, 0.43, 0.41, 1] as const, divinityDark: [0.12, 0.11, 0.11, 1] as const, divinitySlat: [0.6, 0.5, 0.45, 1] as const,
+      parthenonStone: [0.87, 0.77, 0.56, 1] as const, parthenonDeep: [0.76, 0.66, 0.46, 1] as const, parthenonRoof: [0.72, 0.65, 0.50, 1] as const, parthenonPlaza: [0.80, 0.74, 0.62, 1] as const,
       // opt-in Benson Science Hall and Old Central: brick to match brick_benson, the grey-blue mansard slate, pale painted cornice
       // and dormers, Old Central's deeper brick and its pale grey standing-seam tin roof
       bensonBrick: [0.79, 0.41, 0.29, 1] as const, bensonBase: [0.6, 0.31, 0.23, 1] as const, bensonSlate: [0.54, 0.57, 0.62, 1] as const, bensonSpire: [0.36, 0.4, 0.48, 1] as const,
@@ -710,6 +712,17 @@ export const CONFIG = {
       [60.2, -321.23, 123.4, 6.4, 1.26], [60.2, -304, 97.3, 5.8, 1.22], // Kappa Sigma side walks
       [60.4, -457.86, -10.48, 8.6, 1.92], [60.4, -435.42, -12.46, 6.6, 1.44],
       [60.4, -438.6, -38.4, 5.4, 1.05], [60.4, -446.98, -38.6, 6.8, 1.21],
+      // ADPi entry garden, IMG_6170 and IMG_6174.
+      [58.4, -402.33, 107.71, 12.3, 1.79, "Acer"],
+      [58.4, -404.65, 105.89, 6.4, 1.36, "Magnolia"],
+      // Alpha Chi Omega lawn and east planting bed, IMG_6167 through IMG_6173.
+      [58.9, -417.83, 117.07, 15.2, 3.05, "Acer"],
+      [58.9, -413.92, 113.45, 7.9, 1.12, "Acer"],
+      [58.9, -408.74, 111.92, 9.4, 1.79, "Magnolia"],
+      [58.9, -425.91, 115.17, 13.9, 2.8, "Acer"],
+      // Chi Omega lawn, IMG_6164 through IMG_6168.
+      [59.3, -446.89, 114.96, 8.7, 1.65, "Acer"],
+      [59.3, -429.33, 112.36, 16.4, 3.15, "Acer"],
       // Smaller trees on Rothschild's triangular lawn, clear of the east path.
       [58.9, -320.65, -65.9, 3.6, 1.05, "Amelanchier"],
       [58.9, -333.64, -65.1, 3.4, 1.12, "Amelanchier"],
@@ -1367,6 +1380,11 @@ export const CONFIG = {
   time: { dayLengthMinutes: 24, startHour: 10.5 },
   // Budgets from CLAUDE.md, drawn as bars on the F3 overlay.
   budgets: { drawCalls: 500, triangles: 2_000_000, textureMB: 512, fps: 60, floorFps: 30 },
+  meteor: {
+    cooldownSec: 10, rebuildSec: 10, rebuildRiseSec: 1.7, escapeStep: 2, escapeRings: 80, escapeAngles: 24, escapeLift: 0.25, npcPower: 1.45, scenerySkirt: 0.3, treeBreakSpan: 0.66, poleBreakSpan: 0.28, shakeSec: 0.82, shakeRad: 0.058, shakeRange: 440, shakeHz: 11, shakeRoll: 0.42, approachShakeMin: 0.08, approachShakeMax: 0.74,
+    flameCount: 7, flameSpacing: 2.7, skyHeight: 310, skyOffset: 120, descentSec: 3.6, smokeSize: 24, smokeRise: 29,
+    wizard: { brim: 0.27, brimThickness: 0.012, crown: 0.22, hatY: 0.294, staff: 1.68, staffTilt: 0.48, view: [0.23, -0.18, 0.55] as const, hand: 0.09, orb: 0.13 },
+    radius: 18, range: 500, size: 4, fragmentSpan: 7, fragmentSpeed: 7, fragmentLift: 8, fragmentSinkSec: 0.9, fragmentSpin: 2, fireSec: 0.55, smokeSec: 5, puffCount: 6, blastSize: 13, scorchGrid: 12, scorchOffset: 0.09, debrisCount: 48, debrisSec: 2.2, debrisSpeed: 18, debrisLift: 18, debrisGravity: 24, debrisSize: 1.2 },
   streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, opBudgetMs: 4, startupRenderTimeoutMs: 30000 },
   // Things crossing the sky now and then. Times are random seconds between passes, altitudes meters above the player, radius is how far out a pass starts.
   skyTraffic: {
@@ -1378,6 +1396,10 @@ export const CONFIG = {
   stats: { saveSec: 30, syncSec: 60, maxSpeedMps: 80, crashGapSec: 1 }, // how often progress is saved here and to the account, and the fastest movement that still counts as travel
   features: { soloModes: false, flight: !!import.meta.env?.DEV || (typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname)) }, // flight (double tap Space) is for dev and localhost only; the drone and helicopter stay // speedrun (T), squirrel hunt (G) and snowballs (H): code kept, switched off for players for now
   audio: {
+    meteor: {
+      approachGain: 0.75, approachLowHz: 210, approachHighHz: 1050, smoothingSec: 0.08,
+      impact: { sec: 1.25, cutoff: 600, gain: 0.64, from: 110, to: 39, crackHz: 1700, crackSec: 0.11, crackGain: 0.85 },
+    },
     slap: { sec: 0.12, cutoff: 1800, gain: 1.2 }, // The punch stays above what laptop speakers drop: a mid crack over a falling thump.
     thud: { sec: 0.22, cutoff: 900, gain: 1.6, from: 260, to: 70, crackHz: 2200, crackSec: 0.05, crackGain: 1.4 },
     birds: 0.4, wind: 0.3,
@@ -1426,7 +1448,7 @@ export const CONFIG = {
     defaultPathWidth: 1.5,
     laneWidth: 3.2, // used when OSM gives lanes but no width
     // Adjacent paving shares one height. Only raised details need extra clearance.
-    heights: { lawn: 0, plaza: 0.02, road: 0.02, sidewalk: 0.02, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
+    heights: { lawn: 0, plaza: 0.02, water: 0.01, road: 0.02, sidewalk: 0.02, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
     zOffsetUnits: 12, // polygon offset that keeps the thin pavement layers over the terrain
     surfaceTile: 8,
     bevel: 0.18,
@@ -1436,7 +1458,7 @@ export const CONFIG = {
     maxSegment: 2, // path segments are split to this length (m) so the ribbon follows the terrain grid
     curbWidth: 0.25,
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled
-    colors: { lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
+    colors: { lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], water: [0.13, 0.31, 0.41], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
   },
   terrain: {
     // Terraforming: ground is levelled across every path so grass meets the paving. Meters.
@@ -1540,6 +1562,7 @@ export const CONFIG = {
         [[-259.45, 31.05], [-237.9, 31.05], [-237.9, 33.2], [-259.45, 33.2]],
         [[-254.8, 31.3], [-254.8, 31.05], [-253.3, 29.3], [-249.7, 29.3], [-248.0, 31.05], [-248.0, 31.3]],
       ] },
+      courtCut,
     ] as readonly { grid: number; depth: number; parts: readonly (readonly (readonly [number, number])[])[] }[],
     holeClear: 0.8, // street shrubs and bed plants keep this far from a hole (m)
     holeBenchClear: 9, // walkside benches keep this far from a hole and its fence (m)

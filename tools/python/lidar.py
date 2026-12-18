@@ -9,7 +9,7 @@ from rasterio import features
 from pyproj import Transformer
 from scipy import ndimage
 
-BBOX = dict(s=36.133, w=-86.812, n=36.151, e=-86.794)  # keep in sync with tools/fetch/osm.ts
+BBOX = dict(s=36.133, w=-86.819, n=36.155, e=-86.794)  # keep in sync with tools/fetch/osm.ts
 ORIGIN = (36.1482, -86.8028)                            # keep in sync with shared/world.ts
 OUT = "data/lidar/out"
 FT_US_TO_M = 1200 / 3937  # US survey foot, exact

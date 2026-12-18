@@ -53,6 +53,7 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Leaf rustle sounds (rustle-01 to 04, converted to mp3) | [20 Rustles (dry leaves), qubodup, OpenGameArt](https://opengameart.org/content/20-rustles-dry-leaves) | CC0 |
 | Wind rush loop (air.ogg) | wind.ogg from [Icy Heights, OpenGameArt](https://opengameart.org/content/icy-heights) | CC0 |
 | Helicopter rotor loop (public/assets/audio/sfx/helicopter.mp3) | [Helicopter Sounds by aquinn, OpenGameArt](https://opengameart.org/content/helicopter-sounds) | CC0 |
+| Meteor approach and impact sounds | Original procedural synthesis in the game | Original project work |
 | Barlow font (public/fonts/barlow-*) | [Barlow, Google Fonts](https://fonts.google.com/specimen/Barlow) by The Barlow Project Authors | SIL OFL 1.1 (public/fonts/OFL-barlow.txt) |
 
 <!-- Add one row per model, texture, sound, and font. -->
@@ -76,6 +77,30 @@ Cuninggim Center, K.C. Potter Center, Cumberland House, 2304G and 2304I Vanderbi
 2402 Vanderbilt Place (Leadership and Service Space) uses original procedural geometry and existing game materials. User-supplied photographs IMG_6029, IMG_6031, IMG_6032 and IMG_6036 and Google Earth views 2402-001 and 2402-002 served as visual references only. No photographs or aerial imagery are bundled in the game.
 
 Baptist Collegiate Ministries uses original geometry and procedural materials. User-provided photos IMG_6033–6035, IMG_6041–6042, IMG_6077, IMG_6081, IMG_6175, IMG_6177, IMG_6190–6191 and Google Earth views BCM-001 and BCM-002 served as visual references only. No photos are bundled in the game.
+
+Alpha Delta Pi House uses original procedural geometry and existing game materials. User photos IMG_6082, IMG_6090, IMG_6170, IMG_6172, IMG_6174, IMG_6176 and IMG_6178–6186 and Google Earth views ADPi-001 and ADPi-002 served as visual references only. The game includes no reference imagery.
+
+Alpha Epsilon Pi House uses original procedural geometry and existing game materials. The supplied Vanderbilt Hustler photo AEPi-001, Google Earth views AEPi-002 and AEPi-003 and user photos IMG_6021, IMG_6023, IMG_6036, IMG_6038–6040 and IMG_6043 were visual references only. No reference images are bundled in the game.
+
+Alpha Chi Omega House uses original procedural geometry and existing game materials. The supplied photos IMG_6167, IMG_6169, IMG_6171–6173, IMG_6090, IMG_6180, IMG_6181 and IMG_6185 and Google Earth images AXO-001 and AXO-002 served as visual references only. No photographs or aerial images are distributed with the game.
+
+Chi Omega House uses original procedural geometry and existing game materials. Supplied Vanderbilt Hustler photo ChiO-001, Google Earth views ChiO-002 and ChiO-003 and user photos IMG_6091, IMG_6164–6168 and IMG_6188 served as visual references only. The game includes no reference imagery.
+
+Zeta Tau Alpha House and the Student Engagement Space (former Sigma Chi) use original procedural geometry and existing materials under the project license. The user-supplied ZTA-003–017 and Sigma-Chi-003–011 photos and Google Earth aerial references 001–002 from each archive informed the models. No reference imagery is included in the game.
+
+Multicultural Community Space uses original procedural geometry and existing game materials under the project license. User photos MCS-003 through MCS-010 and Google Earth aerials MCS-001 and MCS-002 were visual references only. The game contains no reference images.
+
+Zeta Beta Tau House uses original procedural geometry and existing materials under the project license. User photos ZBT-003 through ZBT-013 and Google Earth aerials ZBT-001 and ZBT-002 served as visual references only. The game contains no reference imagery.
+
+Phi Delta Theta House uses original procedural geometry and existing game materials under the project license. User photographs PHI-DELT-003 through PHI-DELT-017 and Google Earth aerials PHI-DELT-001 and PHI-DELT-002 served as visual references only. The game contains no reference imagery.
+
+Sigma Alpha Epsilon House, including its fictional backyard party setup, uses original procedural geometry and the existing rough stone material under the project license. User photos SAE-003 through SAE-015 and Google Earth aerials SAE-001 and SAE-002 served as visual references only. No reference imagery is embedded in the game.
+
+Pi Beta Phi House uses original procedural geometry and existing materials under the project license. User photographs PI-PHI-003 through PI-PHI-014 and Google Earth aerials PI-PHI-001 and PI-PHI-002 were visual references only. No reference imagery is embedded in the game.
+
+Sigma Nu House uses original procedural geometry and existing game materials under the project license. User photographs SIGMA-NU-003 through SIGMA-NU-014 and Google Earth aerials SIGMA-NU-001 and SIGMA-NU-002 served as visual references only. The game contains no reference imagery.
+
+Alpha Tau Omega House uses original procedural geometry and existing materials under the project license. User photos ATO-003 through ATO-014 and Google Earth aerials ATO-001 and ATO-002 served as visual references only. No reference imagery is embedded in the game.
 
 ## Rothschild College public rooms
 

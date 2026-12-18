@@ -23,6 +23,8 @@ export interface GameEvents {
   fade: { on: boolean };
   indoorsChanged: { indoors: boolean; room?: string };
   modeStarted: { kind: string }; // solo modes are exclusive: starting one stops the others
+  meteorApproach: { strength: number };
+  meteorImpact: { strength: number; x: number; z: number; y: number; radius: number };
   bop: { slap: boolean; mine?: boolean }; // a punch or slap connected; mine: the player landed it on someone
   honk: { x: number; z: number }; // a car horn at a place; the player's own, or a traffic car
   crash: { x: number; z: number; force: number }; // the player's car hit something hard; force is 0..1

@@ -13,7 +13,7 @@ export class Crosshair implements System {
   private readonly win = el("div", "u-scan", "", this.root);
   private readonly pool: HTMLElement[] = [];
 
-  constructor(private aim: () => "off" | "miss" | "hit", private markers: () => readonly WebMarker[]) {
+  constructor(private aim: () => "off" | "miss" | "hit", private markers: () => readonly WebMarker[], private meteor: () => boolean = () => false) {
     const K = CONFIG.funMode.swing.scan;
     this.win.style.width = `${K.winW * 100}%`;
     this.win.style.height = `${K.winH * 100}%`;
@@ -22,9 +22,12 @@ export class Crosshair implements System {
 
   update(): void {
     const locked = !!document.pointerLockElement, a = locked ? this.aim() : "off", list = locked ? this.markers() : [];
-    this.root.hidden = a === "off" && list.length === 0;
+    const meteor = locked && this.meteor();
+    this.root.hidden = !meteor && a === "off" && list.length === 0;
     if (this.root.hidden) return;
-    this.dot.hidden = this.win.hidden = a === "off";
+    this.dot.hidden = !meteor && a === "off";
+    this.dot.classList.toggle("meteor", meteor);
+    this.win.hidden = meteor || a === "off";
     this.dot.classList.toggle("hit", a === "hit");
     while (this.pool.length < list.length) this.pool.push(el("div", "u-mk", "", this.root));
     this.pool.forEach((m, i) => {

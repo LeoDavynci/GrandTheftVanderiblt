@@ -323,6 +323,23 @@ chapters.forEach((text, i) => {
   if (Math.abs(w - 31.5) > 1.5)
     shrubs.push({ u: -358.99, w, size: [1.12, 0.78, 1.45] });
 });
+// The marker walk curves away from the foundation bed on both sides of the entry.
+for (const start of [17.8, 33.78]) {
+  for (let i = 0; i < 9; i++)
+    shrubs.push({
+      u: -358.83,
+      w: start + i * 1.33,
+      size: [1.08, 0.43 + 0.12 * (i % 3), 1.47],
+    });
+}
+for (const s of [-1, 1])
+  for (let i = 0; i < 6; i++) {
+    shrubs.push({
+      u: -368.2 + s * (1.11 + i * 0.96),
+      w: 7.32 + 0.09 * i * i,
+      size: [1.3, 0.46 + 0.09 * i, 1.3],
+    });
+  }
 // Terraced stone seats and western approach in IMG_6052 and IMG_6071.
 for (const u of [-374.1, -372.74, -371.38, -370.02, -368.66, -367.3]) {
   box(u, 5.37, -0.68, 1.35, 0.56, 0.78, "patio");
@@ -331,6 +348,10 @@ for (const u of [-374.1, -372.74, -371.38, -370.02, -368.66, -367.3]) {
 for (const u of [-380.52, -377.48]) {
   box(u, 6.48, -0.68, 0.44, 2.73, 1.03, "cobble2");
   box(u, 6.48, 0.35, 0.51, 2.77, 0.12, "stone");
+}
+for (const u of [-376.57, -375.38, -374.19, -373, -371.81, -370.62]) {
+  box(u, 6.19, -0.7, 1.18, 0.86, 1.1, "cobble2");
+  box(u, 6.19, 0.4, 1.18, 0.97, 0.095, "limestone");
 }
 box(-379, 9.88, -0.68, 3.56, 4.27, 0.99, "patio");
 box(-379, 4.98, -0.73, 2.64, 1.96, 0.29, "patio");
@@ -416,6 +437,28 @@ export const NPHC: Override = {
         tone: "patio",
       },
     ],
+    pavements: [
+      {
+        points: [
+          [-374.8, 10.95],
+          [-373.45, 8.04],
+          [-370, 6.61],
+          [-366, 6.61],
+          [-362, 8.61],
+          [-361.8, 10.95],
+        ],
+        tone: "mulch",
+      },
+      ...[17.35, 33.21].map((w) => ({
+        points: [
+          [-359.65, w],
+          [-357.96, w],
+          [-357.96, w + 12.51],
+          [-359.65, w + 12.51],
+        ] as [number, number][],
+        tone: "mulch" as const,
+      })),
+    ],
     walks: [
       {
         points: [
@@ -441,9 +484,11 @@ export const NPHC: Override = {
         points: [
           [-363, 12.12],
           [-357.3, 12.12],
-          [-355.4, 21],
-          [-353.5, 32],
-          [-355.8, 43],
+          [-356.52, 21],
+          [-354.45, 26],
+          [-353.66, 31.5],
+          [-354.45, 37],
+          [-356.52, 43],
           [-355.8, 52],
         ],
         width: 2.12,

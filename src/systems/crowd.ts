@@ -1,3 +1,4 @@
+import { toGrid } from "../../shared/grid";
 import { onKsigSteps } from "../../shared/offcampus/kappa-sigma";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Circle, Colliders } from "../props/colliders";
@@ -190,7 +191,11 @@ export class Crowd implements System {
     this.rides = new RidePool(scene, K.ride.pool);
     this.seats = walks
       ? seatsAlong(walks.lines, K.seats.spacing, K.seats.offset, K.seats.odds, (n) => rand01(K.seed, n))
-          .filter(({ x, z }) => !onKsigSteps(x, z))
+          .filter(({ x, z }) => {
+            // Keep generated benches clear of the ZTA stair rails and front walk.
+            const [u, w] = toGrid(59.5, x, z);
+            return !onKsigSteps(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
+          })
       : [];
     this.seatOk = new Array<boolean | undefined>(this.seats.length).fill(undefined);
     this.seatOwner = new Array<number>(this.seats.length).fill(-1);
@@ -345,6 +350,17 @@ export class Crowd implements System {
       hits++;
     });
     return hits;
+  }
+
+  meteorBlast(x: number, y: number, z: number, radius: number): void {
+    this.st.forEach((s, i) => {
+      if (!s.live || s.ko >= 0) return;
+      const px = s.x + s.offX, pz = s.z + s.offZ;
+      const distance = Math.hypot(px - x, this.floorAt(px, pz) - y, pz - z);
+      if (distance > radius) return;
+      this.fall(i, CONFIG.avatar.ram.launch, Math.atan2(px - x, pz - z), CONFIG.meteor.npcPower * (1 - distance / (2 * radius)));
+      s.diving = true; // recover without blaming the player
+    });
   }
 
   private knockDown(i: number, move: number, yaw: number, power: number): void {

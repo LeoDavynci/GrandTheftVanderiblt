@@ -4,9 +4,9 @@ import { toLocal } from "../../shared/coords";
 import { CONFIG } from "../../src/core/config";
 import { correctPath } from "./pathCorrections";
 
-export type PathKind = "road" | "sidewalk" | "steps" | "lawn" | "plaza";
-export interface PathOut { id: string; kind: PathKind; width: number; points: [number, number][]; area?: true }
-interface OsmWay { type: string; id: number; tags?: Record<string, string>; geometry?: { lat: number; lon: number }[] }
+export type PathKind = "road" | "sidewalk" | "steps" | "lawn" | "plaza" | "water";
+export interface PathOut { id: string; kind: PathKind; width: number; points: [number, number][]; holes?: [number, number][][]; area?: true }
+interface OsmWay { type: string; id: number; tags?: Record<string, string>; geometry?: { lat: number; lon: number }[]; members?: { role?: string; geometry?: { lat: number; lon: number }[] }[] }
 
 const ROADS = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "living_street", "service"]);
 const WALKS = new Set(["footway", "path", "pedestrian", "cycleway", "track"]);
@@ -40,21 +40,40 @@ export function classify(tags: Record<string, string>, closed: boolean): { kind:
   if (!closed) return null;
   if ((tags.leisure && LAWN.has(tags.leisure)) || (tags.landuse && LAWN_LANDUSE.has(tags.landuse))) return { kind: "lawn", area: true };
   if (tags.leisure && PLAZA.has(tags.leisure)) return { kind: "plaza", area: true };
+  if (tags.natural === "water" && tags.water !== "basin" && tags.intermittent !== "yes") return { kind: "water", area: true };
+  if (tags.amenity === "parking" && !tags.building && tags.parking !== "multi-storey") return { kind: "road", area: true };
   return null;
 }
 
+const PATH_WIDTHS: Record<number, number> = {
+  750333729: 10.8, // Medical Center Drive runs three lanes between the two hospital fronts.
+  957722223: 10.5, // Centennial Park East Grand Promenade
+  544397725: 7.5,  // Centennial Park West Great Lawn Promenade
+  544397748: 5.5,
+  957722220: 5.0,
+  957722221: 5.5,
+};
+
 export function osmToPaths(els: OsmWay[]): PathOut[] {
   const out: PathOut[] = [];
+  const toPts = (g: { lat: number; lon: number }[]) =>
+    g.map((p) => { const l = toLocal(p); return [+l.x.toFixed(2), +l.z.toFixed(2)] as [number, number]; });
   for (const e of els) {
-    if (e.type !== "way" || !e.tags || !e.geometry || e.geometry.length < 2) continue;
+    if (!e.tags) continue;
+    if (e.type === "relation" && e.tags.natural === "water" && e.members) {
+      const outers = e.members.filter((m) => m.role === "outer" && (m.geometry?.length ?? 0) >= 4).map((m) => toPts(m.geometry!.slice(0, -1)));
+      const inners = e.members.filter((m) => m.role === "inner" && (m.geometry?.length ?? 0) >= 4).map((m) => toPts(m.geometry!.slice(0, -1)));
+      outers.forEach((points, i) => out.push({ id: outers.length > 1 ? `relation/${e.id}#${i}` : `relation/${e.id}`, kind: "water", width: 0, points, ...(inners.length ? { holes: inners } : {}), area: true }));
+      continue;
+    }
+    if (e.type !== "way" || !e.geometry || e.geometry.length < 2) continue;
     if (CONFIG.replacedPaths.includes(`way/${e.id}`)) continue; // replaced by fitted paving
     const g = e.geometry;
     const closed = g.length >= 4 && g[0]!.lat === g[g.length - 1]!.lat && g[0]!.lon === g[g.length - 1]!.lon;
     const c = classify(e.tags, closed);
     if (!c) continue;
-    const points = correctPath(`way/${e.id}`, g.map((p) => { const l = toLocal(p); return [+l.x.toFixed(2), +l.z.toFixed(2)] as [number, number]; }));
-    // Medical Center Drive runs three lanes between the two hospital fronts.
-    const width = e.id === 750333729 ? 10.8 : +widthFor(e.tags).toFixed(2);
+    const points = correctPath(`way/${e.id}`, toPts(g));
+    const width = PATH_WIDTHS[e.id] ?? +widthFor(e.tags).toFixed(2);
     out.push({ id: `way/${e.id}`, kind: c.kind, width: c.area ? 0 : width, points, ...(c.area ? { area: true as const } : {}) });
   }
   return out;

@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-18",
+  "places": [
+    {
+      "name": "Parthenon",
+      "buildings": ["way/130913355"],
+      "score": 66,
+      "done": true,
+      "pushes": ["Dec 18: feat/centennial-park (66/100; Rounds 2-4 fixes applied, not re-scored)"]
+    }
+  ]
+}

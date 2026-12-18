@@ -1,14 +1,18 @@
 {
-  "date": "2026-12-17",
+  "date": "2026-12-18",
   "places": [
     {
       "name": "Sigma Alpha Epsilon House",
       "buildings": [
         "way/544597251"
       ],
-      "score": 60,
-      "done": false,
+      "score": null,
+      "done": true,
       "pushes": [
+        "Dec 18: Rebuilt rear screen and simplified stage sign to ΣΑΕ. Dimensions estimated.",
+        "Dec 17: Replaced fixed warm glazing with neutral glass.",
+        "Dec 17: Opened the SAE north courtyard gate and added a party stage, dance floor, lights, pong and seating as creative additions.",
+        "Dec 17: Rebuilt Sigma Alpha Epsilon from SAE-001 through SAE-015. Fitted separate round and square towers, recessed sashes, east bay, both porches and gated annex. Rear openings and roof junctions estimated.",
         "Dec 8: PR #28 greek-row"
       ]
     },
@@ -17,9 +21,12 @@
       "buildings": [
         "way/544597218"
       ],
-      "score": 58,
-      "done": false,
+      "score": null,
+      "done": true,
       "pushes": [
+        "Dec 18: Aligned roof edges and detailed terrace. Dimensions estimated.",
+        "Dec 17: Replaced fixed warm glazing with neutral glass. Recessed the timber entrance and added a switchback ramp, low walls and facade letters from the street screenshot. Ramp grades estimated.",
+        "Dec 17: Fitted ATO from ATO-001 through ATO-014. Added inset windows, stepped 25th Avenue entrance, south patio and rear basketball court. Court dimensions and lower east windows are approximate.",
         "Dec 8: PR #28 greek-row"
       ]
     },
@@ -31,18 +38,22 @@
       "score": null,
       "done": true,
       "pushes": [
+        "Dec 18: Rebuilt entry roof and brick stair parapet with wall rail. Dimensions estimated.",
         "Dec 17: fit/ka-and-event-walk, KKG promenade entry, rear stair and garden from IMG_6113 through IMG_6135 and aerials.",
         "Dec 8: PR #28 greek-row"
       ]
     },
     {
-      "name": "Pi Kappa Alpha House",
+      "name": "Phi Delta Theta House",
       "buildings": [
         "way/544597220"
       ],
-      "score": 66,
-      "done": false,
+      "score": null,
+      "done": true,
       "pushes": [
+        "Dec 18: Added patio seating, ramp rails, planting and lighting. Dimensions estimated.",
+        "Dec 17: IMG_6103–6105 informed a projected two-storey brick bay, curved return to the recessed glass entrance and raised porch ceiling. Depth estimated.",
+        "Dec 17: Fitted Phi Delta Theta from PHI-DELT-001 through PHI-DELT-017, including the 200A portico, recessed glazing, north bay, ramp and fenced basketball court. Rear openings, grades and court dimensions estimated.",
         "Dec 8: PR #28 greek-row"
       ]
     },
@@ -51,9 +62,11 @@
       "buildings": [
         "way/544597222"
       ],
-      "score": 71,
-      "done": false,
+      "score": null,
+      "done": true,
       "pushes": [
+        "Dec 17: Replaced fixed warm glazing with neutral glass.",
+        "Dec 17: Fitted ZBT using ZBT-001 and 002, IMG_6092, IMG_6110–6112 and IMG_6117–6118. Recessed ribbon windows, 200B entry, terrace, west steps, rear utilities and screened yard. Courtyard furniture, wall grades and concealed openings estimated.",
         "Dec 8: PR #28 greek-row"
       ]
     }

@@ -3,7 +3,7 @@ import { CONFIG } from "../core/config";
 const A = CONFIG.avatar;
 import { blendPose, type AvatarPose } from "./avatarAnim";
 import { roundedBoxData } from "./roundedBox";
-import { defaultLook, heightScale, normalizeLook, type Look } from "./character";
+import { defaultLook, heightScale, normalizeLook, SKIN_TONES, type Look } from "./character";
 import { lookPieces, pieceGeo, scaleGeo, slotColor, type Bone, type Geo } from "./bodyShapes";
 
 type RGB = readonly [number, number, number];
@@ -69,6 +69,7 @@ export function vertexColorMaterial(scene: Scene, name: string): StandardMateria
 /** Procedural low-poly student: 12 jointed meshes (torso, head, and per side an upper arm, forearm, thigh, shin, foot) sharing one material,
  * plus the glider. Pieces come from bodyShapes.lookPieces, so the crowd draws the same body. */
 export class Avatar {
+  readonly skinTone: RGB;
   readonly root: TransformNode; // at the feet, rotation.y is the facing
   readonly meshes: Mesh[];
   /** Joint nodes per bone: one for torso and head, left then right for limbs and feet. */
@@ -97,6 +98,7 @@ export class Avatar {
     };
     this.root = new TransformNode("avatar", scene);
     this.height = heightScale(look);
+    this.skinTone = SKIN_TONES[look.skin]!;
     this.root.scaling.setAll(this.height);
     this.body = node("avatarBody", this.root, 0, HIP_Y);
     this.torso = node("avatarTorso", this.body);
@@ -165,6 +167,8 @@ export class Avatar {
     h.computeWorldMatrix(true);
     return h.getAbsolutePosition().clone();
   }
+
+  get rightHand(): TransformNode { return this.hands[1]!; }
 
   setGlider(on: boolean): void { this.glider.setEnabled(on); }
 

@@ -19,7 +19,7 @@ import { chunkKey } from "./chunkStreamer";
 import { appendMesh, bufferPolyline, clipPolylineToChunks, densify, ribbonMesh, type MeshData, type Pt } from "./pathsGeometry";
 import { findCrossings, roadMarkings, styledStrip, zebraMesh, type RoadRef, type Strip } from "./pathsStyle";
 
-export interface PathJson { id: string; kind: string; width: number; points: Pt[]; area?: true; brick?: true }
+export interface PathJson { id: string; kind: string; width: number; points: Pt[]; holes?: Pt[][]; area?: true; brick?: true }
 type HeightAt = (x: number, z: number) => number;
 
 const C = CONFIG.paths;
@@ -45,6 +45,13 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
   if (path.id === "way/1120485797" && path.kind === "road") return [];
   const kissam = (u: number, w: number): Pt => gridPoint(KISSAM_GRID, u, w);
   switch (path.id) {
+    // Pi Beta Phi's raised terrace replaces the bend and front spur. End the east walk at its steps.
+    case "way/1053160448":
+      return path.kind === "sidewalk" && path.points.length === 11
+        ? [{ ...path, points: [...path.points.slice(0, 3), gridPoint(59.3, -372.69, -18.95), gridPoint(59.3, -372.76, -16.49), gridPoint(59.3, -373.42, -16.49)] }] : [path];
+    // ZBT-001 and IMG_6112 show a continuous stone wall. The west stairs connect to the crosswalk.
+    case "way/1053160451":
+      return path.kind === "sidewalk" && path.points.length === 3 ? [] : [path];
     // The elevated MRB gallery supplies the remaining paved surface through the building.
     case "way/203006128":
       return path.kind === "sidewalk" && path.points.length === 9

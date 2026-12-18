@@ -1,3 +1,14 @@
+import { ZETA_TAU_ALPHA } from "../../shared/offcampus/zta";
+import { ATO } from "../../shared/offcampus/alpha-tau-omega";
+import { SIGMA_NU } from "../../shared/offcampus/sigma-nu";
+import { PI_BETA_PHI } from "../../shared/offcampus/pi-beta-phi";
+import { SAE } from "../../shared/offcampus/sae";
+import { PHI_DELTA_THETA } from "../../shared/offcampus/phi-delta-theta";
+import { ZBT } from "../../shared/offcampus/zbt";
+import { MCS } from "../../shared/offcampus/mcs";
+import { CHI_OMEGA } from "../../shared/offcampus/chio";
+import { AXO } from "../../shared/offcampus/axo";
+import { ADPI } from "../../shared/offcampus/adpi";
 import { BCM } from "../../shared/offcampus/bcm";
 import { LEADERSHIP_SERVICE } from "../../shared/offcampus/leadership-service";
 import { KKG } from "../../shared/offcampus/kappa-kappa-gamma";
@@ -57,7 +68,7 @@ import { roadTest } from "../props/roadSurface";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
-const SHRUB_FITS = [LANGFORD, MCTYEIRE, STUDENT_WELLBEING, ESKIND, BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
+const SHRUB_FITS = [ATO.massing!, SIGMA_NU.massing!, PI_BETA_PHI.massing!, SAE.massing!, PHI_DELTA_THETA.massing!, ZBT.massing!, AXO.massing!, ADPI.massing!, LANGFORD, MCTYEIRE, STUDENT_WELLBEING, ESKIND, BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 
@@ -150,7 +161,7 @@ const pick = <T>(a: readonly T[], t: number): T => a[Math.min(a.length - 1, Math
 
 /** Where a parked bike or scooter can stand. */
 export interface Rack { x: number; z: number; yaw: number; y?: number } // y: only where paving is raised above the terrain
-export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders): Promise<(System & { racks: Rack[]; bins: { x: number; y: number; z: number }[] }) | null> {
+export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders): Promise<(System & { racks: Rack[]; sets: InstanceSet[]; bins: { x: number; y: number; z: number }[] }) | null> {
   let paths: PathJson[], buildings: { id: string; footprint: [number, number][] }[];
   try {
     const [pr, br] = await Promise.all([fetch("/world/paths.json"), fetch("/world/buildings.json")]);
@@ -209,6 +220,16 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();
   const campusShrubs: Item[] = [];
+  for (const [id, fit] of [["way/544597224", MCS.massing!], ["way/856050857", ZETA_TAU_ALPHA.massing!]] as const) {
+    const house = buildings.find((building) => building.id === id);
+    if (!house) continue;
+    const { baseY } = buildingBase(house.footprint, heightAt);
+    fit.shrubs?.forEach(({u, w, size, y}, i) => {
+      const [x, z] = gridPoint(fit.grid, u, w);
+      const t = i % LEAF.length / LEAF.length;
+      campusShrubs.push({ p: { x, z, t, yaw: i * 2.4 }, y: y === undefined ? heightAt(x, z) : baseY + y, size, color: pick(LEAF, t) });
+    });
+  }
   const kd = buildings.find((building) => building.id === "way/856050859");
   if (kd) {
     const { baseY } = buildingBase(kd.footprint, heightAt);
@@ -256,7 +277,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const planting = [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z) && Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR);
   // Preserve the fitted beds within the townhouse and Rothschild clearings.
   const court = CONFIG.rothschildInterior.buildingId;
-  const beds = { ...townhouses, [court]: { massing: ROTHSCHILD_FITS[court] } };
+  const beds = { ...townhouses, "way/544597244": CHI_OMEGA, [court]: { massing: ROTHSCHILD_FITS[court] } };
   for (const [id, fit] of Object.entries(beds)) {
     const building = buildings.find(b => b.id === id);
     if (!building || !fit.massing) continue;
@@ -287,5 +308,5 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   ].filter((s): s is InstanceSet => s !== null);
   const rideRacks: Rack[] = [...r.racks, ...kissamRacks.filter((_, i) => i % CONFIG.rides.kissamEvery === 0).map(({ p, y }) => ({ ...p, y }))];
   const bins = r.bins.map(({ x, z }) => ({ x, y: heightAt(x, z), z }));
-  return { bins, racks: rideRacks, update: (dt) => { clock += dt; foliage.setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => { sets.forEach((s) => s.dispose()); mat.dispose(); foliage.mat.dispose(); } };
+  return { bins, racks: rideRacks, sets, update: (dt) => { clock += dt; foliage.setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => { sets.forEach((s) => s.dispose()); mat.dispose(); foliage.mat.dispose(); } };
 }

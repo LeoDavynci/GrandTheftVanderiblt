@@ -38,14 +38,24 @@ it("connects the west steps to the landing and keeps the court level", () => {
 });
 
 it("keeps the end panels on the court and the long panel on the coping", () => {
-  const court = massing.fences!.filter(f => f.points.every(([, w]) => w > 77));
+  const court = massing.fences!.filter((f) =>
+    f.points.every(([u, w]) => w > 77 && u >= -345.9),
+  );
   expect(court).toHaveLength(4);
-  const cap = massing.slabs!.find(s => s.tone === "limestone" && s.w[0] > 84)!;
-  for (const {points, y} of court) {
-    const [[u, w], [endU, endW]] = points as [[number, number], [number, number]];
+  const cap = massing.slabs!.find(
+    (s) => s.tone === "limestone" && s.w[0] > 84,
+  )!;
+  for (const { points, y } of court) {
+    const [[u, w], [endU, endW]] = points as [
+      [number, number],
+      [number, number],
+    ];
     if (u === endU) {
       expect(y).toBeCloseTo(walk(...at(u, (w + endW) / 2)));
-      if (u < -345) expect(Math.max(w, endW) <= 81.6 || Math.min(w, endW) >= 83.08).toBe(true);
+      if (u < -345)
+        expect(Math.max(w, endW) <= 81.6 || Math.min(w, endW) >= 83.08).toBe(
+          true,
+        );
     } else {
       expect(w).toBe(endW);
       expect(w).toBeGreaterThan(cap.w[0]);
@@ -53,4 +63,19 @@ it("keeps the end panels on the court and the long panel on the coping", () => {
       expect(y).toBeCloseTo(cap.y0! + cap.h);
     }
   }
+});
+
+it("keeps the open gate beside the approach to the court", () => {
+  const leaf = massing.fences!.find((f) =>
+    f.points.some(([u, w]) => u < -346 && w > 77),
+  )!;
+  expect(leaf.points[0]).toEqual([-345.9, 81.6]);
+  expect(leaf.points[1]![1]).toBeLessThan(81.6);
+  for (let u = -347.7; u < -345.8; u += 0.05)
+    expect(walk(...at(u, 82.33))).toBeGreaterThan(0.98);
+});
+it("connects the service landing to the path", () => {
+  for (const u of [-325.85, -324.51])
+    expect(walk(...at(u, 75.59))).toBeCloseTo(1.2);
+  expect(walk(...at(-322.77, 75.57))).toBeCloseTo(1.02);
 });
