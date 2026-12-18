@@ -1,14 +1,15 @@
 {
-  "date": "2026-12-17",
+  "date": "2026-12-18",
   "places": [
     {
       "name": "Sigma Chi House",
       "buildings": [
         "way/544597246"
       ],
-      "score": 49,
-      "done": false,
+      "score": null,
+      "done": true,
       "pushes": [
+        "Dec 17: Sigma Chi / Student Engagement Space fitted from SIGMA-CHI-001 through SIGMA-CHI-011. Colonnade, terrace and fenced court. Rear elevation and roof equipment estimated.",
         "Dec 8: PR #28 greek-row"
       ]
     },
@@ -20,6 +21,8 @@
       "score": null,
       "done": true,
       "pushes": [
+        "Dec 18: Matched bay returns to transoms and blinds. Dimensions estimated.",
+        "Dec 17: Recessed the glazing into wall openings with separate frames. Reveal depths estimated from oblique photos.",
         "Dec 17: fit/ka-and-event-walk fits the Chi Omega portico, doors, lawn letters, two flights, rear sunroom and awning using ChiO-001 through ChiO-010. Side windows, grades, landscaping and rooftop details estimated.",
         "Dec 8: PR #28 greek-row"
       ]
@@ -32,6 +35,8 @@
       "score": null,
       "done": true,
       "pushes": [
+        "Dec 18: Adjusted side fence near passage. Dimensions estimated.",
+        "Dec 17: Recessed the glazing into wall openings with separate frames. Reveal depths estimated from oblique photos.",
         "Dec 17: fit/ka-and-event-walk fits the AXO gables, glazing, recessed entrance, courtyard, fenced side yards, chimney and stepped rear terrace from AXO-001/002 and IMG_6167, 6169, 6171–6173, 6090, 6180, 6181 and 6185. West wall, fence returns, steps and landscape dimensions estimated.",
         "Dec 8: PR #28 greek-row"
       ]
@@ -44,6 +49,10 @@
       "score": null,
       "done": true,
       "pushes": [
+        "Dec 18: Inset windows, resized arches and revised fence and planting. Dimensions estimated.",
+        "Dec 17: Replaced fixed warm glazing with neutral glass.",
+        "Dec 17: Restored the upper street-facing window and recessed the east glazing using IMG_6176 and IMG_6178. Sill heights and frame depths estimated.",
+        "Dec 17: Joined the east landing fence to the stair handrail under the blue awning.",
         "Dec 17: fit/ka-and-event-walk closes the ADPi side roof, exposes the brick chimney return and clears the front door sightline using IMG_6174 and IMG_6176.",
         "Dec 17: fit/ka-and-event-walk corrects the ADPi stair window pattern, chimney, freestanding letters and entry garden from IMG_6170, IMG_6174, IMG_6176 and IMG_6179. Letter angle, planting and walk alignment estimated.",
         "Dec 17: fit/ka-and-event-walk rebuilds the front gables, entry, lawn letters and railed rear terrace using ADPi-001 and ADPi-002 and IMG_6082 through IMG_6186. Roof junctions, window spacing and grades estimated.",

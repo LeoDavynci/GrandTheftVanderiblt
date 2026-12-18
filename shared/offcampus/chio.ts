@@ -1,3 +1,4 @@
+import { windowFrame } from "./windowFrame";
 import type { Massing, Override, SlabTone, Volume } from "../buildingSpecs";
 
 // The lawn is two metres above the north garden. Both entries use the same datum.
@@ -5,6 +6,7 @@ const center = -439.6,
   front = 112.7,
   porch = 2.94,
   garden = 0.32;
+const windowCuts: NonNullable<Massing["windowCuts"]> = [];
 const slabs: NonNullable<Massing["slabs"]> = [],
   beams: NonNullable<Massing["beams"]> = [],
   shrubs: NonNullable<Massing["shrubs"]> = [];
@@ -47,19 +49,21 @@ function wall(axis: "u" | "w", plane: number, flip = false) {
     h: number,
     blinds = false,
   ) {
-    panel(x, y, width, h, "stone");
-    panel(x, y + 0.05, width - 0.07, h - 0.09, "white", 0.11, 0.08);
-    panel(
+    windowFrame(
+      windowCuts,
+      panel,
+      axis,
+      plane,
       x,
-      y + 0.12,
-      width - 0.21,
-      h - 0.24,
+      y,
+      width,
+      h,
+      "white",
       blinds ? "towerGlassPale" : "garlandPane",
-      0.16,
-      0.04,
+      0.155,
     );
-    panel(x, y + 0.09, 0.058, h - 0.18, "white", 0.2, 0.046);
-    panel(x, y - 0.06, width + 0.14, 0.1, "white", 0.13, 0.27);
+    panel(x, y + 0.09, 0.058, h - 0.18, "white", -0.1, 0.05);
+    panel(x, y - 0.06, width + 0.14, 0.1, "white", -0.02, 0.28);
     if (blinds) {
       for (let i = 0; i < 15; i++)
         panel(
@@ -68,11 +72,11 @@ function wall(axis: "u" | "w", plane: number, flip = false) {
           width - 0.23,
           0.038,
           "limestone",
-          0.19,
+          -0.14,
           0.016,
         );
-      panel(x, y + h - 0.45, width - 0.22, 0.33, "garlandPane", 0.195, 0.018);
-      panel(x, y + h - 0.5, width - 0.2, 0.09, "white", 0.21, 0.065);
+      panel(x, y + h - 0.45, width - 0.22, 0.33, "garlandPane", -0.138, 0.018);
+      panel(x, y + h - 0.5, width - 0.2, 0.09, "white", -0.09, 0.065);
     }
   }
   return { panel, sash };
@@ -271,21 +275,41 @@ for (const s of [-1, 1]) {
 const sun = wall("w", 94.48, true);
 for (const x of [-440.98, -439.84, -438.7]) sun.sash(x, 0.5, 1.12, 2.31, true);
 for (const s of [-1, 1]) {
-  for (const [depth, width, tone] of [
-    [0, 2.2, "white"],
-    [0.09, 1.98, "garlandGlass"],
-  ] as const)
+  // Match the angled faces of the sunroom. The glass sits behind the trim and blinds.
+  const len = Math.hypot(1.33, 1.82);
+  function strip(
+    t: number,
+    out: number,
+    y0: number,
+    a: number,
+    h: number,
+    tone: SlabTone,
+  ) {
+    const u = -439.835 + s * (2.37 + (1.33 * t + 1.82 * out) / len);
+    const w = 95.39 + (1.82 * t - 1.33 * out) / len;
     slabs.push({
-      u: [
-        -439.835 + s * (2.37 + depth * 0.81) - width / 2,
-        -439.835 + s * (2.37 + depth * 0.81) + width / 2,
-      ],
-      w: [95.34 - depth * 0.59, 95.45 - depth * 0.59],
-      turn: s * 54,
-      y0: 0.47,
-      h: tone === "white" ? 2.4 : 2.22,
+      u: [u - a / 2, u + a / 2],
+      w: [w - 0.014, w + 0.014],
+      turn: (s * Math.atan2(1.82, 1.33) * 180) / Math.PI,
+      y0,
+      h,
       tone,
     });
+  }
+  strip(0, 0.027, 0.5, len - 0.08, 2.31, "towerGlassPale");
+  strip(0, 0.06, 2.36, len - 0.1, 0.39, "garlandPane");
+  for (let i = 0; i < 15; i++)
+    strip(0, 0.062, 0.66 + i * 0.108, len - 0.1, 0.038, "limestone");
+  for (const y of [0.45, 2.31, 2.76]) strip(0, 0.09, y, len, 0.1, "white");
+  for (let j = -2; j <= 2; j++)
+    strip(
+      (j * (len - 0.1)) / 4,
+      0.124,
+      0.49,
+      j % 2 === 0 ? 0.096 : 0.052,
+      2.36,
+      "white",
+    );
 }
 for (const x of [-446.82, -434.52]) rear.sash(x, 0.54, 1.41, 2.15, true);
 for (const x of [-444.96, -441.45, -437.82]) rear.sash(x, 3.92, 0.98, 1.62);
@@ -295,6 +319,11 @@ for (const s of [-1, 1])
 for (let i = -10; i <= 10; i++) {
   const h = 1.02 * Math.sqrt(1 - (i / 10.6) ** 2);
   box(-445 + i * 0.11, 95.76, 2.58, 0.114, 1.16, h, "teal");
+}
+for (const side of [-1, 1]) {
+  rear.panel(-445 + side * 0.102, 1.18, 0.04, 0.33, "garlandMetal", 0.23);
+  for (const y of [0.52, 2.33])
+    rear.panel(-445 + side * 0.37, y, 0.59, 0.07, "white", 0.18);
 }
 box(-445, 95.36, -0.32, 2.62, 1.88, 0.64, "patio");
 for (let i = 0; i < 9; i++)
@@ -345,6 +374,7 @@ export const CHI_OMEGA: Override = {
     grid: 59.3,
     baseH: 0,
     volumes,
+    windowCuts,
     slabs,
     beams,
     shrubs,

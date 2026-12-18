@@ -1,4 +1,5 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
+import { courtCut } from "../../shared/offcampus/mcsCourt";
 import { SUPABASE } from "../../shared/supabase";
 export const CONFIG = {
   swim: { pace: 1.15, sprint: 2.15, drag: 7, strokeHz: 1.18, eye: .29 },
@@ -1529,6 +1530,7 @@ export const CONFIG = {
         [[-259.45, 31.05], [-237.9, 31.05], [-237.9, 33.2], [-259.45, 33.2]],
         [[-254.8, 31.3], [-254.8, 31.05], [-253.3, 29.3], [-249.7, 29.3], [-248.0, 31.05], [-248.0, 31.3]],
       ] },
+      courtCut,
     ] as readonly { grid: number; depth: number; parts: readonly (readonly (readonly [number, number])[])[] }[],
     holeClear: 0.8, // street shrubs and bed plants keep this far from a hole (m)
     holeBenchClear: 9, // walkside benches keep this far from a hole and its fence (m)

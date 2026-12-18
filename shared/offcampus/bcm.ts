@@ -71,31 +71,30 @@ for (const side of [-1, 1]) {
   const front = side === 1;
   // Recessed glazing, continuous transom and paired entrance doors.
   const line = side * end;
-  const doorX = front ? -5.55 : 5.55;
+  const doorX = -5.45;
   const face = { axis: "w" as const, flip: !front };
-  doors.push({
-    ...face,
-    u: U + doorX,
-    w: W + line,
-    y: floor,
-    width: 1.87,
-    height: 2.33,
-    visual: false,
-  });
+  // IMG_6077 and IMG_6081 show separate single leaves at the lawn ends.
+  const entrances = front ? [doorX] : [-6.5, 6.5];
+  for (const x of entrances)
+    doors.push({
+      ...face,
+      u: U + x,
+      w: W + line,
+      y: floor,
+      width: front ? 1.87 : 0.91,
+      height: 2.33,
+      visual: false,
+    });
   for (let i = -9; i < 9; i++) {
     const x = i + 0.5;
-    const knee = !front && Math.abs(x) < 4;
-    const sill = knee ? 2.69 : floor;
-    if (knee) box(x, line, 0.12, 1, 0.14, sill - 0.12, "brick");
-    box(
-      x,
-      line,
-      sill,
-      1,
-      0.085,
-      3.85 - sill,
-      Math.abs(x) < 4 ? "bcmGlass" : "garlandPane",
-    );
+    const knee = !front && Math.abs(x) < 3;
+    const signPier = !front && x === -5.5;
+    const lawnDoor = !front && entrances.includes(x);
+    const sill = knee && i !== -3 ? 3.81 : floor;
+    if (knee || signPier) box(x, line, 0.12, 1, 0.14, 3.73, "brick");
+    else if (!lawnDoor)
+      box(x, line, floor, 1, 0.085, 3.85 - floor,
+        Math.abs(x) < 4 || !front ? "bcmGlass" : "garlandPane");
     box(
       x,
       line,
@@ -103,7 +102,7 @@ for (const side of [-1, 1]) {
       1,
       0.085,
       1.05,
-      Math.abs(x) < 4 ? "bcmAmber" : "garlandGlass",
+      "garlandGlass",
     );
     const height = waveSection(roof, i).y;
     box(
@@ -117,28 +116,26 @@ for (const side of [-1, 1]) {
     );
   }
   box(0, line + side * 0.08, 3.81, 18, 0.095, 0.065, "garlandMetal");
-  box(0, line + side * 0.055, floor, 18, 0.095, 0.08, "stone");
-  for (const dx of [-0.98, 0, 0.98])
-    box(doorX + dx, line + side * 0.14, floor, 0.09, 0.1, 2.38, "iron");
-  for (const dx of [-0.49, 0.49]) {
-    box(
-      doorX + dx,
-      line + side * 0.11,
-      floor + 0.07,
-      0.9,
-      0.05,
-      2.22,
-      "garlandPane",
-    );
-    box(
-      doorX + dx,
-      line + side * 0.17,
-      floor + 0.94,
-      0.74,
-      0.045,
-      0.045,
-      "stone",
-    );
+  if (front) box(0, line + 0.055, floor, 18, 0.095, 0.08, "stone");
+  const frame = line + side * 0.14;
+  for (const center of entrances) {
+    const half = front ? 0.98 : 0.5;
+    for (const dx of front ? [-half, 0, half] : [-half, half])
+      box(center + dx, frame, floor, 0.09, 0.1, 2.38, "iron");
+    box(center, frame, floor + 2.27, half * 2 + 0.09, 0.1, 0.11, "iron");
+    box(center, frame, floor, half * 2 + 0.09, 0.16, 0.035, "garlandMetal");
+    for (const dx of front ? [-0.49, 0.49] : [0]) {
+      const x = center + dx;
+      // The vertical pull sits on the latch edge, clear of the inset glass.
+      const pull = front ? center + Math.sign(dx) * 0.13 : center - Math.sign(center) * 0.35;
+      box(x, line + side * 0.12, floor + 0.16, 0.92, 0.04, 0.78, "bcmGlass");
+      box(x, line + side * 0.12, floor + 1.04, 0.92, 0.04, 1.23, "towerGlassPale");
+      box(x, frame, floor + 0.035, 0.92, 0.1, 0.125, "iron");
+      box(x, frame, floor + 0.94, 0.92, 0.1, 0.1, "iron");
+      for (const y of [0.99, 1.4])
+        box(pull, line + side * 0.21, floor + y, 0.048, 0.15, 0.048, "garlandMetal");
+      box(pull, line + side * 0.275, floor + 0.96, 0.045, 0.045, 0.52, "garlandMetal");
+    }
   }
   for (const x of [-5.94, 5.94]) {
     box(x, side * 12.84, floor, 0.21, 0.22, 3.1, "white");
@@ -149,23 +146,23 @@ for (const side of [-1, 1]) {
     box(x, line + side * 0.055, 3.99, 3.35, 0.12, 0.79, "garlandPane");
     box(x, line + side * 0.09, 3.96, 3.4, 0.14, 0.08, "stone");
   }
-  const label = front ? -3.41 : 3.55;
+  const label = front ? -3.41 : -5.5;
   box(
     label,
     line + side * 0.145,
-    front ? floor : 2.61,
-    2.08,
+    front ? floor : 3.14,
+    front ? 2.08 : 0.94,
     0.105,
-    front ? 2.35 : 1.2,
+    front ? 2.35 : 0.5,
     "iron",
   );
   signs.push({
     ...face,
     u: U + label,
     w: W + line + side * 0.22,
-    y0: 2.87,
-    width: 1.89,
-    height: 0.78,
+    y0: front ? 2.87 : 3.17,
+    width: front ? 1.89 : 0.92,
+    height: front ? 0.78 : 0.44,
     fontScale: 1.65,
     text: "BCM",
     subtitle: "at Vanderbilt Place",

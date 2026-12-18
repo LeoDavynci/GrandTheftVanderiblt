@@ -518,7 +518,8 @@ function addFittedPortico(mesh: MeshData, grid: number, portico: Portico, baseY:
   const baseRadius = ornate?.base ?? k.baseRadius * (portico.columnScale ?? 1);
   const capitalY = top - entablature - capital;
   const yaw = Math.atan2(nx, nz);
-  addBox(mesh, cx, top - entablature, cz, portico.width, entablature, portico.depth, yaw, M.tones.stone);
+  const soffit = portico.soffitThickness ?? entablature;
+  addBox(mesh, cx, top - soffit, cz, portico.width, soffit, portico.depth, yaw, M.tones.stone);
   if (ornate || portico.cornice) {
     const c = k.cornice;
     addBox(mesh, cx, top - entablature * c.capHeight, cz, portico.width + c.capOver, entablature * c.capHeight,
@@ -644,6 +645,9 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     panels.push(p);
   }
   const openings = [...thresholds, ...slabFrames, ...panels];
+  const cuts = mass.windowCuts?.map(({ u, w, y, width, height }) => ({
+    center: gridPoint(mass.grid, u, w), width, low: baseY + y, high: baseY + y + height,
+  }));
   const windowObstructions = [...panels, ...slabFrames, ...passageFrames];
   for (const { volume: v, ring, top: eaveY, foot: bottom, slope } of volumes) {
     const start = baseY + (v.y0 ?? 0);
@@ -659,8 +663,8 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     else if (v.openCrown) addOpenLantern(roofs, ring, bottom, eaveY, earcut);
     else if (v.crown) addStoneCrown(roofs, ring, bottom, eaveY, earcut);
     else if (v.towerLights) addBelfryShaft(roofs, ring, belfryRing ?? ring, bottom, start, eaveY, earcut);
-    else if (solid) addWalls(roofs, ring, bottom, eaveY, mass.bayWidth ?? F.bayWidth, floorH, false, { slope, color: solid });
-    else if (textureMeters) addWalls(alt?.data ?? walls, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters });
+    else if (solid) addWalls(roofs, ring, bottom, eaveY, mass.bayWidth ?? F.bayWidth, floorH, false, { slope, color: solid, cuts, earcut });
+    else if (textureMeters) addWalls(alt?.data ?? walls, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters, cuts, earcut });
     const windows: FacadeOpening[] = [];
     const ground = v.groundFacade ? facade.wallsFor?.(v.groundFacade) : undefined; // per-floor: the lowest storey uses its own wall kind
     const fittedFront = v.fittedGableFront ? gridPoint(mass.grid, +(v.ridgeAlong === "u"), +(v.ridgeAlong === "w")) : undefined;

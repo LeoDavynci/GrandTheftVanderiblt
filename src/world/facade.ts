@@ -40,6 +40,7 @@ export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" |
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 export function masonryTexture(wall: WallKind) {
+  if (wall === "greek_west_stone") return { size: F.texSize, width: 6, height: 5.5 };
   return wall === "brick_nphc_buff" || wall === "brick_nphc_brown" || wall === "brick_alumni_lawn_plain" || wall === "brick_student_center" || wall === "brick_wilson" || wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain" || wall === "brick_paint_pink" || wall === "brick_garage_paint" ? F.rothschildMasonry : undefined;
 }
 
@@ -66,7 +67,7 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "siding_tan_grid") return { wall, trim: "glass", style: "grid" }; // opt-in: West End strip tan siding, big black windows with a 3 x 4 pane grid
   if (wall === "siding_tan_band") return { wall, trim: "glass", style: "band" }; // opt-in: West End strip tan siding, one row of short black-framed windows above a high base
   if (wall === "siding_red") return { wall, trim: "white", style: "pair" }; // opt-in: West End strip red board siding with white-framed grouped windows
-  if (wall === "greek_west_stone") return { wall, trim: "white", style: "punched" }; // opt-in: Greek row west, pale grey stone with white-framed sash windows
+  if (wall === "greek_west_stone") return { wall, trim: "stone", style: "none" };
   if (wall === "greek_west_buff") return { wall, trim: "stone", style: "tall" }; // opt-in: Greek row west, buff brick with tall narrow dark windows
   if (wall === "stucco_salmon") return { wall, trim: "glass", style: "wide" }; // opt-in: West End strip salmon stucco, wide dark windows
   if (wall === "greek_vandy_paint") return { wall, trim: "white", style: "punched" }; // opt-in: greek-vandy light painted walls (KA, KD)
@@ -271,7 +272,7 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
   // Simple flat wall: one color, faint horizontal courses, no per-brick noise. The window cell tiles cleanly.
   ctx.fillStyle = css(pal.base);
   ctx.fillRect(0, 0, size, size);
-  if (k.wall === "stone_kirkland" || k.wall === "stone_kirkland_plain" || k.wall === "stone_owen" || k.wall === "stone_owen_plain" || k.wall === "stone_law_base") { // rough stone: big blocks of uneven shade between pale mortar
+  if (k.wall === "greek_west_stone" || k.wall === "stone_kirkland" || k.wall === "stone_kirkland_plain" || k.wall === "stone_owen" || k.wall === "stone_owen_plain" || k.wall === "stone_law_base") { // rough stone: big blocks of uneven shade between pale mortar
     const s = k.wall === "stone_law_base" ? F.lawStone : F.kirklandStone, course = cell / s.courses, block = cell / s.blocks;
     ctx.fillStyle = css(pal.line);
     ctx.fillRect(0, 0, size, size);
@@ -628,7 +629,7 @@ export class FacadeMaterials {
     const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
     const styles = masonry ? [] : bayStyles(id.length * 7919 + id.charCodeAt(0) * 31 + id.charCodeAt(id.length - 1));
     if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
-    if (masonry) drawMasonry(ctx, k.wall);
+    if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
     else draw(ctx, k, size, styles);
     tex.update(true);
     tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;

@@ -84,3 +84,19 @@ Alpha Epsilon Pi House uses original procedural geometry and existing game mater
 Alpha Chi Omega House uses original procedural geometry and existing game materials. The supplied photos IMG_6167, IMG_6169, IMG_6171–6173, IMG_6090, IMG_6180, IMG_6181 and IMG_6185 and Google Earth images AXO-001 and AXO-002 served as visual references only. No photographs or aerial images are distributed with the game.
 
 Chi Omega House uses original procedural geometry and existing game materials. Supplied Vanderbilt Hustler photo ChiO-001, Google Earth views ChiO-002 and ChiO-003 and user photos IMG_6091, IMG_6164–6168 and IMG_6188 served as visual references only. The game includes no reference imagery.
+
+Zeta Tau Alpha House and the Student Engagement Space (former Sigma Chi) use original procedural geometry and existing materials under the project license. The user-supplied ZTA-003–017 and Sigma-Chi-003–011 photos and Google Earth aerial references 001–002 from each archive informed the models. No reference imagery is included in the game.
+
+Multicultural Community Space uses original procedural geometry and existing game materials under the project license. User photos MCS-003 through MCS-010 and Google Earth aerials MCS-001 and MCS-002 were visual references only. The game contains no reference images.
+
+Zeta Beta Tau House uses original procedural geometry and existing materials under the project license. User photos ZBT-003 through ZBT-013 and Google Earth aerials ZBT-001 and ZBT-002 served as visual references only. The game contains no reference imagery.
+
+Phi Delta Theta House uses original procedural geometry and existing game materials under the project license. User photographs PHI-DELT-003 through PHI-DELT-017 and Google Earth aerials PHI-DELT-001 and PHI-DELT-002 served as visual references only. The game contains no reference imagery.
+
+Sigma Alpha Epsilon House, including its fictional backyard party setup, uses original procedural geometry and the existing rough stone material under the project license. User photos SAE-003 through SAE-015 and Google Earth aerials SAE-001 and SAE-002 served as visual references only. No reference imagery is embedded in the game.
+
+Pi Beta Phi House uses original procedural geometry and existing materials under the project license. User photographs PI-PHI-003 through PI-PHI-014 and Google Earth aerials PI-PHI-001 and PI-PHI-002 were visual references only. No reference imagery is embedded in the game.
+
+Sigma Nu House uses original procedural geometry and existing game materials under the project license. User photographs SIGMA-NU-003 through SIGMA-NU-014 and Google Earth aerials SIGMA-NU-001 and SIGMA-NU-002 served as visual references only. The game contains no reference imagery.
+
+Alpha Tau Omega House uses original procedural geometry and existing materials under the project license. User photos ATO-003 through ATO-014 and Google Earth aerials ATO-001 and ATO-002 served as visual references only. No reference imagery is embedded in the game.

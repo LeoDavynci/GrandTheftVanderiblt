@@ -52,3 +52,29 @@ it("connects the west walk to both rear doors without a step", () => {
     expect(walk(...at(u, 87.81))).toBeCloseTo(patio[0]!.y);
   expect(walk(...at(-403.04, 89.61))).toBeCloseTo(patio[0]!.y);
 });
+
+it("joins the east fence to the outer stair rail without crossing the landing", () => {
+  const stair = massing.stairs![0]!;
+  const outside = stair.u + stair.width / 2;
+  const fence = massing.fences!.find(f => f.points[0]![0] === -386)!;
+  expect(fence.y).toBeCloseTo(stair.y0! + stair.rise!);
+  const points = fence.points;
+  expect(points.at(-2)![0]).toBeCloseTo(outside);
+  expect(points.at(-1)![0]).toBeCloseTo(outside);
+  expect(points.at(-1)![1]).toBeCloseTo(stair.w + stair.landing! / 2);
+});
+
+it("keeps the upper street window clear of the lower gable and four panes in the east bay", () => {
+  const cuts = massing.windowCuts!;
+  const upper = cuts.find(c => c.w === 106.52)!;
+  const bay = massing.volumes.find(v => v.w[0] === 106.52)!;
+  const edge = upper.u - upper.width / 2;
+  const roofY = bay.eave + bay.ridge! * 2 * (bay.u[1] - edge) / (bay.u[1] - bay.u[0]);
+  expect(upper.y).toBeGreaterThan(roofY);
+  const panes = cuts.filter(c => c.u === bay.u[1]);
+  expect(panes).toHaveLength(4);
+  for (const pane of panes) {
+    expect(pane.w - pane.width / 2).toBeGreaterThan(bay.w[0]);
+    expect(pane.w + pane.width / 2).toBeLessThan(bay.w[1]);
+  }
+});

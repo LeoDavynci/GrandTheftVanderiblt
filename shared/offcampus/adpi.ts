@@ -1,9 +1,11 @@
+import { windowFrame } from "./windowFrame";
 import type { Massing, Override, SlabTone, Volume } from "../buildingSpecs";
 
 // Vanderbilt Place faces +w. Dimensions follow the surveyed 58.4 degree grid.
 const brick = "brick_student_center",
   front = 0.62,
   deck = 1.02;
+const windowCuts: NonNullable<Massing["windowCuts"]> = [];
 const slabs: NonNullable<Massing["slabs"]> = [],
   beams: NonNullable<Massing["beams"]> = [],
   doors: NonNullable<Massing["doors"]> = [],
@@ -120,39 +122,79 @@ function wall(axis: "u" | "w", plane: number, flip = false) {
       tone,
     );
   }
-  function window(x: number, y: number, width = 0.91, h = 1.33, lit = false) {
-    panel(x, y, width, h, "garlandBronze");
-    panel(x, y + 0.05, width - 0.1, h - 0.1, "limestone", 0.085, 0.04);
-    panel(
+  function window(x: number, y: number, width = 0.91, h = 1.33) {
+    windowFrame(
+      windowCuts,
+      panel,
+      axis,
+      plane,
       x,
-      y + 0.09,
-      width - 0.18,
-      h - 0.18,
-      lit ? "bcmAmber" : "towerGlassPale",
-      0.11,
-      0.025,
+      y,
+      width,
+      h,
+      "garlandBronze",
+      "towerGlassPale",
+      0.125,
     );
-    panel(x, y - 0.08, width + 0.1, 0.095, "stone", 0.08, 0.16);
+    panel(x, y - 0.065, width + 0.06, 0.072, "stone", 0.018, 0.18);
+  }
+  function inset(
+    x: number,
+    y: number,
+    width: number,
+    h: number,
+    blinds = false,
+  ) {
+    windowFrame(
+      windowCuts,
+      panel,
+      axis,
+      plane,
+      x,
+      y,
+      width,
+      h,
+      "stone",
+      "towerGlassPale",
+      0.085,
+    );
+    // Dark masonry courses with pale stone end blocks in IMG_6178.
+    for (const level of [y - 0.105, y + h - 0.015]) {
+      panel(x, level, width, 0.12, "garlandBronze", 0.012, 0.065);
+      for (const side of [-1, 1])
+        panel(
+          x + side * (width / 2 + 0.055),
+          level,
+          0.11,
+          0.12,
+          "stone",
+          0.012,
+          0.065,
+        );
+    }
+    if (blinds)
+      for (let i = 1; i < 10; i++)
+        panel(
+          x,
+          y + 0.11 + (i * (h - 0.22)) / 10,
+          width - 0.22,
+          0.014,
+          "limestone",
+          -0.072,
+          0.012,
+        );
   }
   function entry(x: number, y: number, tone: SlabTone) {
     doors.push({ ...at(x), width: 1.8, height: 2.26, y, visual: false });
     panel(x, y, 1.98, 2.4, "limestone");
     for (const side of [-1, 1]) {
       panel(x + side * 0.45, y, 0.88, 2.26, tone, 0.1);
-      panel(
-        x + side * 0.45,
-        y + 0.35,
-        0.65,
-        1.72,
-        tone === "white" ? "bcmAmber" : "garlandPane",
-        0.16,
-        0.04,
-      );
+      panel(x + side * 0.45, y + 0.35, 0.65, 1.72, "garlandPane", 0.16, 0.04);
       panel(x + side * 0.105, y + 0.88, 0.04, 0.35, "iron", 0.21);
       panel(x + side * 1.26, y + 2.14, 0.16, 0.18, "festoon", 0.16, 0.21);
     }
   }
-  function arch(x: number, y: number, r: number, lit: boolean) {
+  function arch(x: number, y: number, r: number, glazed: boolean) {
     featureWindows.push({
       ...at(x, 0.16),
       y,
@@ -161,12 +203,12 @@ function wall(axis: "u" | "w", plane: number, flip = false) {
       arch: r,
       trimTone: "stone",
       trim: 0.09,
-      glassTone: lit ? "festoon" : "garlandBronze",
+      glassTone: glazed ? "towerGlassPale" : "garlandBronze",
       columns: 1,
       transomFraction: 0.04,
     });
     panel(x, y - 0.11, 2 * r + 0.24, 0.14, "limestone", 0.2, 0.18);
-    if (!lit)
+    if (!glazed)
       for (let i = 0; i < 6; i++) {
         const t = i / 6;
         panel(
@@ -193,7 +235,7 @@ function wall(axis: "u" | "w", plane: number, flip = false) {
       );
     panel(x, y - 0.15, width, 0.16, "stripAwning", 1.09, 0.07);
   }
-  return { panel, window, entry, arch, awning, at };
+  return { panel, window, inset, entry, arch, awning, at };
 }
 const street = wall("w", 109.94),
   porch = wall("w", 102.4),
@@ -216,13 +258,13 @@ signs.push({
 });
 box(-397.36, 103.88, 0, 2.51, 2.98, front, "patio");
 for (const x of [-1, 0, 1]) {
-  street.window(-391.08 + x * 1.2, 2.25, 1.06, 0.97, true);
-  street.window(-391.08 + x * 1.2, 1.04, 1.06, 0.97, x !== 1);
+  street.window(-391.08 + x * 1.2, 2.25, 1.06, 0.97);
+  street.window(-391.08 + x * 1.2, 1.04, 1.06, 0.97);
 }
-for (const x of [-0.6, 0.6]) street.window(-391.08 + x, 3.42, 1.05, 0.93, true);
+for (const x of [-0.6, 0.6]) street.window(-391.08 + x, 3.42, 1.05, 0.93);
 wall("u", -393.65, true).window(104.22, 5.64, 0.91, 1.18);
 wall("w", 106.52).arch(-389.825, 7.62, 0.68, false);
-street.arch(-391.08, 4.76, 1.1, true);
+street.arch(-391.08, 4.64, 0.94, true);
 for (const [i, text] of [..."ΑΔΠ"].entries())
   signs.push({
     ...street.at(-389.41 + i * 0.51, 0.19),
@@ -233,13 +275,13 @@ for (const [i, text] of [..."ΑΔΠ"].entries())
     bg: "transparent",
     fg: "#fff3d6",
   });
-bay.arch(-401.07, 6.85, 0.99, false);
+bay.arch(-401.07, 6.76, 0.87, false);
 for (const [i, x] of [-1.5, -0.5, 0.5, 1.5].entries()) {
-  if (i < 3) bay.window(-401.07 + x, 5.59, 0.91, 0.91, true);
-  if (i > 0) bay.window(-401.07 + x, 4.55, 0.91, 0.91, true);
-  if (i > 1) bay.window(-401.07 + x, 2.52, 0.91, 0.98, true);
+  if (i < 3) bay.window(-401.07 + x, 5.59, 0.91, 0.91);
+  if (i > 0) bay.window(-401.07 + x, 4.55, 0.91, 0.91);
+  if (i > 1) bay.window(-401.07 + x, 2.52, 0.91, 0.98);
 }
-bay.window(-399.57, 1.36, 0.91, 0.96, true);
+bay.window(-399.57, 1.36, 0.91, 0.96);
 bay.panel(-402.87, 0, 1.31, 2.23, "stone");
 signs.push({
   ...bay.at(-402.87, 0.12),
@@ -250,14 +292,22 @@ signs.push({
   bg: "#962d28",
   fg: "#ffffff",
 });
+// The upper sash faces the street above the roof, not the long east wall.
+wall("w", 106.52).inset(-387.2, 5.46, 0.86, 1.26);
+const eastBay = wall("u", -386.05);
+for (const x of [107.56, 108.68]) {
+  eastBay.inset(x, 0.79, 0.94, 1.02, true);
+  eastBay.inset(x, 2.09, 0.94, 1.02, true);
+}
 for (const x of [106.48, 107.61])
-  for (const y of [1.18, 2.44]) {
-    east.window(x, y, 0.96, 1.01, true);
-    wall("u", -396.1, true).window(x, y, 0.96, 1.01, true);
-  }
-east.panel(99.7, -0.45, 12.1, 1.99, "stone");
+  for (const y of [1.18, 2.44])
+    wall("u", -396.1, true).window(x, y, 0.96, 1.01);
+eastBay.panel(106.76, -0.15, 0.54, 2.06, "stone", 0.01, 0.045);
+eastBay.panel(108.48, -0.15, 2.92, 0.78, "stone", 0.012, 0.045);
+east.panel(102.71, -0.45, 7.62, 2.78, "stone");
 west.panel(95.4, -0.42, 5.6, 2.63, "stone");
-for (const w of [93.5, 96.35, 99.2, 102.05]) east.window(w, 4.79, 0.91, 1.45);
+for (const w of [96.35, 99.2, 102.05]) east.inset(w, 4.79, 0.91, 1.45);
+east.inset(94.28, 1.28, 0.76, 0.86);
 for (const w of [94.2, 96.95]) west.window(w, 4.82);
 west.window(96.85, 1.28, 0.76, 0.76);
 for (const w of [89.24, 95.2, 105.5])
@@ -319,6 +369,13 @@ for (let i = 0; i < 12; i++) {
 for (let i = 0; i < 9; i++)
   shrubs.push({ u: -396.34, w: 104.98 + i * 0.63, size: [0.58, 0.58, 0.86] });
 
+// Continuous beds flank the blue door and screen the chimney base.
+for (let i = 0; i < 6; i++)
+  shrubs.push({
+    u: -394.5 + i * 1.37,
+    w: 110.39,
+    size: [1.46, 0.62 + (i % 3) * 0.13, 1.03],
+  });
 // IMG_6082 and 6183–6186: raised garden terrace, railed access and navy shades.
 rear.entry(-401.24, deck, "white");
 rear.awning(-401.24, 3.61, 2.91);
@@ -358,13 +415,32 @@ signs.push({
   bg: "#947457",
   fg: "#ffffff",
 });
+const eastStair = {
+  axis: "w",
+  u: -385.27,
+  w: 92.8,
+  width: 1.46,
+  minW: 1.46,
+  risers: 6,
+  tread: 0.3,
+  y0: -0.48,
+  rise: 1.04,
+  landing: 2,
+  rails: true,
+  bare: true,
+} as const;
+// The sloping handrail starts halfway along the flat top landing.
+const outerRail = eastStair.u + eastStair.width / 2;
+const railStart = eastStair.w + eastStair.landing / 2;
+
 // Low fence beside the shared walk ends before the terrace ramp.
 const fences: NonNullable<Massing["fences"]> = [
   {
     points: [
-      [-403.55, 103.92],
-      [-405.58, 103.92],
-      [-405.58, 96.3],
+      [-403.55, 103.38],
+      [-404.96, 103.38],
+      [-404.96, 96.3],
+      [-403.55, 96.3],
     ],
     height: 1.18,
     pitch: 0.14,
@@ -373,8 +449,8 @@ const fences: NonNullable<Massing["fences"]> = [
   {
     points: [
       [-386, 90.1],
-      [-384.57, 90.1],
-      [-384.57, 92.8],
+      [outerRail, 90.1],
+      [outerRail, railStart],
     ],
     y: 0.56,
     height: 1.02,
@@ -454,6 +530,7 @@ export const ADPI: Override = {
     grid: 58.4,
     baseH: 0,
     volumes,
+    windowCuts,
     slabs,
     doors,
     signs,
@@ -566,20 +643,6 @@ export const ADPI: Override = {
         tone: "sidewalk",
       },
     ],
-    stairs: [
-      {
-        axis: "w",
-        u: -385.27,
-        w: 92.8,
-        width: 1.46,
-        minW: 1.46,
-        risers: 6,
-        tread: 0.3,
-        y0: -0.48,
-        rise: 1.04,
-        rails: true,
-        bare: true,
-      },
-    ],
+    stairs: [eastStair],
   },
 };

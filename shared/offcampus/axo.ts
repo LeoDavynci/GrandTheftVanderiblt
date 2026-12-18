@@ -1,9 +1,11 @@
+import { windowFrame } from "./windowFrame";
 import type { Massing, Override, SlabTone, Volume } from "../buildingSpecs";
 
 // +w faces Vanderbilt Place. Keep the lidar ridge heights and OSM setbacks.
 const brick = "brick_student_center",
   patio = 0.39,
   garden = 0.34;
+const windowCuts: NonNullable<Massing["windowCuts"]> = [];
 const slabs: NonNullable<Massing["slabs"]> = [],
   doors: NonNullable<Massing["doors"]> = [],
   shrubs: NonNullable<Massing["shrubs"]> = [];
@@ -80,11 +82,21 @@ function wall(axis: "u" | "w", plane: number, flip = false) {
     glass: SlabTone = "garlandPane",
     divided = false,
   ) {
-    panel(x, y, width, h, "garlandBronze");
-    panel(x, y + 0.065, width - 0.13, h - 0.13, "limestone", 0.1, 0.04);
-    panel(x, y + 0.108, width - 0.216, h - 0.216, glass, 0.129, 0.024);
+    windowFrame(
+      windowCuts,
+      panel,
+      axis,
+      plane,
+      x,
+      y,
+      width,
+      h,
+      "garlandBronze",
+      glass,
+      0.125,
+    );
     if (divided) {
-      panel(x, y + h * 0.48, width - 0.2, 0.04, "limestone", 0.15, 0.02);
+      panel(x, y + h * 0.48, width - 0.2, 0.04, "limestone", -0.098, 0.02);
       for (const s of [-1, 1])
         panel(
           x + (s * (width - 0.2)) / 6,
@@ -92,7 +104,7 @@ function wall(axis: "u" | "w", plane: number, flip = false) {
           0.018,
           h - 0.2,
           "limestone",
-          0.15,
+          -0.098,
           0.02,
         );
       for (let j = 1; j < 8; j++)
@@ -103,7 +115,7 @@ function wall(axis: "u" | "w", plane: number, flip = false) {
             width - 0.2,
             0.015,
             "limestone",
-            0.15,
+            -0.098,
             0.02,
           );
     }
@@ -176,7 +188,7 @@ function glazing(
   );
   if (face === bay || face === court) {
     // The front blinds stop above the lower sash.
-    face.panel(x, y + 0.22, width - 0.22, 0.31, "garlandPane", 0.15, 0.015);
+    face.panel(x, y + 0.22, width - 0.22, 0.31, "garlandPane", -0.106, 0.015);
     for (let i = 0; i < 12; i++)
       face.panel(
         x,
@@ -184,14 +196,50 @@ function glazing(
         width - 0.21,
         0.021,
         "stone",
-        0.15,
+        -0.106,
         0.018,
       );
   }
   face.pane(x, y + 2.35, width, 0.62, "garlandPane");
 }
-bay.panel(-422.1, patio, 4.27, 3.18, "stone", 0.014, 0.04);
-court.panel(109.33, patio, 5.32, 3.18, "stone", 0.014, 0.04);
+// Cream spandrels and piers fill the spaces between the window openings.
+function bayTrim(
+  face: typeof bay,
+  center: number,
+  count: number,
+  spacing: number,
+  width: number,
+) {
+  const span = count * spacing + 0.16;
+  for (const [y, h] of [
+    [0, 0.11],
+    [2.19, 0.16],
+    [2.97, 0.21],
+  ] as const)
+    face.panel(center, patio + y, span, h, "stone", 0, 0.026);
+  for (let i = 0; i <= count; i++) {
+    const edge = i === 0 || i === count;
+    const x =
+      center +
+      (i - count / 2) * spacing +
+      (edge ? Math.sign(i - count / 2) * 0.04 : 0);
+    for (const [y, h] of [
+      [0.11, 2.08],
+      [2.35, 0.62],
+    ] as const)
+      face.panel(
+        x,
+        patio + y,
+        spacing - width + (edge ? 0.08 : 0),
+        h,
+        "stone",
+        0,
+        0.026,
+      );
+  }
+}
+bayTrim(bay, -422.1, 3, 1.37, 1.22);
+bayTrim(court, 109.33, 4, 1.28, 1.14);
 for (const i of [-1, 0, 1]) glazing(bay, -422.1 + i * 1.37, 1.22, patio);
 for (let i = 0; i < 4; i++) glazing(court, 107.41 + i * 1.28, 1.14, patio);
 bay.vent(-422.1, 5.92);
@@ -234,6 +282,13 @@ lowWall(-410.16, 112.34, 2.32, 0.28, patio);
 lowWall(-409.12, 110.46, 0.24, 3.52, patio);
 for (const w of [106.08, 112.56])
   court.panel(w, 0, 0.085, 3.94, "garlandBronze", 0.1);
+// Set the side returns behind the corners and keep the shared path clear.
+for (const u of [-426.76, -425.47]) {
+  box(u, 110.92, -0.24, 0.094, 0.094, 1.69, "iron");
+  box(u, 110.92, 1.45, 0.12, 0.12, 0.04, "garlandBronze");
+}
+for (const w of [111.38, 112.21])
+  shrubs.push({ u: -426.08, w, size: [1.15, 0.73, 0.91] });
 // East chimney, exposed brick wall and garden fence.
 box(-408.55, 98.9, -0.5, 0.99, 1.27, 9.95, "brick");
 box(-408.55, 98.9, 9.45, 1.09, 1.37, 0.17, "brick");
@@ -290,6 +345,7 @@ export const AXO: Override = {
     grid: 58.9,
     baseH: 0,
     volumes,
+    windowCuts,
     slabs,
     doors,
     shrubs,
@@ -316,9 +372,9 @@ export const AXO: Override = {
     fences: [
       {
         points: [
-          [-425.44, 111.89],
-          [-427.38, 111.89],
-          [-427.38, 91.03],
+          [-425.4, 110.92],
+          [-426.76, 110.92],
+          [-426.76, 91.03],
           [-425.44, 91.03],
         ],
         height: 1.38,
@@ -327,9 +383,9 @@ export const AXO: Override = {
       },
       {
         points: [
-          [-408.97, 105.63],
-          [-407.66, 105.63],
-          [-407.66, 91.1],
+          [-409, 104.95],
+          [-407.96, 104.95],
+          [-407.96, 91.1],
           [-408.97, 91.1],
         ],
         height: 1.38,

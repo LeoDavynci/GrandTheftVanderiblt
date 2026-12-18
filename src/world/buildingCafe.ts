@@ -18,7 +18,9 @@ export function addCourtFinish(m: MeshData, grid: number, court: Court, top: num
   if (!court.finish) return;
   const detail = detailOf(m), start = detail.uvs.length;
   const pattern = C[court.finish];
-  const { size, gap, base } = pattern;
+  const { size, gap } = pattern;
+  // Concrete pavers use the same staggered layout as brick.
+  const base = court.finish === "runningBond" && court.tone === "paving" ? C.jointed.base : pattern.base;
   const du = court.finish === "runningBond" ? C.runningBond.length : size;
   const dw = court.finish === "boards" ? C.boards.length : size;
   const u0 = Math.min(...court.points.map(p => p[0])), w0 = Math.min(...court.points.map(p => p[1]));

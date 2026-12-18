@@ -59,16 +59,21 @@ volumes.push(
   {
     ...shell,
     bands: [],
-    u: [-457.3, -449.3],
+    // Short outer pitch and long brick rake toward the picture window.
     w: [-21.6, -11.1],
-    eave: 5.63,
-    roof: "gable",
-    ridge: 2.58,
-    ridgeAlong: "w",
-    gableTone: "divinityBrick",
-    rakeTone: "limestone",
-    roofSoffit: true,
-    eaveOver: 0.18,
+    u: [-457.3, -455.94],
+    eave: 5.69,
+    slopeU: 2.84,
+    roof: "flat",
+  },
+  {
+    ...shell,
+    bands: [],
+    u: [-455.94, -449.3],
+    w: [-21.6, -11.1],
+    eave: 8.53,
+    slopeU: -2.84,
+    roof: "flat",
   },
   {
     ...shell,
@@ -83,8 +88,8 @@ volumes.push(
       [-439.17, -14.55],
       [-441.5, -14.55],
     ],
-    eave: 5.76,
-    slopeW: -0.88,
+    eave: 5.96,
+    slopeW: -0.65,
     roof: "flat",
   },
 );
@@ -112,30 +117,29 @@ for (const [width, lift, tone] of [
   });
 // Entrance canopy follows the main pitch over the recessed doorway.
 beams.push({
-  from: [-438.81, -14.86, 5.91],
-  to: [-438.81, -12.54, 4.86],
+  from: [-438.81, -14.86, 6.1],
+  to: [-438.81, -12.54, 5.26],
   width: 5.85,
   depth: 0.16,
   tone: "slate",
 });
-box(-438.8, -12.53, 4.73, 5.86, 0.17, 0.15, "limestone");
+box(-438.8, -12.53, 5.13, 5.86, 0.17, 0.15, "limestone");
 // Shaded soffit between the entrance canopy and the recessed jambs.
-box(-440.34, -13.58, 4.67, 2.43, 1.95, 0.12, "limestone");
+box(-440.34, -13.58, 5.03, 2.43, 1.95, 0.12, "limestone");
 box(-446.7, -29.58, 5.89, 21.69, 0.24, 0.15, "limestone");
 box(-445.37, -14.58, 5.86, 8.14, 0.2, 0.16, "limestone");
 box(-452.385, -28.36, 5.84, 8.07, 2.34, 0.15, "limestone");
 box(-447.6, -22.12, 6.38, 1.04, 0.84, 2.9, "brick", brick);
 box(-447.6, -22.12, 9.28, 1.17, 0.97, 0.13, "stone");
-for (const s of [-1, 1]) {
+for (const end of [-457.3, -449.3]) {
   beams.push({
-    from: [-453.3, -10.97, 8.21],
-    to: [-453.3 + 4.16 * s, -10.97, 5.53],
-    width: 0.22,
-    depth: 0.17,
+    from: [-455.94, -11.05, 8.53],
+    to: [end, -11.05, 5.69],
+    width: 0.17,
+    depth: 0.14,
     tone: "limestone",
   });
-  box(-453.3 + s * 4.04, -12.94, 5.5, 0.2, 3.92, 0.16, "limestone");
-  box(-453.3 + s * 3.9, -11.02, 0.81, 0.1, 0.12, 4.76, "limestone");
+  box(end, -12.94, 5.55, 0.16, 3.9, 0.14, "limestone");
 }
 function sash(
   u: number,
@@ -324,12 +328,40 @@ for (const w of [-26.2, -24.8]) {
 box(-449.31, -28.355, 3.02, 1.93, 2.27, 0.19, "patio");
 box(-448.51, -28.38, 0.15, 0.29, 1.98, 2.87, "brick", brick);
 box(-450.105, -28.38, 0.15, 0.29, 1.98, 2.87, "brick", brick);
-box(-449.31, -29.4, 3.21, 1.93, 0.19, 0.98, "brick", brick);
-box(-449.31, -29.4, 4.19, 1.98, 0.23, 0.072, "stone");
+box(-449.44, -29.4, 3.21, 2.19, 0.19, 0.98, "brick", brick);
+box(-449.44, -29.4, 4.19, 2.21, 0.23, 0.072, "stone");
 sash(-449.25, -27.22, 0.15, 1.01, 2.34, "rear", 1, true);
 sash(-449.25, -27.22, 3.21, 1.01, 2.25, "rear", 1, true);
 box(-448.76, -27.36, 5.59, 0.18, 0.3, 0.16, "iron");
 box(-448.76, -27.51, 5.55, 0.28, 0.19, 0.12, "recLamp");
+// The outside parapet starts at the landing. The opposite edge hugs the back wall.
+volumes.push({
+  ...shell,
+  bands: [],
+  u: [-454.85, -450.53],
+  w: [-29.49, -29.22],
+  y0: 0.12,
+  eave: 1.31,
+  slopeU: 2.88,
+  roof: "flat",
+});
+beams.push({
+  from: [-454.86, -29.355, 1.35],
+  to: [-450.53, -29.355, 4.23],
+  width: 0.31,
+  depth: 0.074,
+  tone: "stone",
+});
+box(-450.4, -29.355, 0.15, 0.26, 0.27, 3.06, "brick", brick);
+for (const u of [-454.66, -452.68, -450.54])
+  box(u, -27.61, 0.15 + ((u + 454.85) * 2) / 3, 0.05, 0.05, 1.14, "iron");
+beams.push({
+  from: [-454.85, -27.61, 1.26],
+  to: [-450.53, -27.61, 4.14],
+  width: 0.055,
+  depth: 0.055,
+  tone: "iron",
+});
 export const KKG: Override = {
   family: "F7",
   recipe: "greek-west",
@@ -369,10 +401,7 @@ export const KKG: Override = {
         tread: 0.27,
         landing: 0.26,
         risers: 17,
-        brickCheeks: true,
-        slopedCheeks: true,
-        cheekHeight: 0.96,
-        cheekWidth: 0.19,
+        bare: true,
         tone: "patio",
       },
     ],

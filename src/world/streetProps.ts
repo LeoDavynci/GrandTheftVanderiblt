@@ -1,3 +1,11 @@
+import { ZETA_TAU_ALPHA } from "../../shared/offcampus/zta";
+import { ATO } from "../../shared/offcampus/alpha-tau-omega";
+import { SIGMA_NU } from "../../shared/offcampus/sigma-nu";
+import { PI_BETA_PHI } from "../../shared/offcampus/pi-beta-phi";
+import { SAE } from "../../shared/offcampus/sae";
+import { PHI_DELTA_THETA } from "../../shared/offcampus/phi-delta-theta";
+import { ZBT } from "../../shared/offcampus/zbt";
+import { MCS } from "../../shared/offcampus/mcs";
 import { CHI_OMEGA } from "../../shared/offcampus/chio";
 import { AXO } from "../../shared/offcampus/axo";
 import { ADPI } from "../../shared/offcampus/adpi";
@@ -55,7 +63,7 @@ import { roadTest } from "../props/roadSurface";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
-const SHRUB_FITS = [AXO.massing!, ADPI.massing!, BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
+const SHRUB_FITS = [ATO.massing!, SIGMA_NU.massing!, PI_BETA_PHI.massing!, SAE.massing!, PHI_DELTA_THETA.massing!, ZBT.massing!, AXO.massing!, ADPI.massing!, BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 
@@ -207,6 +215,16 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();
   const campusShrubs: Item[] = [];
+  for (const [id, fit] of [["way/544597224", MCS.massing!], ["way/856050857", ZETA_TAU_ALPHA.massing!]] as const) {
+    const house = buildings.find((building) => building.id === id);
+    if (!house) continue;
+    const { baseY } = buildingBase(house.footprint, heightAt);
+    fit.shrubs?.forEach(({u, w, size, y}, i) => {
+      const [x, z] = gridPoint(fit.grid, u, w);
+      const t = i % LEAF.length / LEAF.length;
+      campusShrubs.push({ p: { x, z, t, yaw: i * 2.4 }, y: y === undefined ? heightAt(x, z) : baseY + y, size, color: pick(LEAF, t) });
+    });
+  }
   const kd = buildings.find((building) => building.id === "way/856050859");
   if (kd) {
     const { baseY } = buildingBase(kd.footprint, heightAt);

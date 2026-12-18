@@ -1,3 +1,4 @@
+import { toGrid } from "../../shared/grid";
 import { onKsigSteps } from "../../shared/offcampus/kappa-sigma";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Circle, Colliders } from "../props/colliders";
@@ -190,7 +191,11 @@ export class Crowd implements System {
     this.rides = new RidePool(scene, K.ride.pool);
     this.seats = walks
       ? seatsAlong(walks.lines, K.seats.spacing, K.seats.offset, K.seats.odds, (n) => rand01(K.seed, n))
-          .filter(({ x, z }) => !onKsigSteps(x, z))
+          .filter(({ x, z }) => {
+            // Keep generated benches clear of the ZTA stair rails and front walk.
+            const [u, w] = toGrid(59.5, x, z);
+            return !onKsigSteps(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
+          })
       : [];
     this.seatOk = new Array<boolean | undefined>(this.seats.length).fill(undefined);
     this.seatOwner = new Array<number>(this.seats.length).fill(-1);

@@ -41,7 +41,12 @@ it("curves up and recedes at the centre of each canopy", () => {
   expect(waveSection(roof, -roof.halfWidth)).toEqual(edge);
 });
 it("joins both patios to the door sills and slopes up from the lawn", () => {
-  expect(mass.doors).toHaveLength(2);
+  expect(mass.doors).toHaveLength(3);
+  const lawn = mass.doors!.filter(d => d.flip);
+  expect(lawn.map(d => d.u)).toEqual([roof.u - 6.5, roof.u + 6.5]);
+  const sign = mass.signs!.find(s => s.flip)!;
+  for (const door of lawn)
+    expect(Math.abs(door.u - sign.u)).toBeGreaterThan((door.width! + sign.width) / 2);
   for (const d of mass.doors!) {
     const side = Math.sign(d.w - roof.w);
     for (let i = 0.2; i <= 3.9; i += 0.1)
