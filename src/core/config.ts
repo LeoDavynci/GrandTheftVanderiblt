@@ -1380,6 +1380,11 @@ export const CONFIG = {
   time: { dayLengthMinutes: 24, startHour: 10.5 },
   // Budgets from CLAUDE.md, drawn as bars on the F3 overlay.
   budgets: { drawCalls: 500, triangles: 2_000_000, textureMB: 512, fps: 60, floorFps: 30 },
+  meteor: {
+    cooldownSec: 10, rebuildSec: 10, rebuildRiseSec: 1.7, escapeStep: 2, escapeRings: 80, escapeAngles: 24, escapeLift: 0.25, npcPower: 1.45, scenerySkirt: 0.3, treeBreakSpan: 0.66, poleBreakSpan: 0.28, shakeSec: 0.82, shakeRad: 0.058, shakeRange: 440, shakeHz: 11, shakeRoll: 0.42, approachShakeMin: 0.08, approachShakeMax: 0.74,
+    flameCount: 7, flameSpacing: 2.7, skyHeight: 310, skyOffset: 120, descentSec: 3.6, smokeSize: 24, smokeRise: 29,
+    wizard: { brim: 0.27, brimThickness: 0.012, crown: 0.22, hatY: 0.294, staff: 1.68, staffTilt: 0.48, view: [0.23, -0.18, 0.55] as const, hand: 0.09, orb: 0.13 },
+    radius: 18, range: 500, size: 4, fragmentSpan: 7, fragmentSpeed: 7, fragmentLift: 8, fragmentSinkSec: 0.9, fragmentSpin: 2, fireSec: 0.55, smokeSec: 5, puffCount: 6, blastSize: 13, scorchGrid: 12, scorchOffset: 0.09, debrisCount: 48, debrisSec: 2.2, debrisSpeed: 18, debrisLift: 18, debrisGravity: 24, debrisSize: 1.2 },
   streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, opBudgetMs: 4, startupRenderTimeoutMs: 30000 },
   // Things crossing the sky now and then. Times are random seconds between passes, altitudes meters above the player, radius is how far out a pass starts.
   skyTraffic: {
@@ -1391,6 +1396,10 @@ export const CONFIG = {
   stats: { saveSec: 30, syncSec: 60, maxSpeedMps: 80, crashGapSec: 1 }, // how often progress is saved here and to the account, and the fastest movement that still counts as travel
   features: { soloModes: false, flight: !!import.meta.env?.DEV || (typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname)) }, // flight (double tap Space) is for dev and localhost only; the drone and helicopter stay // speedrun (T), squirrel hunt (G) and snowballs (H): code kept, switched off for players for now
   audio: {
+    meteor: {
+      approachGain: 0.75, approachLowHz: 210, approachHighHz: 1050, smoothingSec: 0.08,
+      impact: { sec: 1.25, cutoff: 600, gain: 0.64, from: 110, to: 39, crackHz: 1700, crackSec: 0.11, crackGain: 0.85 },
+    },
     slap: { sec: 0.12, cutoff: 1800, gain: 1.2 }, // The punch stays above what laptop speakers drop: a mid crack over a falling thump.
     thud: { sec: 0.22, cutoff: 900, gain: 1.6, from: 260, to: 70, crackHz: 2200, crackSec: 0.05, crackGain: 1.4 },
     birds: 0.4, wind: 0.3,

@@ -65,7 +65,7 @@ export function allLamps(paths: readonly PathJson[]): LampPoint[] {
   return out;
 }
 
-export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders): Promise<{ system: System; glow: StandardMaterial } | null> {
+export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders): Promise<{ system: System; sets: InstanceSet[]; glow: StandardMaterial } | null> {
   let paths: PathJson[];
   try {
     const res = await fetch("/world/paths.json");
@@ -117,15 +117,15 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   pool.material = poolMat; pool.isPickable = false; pool.alwaysSelectAsActiveMesh = true;
   const pm = new Float32Array(lamps.length * 16);
   lamps.forEach((l, i) => writeMatrix(pm, i, l.x, heightAt(l.x, l.z) + N.poolLift, l.z, 0, N.poolRadius, 1, N.poolRadius));
-  pool.thinInstanceSetBuffer("matrix", pm, 16, true);
+
   pool.setEnabled(false);
 
-  const sets = [new InstanceSet(scene, poles, m, colors, opts), new InstanceSet(scene, heads, m, colors, opts)];
+  const sets = [new InstanceSet(scene, poles, m, colors, { ...opts, breakup: { level: 1, span: CONFIG.meteor.poleBreakSpan } }), new InstanceSet(scene, heads, m.slice(), colors, { ...opts, breakup: { level: 1, span: Infinity } }), new InstanceSet(scene, [pool], pm, colors, { ...opts, farDist: [Infinity], nearRadius: Infinity })];
   const update = (dt: number): void => {
     sets.forEach((s) => s.update(dt));
     const a = poolAlpha(glow.emissiveColor.r, L.glow[0]);
     poolMat.alpha = a;
     pool.setEnabled(a > 0.01);
   };
-  return { system: { update, dispose: () => { sets.forEach((s) => s.dispose()); pool.dispose(); poolMat.dispose(); tex.dispose(); } }, glow };
+  return { sets, system: { update, dispose: () => { sets.forEach((s) => s.dispose()); poolMat.dispose(); tex.dispose(); } }, glow };
 }

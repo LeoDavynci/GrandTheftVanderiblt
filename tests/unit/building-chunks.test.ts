@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHUNK_SIZE } from "../../shared/world";
 import { chunkKey } from "../../src/world/chunkStreamer";
-import { centroid, groupByChunk } from "../../src/world/buildingChunks";
+import { centroid, footprintNear, groupByChunk } from "../../src/world/buildingChunks";
 
 const sq = (x: number, z: number, s = 10): [number, number][] => [[x, z], [x + s, z], [x + s, z + s], [x, z + s]];
 
@@ -24,4 +24,14 @@ describe("groupByChunk", () => {
     expect(g.size).toBe(2);
   });
   it("returns an empty map for no buildings", () => expect(groupByChunk([]).size).toBe(0));
+});
+
+
+describe("footprintNear", () => {
+  const square: [number, number][] = [[0, 0], [100, 0], [100, 100], [0, 100]];
+  it("hits interiors and edges without requiring a nearby vertex", () => {
+    expect(footprintNear(square, 50, 50, 0)).toBe(true);
+    expect(footprintNear(square, 50, -2, 3)).toBe(true);
+    expect(footprintNear(square, 50, -4, 3)).toBe(false);
+  });
 });

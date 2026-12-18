@@ -22,6 +22,7 @@ import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
 import { Screenshot } from "./systems/screenshot";
 import { Snowballs } from "./systems/snowballs";
+import { MeteorSandbox } from "./systems/meteorSandbox";
 import { Lighting } from "./systems/lighting";
 import { Colliders } from "./props/colliders";
 import { PostProcess } from "./systems/postProcess";
@@ -110,6 +111,7 @@ mat.diffuseColor = new Color3(0.3, 0.5, 0.25);
 ground.material = mat;
 ground.checkCollisions = true;
 
+let meteor: MeteorSandbox | undefined;
 let streamer: ChunkManager | null = null; // set once terrain is loaded
 const input = new Input(canvas);
 input.setEnabled(false);
@@ -195,7 +197,7 @@ game.add(new EmoteWheel(
   (emote) => walker.playEmote(emote),
 ));
 new TouchControls(input);
-game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers));
+game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers, () => meteor?.aiming ?? false));
 game.add(new SwingTip(save, () => walker.swingMode)); // first-time note about the swing and zip markers
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
 helicopter.attach(net);
@@ -247,6 +249,10 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   },
   look: (l) => { walker.setLook(l); net.setLook(l); },
   account,
+  meteorSandbox: {
+    available: () => !!meteor,
+    start: () => { net.leave(); meteor?.setSession(true); },
+  },
   multiplayer: {
     state: () => net.lobbyState,
     count: async () => {
@@ -254,7 +260,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
       return status && status !== "quota" ? status.online : null;
     },
     join: (name) => net.join(multiplayerRoom, query.get("name")?.trim() || name),
-    leave: () => net.leave(),
+    leave: () => { meteor?.setSession(false); net.leave(); },
   },
   orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
   squirrel: (build) => {
@@ -334,7 +340,7 @@ game.add({ update: (dt) => {
 game.events.on("indoorsChanged", ({ indoors, room }) => {
   lighting.setIndoors(indoors);
   multiplayerRoom = room ?? CONFIG.net.lobby;
-  net.transfer(multiplayerRoom);
+  if (!meteor?.active) net.transfer(multiplayerRoom);
 });
 const colliders = new Colliders();
 game.add(new SkyTraffic(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "helicopters"), () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));
@@ -421,6 +427,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) {
     const layers = [terrain.layer, buildings, paths].filter((layer) => layer !== null);
     streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, layers));
+    if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, () => net.online, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(lamps?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z)));
     streamer.loadRadius = save.settings.renderDistance ?? CONFIG.streaming.loadRadiusChunks;
     let colScope = "";
     game.add({ update: () => {
@@ -506,6 +513,7 @@ async function prepareWorld(): Promise<void> {
   setCrowdScale = (scale) => { crowd.scale = scale; };
   setCrowdScale(crowdScale);
   if (import.meta.env.DEV) Object.assign(window, { crowd });
+  game.events.on("meteorImpact", ({ x, y, z, radius }) => crowd.meteorBlast(x, y, z, radius));
   crowd.playerPunching = () => walker.punching;
   crowd.playerDown = () => walker.down;
   crowd.onHitBack = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
@@ -544,7 +552,7 @@ async function prepareWorld(): Promise<void> {
   crowd.carSpeed = () => walker.motion.hs;
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
   game.add(new WheelTrails(scene, walker, { snowCover: () => weather.groundSnowCover, rain: () => weather.rainAmount, rideKind: () => rides.rideKind, fsae: () => rides.drivingFsae, heightAt: driveSurface })); // snow tracks and rain spray behind the wheels
-  const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
+  const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
   menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing
   task("crowd", "done");
   for (const system of [lamps?.system, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
