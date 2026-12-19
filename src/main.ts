@@ -258,11 +258,6 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   },
   look: (l) => { walker.setLook(l); net.setLook(l); },
   account,
-  meteorSandbox: {
-    available: () => !!meteor,
-    active: () => meteor?.active ?? false,
-    start: () => { net.leave(); meteor?.setSession(true); },
-  },
   multiplayer: {
     state: () => net.lobbyState,
     count: async () => {
@@ -270,7 +265,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
       return status && status !== "quota" ? status.online : null;
     },
     join: (name) => net.join(multiplayerRoom, query.get("name")?.trim() || name),
-    leave: () => { meteor?.setSession(false); net.leave(); },
+    leave: () => net.leave(),
   },
   orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
   squirrel: (build) => {
@@ -351,7 +346,7 @@ game.add({ update: (dt) => {
 game.events.on("indoorsChanged", ({ indoors, room }) => {
   lighting.setIndoors(indoors);
   multiplayerRoom = room ?? CONFIG.net.lobby;
-  if (!meteor?.active) net.transfer(multiplayerRoom);
+  net.transfer(multiplayerRoom);
 });
 const colliders = new Colliders();
 if (!mobile) game.add(new SkyTraffic(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "helicopters"), () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));
@@ -440,7 +435,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) {
     const layers = [terrain.layer, buildings, paths].filter((layer) => layer !== null);
     streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, layers));
-    if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, () => net.online, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(lamps?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z), input));
+    if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(lamps?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z), input));
     streamer.loadRadius = save.settings.renderDistance ?? defaultRenderDist;
     let colScope = "";
     game.add({ update: () => {

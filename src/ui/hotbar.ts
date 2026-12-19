@@ -77,10 +77,10 @@ export class Hotbar {
   }
 
   /** Dim a slot that cannot be used right now (no road for the car, indoors). */
-  setDim(mode: ModeId, dim: boolean): void { this.slots.get(mode)?.classList.toggle("dim", dim); }
+  setDim(mode: HotbarId, dim: boolean): void { this.slots.get(mode)?.classList.toggle("dim", dim); }
 
   /** A press that was refused: shake the slot. */
-  nope(mode: ModeId): void {
+  nope(mode: HotbarId): void {
     const node = this.slots.get(mode);
     if (!node) return;
     node.classList.remove("nope");
