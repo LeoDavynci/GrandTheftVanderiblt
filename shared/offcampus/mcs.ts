@@ -299,7 +299,7 @@ for (const u of [-414.61, -412.39]) {
     box(u, w, y, 0.051, 0.051, 0.92, "iron");
 }
 // IMG_6082 and IMG_6090 show two courses of seating along the oval bank.
-// Place short stones against the grade, leaving the center flight clear.
+// Place short stones against the grade, leaving the center passage clear.
 function ovalPoint(u: number, w: number) {
   return toGrid(59.5, ...gridPoint(58.6, u, w));
 }
@@ -466,7 +466,7 @@ export const MCS: Override = {
       {
         axis: "w",
         flip: true,
-        u: -414.42,
+        u: -413.94,
         w: 13.83,
         width: 2.32,
         minW: 2.32,

@@ -887,8 +887,14 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       const reach = landing + (profile.n - 1) * (st.tread ?? S.tread);
       const width = Math.min(S.maxWidth, Math.max(st.minW ?? S.minWidth, st.width));
       const at = (d: number, o: number): Pt => [cx + d * nx + o * ax, cz + d * nz + o * az];
+      // A sloping rail crosses the level treads at varying heights.
+      const treadTop = ([x, z]: Pt) => {
+        const d = (x - cx) * nx + (z - cz) * nz;
+        const step = d < landing ? 0 : 1 + Math.floor((d - landing) / (st.tread ?? S.tread));
+        return foot + profile.top - Math.min(step, profile.n - 1) * profile.rise;
+      };
       for (const side of [-width / 2, width / 2]) {
-        addHandrail(roofs, at(landing / 2, side), at(reach, side), foot + profile.top, foot + profile.rise, earcut, st.railSpacing);
+        addHandrail(roofs, at(landing / 2, side), at(reach, side), foot + profile.top, foot + profile.rise, earcut, st.railSpacing, true, treadTop);
       }
     }
     if (st === mass.stair && mass.portal) addPortal(roofs, plan, baseY, stairProfile(rise, exactRise, st.risers).top, K.stone);

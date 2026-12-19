@@ -11,7 +11,7 @@ const widths = new Map<number, number>([
   [722828015, 3.2], [722828017, 3.2], // east-west walk beside the oval
   [1052161817, 1.8], // oval return
   [1053160443, 1.65], [1053160449, 1.65], // garden walks
-  [1053160445, 2.62], [1053160450, 1.65], [1053160456, 1.65],
+  [1053160445, 2.62], [1053160450, 2.69], [1053160452, 2.32], [1053160456, 1.65],
   [19479452, 6.2], [1120485749, 5.6], [722828011, 5.4],
 ]);
 
@@ -68,14 +68,8 @@ export function fitGreekRow(paths: PathOut[]): void {
     apron("central", [[-376,-3],[-371,-6],[-367,-9],[-362,-6],[-354,-4],[-360,0],[-359,4],[-364,4],[-370,2]]);
     apron("west", [[-491,-9],[-483,-5],[-483,-3],[-491,0]]);
   }
-  const spine = paths.find(p => p.id === "way/722828017");
-  if (spine) {
-    const landing = spine.points.find(([x,z]) => {
-      const [a,b] = gridPoint(58.6, -420.4, 54);
-      return Math.hypot(a-x,b-z) < 0.5;
-    });
-    if (landing) paths.push({ id: "greek/oval-steps", kind: "steps", width: 3.4,
-      points: [landing, gridPoint(58.6, -420.4, 63)] });
+  // Keep the opening between the stone seating rows grassed.
+  if (paths.some(p => p.id === "way/722828017")) {
     apron("oval", [[-361,61],[-355,57],[-349,61],[-354,67]]);
   }
 }

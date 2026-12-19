@@ -187,3 +187,55 @@ it("keeps a single brick surface from each Pi Phi bike rack to the promenade", (
     }
   }
 });
+
+it("keeps the terrain below fitted Greek Row treads and paved ramps across their width", () => {
+  const h = new TerrainHeights();
+  for (let x = -5; x <= 0; x++) for (let z = -4; z <= 0; z++) {
+    const bytes = readFileSync(`public/world/chunk_${x}_${z}.terrain.bin`);
+    h.set(x, z, decodeChunk(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)));
+  }
+  gradeToPaths(h, paths, { ...CONFIG.terrain.pathGrade, skip: () => false });
+  applyTerrainCuts(h);
+  const buildings = JSON.parse(readFileSync("public/world/buildings.json", "utf8")) as
+    { id: string; footprint: [number, number][] }[];
+  const specs = JSON.parse(readFileSync("public/world/building-specs.json", "utf8")) as SpecJson[];
+  const defaults = CONFIG.landmarkParts2.stair;
+  let flights = 0;
+  for (const { id, recipe, massing } of specs) {
+    if (!recipe?.startsWith("greek-") || !massing) continue;
+    const { grid, stairs = [], ramps = [] } = massing;
+    const { footprint } = buildings.find(b => b.id === id)!;
+    const { baseY } = buildingBase(footprint, (x,z) => h.heightAt(x,z));
+    const clearance = (u: number, w: number, y: number) =>
+      baseY + y - h.meshHeightAt(...gridPoint(grid, u, w));
+    for (const s of stairs) {
+      if (!s.risers || s.rise === undefined || s.y0 === undefined || s.turn) continue;
+      flights++;
+      let min = Infinity;
+      for (let step = 0; step < s.risers; step++) {
+        const tread = s.tread ?? defaults.tread, landing = s.landing ?? defaults.landing;
+        const start = step ? landing + (step - 1) * tread : 0;
+        const y = s.y0 + s.rise * (1 - step / s.risers);
+        for (let i = 0; i <= 12; i++) for (let j = 0; j <= 3; j++) {
+          const d = (start + (step ? tread : landing) * j / 3) * (s.flip ? -1 : 1);
+          const side = (i / 12 - 0.5) * s.width;
+          min = Math.min(min, s.axis === "w" ? clearance(s.u + side, s.w + d, y)
+            : clearance(s.u + d, s.w + side, y));
+        }
+      }
+      expect(min, `${id} stair at ${s.u}, ${s.w}`).toBeGreaterThan(0.02);
+    }
+    for (const r of ramps) {
+      if (!r.foundation || r.turn || r.tone === "mulch") continue;
+      let min = Infinity;
+      for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) {
+        const u = r.u[0] + (r.u[1] - r.u[0]) * i / 10;
+        const w = r.w[0] + (r.w[1] - r.w[0]) * j / 10;
+        const y = r.y[0] + (r.y[1] - r.y[0]) * (r.axis === "w" ? j : i) / 10;
+        min = Math.min(min, clearance(u, w, y));
+      }
+      expect(min, `${id} ramp at ${r.u}, ${r.w}`).toBeGreaterThan(0);
+    }
+  }
+  expect(flights).toBeGreaterThanOrEqual(40);
+});

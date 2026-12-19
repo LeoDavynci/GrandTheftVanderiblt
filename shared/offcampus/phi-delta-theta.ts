@@ -247,7 +247,7 @@ light(service, -476.63, 3.55);
 box(-478.94, 37.69, 0.42, 0.13, 0.12, 4.32);
 box(-475.25, 37.65, 4.73, 7.64, 0.22, 0.11, "stone");
 box(-479, 35.27, 4.73, 0.22, 4.82, 0.11, "stone");
-// South court. Keep the west gate open to the ramp and the second opening toward the lawn.
+// South court. Keep the west ramp gate open and enclose the lawn side.
 const fences: NonNullable<Massing["fences"]> = [];
 function rail(points: [number, number][]) {
   fences.push({ points, y: court, height: 1.89, pitch: 0.137, tone: "iron" });
@@ -260,9 +260,6 @@ rail([
   [-479, 39.74],
   [-479, 49.18],
   [-466.12, 49.18],
-]);
-rail([
-  [-464.47, 49.18],
   [-461.74, 49.18],
   [-461.74, 32.9],
 ]);

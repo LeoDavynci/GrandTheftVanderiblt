@@ -564,6 +564,7 @@ export const PI_BETA_PHI: Override = {
       },
     ],
     walks: [
+      { points: [[-397.2, -46.3], [-403.7, -46.3]], width: 1.56, tone: "sidewalk" },
       {
         points: [
           [-384.36, -12.68],
