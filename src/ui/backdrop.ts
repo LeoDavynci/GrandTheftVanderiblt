@@ -15,7 +15,7 @@ export class Backdrop {
     const v = this.video;
     this.root.hidden = true;
     v.muted = v.loop = v.playsInline = true; // muted is what lets it start without a click
-    v.poster = V.poster;
+    if (this.stillOnly || window.matchMedia("(prefers-reduced-motion: reduce)").matches) v.poster = V.poster;
     if (this.stillOnly) {
       v.preload = "none"; // skip the 15 MB title video on phones so world assets load faster
       return;
@@ -30,7 +30,7 @@ export class Backdrop {
   show(): void {
     this.root.hidden = false;
     if (this.stillOnly || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; // the still poster
-    void this.video.play().catch(() => {}); // refused (battery saver): the poster stays
+    void this.video.play().catch(() => {}); // refused (battery saver): the background stays black
   }
 
   hide(): void {
