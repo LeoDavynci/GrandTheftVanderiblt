@@ -22,6 +22,7 @@ import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
 import { Screenshot } from "./systems/screenshot";
 import { Snowballs } from "./systems/snowballs";
+import { MeteorSandbox } from "./systems/meteorSandbox";
 import { Lighting } from "./systems/lighting";
 import { Colliders } from "./props/colliders";
 import { PostProcess } from "./systems/postProcess";
@@ -50,6 +51,7 @@ import { Net } from "./systems/net";
 import { Chat } from "./ui/chat";
 import { fetchStatus, npcScale } from "./net/lobby";
 import { buildRoadNet, type Road } from "./props/roadMath";
+import { greekWalkTest } from "./props/greekRow";
 import { roadTest, pavedTop } from "./props/roadSurface";
 import { findJunctions, lightFor } from "./props/junctions";
 import { Signals } from "./world/signals";
@@ -63,7 +65,7 @@ import { fsaeParkSpot } from "./props/fsaePark";
 import { rampedHeight } from "./vehicles/ramps";
 import { buildRamps } from "./world/rampMesh";
 import { DebugOverlay } from "./ui/debugOverlay";
-import { loadBuildingChunks } from "./world/buildings";
+import { fetchSpecs, loadBuildingChunks } from "./world/buildings";
 import { terrainSurfaceAt } from "./world/buildingFacadeGrade";
 import { peabodyPedestrianFloor } from "./world/peabodyBridgeLayout";
 import { buildPeabodyBridge } from "./world/peabodyBridge";
@@ -111,6 +113,7 @@ mat.diffuseColor = new Color3(0.3, 0.5, 0.25);
 ground.material = mat;
 ground.checkCollisions = true;
 
+let meteor: MeteorSandbox | undefined;
 let streamer: ChunkManager | null = null; // set once terrain is loaded
 const mobile = isTouchDevice();
 const input = new Input(canvas);
@@ -138,6 +141,7 @@ const net = game.add(new Net(scene, walker, { url: netUrl, name: (query.get("nam
 let snowballs: Snowballs | undefined;
 const snowOnGround = (): boolean => weather.groundSnowCover >= CONFIG.snow.pickupSnowMin;
 walker.snowPickupLook = () => net.online && snowOnGround() && !walker.indoors && !walker.riding && !walker.squirrel;
+walker.meteorAiming = () => meteor?.aiming ?? false;
 const baseCrowdScale = (): number => tierSettings(resolveTier(save.settings.quality)).crowdMul;
 let crowdScale = 1, setCrowdScale: ((scale: number) => void) | null = null;
 net.onChange = (others, on) => { // each player who joins takes some of your crowd away
@@ -202,7 +206,7 @@ if (!mobile) {
   ));
 }
 new TouchControls(input);
-game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers, () => false));
+game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers, () => meteor?.aiming ?? false));
 if (!mobile) game.add(new SwingTip(save, () => walker.swingMode)); // first-time note about the swing and zip markers
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
 helicopter.attach(net);
@@ -261,7 +265,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
       return status && status !== "quota" ? status.online : null;
     },
     join: (name) => net.join(multiplayerRoom, query.get("name")?.trim() || name),
-    leave: () => { net.leave(); },
+    leave: () => net.leave(),
   },
   orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
   squirrel: (build) => {
@@ -409,11 +413,11 @@ async function prepareWorld(): Promise<void> {
   let fittedFloorAt = (_x: number, _z: number) => -Infinity;
   let buildingSeats: FurnitureSeat[] = [];
   const skipTask = (id: LoadTaskId): Promise<null> => { task(id, "done"); return Promise.resolve(null); };
-  const pathTask = startupAsset("paths", () => loadPathChunks(scene, terrain ?? undefined));
+  const specs = fetchSpecs();
+  const pathTask = startupAsset("paths", () => loadPathChunks(scene, terrain ?? undefined, specs));
   const [buildings, paths, lamps, props, trees, grass, ambient, map, squirrels] = await Promise.all([
-    startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => { discovery.setBuildings(b); CONFIG.helicopter.pads.forEach((p, i) => { const f = b.find((x) => x.name === p.building); if (f) helicopter.setPad(i, "grid" in p ? roofHeliPad(f.footprint, groundAt, p) : zepposHeliPad(f.footprint, groundAt)); }); },
-      (key, doors) => buildingAccess.setChunk(key, doors),
-      (obstacles, surfaces, seats) => { blocked = obstacles; fittedFloorAt = surfaces; buildingSeats = seats; })),
+    startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => { discovery.setBuildings(b); CONFIG.helicopter.pads.forEach((p, i) => { const f = b.find((x) => x.name === p.building); if (f) helicopter.setPad(i, "grid" in p ? roofHeliPad(f.footprint, groundAt, p) : zepposHeliPad(f.footprint, groundAt)); }); }, (key, doors) => buildingAccess.setChunk(key, doors),
+      (obstacles, surfaces, seats) => { blocked = obstacles; fittedFloorAt = surfaces; buildingSeats = seats; }, specs)),
     pathTask,
     startupAsset("lamps", () => loadLamps(scene, heightAt, colliders)),
     startupAsset("props", () => loadStreetProps(scene, heightAt, colliders)),
@@ -430,6 +434,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) {
     const layers = [terrain.layer, buildings, paths].filter((layer) => layer !== null);
     streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, layers));
+    if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(lamps?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z), input));
     streamer.loadRadius = save.settings.renderDistance ?? defaultRenderDist;
     let colScope = "";
     game.add({ update: () => {
@@ -469,6 +474,7 @@ async function prepareWorld(): Promise<void> {
   const onStreet = roadTest(roads, CONFIG.traffic.minRoadWidth);
   const junctions = findJunctions(roads);
   const signals = game.add(new Signals(scene, junctions, (x, z) => terrainSurfaceAt(groundAt, x, z), roadTest(roads), colliders));
+  const onPromenade = greekWalkTest(ways);
   const crowd = game.add(new Crowd(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, colliders, (x, z) => {
     if (!terrain) return true;
     const { cx, cz } = chunkOf({ x, z });
@@ -478,7 +484,8 @@ async function prepareWorld(): Promise<void> {
     if (!onStreet(to.x, to.z) || onStreet(from.x, from.z)) return true; // only stepping off the curb waits
     const j = junctions.find((q) => q.signal && Math.hypot(q.x - to.x, q.z - to.z) < q.radius + 6);
     return !j || lightFor(j, Math.atan2(to.x - from.x, to.z - from.z), signals.time) === "green"; // walk with the parallel traffic
-  }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) }));
+  }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) },
+  (x, z) => onPromenade(x, z, CONFIG.colliders.benchR) || onStreet(x, z, CONFIG.colliders.benchR)));
   colliders.addDynamic(crowd.colliderSource);
   const barks = game.add(new Barks(scene, crowd.headAt));
   crowd.onSpeak = (i, kind) => barks.say(i, kind);
@@ -554,7 +561,7 @@ async function prepareWorld(): Promise<void> {
   crowd.carSpeed = () => walker.motion.hs;
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
   game.add(new WheelTrails(scene, walker, { snowCover: () => weather.groundSnowCover, rain: () => weather.rainAmount, rideKind: () => rides.rideKind, fsae: () => rides.drivingFsae, heightAt: driveSurface })); // snow tracks and rain spray behind the wheels
-  const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
+  const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
   menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing
   task("crowd", "done");
   for (const system of [lamps?.system, props, trees, grass, ambient, squirrels]) if (system) game.add(system);

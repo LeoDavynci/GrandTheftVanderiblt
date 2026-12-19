@@ -10,6 +10,7 @@ export interface MeshData {
   colors: number[]; // rgba, only used by roofs
   indices: number[];
   glass?: MeshData; // translucent curtain walls with their own collision layer
+  lamps?: MeshData; // Exterior bulbs share one night-only material per scene.
   accent?: MeshData; // draw-only stonework with a warm lighting accent at night
   detail?: MeshData; // draw-only surface detail (roof tiles) sitting just above the plain surface in this mesh, which is what the player collides with
 }

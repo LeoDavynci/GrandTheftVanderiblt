@@ -28,7 +28,17 @@ import { FacadeMaterials, facadeId, facadeKey, masonryTexture, wallPalette, type
 import { blankColumn } from "../../shared/facadeVariety";
 
 export interface BuildingJson { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
-export interface SpecJson { id: string; family?: string; wall: string; trim: string; roof: string; floorHeight: number; parts?: string[]; massing?: Massing; lidarMassing?: true; groundWall?: string; bayWidth?: number }
+// Terrain-level walks, including those without an explicit tone, belong to
+// surfaceLayout. Raised landings and ramps retain their fitted elevations.
+function rowShell(mass: Massing): Massing {
+  const concrete = <T extends { tone?: string }>(part: T) =>
+    part.tone === "paving" ? { ...part, tone: "rowConcrete" as const } : part;
+  return { ...mass, walks: [], ramps: mass.ramps?.map(concrete), slabs: mass.slabs?.map(concrete),
+    stairs: mass.stairs?.map(concrete), pathRamps: mass.pathRamps?.map(concrete),
+    pavements: mass.pavements?.map(p => p.foundation && !p.finish ? concrete(p) : p) };
+}
+
+export interface SpecJson { id: string; recipe?: string; family?: string; wall: string; trim: string; roof: string; floorHeight: number; parts?: string[]; massing?: Massing; lidarMassing?: true; groundWall?: string; bayWidth?: number }
 
 const F = CONFIG.facade;
 const K = CONFIG.landmarkParts;
@@ -68,7 +78,7 @@ export function entranceObstacles(data: readonly BuildingJson[], specs: Readonly
   };
 }
 
-async function fetchSpecs(): Promise<Map<string, SpecJson>> {
+export async function fetchSpecs(): Promise<Map<string, SpecJson>> {
   try {
     const res = await fetch("/world/building-specs.json");
     if (!res.ok) throw new Error(String(res.status));
@@ -137,7 +147,9 @@ export function appendBuildingGeometry(walls: MeshData, roofs: MeshData, b: Buil
       return { data: wallsFor?.(alt) ?? walls, textureMeters: masonryTexture(alt.wall), window: CONFIG.facadeStyles.window[alt.style] };
     } };
   if (mass && spec) {
-    addMassing(walls, roofs, mass, baseY, spec.floorHeight, earcut, heightAt, facade);
+    // Greek Row sidewalk approaches are unioned with the public paths at terrain height.
+    const shell = spec.recipe?.startsWith("greek-") ? rowShell(mass) : mass;
+    addMassing(walls, roofs, shell, baseY, spec.floorHeight, earcut, heightAt, facade);
     // An elevation fit replaces the shell. The configured columns still belong in front of it.
     const portico = spec.lidarMassing && spec.parts?.includes("P11");
     if (portico || (spec.lidarMassing && spec.parts?.includes("P10"))) {
@@ -250,7 +262,7 @@ export interface DestructibleBuildings extends ChunkLayer {
 
 export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onData?: (b: BuildingJson[]) => void,
   onEntrances?: (chunk: string, entrances: BuildingEntrance[]) => void,
-  onWalkability?: (blocked: NeighborAt, surfaces: HeightAt, seats: FurnitureSeat[]) => void): Promise<DestructibleBuildings | null> {
+  onWalkability?: (blocked: NeighborAt, surfaces: HeightAt, seats: FurnitureSeat[]) => void, sharedSpecs?: Promise<Map<string, SpecJson>>): Promise<DestructibleBuildings | null> {
   let data: BuildingJson[];
   let rawBuildings = "";
   try {
@@ -264,8 +276,8 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   }
   onData?.(data);
   const groups = groupByChunk(data);
-  const specs = await fetchSpecs();
-  const ver = `${fnv1a(rawBuildings)}-${fnv1a(JSON.stringify([...specs.values()]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}-s6`;
+  const specs = await (sharedSpecs ?? fetchSpecs());
+  const ver = `${fnv1a(rawBuildings)}-${fnv1a(JSON.stringify([...specs.values()]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}-s10`;
   const chunkCache = new BuildingChunkCache();
   const cachedChunks = await chunkCache.loadAll(ver);
   const destroyed = new Set<string>();
@@ -287,6 +299,9 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   const detailMat = new StandardMaterial("roofDetail", scene); // window glass, tiles and trim: the pane texture repeats over the glass, everything else samples its white corner
   detailMat.specularColor = new Color3(0, 0, 0);
   detailMat.diffuseTexture = paneTexture(scene);
+  const lampMat = new StandardMaterial("exteriorLamps", scene);
+  lampMat.specularColor = Color3.Black();
+  lampMat.metadata = { glow: CONFIG.exteriorLamps.glow, nightOnly: true };
   const towerAccentMat = new StandardMaterial("westEndTowerStone", scene);
   towerAccentMat.specularColor = Color3.Black();
   towerAccentMat.metadata = { glow: CONFIG.westEndTower.glow };
@@ -451,6 +466,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         built = {
           walls: [...walls.entries()].filter(([, w]) => w.data.indices.length > 0).map(([id, w]) => ({ id, key: w.key, mesh: packMesh(w.data) })),
           roofs: packMesh(roofs),
+          lamps: roofs.lamps?.indices.length ? packMesh(roofs.lamps) : undefined,
           glass: roofs.glass?.indices.length ? packMesh(roofs.glass) : undefined,
           roofDetail: roofs.detail?.indices.length ? packMesh(roofs.detail) : null,
           roofAccent: roofs.accent?.indices.length ? packMesh(roofs.accent) : null,
@@ -483,6 +499,13 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         panes.material = glassMat;
         panes.hasVertexAlpha = true;
         made.push(panes, collisionTwin(panes, cx, cz));
+      }
+      if (built.lamps) {
+        const lamps = toMesh(`buildings_${cx}_${cz}_lamps`, built.lamps, scene);
+        lamps.material = lampMat;
+        lamps.isPickable = false;
+        lamps.checkCollisions = false;
+        made.push(lamps);
       }
       if (built.roofAccent) {
         const accent = toMesh(`buildings_${cx}_${cz}_towerStone`, built.roofAccent, scene);

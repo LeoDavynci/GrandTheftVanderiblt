@@ -2,7 +2,7 @@
 import { lampPoints } from "./lampPoints";
 
 export type Pt = readonly [number, number];
-export interface PathLike { kind: string; width: number; points: readonly Pt[]; area?: boolean }
+export interface PathLike { kind: string; width: number; points: readonly Pt[]; area?: boolean; pavers?: boolean }
 export interface PropPoint { x: number; z: number; yaw: number; t: number } // t in [0,1): per-prop random for color and size variety
 export interface StreetPropCfg {
   seed: number; hedgeSpacing: number; hedgeGap: number; hedgeKeep: number; hedgeReach: number;
@@ -138,7 +138,8 @@ export function placeStreetProps(footprints: readonly (readonly Pt[])[], paths: 
   // Bollards sit on the plaza edge itself, so only buildings and roads exclude them.
   const roads = buildSegIndex(lines.filter((p) => p.kind === "road").map((p) => ({ points: p.points, half: p.width / 2 })));
   const bollards: PropPoint[] = [];
-  for (const p of plazas)
+  // Leave the perimeter of a widened pedestrian junction open.
+  for (const p of plazas.filter(p => !p.pavers))
     for (const q of ringPoints(p.points, c.bollardSpacing, 0))
       if (!inBuilding(q.x, q.z) && clearance(roads, q.x, q.z) >= c.pathMargin) bollards.push({ ...q, t: rand01(c.seed + 4, bollards.length) });
 

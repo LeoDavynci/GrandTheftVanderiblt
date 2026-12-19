@@ -1,3 +1,4 @@
+import { greekWalkTest } from "../props/greekRow";
 import { roadTest } from "../props/roadSurface";
 import { inTreeClearing } from "../props/treeClearings";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
@@ -75,12 +76,13 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
     return null; // paths.json is optional, no lamps without it
   }
   const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
+  const onWalk = greekWalkTest(paths);
   const lamps = [
     ...allLamps(paths).filter((l) => !onRoad(l.x, l.z, CONFIG.colliders.lampR + 0.2) && !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z)).map((l) => ({ ...l, height: L.height })),
     ...KISSAM_FRONT_LAMPS.map((l) => ({ ...l, height: L.height })),
     ...ROTHSCHILD_COURT_LAMPS.map((l) => ({ ...l, height: L.rothschildHeight })),
     ...L.planted.map(([grid, u, w]) => { const [x, z] = gridPoint(grid, u, w); return { x, z, height: L.height }; }),
-  ].filter((l) => inPlayZone(l.x, l.z));
+  ].filter((l) => inPlayZone(l.x, l.z) && !onWalk(l.x, l.z, CONFIG.colliders.lampR));
   if (!lamps.length) return null;
   for (const l of lamps) colliders?.add({ x: l.x, z: l.z, r: CONFIG.colliders.lampR, y0: heightAt(l.x, l.z), h: l.height });
   const m = new Float32Array(lamps.length * 16);

@@ -25,6 +25,7 @@ export const CONFIG = {
   moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.5, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7,
     mantleMin: 0.45, mantleMax: 2.1, mantleSec: 0.35, vaultMax: 1.25, vaultMaxThickness: 1.5, vaultMinSpeed: 4.0, vaultSec: 0.28, vaultClear: 0.25,
     slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4, slideFlatDecel: 7.5, slideSlopeAccel: 28, slideMaxSpeed: 18, slideStopSpeed: 2.2, slideSteerRate: 2.0, slideCooldownSec: 0.9, slideDownhillMinSin: 0.06 },
+  exteriorLamps: { glow: [1.25, 0.83, 0.34] as const, fadeDegrees: 3 },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius
   peabodyBridge: {
     sign: { widthFraction: 0.62, bandHeight: 0.56, radius: 0.73 },
@@ -322,8 +323,8 @@ export const CONFIG = {
       // light tower steel and lamp heads, dark windscreen, yellow goalposts, aluminium bleachers
       recTurf: [0.22, 0.42, 0.24, 1] as const, recTrack: [0.6, 0.6, 0.59, 1] as const, recApron: [0.66, 0.66, 0.64, 1] as const, recLine: [0.95, 0.95, 0.93, 1] as const,
       recSand: [0.80, 0.70, 0.60, 1] as const, recRunway: [0.76, 0.63, 0.44, 1] as const, recPole: [0.56, 0.57, 0.58, 1] as const, recLamp: [0.9, 0.9, 0.86, 1] as const,
-      lawnSlope: [0.49, 0.66, 0.29, 1] as const, bcmGlass: [0.42, 0.39, 0.32, 1] as const, bcmAmber: [0.91, 0.69, 0.38, 1] as const,
-      cupRed: [0.94, 0.075, 0.095, 1] as const, festoon: [1.9, 1.53, 0.83, 1] as const,
+      rowConcrete: [0.74, 0.69, 0.62, 1] as const, bcmGlass: [0.42, 0.39, 0.32, 1] as const, bcmAmber: [0.91, 0.69, 0.38, 1] as const,
+      cupRed: [0.94, 0.075, 0.095, 1] as const, festoon: [0.67, 0.68, 0.67, 1] as const,
       recScreen: [0.12, 0.19, 0.16, 1] as const, recYellow: [0.93, 0.78, 0.22, 1] as const, recBench: [0.76, 0.77, 0.78, 1] as const },
     // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
     // far terrain LOD error, under the plaza lift.
@@ -411,6 +412,8 @@ export const CONFIG = {
   ground: {
     grassTile: 8, speckleTile: 3, texSize: 256, patchScale: 0.045, // meters per texture tile, noise frequency for big grass patches
     grassBlades: 0, speckles: 0, patchContrast: 0.25, slabJoints: false, // flat bright lawn with soft patches, plain pavement
+    promenade: { grid: 58.6, border: 0.18, mortar: "#867f77", colors: ["#c8c5bf", "#bbb9b4", "#ccc8c1", "#c4c0b9", "#bfbbb5"] },
+    rowConcrete: { jointWidth: 0.03, panelLength: 1.8, corner: 0.48, curveTolerance: 0.012 },
     brickWalk: { tile: 1.6, cells: 16, mortar: "#987869", colors: ["#a66e50", "#b17c5e", "#b88365", "#9f6853", "#8c6960"], seed: 224, courtWidth: 2.75 },
     cover: { // GIS planting areas: height above terrain, longest triangle edge, color by kind
       removed: [
@@ -1459,14 +1462,65 @@ export const CONFIG = {
     maxSegment: 2, // path segments are split to this length (m) so the ribbon follows the terrain grid
     curbWidth: 0.25,
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled
-    colors: { lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], water: [0.13, 0.31, 0.41], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
+    colors: {
+      concrete: [0.80, 0.75, 0.67], joint: [0.57, 0.53, 0.47],
+      pavers: [0.82, 0.8, 0.77], edging: [0.73, 0.70, 0.65],
+      lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], water: [0.13, 0.31, 0.41], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
   },
   terrain: {
     // Terraforming: ground is levelled across every path so grass meets the paving. Meters.
-    pathGrade: { kinds: ["sidewalk", "road", "steps"], sampleStep: 1, shoulder: 4, edgeMargin: 0.6, smoothWindow: 12, straightLen: 60, maxDev: 1.5 },
+    pathGrade: {
+      row: { grid: 58.6, u: [-514, -213], w: [-63, 146], feather: 12, rawWeight: 0.55 },
+      kinds: ["sidewalk", "road", "steps"], sampleStep: 1, shoulder: 4, edgeMargin: 0.6, smoothWindow: 12, straightLen: 60, maxDev: 1.5 },
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
+      // Tri Delta lower and upper landings and the opposite Phi Psi patio.
+      // Leave room for the thickness of the terrain-following concrete.
+      { grid: 59, u: [-295, -292.9], w: [-23.4, -18.6], y: -2, ease: 2 },
+      { grid: 59, u: [-290.3, -287.5], w: [-23, -19], y: -0.88, y1: -0.76, ease: 2 },
+      { grid: 58.9, u: [-308.5, -305.6], w: [-23, -18.6], y: -1.76, ease: 3 },
+      // St. Augustine’s front stair. Keep the bank below the treads across
+      // the full flight, with a level approach at the bottom riser.
+      { grid: 59.2, u: [-294, -291.25], w: [5.15, 9.35], y: -2.01, ease: 1.5 },
+      { grid: 59.2, u: [-291.25, -289.1], w: [5.15, 9.35], y: -2.01, y1: -0.71, ease: 1.5 },
+      { grid: 59.2, u: [-289.1, -286.9], w: [5.25, 9.25], y: -0.69, ease: 1.2 },
+      // St. Augustine’s rear apron meets the promenade flush. Keep the
+      // lower door well below the stair treads and inside the retaining walls.
+      { grid: 59.2, u: [-238.4, -235.1], w: [9, 29], y: 1.80, ease: 3 },
+      { grid: 59.2, u: [-244, -240.6], w: [8.6, 12.8], y: 0.24, ease: 2.3 },
+      // Greek Row lawns. Rotate 90 degrees to grade along the entrance walks.
+      // Follow the underside of the paving and ease out into the surveyed grass.
+      { grid: 148, u: [64, 76.63], w: [364.38, 377.82], y: -2.84, y1: -0.83, ease: 3.7 },
+      { grid: 149.3, u: [115.62, 123.55], w: [434.5, 444.2], y: 0.025, y1: -0.20, ease: 3.2 },
+      // Level the foot of each flight across its full width, allowing for
+      // the concrete finish. Blend back to the surveyed lawn beyond the walk.
+      { grid: 60.1, u: [-527.8, -523.9], w: [-3.5, -1], y: -7.22, ease: 2.2 }, // SAE
+      { grid: 59, u: [-462.3, -458.4], w: [4.3, 6.5], y: -6.44, ease: 1.6 }, // ZBT
+      { grid: 59.5, u: [-415.9, -411.9], w: [11, 13], y: -5.82, ease: 2 }, // MCS
+      { grid: 59.5, u: [-391, -387.4], w: [11, 13], y: -5.32, ease: 1.5 }, // ZTA
+      { grid: 58.4, u: [-386.7, -384], w: [94.8, 97.8], y: -0.84, ease: 2.5 }, // ADPi
+      { grid: 58, u: [-363.3, -361], w: [76.7, 80], y: -2.10, ease: 2.2 }, // BCM
+      { grid: 59.3, u: [-442.5, -436.7], w: [124.5, 127.8], y: -0.84, ease: 1.1 }, // Chi Omega
+      { grid: 60.2, u: [-348.6, -345.7], w: [100.5, 104.4], y: -1.59, ease: 1.9 }, // 2402 Vanderbilt
+      { grid: 59.3, u: [-447.3, -442.7], w: [92.4, 95], y: -2.38, ease: 2 }, // Chi Omega rear
+      { grid: 58.9, u: [-364.5, -361.6], w: [10.1, 14.2], y: -4.8, ease: 2 }, // NPHC east
+      // Trim high terrain vertices under sloping concrete without raising
+      // the lower lawn beside it. The rotated frames follow the ramp grades.
+      { grid: 58.8, u: [-288, -284], w: [37.6, 42], y: -1.27, ease: 2, lowerOnly: true }, // Theta
+      { grid: 59.3, u: [-399.5, -394.5], w: [-30.6, -26.4], y: -6.75, y1: -6.40, ease: 2, lowerOnly: true }, // Pi Phi
+      { grid: 58.8, u: [-424, -416], w: [-20, -15.5], y: -4.87, y1: -5.58, ease: 2, lowerOnly: true }, // Sigma Nu
+      { grid: 58.8, u: [-406, -402], w: [-55, -50], y: -7.13, ease: 2, lowerOnly: true },
+      { grid: 150.4, u: [-11, -2], w: [435.6, 440.3], y: -5.25, y1: -6.2, ease: 2, lowerOnly: true }, // KKG
+      { grid: 58.5, u: [-492, -488], w: [19.4, 26], y: -6.36, y1: -6.04, ease: 2, lowerOnly: true }, // Phi Delt
+      { grid: 148.5, u: [5, 18], w: [467.6, 472.5], y: -6.29, y1: -4.55, ease: 2, lowerOnly: true },
+      { grid: 59.5, u: [-417, -411], w: [13, 18], y: -4.86, ease: 1.8, lowerOnly: true }, // MCS
+      { grid: 149.4, u: [19, 32], w: [310, 314.4], y: -1.23, y1: -1.87, ease: 2, lowerOnly: true }, // KA
+      { grid: 58.1, u: [-326, -321.5], w: [73.4, 77.6], y: -2.08, y1: -2.54, ease: 2, lowerOnly: true }, // AEPi
+      { grid: 58.1, u: [-317, -309], w: [66, 75], y: -1.58, y1: -2.48, ease: 2, lowerOnly: true },
+      { grid: 58.1, u: [-349, -345], w: [80.3, 84.4], y: -2.53, y1: -2.19, ease: 2, lowerOnly: true },
+      { grid: 148.4, u: [104, 113], w: [395, 400], y: 0.22, y1: 0.01, ease: 2, lowerOnly: true }, // ADPi
+      { grid: 59.5, u: [-385.5, -380.3], w: [55, 61], y: -4.22, ease: 2, lowerOnly: true }, // ZTA
       // Clear the former East Garage bank from the new Ayers sidewalk.
       // The pavement falls north to the emergency crossing, then the valet.
       { grid: 6.7, u: [-811, -703], w: [218, 229], y: 1.12, y1: 0.29, ease: 3.8, paved: true },
@@ -1510,6 +1564,7 @@ export const CONFIG = {
       { grid: 58.6, u: [-282, -242.5], w: [84.3, 97], y: -1.03, ease: 3.5 },
       { grid: 58.6, u: [-282, -270], w: [82, 86], y: -1.03, ease: 1.4 },
       { grid: 58.6, u: [-264, -243], w: [108, 112.8], y: -0.61, ease: 1.5 },
+      { grid: 58.6, u: [-271, -262], w: [111.8, 115.9], y: -0.88, ease: 2 }, // Beta
       // Grade the 2304B service bay independently of the lower Beta gate.
       { grid: 59, u: [-243.05, -238.45], w: [83.6, 88.55], y: -0.32, ease: 1.15 },
       { grid: 59, u: [-243.48, -236.55], w: [90.6, 93.7], y: -1.03, y1: 0.52, ease: 1.1 },
@@ -1551,7 +1606,13 @@ export const CONFIG = {
       { grid: 59.4, u: [-462.5, -444], w: [143.5, 196], y: -1.18, y1: -1.55 }, { grid: 59.4, u: [-444, -429.5], w: [163.5, 190.5], y: -1.55, y1: -1.84 }, { grid: 59.4, u: [-446, -442], w: [188, 196.5], y: -1.51, y1: -1.59 },
       { grid: 59.9, u: [196.69, 197.59], w: [180.3, 187.3], y: -10.17, y1: -10.65, paved: true }, { grid: 59.9, u: [191.29, 196.69], w: [180.3, 187.3], y: -10.01, paved: true }, { grid: 59.9, u: [190.09, 191.29], w: [180.3, 187.3], y: -9.37, y1: -10.01, paved: true },
       { grid: 59.9, u: [183.09, 190.09], w: [180.3, 193.3], y: -9.21, paved: true }, { grid: 59.9, u: [179.19, 183.09], w: [186.3, 193.3], y: -7.2, y1: -9.21, paved: true }, { grid: 59.9, u: [168.09, 179.19], w: [186.3, 193.3], y: -7.05, paved: true },
-    ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; paved?: true; polygon?: readonly (readonly [number, number])[]; ease?: number }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
+      // Keep the inside corners of the landings clear on the two-metre terrain grid.
+      { grid: 58.8, u: [-292, -289.4], w: [37.5, 42], y: -2.15, ease: 1.6, lowerOnly: true }, // Theta
+      { grid: 59.1, u: [-269.4, -265.9], w: [59.5, 61.8], y: -0.95, ease: 1.6, lowerOnly: true }, // Lambda Chi
+      { grid: 58.8, u: [-429, -424.5], w: [-55, -50], y: -7.7, y1: -6.76, ease: 2, lowerOnly: true }, // Sigma Nu
+      { grid: 58, u: [-378, -372.5], w: [105, 111], y: -0.87, ease: 2, lowerOnly: true }, // BCM
+      { grid: 58.6, u: [-246, -243], w: [107.5, 112], y: -0.65, ease: 1.5, lowerOnly: true }, // Beta
+    ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; lowerOnly?: true; paved?: true; polygon?: readonly (readonly [number, number])[]; ease?: number }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
      buildingSkirt: 4,
     // Holes cut out of the terrain mesh (src/world/terrainHoles.ts), in a building grid frame: convex parts in (u, w), and the
     // drop to the floor below the rim (fall checks only; the owner's massing draws the walls, floor and stairs). Heights are
