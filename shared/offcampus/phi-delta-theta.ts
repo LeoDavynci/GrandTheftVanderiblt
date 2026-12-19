@@ -144,11 +144,23 @@ function sash(
     }
   if (shutters && panes) face.panel(x, floor, width, y - floor - 0.02, "white");
 }
+// Keep the full ramp opening between the projecting bay and the column bases.
+const porchDepth = 4.15;
+const porchEdge = entryU - porchDepth;
+const postU = porchEdge + 0.26;
+const rampU = (postU + 0.255 + bayU) / 2;
+// The three branches meet at the edges of a clear, level turning space.
+const halfRamp = 0.9, gateW = 38.96, landingY = 0.39;
+const nearW = gateW - halfRamp, farW = gateW + halfRamp;
+const streetU = rampU - halfRamp, gateU = rampU + halfRamp;
+const stairU = porchEdge - 0.01;
+const stairLanding = 0.24, stairTread = 0.35, stairRisers = 7;
+const stairFoot = stairU - stairLanding - (stairRisers - 1) * stairTread;
 // IMG_6104: four square posts and offset stairs. Use just the pediment from the portico kit.
 for (const w of [20.65, 24.65, 28.65, 32.65]) {
-  box(-484.96, w, floor, 0.34, 0.34, 5.71);
-  box(-484.96, w, floor, 0.51, 0.51, 0.125);
-  box(-484.96, w, 6.47, 0.49, 0.49, 0.14);
+  box(postU, w, floor, 0.34, 0.34, 5.71);
+  box(postU, w, floor, 0.51, 0.51, 0.125);
+  box(postU, w, 6.47, 0.49, 0.49, 0.14);
 }
 for (const x of [27.12, 30.61]) {
   sash(front, x, 1.78, 1.23, 1.99, true, true);
@@ -172,13 +184,13 @@ for (const dx of [-0.835, 0, 0.835])
 for (const y of [4.33, 5.25, 6.17])
   entry.panel(22.73, y, 3.21, 0.08, "white", -0.05, 0.055);
 // Only the fascia drops to the capitals. Set the soffit back above the vent.
-box(-484.99, 26.65, 6.6, 0.38, 12.5, 0.64);
-for (const w of [20.54, 32.76]) box(-483.72, w, 6.6, 2.51, 0.28, 0.64);
+box(porchEdge + 0.19, 26.65, 6.6, 0.38, 12.5, 0.64);
+for (const w of [20.54, 32.76]) box(postU + (entryU - postU) / 2, w, 6.6, entryU - postU, 0.28, 0.64);
 for (const w of [22.44, 30.83])
-  box(-484.45, w, 7.14, 0.21, 0.21, 0.065, "festoon");
-pier(-485.145, 28.76, -0.48, 0.17, 8.32, 1.44);
-box(-485.215, 28.76, 0.935, 0.11, 8.32, 0.06, "terracotta");
-for (const w of [20.43, 32.87]) pier(-483.84, w, -0.35, 2.68, 0.14, 1.31);
+  box(porchEdge + 0.73, w, 7.14, 0.21, 0.21, 0.065, "festoon");
+pier(porchEdge + 0.035, 28.76, -0.48, 0.17, 8.32, 1.44);
+box(porchEdge - 0.035, 28.76, 0.935, 0.11, 8.32, 0.06, "terracotta");
+for (const w of [20.43, 32.87]) pier(entryU - porchDepth / 2, w, -0.35, porchDepth, 0.14, 1.31);
 for (const w of [20.4, 32.9]) {
   box(-472.84, w, 7.05, 22.46, 0.37, 0.18);
   for (const u of [-483.79, -461.93])
@@ -285,13 +297,6 @@ for (let j = 0; j < 16; j++) {
   if (j % 2 === 0)
     beam(rim(j, 0.24, 4.14), rim(j + 1, 0.15, 3.79), 0.017, "white");
 }
-// Return the handrail on the courtyard side, leaving the sidewalk junction open.
-beam([-481.8, 38.31, 1.53], [-479, 38.31, 2.01], 0.05);
-for (const [u, y] of [
-  [-481.8, 0.61],
-  [-479, 1.09],
-] as const)
-  box(u, 38.31, y, 0.05, 0.05, 0.92, "iron");
 const shrubs: NonNullable<Massing["shrubs"]> = [];
 for (let i = 0; i < 12; i++)
   shrubs.push({ u: -478.6 + i * 1.12, w: 50.04, size: [1.24, 1.71, 1.21] });
@@ -346,7 +351,7 @@ export const PHI_DELTA_THETA: Override = {
         axis: "u",
         flip: true,
         width: 12.5,
-        depth: 2.68,
+        depth: porchDepth,
         base: floor,
         eave: 7.24,
         ridge: 2.46,
@@ -358,7 +363,7 @@ export const PHI_DELTA_THETA: Override = {
     ],
     signs: [
       {
-        u: -485.33,
+        u: porchEdge - 0.15,
         w: 26.65,
         axis: "u",
         flip: true,
@@ -370,7 +375,7 @@ export const PHI_DELTA_THETA: Override = {
         fg: "#22242c",
       },
       {
-        u: -485.16,
+        u: postU - 0.2,
         w: 24.65,
         axis: "u",
         flip: true,
@@ -385,6 +390,12 @@ export const PHI_DELTA_THETA: Override = {
     ],
     pavements: [
       {
+        points: [[streetU, nearW], [gateU, nearW], [gateU, farW], [streetU, farW]],
+        y: landingY,
+        tone: "paving",
+        foundation: true,
+      },
+      {
         points: [
           [-468.32, 16.16],
           [-468.32, 15.1],
@@ -397,10 +408,10 @@ export const PHI_DELTA_THETA: Override = {
       },
       {
         points: [
-          [-485.18, 20.4],
+          [porchEdge, 20.4],
           [-482.5, 20.4],
           [-482.5, 32.9],
-          [-485.18, 32.9],
+          [porchEdge, 32.9],
         ],
         y: floor,
         tone: "patio",
@@ -437,15 +448,15 @@ export const PHI_DELTA_THETA: Override = {
       {
         axis: "u",
         flip: true,
-        u: -485.19,
+        u: stairU,
         w: 22.61,
         width: 3.98,
         minW: 3.98,
         y0: -0.32,
         rise: 1.29,
-        risers: 7,
-        landing: 0.24,
-        tread: 0.35,
+        risers: stairRisers,
+        landing: stairLanding,
+        tread: stairTread,
         rails: true,
         bare: true,
         tone: "terracotta",
@@ -454,7 +465,7 @@ export const PHI_DELTA_THETA: Override = {
     ramps: [
       {
         axis: "u",
-        u: [-490.86, -487.52],
+        u: [-490.86, stairFoot],
         w: [20.62, 24.6],
         y: [-0.47, -0.32],
         tone: "paving",
@@ -468,36 +479,38 @@ export const PHI_DELTA_THETA: Override = {
         tone: "paving",
         foundation: true,
       },
-    ],
-    pathRamps: [
       {
-        points: [
-          [-484.56, 32.9, floor],
-          [-484.56, 35.24, 0.78],
-          [-482.19, 38.95, 0.55],
-        ],
-        width: 1.39,
+        axis: "w",
+        u: [streetU, gateU],
+        w: [32.9, nearW],
+        y: [floor, landingY],
         rails: true,
+        foundation: true,
         tone: "paving",
       },
       {
-        points: [
-          [-482.19, 38.95, 0.55],
-          [-478.99, 38.95, court],
-        ],
-        width: 1.39,
+        axis: "u",
+        u: [gateU, -479],
+        w: [38.18, 39.74],
+        y: [landingY, court],
+        rails: true,
+        foundation: true,
         tone: "paving",
       },
     ],
     walks: [
       {
         points: [
-          [-482.19, 38.95],
-          [-482.3, 46.93],
+          [rampU, farW - 0.12],
+          [rampU, 40.9],
+          [rampU + 0.16, 41.66],
+          [-482.62, 46.18],
+          [-482.46, 46.93],
+          [-482.62, 47.68],
           [-484.9, 52.24],
           [-490.89, 55.69],
         ],
-        width: 1.56,
+        width: 2 * halfRamp,
         tone: "sidewalk",
       },
     ],

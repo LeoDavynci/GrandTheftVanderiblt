@@ -117,7 +117,10 @@ export function addPrism(m: MeshData, grid: number, poly: readonly (readonly [nu
 
 /** Square-section beam between two grid points (rafters, sloped handrails, truss webs). */
 export function addBeam(m: MeshData, grid: number, a: GridPoint3, b: GridPoint3, width: number, depth: number, color: readonly number[]): void {
-  const p0 = toWorld(grid, a), p1 = toWorld(grid, b);
+  addWorldBeam(m, toWorld(grid, a), toWorld(grid, b), width, depth, color);
+}
+
+export function addWorldBeam(m: MeshData, p0: V, p1: V, width: number, depth: number, color: readonly number[]): void {
   const d = sub(p1, p0);
   if (Math.hypot(d[0], d[1], d[2]) < 1e-4) return;
   const dir = unit(d);

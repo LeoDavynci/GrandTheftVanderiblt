@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { skyState } from "../../src/world/sky";
+import { CONFIG } from "../../src/core/config";
+import { nightLampLevel, skyState } from "../../src/world/sky";
 
 describe("skyState", () => {
+  it("keeps exterior lamps off through daylight and fades them in below the horizon", () => {
+    const level = (hour: number) => nightLampLevel(skyState(hour).elevationDeg, CONFIG.exteriorLamps.fadeDegrees);
+    for (const hour of [6, 12, 18 + 19 / 60, 19.49, 19.5]) expect(level(hour)).toBeCloseTo(0, 12);
+    for (const hour of [20, 23, 0, 5]) expect(level(hour)).toBe(1);
+    expect(level(19.6)).toBeGreaterThan(0);
+    expect(level(19.6)).toBeLessThan(1);
+  });
   it("noon: sun high in the south, bright and neutral", () => {
     const s = skyState(12.75);
     expect(s.elevationDeg).toBeGreaterThan(60);

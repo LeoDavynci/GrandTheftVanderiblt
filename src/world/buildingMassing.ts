@@ -12,12 +12,12 @@ import { addMedicalDrive } from "./medicalDrive";
 import { addEskind } from "./eskindExterior";
 import { addLangford } from "./langfordExterior";
 import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
-import { addFlatRoof, addWalls, detailOf, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
+import { addFlatRoof, addWalls, detailOf, emptyMesh, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import { addPassage, addRoofCoping, addStoneCrown, addStoneRibs, face, gothicArch } from "./buildingMasonry";
 import { addCloisterBay, addCoveredVault } from "./buildingVault";
 import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
 import { addBelfryCrown, addBelfryShaft } from "./buildingBelfry";
-import { addGroundPavement, pavementLift } from "./buildingPaving";
+import { addGroundPavement, addPavingBase, pavementLift } from "./buildingPaving";
 import { addCafeTable, addCourtFinish } from "./buildingCafe";
 import { addSitedWalls, terrainSurfaceAt } from "./buildingFacadeGrade";
 import { doorOpening, openingsOverlap, windowAgainstCorner, windowBeyondWall, type FacadeOpening } from "./buildingFacadeOpenings";
@@ -302,7 +302,7 @@ export function volumeWallSlope(grid: number, v: Volume): RoofSlope | undefined 
   return undefined;
 }
 
-function addHandrail(mesh: MeshData, a: Pt, b: Pt, y0: number, y1: number, earcut: Earcut, postSpacing: number = M.ramp.postSpacing, firstPost = true): void {
+function addHandrail(mesh: MeshData, a: Pt, b: Pt, y0: number, y1: number, earcut: Earcut, postSpacing: number = M.ramp.postSpacing, firstPost = true, ground?: (p: Pt) => number): void {
   const r = M.ramp;
   const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
   const [ux, uz] = [dx / length, dz / length];
@@ -317,7 +317,9 @@ function addHandrail(mesh: MeshData, a: Pt, b: Pt, y0: number, y1: number, earcu
   for (let i = firstPost ? 0 : 1; i <= posts; i++) {
     const t = (h + i * (length - 2 * h) / posts) / length;
     const x = a[0] + dx * t, z = a[1] + dz * t;
-    addBox(mesh, x, y0 + slope.offset(x, z), z, r.railSize, r.railHeight, r.railSize, Math.atan2(ux, uz), M.tones.iron);
+    const rail = y0 + slope.offset(x, z) + r.railHeight;
+    const foot = ground ? ground([x,z]) - h : rail - r.railHeight;
+    addBox(mesh, x, foot, z, r.railSize, rail - foot, r.railSize, Math.atan2(ux, uz), M.tones.iron);
   }
 }
 
@@ -343,7 +345,21 @@ function addRamp(mesh: MeshData, grid: number, ramp: Ramp, baseY: number, earcut
     : top - thickness;
   addWalls(mesh, surface, foot, top, F.bayWidth, F.floorHeight, false,
     { slope, slopeBase: thickness !== undefined, color: ramp.foundation ? M.baseStone : color });
-  addFlatRoof(mesh, surface, [], top, color, earcut, slope);
+  if (ramp.tone === "rowConcrete") {
+    const { panelLength, jointWidth } = CONFIG.ground.rowConcrete;
+    const panels = Math.max(1, Math.round((end - start) / panelLength));
+    const joint = [...CONFIG.paths.colors.joint!, 1];
+    const band = (a: number, b: number, tint: readonly number[]) =>
+      addFlatRoof(mesh, [at(a, lo), at(b, lo), at(b, hi), at(a, hi)], [], top, tint, earcut, slope);
+    let cursor = start;
+    for (let i = 1; i < panels; i++) {
+      const seam = start + (end - start) * i / panels - jointWidth / 2;
+      band(cursor, seam, color);
+      cursor = seam + jointWidth;
+      band(seam, cursor, joint);
+    }
+    band(cursor, end, color);
+  } else addFlatRoof(mesh, surface, [], top, color, earcut, slope);
   if (thickness !== undefined) addFlatRoof(mesh, surface, [], foot, color, earcut, slope, true);
   if (ramp.boards) {
     const [u0, u1] = ramp.u, [w0, w1] = ramp.w;
@@ -818,6 +834,9 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const elevation = pavement.y;
     const lift = pavementLift(pavement);
     const surface = elevation === undefined ? groundAt : () => baseY + elevation;
+    if (elevation === undefined && (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "flagstone")) {
+      addPavingBase(roofs, ring, lift, groundAt);
+    }
     if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "terraceBrick" || pavement.tone === "yardBrick" || pavement.tone === "redBrick" || pavement.tone === "whiteBrick") {
       const pavers = M.collegiate[pavement.tone];
       addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers, mass.grid);
@@ -833,12 +852,12 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   }
   for (const ramp of mass.ramps ?? []) addRamp(roofs, mass.grid, ramp, baseY, earcut);
   for (const ramp of mass.pathRamps ?? []) addPathRamp(roofs, mass.grid, ramp, baseY, M.tones[ramp.tone ?? "patio"], M.tones[ramp.curbTone ?? ramp.tone ?? "patio"], M.tones.iron); // opt-in curved ramps
-  const railGround = (p: Pt) => terrainSurfaceAt(groundAt, ...p) + M.plazaLift - M.checkerH;
+  const railGround = (p: Pt) => terrainSurfaceAt(groundAt, ...p);
   for (const line of mass.groundRails ?? []) {
     const points = line.map(([u, w]) => gridPoint(mass.grid, u, w));
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1]!, b = points[i]!;
-      addHandrail(roofs, a, b, railGround(a), railGround(b), earcut, M.ramp.groundPostSpacing, i === 1);
+      addHandrail(roofs, a, b, railGround(a), railGround(b), earcut, M.ramp.groundPostSpacing, i === 1, railGround);
     }
   }
   for (const fence of mass.fences ?? []) { // opt-in picket fences and roof railings (Branscomb Quad)
@@ -931,7 +950,8 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     }
     if (sl.y0 !== undefined) {
       const bottom = sl.foundation ? Math.min(sl.y0, -CONFIG.terrain.buildingSkirt) : sl.y0;
-      addBox(roofs, cx, baseY + bottom, cz, sx, sl.y0 + sl.h - bottom, sz, yaw, color, sl.faceW);
+      const target = sl.tone === "festoon" ? (roofs.lamps ??= emptyMesh()) : roofs;
+      addBox(target, cx, baseY + bottom, cz, sx, sl.y0 + sl.h - bottom, sz, yaw, color, sl.faceW);
       continue;
     }
     const { bottom, top } = sl.onGround ? (sl.rise === undefined ? { bottom: groundAt(cx, cz) - 0.3, top: groundAt(cx, cz) + sl.h } : { bottom: groundAt(cx, cz) + sl.rise, top: groundAt(cx, cz) + sl.rise + sl.h }) : slabSpan(baseY, groundAt(cx, cz), sl.h);

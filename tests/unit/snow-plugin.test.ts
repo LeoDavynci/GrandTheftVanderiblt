@@ -10,6 +10,13 @@ describe("snowAmount", () => {
     expect(isGroundSnowMaterial("roofs")).toBe(false);
   });
 
+  it("lifts the shared pavement material with the terrain as snow builds up", () => {
+    expect(isGroundSnowMaterial("paths")).toBe(true);
+    expect(isGroundSnowMaterial("brickPaths")).toBe(true);
+    expect(isGroundSnowMaterial("paths2")).toBe(true);
+    expect(isGroundSnowMaterial("paths_extra")).toBe(false);
+  });
+
   it("is zero with no cover and full on flat ground under heavy cover", () => {
     expect(snowAmount(0, 1, 0.5, GROUND_SNOW)).toBe(0);
     expect(snowAmount(1, 1, 0.2, GROUND_SNOW)).toBeCloseTo(1);

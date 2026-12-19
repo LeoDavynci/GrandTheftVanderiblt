@@ -1,4 +1,4 @@
-import { inGreekRow } from "../props/greekRow";
+import { greekWalkTest, inGreekRow } from "../props/greekRow";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Road } from "../props/roadMath";
 import { roadTest } from "../props/roadSurface";
@@ -495,13 +495,14 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   const footprints = buildings.map((b) => b.footprint);
   let roads: (Road & { kind: string; area?: boolean })[] = [];
   try { roads = await (await fetch("/world/paths.json")).json(); } catch { /* optional, trees then ignore roads */ }
+  const onWalk = greekWalkTest(roads);
   const onRoad = roadTest(roads.filter((q) => q.kind === "road" && !q.area));
   // Conifers are omitted. Surveyed trees can overhang walls if their trunks are outside the footprint.
   data = {
-    trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !inGreekRow(t.x, t.z) && !inTreeClearing(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
+    trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !onWalk(t.x, t.z, CONFIG.colliders.trunkMax) && !inGreekRow(t.x, t.z) && !inTreeClearing(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
       && distanceToPeabodyBridge(t.x, t.z) > CONFIG.peabodyBridge.vegetationClearance
       && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)).concat(plantedTrees()),
-    benches: data.benches.filter((b) => inPlayZone(b.x, b.z) && !onRoad(b.x, b.z, CONFIG.colliders.benchR)).concat(plantedBenches()),
+    benches: data.benches.filter((b) => inPlayZone(b.x, b.z) && !onRoad(b.x, b.z, CONFIG.colliders.benchR)).concat(plantedBenches()).filter(b => !onWalk(b.x, b.z, CONFIG.colliders.benchR)),
   };
   data.trees = fitCrowns(data.trees, keepOutWalls(buildings), treeShape, (t) => cappedTreeHeight(t.height) / CONFIG.trees.sizeMul);
   const CC = CONFIG.colliders;

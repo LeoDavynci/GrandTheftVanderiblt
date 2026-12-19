@@ -1,3 +1,4 @@
+import { terrainStations, terrainSurfaceAt } from "./buildingFacadeGrade";
 import { gridPoint, toGrid } from "../../shared/grid";
 import type { Pavement } from "../../shared/buildingSpecs";
 import { TERRAIN_SPACING } from "../../shared/world";
@@ -82,6 +83,33 @@ export function addGroundPavement(mesh: MeshData, ring: Pt[], lift: number, rgba
           }
         }
       }
+    }
+  }
+}
+
+/** Close the exposed edge under raised tiles. The base follows the same
+ * triangle breaks as the paving, including the diagonal on sloping lawns. */
+export function addPavingBase(mesh: MeshData, ring: Pt[], lift: number, groundAt: (x: number, z: number) => number): void {
+  const side = Math.sign(signedArea(ring));
+  const color = CONFIG.massing.tones.rowConcrete;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+    const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
+    if (!length) continue;
+    const normal: V = [side * dz / length, 0, -side * dx / length];
+    let bottom = -1, top = -1, last = -1;
+    for (const t of [...terrainStations(a, b)].sort((l, r) => l - r)) {
+      if ((t - last) * length < 1e-5) continue;
+      const x = a[0] + dx * t, z = a[1] + dz * t, y = terrainSurfaceAt(groundAt, x, z);
+      const low = vert(mesh, [x, y, z], normal, [0, 0], color);
+      const high = vert(mesh, [x, y + lift, z], normal, [0, 0], color);
+      if (bottom >= 0) {
+        tri(mesh, bottom, top, high, normal);
+        tri(mesh, bottom, high, low, normal);
+      }
+      bottom = low;
+      top = high;
+      last = t;
     }
   }
 }

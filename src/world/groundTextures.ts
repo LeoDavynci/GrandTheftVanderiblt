@@ -71,9 +71,9 @@ export function speckleTexture(scene: Scene): DynamicTexture {
   }, 23);
 }
 
-export function brickWalkTexture(scene: Scene): DynamicTexture {
-  const p = G.brickWalk;
-  return make(scene, "brickWalk", (ctx, size, random) => {
+export function brickWalkTexture(scene: Scene, promenade = false): DynamicTexture {
+  const p = promenade ? { ...G.brickWalk, ...G.promenade } : G.brickWalk;
+  return make(scene, promenade ? "promenade" : "brickWalk", (ctx, size, random) => {
     const unit = size / p.cells;
     ctx.fillStyle = p.mortar;
     ctx.fillRect(0, 0, size, size);

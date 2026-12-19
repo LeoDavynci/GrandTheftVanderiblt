@@ -185,6 +185,7 @@ export class Crowd implements System {
     private doors: () => readonly BuildingEntrance[] = () => [],
     lawnPolys: readonly (readonly Pt2[])[] = [],
     private rideBan: { steps: readonly (readonly Pt2[])[]; plazas: readonly (readonly Pt2[])[] } = { steps: [], plazas: [] }, // where bikes and scooters may not go
+    blocksBench: (x: number, z: number) => boolean = () => false,
   ) {
     if (walks) this.graph = buildGraph(walks.lines, CONFIG.schedule.bridge);
     this.props = buildCrowdProps(scene);
@@ -194,7 +195,7 @@ export class Crowd implements System {
           .filter(({ x, z }) => {
             // Keep generated benches clear of the ZTA stair rails and front walk.
             const [u, w] = toGrid(59.5, x, z);
-            return !onKsigSteps(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
+            return !blocksBench(x, z) && !onKsigSteps(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
           })
       : [];
     this.seatOk = new Array<boolean | undefined>(this.seats.length).fill(undefined);

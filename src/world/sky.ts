@@ -29,6 +29,10 @@ const MOON_DIR: [number, number, number] = (() => { const l = Math.hypot(-0.4, 0
 const MIN_LIGHT_Y = 0.16; // the light never gets lower than about 9 degrees, so shadows never stretch to infinity at dusk
 const NIGHT_AMBIENT: Rgb = [0.5, 0.56, 0.85];
 
+export function nightLampLevel(elevationDeg: number, fadeDegrees: number): number {
+  return smooth(0, fadeDegrees, -elevationDeg);
+}
+
 export function skyState(hour: number): SkyState {
   const h = ((hour % 24) + 24) % 24;
   const dayT = (h - SUNRISE) / (SUNSET - SUNRISE); // 0..1 across daylight

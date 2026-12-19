@@ -41,3 +41,24 @@ it("checks grass reach against actual road and sidewalk footprints across chunks
   expect(clearance(128.01, 6.5)).toBeLessThan(0.3);
   expect(clearance(128.01, 8)).toBeGreaterThan(0.3);
 });
+
+it("keeps the promenade border continuous and panel cuts out of intersections", () => {
+  const chunks = indexSurfaces([
+    { ...horizontal, pavers: true },
+    { ...walk([[5,1],[5,19]]), kind: "concrete" },
+    { ...walk([[1,10],[19,10]]), kind: "concrete" },
+  ], []);
+  for (const cx of [0,1]) {
+    const { result } = surfaceLayout(chunks.get(cx + ",0")!, cx, 0);
+    const at = (x: number, z: number) => result.filter(a => inArea(x,z,a)).map(a => a.kind);
+    const x = cx ? 128.01 : 127.99;
+    expect(at(x,5)).toEqual(["pavers"]);
+    expect(at(x,5.91)).toEqual(["edging"]);
+    if (!cx) {
+      expect(at(5,5.91)).toEqual(["edging"]);
+      expect(at(5,6.05)).toEqual(["concrete"]);
+      expect(at(5,10)).toEqual(["concrete"]);
+      expect(at(5,15.4)).toEqual(["joint"]);
+    }
+  }
+});

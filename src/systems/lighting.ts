@@ -2,7 +2,7 @@ import { CascadedShadowGenerator, Color3, DirectionalLight, HemisphericLight, Ma
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { isShadowCaster, isShadowReceiver } from "./shadowRules";
-import { cloudLook, skyState } from "../world/sky";
+import { cloudLook, nightLampLevel, skyState } from "../world/sky";
 import { fogAltitudeMul, hazeColor, NEUTRAL_EFFECTS, snowHaze, sunFacing, type WeatherEffects } from "../world/weatherMath";
 import { SkyDome } from "../world/skyDome";
 import type { TimeOfDay } from "./timeOfDay";
@@ -169,12 +169,14 @@ export class Lighting implements System {
     // Windows and lamp heads glow once the sun is low. Materials with metadata.glow opt in; there are only a handful.
     const night = 1 - Math.min(1, Math.max(0, (s.elevationDeg + 3) / 9));
     for (const m of this.scene.materials) {
-      const g = (m.metadata as { glow?: number[] } | null)?.glow;
+      const meta = m.metadata as { glow?: readonly number[]; nightOnly?: boolean } | null;
+      const g = meta?.glow;
       if (!g) continue;
+      const level = meta?.nightOnly ? nightLampLevel(s.elevationDeg, CONFIG.exteriorLamps.fadeDegrees) : night;
       const sm = m as StandardMaterial;
       // A glow texture is black except the lit windows, so fade its level. A flat emissive color would light the whole wall.
-      if (sm.emissiveTexture) sm.emissiveTexture.level = night;
-      else sm.emissiveColor.set(g[0]! * night, g[1]! * night, g[2]! * night);
+      if (sm.emissiveTexture) sm.emissiveTexture.level = level;
+      else sm.emissiveColor.set(g[0]! * level, g[1]! * level, g[2]! * level);
     }
     const cl = cloudLook(s, CONFIG.clouds.nightOpacity, CONFIG.clouds.sunsetTint);
     // Overcast: clouds go grey and dense (shortcut: tint and opacity only, the dome has no coverage setter).
