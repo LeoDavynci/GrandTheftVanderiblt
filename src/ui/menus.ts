@@ -12,7 +12,8 @@ import { keyLabel } from "../core/input";
 import { defaultFun, funSettings, writeSave, type FunSettings, type FunToy, type SaveData } from "../core/save";
 import { defaultLook, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
 import { resolveTier } from "../systems/quality";
-import { TIERS, type Tier } from "../systems/qualityMath";
+import { defaultRenderDistance, TIERS, type Tier } from "../systems/qualityMath";
+import { isTouchDevice, safeRequestPointerLock } from "./touch";
 import { el, uiRoot } from "./dom";
 import { formatDistance } from "./waypointMath";
 import type { SyncState } from "../systems/stats";
@@ -38,6 +39,7 @@ export interface MenuHost {
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
   look(l: Look): void;
+  meteorSandbox?: { available(): boolean; active(): boolean; start(): void };
   multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(name: string): void; leave(): void };
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   progress(): { found: number; total: number }; // places discovered, out of the named buildings
@@ -125,17 +127,28 @@ export class Menus implements System {
       else this.events.emit("screenChanged", { screen: this.screen }); // systems built during loading missed the screen that is up
     });
     this.show("title");
-    events.on("openScreen", ({ screen }) => { if (this.screen === "none") this.show(screen); else if (screen === "settings" && this.screen === "settings") this.resume(); });
+    events.on("openScreen", ({ screen }) => { if (this.screen === "none") this.show(screen); else if (screen === this.screen) this.resume(); });
     // A click anywhere outside the settings panel (the game view, the gear) resumes.
     this.root.addEventListener("click", (e) => { if (this.screen === "settings" && e.target === this.root) this.resume(); });
     // Character screen camera: drags and scrolls on the world beside the panel move around the avatar.
+    // Track pointer positions directly because touch PointerEvents leave movementX/Y at 0 or undefined.
     const world = (e: Event) => this.screen === "character" && e.target === this.root;
-    this.root.addEventListener("pointerdown", (e) => { if (world(e)) this.root.setPointerCapture(e.pointerId); });
-    this.root.addEventListener("pointermove", (e) => {
-      if (!world(e) || !this.root.hasPointerCapture(e.pointerId)) return;
-      if (e.buttons & 2 || e.shiftKey) this.host.orbit(0, 0, 1, -e.movementX * 0.004, e.movementY * 0.004);
-      else this.host.orbit(e.movementX * 0.008, e.movementY * 0.006, 1, 0, 0);
+    let orbitId = -1, orbitX = 0, orbitY = 0;
+    this.root.addEventListener("pointerdown", (e) => {
+      if (!world(e)) return;
+      this.root.setPointerCapture(e.pointerId);
+      orbitId = e.pointerId; orbitX = e.clientX; orbitY = e.clientY;
     });
+    this.root.addEventListener("pointermove", (e) => {
+      if (!world(e) || e.pointerId !== orbitId || !this.root.hasPointerCapture(e.pointerId)) return;
+      const dx = e.clientX - orbitX, dy = e.clientY - orbitY;
+      orbitX = e.clientX; orbitY = e.clientY;
+      if (e.buttons & 2 || e.shiftKey) this.host.orbit(0, 0, 1, -dx * 0.004, dy * 0.004);
+      else this.host.orbit(dx * 0.008, dy * 0.006, 1, 0, 0);
+    });
+    const endOrbit = (e: PointerEvent): void => { if (e.pointerId === orbitId) orbitId = -1; };
+    this.root.addEventListener("pointerup", endOrbit);
+    this.root.addEventListener("pointercancel", endOrbit);
     this.root.addEventListener("wheel", (e) => { if (world(e)) { e.preventDefault(); this.host.orbit(0, 0, Math.exp(e.deltaY * 0.001), 0, 0); } }, { passive: false });
     this.root.addEventListener("contextmenu", (e) => { if (world(e)) e.preventDefault(); });
     events.on("landmarkFound", ({ id }) => {
@@ -209,7 +222,7 @@ export class Menus implements System {
 
   private resume(): void {
     this.show("none");
-    void this.canvas.requestPointerLock();
+    safeRequestPointerLock(this.canvas);
   }
 
   private play(): void {
@@ -224,7 +237,7 @@ export class Menus implements System {
     }
     if (!this.canPlay) { this.show("connecting"); return; }
     this.enterWorld();
-    void this.canvas.requestPointerLock();
+    safeRequestPointerLock(this.canvas);
   }
 
   private enterWorld(): void {
@@ -235,6 +248,7 @@ export class Menus implements System {
   }
 
   private get canPlay(): boolean {
+    if (this.host.meteorSandbox?.active()) return true;
     const state = this.host.multiplayer.state();
     return state === "online" || state === "quota";
   }
@@ -277,7 +291,14 @@ export class Menus implements System {
       setTimeout(() => { if (play.isConnected) void refreshCount(); }, CONFIG.net.statusPollSec * 1000);
     };
     void refreshCount();
-    this.btn(menu, "HOW TO PLAY", () => this.show("howto"));
+    const sandbox = this.host.meteorSandbox;
+    if (this.ready && sandbox?.available()) this.btn(menu, "METEOR SANDBOX", () => {
+      this.host.squirrel(null);
+      sandbox.start();
+      this.enterWorld();
+      safeRequestPointerLock(this.canvas);
+    });
+    if (!isTouchDevice()) this.btn(menu, "HOW TO PLAY", () => this.show("howto"));
     this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); }).disabled = !this.ready;
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
@@ -445,6 +466,7 @@ export class Menus implements System {
     this.pill(sf, "Widen view with speed", this.save.settings.speedFov !== false, (v) => { this.save.settings.speedFov = v; this.commit(); });
     const rm = el("div", "u-krow", "", body); el("span", "", "Reduce camera motion", rm);
     this.pill(rm, "Reduce camera motion", this.save.settings.reduceMotion === true, (v) => { this.save.settings.reduceMotion = v; this.commit(); });
+    if (isTouchDevice()) return;
     for (const [title, rows] of KEYS) {
       el("div", "u-lbl u-sect", title, body);
       for (const [name, key] of rows) { const r = el("div", "u-krow", "", body); el("span", "", name, r); el("span", "u-kbd", key, r); }
@@ -480,7 +502,7 @@ export class Menus implements System {
     const s = this.save.settings;
     this.choice(body, "View", [["third", "Third person"], ["first", "First person"]], s.firstPerson ? "first" : "third", (v) => { s.firstPerson = v === "first"; });
     this.choice(body, "Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(s.quality), (v) => { s.quality = v as Tier; });
-    this.choice(body, "Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(s.renderDistance ?? CONFIG.streaming.loadRadiusChunks), (v) => { s.renderDistance = Number(v); });
+    this.choice(body, "Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(s.renderDistance ?? defaultRenderDistance(resolveTier(s.quality))), (v) => { s.renderDistance = Number(v); });
     // the canvas holds exactly the pixels being drawn, and a change is applied before the readout is updated
     this.slider(body, "Resolution", s.resolution ?? CONFIG.ui.resolutionDefault, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
     this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? CONFIG.frame.capFps), (v) => { s.fpsCap = Number(v); });

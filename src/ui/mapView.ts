@@ -5,6 +5,7 @@ import type { BuildingJson } from "../world/buildings";
 import type { PathJson } from "../world/paths";
 import type { RouteView } from "../systems/route";
 import { el } from "./dom";
+import { isTouchDevice } from "./touch";
 import { MapContext } from "./mapContext";
 import { strokeRoute } from "./routeDraw";
 import { boundsOfChunks, centroid, minimapOffset, nearestNamed, playerColor, snapPlace, rrectEdge, stepZoom, worldToMap, type Bounds, type Named, type OtherPlayer, type SnapPlace } from "./mapMath";
@@ -37,7 +38,7 @@ const boxOf = (pts: readonly Pt[]): Box => {
 // the constructor also draws it once to an offscreen canvas that the minimap reuses every frame.
 export class MapData {
   readonly canvas = document.createElement("canvas");
-  readonly pxPerM = U.mapPxPerM;
+  readonly pxPerM = isTouchDevice() ? U.mapPxPerM * 0.5 : U.mapPxPerM; // quarter pixel area on phones so the bitmap fits mobile canvas limits
   /** Has the player found the building with this OSM name? The game sets it; until then the map shows "?". */
   discovered: (osmName: string) => boolean = () => false;
   label(osmName: string): string { return this.discovered(osmName) ? WELL_KNOWN.get(osmName) ?? osmName : "?"; }

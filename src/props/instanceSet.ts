@@ -1,13 +1,18 @@
-import type { Mesh, Scene } from "@babylonjs/core";
+import { Matrix, type Material, type Mesh, type Scene } from "@babylonjs/core";
+import { CONFIG } from "../core/config";
+import type { Colliders } from "./colliders";
 import type { System } from "../core/game";
+import { fragmentTemplates, spawnInstanceFragments } from "./instanceFragments";
 import { allocBuckets, bucketInstances, faceCamera, type Buckets } from "./instanceLod";
 
-export interface InstanceSetOptions { farDist: readonly number[]; nearRadius: number; cosHalf: number; refillSec: number; billboardLast?: boolean }
+export interface InstanceSetOptions { farDist: readonly number[]; nearRadius: number; cosHalf: number; refillSec: number; billboardLast?: boolean; breakup?: { level: number; span: number; material?: Material } }
 
 /** Owns one mesh per LOD level (levels[0] is the most detailed) and re-buckets all instances a few times a second. */
 export class InstanceSet implements System {
   private buckets: Buckets;
   private timer: number;
+  private blasted = new Set<number>();
+  private templates?: ReturnType<typeof fragmentTemplates>;
 
   /** Level meshes become thin-instance hosts and must not be reused elsewhere. */
   constructor(private scene: Scene, readonly levels: Mesh[], private matrices: Float32Array, private colors: Float32Array, private opts: InstanceSetOptions, private shadowLevels: readonly Mesh[] = []) {
@@ -35,6 +40,36 @@ export class InstanceSet implements System {
     if (this.timer >= this.opts.refillSec) { this.timer = 0; this.refill(); }
   }
 
+  /** Hide hit instances immediately, then return a callback that raises them back to their original position. */
+  blast(x: number, z: number, radius: number, colliders: Colliders, emit?: (piece: Mesh) => void): ((progress: number) => void) | null {
+    const hits: { offset: number; y: number; depth: number; restoreCollision: () => void }[] = [];
+    const top = this.levels[0]!.getBoundingInfo().boundingBox.maximum.y;
+    for (let i = 0; i < this.matrices.length; i += 16) {
+      const px = this.matrices[i + 12]!, y = this.matrices[i + 13]!, pz = this.matrices[i + 14]!;
+      if (this.blasted.has(i + 13) || !Number.isFinite(y) || Math.hypot(px - x, pz - z) > radius) continue;
+      const offset = i + 13;
+      const depth = Math.max(0, top * this.matrices[i + 5]!) + CONFIG.meteor.scenerySkirt;
+      const breakup = this.opts.breakup;
+      if (emit && breakup) {
+        const source = this.levels[breakup.level]!;
+        this.templates ??= fragmentTemplates(source, breakup.span, breakup.material ?? source.material);
+        spawnInstanceFragments(this.templates, Matrix.FromArray(this.matrices, i), emit);
+      }
+      this.blasted.add(offset);
+      this.matrices[offset] = Infinity;
+      hits.push({ offset, y, depth, restoreCollision: colliders.hideAt(px, pz) });
+    }
+    if (!hits.length) return null;
+    this.refill();
+    return (progress) => {
+      for (const hit of hits) {
+        this.matrices[hit.offset] = hit.y - hit.depth * (1 - progress);
+        if (progress === 1) { this.blasted.delete(hit.offset); hit.restoreCollision(); }
+      }
+      if (progress === 1) this.refill();
+    };
+  }
+
   refill(): void {
     const cam = this.scene.activeCamera;
     if (!cam) return;
@@ -57,5 +92,6 @@ export class InstanceSet implements System {
     m.thinInstancePartialBufferUpdate("matrix", this.buckets.matrices[k]!.subarray(0, count * 16), 0);
   }
 
-  dispose(): void { for (const m of [...this.levels, ...this.shadowLevels]) m.dispose(); }
+  dispose(): void { for (const m of [...this.levels, ...this.shadowLevels]) m.dispose();
+    this.templates?.forEach(({ mesh }) => mesh.dispose()); }
 }

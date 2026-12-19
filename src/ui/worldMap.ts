@@ -160,27 +160,61 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const r = cv.getBoundingClientRect();
     zoomBy(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 16 : 1) * (e.ctrlKey ? M.pinchMul : 1) * M.wheelSens), e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
-  cv.onpointerdown = (e) => {
-    if (e.button !== 0) return;
-    const sx = e.clientX, sy = e.clientY, cx = view.cx, cz = view.cz;
-    let moved = 0;
-    cv.setPointerCapture(e.pointerId);
-    cv.onpointermove = (m) => {
-      moved = Math.max(moved, Math.hypot(m.clientX - sx, m.clientY - sy));
-      if (moved <= 4) return;
-      dragging = true; sel = null; ease = null; idle = 0;
-      view.cx = cx - (m.clientX - sx) / view.scale; view.cz = cz + (m.clientY - sy) / view.scale; clampView();
-    };
-    cv.onpointerup = (u) => {
-      cv.onpointermove = cv.onpointerup = null;
-      idle = 0;
-      if (dragging) { dragging = false; return; }
-      const r = cv.getBoundingClientRect(), [x, z] = viewToWorld(view, u.clientX - r.left, u.clientY - r.top); // a click: the reticle slides there and locks onto what is near it
-      if (host.teleport && u.shiftKey) { travel(x, z); return; }
-      const hit = data.snap(x, z, snapRadius());
-      slideTo(hit ? hit.x : x, hit ? hit.z : z, hit);
-    };
+  const pointers = new Map<number, { x: number; y: number }>();
+  let dragId = -1, sx = 0, sy = 0, dragCx = 0, dragCz = 0, moved = 0, pinchDist = 0, pinchMidX = 0, pinchMidY = 0;
+  const pinchState = (): { dist: number; mx: number; my: number } => {
+    const [a, b] = [...pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
+    return { dist: Math.hypot(b.x - a.x, b.y - a.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
   };
+  cv.onpointerdown = (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    cv.setPointerCapture(e.pointerId);
+    if (pointers.size === 1) {
+      dragId = e.pointerId; sx = e.clientX; sy = e.clientY; dragCx = view.cx; dragCz = view.cz; moved = 0;
+    } else if (pointers.size === 2) {
+      dragging = true; sel = null; ease = null; idle = 0;
+      const p = pinchState();
+      pinchDist = p.dist; pinchMidX = p.mx; pinchMidY = p.my;
+    }
+  };
+  cv.onpointermove = (m) => {
+    if (!pointers.has(m.pointerId)) return;
+    pointers.set(m.pointerId, { x: m.clientX, y: m.clientY });
+    if (pointers.size >= 2) {
+      const p = pinchState(), r = cv.getBoundingClientRect();
+      zoomBy(p.dist / pinchDist, p.mx - r.left, p.my - r.top);
+      view.cx -= (p.mx - pinchMidX) / view.scale;
+      view.cz += (p.my - pinchMidY) / view.scale;
+      clampView();
+      pinchDist = p.dist; pinchMidX = p.mx; pinchMidY = p.my;
+      return;
+    }
+    if (m.pointerId !== dragId) return;
+    moved = Math.max(moved, Math.hypot(m.clientX - sx, m.clientY - sy));
+    if (moved <= 4) return;
+    dragging = true; sel = null; ease = null; idle = 0;
+    view.cx = dragCx - (m.clientX - sx) / view.scale; view.cz = dragCz + (m.clientY - sy) / view.scale; clampView();
+  };
+  const endPointer = (u: PointerEvent, tap: boolean): void => {
+    if (!pointers.delete(u.pointerId)) return;
+    idle = 0;
+    if (pointers.size === 1) {
+      const [id, pt] = [...pointers.entries()][0]!;
+      dragId = id; sx = pt.x; sy = pt.y; dragCx = view.cx; dragCz = view.cz; moved = 5;
+      return;
+    }
+    if (pointers.size > 0) return;
+    dragId = -1;
+    if (dragging) { dragging = false; return; }
+    if (!tap) return;
+    const r = cv.getBoundingClientRect(), [x, z] = viewToWorld(view, u.clientX - r.left, u.clientY - r.top); // a click: the reticle slides there and locks onto what is near it
+    if (host.teleport && u.shiftKey) { travel(x, z); return; }
+    const hit = data.snap(x, z, snapRadius());
+    slideTo(hit ? hit.x : x, hit ? hit.z : z, hit);
+  };
+  cv.onpointerup = (u) => endPointer(u, true);
+  cv.onpointercancel = (u) => endPointer(u, false);
 
   // ---- drawing
   const at = (x: number, z: number): [number, number] => worldToView(view, x, z);

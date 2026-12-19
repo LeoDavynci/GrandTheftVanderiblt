@@ -34,7 +34,8 @@ export class PlayerAudio implements System {
   private mix: Mix | undefined;
   private banks: Partial<Record<Bank, AudioBuffer[]>> = {};
   private air: { gain: GainNode; src: AudioBufferSourceNode } | null = null;
-  private tire: { gain: GainNode; filter: BiquadFilterNode } | null = null;
+  private tire: { gain: GainNode; filter: BiquadFilterNode; noise: AudioBuffer } | null = null;
+  private meteorWind: { src: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode } | null = null;
   private engine: { gain: GainNode; osc: OscillatorNode } | null = null;
   private scrapeCool = 0;
   private volume: number;
@@ -53,6 +54,10 @@ export class PlayerAudio implements System {
     events.on("settingsChanged", (s) => { this.volume = s.volume; this.mix = s.mix; this.setMaster(); });
     events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.setMaster(); });
     this.unwatch = watchTabAudio((on) => { this.focused = on; this.setMaster(); });
+    events.on("meteorApproach", ({ strength }) => this.meteorApproach(strength));
+    events.on("meteorImpact", ({ strength }) => {
+      if (strength > 0) this.bop(false, K.meteor.impact, strength);
+    });
     events.on("bop", ({ slap }) => this.bop(slap));
     events.on("honk", ({ x, z }) => this.honk(x, z));
     events.on("crash", ({ force }) => this.crash(force));
@@ -98,7 +103,7 @@ export class PlayerAudio implements System {
     const tSrc = ctx.createBufferSource(), tFilt = ctx.createBiquadFilter(), tGain = ctx.createGain();
     tSrc.buffer = tBuf; tSrc.loop = true; tFilt.type = "bandpass"; tFilt.frequency.value = K.tire.baseHz; tFilt.Q.value = K.tire.q; tGain.gain.value = 0;
     tSrc.connect(tFilt).connect(tGain).connect(this.bus.impacts!); tSrc.start();
-    this.tire = { gain: tGain, filter: tFilt };
+    this.tire = { gain: tGain, filter: tFilt, noise: tBuf };
     const eOsc = ctx.createOscillator(), eFilt = ctx.createBiquadFilter(), eGain = ctx.createGain();
     eOsc.type = "sawtooth"; eOsc.frequency.value = K.engine.baseHz; eFilt.type = "lowpass"; eFilt.frequency.value = K.engine.cutoff; eGain.gain.value = 0;
     eOsc.connect(eFilt).connect(eGain).connect(this.bus.horns!); eOsc.start();
@@ -117,23 +122,49 @@ export class PlayerAudio implements System {
     src.connect(g).connect(this.bus[BANK_BUS[bank]]!); src.start();
   }
 
+  private meteorApproach(strength: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.tire) return;
+    if (strength <= 0) {
+      this.meteorWind?.src.stop();
+      this.meteorWind = null;
+      return;
+    }
+    const M = K.meteor;
+    if (!this.meteorWind) {
+      const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+      src.buffer = this.tire.noise;
+      src.loop = true;
+      filter.type = "lowpass";
+      filter.frequency.value = M.approachLowHz;
+      gain.gain.value = 0;
+      src.connect(filter).connect(gain).connect(this.bus.impacts!);
+      src.onended = () => { src.disconnect(); filter.disconnect(); gain.disconnect(); };
+      src.start();
+      this.meteorWind = { src, filter, gain };
+    }
+    const { gain, filter } = this.meteorWind;
+    gain.gain.setTargetAtTime(strength * M.approachGain, ctx.currentTime, M.smoothingSec);
+    filter.frequency.setTargetAtTime(M.approachLowHz + strength * (M.approachHighHz - M.approachLowHz), ctx.currentTime, M.smoothingSec);
+  }
+
   /** Synthesized so there is no asset to credit: a slap is a sharp burst of bright noise, a punch a crack over a falling thump. */
-  private bop(slap: boolean): void {
+  private bop(slap: boolean, thud: { [K in keyof typeof CONFIG.audio.thud]: number } = K.thud, volume = 1): void {
     const ctx = this.ctx;
     if (!ctx || this.paused || !this.focused) return;
-    const B = slap ? K.slap : K.thud, t = ctx.currentTime;
+    const B = slap ? K.slap : thud, t = ctx.currentTime;
     const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * B.sec), ctx.sampleRate), data = buf.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
     const noise = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), g = ctx.createGain();
-    noise.buffer = buf; filter.type = slap ? "highpass" : "lowpass"; filter.frequency.value = B.cutoff; g.gain.value = B.gain;
+    noise.buffer = buf; filter.type = slap ? "highpass" : "lowpass"; filter.frequency.value = B.cutoff; g.gain.value = B.gain * volume;
     noise.connect(filter).connect(g).connect(this.bus.impacts!); noise.start(t);
     if (slap) return;
     const crack = ctx.createBufferSource(), band = ctx.createBiquadFilter(), cg = ctx.createGain();
-    crack.buffer = buf; band.type = "bandpass"; band.frequency.value = K.thud.crackHz; cg.gain.value = K.thud.crackGain;
-    crack.connect(band).connect(cg).connect(this.bus.impacts!); crack.start(t); crack.stop(t + K.thud.crackSec);
+    crack.buffer = buf; band.type = "bandpass"; band.frequency.value = thud.crackHz; cg.gain.value = thud.crackGain * volume;
+    crack.connect(band).connect(cg).connect(this.bus.impacts!); crack.start(t); crack.stop(t + thud.crackSec);
     const tone = ctx.createOscillator(), tg = ctx.createGain();
-    tone.frequency.setValueAtTime(K.thud.from, t); tone.frequency.exponentialRampToValueAtTime(K.thud.to, t + B.sec);
-    tg.gain.setValueAtTime(B.gain, t); tg.gain.exponentialRampToValueAtTime(0.001, t + B.sec);
+    tone.frequency.setValueAtTime(thud.from, t); tone.frequency.exponentialRampToValueAtTime(thud.to, t + B.sec);
+    tg.gain.setValueAtTime(B.gain * volume, t); tg.gain.exponentialRampToValueAtTime(0.001, t + B.sec);
     tone.connect(tg).connect(this.bus.impacts!); tone.start(t); tone.stop(t + B.sec);
   }
 

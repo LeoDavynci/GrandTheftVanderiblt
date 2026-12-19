@@ -22,3 +22,15 @@ export function groupByChunk<T extends Footprinted>(buildings: readonly T[]): Ma
   }
   return out;
 }
+
+export function footprintNear(footprint: readonly [number, number][], x: number, z: number, radius: number): boolean {
+  let inside = false;
+  for (let i = 0, j = footprint.length - 1; i < footprint.length; j = i++) {
+    const [ax, az] = footprint[j]!, [bx, bz] = footprint[i]!;
+    if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) inside = !inside;
+    const dx = bx - ax, dz = bz - az, length = dx * dx + dz * dz;
+    const t = length ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / length)) : 0;
+    if (Math.hypot(x - ax - t * dx, z - az - t * dz) <= radius) return true;
+  }
+  return inside;
+}

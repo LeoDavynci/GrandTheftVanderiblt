@@ -63,6 +63,10 @@ export class Hud implements System {
     svg.append(hub, rim); gear.appendChild(svg);
     gear.onclick = () => events.emit("openScreen", { screen: "settings" });
 
+    const tapKey = (code: string): void => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code }));
+      window.dispatchEvent(new KeyboardEvent("keyup", { code }));
+    };
     const promptText = el("span", "");
     const promptKey = el("kbd", "", "E", this.prompt);
     this.prompt.appendChild(promptText);
@@ -73,7 +77,10 @@ export class Hud implements System {
       promptKey.hidden = info && !seat && !ride;
       if (text) promptText.textContent = text;
       this.prompt.classList.toggle("out", !text);
+      this.prompt.classList.toggle("tappable", !!text && !promptKey.hidden);
     };
+    this.prompt.onpointerdown = (e) => { if (this.prompt.classList.contains("tappable")) e.stopPropagation(); };
+    this.prompt.onclick = () => { if (this.prompt.classList.contains("tappable")) tapKey("KeyE"); };
     const menu = el("div", "u-prompt out", "", this.root);
     const fade = el("div", "u-fade out", "", this.root);
     this.showHints = (list) => {
@@ -110,7 +117,12 @@ export class Hud implements System {
       events.on("elevatorMenu", ({ floors }) => {
         if (floors.length) {
           menu.replaceChildren(el("span", "", "Floor"));
-          for (const f of floors) el("kbd", "", f, menu);
+          for (const f of floors) {
+            const b = el("button", "u-elev-btn", f, menu);
+            b.type = "button";
+            b.onpointerdown = (e) => e.stopPropagation();
+            b.onclick = () => { tapKey(f === "B" ? "KeyB" : `Digit${f}`); b.blur(); };
+          }
         }
         menu.classList.toggle("out", !floors.length);
       }),

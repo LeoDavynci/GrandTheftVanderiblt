@@ -1,10 +1,11 @@
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { el, uiRoot } from "./dom";
+import { isTouchDevice } from "./touch";
 
 export interface WebMarker { x: number; y: number; kind: "zip" | "swing" | "hit"; best: boolean }
 
-// Web aiming while pointer-locked and the swing toy is usable: a center dot, a bracketed scan window, and markers on
+// Web aiming while pointer-locked (or on touch) and the swing toy is usable: a center dot, a bracketed scan window, and markers on
 // whatever the web can reach inside it. A circle boosts toward the point, a diamond swings from it.
 // An X marks the person a click would punch, shown even with the swing toy off.
 export class Crosshair implements System {
@@ -12,8 +13,9 @@ export class Crosshair implements System {
   private readonly dot = el("div", "u-cross", "", this.root);
   private readonly win = el("div", "u-scan", "", this.root);
   private readonly pool: HTMLElement[] = [];
+  private readonly touch = isTouchDevice();
 
-  constructor(private aim: () => "off" | "miss" | "hit", private markers: () => readonly WebMarker[]) {
+  constructor(private aim: () => "off" | "miss" | "hit", private markers: () => readonly WebMarker[], private meteor: () => boolean = () => false) {
     const K = CONFIG.funMode.swing.scan;
     this.win.style.width = `${K.winW * 100}%`;
     this.win.style.height = `${K.winH * 100}%`;
@@ -21,10 +23,13 @@ export class Crosshair implements System {
   }
 
   update(): void {
-    const locked = !!document.pointerLockElement, a = locked ? this.aim() : "off", list = locked ? this.markers() : [];
-    this.root.hidden = a === "off" && list.length === 0;
+    const locked = !!document.pointerLockElement || this.touch, a = locked ? this.aim() : "off", list = locked ? this.markers() : [];
+    const meteor = locked && this.meteor();
+    this.root.hidden = !meteor && a === "off" && list.length === 0;
     if (this.root.hidden) return;
-    this.dot.hidden = this.win.hidden = a === "off";
+    this.dot.hidden = !meteor && a === "off";
+    this.dot.classList.toggle("meteor", meteor);
+    this.win.hidden = meteor || a === "off";
     this.dot.classList.toggle("hit", a === "hit");
     while (this.pool.length < list.length) this.pool.push(el("div", "u-mk", "", this.root));
     this.pool.forEach((m, i) => {
