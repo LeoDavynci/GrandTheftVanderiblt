@@ -307,7 +307,6 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     },
   },
 }));
-document.getElementById("loading-screen")?.remove(); // the menu is up, and shows the rest of the loading on its Play button
 game.add({ // K: reset when stuck, to the closest open ground, or the inside of the entrance when indoors
   update: () => {
     if (!input.pressed("KeyK")) return;

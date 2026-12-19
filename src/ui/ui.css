@@ -50,7 +50,7 @@ body.is-title .u-hud { display: none; }
 /* Screens */
 .u-screen { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; pointer-events: auto; background: color-mix(in oklab, var(--bg), transparent 35%); }
 .u-btn:disabled { opacity: .55; cursor: default; }
-.u-screen.s-title { background: linear-gradient(180deg, rgba(36, 30, 70, .35), rgba(20, 16, 40, .55)); }
+.u-screen.s-title { background: linear-gradient(180deg, rgba(0, 0, 0, .35), rgba(0, 0, 0, .55)); }
 .u-screen.s-settings, .u-screen.s-account { background: transparent; place-items: start end; padding: 76px 18px 18px; }
 .u-screen.s-character { background: transparent; place-items: center start; padding: 18px; }
 .u-screen.s-map { display: block; background: rgba(8, 10, 14, .3); backdrop-filter: blur(5px) saturate(.85) brightness(.7); -webkit-backdrop-filter: blur(5px) saturate(.85) brightness(.7); } /* the live game stays behind it, blurred */
@@ -81,6 +81,9 @@ body.is-title .u-hud { display: none; }
 .u-title-mid { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; }
 .u-title { margin: 0 0 40px; font-weight: 300; font-size: clamp(34px, 6vw, 72px); letter-spacing: .04em; text-shadow: 0 2px 24px rgba(0, 0, 0, .5); }
 .u-menu { width: 300px; }
+.u-title { text-align: center; }
+.u-mobile-notice { margin: 0 0 12px; text-align: center; color: #fff; font-size: 13px; }
+.u-btn.primary.u-loading-button:disabled { opacity: 1; background: linear-gradient(#fff, #fff) left / var(--load-progress) 100% no-repeat, rgba(255, 255, 255, .45); transition: background-size 300ms ease; }
 .u-corner-l { position: absolute; left: 22px; bottom: 18px; font-size: 11px; letter-spacing: .04em; color: var(--fg-2); }
 
 /* Settings panel */
@@ -189,11 +192,8 @@ body.is-title .u-hud { display: none; }
 .u-cross.hit { border-color: var(--success); }
 @media (prefers-reduced-motion: reduce) { #ui * { transition: none !important; } }
 
-/* Title screen video and the building name. The dusk gradient (colors copied from loading.css) stands in until the first frame. */
-.u-tour { position: absolute; inset: 0; pointer-events: none; background-color: #14141e;
-  background-image: radial-gradient(ellipse 79% 91% at 102% 108%, #b47b59 0%, #855545 26%, #553b45 53%, transparent 82%),
-    radial-gradient(ellipse 72% 84% at 5% 5%, #24273d, transparent 83%),
-    linear-gradient(128deg, #14141e 12%, #1c1b2a 48%, #3b2d38 100%); }
+/* Title screen video and building name. */
+.u-tour { position: absolute; inset: 0; pointer-events: none; background: #000; }
 .u-tour-video { width: 100%; height: 100%; object-fit: cover; }
 .u-tour-cap { position: absolute; left: 22px; bottom: 18px; font-size: 11px; letter-spacing: .04em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .7); pointer-events: none; }
 
@@ -480,6 +480,7 @@ body.is-title .u-swingtip { display: none; }
 .auth-pass .auth-input { padding-right: 68px; }
 .auth-show { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: 2px 6px; font-size: 10px !important; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: none; border: 0; }
 .auth-show:hover { color: var(--fg); }
+.u-suggest-text { height: auto; padding: 10px 14px; resize: vertical; font: inherit; }
 .auth-hint { margin-top: 5px; font-size: 12px; color: var(--muted); }
 .auth-rule::before { content: "\25CB  "; }
 .auth-rule.met { color: var(--success); }

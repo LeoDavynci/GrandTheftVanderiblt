@@ -26,6 +26,7 @@ import type { OtherPlayer } from "./mapMath";
 import type { MapData, MapPose } from "./mapView";
 import { buildWorldMap, type WaypointAccess } from "./worldMap";
 import { buildRoster, fillRoster } from "./online";
+import { sendSuggestion } from "../core/suggestions";
 import { buildGuide, type GuideView } from "./howToPlay";
 import { guideSteps } from "./howToPlayData";
 
@@ -117,7 +118,10 @@ export class Menus implements System {
       if (state !== "done") return;
       this.tasksDone++;
       const play = this.screen === "title" ? this.root.querySelector(".u-btn.primary") : null;
-      if (play) play.textContent = this.loadingLabel();
+      if (play instanceof HTMLElement) {
+        play.textContent = this.loadingLabel();
+        play.style.setProperty("--load-progress", `${this.loadingPercent()}%`);
+      }
     });
     events.on("loadProgress", ({ done, total }) => {
       if (this.ready || !(total > 0) || done < total) return;
@@ -266,6 +270,7 @@ export class Menus implements System {
     if (s === "map") return this.mapScreen();
     if (s === "character") return this.characterScreen();
     if (s === "howto") return this.howToPlayScreen();
+    if (s === "suggest") return this.suggestionScreen();
     const card = el("div", "u-panel u-card u-logcard u-creditcard");
     el("div", "u-lbl u-head", "Credits", card);
     card.appendChild(buildCredits(credits));
@@ -273,15 +278,21 @@ export class Menus implements System {
     return card;
   }
 
-  private loadingLabel(): string { return `LOADING ${Math.min(99, loadPercent(this.tasksDone, Object.keys(LOAD_TASKS).length))}%`; }
+  private loadingPercent(): number { return Math.min(99, loadPercent(this.tasksDone, Object.keys(LOAD_TASKS).length)); }
+  private loadingLabel(): string { return `LOADING ${this.loadingPercent()}%`; }
 
   private titleScreen(): HTMLElement {
     const box = el("div", "u-title-box");
     const mid = el("div", "u-title-mid", "", box);
     el("h1", "u-title", "Vanderbilt Simulator", mid);
     const menu = el("div", "u-menu", "", mid);
+    if (isTouchDevice()) el("p", "u-mobile-notice", "Works best on a laptop", menu);
     const play = this.btn(menu, this.ready ? "PLAY" : this.loadingLabel(), () => { this.host.squirrel(null); this.play(); }, "primary");
     play.disabled = !this.ready;
+    if (!this.ready) {
+      play.classList.add("u-loading-button");
+      play.style.setProperty("--load-progress", `${this.loadingPercent()}%`);
+    }
     const refreshCount = async (): Promise<void> => {
       const count = await this.host.multiplayer.count();
       if (!play.isConnected || !this.ready) return;
@@ -291,6 +302,7 @@ export class Menus implements System {
     void refreshCount();
     if (!isTouchDevice()) this.btn(menu, "HOW TO PLAY", () => this.show("howto"));
     this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); }).disabled = !this.ready;
+    this.btn(menu, "ADD SUGGESTION", () => this.show("suggest"));
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
   }
@@ -299,6 +311,47 @@ export class Menus implements System {
     const k = funSettings(this.save).keys, d = CONFIG.funMode.keys, name = (code: string | null, fallback: string) => (code ? keyLabel(code) : `${keyLabel(fallback)}?`);
     this.guide = buildGuide(guideSteps({ swing: name(k.swing, d.swing), glider: name(k.glider, d.glider), dive: name(k.dive, d.dive), map: keyLabel("KeyM") }), { onClose: () => this.show(this.back) });
     return this.guide.root;
+  }
+
+  private suggestionScreen(): HTMLElement {
+    const card = el("div", "u-panel u-card");
+    const form = el("form", "", "", card);
+    el("div", "u-lbl u-head", "ADD SUGGESTION", form);
+    el("p", "auth-sub", "Got an idea, or a building that needs fixing? Tell us.", form);
+    const L = CONFIG.suggestion;
+    const field = (label: string, input: HTMLInputElement | HTMLTextAreaElement, id: string): void => {
+      const box = el("div", "auth-field", "", form);
+      el("label", "auth-label", label, el("div", "auth-labelrow", "", box)).htmlFor = id;
+      input.id = id; input.classList.add("auth-input");
+      box.appendChild(input);
+    };
+    const email = el("input", "", "", form), building = el("input", "", "", form), message = el("textarea", "u-suggest-text", "", form);
+    email.type = "email"; email.placeholder = "you@example.com"; email.setAttribute("autocomplete", "email"); email.maxLength = L.emailMax;
+    building.type = "text"; building.placeholder = "Optional, like Rand or Kirkland Hall"; building.maxLength = L.buildingMax;
+    message.placeholder = "Your idea or request"; message.maxLength = L.messageMax; message.rows = 5;
+    field("Your email", email, "suggest-email"); field("Building", building, "suggest-building"); field("Idea or request", message, "suggest-message");
+    const note = el("div", "auth-msg", "", form);
+    note.setAttribute("role", "status");
+    const send = el("button", "auth-primary", "SEND", form);
+    form.noValidate = true;
+    form.oninput = () => { note.textContent = ""; note.classList.remove("ok"); };
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      if (send.disabled) return;
+      send.disabled = true;
+      send.textContent = "SENDING...";
+      const result = await sendSuggestion({ email: email.value, building: building.value, message: message.value });
+      send.disabled = false;
+      send.textContent = "SEND";
+      if (!form.isConnected) return;
+      if (result.ok) { message.value = ""; building.value = ""; }
+      note.textContent = result.ok ? "Thanks! We got it." : result.message;
+      note.classList.toggle("ok", result.ok);
+    };
+    this.btn(card, "BACK", () => this.show("title"));
+    card.onkeydown = card.onkeyup = (e) => { if (e.code !== "Escape") e.stopPropagation(); }; // typing M must not open the map
+    queueMicrotask(() => { if (email.isConnected) email.focus(); });
+    return card;
   }
 
   private nameScreen(): HTMLElement {
