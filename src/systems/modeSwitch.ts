@@ -61,6 +61,7 @@ export class ModeSwitch implements System {
         const dim = slot.id !== now && slot.id !== "walk" && (this.blocked || (slot.id === "car" && !this.rides.roadNear(H.carRoadM)));
         this.view.setDim(slot.id, dim);
       }
+      this.view.setDim("meteor", this.blocked || !this.walker.enabled || !!this.walker.squirrel || this.walker.riding);
     }
     if (!this.walker.enabled && !this.droneUp) return; // a menu, the helicopter or a door scene has the keys
     for (const slot of SLOTS) if (this.input.pressed(slot.code)) { this.select(slot.id); break; }
@@ -76,7 +77,17 @@ export class ModeSwitch implements System {
   }
 
   private toggleMeteor(): void {
-    if (!this.meteor?.active || this.busy || this.blocked || !this.walker.enabled || this.walker.squirrel || this.walker.riding) return;
+    if (!this.meteor?.active || this.busy) return;
+    if (this.blocked) {
+      this.view.nope("meteor");
+      this.view.warn(this.walker.indoors ? "Step outside first" : "Not right now");
+      return;
+    }
+    if (!this.walker.enabled || this.walker.squirrel || this.walker.riding) {
+      this.view.nope("meteor");
+      this.view.warn("Step on foot first");
+      return;
+    }
     this.walker.swingMode = false;
     this.meteor.selected = !this.meteor.selected;
   }
