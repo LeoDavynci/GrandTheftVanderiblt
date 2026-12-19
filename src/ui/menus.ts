@@ -39,7 +39,6 @@ export interface MenuHost {
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
   look(l: Look): void;
-  meteorSandbox?: { available(): boolean; active(): boolean; start(): void };
   multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(name: string): void; leave(): void };
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   progress(): { found: number; total: number }; // places discovered, out of the named buildings
@@ -60,7 +59,7 @@ const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])
   ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Run", "L Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Backspace or Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
   ["Bike and scooter", [["Slap toward the camera side", "Left click"], ["Kick toward the camera side", "Right click"]]],
   ["Social", [["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
-  ["Get around", [["Switch mode: on foot, bike, squirrel, car (near a road), scooter, drone, web swing", "1 to 7"], ["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
+  ["Get around", [["Switch mode: on foot, bike, squirrel, car (near a road), scooter, drone, web swing, meteor", "1 to 8"], ["Restore buildings (in meteor mode)", "N"], ["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
   ["World", [["Open map (Enter sets or removes a waypoint)", "M"], ["Zoom the minimap", "= and -"], ["Copy a screenshot (without the HUD)", keyLabel(CONFIG.screenshot.key)]]],
 ];
 
@@ -248,7 +247,6 @@ export class Menus implements System {
   }
 
   private get canPlay(): boolean {
-    if (this.host.meteorSandbox?.active()) return true;
     const state = this.host.multiplayer.state();
     return state === "online" || state === "quota";
   }
@@ -291,13 +289,6 @@ export class Menus implements System {
       setTimeout(() => { if (play.isConnected) void refreshCount(); }, CONFIG.net.statusPollSec * 1000);
     };
     void refreshCount();
-    const sandbox = this.host.meteorSandbox;
-    if (this.ready && sandbox?.available()) this.btn(menu, "METEOR SANDBOX", () => {
-      this.host.squirrel(null);
-      sandbox.start();
-      this.enterWorld();
-      safeRequestPointerLock(this.canvas);
-    });
     if (!isTouchDevice()) this.btn(menu, "HOW TO PLAY", () => this.show("howto"));
     this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); }).disabled = !this.ready;
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);

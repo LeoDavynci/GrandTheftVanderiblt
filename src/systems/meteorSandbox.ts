@@ -15,18 +15,8 @@ import type { DestructibleBuildings, RisingBuildings } from "../world/buildings"
 
 export class MeteorSandbox implements System {
   readonly runWhenPaused = true;
+  readonly active = true;
   selected = false;
-  private session = false;
-
-  get active(): boolean { return this.session && !this.online(); }
-
-  setSession(active: boolean): void {
-    if (this.session === active) return;
-    this.session = active;
-    this.selected = false;
-    this.readyAt = this.missUntil = this.rumble = this.walker.meteorRumble = 0;
-    if (!active) this.restore(true, false);
-  }
   private notice = el("div", "u-meteor-notice u-hud", "", uiRoot());
   private noticeText = el("span", "u-meteor-msg", "", this.notice);
   private restoreBtn = el("button", "u-meteor-restore", "RESTORE", this.notice);
@@ -51,7 +41,7 @@ export class MeteorSandbox implements System {
   private debris: { mesh: Mesh; buffer: Float32Array; origin: Vector3; age: number; speeds: ReturnType<typeof scatter>[] }[] = [];
 
   constructor(private scene: Scene, private events: EventBus, private walker: Walker, private buildings: DestructibleBuildings,
-    private onChunksChanged: () => void, private online: () => boolean, private heightAt: (x: number, z: number) => number, private paused: () => boolean,
+    private onChunksChanged: () => void, private heightAt: (x: number, z: number) => number, private paused: () => boolean,
     private colliders: Colliders, private scenerySets: readonly InstanceSet[], private hasGround: (x: number, z: number) => boolean, private input?: Input) {
     this.material = new StandardMaterial("meteor", scene);
     this.debrisMaterial = new StandardMaterial("meteorDebris", scene);
@@ -79,8 +69,8 @@ export class MeteorSandbox implements System {
   }
 
   get aiming(): boolean {
-    return this.active && this.selected && !this.paused() && this.walker.enabled && !this.walker.indoors
-      && !this.walker.squirrel && !this.walker.riding && !this.walker.seated && !this.online();
+    return this.active && this.selected && (!this.input || this.input.active) && !this.paused() && this.walker.enabled && !this.walker.indoors
+      && !this.walker.squirrel && !this.walker.riding && !this.walker.seated;
   }
 
   private onKey = (event: KeyboardEvent): void => {
@@ -176,7 +166,6 @@ export class MeteorSandbox implements System {
   update(dt: number): void {
     const now = performance.now(), c = CONFIG.meteor;
     if (this.rebuildAt && now >= this.rebuildAt) this.restore(false);
-    if (this.online() && (this.rebuildAt || this.meteor || this.rising)) this.restore(true, false);
     this.wizard.update(this.aiming);
     if (this.aiming && this.input?.pressed("Mouse0")) this.drop();
     this.notice.hidden = !this.aiming;
